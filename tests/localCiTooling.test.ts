@@ -1,0 +1,117 @@
+import { describe, expect, it } from "vitest";
+import { ALL_ZERO_SHA, classifyChanges, resolveDiffRange } from "../scripts/ci-change-classes.mjs";
+import { nodeModulesPlan } from "../scripts/worktree-setup.mjs";
+
+describe("CI change classes", () => {
+  it("keeps a docs-only change out of the ui and rust lanes", () => {
+    expect(
+      classifyChanges([
+        "docs/testing.md",
+        "docs/plan/open-pages-handover.md",
+        "README.md",
+        "CONTRIBUTING.md",
+        "site/release.json",
+      ]),
+    ).toEqual({ ui: false, rust: false });
+  });
+
+  it("classifies frontend, test and build-config changes as ui", () => {
+    const files = [
+      "src/app/App.ts",
+      "tests/localCiTooling.test.ts",
+      "public/boot-theme.js",
+      "index.html",
+      "src/styles/base.css",
+      "package.json",
+      "package-lock.json",
+      "vite.config.ts",
+      "tsconfig.json",
+      "eslint.config.mjs",
+      ".prettierrc.json",
+      "file-budgets.json",
+      "write-sites.json",
+      "scripts/smoke-ui.mjs",
+    ];
+    for (const file of files) {
+      expect(classifyChanges([file]), file).toEqual({ ui: true, rust: false });
+    }
+  });
+
+  it("classifies Rust, shell and workflow changes as rust", () => {
+    for (const file of [
+      "src-tauri/src/lib.rs",
+      "src-tauri/Cargo.toml",
+      "Cargo.lock",
+      "rust-toolchain.toml",
+      ".github/workflows/ci.yml",
+    ]) {
+      expect(classifyChanges([file]), file).toEqual({ ui: false, rust: true });
+    }
+  });
+
+  it("treats a shared config as both lanes and an unknown file as neither", () => {
+    expect(classifyChanges(["rust-commands.json"])).toEqual({ ui: true, rust: true });
+    expect(classifyChanges(["LICENSE"])).toEqual({ ui: false, rust: false });
+    expect(classifyChanges([])).toEqual({ ui: false, rust: false });
+  });
+});
+
+describe("CI diff range", () => {
+  const head = "a".repeat(40);
+  const base = "b".repeat(40);
+
+  it("uses the pull-request base and head SHAs", () => {
+    expect(
+      resolveDiffRange({
+        eventName: "pull_request",
+        sha: head,
+        pullRequest: { base: { sha: base }, head: { sha: head } },
+      }),
+    ).toEqual({ base, head, allFiles: false });
+  });
+
+  it("falls back to every tracked file when a pull request has no SHAs", () => {
+    expect(resolveDiffRange({ eventName: "pull_request", sha: head })).toEqual({
+      base: null,
+      head,
+      allFiles: true,
+    });
+  });
+
+  it("uses before and sha for a push", () => {
+    expect(resolveDiffRange({ eventName: "push", before: base, sha: head })).toEqual({
+      base,
+      head,
+      allFiles: false,
+    });
+  });
+
+  it("treats an initial push with an all-zero before as the whole tree", () => {
+    expect(resolveDiffRange({ eventName: "push", before: ALL_ZERO_SHA, sha: head })).toEqual({
+      base: null,
+      head,
+      allFiles: true,
+    });
+    expect(resolveDiffRange({ eventName: "push", sha: head }).allFiles).toBe(true);
+  });
+});
+
+describe("worktree node_modules plan", () => {
+  it("installs when the directory is absent", () => {
+    expect(nodeModulesPlan(null).action).toBe("install");
+  });
+
+  it("replaces a symbolic link", () => {
+    expect(nodeModulesPlan({ isSymbolicLink: true, isDirectory: false }).action).toBe(
+      "replace-symlink",
+    );
+  });
+
+  it("never replaces a real directory", () => {
+    expect(nodeModulesPlan({ isSymbolicLink: false, isDirectory: true }).action).toBe("keep");
+  });
+
+  it("refuses to delete a path that is neither a link nor a directory", () => {
+    expect(nodeModulesPlan({ isSymbolicLink: false, isDirectory: false }).action).toBe("refuse");
+  });
+});
