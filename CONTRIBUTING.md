@@ -58,9 +58,9 @@ Run the same fast gate as CI from the repository root:
 npm run check:local
 ```
 
-It covers the guard scripts, documentation, formatting, lint, translations,
-themes, the TypeScript check, the full Vitest unit suite and the production
-build. Before a larger pull request or a release, run the full gate, which adds
+It covers the guard scripts, documentation, the site build and check,
+formatting, lint, translations, themes, the TypeScript check, the full Vitest
+unit suite and the production build. Before a larger pull request or a release, run the full gate, which adds
 the dependency audit, every browser and accessibility suite, the performance
 budget and the Rust format, check and test commands:
 

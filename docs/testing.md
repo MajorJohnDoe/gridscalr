@@ -40,10 +40,11 @@ before a release.
 `npm run check:local` runs the pre-push gate in about the same order as the CI
 fast lane: `check:versions`, `check:file-budgets`, `check:write-sites`,
 `check:modules`, `check:cycles`, `check:security`, `check:actions`,
-`check:docs`, `format:check`, `lint`, `check:i18n`, `check:themes`,
-`tsc --noEmit`, `npm test -- --run` and `npm run build`. It streams each step,
-stops at the first failure and prints a pass/fail summary with a non-zero exit.
-It never installs Chromium, never runs Rust and never reaches the network.
+`check:docs`, `site:build`, `site:check`, `format:check`, `lint`, `check:i18n`,
+`check:themes`, `tsc --noEmit`, `npm test -- --run` and `npm run build`. It
+streams each step, stops at the first failure and prints a pass/fail summary
+with a non-zero exit. It never installs Chromium, never runs Rust and never
+reaches the network.
 
 `npm run check:full` appends `check:dependencies`, the browser suites
 (`test:ui`, `test:tabs`, `test:import`, `test:canvas`, `test:count`, `test:touch`,

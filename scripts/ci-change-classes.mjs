@@ -19,13 +19,16 @@ export const ALL_ZERO_SHA = "0".repeat(40);
  * Frontend changes that need the browser, accessibility, touch, UI-scale,
  * visual, coverage and performance steps. `scripts/` is included because the
  * Playwright suites and their shared harness live there: a harness change has
- * to run the suites it drives.
+ * to run the suites it drives. `.github/` and `fixtures/` are included because
+ * a workflow edit changes how CI runs and the browser suites read fixtures.
  */
 const UI_PATTERNS = [
   /^src\//,
   /^tests\//,
   /^public\//,
   /^scripts\//,
+  /^\.github\//,
+  /^fixtures\//,
   /^index\.html$/,
   /\.css$/,
   /^package\.json$/,
@@ -119,26 +122,47 @@ function readEvent(eventPath) {
   }
 }
 
-function main() {
-  const event = readEvent(process.env.GITHUB_EVENT_PATH);
-  const range = resolveDiffRange({
-    eventName: process.env.GITHUB_EVENT_NAME ?? "",
-    before: event.before,
-    sha: process.env.GITHUB_SHA ?? event.after,
-    pullRequest: event.pull_request,
-  });
-  const files = changedFiles(range);
-  const classes = classifyChanges(files);
-  const output = `ui=${classes.ui}\nrust=${classes.rust}\n`;
+/**
+ * The safe classification when the diff, event or output handling fails. A
+ * `changes` job that errors would skip the jobs that `need` it, which removes
+ * the required checks instead of running them; the fallback runs every lane.
+ */
+export const FALLBACK_CLASSES = Object.freeze({ ui: true, rust: true });
 
-  console.log(
-    range.allFiles
-      ? `No usable diff range; classified all ${files.length} tracked files.`
-      : `Classified ${files.length} changed files between ${range.base} and ${range.head}.`,
-  );
+function emitClasses(classes) {
+  const text = `ui=${classes.ui}\nrust=${classes.rust}\n`;
+  try {
+    if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, text);
+  } catch (error) {
+    console.warn(`Could not write GITHUB_OUTPUT; job outputs may be missing.`, error.message);
+  }
   console.log(`ui=${classes.ui}, rust=${classes.rust}`);
+}
 
-  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, output);
+function main() {
+  try {
+    const event = readEvent(process.env.GITHUB_EVENT_PATH);
+    const range = resolveDiffRange({
+      eventName: process.env.GITHUB_EVENT_NAME ?? "",
+      before: event.before,
+      sha: process.env.GITHUB_SHA ?? event.after,
+      pullRequest: event.pull_request,
+    });
+    const files = changedFiles(range);
+    const classes = classifyChanges(files);
+
+    console.log(
+      range.allFiles
+        ? `No usable diff range; classified all ${files.length} tracked files.`
+        : `Classified ${files.length} changed files between ${range.base} and ${range.head}.`,
+    );
+    emitClasses(classes);
+  } catch (error) {
+    console.warn(
+      `Could not classify changed files (${error instanceof Error ? error.message : error}); running every lane.`,
+    );
+    emitClasses(FALLBACK_CLASSES);
+  }
 }
 
 function invokedDirectly() {

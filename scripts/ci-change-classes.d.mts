@@ -21,6 +21,8 @@ export interface DiffInput {
 
 export const ALL_ZERO_SHA: string;
 
+export const FALLBACK_CLASSES: Readonly<ChangeClasses>;
+
 export function classifyChanges(files: readonly string[]): ChangeClasses;
 
 export function resolveDiffRange(input: DiffInput): DiffRange;

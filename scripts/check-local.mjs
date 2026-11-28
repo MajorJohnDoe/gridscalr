@@ -1,9 +1,10 @@
 /**
  * Runs the pre-push gate.
  *
- * `npm run check:local` is the fast lane: every guard script, formatting, lint,
- * translations, themes, the type check, the full Vitest unit suite and the
- * production build. It does not need Chromium, Rust or the network.
+ * `npm run check:local` is the fast lane: every guard script, documentation,
+ * the site build and check, formatting, lint, translations, themes, the type
+ * check, the full Vitest unit suite and the production build. It does not need
+ * Chromium, Rust or the network.
  *
  * `npm run check:full` adds the dependency audit, every browser and
  * accessibility gate, the performance budget and the Rust format, check and
@@ -28,6 +29,8 @@ const LOCAL_STEPS = [
   ["Security policy", "npm", ["run", "check:security"]],
   ["Action pins", "npm", ["run", "check:actions"]],
   ["Documentation", "npm", ["run", "check:docs"]],
+  ["Site build", "npm", ["run", "site:build"]],
+  ["Site check", "npm", ["run", "site:check"]],
   ["Formatting", "npm", ["run", "format:check"]],
   ["Lint", "npm", ["run", "lint"]],
   ["Translations", "npm", ["run", "check:i18n"]],
@@ -62,8 +65,9 @@ const USAGE = `Usage: node scripts/check-local.mjs [--full]
           the performance budget and the Rust format, check and test commands.
   --help  Show this help.
 
-Without --full this is the pre-push gate: guards, docs, format, lint,
-translations, themes, the type check, the unit suite and the production build.`;
+Without --full this is the pre-push gate: guards, docs, site build and check,
+format, lint, translations, themes, the type check, the unit suite and the
+production build.`;
 
 function commandFor(name) {
   if (process.platform !== "win32") return name;

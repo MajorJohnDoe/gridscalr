@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { ALL_ZERO_SHA, classifyChanges, resolveDiffRange } from "../scripts/ci-change-classes.mjs";
+import {
+  ALL_ZERO_SHA,
+  FALLBACK_CLASSES,
+  classifyChanges,
+  resolveDiffRange,
+} from "../scripts/ci-change-classes.mjs";
 import { nodeModulesPlan } from "../scripts/worktree-setup.mjs";
 
 describe("CI change classes", () => {
@@ -37,16 +42,31 @@ describe("CI change classes", () => {
     }
   });
 
-  it("classifies Rust, shell and workflow changes as rust", () => {
+  it("classifies Rust, shell and toolchain changes as rust", () => {
     for (const file of [
       "src-tauri/src/lib.rs",
       "src-tauri/Cargo.toml",
       "Cargo.lock",
       "rust-toolchain.toml",
-      ".github/workflows/ci.yml",
     ]) {
       expect(classifyChanges([file]), file).toEqual({ ui: false, rust: true });
     }
+  });
+
+  it("classifies a workflow-only change as both lanes", () => {
+    expect(classifyChanges([".github/workflows/ci.yml"])).toEqual({ ui: true, rust: true });
+    expect(classifyChanges([".github/dependabot.yml"])).toEqual({ ui: true, rust: false });
+  });
+
+  it("runs the browser lane for a fixture-only change", () => {
+    expect(classifyChanges(["fixtures/demo-project.gridscalr"])).toEqual({
+      ui: true,
+      rust: false,
+    });
+  });
+
+  it("falls back to both lanes when classification cannot run", () => {
+    expect(FALLBACK_CLASSES).toEqual({ ui: true, rust: true });
   });
 
   it("treats a shared config as both lanes and an unknown file as neither", () => {
