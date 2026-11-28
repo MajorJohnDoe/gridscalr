@@ -25,9 +25,10 @@ relevant docs and ADRs before touching code.
 
 The conductor gives you a worktree path. Run every command there, including the
 commit and the push, and read `AGENTS.md` from that worktree. Never switch or
-commit on the primary checkout: the user and other sessions share it. Symlink
-`node_modules` from the primary checkout when the local gate needs it, and create
-no second worktree.
+commit on the primary checkout: the user and other sessions share it. Run
+`npm run setup:worktree` once in that worktree — never reuse the primary
+checkout's linked `node_modules`, because that breaks the PDF.js worker import in
+Vitest. Create no second worktree.
 
 Work only on this issue. Do not start another phase, do not spawn a subagent,
 and do not ask the user questions — a phase that needs a decision returns
@@ -46,12 +47,24 @@ acceptance criteria:
 - add focused tests, including migration fixtures and invariant tests for a
   schema, save, page, source or package change.
 
-Run the local gate and the focused suites for what changed. Push the branch,
-open a PR with `Closes #N`, and stop there. **You never merge, never push
-`main`, and never review your own work** — the conductor runs the independent
-review and merges.
+Run the local gate and the focused suites for what changed:
+
+- `npm run check:local` before the push: guards, docs, format, lint, i18n,
+  themes, `tsc`, the full unit suite and the build;
+- `npm run check:full` once before marking the PR ready: the dependency audit,
+  every browser and accessibility suite, the performance budget and Rust;
+- the focused suites this change can break, as listed in `AGENTS.md`
+  (`tests/robustness/` for save, lease, recovery and path work; `test:visual` and
+  the matching browser suite for rendered or interaction changes;
+  `tauri build -- --no-bundle` once for desktop shell changes; `docs:capture`
+  when a captured screen changed).
+
+Open the PR as a draft, push the green candidate once and mark it ready so the
+full CI lane runs on that exact head SHA. Do not push each intermediate fix. You
+never merge, never push `main`, and never review your own work — the conductor
+runs the independent review and merges.
 
 Return only the structured result: status, issue, branch, PR, commit, checks run,
-findings, and the next step. If CI fails three times on the same cause, or you
-are blocked, return `STATUS: blocked` with the failing step and the first error
-line. Do not start a fourth cycle.
+findings, and the next step. If the same failure persists after two attempts, or
+the work needs a product decision, return `STATUS: blocked` with the failing step
+and the first error line. Do not spin.
