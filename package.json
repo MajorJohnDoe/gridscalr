@@ -39,6 +39,7 @@
     "test:robustness": "vitest run tests/robustness",
     "test:watch": "vitest",
     "test:ui": "node scripts/smoke-ui.mjs",
+    "test:tabs": "node scripts/open-pages-flow.mjs",
     "test:import": "node scripts/project-import-ui.mjs",
     "test:visual": "node scripts/visual-regression.mjs",
     "test:canvas": "node scripts/canvas-regression.mjs",

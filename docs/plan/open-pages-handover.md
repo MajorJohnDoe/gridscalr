@@ -2,7 +2,7 @@
 
 **Epic:** [#398](https://github.com/MajorJohnDoe/gridscalr/issues/398)
 **Milestone:** none (backlog; no release committed)
-**State:** phase 1 is merged as `b8d48c7` (PR [#402](https://github.com/MajorJohnDoe/gridscalr/pull/402)) and phase 2 as `2e622dd` (PR [#403](https://github.com/MajorJohnDoe/gridscalr/pull/403)), the latter after a Feature-tier review returned **pass-with-findings** with no P1/P2. Phase 3 has not started.
+**State:** phase 1 is merged as `b8d48c7` (PR [#402](https://github.com/MajorJohnDoe/gridscalr/pull/402)), phase 2 as `2e622dd` (PR [#403](https://github.com/MajorJohnDoe/gridscalr/pull/403)) after a Feature-tier review returned **pass-with-findings** with no P1/P2. Phase 3 is implemented with all local gates green; its PR is open for independent review.
 
 ## Locked design
 
@@ -17,7 +17,7 @@ white text and a jade numeral. Session-only, schema stays 28.
 | --- | --- | --- | --- |
 | 1 — model, controller and the N4 row | [#399](https://github.com/MajorJohnDoe/gridscalr/issues/399) | `feat/open-pages-row` | merged in [#402](https://github.com/MajorJohnDoe/gridscalr/pull/402) as `b8d48c7` |
 | 2 — menus and keyboard | [#400](https://github.com/MajorJohnDoe/gridscalr/issues/400) | `feat/open-pages-menus` | merged in [#403](https://github.com/MajorJohnDoe/gridscalr/pull/403) as `2e622dd`; P3s in [#404](https://github.com/MajorJohnDoe/gridscalr/issues/404) |
-| 3 — lifecycle, Playwright flow and docs | [#401](https://github.com/MajorJohnDoe/gridscalr/issues/401) | `feat/open-pages-lifecycle` | not started |
+| 3 — lifecycle, Playwright flow and docs | [#401](https://github.com/MajorJohnDoe/gridscalr/issues/401) | `feat/open-pages-lifecycle` | PR open; local gates green, review pending |
 
 ## Decisions
 
@@ -228,7 +228,69 @@ lifecycle proof, the focused Playwright flow, user-guide prose and screenshots.
 
 ## Phase 3 — lifecycle, Playwright flow and documentation
 
-Not started.
+**Issue:** [#401](https://github.com/MajorJohnDoe/gridscalr/issues/401)
+**PR:** pending
+**Commit:** pending
+
+Completed:
+
+- `tests/openPagesLifecycle.test.ts` covers the controller paths phases 1–2 did
+  not exercise, with the real store: a document import that appends pages, a
+  full source replacement where every `PageId` survives, a partial replacement
+  followed by the explicit **Remove superseded pages** cleanup, a read-only
+  session, reorder undo/redo and the undo of an inserted page whose preview tab
+  must be pruned. Existing assertions were not weakened.
+- `scripts/open-pages-flow.mjs` plus `npm run test:tabs`: a focused Playwright
+  flow through the existing browser harness. It covers the seeded preview and
+  the absent page count, preview replacement, the 600 ms quick second-click pin,
+  the tab menu from right-click and `Shift+F10` (one menu, item set and disabled
+  states), Close and Close others, the last-tab guard, nearest-neighbour
+  activation, roving tabindex with arrows/Enter/Space/Delete/Backspace and a
+  visible focus ring, rename without moving a tab, reorder without reordering
+  tabs, page-delete pruning, and the hidden zero-page row.
+- `.github/workflows/ci.yml` runs `npm run test:tabs` in the frontend job after
+  Chromium is installed.
+- `docs/user-guide.md` gains the **Open pages** section, `docs/limitations.md`
+  records the session-only scope, `README.md` lists the strip and
+  `docs/testing.md` documents the new command.
+- `npm run docs:capture` regenerated all 42 screenshots and the manifest with
+  the row visible; `GRIDSCALR_DOCS_STRICT=1 npm run check:docs` passes.
+
+Decisions:
+
+- No production code changed. The end-to-end flow and the lifecycle suite found
+  no gap in phases 1–2: every operation already funnels through the store
+  notification and the shared prune path.
+- A full source replacement keeps the `PageId` of every mapped page, so its tabs
+  survive; only the explicit cleanup of a superseded source removes pages, and
+  that path uses the same prune rule as page delete. The lifecycle test proves
+  both halves rather than inventing a second removal path.
+- The Playwright flow uses the real page-card menu for rename and delete, and
+  the real store operation for reorder, because that is the same call the Pages
+  panel makes. No global shortcut was added, so `docs/shortcuts.md` and
+  `src/ui/shortcuts.json` are unchanged.
+
+Findings: none new. The four phase 2 P3 follow-ups remain in
+[#404](https://github.com/MajorJohnDoe/gridscalr/issues/404).
+
+Checks: local gate green (`check:versions`, `check:file-budgets`,
+`check:write-sites`, `check:modules`, `check:cycles`, `check:security`,
+`check:actions`, `check:dependencies`, `check:docs`, `format:check`, `lint`,
+`check:i18n`, `check:themes`, `npx tsc --noEmit`); focused Vitest
+`openPagesLifecycle`, `openPagesModel`, `openPagesMenu`, `openPagesKeyboard`,
+`openPagesController`, `openPagesUi` (74 tests); the full Vitest suite (224
+files, 2,395 tests) with a temporary local config that allows the symlinked
+`node_modules`, the same known worktree-only limitation recorded by phase 2;
+`test:tabs`, `test:ui`, `test:import`, `test:canvas`, `test:count`, `test:touch`,
+`test:csp`, `test:a11y`, `test:touch-targets`, `test:ui-scale` and `test:visual`
+(4 screens, 0 differing pixels). Schema stays 28; no fixture or findings-register
+change.
+
+### Review
+
+Pending independent review on the PR head.
+
+Next: none — phase 3 is the final phase. The conductor reviews and merges.
 
 ## Findings
 

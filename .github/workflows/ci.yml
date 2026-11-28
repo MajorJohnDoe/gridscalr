@@ -111,6 +111,8 @@ jobs:
       - run: npm run test:count
       - run: npm run test:touch
       - run: npm run test:csp
+      - name: Open-pages tab flow
+        run: npm run test:tabs
       - run: npm run test:a11y
       - run: npm run test:touch-targets
       - run: npm run test:ui-scale
