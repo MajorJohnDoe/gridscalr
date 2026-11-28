@@ -5,7 +5,7 @@ workstreams, the release quality gate and the backlog. It is not a schedule.
 Detailed planning documents live in `docs/plan/`; the historical
 implementation plans are in [`docs/plan/archive/`](plan/archive/README.md).
 
-Current version: **0.35.0** · Project-file schema: **28, in development**
+Current version: **0.36.0** · Project-file schema: **28, in development**
 
 1.0 is **deferred** and remains a quality gate, not a target date. Work is
 organised by foundation slices so the product can release pre-1.0 minors while
@@ -174,6 +174,20 @@ now survives an I/O rail row ([#377](https://github.com/MajorJohnDoe/gridscalr/i
 ([#378](https://github.com/MajorJohnDoe/gridscalr/issues/378)) and **Continue
 line here** appends new segments to the same polyline
 ([#379](https://github.com/MajorJohnDoe/gridscalr/issues/379)). No schema field
+changed; schema 28 stays the current development schema.
+
+**Tab strip and light-theme fixes** are prepared as **0.36.0**
+([`release-notes/0.36.0.md`](release-notes/0.36.0.md)): a readable welcome card
+and danger buttons in Light Green with per-palette accessibility surfaces
+([#413](https://github.com/MajorJohnDoe/gridscalr/issues/413),
+[#412](https://github.com/MajorJohnDoe/gridscalr/issues/412)), the **Preview**
+command removed so a pinned tab stays pinned
+([#414](https://github.com/MajorJohnDoe/gridscalr/issues/414)), `Ctrl+Tab` /
+`Ctrl+Shift+Tab` tab cycling and horizontal wheel scrolling
+([#411](https://github.com/MajorJohnDoe/gridscalr/issues/411)), tab drag
+reordering, page-card drop-to-pin, **Move left** / **Move right**, touch
+long-press and a hover page thumbnail, and the tab-strip follow-ups
+([#404](https://github.com/MajorJohnDoe/gridscalr/issues/404)). No schema field
 changed; schema 28 stays the current development schema.
 
 **Foundation follow-ups and page workspace** are prepared as **0.35.0**
