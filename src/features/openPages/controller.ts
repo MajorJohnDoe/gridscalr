@@ -8,7 +8,6 @@ import {
   closeOtherPageTabs,
   closePageTab,
   emptyOpenPages,
-  makePreviewTab,
   pageTabInfo,
   promotePageTab,
   prunePageTabs,
@@ -104,17 +103,6 @@ export class OpenPagesController {
     if (focusTab) this.row.focusActive();
   }
 
-  /** Converts a pinned tab to the single preview tab, or previews a new page. */
-  previewPage(pageId: PageId, focusTab = false): void {
-    if (!this.pageExists(pageId)) return;
-    const next = makePreviewTab(this.state, pageId);
-    if (next === this.state) return;
-    this.state = next;
-    this.navigateTo(pageId);
-    this.render();
-    if (focusTab) this.row.focusActive();
-  }
-
   /** Closes a tab only; the active page follows the nearest neighbour. */
   close(pageId: PageId, focusTab = false): void {
     const result = closePageTab(this.state, pageId);
@@ -149,7 +137,6 @@ export class OpenPagesController {
   private openTabMenu(pageId: PageId, anchor: HTMLElement, at?: OpenPagesTabMenuPoint): void {
     const items = tabMenuItems(this.state, pageId, {
       pin: () => this.pinPage(pageId, true),
-      preview: () => this.previewPage(pageId, true),
       close: () => this.close(pageId, true),
       closeOthers: () => this.closeOthers(pageId, true),
     });

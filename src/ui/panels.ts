@@ -114,7 +114,6 @@ export interface PanelActions {
   duplicatePages: (pageIds: readonly PageId[]) => void;
   pinPage: (pageId: PageId) => void;
   /** Session-only tab actions for the page card menu. */
-  previewPage?: (pageId: PageId) => void;
   openPageTabInfo?: (pageId: PageId) => OpenPageTabInfo;
   reorderPage: (pageId: PageId, targetIndex: number) => void;
   reorderPages: (pageIds: readonly PageId[], insertionIndex: number) => void | Promise<void>;

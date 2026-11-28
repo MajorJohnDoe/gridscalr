@@ -145,9 +145,9 @@ describe("open-pages keyboard and focus", () => {
 
     press(pinned, { key: "F10", shiftKey: true });
     expect(document.querySelector(".popover")).not.toBeNull();
-    expect(menuLabels()).toEqual(["Pin tab", "Preview", "Close tab", "Close other tabs"]);
+    expect(menuLabels()).toEqual(["Pin tab", "Close tab", "Close other tabs"]);
     // Pin is disabled on a pinned tab, so the first enabled item takes focus.
-    expect((document.activeElement as HTMLElement).textContent).toContain("Preview");
+    expect((document.activeElement as HTMLElement).textContent).toContain("Close tab");
 
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     await flush();
@@ -158,28 +158,19 @@ describe("open-pages keyboard and focus", () => {
     expect(document.querySelector(".popover")).not.toBeNull();
   });
 
-  it("opens the menu from a right-click and applies Pin, Preview and Close others", async () => {
+  it("opens the menu from a right-click and applies Pin and Close others", async () => {
     const { mount } = pinnedPlusPreview();
     const preview = tabFor(mount, pageIdFor(2));
     preview.dispatchEvent(
       new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 20, clientY: 30 }),
     );
-    expect(menuLabels()).toEqual(["Pin tab", "Preview", "Close tab", "Close other tabs"]);
+    expect(menuLabels()).toEqual(["Pin tab", "Close tab", "Close other tabs"]);
     expect(menuItem("Pin tab").disabled).toBe(false);
-    expect(menuItem("Preview").disabled).toBe(true);
 
     menuItem("Pin tab").click();
     expect(activeTab(mount)?.dataset.pageId).toBe(pageIdFor(2));
     expect(mount.querySelector(".open-page-pin")).toBeNull();
     expect(document.activeElement).toBe(tabFor(mount, pageIdFor(2)));
-
-    tabFor(mount, pageIdFor(2)).dispatchEvent(
-      new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 20, clientY: 30 }),
-    );
-    expect(menuItem("Preview").disabled).toBe(false);
-    menuItem("Preview").click();
-    expect(mount.querySelectorAll(".open-page-tab-cell.is-preview")).toHaveLength(1);
-    expect(activeTab(mount)?.dataset.pageId).toBe(pageIdFor(2));
 
     tabFor(mount, pageIdFor(2)).dispatchEvent(
       new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 20, clientY: 30 }),

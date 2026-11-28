@@ -134,23 +134,6 @@ export function promotePageTab(state: OpenPagesState, pageId: PageId): OpenPages
   };
 }
 
-/**
- * Makes a page the single preview tab and activates it. A pinned tab keeps its
- * position and the previous preview tab is removed, so at most one preview
- * remains; a page without a tab replaces the current preview in place.
- */
-export function makePreviewTab(state: OpenPagesState, pageId: PageId): OpenPagesState {
-  const tab = openPageTab(state, pageId);
-  if (!tab) return activatePage(state, pageId);
-  if (!tab.pinned) {
-    return state.activePageId === pageId ? state : { tabs: state.tabs, activePageId: pageId };
-  }
-  const tabs = state.tabs
-    .filter((entry) => entry.pinned || entry.pageId === pageId)
-    .map((entry) => (entry.pageId === pageId ? { ...entry, pinned: false } : entry));
-  return { tabs, activePageId: pageId };
-}
-
 /** Session state for one page, used by the page card menu's disabled rules. */
 export function pageTabInfo(state: OpenPagesState, pageId: PageId): OpenPageTabInfo {
   const tab = openPageTab(state, pageId);

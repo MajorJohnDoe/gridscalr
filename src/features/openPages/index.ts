@@ -6,7 +6,6 @@ export {
   closePageTab,
   emptyOpenPages,
   hasSinglePreview,
-  makePreviewTab,
   openPageTab,
   pageTabInfo,
   pinPageTab,

@@ -7,26 +7,23 @@ import { openPageTab, type OpenPageTabInfo, type OpenPagesState } from "./model"
  * Menu models for the open-page tabs.
  *
  * Every list is rebuilt from the current state on open: the tab menu disables
- * the action that would change nothing, and the page card contributions disable
- * only a page that is already preview or already pinned.
+ * the action that would change nothing, and the page card contribution disables
+ * only a page that is already pinned.
  */
 
 export interface TabMenuHandlers {
   pin: () => void;
-  preview: () => void;
   close: () => void;
   closeOthers: () => void;
 }
 
 export interface PageCardTabHandlers {
-  preview: () => void;
   pin: () => void;
 }
 
 /**
- * The tab context menu. Pin applies only to the preview tab and Preview only to
- * a pinned tab, so exactly one of the pair is enabled. Close and Close others
- * need more than one tab.
+ * The tab context menu. Pin applies only to the preview tab. Close and Close
+ * others need more than one tab.
  */
 export function tabMenuItems(
   state: OpenPagesState,
@@ -42,12 +39,6 @@ export function tabMenuItems(
       icon: "pin",
       disabled: tab.pinned,
       action: handlers.pin,
-    },
-    {
-      label: t("openPages.menuPreview"),
-      icon: "eye",
-      disabled: !tab.pinned,
-      action: handlers.preview,
     },
     { separator: true },
     {
@@ -66,21 +57,14 @@ export function tabMenuItems(
 }
 
 /**
- * The two entries the page card menu contributes. Preview is a no-op on the
- * preview tab and Pin as tab is a no-op on a pinned tab; a page that is not
- * open can be opened either way.
+ * The one entry the page card menu contributes. Pin as tab is a no-op on a page
+ * that is already pinned; a page that is not open becomes a pinned tab.
  */
 export function pageCardTabMenuItems(
   info: OpenPageTabInfo,
   handlers: PageCardTabHandlers,
 ): PopoverItem[] {
   return [
-    {
-      label: t("openPages.pageMenuPreview"),
-      icon: "eye",
-      disabled: info.preview,
-      action: handlers.preview,
-    },
     {
       label: t("openPages.pageMenuPin"),
       icon: "pin",

@@ -28,16 +28,14 @@ export function pageMenuItems(
     icon: "pages",
     action: () => actions.goToPage(page, true),
   };
-  // Session-only tab entries: they act on the page the menu was opened on and
-  // disable only the action that would change nothing.
+  // Session-only tab entry: it acts on the page the menu was opened on and
+  // disables only the action that would change nothing.
   const tabInfo = actions.openPageTabInfo?.(pageId);
-  const tabItems =
-    tabInfo && actions.previewPage
-      ? pageCardTabMenuItems(tabInfo, {
-          preview: () => actions.previewPage?.(pageId),
-          pin: () => actions.pinPage(pageId),
-        })
-      : [];
+  const tabItems = tabInfo
+    ? pageCardTabMenuItems(tabInfo, {
+        pin: () => actions.pinPage(pageId),
+      })
+    : [];
   const record = project.pages[page - 1];
   if (!record) return [goTo, ...tabItems];
   if (store.readOnly) return [goTo, ...tabItems];
