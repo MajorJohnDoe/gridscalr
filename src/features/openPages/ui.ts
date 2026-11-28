@@ -2,7 +2,7 @@ import { t } from "../../i18n";
 import type { PageId } from "../../model/types";
 import { el } from "../../ui/dom";
 import { icon } from "../../ui/icons";
-import { tabFocusIndex, tabKeyboardCommand } from "./model";
+import { horizontalWheelScroll, tabFocusIndex, tabKeyboardCommand } from "./model";
 
 /** One rendered tab: display data only, resolved from the project by the controller. */
 export interface OpenPagesTabView {
@@ -57,6 +57,7 @@ export class OpenPagesRow {
   private rovingPageId: string | null = null;
   private readonly onPointerOver = (event: PointerEvent) => this.pointerOver(event);
   private readonly onPointerLeave = () => this.setHover(null);
+  private readonly onWheel = (event: WheelEvent) => this.wheel(event);
   private readonly resizeObserver: ResizeObserver | null = null;
 
   constructor(
@@ -83,6 +84,7 @@ export class OpenPagesRow {
     this.overflow.addEventListener("click", () => this.handlers.overflow(this.overflow));
     this.scroll.addEventListener("pointerover", this.onPointerOver);
     this.scroll.addEventListener("pointerleave", this.onPointerLeave);
+    this.mount.addEventListener("wheel", this.onWheel, { passive: false });
     this.mount.append(this.label, this.scroll, this.hint, this.overflow);
     if (typeof ResizeObserver !== "undefined") {
       this.resizeObserver = new ResizeObserver(() => this.positionCloses());
@@ -96,6 +98,7 @@ export class OpenPagesRow {
     this.resizeObserver?.disconnect();
     this.scroll.removeEventListener("pointerover", this.onPointerOver);
     this.scroll.removeEventListener("pointerleave", this.onPointerLeave);
+    this.mount.removeEventListener("wheel", this.onWheel);
   }
 
   /** Re-applies the active language without rebuilding the rest of the shell. */
@@ -216,6 +219,19 @@ export class OpenPagesRow {
     const target = event.target as HTMLElement | null;
     const owner = target?.closest<HTMLElement>("[data-page-id]");
     this.setHover(owner?.dataset.pageId ?? null);
+  }
+
+  /**
+   * A wheel over the row scrolls it sideways: the vertical wheel is treated as
+   * horizontal, and a horizontal wheel or Shift+wheel scrolls directly. The
+   * canvas, the active tab and the focused tab are untouched.
+   */
+  private wheel(event: WheelEvent): void {
+    if (event.ctrlKey || event.metaKey) return;
+    const amount = horizontalWheelScroll(event, this.scroll.clientWidth);
+    if (amount === null) return;
+    event.preventDefault();
+    this.scroll.scrollLeft += amount;
   }
 
   private setHover(pageId: string | null): void {

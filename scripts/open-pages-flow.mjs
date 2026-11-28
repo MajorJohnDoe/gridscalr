@@ -310,6 +310,35 @@ try {
   await page.locator('.page-card[data-page="2"]').click();
   await waitForTabs(page, 2);
   await waitForPage(page, 2);
+  // Ctrl+Tab and Ctrl+Shift+Tab cycle the open tabs with wrap-around and leave
+  // the canvas view alone.
+  const viewBeforeCycle = await page.evaluate(() => ({
+    zoom: window.__gridscalr.store.ui.zoom,
+    panX: window.__gridscalr.store.ui.panX,
+    panY: window.__gridscalr.store.ui.panY,
+  }));
+  await page.keyboard.press("Control+Tab");
+  await waitForPage(page, await displayPageFor(page, page3));
+  assert.equal(await activeTabId(page), page3, "Ctrl+Tab should go to the next tab");
+  await page.keyboard.press("Control+Tab");
+  await waitForPage(page, await displayPageFor(page, page2));
+  assert.equal(await activeTabId(page), page2, "Ctrl+Tab should wrap from the last tab");
+  await page.keyboard.press("Control+Shift+Tab");
+  await waitForPage(page, await displayPageFor(page, page3));
+  assert.equal(await activeTabId(page), page3, "Ctrl+Shift+Tab should go to the previous tab");
+  await page.keyboard.press("Control+Shift+Tab");
+  await waitForPage(page, await displayPageFor(page, page2));
+  assert.equal(await activeTabId(page), page2, "Ctrl+Shift+Tab should wrap from the first tab");
+  assert.deepEqual(
+    await page.evaluate(() => ({
+      zoom: window.__gridscalr.store.ui.zoom,
+      panX: window.__gridscalr.store.ui.panX,
+      panY: window.__gridscalr.store.ui.panY,
+    })),
+    viewBeforeCycle,
+    "tab switching must not zoom or pan the canvas",
+  );
+
   const beforeRename = await tabIds(page);
   await page.locator('.page-card[data-page="2"]').click({ button: "right" });
   await page.locator(".popover").waitFor();
@@ -367,6 +396,89 @@ try {
     "the project keeps the pages that were not deleted",
   );
 
+  // Wheel over the row scrolls the tabs sideways, never the canvas, and does
+  // not change the active or focused tab. A narrow window forces an overflow.
+  await page.setViewportSize({ width: 420, height: 760 });
+  await page.waitForFunction(() => {
+    const scroll = document.querySelector(".open-pages-scroll");
+    return scroll && scroll.scrollWidth > scroll.clientWidth;
+  });
+  const rowBox = await page.locator(".open-pages-scroll").boundingBox();
+  assert.ok(rowBox, "the open-pages scroll track should have a box");
+  await page.mouse.move(rowBox.x + 20, rowBox.y + rowBox.height / 2);
+  const wheelBefore = await page.evaluate(() => ({
+    page: window.__gridscalr.store.ui.page,
+    zoom: window.__gridscalr.store.ui.zoom,
+    panX: window.__gridscalr.store.ui.panX,
+    panY: window.__gridscalr.store.ui.panY,
+    active: document.querySelector(".open-page-tab-cell.is-active")?.dataset.pageId ?? null,
+    focused: document.activeElement?.dataset.pageId ?? null,
+  }));
+  const scrollLeftStart = await page.evaluate(
+    () => document.querySelector(".open-pages-scroll").scrollLeft,
+  );
+  await page.mouse.wheel(0, 180);
+  await page.waitForFunction(
+    (start) => document.querySelector(".open-pages-scroll").scrollLeft > start,
+    scrollLeftStart,
+  );
+  assert.ok(
+    (await page.evaluate(() => document.querySelector(".open-pages-scroll").scrollLeft)) > 0,
+    "a vertical wheel should scroll the row sideways",
+  );
+  // A horizontal wheel scrolls directly.
+  await page.evaluate(() => {
+    document.querySelector(".open-pages-scroll").scrollLeft = 0;
+  });
+  await page.mouse.wheel(120, 0);
+  await page.waitForFunction(() => document.querySelector(".open-pages-scroll").scrollLeft > 0);
+  const afterHorizontal = await page.evaluate(
+    () => document.querySelector(".open-pages-scroll").scrollLeft,
+  );
+  assert.ok(afterHorizontal > 0, "a horizontal wheel should scroll the row");
+  // Shift turns the vertical wheel horizontal too.
+  const shifted = await page.evaluate(() => {
+    const scroll = document.querySelector(".open-pages-scroll");
+    scroll.scrollLeft = 0;
+    const event = new WheelEvent("wheel", {
+      deltaY: 120,
+      shiftKey: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    scroll.dispatchEvent(event);
+    return { prevented: event.defaultPrevented, scrollLeft: scroll.scrollLeft };
+  });
+  assert.ok(shifted.prevented, "the row should claim a Shift+wheel gesture");
+  assert.ok(shifted.scrollLeft > 0, "Shift+wheel should scroll the row sideways");
+  assert.deepEqual(
+    await page.evaluate(() => ({
+      page: window.__gridscalr.store.ui.page,
+      zoom: window.__gridscalr.store.ui.zoom,
+      panX: window.__gridscalr.store.ui.panX,
+      panY: window.__gridscalr.store.ui.panY,
+      active: document.querySelector(".open-page-tab-cell.is-active")?.dataset.pageId ?? null,
+      focused: document.activeElement?.dataset.pageId ?? null,
+    })),
+    wheelBefore,
+    "the wheel must not change the page, the canvas view, the active tab or focus",
+  );
+
+  // The active tab stays in view when Ctrl+Tab changes it at the far end.
+  await page.evaluate(() => {
+    const scroll = document.querySelector(".open-pages-scroll");
+    scroll.scrollLeft = scroll.scrollWidth;
+  });
+  await page.keyboard.press("Control+Shift+Tab");
+  await page.waitForFunction(() => {
+    const scroll = document.querySelector(".open-pages-scroll");
+    const cell = document.querySelector(".open-page-tab-cell.is-active");
+    if (!scroll || !cell) return false;
+    const left = cell.offsetLeft - scroll.scrollLeft;
+    return left >= 0 && left + cell.offsetWidth <= scroll.clientWidth + 1;
+  });
+  await page.setViewportSize({ width: 1440, height: 900 });
+
   // A zero-page project shows no row and no tabs.
   await page.getByRole("menuitem", { name: "File" }).click();
   await page.getByRole("menuitem", { name: "New project…" }).click();
@@ -391,7 +503,7 @@ try {
 
   assert.deepEqual(pageErrors, [], `page errors: ${pageErrors.join("; ")}`);
   console.log(
-    "Open-pages flow passed: preview, pin, menus, close, keyboard, rename, reorder, delete and zero pages.",
+    "Open-pages flow passed: preview, pin, menus, close, keyboard, Ctrl+Tab, wheel, rename, reorder, delete and zero pages.",
   );
 } finally {
   await browser?.close();
