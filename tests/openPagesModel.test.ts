@@ -6,12 +6,16 @@ import {
   emptyOpenPages,
   hasSinglePreview,
   horizontalWheelScroll,
+  movePageTab,
   openPageTab,
   PAGE_CARD_PIN_MS,
   PageCardPinGesture,
+  pageTabCanMove,
+  pinDropPage,
   pinPageTab,
   previewPageTab,
   prunePageTabs,
+  reorderPageTab,
   seedOpenPages,
   tabCycleDirection,
   type OpenPagesState,
@@ -412,5 +416,60 @@ describe("page-card pin gesture", () => {
     expect(gesture.shouldPin({ project: {}, pageId: A, title: false, plain: true }, 1003)).toBe(
       false,
     );
+  });
+});
+
+describe("session tab reorder and move", () => {
+  const original = state(
+    [
+      [A, true],
+      [B, false],
+      [C, true],
+    ],
+    B,
+  );
+
+  it("moves one tab to an insertion index without touching the active page", () => {
+    const next = reorderPageTab(original, A, 3);
+    expect(ids(next)).toEqual([B, C, A]);
+    expect(next.activePageId).toBe(B);
+    expect(openPageTab(next, A)).toEqual({ pageId: A, pinned: true });
+  });
+
+  it("keeps the tab's pinned state and returns the same state for a no-op", () => {
+    const next = reorderPageTab(original, B, 3);
+    expect(ids(next)).toEqual([A, C, B]);
+    expect(openPageTab(next, B)).toEqual({ pageId: B, pinned: false });
+    expect(reorderPageTab(original, B, 1)).toBe(original);
+    expect(reorderPageTab(original, B, 2)).toBe(original);
+    expect(reorderPageTab(original, D, 0)).toBe(original);
+  });
+
+  it("moves one position with the menu rule and stops at both ends", () => {
+    expect(ids(movePageTab(original, B, -1))).toEqual([B, A, C]);
+    expect(ids(movePageTab(original, B, 1))).toEqual([A, C, B]);
+    expect(movePageTab(original, A, -1)).toBe(original);
+    expect(movePageTab(original, C, 1)).toBe(original);
+    expect(pageTabCanMove(original, A, -1)).toBe(false);
+    expect(pageTabCanMove(original, A, 1)).toBe(true);
+    expect(pageTabCanMove(original, C, 1)).toBe(false);
+    expect(pageTabCanMove(original, D, 1)).toBe(false);
+  });
+});
+
+describe("page-card drag to pin", () => {
+  it("pins only a moved mouse or pen drop over the row", () => {
+    expect(pinDropPage({ pageId: A, moved: true, overRow: true, pointerType: "mouse" })).toBe(A);
+    expect(pinDropPage({ pageId: A, moved: true, overRow: true, pointerType: "pen" })).toBe(A);
+    expect(
+      pinDropPage({ pageId: A, moved: false, overRow: true, pointerType: "mouse" }),
+    ).toBeNull();
+    expect(
+      pinDropPage({ pageId: A, moved: true, overRow: false, pointerType: "mouse" }),
+    ).toBeNull();
+    expect(pinDropPage({ pageId: A, moved: true, overRow: true, pointerType: "touch" })).toBeNull();
+    expect(
+      pinDropPage({ pageId: null, moved: true, overRow: true, pointerType: "mouse" }),
+    ).toBeNull();
   });
 });

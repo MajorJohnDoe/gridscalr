@@ -1,5 +1,5 @@
 import { ListDragFeedback, type DragFeedbackOptions } from "./feedback";
-import { rowMoveGuideIndex, type RowSpan } from "./model";
+import { rowMoveGuideIndex, type ColumnSpan, type RowSpan } from "./model";
 
 /**
  * Pointer-based row drag shared by the Pages, Layers and takeoff builder lists.
@@ -9,7 +9,9 @@ import { rowMoveGuideIndex, type RowSpan } from "./model";
  * while native drag handling is on, so the page never receives its own HTML5
  * drag events. A primary mouse or pen press that moves past a threshold is
  * therefore turned into a drag here, using pointer events only. Touch pointers
- * are left alone, so a finger still scrolls a list instead of moving a row.
+ * are left alone by default, so a finger still scrolls a list instead of moving
+ * a row; a host that enables `touchLongPressMs` gets the app-wide long-press
+ * convention instead (the open-page tab row does this).
  *
  * The helper owns the gesture and its visual feedback: the insertion line and
  * the held-row state are drawn here for every list, so Pages, Layers and the
@@ -55,6 +57,11 @@ export interface PointerRowDragOptions {
   feedbackOptions?: DragFeedbackOptions;
   /** Every row the current drag will move; the grabbed row by default. */
   heldRows?: (row: HTMLElement) => readonly HTMLElement[];
+  /**
+   * Touch pointers start a drag after this hold in milliseconds, following the
+   * app-wide long-press convention. Omitted, touch keeps native scrolling.
+   */
+  touchLongPressMs?: number;
 }
 
 /** Row spans for the insertion rule; one helper keeps both paths aligned. */
@@ -62,6 +69,14 @@ export function rowSpans(rows: readonly HTMLElement[]): RowSpan[] {
   return rows.map((row) => {
     const rect = row.getBoundingClientRect();
     return { top: rect.top, bottom: rect.bottom };
+  });
+}
+
+/** Horizontal counterparts of `rowSpans`, for a single row of columns. */
+export function columnSpans(rows: readonly HTMLElement[]): ColumnSpan[] {
+  return rows.map((row) => {
+    const rect = row.getBoundingClientRect();
+    return { left: rect.left, right: rect.right };
   });
 }
 
@@ -82,6 +97,8 @@ export class PointerRowDrag {
   private startIndex = -1;
   private clickGuard: (() => void) | null = null;
   private guardTimer: number | null = null;
+  private touchTimer: number | null = null;
+  private pendingTouch = false;
   private readonly feedback: ListDragFeedback;
   private readonly ownsFeedback: boolean;
 
@@ -109,7 +126,9 @@ export class PointerRowDrag {
     if (event.button !== 0 || event.isPrimary === false) return;
     // A missing pointerType (older engines, jsdom) is a plain mouse press.
     const pointerType = event.pointerType || "mouse";
-    if (pointerType !== "mouse" && pointerType !== "pen") return;
+    const touch = pointerType === "touch";
+    if (!touch && pointerType !== "mouse" && pointerType !== "pen") return;
+    if (touch && !this.options.touchLongPressMs) return;
     const container = this.container;
     const target = event.target as HTMLElement | null;
     if (!container || !target) return;
@@ -119,8 +138,47 @@ export class PointerRowDrag {
     if (!this.options.canStart()) return;
     this.releaseClickGuard();
     this.pending = { row, x: event.clientX, y: event.clientY };
+    this.pendingTouch = touch;
+    if (touch) {
+      // A finger that moves before the hold is scrolling the row, so the
+      // long-press is abandoned and the native gesture keeps the pointer.
+      this.touchTimer = window.setTimeout(
+        () => this.beginTouchDrag(),
+        this.options.touchLongPressMs,
+      );
+    }
     this.listen();
   };
+
+  /** Turns a held touch press into the same row drag a mouse threshold starts. */
+  private beginTouchDrag(): void {
+    this.touchTimer = null;
+    const pending = this.pending;
+    if (!pending) return;
+    this.pending = null;
+    this.pendingTouch = false;
+    this.row = pending.row;
+    if (!this.options.onStart(pending.row)) {
+      this.cancel();
+      return;
+    }
+    const rows = this.rows();
+    this.startIndex = rows.indexOf(pending.row);
+    this.feedback.hold(this.options.heldRows?.(pending.row) ?? [pending.row]);
+  }
+
+  private cancelTouchPending(): void {
+    this.clearTouchTimer();
+    this.pending = null;
+    this.pendingTouch = false;
+    this.unlisten();
+  }
+
+  private clearTouchTimer(): void {
+    if (this.touchTimer === null) return;
+    window.clearTimeout(this.touchTimer);
+    this.touchTimer = null;
+  }
 
   private readonly onPointerMove = (event: PointerEvent): void => {
     // The press becomes a drag once it passes the threshold; after that every
@@ -132,6 +190,10 @@ export class PointerRowDrag {
       if (!pending) return;
       const threshold = this.options.threshold ?? 4;
       const distance = Math.hypot(event.clientX - pending.x, event.clientY - pending.y);
+      if (this.pendingTouch) {
+        if (distance >= 10) this.cancelTouchPending();
+        return;
+      }
       if (distance < threshold) return;
       this.pending = null;
       this.row = pending.row;
@@ -165,7 +227,9 @@ export class PointerRowDrag {
   private readonly onPointerUp = (event: PointerEvent): void => {
     const row = this.row;
     const started = Boolean(row);
+    this.clearTouchTimer();
     this.pending = null;
+    this.pendingTouch = false;
     this.row = null;
     this.startIndex = -1;
     this.unlisten();
@@ -239,7 +303,9 @@ export class PointerRowDrag {
 
   private cancel(): void {
     const started = Boolean(this.row);
+    this.clearTouchTimer();
     this.pending = null;
+    this.pendingTouch = false;
     this.row = null;
     this.startIndex = -1;
     this.unlisten();

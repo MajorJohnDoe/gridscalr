@@ -226,9 +226,16 @@ describe("open-pages keyboard and focus", () => {
 
     press(pinned, { key: "F10", shiftKey: true });
     expect(document.querySelector(".popover")).not.toBeNull();
-    expect(menuLabels()).toEqual(["Pin tab", "Close tab", "Close other tabs"]);
-    // Pin is disabled on a pinned tab, so the first enabled item takes focus.
-    expect((document.activeElement as HTMLElement).textContent).toContain("Close tab");
+    expect(menuLabels()).toEqual([
+      "Pin tab",
+      "Move left",
+      "Move right",
+      "Close tab",
+      "Close other tabs",
+    ]);
+    // Pin is disabled on a pinned tab and Move left on the first tab, so Move
+    // right is the first enabled item.
+    expect((document.activeElement as HTMLElement).textContent).toContain("Move right");
 
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     await flush();
@@ -245,7 +252,13 @@ describe("open-pages keyboard and focus", () => {
     preview.dispatchEvent(
       new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 20, clientY: 30 }),
     );
-    expect(menuLabels()).toEqual(["Pin tab", "Close tab", "Close other tabs"]);
+    expect(menuLabels()).toEqual([
+      "Pin tab",
+      "Move left",
+      "Move right",
+      "Close tab",
+      "Close other tabs",
+    ]);
     expect(menuItem("Pin tab").disabled).toBe(false);
 
     menuItem("Pin tab").click();

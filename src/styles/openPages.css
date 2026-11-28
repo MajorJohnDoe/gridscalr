@@ -99,6 +99,9 @@
   color: inherit;
   font: inherit;
   font-size: 12px;
+  /* A long press starts a reorder; horizontal movement belongs to the drag,
+     so the row does not pan sideways under a held tab. */
+  touch-action: pan-y;
 }
 
 /* The whole cell is the tab button; reserve the close area inside it. */
@@ -149,6 +152,62 @@
 
 .open-page-tab-cell.is-active .open-page-pin {
   color: var(--muted);
+}
+
+/* A held tab dims and lifts while its drag is running. */
+.open-page-tab.is-dragging {
+  opacity: 0.6;
+  cursor: grabbing;
+}
+
+.open-page-tab-cell:has(> .open-page-tab.is-dragging) {
+  box-shadow:
+    0 0 0 2px var(--jade-bright),
+    0 8px 18px rgba(0, 0, 0, 0.4);
+}
+
+/*
+ * A page card dragged from the Pages panel turns the whole row into the drop
+ * target for a pin. The highlight belongs to the gesture only; the resting N4
+ * row is unchanged.
+ */
+.open-pages-row.is-pin-target {
+  background: color-mix(in srgb, var(--jade) 16%, var(--bg-deep));
+  box-shadow: inset 0 0 0 2px var(--jade-bright);
+}
+
+/* The hover preview is decorative: a fixed card under the hovered tab. */
+.open-page-preview {
+  position: fixed;
+  z-index: 2400;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface-sunken);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+}
+
+.open-page-preview[hidden] {
+  display: none;
+}
+
+.open-page-preview-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.open-page-preview.is-loading {
+  background: linear-gradient(
+      90deg,
+      transparent,
+      color-mix(in srgb, var(--text) 8%, transparent),
+      transparent
+    )
+    var(--surface-sunken);
+  background-size: 200% 100%;
 }
 
 /*

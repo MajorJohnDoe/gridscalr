@@ -7,6 +7,8 @@ export {
   dragSet,
   dropLinePlacement,
   expandAllKeys,
+  horizontalDropLinePlacement,
+  horizontalInsertionIndexAt,
   insertionIndexAt,
   keyboardInsertion,
   matchesFilterText,
@@ -22,7 +24,9 @@ export {
   toggleCollapsedKey,
 } from "./model";
 export type {
+  ColumnSpan,
   DropLinePlacement,
+  HorizontalDropLinePlacement,
   ListEntry,
   ListMoveCommand,
   ListSelection,
@@ -33,7 +37,7 @@ export type {
 } from "./model";
 export { ListReorderController } from "./controller";
 export type { ListDropPlan, ListReorderOptions } from "./controller";
-export { PointerRowDrag } from "./pointerDrag";
+export { PointerRowDrag, columnSpans, rowSpans } from "./pointerDrag";
 export type { PointerDropGuide, PointerRowDragOptions } from "./pointerDrag";
 export { ListDragFeedback, viewportBox } from "./feedback";
 export type { DragFeedbackOptions } from "./feedback";

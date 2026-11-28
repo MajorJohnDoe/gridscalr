@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from "vitest";
-import { OpenPagesController } from "../src/features/openPages";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { OpenPagesController, type OpenPagesHost } from "../src/features/openPages";
 import { LANGUAGE_CHANGED_EVENT } from "../src/i18n";
 import { createProject, defaultDocument } from "../src/model/layers";
 import { store } from "../src/state/store";
 import { pageIdFor, withTestPageIds } from "./helpers/pages";
+import { dragPointer, pointerEvent, rect } from "./helpers/pointer";
 
 function projectWithPages(count: number): ReturnType<typeof createProject> {
   return withTestPageIds(createProject(defaultDocument("Plan.pdf", count)));
@@ -17,8 +18,9 @@ interface Mounted {
 }
 
 let current: OpenPagesController | null = null;
+const nativeMatchMedia = window.matchMedia;
 
-function mountController(): Mounted {
+function mountController(extra: Partial<OpenPagesHost> = {}): Mounted {
   const mount = document.createElement("div");
   document.body.append(mount);
   const visited: number[] = [];
@@ -28,6 +30,7 @@ function mountController(): Mounted {
       visited.push(page);
       store.setPage(page);
     },
+    ...extra,
   });
   current = controller;
   controller.start();
@@ -45,6 +48,9 @@ function activeTab(mount: HTMLElement): HTMLElement | undefined {
 afterEach(() => {
   current?.dispose();
   current = null;
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+  window.matchMedia = nativeMatchMedia;
   document.querySelectorAll(".popover").forEach((node) => node.remove());
   store.closeProject();
   document.body.replaceChildren();
@@ -276,5 +282,200 @@ describe("open-pages row", () => {
     store.setProject(projectWithPages(2), null);
     expect(tabs(mount)).toHaveLength(1);
     expect(activeTab(mount)?.querySelector(".open-page-numeral")?.textContent).toBe("1");
+  });
+});
+
+describe("open-pages drag and hover", () => {
+  function threeTabs(): Mounted {
+    const mounted = mountController();
+    store.setProject(projectWithPages(3), null);
+    store.setPage(2);
+    mounted.controller.pinPage(pageIdFor(2));
+    store.setPage(3);
+    mounted.controller.pinPage(pageIdFor(3));
+    store.setPage(1);
+    return mounted;
+  }
+
+  function stubRow(mount: HTMLElement): HTMLElement[] {
+    const list = mount.querySelector<HTMLElement>(".open-pages-tablist");
+    const scroll = mount.querySelector<HTMLElement>(".open-pages-scroll");
+    if (!list || !scroll) throw new Error("missing tab row");
+    list.getBoundingClientRect = () => rect(100, 0, 300, 35);
+    scroll.getBoundingClientRect = () => rect(100, 0, 300, 35);
+    const tabs = [...mount.querySelectorAll<HTMLElement>(".open-page-tab")];
+    tabs.forEach((tab, index) => {
+      tab.getBoundingClientRect = () => rect(100, index * 50, 46, 26);
+    });
+    return tabs;
+  }
+
+  it("reorders only the session tabs on a horizontal drag", () => {
+    const { mount } = threeTabs();
+    const before = mount.querySelectorAll<HTMLElement>(".open-page-tab").length;
+    const pageOrder = store.project!.pages.map((page) => page.id);
+    const activePage = store.ui.page;
+    const tabs = stubRow(mount);
+    expect(before).toBe(3);
+
+    dragPointer({ target: tabs[0], x: 20, y: 112 }, { x: 140, y: 112 });
+
+    const order = [...mount.querySelectorAll<HTMLElement>(".open-page-tab")].map(
+      (tab) => tab.dataset.pageId,
+    );
+    expect(order).toEqual([pageIdFor(3), pageIdFor(1), pageIdFor(2)]);
+    expect(store.ui.page).toBe(activePage);
+    expect(store.project!.pages.map((page) => page.id)).toEqual(pageOrder);
+    expect((document.activeElement as HTMLElement | null)?.dataset.pageId).toBe(pageIdFor(2));
+  });
+
+  it("does not reorder for a plain click on a tab", () => {
+    const { mount } = threeTabs();
+    const tabs = stubRow(mount);
+    const before = [...tabs].map((tab) => tab.dataset.pageId);
+    tabs[0].click();
+    const after = [...mount.querySelectorAll<HTMLElement>(".open-page-tab")].map(
+      (tab) => tab.dataset.pageId,
+    );
+    expect(after).toEqual(before);
+  });
+
+  function mountPinSource(pageNumber: number): {
+    source: HTMLElement;
+    card: HTMLElement;
+    mounted: Mounted;
+  } {
+    const source = document.createElement("div");
+    document.body.append(source);
+    const card = document.createElement("button");
+    card.className = "page-card";
+    card.dataset.pageId = pageIdFor(pageNumber);
+    source.append(card);
+    const mounted = mountController({ pinDropSource: source });
+    store.setProject(projectWithPages(3), null);
+    mounted.mount.getBoundingClientRect = () => rect(100, 0, 400, 35);
+    return { source, card, mounted };
+  }
+
+  it("pins a page card dropped on the row and highlights the target", () => {
+    const { card, mounted } = mountPinSource(2);
+    card.dispatchEvent(pointerEvent("pointerdown", { clientX: 20, clientY: 300 }));
+    window.dispatchEvent(pointerEvent("pointermove", { clientX: 20, clientY: 110 }));
+    expect(mounted.mount.classList.contains("is-pin-target")).toBe(true);
+    window.dispatchEvent(pointerEvent("pointerup", { clientX: 20, clientY: 110 }));
+
+    expect(mounted.controller.tabInfo(pageIdFor(2)).pinned).toBe(true);
+    expect(store.ui.page).toBe(2);
+    expect(mounted.mount.classList.contains("is-pin-target")).toBe(false);
+  });
+
+  it("does not pin on a plain click or a drag that stays in the Pages panel", () => {
+    const { card, mounted } = mountPinSource(2);
+    card.dispatchEvent(pointerEvent("pointerdown", { clientX: 20, clientY: 300 }));
+    window.dispatchEvent(pointerEvent("pointerup", { clientX: 20, clientY: 300 }));
+    expect(mounted.controller.tabInfo(pageIdFor(2)).open).toBe(false);
+
+    card.dispatchEvent(pointerEvent("pointerdown", { clientX: 20, clientY: 300 }));
+    window.dispatchEvent(pointerEvent("pointermove", { clientX: 20, clientY: 320 }));
+    expect(mounted.mount.classList.contains("is-pin-target")).toBe(false);
+    window.dispatchEvent(pointerEvent("pointerup", { clientX: 20, clientY: 320 }));
+    expect(mounted.controller.tabInfo(pageIdFor(2)).open).toBe(false);
+  });
+
+  it("moves a tab left and right from the context menu", () => {
+    const { mount, controller } = threeTabs();
+    const ids = () =>
+      [...mount.querySelectorAll<HTMLElement>(".open-page-tab")].map((tab) => tab.dataset.pageId);
+    expect(ids()).toEqual([pageIdFor(2), pageIdFor(3), pageIdFor(1)]);
+
+    controller.move(pageIdFor(2), 1);
+    expect(ids()).toEqual([pageIdFor(3), pageIdFor(2), pageIdFor(1)]);
+    controller.move(pageIdFor(2), -1);
+    expect(ids()).toEqual([pageIdFor(2), pageIdFor(3), pageIdFor(1)]);
+    expect(store.project!.pages.map((page) => page.id)).toHaveLength(3);
+    expect((document.activeElement as HTMLElement | null)?.dataset.pageId).toBe(pageIdFor(2));
+  });
+
+  it("shows one lazy hover thumbnail after the delay and hides it on leave", async () => {
+    vi.useFakeTimers();
+    const request = vi.fn(() => Promise.resolve("data:image/png;base64,AA"));
+    const { mount } = mountController({ requestThumbnail: request });
+    store.setProject(projectWithPages(2), null);
+    const tab = mount.querySelector<HTMLElement>(".open-page-tab");
+    if (!tab) throw new Error("missing tab");
+    const preview = document.querySelector<HTMLElement>(".open-page-preview");
+    expect(preview?.hidden).toBe(true);
+
+    tab.dispatchEvent(pointerEvent("pointerover", { pointerType: "mouse" }));
+    await vi.advanceTimersByTimeAsync(299);
+    expect(preview?.hidden).toBe(true);
+    expect(request).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(1);
+    expect(preview?.hidden).toBe(false);
+    expect(request).toHaveBeenCalledTimes(1);
+    const image = preview?.querySelector<HTMLImageElement>(".open-page-preview-image");
+    expect(image?.hidden).toBe(false);
+    expect(image?.alt).toBe("");
+    expect(preview?.getAttribute("aria-hidden")).toBe("true");
+
+    tab.dispatchEvent(pointerEvent("pointerleave", { pointerType: "mouse" }));
+    expect(preview?.hidden).toBe(true);
+  });
+
+  it("cancels a hover that leaves before the delay and never preloads tabs", async () => {
+    vi.useFakeTimers();
+    const request = vi.fn(() => Promise.resolve("data:image/png;base64,AA"));
+    const { mount } = mountController({ requestThumbnail: request });
+    store.setProject(projectWithPages(3), null);
+    store.setPage(2);
+    const tabs = [...mount.querySelectorAll<HTMLElement>(".open-page-tab")];
+    tabs[0].dispatchEvent(pointerEvent("pointerover", { pointerType: "mouse" }));
+    await vi.advanceTimersByTimeAsync(100);
+    tabs[0].dispatchEvent(pointerEvent("pointerleave", { pointerType: "mouse" }));
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(request).not.toHaveBeenCalled();
+    expect(document.querySelector<HTMLElement>(".open-page-preview")?.hidden).toBe(true);
+  });
+
+  it("suppresses the hover preview for a coarse pointer, an open menu or a press", async () => {
+    vi.useFakeTimers();
+    const request = vi.fn(() => Promise.resolve("data:image/png;base64,AA"));
+    window.matchMedia = vi.fn(() => ({
+      matches: true,
+      media: "(pointer: coarse)",
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    })) as unknown as typeof window.matchMedia;
+    const { mount } = mountController({ requestThumbnail: request });
+    store.setProject(projectWithPages(2), null);
+    const tab = mount.querySelector<HTMLElement>(".open-page-tab");
+    const preview = document.querySelector<HTMLElement>(".open-page-preview");
+    if (!tab) throw new Error("missing tab");
+
+    tab.dispatchEvent(pointerEvent("pointerover", { pointerType: "mouse" }));
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(preview?.hidden).toBe(true);
+    expect(request).not.toHaveBeenCalled();
+
+    window.matchMedia = vi.fn(() => ({
+      matches: false,
+      media: "(pointer: coarse)",
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    })) as unknown as typeof window.matchMedia;
+    const popover = document.createElement("div");
+    popover.className = "popover";
+    document.body.append(popover);
+    tab.dispatchEvent(pointerEvent("pointerover", { pointerType: "mouse" }));
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(preview?.hidden).toBe(true);
+    popover.remove();
+
+    tab.dispatchEvent(pointerEvent("pointerdown", { pointerType: "mouse" }));
+    tab.dispatchEvent(pointerEvent("pointerover", { pointerType: "mouse" }));
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(preview?.hidden).toBe(true);
+    window.dispatchEvent(pointerEvent("pointerup", { clientX: 10, clientY: 10 }));
   });
 });

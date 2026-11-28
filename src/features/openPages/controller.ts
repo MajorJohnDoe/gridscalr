@@ -1,5 +1,5 @@
 import { currentPageId, pageDisplayName, pageNumber } from "../../model/pages";
-import type { PageId } from "../../model/types";
+import type { PageId, PageSize } from "../../model/types";
 import { store, type ChangeReason } from "../../state/store";
 import { LANGUAGE_CHANGED_EVENT, t } from "../../i18n";
 import { showPopover, showPopoverAt } from "../../ui/popover";
@@ -9,15 +9,19 @@ import {
   closePageTab,
   cyclePageTab,
   emptyOpenPages,
+  movePageTab,
   pageTabInfo,
   promotePageTab,
   prunePageTabs,
+  reorderPageTab,
   seedOpenPages,
   tabCycleDirection,
   type OpenPageTabInfo,
   type OpenPagesState,
+  type TabMoveDirection,
 } from "./model";
 import { tabMenuItems } from "./menu";
+import { PinTabDrop } from "./pinDrop";
 import { OpenPagesRow, type OpenPagesTabMenuPoint, type OpenPagesTabView } from "./ui";
 
 /** What the controller needs from its host: one mount point and page navigation. */
@@ -25,6 +29,14 @@ export interface OpenPagesHost {
   mount: HTMLElement;
   /** Selects a page through the existing page flow. */
   goToPage: (page: number) => void;
+  /** Stable Pages-panel ancestor for dragging a page card onto the row. */
+  pinDropSource?: HTMLElement;
+  /** Shared thumbnail cache read for the hover preview. */
+  thumbnailNow?: (page: number) => string | null;
+  /** Shared thumbnail request for the hover preview. */
+  requestThumbnail?: (page: number) => Promise<string | null>;
+  /** Page size for the hover preview's aspect ratio. */
+  pageSize?: (page: number) => PageSize | undefined;
 }
 
 /** Store changes that can move the open set or rename a tab. */
@@ -49,6 +61,7 @@ export class OpenPagesController {
   private languageListener: (() => void) | null = null;
   private keyListener: ((event: KeyboardEvent) => void) | null = null;
   private readonly row: OpenPagesRow;
+  private pinDrop: PinTabDrop | null = null;
 
   constructor(private readonly host: OpenPagesHost) {
     this.row = new OpenPagesRow(host.mount, {
@@ -56,6 +69,10 @@ export class OpenPagesController {
       close: (pageId) => this.close(pageId),
       menu: (pageId, anchor, at) => this.openTabMenu(pageId, anchor, at),
       overflow: (anchor) => this.openOverflow(anchor),
+      reorder: (pageId, insertionIndex) => this.reorder(pageId, insertionIndex),
+      thumbnailNow: (page) => host.thumbnailNow?.(page) ?? null,
+      thumbnailRequest: (page) => host.requestThumbnail?.(page) ?? Promise.resolve(null),
+      pageSize: (page) => host.pageSize?.(page),
     });
   }
 
@@ -68,6 +85,15 @@ export class OpenPagesController {
     window.addEventListener(LANGUAGE_CHANGED_EVENT, this.languageListener);
     this.keyListener = (event) => this.handleTabCycleKey(event);
     window.addEventListener("keydown", this.keyListener);
+    if (this.host.pinDropSource) {
+      this.pinDrop = new PinTabDrop({
+        source: this.host.pinDropSource,
+        row: () => this.row.element,
+        onDrop: (pageId) => this.pinPage(pageId, true),
+        onTargetChange: (active) => this.row.setPinTarget(active),
+      });
+      this.pinDrop.bind();
+    }
     this.sync();
   }
 
@@ -82,6 +108,8 @@ export class OpenPagesController {
       window.removeEventListener("keydown", this.keyListener);
       this.keyListener = null;
     }
+    this.pinDrop?.dispose();
+    this.pinDrop = null;
     this.row.dispose();
   }
 
@@ -133,6 +161,27 @@ export class OpenPagesController {
     if (focusTab) this.row.focusActive();
   }
 
+  /**
+   * Applies one session-only tab reorder from a drag or the menu. The active
+   * page, page order, `PageId`s and the project file are unchanged.
+   */
+  reorder(pageId: PageId, insertionIndex: number): void {
+    const next = reorderPageTab(this.state, pageId, insertionIndex);
+    if (next === this.state) return;
+    this.state = next;
+    this.render();
+    this.row.focusTab(pageId);
+  }
+
+  /** Moves one tab left or right, the keyboard route behind the tab menu. */
+  move(pageId: PageId, direction: TabMoveDirection): void {
+    const next = movePageTab(this.state, pageId, direction);
+    if (next === this.state) return;
+    this.state = next;
+    this.render();
+    this.row.focusTab(pageId);
+  }
+
   /** Current session state for one page, read by the page card menu. */
   tabInfo(pageId: PageId): OpenPageTabInfo {
     return pageTabInfo(this.state, pageId);
@@ -146,6 +195,8 @@ export class OpenPagesController {
   private openTabMenu(pageId: PageId, anchor: HTMLElement, at?: OpenPagesTabMenuPoint): void {
     const items = tabMenuItems(this.state, pageId, {
       pin: () => this.pinPage(pageId, true),
+      moveLeft: () => this.move(pageId, -1),
+      moveRight: () => this.move(pageId, 1),
       close: () => this.close(pageId, true),
       closeOthers: () => this.closeOthers(pageId, true),
     });

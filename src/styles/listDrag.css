@@ -33,6 +33,14 @@
   display: none;
 }
 
+/* A vertical line marks a column boundary in a horizontal row. */
+.list-drop-line.is-horizontal .list-drop-label {
+  right: 8px;
+  bottom: auto;
+  top: 4px;
+  transform: translateX(100%);
+}
+
 /* A cross-document page drop keeps its warning colour. */
 .list-drop-line.is-cross-document {
   background: var(--status-warning);

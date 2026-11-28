@@ -1,5 +1,10 @@
 import { el } from "../../ui/dom";
-import { dropLinePlacement, type RowBox } from "./model";
+import {
+  dropLinePlacement,
+  horizontalDropLinePlacement,
+  DROP_LINE_HEIGHT,
+  type RowBox,
+} from "./model";
 
 /**
  * Shared visual feedback for a row drag: one insertion line and one held state.
@@ -7,8 +12,9 @@ import { dropLinePlacement, type RowBox } from "./model";
  * The line is mounted on `document.body` and positioned in viewport
  * coordinates, so an ancestor's `overflow` cannot clip it and a scrolled panel
  * cannot push it out of sight. Every panel draws the same element through the
- * same geometry rule (`dropLinePlacement`), which is why Pages, Layers and the
- * takeoff builder columns cannot drift apart.
+ * same geometry rule, which is why Pages, Layers and the takeoff builder
+ * columns cannot drift apart. A horizontal row of columns, such as the
+ * open-page tabs, uses the vertical line rule instead.
  *
  * The held state is a class on every row the drag will move. The stylesheet
  * owns its look, so a panel cannot forget it the way the builder column list
@@ -23,6 +29,8 @@ export interface DragFeedbackOptions {
   crossClass?: string;
   /** Class applied to every row that the current drag will move. */
   heldClass?: string;
+  /** Horizontal draws a vertical line at a column boundary. */
+  orientation?: "vertical" | "horizontal";
 }
 
 function rowBox(rect: DOMRect): RowBox {
@@ -60,16 +68,37 @@ export class ListDragFeedback {
     crossDocument = false,
   ): void {
     const line = this.ensure();
-    const placement = dropLinePlacement(
-      rows.map((row) => rowBox(row.getBoundingClientRect())),
-      insertionIndex,
-      rowBox(list.getBoundingClientRect()),
-      viewportBox(),
-    );
-    line.style.top = `${placement.top}px`;
-    line.style.left = `${placement.left}px`;
-    line.style.width = `${placement.width}px`;
-    line.hidden = !placement.visible;
+    const listBox = rowBox(list.getBoundingClientRect());
+    const horizontal = this.options.orientation === "horizontal";
+    if (horizontal) {
+      const placement = horizontalDropLinePlacement(
+        rows.map((row) => {
+          const rect = row.getBoundingClientRect();
+          return { left: rect.left, right: rect.right };
+        }),
+        insertionIndex,
+        listBox,
+        viewportBox(),
+      );
+      line.style.top = `${placement.top}px`;
+      line.style.left = `${placement.left}px`;
+      line.style.width = `${DROP_LINE_HEIGHT}px`;
+      line.style.height = `${placement.height}px`;
+      line.hidden = !placement.visible;
+    } else {
+      const placement = dropLinePlacement(
+        rows.map((row) => rowBox(row.getBoundingClientRect())),
+        insertionIndex,
+        listBox,
+        viewportBox(),
+      );
+      line.style.top = `${placement.top}px`;
+      line.style.left = `${placement.left}px`;
+      line.style.width = `${placement.width}px`;
+      line.style.height = `${DROP_LINE_HEIGHT}px`;
+      line.hidden = !placement.visible;
+    }
+    line.classList.toggle("is-horizontal", horizontal);
     if (this.label) {
       this.label.textContent = label ?? "";
       this.label.hidden = !label;

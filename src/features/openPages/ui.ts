@@ -1,8 +1,11 @@
 import { t } from "../../i18n";
-import type { PageId } from "../../model/types";
+import type { PageId, PageSize } from "../../model/types";
 import { el } from "../../ui/dom";
 import { icon } from "../../ui/icons";
+import { OpenPageCloseLayer } from "./closeLayer";
+import { HoverPreview } from "./hoverPreview";
 import { horizontalWheelScroll, tabFocusIndex, tabKeyboardCommand } from "./model";
+import { TabDragController } from "./tabDrag";
 
 /** One rendered tab: display data only, resolved from the project by the controller. */
 export interface OpenPagesTabView {
@@ -25,6 +28,12 @@ export interface OpenPagesRowHandlers {
   close: (pageId: PageId) => void;
   menu: (pageId: PageId, anchor: HTMLElement, at?: OpenPagesTabMenuPoint) => void;
   overflow: (anchor: HTMLElement) => void;
+  /** Applies one session-only tab reorder; the project is never touched. */
+  reorder: (pageId: PageId, insertionIndex: number) => void;
+  /** Shared thumbnail cache read, used for the hover preview. */
+  thumbnailNow: (page: number) => string | null;
+  thumbnailRequest: (page: number) => Promise<string | null>;
+  pageSize: (page: number) => PageSize | undefined;
 }
 
 interface FocusKey {
@@ -52,11 +61,18 @@ export class OpenPagesRow {
   private readonly overflow: HTMLButtonElement;
   private signature = "";
   private lastActivePageId: string | null = null;
-  private hoveredPageId: string | null = null;
   /** The one tab that carries `tabindex=0` in the roving tablist. */
   private rovingPageId: string | null = null;
+  private tabs: readonly OpenPagesTabView[] = [];
+  private pressActive = false;
+  private pinTarget = false;
+  private readonly closes: OpenPageCloseLayer;
+  private readonly drag: TabDragController;
+  private readonly preview: HoverPreview;
   private readonly onPointerOver = (event: PointerEvent) => this.pointerOver(event);
-  private readonly onPointerLeave = () => this.setHover(null);
+  private readonly onPointerLeave = () => this.pointerLeave();
+  private readonly onPointerDown = (event: PointerEvent) => this.pointerDown(event);
+  private readonly onWindowPointerUp = () => this.pointerUp();
   private readonly onWheel = (event: WheelEvent) => this.wheel(event);
   private readonly resizeObserver: ResizeObserver | null = null;
 
@@ -84,21 +100,53 @@ export class OpenPagesRow {
     this.overflow.addEventListener("click", () => this.handlers.overflow(this.overflow));
     this.scroll.addEventListener("pointerover", this.onPointerOver);
     this.scroll.addEventListener("pointerleave", this.onPointerLeave);
+    this.scroll.addEventListener("pointerdown", this.onPointerDown);
     this.mount.addEventListener("wheel", this.onWheel, { passive: false });
     this.mount.append(this.label, this.scroll, this.hint, this.overflow);
+    this.closes = new OpenPageCloseLayer(this.closeLayer, this.list, (pageId) =>
+      this.handlers.close(pageId),
+    );
+    this.drag = new TabDragController((pageId, insertionIndex) =>
+      this.handlers.reorder(pageId as PageId, insertionIndex),
+    );
+    this.preview = new HoverPreview({
+      now: (page) => this.handlers.thumbnailNow(page),
+      request: (page) => this.handlers.thumbnailRequest(page),
+      size: (page) => this.handlers.pageSize(page),
+    });
+    window.addEventListener("pointerup", this.onWindowPointerUp);
+    window.addEventListener("pointercancel", this.onWindowPointerUp);
     if (typeof ResizeObserver !== "undefined") {
-      this.resizeObserver = new ResizeObserver(() => this.positionCloses());
+      this.resizeObserver = new ResizeObserver(() => this.closes.position());
       this.resizeObserver.observe(this.list);
     }
     this.relabel();
   }
 
-  /** Drops listeners and the size observer when the controller stops. */
+  /** Drops listeners, the size observer and the hover preview when stopped. */
   dispose(): void {
     this.resizeObserver?.disconnect();
     this.scroll.removeEventListener("pointerover", this.onPointerOver);
     this.scroll.removeEventListener("pointerleave", this.onPointerLeave);
+    this.scroll.removeEventListener("pointerdown", this.onPointerDown);
     this.mount.removeEventListener("wheel", this.onWheel);
+    window.removeEventListener("pointerup", this.onWindowPointerUp);
+    window.removeEventListener("pointercancel", this.onWindowPointerUp);
+    this.drag.detach();
+    this.preview.dispose();
+  }
+
+  /** The row element, used as the drop target for a page-card pin drag. */
+  get element(): HTMLElement {
+    return this.mount;
+  }
+
+  /** Highlights the row while a page card is dragged over it. */
+  setPinTarget(active: boolean): void {
+    if (this.pinTarget === active) return;
+    this.pinTarget = active;
+    this.mount.classList.toggle("is-pin-target", active);
+    this.updateHoverSuspension();
   }
 
   /** Re-applies the active language without rebuilding the rest of the shell. */
@@ -117,23 +165,27 @@ export class OpenPagesRow {
     const signature = JSON.stringify(tabs);
     if (!force && signature === this.signature) return;
     this.signature = signature;
+    this.tabs = tabs;
+    this.preview.leave();
     const scrollLeft = this.scroll.scrollLeft;
     const focus = this.captureFocus();
     if (!focus && !this.mount.contains(document.activeElement)) this.rovingPageId = null;
     this.rovingPageId = tabs.some((tab) => tab.pageId === this.rovingPageId)
       ? this.rovingPageId
       : (tabs.find((tab) => tab.active)?.pageId ?? tabs[0]?.pageId ?? null);
-    if (this.hoveredPageId && !tabs.some((tab) => tab.pageId === this.hoveredPageId)) {
-      this.hoveredPageId = null;
-    }
     this.list.replaceChildren();
-    this.closeLayer.replaceChildren();
     const closable = tabs.length > 1;
     for (const tab of tabs) this.list.append(this.tabNode(tab, closable));
-    if (closable) for (const tab of tabs) this.closeLayer.append(this.closeNode(tab));
+    this.closes.render(tabs, closable);
     this.scroll.scrollLeft = scrollLeft;
     this.restoreFocus(focus);
-    this.positionCloses();
+    this.closes.position();
+    this.drag.bind(
+      this.list,
+      this.scroll,
+      tabs.map((tab) => ({ pageId: tab.pageId })),
+    );
+    this.drag.afterRender();
     const activePageId = tabs.find((tab) => tab.active)?.pageId ?? null;
     if (activePageId !== this.lastActivePageId) {
       this.lastActivePageId = activePageId;
@@ -166,7 +218,7 @@ export class OpenPagesRow {
     button.addEventListener("focus", () => this.setRoving(tab.pageId));
     button.addEventListener("contextmenu", (event) => {
       event.preventDefault();
-      this.handlers.menu(tab.pageId, button, { x: event.clientX, y: event.clientY });
+      this.openMenu(tab.pageId, button, { x: event.clientX, y: event.clientY });
     });
     button.addEventListener("keydown", (event) => this.handleTabKey(event, tab, closable));
 
@@ -184,41 +236,54 @@ export class OpenPagesRow {
     return cell;
   }
 
-  private closeNode(tab: OpenPagesTabView): HTMLButtonElement {
-    const close = el(
-      "button",
-      tab.pageId === this.hoveredPageId ? "open-page-close is-hover" : "open-page-close",
-    );
-    if (tab.active) close.classList.add("is-active");
-    close.type = "button";
-    close.dataset.pageId = tab.pageId;
-    close.dataset.kind = "close";
-    close.setAttribute("aria-label", t("openPages.closeTab", { name: tab.name }));
-    close.title = t("openPages.closeTab", { name: tab.name });
-    close.innerHTML = icon("close", 12);
-    close.addEventListener("click", (event) => {
-      event.stopPropagation();
-      this.handlers.close(tab.pageId);
-    });
-    return close;
-  }
-
-  /** Places each close control over the right edge of its tab in the track. */
-  private positionCloses(): void {
-    for (const close of this.closeLayer.querySelectorAll<HTMLElement>(".open-page-close")) {
-      const cell = this.list.querySelector<HTMLElement>(
-        `.open-page-tab-cell[data-page-id="${close.dataset.pageId}"]`,
-      );
-      if (!cell) continue;
-      close.style.left = `${cell.offsetLeft + cell.offsetWidth - 26}px`;
-      close.style.top = `${cell.offsetTop + (cell.offsetHeight - 24) / 2}px`;
-    }
-  }
-
   private pointerOver(event: PointerEvent): void {
     const target = event.target as HTMLElement | null;
     const owner = target?.closest<HTMLElement>("[data-page-id]");
-    this.setHover(owner?.dataset.pageId ?? null);
+    const pageId = owner?.dataset.pageId ?? null;
+    this.closes.setHover(pageId);
+    if (!pageId) {
+      this.preview.leave();
+      return;
+    }
+    const tab = this.tabs.find((entry) => entry.pageId === pageId);
+    if (!tab) {
+      this.preview.leave();
+      return;
+    }
+    const anchor =
+      this.list.querySelector<HTMLElement>(
+        `.open-page-tab[data-page-id="${CSS.escape(pageId)}"]`,
+      ) ?? owner;
+    if (anchor) this.preview.hover(pageId, tab.page, anchor, event.pointerType);
+  }
+
+  private pointerLeave(): void {
+    this.closes.setHover(null);
+    this.preview.leave();
+  }
+
+  /** A press on a tab suppresses the hover preview until the pointer is up. */
+  private pointerDown(event: PointerEvent): void {
+    const target = event.target as HTMLElement | null;
+    if (!target?.closest(".open-page-tab")) return;
+    this.pressActive = true;
+    this.updateHoverSuspension();
+  }
+
+  private pointerUp(): void {
+    if (!this.pressActive) return;
+    this.pressActive = false;
+    this.updateHoverSuspension();
+  }
+
+  private updateHoverSuspension(): void {
+    if (this.pressActive || this.pinTarget) this.preview.suspend();
+    else this.preview.resume();
+  }
+
+  private openMenu(pageId: PageId, anchor: HTMLElement, at?: OpenPagesTabMenuPoint): void {
+    this.preview.leave();
+    this.handlers.menu(pageId, anchor, at);
   }
 
   /**
@@ -234,14 +299,6 @@ export class OpenPagesRow {
     this.scroll.scrollLeft += amount;
   }
 
-  private setHover(pageId: string | null): void {
-    if (this.hoveredPageId === pageId) return;
-    this.hoveredPageId = pageId;
-    for (const close of this.closeLayer.querySelectorAll<HTMLElement>(".open-page-close")) {
-      close.classList.toggle("is-hover", close.dataset.pageId === pageId);
-    }
-  }
-
   /** Puts focus back on the active tab after a menu command re-renders. */
   focusActive(): void {
     const active = this.list.querySelector<HTMLButtonElement>(
@@ -251,6 +308,16 @@ export class OpenPagesRow {
     if (!target) return;
     target.focus({ preventScroll: false });
     if (target.dataset.pageId) this.setRoving(target.dataset.pageId);
+  }
+
+  /** Puts focus back on one named tab, for example after Move left/right. */
+  focusTab(pageId: PageId): void {
+    const target = this.list.querySelector<HTMLButtonElement>(
+      `.open-page-tab[data-page-id="${CSS.escape(pageId)}"]`,
+    );
+    if (!target) return;
+    target.focus({ preventScroll: false });
+    this.setRoving(pageId);
   }
 
   /**
@@ -271,7 +338,7 @@ export class OpenPagesRow {
         this.handlers.close(tab.pageId);
         return;
       case "menu":
-        this.handlers.menu(tab.pageId, event.currentTarget as HTMLElement);
+        this.openMenu(tab.pageId, event.currentTarget as HTMLElement);
         return;
       case "focusNext":
       case "focusPrevious":

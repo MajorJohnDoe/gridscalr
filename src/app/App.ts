@@ -381,6 +381,10 @@ export class App {
     this.openPages = new OpenPagesController({
       mount: this.refs.openPages,
       goToPage: (page) => void goToPageFlow(this.pageFlowHost(), page, true),
+      pinDropSource: this.refs.dockBody,
+      thumbnailNow: (page) => this.thumbnails?.get(page) ?? null,
+      requestThumbnail: (page) => this.thumbnails?.request(page) ?? Promise.resolve(null),
+      pageSize: (page) => this.pageSizes.get(page),
     });
 
     this.unsubscribe = store.subscribe((reason) => {

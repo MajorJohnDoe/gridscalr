@@ -40,16 +40,26 @@ function byLabel(items: ReturnType<typeof tabMenuItems>, label: string) {
 function handlers() {
   return {
     pin: vi.fn(),
+    moveLeft: vi.fn(),
+    moveRight: vi.fn(),
     close: vi.fn(),
     closeOthers: vi.fn(),
   };
 }
 
 describe("tab context menu model", () => {
-  it("enables Pin on the preview tab, with close disabled for one tab", () => {
+  it("enables Pin on the preview tab, with close and move disabled for one tab", () => {
     const items = tabMenuItems(state([[A, false]], A), A, handlers());
-    expect(labels(items)).toEqual(["Pin tab", "Close tab", "Close other tabs"]);
+    expect(labels(items)).toEqual([
+      "Pin tab",
+      "Move left",
+      "Move right",
+      "Close tab",
+      "Close other tabs",
+    ]);
     expect(byLabel(items, "Pin tab").disabled).toBe(false);
+    expect(byLabel(items, "Move left").disabled).toBe(true);
+    expect(byLabel(items, "Move right").disabled).toBe(true);
     expect(byLabel(items, "Close tab").disabled).toBe(true);
     expect(byLabel(items, "Close other tabs").disabled).toBe(true);
   });
@@ -69,6 +79,49 @@ describe("tab context menu model", () => {
     expect(byLabel(items, "Pin tab").disabled).toBe(false);
     expect(byLabel(items, "Close tab").disabled).toBe(false);
     expect(byLabel(items, "Close other tabs").disabled).toBe(false);
+  });
+
+  it("disables only the move that would leave the row", () => {
+    const items = tabMenuItems(
+      state(
+        [
+          [A, true],
+          [B, false],
+          [C, true],
+        ],
+        B,
+      ),
+      B,
+      handlers(),
+    );
+    expect(byLabel(items, "Move left").disabled).toBe(false);
+    expect(byLabel(items, "Move right").disabled).toBe(false);
+    const first = tabMenuItems(
+      state(
+        [
+          [A, true],
+          [B, false],
+        ],
+        B,
+      ),
+      A,
+      handlers(),
+    );
+    expect(byLabel(first, "Move left").disabled).toBe(true);
+    expect(byLabel(first, "Move right").disabled).toBe(false);
+    const last = tabMenuItems(
+      state(
+        [
+          [A, true],
+          [B, false],
+        ],
+        B,
+      ),
+      B,
+      handlers(),
+    );
+    expect(byLabel(last, "Move left").disabled).toBe(false);
+    expect(byLabel(last, "Move right").disabled).toBe(true);
   });
 
   it("disables Pin on a pinned tab", () => {
@@ -113,9 +166,13 @@ describe("tab context menu model", () => {
       spies,
     );
     byLabel(items, "Pin tab").action?.();
+    byLabel(items, "Move left").action?.();
+    byLabel(items, "Move right").action?.();
     byLabel(items, "Close tab").action?.();
     byLabel(items, "Close other tabs").action?.();
     expect(spies.pin).toHaveBeenCalled();
+    expect(spies.moveLeft).toHaveBeenCalled();
+    expect(spies.moveRight).toHaveBeenCalled();
     expect(spies.close).toHaveBeenCalled();
     expect(spies.closeOthers).toHaveBeenCalled();
   });

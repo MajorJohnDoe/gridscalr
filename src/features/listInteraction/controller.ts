@@ -1,5 +1,6 @@
 import {
   dragSet,
+  horizontalInsertionIndexAt,
   insertionIndexAt,
   keyboardInsertion,
   moveChangesOrder,
@@ -12,8 +13,9 @@ import {
   type ListSelectMode,
   type MoveOutcome,
 } from "./model";
-import { PointerRowDrag, rowSpans, type PointerDropGuide } from "./pointerDrag";
+import { PointerRowDrag, columnSpans, rowSpans, type PointerDropGuide } from "./pointerDrag";
 import { ListDragFeedback } from "./feedback";
+import { ListAutoScroller } from "./autoScroll";
 import { LiveRegion } from "./ui";
 
 /**
@@ -68,6 +70,10 @@ export interface ListReorderOptions<E extends ListEntry> {
   ) => { changesOrder: boolean; label: string | null; crossDocument: boolean };
   /** Project index of the first rendered row for a window or filtered subset. */
   renderedOffset?: () => number;
+  /** Horizontal drives a single row of columns, such as open-page tabs. */
+  orientation?: "vertical" | "horizontal";
+  /** Touch long-press before a drag starts; omitted keeps native touch scrolling. */
+  touchLongPressMs?: number;
   dropLineClass?: string;
   dropLabelClass?: string;
   announcerClass?: string;
@@ -77,7 +83,9 @@ export class ListReorderController<E extends ListEntry = ListEntry> {
   private readonly feedback: ListDragFeedback;
   private readonly announcer: LiveRegion;
   private readonly pointer: PointerRowDrag;
-  private readonly stepScroll = (): void => this.runScroll();
+  private readonly autoScroll = new ListAutoScroller(() =>
+    this.showPlan(this.refreshPlan(this.pointerX, this.pointerY)),
+  );
   private list: HTMLElement | null = null;
   private scroll: HTMLElement | null = null;
   private selection: string[] = [];
@@ -85,14 +93,13 @@ export class ListReorderController<E extends ListEntry = ListEntry> {
   private dragging: string[] = [];
   private pointerX = 0;
   private pointerY = 0;
-  private scrollSpeed = 0;
-  private scrollFrame: number | null = null;
   private pendingFocus: string | null = null;
 
   constructor(private readonly options: ListReorderOptions<E>) {
     this.feedback = new ListDragFeedback({
       lineClass: options.dropLineClass,
       labelClass: options.dropLabelClass,
+      orientation: options.orientation,
     });
     this.announcer = new LiveRegion(options.announcerClass);
     this.pointer = new PointerRowDrag({
@@ -104,7 +111,12 @@ export class ListReorderController<E extends ListEntry = ListEntry> {
       onCancel: () => this.clearDragState(),
       feedback: this.feedback,
       heldRows: () => this.movedRows(),
+      touchLongPressMs: options.touchLongPressMs,
     });
+  }
+
+  private get horizontal(): boolean {
+    return this.options.orientation === "horizontal";
   }
 
   /** Selected IDs in list order; empty in a list without selection. */
@@ -315,12 +327,15 @@ export class ListReorderController<E extends ListEntry = ListEntry> {
     if (!this.isInsideList(clientX, clientY)) {
       // A pointer outside the list has no insertion point, same as leaving a
       // native drag: hide the line and stop scrolling, but keep the drag.
-      this.scrollSpeed = 0;
+      this.autoScroll.update(null, this.horizontal, clientX, clientY);
       return null;
     }
     this.pointerX = clientX;
     this.pointerY = clientY;
-    const renderedIndex = insertionIndexAt(rowSpans(this.rows()), clientY);
+    const rows = this.rows();
+    const renderedIndex = this.horizontal
+      ? horizontalInsertionIndexAt(columnSpans(rows), clientX)
+      : insertionIndexAt(rowSpans(rows), clientY);
     const insertionIndex = renderedIndex + (this.options.renderedOffset?.() ?? 0);
     const plan = this.planFor(this.options.entries(), new Set(this.dragging), insertionIndex);
     this.updateAutoScroll();
@@ -351,47 +366,17 @@ export class ListReorderController<E extends ListEntry = ListEntry> {
     this.dragging = [];
     this.feedback.hide();
     this.feedback.releaseHeld();
-    this.scrollSpeed = 0;
+    this.autoScroll.stop();
   }
 
   /** Scrolls the list while a dragged row stays near its top or bottom edge. */
   private updateAutoScroll(): void {
-    const scroll = this.scroll;
-    if (!scroll) return;
-    const rect = scroll.getBoundingClientRect();
-    const edge = 44;
-    const above = rect.top + edge - this.pointerY;
-    const below = this.pointerY - (rect.bottom - edge);
-    if (above > 0) this.scrollSpeed = -Math.min(18, Math.ceil(above / 2) + 3);
-    else if (below > 0) this.scrollSpeed = Math.min(18, Math.ceil(below / 2) + 3);
-    else this.scrollSpeed = 0;
-    if (
-      this.scrollSpeed &&
-      this.scrollFrame === null &&
-      typeof requestAnimationFrame === "function"
-    ) {
-      this.scrollFrame = requestAnimationFrame(this.stepScroll);
-    }
-  }
-
-  private runScroll(): void {
-    const scroll = this.scroll;
-    if (!scroll || !this.scrollSpeed) {
-      this.scrollFrame = null;
-      return;
-    }
-    scroll.scrollTop += this.scrollSpeed;
-    this.showPlan(this.refreshPlan(this.pointerX, this.pointerY));
-    this.scrollFrame = requestAnimationFrame(this.stepScroll);
+    this.autoScroll.update(this.scroll, this.horizontal, this.pointerX, this.pointerY);
   }
 
   private releaseList(): void {
     this.pointer.detach();
-    if (this.scrollFrame !== null && typeof cancelAnimationFrame === "function") {
-      cancelAnimationFrame(this.scrollFrame);
-    }
-    this.scrollFrame = null;
-    this.scrollSpeed = 0;
+    this.autoScroll.stop();
     this.feedback.destroy();
     this.list = null;
     this.scroll = null;

@@ -1,7 +1,7 @@
 import { t } from "../../i18n";
 import type { PageId } from "../../model/types";
 import type { PopoverItem } from "../../ui/popover";
-import { openPageTab, type OpenPageTabInfo, type OpenPagesState } from "./model";
+import { openPageTab, pageTabCanMove, type OpenPageTabInfo, type OpenPagesState } from "./model";
 
 /**
  * Menu models for the open-page tabs.
@@ -13,6 +13,8 @@ import { openPageTab, type OpenPageTabInfo, type OpenPagesState } from "./model"
 
 export interface TabMenuHandlers {
   pin: () => void;
+  moveLeft: () => void;
+  moveRight: () => void;
   close: () => void;
   closeOthers: () => void;
 }
@@ -22,8 +24,9 @@ export interface PageCardTabHandlers {
 }
 
 /**
- * The tab context menu. Pin applies only to the preview tab. Close and Close
- * others need more than one tab.
+ * The tab context menu. Pin applies only to the preview tab. Move left and
+ * Move right are the keyboard route for a reorder, so drag is never the only
+ * way. Close and Close others need more than one tab.
  */
 export function tabMenuItems(
   state: OpenPagesState,
@@ -39,6 +42,19 @@ export function tabMenuItems(
       icon: "pin",
       disabled: tab.pinned,
       action: handlers.pin,
+    },
+    { separator: true },
+    {
+      label: t("openPages.menuMoveLeft"),
+      icon: "chevronLeft",
+      disabled: !pageTabCanMove(state, pageId, -1),
+      action: handlers.moveLeft,
+    },
+    {
+      label: t("openPages.menuMoveRight"),
+      icon: "chevronRight",
+      disabled: !pageTabCanMove(state, pageId, 1),
+      action: handlers.moveRight,
     },
     { separator: true },
     {
