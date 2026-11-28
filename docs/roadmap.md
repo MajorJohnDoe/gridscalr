@@ -190,7 +190,7 @@ changed; schema 28 stays the current development schema. The tiled-raster
 difference on high-DPR WebView2/WKWebView and at WebKit zoom 3 remains open as
 F-150 ([#389](https://github.com/MajorJohnDoe/gridscalr/issues/389)).
 
-**Tab strip and light-theme fixes** are prepared as **0.36.0**
+**Tab strip and light-theme fixes** shipped as **0.36.0** on 2026-11-28
 ([`release-notes/0.36.0.md`](release-notes/0.36.0.md)): a readable welcome card
 and danger buttons in Light Green with per-palette accessibility surfaces
 ([#413](https://github.com/MajorJohnDoe/gridscalr/issues/413),
