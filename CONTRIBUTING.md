@@ -44,19 +44,28 @@ native paths, recents and autosave recovery need the desktop shell.
 
 ## Checks before a pull request
 
-Run the same checks as CI from the repository root:
+Prepare the checkout once. In a phase worktree this replaces a symlinked
+`node_modules`, which breaks the PDF.js worker import in Vitest:
 
 ```bash
-npm run check:versions
-npm run check:actions
-npm run check:docs
-npm run format:check
-npm run lint
-npx tsc --noEmit
-npm test -- --run
-npm run build
-cargo fmt --manifest-path src-tauri/Cargo.toml --check
-cargo check --manifest-path src-tauri/Cargo.toml
+npm run setup:worktree          # real npm ci install; leaves a real node_modules alone
+npm run setup:worktree -- --browser   # also install Chromium for the browser suites
+```
+
+Run the same fast gate as CI from the repository root:
+
+```bash
+npm run check:local
+```
+
+It covers the guard scripts, documentation, the site build and check,
+formatting, lint, translations, themes, the TypeScript check, the full Vitest
+unit suite and the production build. Before a larger pull request or a release, run the full gate, which adds
+the dependency audit, every browser and accessibility suite, the performance
+budget and the Rust format, check and test commands:
+
+```bash
+npm run check:full
 ```
 
 Changes that touch the desktop shell also need:
@@ -69,10 +78,9 @@ npm run tauri build -- --no-bundle
 alias because TypeScript 7 does not ship a compiler API yet; keep both aliases
 in `package.json` when updating TypeScript.
 
-UI and canvas regressions:
+Focused UI and canvas regressions:
 
 ```bash
-npx playwright install chromium   # once
 npm run test:ui
 npm run test:canvas
 npm run test:count

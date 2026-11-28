@@ -60,8 +60,9 @@ npm run site:check
 ```
 
 The accessibility, touch-target, UI-scale and performance commands need the
-browser installed (`npx playwright install chromium`). CI runs the same four
-gates on every pull request. Before the tag, complete the manual canvas and
+browser installed (`npx playwright install chromium`, or
+`npm run setup:worktree -- --browser`). CI runs the same four gates in the full
+lane when a frontend file changes. Before the tag, complete the manual canvas and
 keyboard checklist in [`testing.md`](testing.md#manual-accessibility-checklist-canvas-and-keyboard)
 on the desktop build and record the result.
 
@@ -121,8 +122,10 @@ portable x86_64 build. No artifact is code-signed or notarized.
 The release job does **not** launch the packaged app. The smoke commands are
 compiled into debug builds only, so a release binary ignores `--smoke-test` and
 opens a window that never closes (F-037, F-074). The launch proof for the shell
-stays the packaged smoke test in `ci.yml`, which runs the debug build on macOS on
-every pull request. The release job proves the artifacts instead: the macOS job
+stays the packaged smoke test in `ci.yml`, which runs the debug build on macOS
+when a change touches Rust, workflow or toolchain files, including a merge to
+`main`; a docs-only push does not run it. The release job proves the artifacts
+instead: the macOS job
 mounts and inspects the DMG (section 4a) and the `checksums` job proves the
 merged checksum file covers every artifact (section 5).
 

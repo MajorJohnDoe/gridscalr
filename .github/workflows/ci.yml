@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+    # `ready_for_review` is what turns a draft pull request into the full lane.
+    types: [opened, synchronize, reopened, ready_for_review]
 
 permissions:
   contents: read
@@ -16,6 +18,30 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Classifies the changed files so a docs-only change does not start Chromium,
+  # the Rust build or the desktop matrix. The required jobs below still report
+  # on every run; only their heavy steps are skipped.
+  changes:
+    name: Changed files
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      ui: ${{ steps.classes.outputs.ui }}
+      rust: ${{ steps.classes.outputs.rust }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The diff needs the pull-request base or the push `before` commit.
+          fetch-depth: 0
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+
+      - name: Classify changed files
+        id: classes
+        run: node scripts/ci-change-classes.mjs
+
   dependencies:
     name: Dependency advisory gate
     runs-on: ubuntu-latest
@@ -44,8 +70,15 @@ jobs:
 
   frontend:
     name: Frontend tests and build
+    needs: changes
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # The fast lane runs on every pull request and push. The browser,
+    # accessibility, touch, UI-scale, visual, coverage and performance steps run
+    # on a non-draft pull request or a push to main, and only when a frontend
+    # file changed. Skipped steps keep this required check green.
+    env:
+      RUN_BROWSER: ${{ needs.changes.outputs.ui == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -71,15 +104,21 @@ jobs:
       - run: npm run check:themes
       - run: npm test -- --run
       - run: npm run test:robustness
-      - run: npm run test:coverage
+      - run: npm run build
+
+      - name: Coverage
+        if: env.RUN_BROWSER == 'true'
+        run: npm run test:coverage
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
+        if: always() && env.RUN_BROWSER == 'true'
         with:
           name: coverage
           path: coverage/
           retention-days: 14
-      - run: npm run build
+
       - name: Install Chromium for the browser suites
+        if: env.RUN_BROWSER == 'true'
         timeout-minutes: 18
         run: |
           # `--with-deps` calls apt. On 2026-11-11 the runner could not resolve
@@ -105,21 +144,35 @@ jobs:
           done
           echo "::error::Playwright browser install failed after all attempts."
           exit 1
+
       - run: npm run test:ui
+        if: env.RUN_BROWSER == 'true'
       - run: npm run test:import
+        if: env.RUN_BROWSER == 'true'
       - run: npm run test:canvas
+        if: env.RUN_BROWSER == 'true'
       - run: npm run test:count
+        if: env.RUN_BROWSER == 'true'
       - run: npm run test:touch
+        if: env.RUN_BROWSER == 'true'
       - run: npm run test:csp
+        if: env.RUN_BROWSER == 'true'
       - name: Open-pages tab flow
+        if: env.RUN_BROWSER == 'true'
         run: npm run test:tabs
       - run: npm run test:a11y
+        if: env.RUN_BROWSER == 'true'
       - run: npm run test:touch-targets
+        if: env.RUN_BROWSER == 'true'
       - run: npm run test:ui-scale
+        if: env.RUN_BROWSER == 'true'
       - run: npm run test:visual
+        if: env.RUN_BROWSER == 'true'
       - run: npm run check:performance
+        if: env.RUN_BROWSER == 'true'
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: failure()
+        if: failure() && env.RUN_BROWSER == 'true'
         with:
           name: visual-regression-failures
           path: visual-regression-failures/
@@ -128,22 +181,30 @@ jobs:
 
   rust:
     name: Rust format and check
+    needs: changes
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    # This is a required check, so the job always reports: when no Rust change
+    # is detected every step is skipped and the job still succeeds.
+    env:
+      RUN_RUST: ${{ needs.changes.outputs.rust == 'true' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master 2026-10-16
+        if: env.RUN_RUST == 'true'
         with:
           # The pinned SHA has no ref-derived toolchain, so name it explicitly.
           toolchain: stable
           components: rustfmt
 
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: env.RUN_RUST == 'true'
         with:
           workspaces: src-tauri
 
       - name: Install Linux dependencies
+        if: env.RUN_RUST == 'true'
         timeout-minutes: 12
         run: |
           # A mirror or DNS outage must fail fast and retry, not sit inside
@@ -163,19 +224,27 @@ jobs:
           exit 1
 
       - name: Check Rust formatting
+        if: env.RUN_RUST == 'true'
         working-directory: src-tauri
         run: cargo fmt --check
 
       - name: Check Rust build
+        if: env.RUN_RUST == 'true'
         working-directory: src-tauri
         run: cargo check
 
       - name: Run Rust tests
+        if: env.RUN_RUST == 'true'
         working-directory: src-tauri
         run: cargo test --lib
 
   desktop:
     name: Desktop shell (${{ matrix.os }})
+    needs: changes
+    # Not a required check. Docs-only and frontend-only changes, including a
+    # docs-only push to main, skip the three platform builds; a Rust, workflow
+    # or toolchain change runs them.
+    if: needs.changes.outputs.rust == 'true'
     strategy:
       fail-fast: false
       matrix:
