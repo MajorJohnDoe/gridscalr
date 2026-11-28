@@ -123,8 +123,9 @@ The release job does **not** launch the packaged app. The smoke commands are
 compiled into debug builds only, so a release binary ignores `--smoke-test` and
 opens a window that never closes (F-037, F-074). The launch proof for the shell
 stays the packaged smoke test in `ci.yml`, which runs the debug build on macOS
-when a pull request changes Rust, workflow or toolchain files and on every push
-to `main`. The release job proves the artifacts instead: the macOS job
+when a change touches Rust, workflow or toolchain files, including a merge to
+`main`; a docs-only push does not run it. The release job proves the artifacts
+instead: the macOS job
 mounts and inspects the DMG (section 4a) and the `checksums` job proves the
 merged checksum file covers every artifact (section 5).
 

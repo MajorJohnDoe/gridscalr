@@ -7,8 +7,8 @@ before a release.
 | Command | Covers |
 | --- | --- |
 | `npm run setup:worktree` | Prepares a phase worktree: replaces a symlinked `node_modules` with a real `npm ci --prefer-offline` install and leaves a real one alone. `--browser` also installs Chromium with the CI retry and fallback. |
-| `npm run check:local` | The pre-push fast lane: every guard, docs, formatting, lint, translations, themes, the type check, the full Vitest unit suite and the production build. No browser, Rust or network audit. |
-| `npm run check:full` | `check:local` plus the dependency audit, every browser and accessibility suite, the performance budget and `cargo fmt --check`, `cargo check` and `cargo test --lib`. |
+| `npm run check:local` | The pre-push fast lane: every guard, docs, site build and check, formatting, lint, translations, themes, the type check, the full Vitest unit and robustness suites and the production build. No browser, Rust or network audit. |
+| `npm run check:full` | `check:local` plus the dependency audit, coverage, every browser and accessibility suite, the performance budget and `cargo fmt --check`, `cargo check` and `cargo test --lib`. |
 | `npm test -- --run` | Model, I/O, project-file, source-storage, report, PDF, geometry and package logic in Node, including `tests/robustness/`. |
 | `npm run test:robustness` | The robustness gate only: seeded page and save sequences, concurrent and crash-safe writes, the schema 1–28 migration corpus, source storage and empty projects. |
 | `npm run test:coverage` | The same suite with V8 coverage and the CI thresholds. |
@@ -41,15 +41,15 @@ before a release.
 fast lane: `check:versions`, `check:file-budgets`, `check:write-sites`,
 `check:modules`, `check:cycles`, `check:security`, `check:actions`,
 `check:docs`, `site:build`, `site:check`, `format:check`, `lint`, `check:i18n`,
-`check:themes`, `tsc --noEmit`, `npm test -- --run` and `npm run build`. It
-streams each step, stops at the first failure and prints a pass/fail summary
-with a non-zero exit. It never installs Chromium, never runs Rust and never
-reaches the network.
+`check:themes`, `tsc --noEmit`, `npm test -- --run`, `test:robustness` and
+`npm run build`. It streams each step, stops at the first failure and prints a
+pass/fail summary with a non-zero exit. It never installs Chromium, never runs
+Rust and never reaches the network.
 
-`npm run check:full` appends `check:dependencies`, the browser suites
-(`test:ui`, `test:tabs`, `test:import`, `test:canvas`, `test:count`, `test:touch`,
-`test:csp`, `test:a11y`, `test:touch-targets`, `test:ui-scale`, `test:visual`),
-`check:performance` and `cargo fmt --check`, `cargo check` and
+`npm run check:full` appends `check:dependencies`, `test:coverage`, the browser
+suites (`test:ui`, `test:tabs`, `test:import`, `test:canvas`, `test:count`,
+`test:touch`, `test:csp`, `test:a11y`, `test:touch-targets`, `test:ui-scale`,
+`test:visual`), `check:performance` and `cargo fmt --check`, `cargo check` and
 `cargo test --lib` in `src-tauri`. Use it when a change touches the canvas, a
 dialog, a theme, the PDF/TIF import or export paths, an accessibility surface or
 the Rust shell. CI remains authoritative; it runs the same lists on the pull
@@ -65,8 +65,8 @@ The CI workflow computes a `ui` and a `rust` change class before the jobs run:
   touch-target, UI-scale, visual, coverage and performance steps run only when a
   frontend file changed;
 - `cargo fmt --check`, `cargo check`, `cargo test --lib` and the three-platform
-  desktop matrix run when a Rust, workflow or toolchain file changed, or on
-  `main`;
+  desktop matrix run when a Rust, workflow or toolchain file changed, including
+  a merge to `main`; a docs-only push to `main` skips them;
 - a docs-only change therefore skips the browser suites, the Rust build and the
   desktop matrix while the required `Frontend tests and build` and
   `Rust format and check` checks still report success.
@@ -395,13 +395,13 @@ and the readable previous file.
 
 The `rust` job runs `cargo fmt --check`, `cargo check` and `cargo test --lib` on
 Ubuntu for fast feedback. The job always reports, but its steps run only when a
-Rust, workflow or toolchain file changed or on `main`; a frontend-only pull
-request skips them and the required check stays green. The `desktop` job repeats
-`cargo test --lib` on Ubuntu, Windows and macOS before it builds the shell, and
-is skipped altogether in the same cases. Its Windows and macOS entries then run
-the packaged `--smoke-test`. The path guard encodes Windows and macOS file-system
-rules, so it has to be exercised on those platforms rather than inferred from a
-POSIX run.
+Rust, workflow or toolchain file changed, including a merge to `main`; a
+frontend-only or docs-only change skips them and the required check stays
+green. The `desktop` job repeats `cargo test --lib` on Ubuntu, Windows and macOS
+before it builds the shell, and is skipped altogether in the same cases. Its
+Windows and macOS entries then run the packaged `--smoke-test`. The path guard
+encodes Windows and macOS file-system rules, so it has to be exercised on those
+platforms rather than inferred from a POSIX run.
 
 `src-tauri/src/path_guard_windows_tests.rs` is compiled on Windows only (the
 module is skipped elsewhere, so it may not depend on a POSIX path) and adds the
@@ -530,10 +530,10 @@ locator.
 These four gates turn the 1.0 quality items that used to be manual review into
 CI steps. They run in the full lane of the `frontend` job in
 `.github/workflows/ci.yml`, after Chromium is installed, when a frontend file
-changed on a non-draft pull request or on `main`. Each one is a separate named
-step so a failure is visible without reading the full log. Their baseline results
-are recorded in the release pull request and the release notes; they are part of
-the release checklist in [`releasing.md`](releasing.md).
+changed on a non-draft pull request or on a push to `main`. Each one is a
+separate named step so a failure is visible without reading the full log. Their
+baseline results are recorded in the release pull request and the release notes;
+they are part of the release checklist in [`releasing.md`](releasing.md).
 
 ### Automated accessibility check
 

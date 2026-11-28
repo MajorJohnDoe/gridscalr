@@ -184,10 +184,10 @@ jobs:
     needs: changes
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    # This is a required check, so the job always reports: on a pull request
-    # without Rust changes every step is skipped and the job still succeeds.
+    # This is a required check, so the job always reports: when no Rust change
+    # is detected every step is skipped and the job still succeeds.
     env:
-      RUN_RUST: ${{ needs.changes.outputs.rust == 'true' || github.ref == 'refs/heads/main' }}
+      RUN_RUST: ${{ needs.changes.outputs.rust == 'true' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -241,9 +241,10 @@ jobs:
   desktop:
     name: Desktop shell (${{ matrix.os }})
     needs: changes
-    # Not a required check. Docs-only and frontend-only changes skip the three
-    # platform builds; a Rust, workflow or main-branch change runs them.
-    if: needs.changes.outputs.rust == 'true' || github.ref == 'refs/heads/main'
+    # Not a required check. Docs-only and frontend-only changes, including a
+    # docs-only push to main, skip the three platform builds; a Rust, workflow
+    # or toolchain change runs them.
+    if: needs.changes.outputs.rust == 'true'
     strategy:
       fail-fast: false
       matrix:

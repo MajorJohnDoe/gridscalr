@@ -1,11 +1,22 @@
-import { describe, expect, it } from "vitest";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   ALL_ZERO_SHA,
   FALLBACK_CLASSES,
   classifyChanges,
   resolveDiffRange,
 } from "../scripts/ci-change-classes.mjs";
+import { commandFor } from "../scripts/check-local.mjs";
+import { invokedDirectly } from "../scripts/scriptEntry.mjs";
 import { nodeModulesPlan } from "../scripts/worktree-setup.mjs";
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe("CI change classes", () => {
   it("keeps a docs-only change out of the ui and rust lanes", () => {
@@ -133,5 +144,71 @@ describe("worktree node_modules plan", () => {
 
   it("refuses to delete a path that is neither a link nor a directory", () => {
     expect(nodeModulesPlan({ isSymbolicLink: false, isDirectory: false }).action).toBe("refuse");
+  });
+});
+
+describe("import guards", () => {
+  it("recognises a direct invocation and rejects an import", () => {
+    const script = resolve("scripts/worktree-setup.mjs");
+    const moduleUrl = pathToFileURL(script).href;
+    expect(invokedDirectly(moduleUrl, script)).toBe(true);
+    expect(invokedDirectly(moduleUrl, resolve("scripts/check-local.mjs"))).toBe(false);
+    expect(invokedDirectly(moduleUrl, undefined)).toBe(false);
+    expect(invokedDirectly("not-a-file-url", script)).toBe(false);
+  });
+
+  it("does not run the worktree setup when the module is imported", async () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    vi.resetModules();
+    await import("../scripts/worktree-setup.mjs");
+    // An unguarded main() awaits lstat before it logs; give it a turn to run.
+    await new Promise((resolveDelay) => setTimeout(resolveDelay, 50));
+    expect(log).not.toHaveBeenCalled();
+  });
+
+  it("does not run the local gate when the module is imported", async () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    vi.resetModules();
+    await import("../scripts/check-local.mjs");
+    expect(log).not.toHaveBeenCalled();
+  });
+});
+
+describe("Windows command resolution", () => {
+  it("adds .cmd only to npm, npx and node_modules/.bin shims", () => {
+    expect(commandFor("npm", "win32")).toBe("npm.cmd");
+    expect(commandFor("npx", "win32")).toBe("npx.cmd");
+    expect(commandFor("C:\\repo\\node_modules\\.bin\\tsc", "win32")).toBe(
+      "C:\\repo\\node_modules\\.bin\\tsc.cmd",
+    );
+    expect(commandFor("cargo", "win32")).toBe("cargo");
+  });
+
+  it("leaves commands untouched on other platforms", () => {
+    expect(commandFor("npm", "linux")).toBe("npm");
+    expect(commandFor("cargo", "linux")).toBe("cargo");
+    expect(commandFor("/repo/node_modules/.bin/tsc", "linux")).toBe("/repo/node_modules/.bin/tsc");
+  });
+});
+
+describe("change-classification output", () => {
+  it("fails the changes job when GITHUB_OUTPUT cannot be written", () => {
+    const directory = mkdtempSync(join(tmpdir(), "gridscalr-ci-output-"));
+    try {
+      const result = spawnSync(process.execPath, [resolve("scripts/ci-change-classes.mjs")], {
+        env: {
+          ...process.env,
+          GITHUB_EVENT_NAME: "push",
+          GITHUB_EVENT_PATH: join(directory, "missing-event.json"),
+          GITHUB_SHA: "abc",
+          GITHUB_OUTPUT: directory,
+        },
+        encoding: "utf8",
+      });
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain("Could not write GITHUB_OUTPUT");
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
   });
 });

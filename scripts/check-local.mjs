@@ -14,11 +14,11 @@ import { spawn } from "node:child_process";
 import { dirname, join, resolve } from "node:path";
 import { performance } from "node:perf_hooks";
 import { fileURLToPath } from "node:url";
+import { invokedDirectly } from "./scriptEntry.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SRC_TAURI = join(ROOT, "src-tauri");
 const BIN = join(ROOT, "node_modules", ".bin");
-const EXE = process.platform === "win32" ? ".cmd" : "";
 
 const LOCAL_STEPS = [
   ["App versions", "npm", ["run", "check:versions"]],
@@ -35,13 +35,15 @@ const LOCAL_STEPS = [
   ["Lint", "npm", ["run", "lint"]],
   ["Translations", "npm", ["run", "check:i18n"]],
   ["Themes", "npm", ["run", "check:themes"]],
-  ["Type check", join(BIN, `tsc${EXE}`), ["--noEmit"]],
+  ["Type check", join(BIN, "tsc"), ["--noEmit"]],
   ["Unit tests", "npm", ["test", "--", "--run"]],
+  ["Robustness suite", "npm", ["run", "test:robustness"]],
   ["Production build", "npm", ["run", "build"]],
 ];
 
 const FULL_STEPS = [
   ["Dependency audit", "npm", ["run", "check:dependencies"]],
+  ["Coverage", "npm", ["run", "test:coverage"]],
   ["Browser smoke", "npm", ["run", "test:ui"]],
   ["Open-pages tabs", "npm", ["run", "test:tabs"]],
   ["Project import", "npm", ["run", "test:import"]],
@@ -61,17 +63,24 @@ const FULL_STEPS = [
 
 const USAGE = `Usage: node scripts/check-local.mjs [--full]
 
-  --full  Also run the dependency audit, the browser and accessibility suites,
-          the performance budget and the Rust format, check and test commands.
+  --full  Also run the dependency audit, coverage, the browser and
+          accessibility suites, the performance budget and the Rust format,
+          check and test commands.
   --help  Show this help.
 
 Without --full this is the pre-push gate: guards, docs, site build and check,
-format, lint, translations, themes, the type check, the unit suite and the
-production build.`;
+format, lint, translations, themes, the type check, the unit and robustness
+suites and the production build.`;
 
-function commandFor(name) {
-  if (process.platform !== "win32") return name;
-  return name.endsWith(".cmd") ? name : `${name}.cmd`;
+/**
+ * On Windows npm and the `node_modules/.bin` entries are `.cmd` shims, while
+ * `cargo` is a real `.exe` from rustup. Only the shims may gain `.cmd`.
+ */
+export function commandFor(name, platform = process.platform) {
+  if (platform !== "win32" || name.endsWith(".cmd")) return name;
+  const isShim =
+    name === "npm" || name === "npx" || /(^|[\\/])node_modules[\\/]\.bin[\\/][^\\/]+$/.test(name);
+  return isShim ? `${name}.cmd` : name;
 }
 
 function runStep(name, command, args, cwd = ROOT) {
@@ -141,7 +150,9 @@ async function main() {
   console.log(`\nPASS ${passed}/${steps.length} steps in ${seconds(performance.now() - started)}.`);
 }
 
-main().catch((error) => {
-  console.error(error instanceof Error ? error.stack : error);
-  process.exitCode = 1;
-});
+if (invokedDirectly(import.meta.url)) {
+  main().catch((error) => {
+    console.error(error instanceof Error ? error.stack : error);
+    process.exitCode = 1;
+  });
+}

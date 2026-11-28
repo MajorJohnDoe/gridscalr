@@ -9,8 +9,7 @@
  */
 import { execFileSync } from "node:child_process";
 import { appendFileSync, readFileSync } from "node:fs";
-import { resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { invokedDirectly } from "./scriptEntry.mjs";
 
 /** The all-zero SHA GitHub sends as `before` for a branch's first push. */
 export const ALL_ZERO_SHA = "0".repeat(40);
@@ -123,23 +122,29 @@ function readEvent(eventPath) {
 }
 
 /**
- * The safe classification when the diff, event or output handling fails. A
- * `changes` job that errors would skip the jobs that `need` it, which removes
- * the required checks instead of running them; the fallback runs every lane.
+ * The safe classification when the diff or event handling fails. A `changes`
+ * job that errors would skip the jobs that `need` it, which removes the
+ * required checks instead of running them; the fallback runs every lane. An
+ * unwritable `GITHUB_OUTPUT` is a different case: it fails the job, because
+ * empty outputs would silently skip the heavy lane.
  */
 export const FALLBACK_CLASSES = Object.freeze({ ui: true, rust: true });
 
 function emitClasses(classes) {
-  const text = `ui=${classes.ui}\nrust=${classes.rust}\n`;
-  try {
-    if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, text);
-  } catch (error) {
-    console.warn(`Could not write GITHUB_OUTPUT; job outputs may be missing.`, error.message);
-  }
   console.log(`ui=${classes.ui}, rust=${classes.rust}`);
+  if (!process.env.GITHUB_OUTPUT) return;
+  try {
+    appendFileSync(process.env.GITHUB_OUTPUT, `ui=${classes.ui}\nrust=${classes.rust}\n`);
+  } catch (error) {
+    console.error(
+      `::error::Could not write GITHUB_OUTPUT (${error instanceof Error ? error.message : error}); failing the changes job.`,
+    );
+    process.exitCode = 1;
+  }
 }
 
 function main() {
+  let classes;
   try {
     const event = readEvent(process.env.GITHUB_EVENT_PATH);
     const range = resolveDiffRange({
@@ -149,25 +154,20 @@ function main() {
       pullRequest: event.pull_request,
     });
     const files = changedFiles(range);
-    const classes = classifyChanges(files);
 
     console.log(
       range.allFiles
         ? `No usable diff range; classified all ${files.length} tracked files.`
         : `Classified ${files.length} changed files between ${range.base} and ${range.head}.`,
     );
-    emitClasses(classes);
+    classes = classifyChanges(files);
   } catch (error) {
     console.warn(
       `Could not classify changed files (${error instanceof Error ? error.message : error}); running every lane.`,
     );
-    emitClasses(FALLBACK_CLASSES);
+    classes = FALLBACK_CLASSES;
   }
+  emitClasses(classes);
 }
 
-function invokedDirectly() {
-  const entry = process.argv[1] ? resolve(process.argv[1]) : "";
-  return entry !== "" && entry === fileURLToPath(import.meta.url);
-}
-
-if (invokedDirectly()) main();
+if (invokedDirectly(import.meta.url)) main();

@@ -71,9 +71,7 @@ export declare function classifyViolations(
   violations: ReadonlyArray<Record<string, unknown>>,
   failImpacts?: readonly string[],
 ): ClassifiedViolations;
-export declare function summarizeViolation(
-  violation: Record<string, unknown>,
-): ViolationSummary;
+export declare function summarizeViolation(violation: Record<string, unknown>): ViolationSummary;
 export declare function formatViolation(violation: ViolationSummary): string[];
 export declare function uiScaleViewports(
   base?: { width: number; height: number },
@@ -87,7 +85,4 @@ export declare function touchTargetFailures(
   controls: ReadonlyArray<TouchTargetControl>,
   min?: number,
 ): TouchTargetFailure[];
-export declare function formatTouchTargetFailure(
-  failure: TouchTargetFailure,
-  min?: number,
-): string;
+export declare function formatTouchTargetFailure(failure: TouchTargetFailure, min?: number): string;
