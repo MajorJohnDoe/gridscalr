@@ -2,7 +2,7 @@
 
 **Epic:** [#398](https://github.com/MajorJohnDoe/gridscalr/issues/398)
 **Milestone:** none (backlog; no release committed)
-**State:** phase 1 is merged in PR [#402](https://github.com/MajorJohnDoe/gridscalr/pull/402) as `b8d48c7`, after a final delta review returned **pass** at `aa8d35a`. Phase 2 is implemented in PR [#403](https://github.com/MajorJohnDoe/gridscalr/pull/403) at `8e6d15f`, awaiting review.
+**State:** phase 1 is merged as `b8d48c7` (PR [#402](https://github.com/MajorJohnDoe/gridscalr/pull/402)) and phase 2 as `2e622dd` (PR [#403](https://github.com/MajorJohnDoe/gridscalr/pull/403)), the latter after a Feature-tier review returned **pass-with-findings** with no P1/P2. Phase 3 has not started.
 
 ## Locked design
 
@@ -16,7 +16,7 @@ white text and a jade numeral. Session-only, schema stays 28.
 | Phase | Issue | Branch | Status |
 | --- | --- | --- | --- |
 | 1 — model, controller and the N4 row | [#399](https://github.com/MajorJohnDoe/gridscalr/issues/399) | `feat/open-pages-row` | merged in [#402](https://github.com/MajorJohnDoe/gridscalr/pull/402) as `b8d48c7` |
-| 2 — menus and keyboard | [#400](https://github.com/MajorJohnDoe/gridscalr/issues/400) | `feat/open-pages-menus` | PR [#403](https://github.com/MajorJohnDoe/gridscalr/pull/403), awaiting review |
+| 2 — menus and keyboard | [#400](https://github.com/MajorJohnDoe/gridscalr/issues/400) | `feat/open-pages-menus` | merged in [#403](https://github.com/MajorJohnDoe/gridscalr/pull/403) as `2e622dd`; P3s in [#404](https://github.com/MajorJohnDoe/gridscalr/issues/404) |
 | 3 — lifecycle, Playwright flow and docs | [#401](https://github.com/MajorJohnDoe/gridscalr/issues/401) | `feat/open-pages-lifecycle` | not started |
 
 ## Decisions
@@ -165,7 +165,8 @@ tab context menu, page-list menu entries and keyboard navigation.
 
 **Issue:** [#400](https://github.com/MajorJohnDoe/gridscalr/issues/400)
 **PR:** [#403](https://github.com/MajorJohnDoe/gridscalr/pull/403)
-**Commit:** `8e6d15f` (feature and tests; the handover update follows in the same PR)
+**Merged:** `2e622dd` (squash)
+**Commit:** `8e6d15f` (feature and tests; the handover update followed in the same PR)
 
 Completed:
 
@@ -214,6 +215,14 @@ no captured screen changed. The pageMenu suite needs the temporary Vite config
 with `server.fs.allow` while `node_modules` is a symlink; CI uses a real
 `node_modules`.
 
+### Review
+
+- Feature-tier review at `9ccd97a`: **pass-with-findings**, no P1/P2.
+- P3 findings deferred to [#404](https://github.com/MajorJohnDoe/gridscalr/issues/404):
+  the inactive-preview disabled rule, the read-only page-menu coverage gap,
+  right-click on the close overlay, and the last-tab Backspace `preventDefault`.
+- Merged as `2e622dd`.
+
 Next: phase 3 — [#401](https://github.com/MajorJohnDoe/gridscalr/issues/401),
 lifecycle proof, the focused Playwright flow, user-guide prose and screenshots.
 
@@ -223,7 +232,9 @@ Not started.
 
 ## Findings
 
-None.
+No open F-IDs. The four phase 2 P3 follow-ups are tracked in
+[#404](https://github.com/MajorJohnDoe/gridscalr/issues/404); they do not block
+the feature.
 
 ## Checks
 
