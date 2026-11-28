@@ -74,7 +74,7 @@ The **Open** row between the title row and the drawing keeps the pages you have 
 - Deleting a page removes its tab. Importing pages or replacing a source keeps the tabs for pages that still exist and drops only the tabs whose page is gone.
 - Right-click a tab, or press `Shift+F10` or the Menu key on a focused tab, for **Pin tab**, **Preview**, **Close tab** and **Close other tabs**. The page-card menu also offers **Preview** and **Pin as tab**. An action that would change nothing is disabled.
 - Closing a tab never deletes the page. The last tab cannot be closed. Closing the active tab opens the nearest remaining tab; with no tabs left the nearest page opens as a preview. The `»` button lists every open tab.
-- The tablist is one tab stop. Use `←` and `→` to move focus between tabs, `Enter` or `Space` to activate the focused tab, and `Delete` or `Backspace` to close it when more than one tab is open. Focus stays visible on the active tab.
+- The tablist is one tab stop. Use `←` and `→` to move focus between tabs, `Enter` or `Space` to activate the focused tab, and `Delete` or `Backspace` to close it when more than one tab is open. Focus stays visible on the focused tab.
 - The row is session state. Tabs are not saved in the `.gridscalr` file and are lost when you close the project or restart GridScalr. A project with no pages hides the row.
 
 ## Reference view

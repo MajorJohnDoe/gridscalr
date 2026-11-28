@@ -2,7 +2,7 @@
 
 **Epic:** [#398](https://github.com/MajorJohnDoe/gridscalr/issues/398)
 **Milestone:** none (backlog; no release committed)
-**State:** phase 1 is merged as `b8d48c7` (PR [#402](https://github.com/MajorJohnDoe/gridscalr/pull/402)), phase 2 as `2e622dd` (PR [#403](https://github.com/MajorJohnDoe/gridscalr/pull/403)) after a Feature-tier review returned **pass-with-findings** with no P1/P2. Phase 3 is implemented with all local gates green in PR [#405](https://github.com/MajorJohnDoe/gridscalr/pull/405), open for independent review.
+**State:** all three phases are merged: phase 1 as `b8d48c7` (PR [#402](https://github.com/MajorJohnDoe/gridscalr/pull/402)), phase 2 as `2e622dd` (PR [#403](https://github.com/MajorJohnDoe/gridscalr/pull/403)) and phase 3 as `c024317` (PR [#405](https://github.com/MajorJohnDoe/gridscalr/pull/405)). The feature is complete; schema stays 28. Non-blocking follow-ups are in [#404](https://github.com/MajorJohnDoe/gridscalr/issues/404).
 
 ## Locked design
 
@@ -17,7 +17,7 @@ white text and a jade numeral. Session-only, schema stays 28.
 | --- | --- | --- | --- |
 | 1 — model, controller and the N4 row | [#399](https://github.com/MajorJohnDoe/gridscalr/issues/399) | `feat/open-pages-row` | merged in [#402](https://github.com/MajorJohnDoe/gridscalr/pull/402) as `b8d48c7` |
 | 2 — menus and keyboard | [#400](https://github.com/MajorJohnDoe/gridscalr/issues/400) | `feat/open-pages-menus` | merged in [#403](https://github.com/MajorJohnDoe/gridscalr/pull/403) as `2e622dd`; P3s in [#404](https://github.com/MajorJohnDoe/gridscalr/issues/404) |
-| 3 — lifecycle, Playwright flow and docs | [#401](https://github.com/MajorJohnDoe/gridscalr/issues/401) | `feat/open-pages-lifecycle` | PR [#405](https://github.com/MajorJohnDoe/gridscalr/pull/405); local gates green, review pending |
+| 3 — lifecycle, Playwright flow and docs | [#401](https://github.com/MajorJohnDoe/gridscalr/issues/401) | `feat/open-pages-lifecycle` | merged in [#405](https://github.com/MajorJohnDoe/gridscalr/pull/405) as `c024317`; P3s in [#404](https://github.com/MajorJohnDoe/gridscalr/issues/404) |
 
 ## Decisions
 
@@ -230,8 +230,8 @@ lifecycle proof, the focused Playwright flow, user-guide prose and screenshots.
 
 **Issue:** [#401](https://github.com/MajorJohnDoe/gridscalr/issues/401)
 **PR:** [#405](https://github.com/MajorJohnDoe/gridscalr/pull/405)
-**Commit:** feature, docs and screenshots in `96d75d5`; this handover record is
-the final commit on the branch.
+**Merged:** `c024317` (squash)
+**Commits:** `96d75d5` (feature, docs and screenshots), `d4220a5` (handover record)
 
 Completed:
 
@@ -289,15 +289,20 @@ change.
 
 ### Review
 
-Pending independent review on the PR head.
+- Feature-tier review at `d4220a5`: **pass-with-findings**, no P1/P2.
+- P3 follow-ups deferred to [#404](https://github.com/MajorJohnDoe/gridscalr/issues/404):
+  bulk page-delete coverage, the source-replacement test boundary, duplicated
+  test helpers, timing-based waits in the flow, and the website marketing
+  screenshots that still show the pre-row shell.
+- Merged as `c024317`.
 
-Next: none — phase 3 is the final phase. The conductor reviews and merges.
+Next: none — the feature is complete.
 
 ## Findings
 
-No open F-IDs. The four phase 2 P3 follow-ups are tracked in
-[#404](https://github.com/MajorJohnDoe/gridscalr/issues/404); they do not block
-the feature.
+No open F-IDs. The phase 2 and phase 3 P3 follow-ups (nine items) are tracked
+in [#404](https://github.com/MajorJohnDoe/gridscalr/issues/404); they do not
+block the feature.
 
 ## Checks
 
@@ -309,3 +314,9 @@ fixes. CI reruns on the pushed head.
 Phase 2: local gate and focused Vitest green; `test:a11y`, `test:touch-targets`,
 `test:ui-scale` and `test:ui` green. No visual baseline change. CI is
 authoritative on the PR head.
+
+Phase 3: local gate and focused Vitest (74) green; `test:tabs`, `test:ui`,
+`test:import`, `test:canvas`, `test:count`, `test:touch`, `test:csp`,
+`test:a11y`, `test:touch-targets`, `test:ui-scale` and `test:visual` green;
+`docs:capture` and `GRIDSCALR_DOCS_STRICT=1 npm run check:docs` pass. CI is
+authoritative on the PR head and ran `test:tabs`.

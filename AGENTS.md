@@ -254,7 +254,7 @@ Add what the change actually affects:
 - Rust changes: `cargo fmt --check`, `cargo check` and
   `cargo test --lib`;
 - rendered or interaction changes: `npm run test:visual`, the matching
-  browser suite (`test:ui`, `test:import`, `test:canvas`, `test:count`,
+  browser suite (`test:ui`, `test:tabs`, `test:import`, `test:canvas`, `test:count`,
   `test:touch`, `test:csp`), and the accessibility, touch-target and UI-scale
   gates (`test:a11y`, `test:touch-targets`, `test:ui-scale`);
 - performance-sensitive changes: `npm run check:performance`;
