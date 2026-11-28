@@ -215,10 +215,60 @@ try {
   await touch("touchEnd", []);
   await page.keyboard.press("Escape");
 
+  // A long press on a tab starts the session reorder; a finger that moves
+  // before the hold is left to scroll instead.
+  await page.locator('.dock-tab[data-tab="pages"]').click();
+  const demoPageIds = await page.evaluate(() =>
+    window.__gridscalr.store.project.pages.map((entry) => entry.id),
+  );
+  const pageTwoCard = page.locator('.page-card[data-page="2"]');
+  const pageTwoBox = await pageTwoCard.boundingBox();
+  assert.ok(pageTwoBox, "page 2 should have a card");
+  const pageTwoPoint = {
+    x: pageTwoBox.x + pageTwoBox.width / 3,
+    y: pageTwoBox.y + pageTwoBox.height / 2,
+  };
+  await page.mouse.click(pageTwoPoint.x, pageTwoPoint.y);
+  await page.mouse.click(pageTwoPoint.x, pageTwoPoint.y);
+  await page.waitForFunction(
+    () => document.querySelectorAll(".open-page-tab-cell.is-preview").length === 0,
+  );
+  await page.locator('.page-card[data-page="3"]').click();
+  await page.waitForFunction(() => document.querySelectorAll(".open-page-tab-cell").length === 2);
+  const tabTwo = await page
+    .locator(`.open-page-tab[data-page-id="${demoPageIds[1]}"]`)
+    .boundingBox();
+  const tabThree = await page
+    .locator(`.open-page-tab[data-page-id="${demoPageIds[2]}"]`)
+    .boundingBox();
+  assert.ok(tabTwo && tabThree, "both tabs should have boxes");
+  await touch("touchStart", [{ x: tabTwo.x + tabTwo.width / 2, y: tabTwo.y + tabTwo.height / 2 }]);
+  await page.waitForTimeout(600);
+  await touch("touchMove", [
+    { x: tabThree.x + tabThree.width - 4, y: tabThree.y + tabThree.height / 2 },
+  ]);
+  await touch("touchEnd", []);
+  await page.waitForFunction(
+    (first) => document.querySelector(".open-page-tab")?.dataset.pageId !== first,
+    demoPageIds[1],
+  );
+  assert.deepEqual(
+    await page.evaluate(() =>
+      [...document.querySelectorAll(".open-page-tab")].map((tab) => tab.dataset.pageId),
+    ),
+    [demoPageIds[2], demoPageIds[1]],
+    "a tab long-press should reorder only the session tabs",
+  );
+  assert.deepEqual(
+    await page.evaluate(() => window.__gridscalr.store.project.pages.map((entry) => entry.id)),
+    demoPageIds,
+    "a tab long-press never reorders project pages",
+  );
+
   assert.deepEqual(pageErrors, [], "touch navigation should not raise page errors");
   await waitForApp(page);
   console.log(
-    "Touch passed: primary/reference pinch and pan, pen priority, palm rejection, long-press menu and one-finger count placement.",
+    "Touch passed: primary/reference pinch and pan, pen priority, palm rejection, long-press menu, tab long-press reorder and one-finger count placement.",
   );
 } finally {
   await page?.close().catch(() => undefined);

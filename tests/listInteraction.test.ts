@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { dragPointer, pointerEvent, pressAndMove, rect } from "./helpers/pointer";
 import {
   ListReorderController,
@@ -9,6 +9,8 @@ import {
   dragSet,
   dropLinePlacement,
   expandAllKeys,
+  horizontalDropLinePlacement,
+  horizontalInsertionIndexAt,
   insertionIndexAt,
   keyboardInsertion,
   matchesFilterText,
@@ -168,6 +170,19 @@ describe("shared list movement", () => {
     expect(insertionIndexAt(spans, 80)).toBe(3);
   });
 
+  it("finds the horizontal insertion index for a row of columns", () => {
+    const spans = [
+      { left: 0, right: 50 },
+      { left: 50, right: 100 },
+      { left: 100, right: 150 },
+    ];
+    expect(horizontalInsertionIndexAt(spans, 5)).toBe(0);
+    expect(horizontalInsertionIndexAt(spans, 49)).toBe(1);
+    expect(horizontalInsertionIndexAt(spans, 99)).toBe(2);
+    expect(horizontalInsertionIndexAt(spans, 200)).toBe(3);
+    expect(horizontalInsertionIndexAt([], 10)).toBe(0);
+  });
+
   it("reports the landing range for an announcement", () => {
     expect(moveOutcome(entries, new Set(["a", "b"]), 3)).toEqual({
       startIndex: 1,
@@ -200,6 +215,25 @@ describe("shared drag feedback", () => {
     const placement = dropLinePlacement(rows, 1, list, viewport);
     expect(placement.left).toBe(7);
     expect(placement.width).toBe(106);
+  });
+
+  it("draws a vertical line at a column boundary in a horizontal row", () => {
+    const columns = [0, 1, 2].map((index) => ({
+      left: index * 50,
+      right: index * 50 + 46,
+    }));
+    const row = { top: 0, bottom: 35, left: 0, right: 300 };
+    expect(horizontalDropLinePlacement(columns, 0, row, viewport)).toMatchObject({
+      left: 0,
+      top: 7,
+      height: 21,
+      visible: true,
+    });
+    expect(horizontalDropLinePlacement(columns, 1, row, viewport)).toMatchObject({ left: 50 });
+    expect(horizontalDropLinePlacement(columns, 3, row, viewport)).toMatchObject({ left: 146 });
+    expect(horizontalDropLinePlacement(columns, 3, row, viewport).visible).toBe(true);
+    const offscreen = { top: 0, bottom: 35, left: 1400, right: 1700 };
+    expect(horizontalDropLinePlacement(columns, 1, offscreen, viewport).visible).toBe(false);
   });
 
   it("keeps the line on screen when the boundary is scrolled out of the panel", () => {
@@ -274,7 +308,14 @@ describe("shared list reorder controller", () => {
     changesOrder: boolean;
   }
 
-  function mount(options: { canReorder?: boolean; selectable?: boolean } = {}) {
+  function mount(
+    options: {
+      canReorder?: boolean;
+      selectable?: boolean;
+      orientation?: "vertical" | "horizontal";
+      touchLongPressMs?: number;
+    } = {},
+  ) {
     document.body.innerHTML = "";
     const scroll = document.createElement("div");
     const list = document.createElement("div");
@@ -291,6 +332,8 @@ describe("shared list reorder controller", () => {
       entries: () => entries,
       canReorder: () => options.canReorder !== false,
       selectable: options.selectable === true,
+      orientation: options.orientation,
+      touchLongPressMs: options.touchLongPressMs,
       onMove: (ids, index, changesOrder) => calls.push({ ids: [...ids], index, changesOrder }),
       announce: (_ids, outcome) => {
         const message = `moved ${outcome.startIndex + 1} of ${outcome.total}`;
@@ -423,6 +466,74 @@ describe("shared list reorder controller", () => {
     dragPointer({ target: rows[1], x: 10, y: 30 }, { x: 10, y: 85 }, "touch");
     dragPointer({ target: rows[1], x: 10, y: 30, isPrimary: false }, { x: 10, y: 85 });
     expect(calls).toHaveLength(0);
+  });
+
+  it("starts a touch drag only after the configured long press", () => {
+    vi.useFakeTimers();
+    const { rows, calls } = mount({ touchLongPressMs: 500 });
+    rows[1].dispatchEvent(
+      pointerEvent("pointerdown", { clientX: 10, clientY: 30, pointerType: "touch" }),
+    );
+    vi.advanceTimersByTime(499);
+    expect(rows[1].classList.contains("is-dragging")).toBe(false);
+    vi.advanceTimersByTime(1);
+    expect(rows[1].classList.contains("is-dragging")).toBe(true);
+    window.dispatchEvent(pointerEvent("pointermove", { clientX: 10, clientY: 85 }));
+    window.dispatchEvent(pointerEvent("pointerup", { clientX: 10, clientY: 85 }));
+    expect(calls).toEqual([{ ids: ["b"], index: 4, changesOrder: true }]);
+    vi.useRealTimers();
+  });
+
+  it("lets a finger scroll instead of dragging when it moves before the long press", () => {
+    vi.useFakeTimers();
+    const { rows, calls } = mount({ touchLongPressMs: 500 });
+    rows[1].dispatchEvent(
+      pointerEvent("pointerdown", { clientX: 10, clientY: 30, pointerType: "touch" }),
+    );
+    window.dispatchEvent(pointerEvent("pointermove", { clientX: 10, clientY: 45 }));
+    vi.advanceTimersByTime(600);
+    expect(rows[1].classList.contains("is-dragging")).toBe(false);
+    window.dispatchEvent(pointerEvent("pointerup", { clientX: 10, clientY: 45 }));
+    expect(calls).toHaveLength(0);
+    vi.useRealTimers();
+  });
+
+  it("reorders a horizontal row by the column under the pointer", () => {
+    document.body.innerHTML = "";
+    const scroll = document.createElement("div");
+    const list = document.createElement("div");
+    list.getBoundingClientRect = () => rect(0, 0, 300, 35);
+    scroll.getBoundingClientRect = () => rect(0, 0, 300, 35);
+    scroll.append(list);
+    document.body.append(scroll);
+    const calls: Array<{ ids: string[]; index: number }> = [];
+    const controller = new ListReorderController<{ id: string }>({
+      rowSelector: ".column",
+      rowId: (row) => row.dataset.id ?? null,
+      entries: () => entries.slice(0, 3),
+      canReorder: () => true,
+      orientation: "horizontal",
+      onMove: (ids, index) => calls.push({ ids: [...ids], index }),
+      announce: () => "",
+      dropLineClass: "test-drop-line",
+    });
+    const rows = entries.slice(0, 3).map((entry, index) => {
+      const row = document.createElement("div");
+      row.className = "column";
+      row.dataset.id = entry.id;
+      row.getBoundingClientRect = () => rect(0, index * 50, 46, 26);
+      list.append(row);
+      return row;
+    });
+    controller.bindList(list, scroll);
+    const press = pressAndMove({ target: rows[0], x: 20, y: 10 }, { x: 140, y: 10 });
+    const line = document.querySelector<HTMLElement>(".test-drop-line");
+    expect(line?.classList.contains("is-horizontal")).toBe(true);
+    expect(line?.style.left).toBe("146px");
+    expect(line?.style.width).toBe("3px");
+    expect(line?.style.height).toBe("21px");
+    press.release({ x: 140, y: 10 });
+    expect(calls).toEqual([{ ids: ["a"], index: 3 }]);
   });
 
   it("leaves a press on a row control to that control", () => {

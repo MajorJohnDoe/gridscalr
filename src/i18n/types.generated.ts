@@ -3684,6 +3684,8 @@ export type MessageKey =
   | "openPages.closeTab"
   | "openPages.previewPin"
   | "openPages.menuPin"
+  | "openPages.menuMoveLeft"
+  | "openPages.menuMoveRight"
   | "openPages.menuClose"
   | "openPages.menuCloseOthers"
   | "openPages.pageMenuPin";

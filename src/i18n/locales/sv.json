@@ -3682,6 +3682,8 @@
   "openPages.closeTab": "Stäng flik: {name}",
   "openPages.previewPin": "Förhandsgranskningsflik",
   "openPages.menuPin": "Fäst flik",
+  "openPages.menuMoveLeft": "Flytta vänster",
+  "openPages.menuMoveRight": "Flytta höger",
   "openPages.menuClose": "Stäng flik",
   "openPages.menuCloseOthers": "Stäng övriga flikar",
   "openPages.pageMenuPin": "Fäst som flik"

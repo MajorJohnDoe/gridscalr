@@ -90,7 +90,22 @@ async function displayPageFor(page, pageId) {
     return project.pages.findIndex((entry) => entry.id === id) + 1;
   }, pageId);
 }
-const menuLabels = ["Pin tab", "Close tab", "Close other tabs"];
+/** A real primary-button drag: press, travel in steps, release. */
+async function dragPointer(page, from, to) {
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  for (let step = 1; step <= 6; step += 1) {
+    const t = step / 6;
+    await page.mouse.move(from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t);
+  }
+  await page.mouse.up();
+}
+async function boxCenter(locator) {
+  const box = await locator.boundingBox();
+  assert.ok(box, "the dragged element should have a box");
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2, box };
+}
+const menuLabels = ["Pin tab", "Move left", "Move right", "Close tab", "Close other tabs"];
 let browser, vite;
 try {
   vite = await startVite({ port });
@@ -176,8 +191,8 @@ try {
   );
   assert.deepEqual(
     items.map((item) => item.disabled),
-    [true, false, false],
-    "a pinned tab disables Pin and enables the rest",
+    [true, true, false, false, false],
+    "a pinned first tab disables Pin and Move left",
   );
   await closeMenu(page);
   await page.locator(`.open-page-tab[data-page-id="${page2}"]`).focus();
@@ -200,8 +215,8 @@ try {
   items = await menuState(page);
   assert.deepEqual(
     items.map((item) => item.disabled),
-    [false, false, false],
-    "the preview tab enables Pin, Close and Close others",
+    [false, false, true, false, false],
+    "the last preview tab enables Pin and Move left but not Move right",
   );
   await closeMenu(page);
 
@@ -479,6 +494,159 @@ try {
   });
   await page.setViewportSize({ width: 1440, height: 900 });
 
+  // Hover preview: lazy after the delay, one tab only, hidden on leave.
+  await page.mouse.move(4, 4);
+  const hoverTab = page.locator(`.open-page-tab[data-page-id="${page3}"]`);
+  const hoverBox = await boxCenter(hoverTab);
+  await page.mouse.move(hoverBox.x, hoverBox.y);
+  await page.waitForTimeout(150);
+  assert.equal(
+    await page.locator(".open-page-preview:not([hidden])").count(),
+    0,
+    "the hover preview must wait for the delay",
+  );
+  await page.locator(".open-page-preview:not([hidden])").waitFor({ timeout: 4000 });
+  assert.equal(
+    await page.locator(".open-page-preview img[src]").count(),
+    1,
+    "the hover preview should show one thumbnail",
+  );
+  assert.equal(
+    await page.evaluate(() =>
+      document.querySelector(".open-page-preview")?.getAttribute("aria-hidden"),
+    ),
+    "true",
+    "the preview is decorative and must not add an accessible name",
+  );
+  await page.mouse.move(4, 4);
+  await page.waitForFunction(() => document.querySelector(".open-page-preview")?.hidden === true);
+
+  // The tab menu suppresses the preview even while the pointer sits on a tab.
+  await openTabMenuByRightClick(page, page3);
+  await page.mouse.move(hoverBox.x, hoverBox.y);
+  await page.waitForTimeout(450);
+  assert.equal(
+    await page.locator(".open-page-preview:not([hidden])").count(),
+    0,
+    "an open tab menu suppresses the hover preview",
+  );
+  await closeMenu(page);
+
+  // A real pointer drag reorders the session tabs only. The preview stays off
+  // while the tab is held, then the drop line and the order follow the pointer.
+  const orderBeforeDrag = await tabIds(page);
+  const pageOrderBeforeDrag = await page.evaluate(() =>
+    window.__gridscalr.store.project.pages.map((entry) => entry.id),
+  );
+  const activeBeforeDrag = await activeTabId(page);
+  const pageNumberBeforeDrag = await page.evaluate(() => window.__gridscalr.store.ui.page);
+  const firstTab = await boxCenter(
+    page.locator(`.open-page-tab[data-page-id="${orderBeforeDrag[0]}"]`),
+  );
+  const lastTab = await boxCenter(
+    page.locator(`.open-page-tab[data-page-id="${orderBeforeDrag[1]}"]`),
+  );
+  await page.mouse.move(firstTab.x, firstTab.y);
+  await page.mouse.down();
+  await page.mouse.move(lastTab.x, lastTab.y, { steps: 6 });
+  await page.waitForTimeout(350);
+  assert.equal(
+    await page.locator(".open-page-preview:not([hidden])").count(),
+    0,
+    "a held tab suppresses the hover preview",
+  );
+  await page.mouse.up();
+  await page.waitForFunction(
+    (first) => document.querySelector(".open-page-tab")?.dataset.pageId !== first,
+    orderBeforeDrag[0],
+  );
+  assert.deepEqual(await tabIds(page), [orderBeforeDrag[1], orderBeforeDrag[0]]);
+  assert.equal(await activeTabId(page), activeBeforeDrag, "a tab drag never changes the page");
+  assert.equal(
+    await page.evaluate(() => window.__gridscalr.store.ui.page),
+    pageNumberBeforeDrag,
+    "a tab drag never navigates",
+  );
+  assert.deepEqual(
+    await page.evaluate(() => window.__gridscalr.store.project.pages.map((entry) => entry.id)),
+    pageOrderBeforeDrag,
+    "a tab drag never reorders project pages",
+  );
+
+  // Keyboard move: the tab menu is the complete non-pointer route.
+  const keyboardTab = page.locator(`.open-page-tab[data-page-id="${orderBeforeDrag[0]}"]`);
+  await keyboardTab.focus();
+  await page.keyboard.press("Shift+F10");
+  await page.locator(".popover").waitFor();
+  assert.deepEqual(
+    (await menuState(page)).map((item) => item.label),
+    menuLabels,
+    "the tab menu should offer Move left and Move right",
+  );
+  await clickMenuItem(page, "Move left");
+  await page.waitForFunction(
+    (first) => document.querySelector(".open-page-tab")?.dataset.pageId === first,
+    orderBeforeDrag[0],
+  );
+  assert.deepEqual(await tabIds(page), orderBeforeDrag, "Move left restores the prior order");
+  assert.equal(await activeTabId(page), activeBeforeDrag);
+  assert.deepEqual(
+    await page.evaluate(() => window.__gridscalr.store.project.pages.map((entry) => entry.id)),
+    pageOrderBeforeDrag,
+    "Move left never reorders project pages",
+  );
+
+  // A plain card click still previews; dragging the same card to the row pins
+  // that preview tab in place.
+  const page1Display = await displayPageFor(page, page1);
+  const page1Card = page.locator(`.page-card[data-page="${page1Display}"]`);
+  await page1Card.click();
+  await waitForPage(page, page1Display);
+  await waitForTabs(page, 3);
+  assert.equal(
+    await page.locator(`.open-page-tab-cell[data-page-id="${page1}"].is-preview`).count(),
+    1,
+    "a plain card click still opens the page as a preview",
+  );
+  const pagesBeforePin = await page.evaluate(() =>
+    window.__gridscalr.store.project.pages.map((entry) => entry.id),
+  );
+  const cardCenter = await boxCenter(page1Card);
+  const rowCenter = await boxCenter(page.locator(".open-pages-row"));
+  await dragPointer(page, { x: cardCenter.x, y: cardCenter.y }, { x: rowCenter.x, y: rowCenter.y });
+  await page.waitForFunction(
+    (id) => document.querySelector(`.open-page-tab-cell[data-page-id="${id}"]`) !== null,
+    page1,
+  );
+  await page.waitForFunction(
+    (id) => document.querySelector(`.open-page-tab-cell[data-page-id="${id}"].is-preview`) === null,
+    page1,
+  );
+  assert.deepEqual(await tabIds(page), [page3, page4, page1]);
+  assert.equal(await activeTabId(page), page1, "the dropped page becomes the active tab");
+  assert.deepEqual(
+    await page.evaluate(() => window.__gridscalr.store.project.pages.map((entry) => entry.id)),
+    pagesBeforePin,
+    "pinning a page from the Pages panel never changes the project pages",
+  );
+
+  // A coarse pointer has no hover preview.
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Emulation.setEmulatedMedia", {
+    media: "screen",
+    features: [{ name: "pointer", value: "coarse" }],
+  });
+  await page.mouse.move(4, 4);
+  await page.mouse.move(rowCenter.x, rowCenter.y);
+  await page.waitForTimeout(500);
+  assert.equal(
+    await page.locator(".open-page-preview:not([hidden])").count(),
+    0,
+    "a coarse pointer suppresses the hover preview",
+  );
+  await cdp.send("Emulation.setEmulatedMedia", { media: "screen", features: [] });
+  await page.mouse.move(4, 4);
+
   // A zero-page project shows no row and no tabs.
   await page.getByRole("menuitem", { name: "File" }).click();
   await page.getByRole("menuitem", { name: "New project…" }).click();
@@ -503,7 +671,7 @@ try {
 
   assert.deepEqual(pageErrors, [], `page errors: ${pageErrors.join("; ")}`);
   console.log(
-    "Open-pages flow passed: preview, pin, menus, close, keyboard, Ctrl+Tab, wheel, rename, reorder, delete and zero pages.",
+    "Open-pages flow passed: preview, pin, menus, close, keyboard, Ctrl+Tab, wheel, drag order, page-card pin, hover preview, coarse pointer, rename, reorder, delete and zero pages.",
   );
 } finally {
   await browser?.close();

@@ -54,6 +54,20 @@ export type TabKeyboardCommand =
 /** Which way a Ctrl+Tab chord cycles the open tabs. */
 export type TabCycleDirection = -1 | 1;
 
+/** Which way the tab menu moves one session tab. */
+export type TabMoveDirection = -1 | 1;
+
+/** One page-card press reduced to the fields the pin drop needs. */
+export interface PinDropInput {
+  pageId: PageId | null;
+  /** True once the press moved past the drag threshold. */
+  moved: boolean;
+  /** True while the pointer is over the open-pages row. */
+  overRow: boolean;
+  /** `mouse`, `pen` or `touch`; only a mouse or pen drag pins. */
+  pointerType: string;
+}
+
 /** One wheel event, reduced to the fields the tab row needs. */
 export interface WheelScrollInput {
   deltaX: number;
@@ -125,6 +139,65 @@ export function pinPageTab(state: OpenPagesState, pageId: PageId): OpenPagesStat
     tabs: state.tabs.map((tab) => (tab.pageId === pageId ? { ...tab, pinned: true } : tab)),
     activePageId: state.activePageId,
   };
+}
+
+/**
+ * Moves one session tab to an insertion index in the tab list. Page order,
+ * `PageId`s and the project file are untouched; only the session order
+ * changes. A drag and a menu move share this rule, and an unchanged order
+ * returns the same state object.
+ */
+export function reorderPageTab(
+  state: OpenPagesState,
+  pageId: PageId,
+  insertionIndex: number,
+): OpenPagesState {
+  const index = state.tabs.findIndex((tab) => tab.pageId === pageId);
+  if (index < 0) return state;
+  const tabs = [...state.tabs];
+  const [tab] = tabs.splice(index, 1);
+  const clamped = Math.max(0, Math.min(tabs.length + 1, Math.round(insertionIndex)));
+  const target = Math.max(0, Math.min(tabs.length, clamped > index ? clamped - 1 : clamped));
+  tabs.splice(target, 0, tab);
+  if (tabs.every((entry, position) => entry === state.tabs[position])) return state;
+  return { tabs, activePageId: state.activePageId };
+}
+
+/** Moves one tab left or right by one position; the active page is unchanged. */
+export function movePageTab(
+  state: OpenPagesState,
+  pageId: PageId,
+  direction: TabMoveDirection,
+): OpenPagesState {
+  const index = state.tabs.findIndex((tab) => tab.pageId === pageId);
+  const target = index + direction;
+  if (index < 0 || target < 0 || target >= state.tabs.length) return state;
+  const tabs = [...state.tabs];
+  [tabs[index], tabs[target]] = [tabs[target], tabs[index]];
+  return { tabs, activePageId: state.activePageId };
+}
+
+/** True when the tab menu's Move left or Move right would change the order. */
+export function pageTabCanMove(
+  state: OpenPagesState,
+  pageId: PageId,
+  direction: TabMoveDirection,
+): boolean {
+  const index = state.tabs.findIndex((tab) => tab.pageId === pageId);
+  if (index < 0) return false;
+  const target = index + direction;
+  return target >= 0 && target < state.tabs.length;
+}
+
+/**
+ * The page a page-card drag pins when it is released. A plain click, a touch
+ * press and a drag that stayed inside the Pages panel never pin; only a mouse
+ * or pen press that moved and ended over the open-pages row does.
+ */
+export function pinDropPage(input: PinDropInput): PageId | null {
+  if (!input.pageId || !input.moved || !input.overRow) return null;
+  if (input.pointerType === "touch") return null;
+  return input.pageId;
 }
 
 /**

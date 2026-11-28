@@ -3682,6 +3682,8 @@
   "openPages.closeTab": "Close tab: {name}",
   "openPages.previewPin": "Preview tab",
   "openPages.menuPin": "Pin tab",
+  "openPages.menuMoveLeft": "Move left",
+  "openPages.menuMoveRight": "Move right",
   "openPages.menuClose": "Close tab",
   "openPages.menuCloseOthers": "Close other tabs",
   "openPages.pageMenuPin": "Pin as tab"

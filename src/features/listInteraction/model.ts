@@ -138,6 +138,11 @@ export interface RowSpan {
   bottom: number;
 }
 
+export interface ColumnSpan {
+  left: number;
+  right: number;
+}
+
 /**
  * Insertion index for a vertical pointer position over a list of row spans.
  * A pointer above the first midpoint lands before the first row, below the
@@ -146,6 +151,18 @@ export interface RowSpan {
 export function insertionIndexAt(spans: readonly RowSpan[], clientY: number): number {
   for (let index = 0; index < spans.length; index += 1) {
     if (clientY < (spans[index].top + spans[index].bottom) / 2) return index;
+  }
+  return spans.length;
+}
+
+/**
+ * Horizontal counterpart of `insertionIndexAt`, for a single row of columns
+ * such as the open-page tabs. A pointer left of the first midpoint lands
+ * before the first column, right of the last midpoint after the last column.
+ */
+export function horizontalInsertionIndexAt(spans: readonly ColumnSpan[], clientX: number): number {
+  for (let index = 0; index < spans.length; index += 1) {
+    if (clientX < (spans[index].left + spans[index].right) / 2) return index;
   }
   return spans.length;
 }
@@ -244,6 +261,48 @@ export function dropLinePlacement(
   const highest = Math.min(list.bottom, viewport.bottom) - DROP_LINE_HEIGHT;
   const top = highest <= lowest ? lowest : Math.max(lowest, Math.min(highest, boundary));
   return { ...placement, top: Math.round(top), visible: true };
+}
+
+export interface HorizontalDropLinePlacement {
+  /** Viewport x of the line's left edge. */
+  left: number;
+  top: number;
+  height: number;
+  /** False when the row itself is outside the viewport. */
+  visible: boolean;
+}
+
+/**
+ * Where the insertion line goes for a horizontal row of columns, in viewport
+ * coordinates. It is the vertical counterpart of `dropLinePlacement`, used by
+ * the open-page tab row, and clamps the line into the visible part of the row
+ * so a column boundary scrolled out of sight still draws at the nearest edge.
+ */
+export function horizontalDropLinePlacement(
+  columns: readonly ColumnSpan[],
+  insertionIndex: number,
+  list: RowBox,
+  viewport: RowBox,
+  inset = DROP_LINE_INSET,
+): HorizontalDropLinePlacement {
+  const height = Math.max(0, list.bottom - list.top - inset * 2);
+  const placement = {
+    top: Math.round(list.top + inset),
+    height: Math.round(height),
+    visible: false,
+  };
+  if (list.right <= viewport.left || list.left >= viewport.right) {
+    return { ...placement, left: Math.round(list.left), visible: false };
+  }
+  let boundary = list.left;
+  if (columns.length) {
+    const clamped = Math.max(0, Math.min(columns.length - 1, Math.round(insertionIndex)));
+    boundary = insertionIndex >= columns.length ? columns[clamped].right : columns[clamped].left;
+  }
+  const leftmost = Math.max(list.left, viewport.left);
+  const rightmost = Math.min(list.right, viewport.right) - DROP_LINE_HEIGHT;
+  const left = rightmost <= leftmost ? leftmost : Math.max(leftmost, Math.min(rightmost, boundary));
+  return { ...placement, left: Math.round(left), visible: true };
 }
 
 export interface MoveOutcome {
