@@ -176,20 +176,6 @@ line here** appends new segments to the same polyline
 ([#379](https://github.com/MajorJohnDoe/gridscalr/issues/379)). No schema field
 changed; schema 28 stays the current development schema.
 
-**Tab strip and light-theme fixes** are prepared as **0.36.0**
-([`release-notes/0.36.0.md`](release-notes/0.36.0.md)): a readable welcome card
-and danger buttons in Light Green with per-palette accessibility surfaces
-([#413](https://github.com/MajorJohnDoe/gridscalr/issues/413),
-[#412](https://github.com/MajorJohnDoe/gridscalr/issues/412)), the **Preview**
-command removed so a pinned tab stays pinned
-([#414](https://github.com/MajorJohnDoe/gridscalr/issues/414)), `Ctrl+Tab` /
-`Ctrl+Shift+Tab` tab cycling and horizontal wheel scrolling
-([#411](https://github.com/MajorJohnDoe/gridscalr/issues/411)), tab drag
-reordering, page-card drop-to-pin, **Move left** / **Move right**, touch
-long-press and a hover page thumbnail, and the tab-strip follow-ups
-([#404](https://github.com/MajorJohnDoe/gridscalr/issues/404)). No schema field
-changed; schema 28 stays the current development schema.
-
 **Foundation follow-ups and page workspace** are prepared as **0.35.0**
 ([`release-notes/0.35.0.md`](release-notes/0.35.0.md)): one `src/features: 400`
 file budget ([#384](https://github.com/MajorJohnDoe/gridscalr/issues/384)), a
@@ -203,6 +189,20 @@ the windowed Pages list with bulk page actions and Layers tree roles
 changed; schema 28 stays the current development schema. The tiled-raster
 difference on high-DPR WebView2/WKWebView and at WebKit zoom 3 remains open as
 F-150 ([#389](https://github.com/MajorJohnDoe/gridscalr/issues/389)).
+
+**Tab strip and light-theme fixes** are prepared as **0.36.0**
+([`release-notes/0.36.0.md`](release-notes/0.36.0.md)): a readable welcome card
+and danger buttons in Light Green with per-palette accessibility surfaces
+([#413](https://github.com/MajorJohnDoe/gridscalr/issues/413),
+[#412](https://github.com/MajorJohnDoe/gridscalr/issues/412)), the **Preview**
+command removed so a pinned tab stays pinned
+([#414](https://github.com/MajorJohnDoe/gridscalr/issues/414)), `Ctrl+Tab` /
+`Ctrl+Shift+Tab` tab cycling and horizontal wheel scrolling
+([#411](https://github.com/MajorJohnDoe/gridscalr/issues/411)), tab drag
+reordering, page-card drop-to-pin, **Move left** / **Move right**, touch
+long-press and a hover page thumbnail, and the tab-strip follow-ups
+([#404](https://github.com/MajorJohnDoe/gridscalr/issues/404)). No schema field
+changed; schema 28 stays the current development schema.
 
 Schema 28 shipped in 0.29.0, not in the released 0.28.0 binary. The quality gate
 for 1.0 is unchanged: Windows, macOS and Linux artifacts, the two interface

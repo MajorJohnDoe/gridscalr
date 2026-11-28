@@ -415,7 +415,7 @@ To create a Windows release build:
 1. Update the three app-version fields and create or update
    `docs/release-notes/<version>.md`.
 2. Run the documentation pass: update `docs/user-guide.md` and `docs/workflows.md`,
-   run `npm run docs:capture` (this also regenerates the five `theme-*.png`
+   run `npm run docs:capture` (this also regenerates the seven `theme-*.png`
    images used by the README and the landing site), and verify with
    `GRIDSCALR_DOCS_STRICT=1 npm run check:docs`.
 3. Run the checks above.
