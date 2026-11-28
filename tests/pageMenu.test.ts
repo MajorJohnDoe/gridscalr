@@ -343,6 +343,22 @@ describe("page card menu", () => {
     expect(items.map((item) => item.label)).toEqual(["Go to page 3"]);
   });
 
+  it("keeps Pin as tab for a read-only page and runs the real action", () => {
+    store.setProject(baseProject(), PATH, false);
+    store.readOnly = true;
+    const actions = fakeActions({
+      pinPage: vi.fn(),
+      openPageTabInfo: () => ({ open: false, pinned: false, preview: false }),
+    });
+    const items = pageMenuItems(store.project!, "page_3", actions);
+    expect(items.map((item) => item.label).filter(Boolean)).toEqual(["Go to page 3", "Pin as tab"]);
+
+    const pin = items.find((item) => item.label === "Pin as tab");
+    expect(pin?.disabled).toBe(false);
+    pin?.action?.();
+    expect(actions.pinPage).toHaveBeenCalledWith("page_3");
+  });
+
   it("adds Pin as tab after Go to page without moving the existing entries", () => {
     store.setProject(baseProject(), PATH, false);
     const actions = fakeActions({

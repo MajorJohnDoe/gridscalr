@@ -1,63 +1,55 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from "vitest";
-import { OpenPagesController } from "../src/features/openPages";
-import { applySourceReplacement, removeDocumentAndPages } from "../src/features/pageModel";
-import { createProject, defaultDocument } from "../src/model/layers";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { PDFDocumentProxy } from "pdfjs-dist";
+
+vi.mock("../src/ui/dialogs", () => ({
+  confirmDialog: vi.fn(async () => true),
+  messageDialog: vi.fn(async () => undefined),
+}));
+
+vi.mock("../src/features/sessionRecovery", () => ({
+  recordStructuralCheckpoint: vi.fn(async () => undefined),
+}));
+
+import { commitSourceReplacement } from "../src/app/replacementFlows";
+import {
+  applySourceReplacement,
+  removeDocumentAndPages,
+  type SourceReplacementResult,
+} from "../src/features/pageModel";
+import { defaultDocument } from "../src/model/layers";
+import type { PdfRenderer } from "../src/pdf/pdfRenderer";
 import { store } from "../src/state/store";
-import { pageIdFor, withTestPageIds } from "./helpers/pages";
+import {
+  activeId,
+  mountController,
+  projectWithPages,
+  resetOpenPages,
+  tabIds,
+} from "./helpers/openPages";
+import { pageIdFor } from "./helpers/pages";
 
-function projectWithPages(count: number): ReturnType<typeof createProject> {
-  return withTestPageIds(createProject(defaultDocument("Plan.pdf", count)));
+/**
+ * Publishes a replacement through the app boundary the real flow uses, so a
+ * change to the store notification inside `commitSourceReplacement` fails here
+ * instead of being masked by a hand-written `store.emit`.
+ */
+function commitReplacement(result: SourceReplacementResult, newPageCount: number): void {
+  const renderer = {
+    replaceDocument: vi.fn(),
+    addDocument: vi.fn(),
+  } as unknown as PdfRenderer;
+  commitSourceReplacement(result, renderer, 0, {} as PDFDocumentProxy, newPageCount);
 }
 
-function tabIds(mount: HTMLElement): Array<string | undefined> {
-  return [...mount.querySelectorAll<HTMLElement>('[role="tab"]')].map((tab) => tab.dataset.pageId);
-}
-
-function activeId(mount: HTMLElement): string | undefined {
-  return [...mount.querySelectorAll<HTMLElement>('[role="tab"]')].find(
-    (tab) => tab.getAttribute("aria-selected") === "true",
-  )?.dataset.pageId;
-}
-
-interface Mounted {
-  mount: HTMLElement;
-  controller: OpenPagesController;
-  visited: number[];
-}
-
-let current: OpenPagesController | null = null;
-
-function mountController(): Mounted {
-  const mount = document.createElement("div");
-  document.body.append(mount);
-  const visited: number[] = [];
-  const controller = new OpenPagesController({
-    mount,
-    goToPage: (page) => {
-      visited.push(page);
-      store.setPage(page);
-    },
-  });
-  current = controller;
-  controller.start();
-  return { mount, controller, visited };
-}
-
-afterEach(() => {
-  current?.dispose();
-  current = null;
-  document.querySelectorAll(".popover").forEach((node) => node.remove());
-  store.closeProject();
-  document.body.replaceChildren();
-});
+afterEach(resetOpenPages);
 
 describe("open-pages lifecycle beyond page delete and reorder", () => {
   it("keeps the open set when a document import appends pages", () => {
-    const { mount } = mountController();
+    const { mount, controller } = mountController();
     store.setProject(projectWithPages(2), null);
     store.setPage(2);
-    current!.pinPage(pageIdFor(2));
+    controller.pinPage(pageIdFor(2));
     store.setPage(1);
     expect(tabIds(mount)).toEqual([pageIdFor(2), pageIdFor(1)]);
     const loadId = store.projectLoadId;
@@ -77,10 +69,10 @@ describe("open-pages lifecycle beyond page delete and reorder", () => {
   });
 
   it("keeps tabs through a full source replacement because every PageId survives", () => {
-    const { mount } = mountController();
+    const { mount, controller } = mountController();
     store.setProject(projectWithPages(3), null);
     store.setPage(1);
-    current!.pinPage(pageIdFor(1));
+    controller.pinPage(pageIdFor(1));
     store.setPage(3);
     expect(tabIds(mount)).toEqual([pageIdFor(1), pageIdFor(3)]);
     const loadId = store.projectLoadId;
@@ -96,7 +88,7 @@ describe("open-pages lifecycle beyond page delete and reorder", () => {
         { pageId: pageIdFor(3), newLocalPage: 3 },
       ],
     });
-    store.emit("project");
+    commitReplacement(result!, 3);
 
     expect(result?.updatedDocument).toBe(true);
     expect(store.projectLoadId).toBe(loadId);
@@ -105,10 +97,10 @@ describe("open-pages lifecycle beyond page delete and reorder", () => {
   });
 
   it("prunes only the pages removed after a partial source replacement", async () => {
-    const { mount } = mountController();
+    const { mount, controller } = mountController();
     store.setProject(projectWithPages(3), null);
     store.setPage(1);
-    current!.pinPage(pageIdFor(1));
+    controller.pinPage(pageIdFor(1));
     store.setPage(3);
     const loadId = store.projectLoadId;
     const project = store.project!;
@@ -120,7 +112,7 @@ describe("open-pages lifecycle beyond page delete and reorder", () => {
       newDocument: { ...defaultDocument("Revision.pdf", 1), id: "doc_revision" },
       mappings: [{ pageId: pageIdFor(1), newLocalPage: 1 }],
     });
-    store.emit("project");
+    commitReplacement(result!, 1);
     expect(result?.supersededPages).toBe(2);
     expect(tabIds(mount)).toEqual([pageIdFor(1), pageIdFor(3)]);
 
@@ -142,17 +134,36 @@ describe("open-pages lifecycle beyond page delete and reorder", () => {
     expect(store.ui.page).toBe(1);
   });
 
+  it("prunes every tab whose page a bulk delete removes", () => {
+    const { mount, controller } = mountController();
+    store.setProject(projectWithPages(3), null);
+    store.setPage(1);
+    controller.pinPage(pageIdFor(1));
+    store.setPage(2);
+    controller.pinPage(pageIdFor(2));
+    store.setPage(3);
+    expect(tabIds(mount)).toEqual([pageIdFor(1), pageIdFor(2), pageIdFor(3)]);
+
+    const summary = store.deletePages([pageIdFor(1), pageIdFor(2)]);
+
+    expect(summary?.pageIds).toEqual([pageIdFor(1), pageIdFor(2)]);
+    expect(store.project!.pages.map((page) => page.id)).toEqual([pageIdFor(3)]);
+    expect(tabIds(mount)).toEqual([pageIdFor(3)]);
+    expect(activeId(mount)).toBe(pageIdFor(3));
+    expect(store.ui.page).toBe(1);
+  });
+
   it("keeps a working row in a read-only session without touching the project", () => {
-    const { mount } = mountController();
+    const { mount, controller } = mountController();
     store.setProject(projectWithPages(3), null);
     store.setReadOnly(true);
 
-    current!.pinPage(pageIdFor(1));
+    controller.pinPage(pageIdFor(1));
     store.setPage(2);
     expect(tabIds(mount)).toEqual([pageIdFor(1), pageIdFor(2)]);
     expect(activeId(mount)).toBe(pageIdFor(2));
 
-    current!.close(pageIdFor(1));
+    controller.close(pageIdFor(1));
     expect(tabIds(mount)).toEqual([pageIdFor(2)]);
     expect(activeId(mount)).toBe(pageIdFor(2));
     expect(store.ui.page).toBe(2);
@@ -161,10 +172,10 @@ describe("open-pages lifecycle beyond page delete and reorder", () => {
   });
 
   it("keeps tab identity and order across reorder undo and redo", () => {
-    const { mount } = mountController();
+    const { mount, controller } = mountController();
     store.setProject(projectWithPages(3), null);
     store.setPage(2);
-    current!.pinPage(pageIdFor(2));
+    controller.pinPage(pageIdFor(2));
     store.setPage(3);
     expect(tabIds(mount)).toEqual([pageIdFor(2), pageIdFor(3)]);
 
@@ -182,10 +193,10 @@ describe("open-pages lifecycle beyond page delete and reorder", () => {
   });
 
   it("prunes a preview tab for an inserted page that undo removes", async () => {
-    const { mount } = mountController();
+    const { mount, controller } = mountController();
     store.setProject(projectWithPages(3), null);
     store.setPage(2);
-    current!.pinPage(pageIdFor(2));
+    controller.pinPage(pageIdFor(2));
 
     const inserted = store.insertPageRecord(pageIdFor(1), 0);
     expect(inserted).toBeTruthy();

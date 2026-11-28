@@ -1,41 +1,19 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { OpenPagesController, type OpenPagesHost } from "../src/features/openPages";
 import { LANGUAGE_CHANGED_EVENT } from "../src/i18n";
-import { createProject, defaultDocument } from "../src/model/layers";
+import { createProject } from "../src/model/layers";
 import { store } from "../src/state/store";
-import { pageIdFor, withTestPageIds } from "./helpers/pages";
+import { mountController, projectWithPages, resetOpenPages } from "./helpers/openPages";
+import { pageIdFor } from "./helpers/pages";
 import { dragPointer, pointerEvent, rect } from "./helpers/pointer";
-
-function projectWithPages(count: number): ReturnType<typeof createProject> {
-  return withTestPageIds(createProject(defaultDocument("Plan.pdf", count)));
-}
 
 interface Mounted {
   mount: HTMLElement;
-  controller: OpenPagesController;
+  controller: ReturnType<typeof mountController>["controller"];
   visited: number[];
 }
 
-let current: OpenPagesController | null = null;
 const nativeMatchMedia = window.matchMedia;
-
-function mountController(extra: Partial<OpenPagesHost> = {}): Mounted {
-  const mount = document.createElement("div");
-  document.body.append(mount);
-  const visited: number[] = [];
-  const controller = new OpenPagesController({
-    mount,
-    goToPage: (page) => {
-      visited.push(page);
-      store.setPage(page);
-    },
-    ...extra,
-  });
-  current = controller;
-  controller.start();
-  return { mount, controller, visited };
-}
 
 function tabs(mount: HTMLElement): HTMLElement[] {
   return [...mount.querySelectorAll<HTMLElement>('[role="tab"]')];
@@ -46,22 +24,18 @@ function activeTab(mount: HTMLElement): HTMLElement | undefined {
 }
 
 afterEach(() => {
-  current?.dispose();
-  current = null;
+  resetOpenPages();
   vi.useRealTimers();
   vi.restoreAllMocks();
   window.matchMedia = nativeMatchMedia;
-  document.querySelectorAll(".popover").forEach((node) => node.remove());
-  store.closeProject();
-  document.body.replaceChildren();
 });
 
 describe("open-pages row", () => {
   it("scrolls the row horizontally on wheel without changing the active tab or focus", () => {
-    const { mount } = mountController();
+    const { mount, controller } = mountController();
     store.setProject(projectWithPages(3), null);
     store.setPage(2);
-    current!.pinPage(pageIdFor(2));
+    controller.pinPage(pageIdFor(2));
     store.setPage(3);
     const scroll = mount.querySelector<HTMLElement>(".open-pages-scroll");
     if (!scroll) throw new Error("missing scroll track");
@@ -100,7 +74,7 @@ describe("open-pages row", () => {
     expect(document.activeElement).toBe(focusedBefore);
     expect(store.ui.page).toBe(3);
 
-    current?.stop();
+    controller.stop();
     const afterStop = new WheelEvent("wheel", { deltaY: 120, bubbles: true, cancelable: true });
     scroll.dispatchEvent(afterStop);
     expect(afterStop.defaultPrevented).toBe(false);
@@ -205,6 +179,32 @@ describe("open-pages row", () => {
     );
     expect(rerendered).not.toBe(close);
     expect(rerendered?.classList.contains("is-hover")).toBe(true);
+  });
+
+  it("opens the same tab menu from a right-click on the close control", () => {
+    const { mount, controller } = mountController();
+    store.setProject(projectWithPages(3), null);
+    store.setPage(2);
+    controller.pinPage(pageIdFor(2));
+    store.setPage(3);
+
+    const close = mount.querySelector<HTMLElement>(
+      `.open-page-close[data-page-id="${pageIdFor(2)}"]`,
+    );
+    expect(close).not.toBeNull();
+    const event = new MouseEvent("contextmenu", {
+      bubbles: true,
+      cancelable: true,
+      clientX: 120,
+      clientY: 80,
+    });
+    close!.dispatchEvent(event);
+
+    expect(event.defaultPrevented).toBe(true);
+    const labels = [...document.querySelectorAll(".popover .popover-item span")].map(
+      (node) => node.textContent,
+    );
+    expect(labels).toEqual(["Pin tab", "Move left", "Move right", "Close tab", "Close other tabs"]);
   });
 
   it("opens the overflow list from the shared popover and activates an entry", () => {

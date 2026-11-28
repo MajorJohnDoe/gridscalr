@@ -103,8 +103,11 @@ export class OpenPagesRow {
     this.scroll.addEventListener("pointerdown", this.onPointerDown);
     this.mount.addEventListener("wheel", this.onWheel, { passive: false });
     this.mount.append(this.label, this.scroll, this.hint, this.overflow);
-    this.closes = new OpenPageCloseLayer(this.closeLayer, this.list, (pageId) =>
-      this.handlers.close(pageId),
+    this.closes = new OpenPageCloseLayer(
+      this.closeLayer,
+      this.list,
+      (pageId) => this.handlers.close(pageId),
+      (pageId, anchor, at) => this.openMenu(pageId, anchor, at),
     );
     this.drag = new TabDragController((pageId, insertionIndex) =>
       this.handlers.reorder(pageId as PageId, insertionIndex),
@@ -328,7 +331,12 @@ export class OpenPagesRow {
   private handleTabKey(event: KeyboardEvent, tab: OpenPagesTabView, closable: boolean): void {
     const command = tabKeyboardCommand(event);
     if (!command) return;
-    if (command === "close" && !closable) return;
+    if (command === "close" && !closable) {
+      // The last tab cannot close, but the key is still claimed so it cannot
+      // fall through to history navigation.
+      event.preventDefault();
+      return;
+    }
     event.preventDefault();
     switch (command) {
       case "activate":
