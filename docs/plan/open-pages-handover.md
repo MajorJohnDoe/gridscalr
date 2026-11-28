@@ -2,7 +2,7 @@
 
 **Epic:** [#398](https://github.com/MajorJohnDoe/gridscalr/issues/398)
 **Milestone:** none (backlog; no release committed)
-**State:** phase 1 is merged as `b8d48c7` (PR [#402](https://github.com/MajorJohnDoe/gridscalr/pull/402)), phase 2 as `2e622dd` (PR [#403](https://github.com/MajorJohnDoe/gridscalr/pull/403)) after a Feature-tier review returned **pass-with-findings** with no P1/P2. Phase 3 is implemented with all local gates green; its PR is open for independent review.
+**State:** phase 1 is merged as `b8d48c7` (PR [#402](https://github.com/MajorJohnDoe/gridscalr/pull/402)), phase 2 as `2e622dd` (PR [#403](https://github.com/MajorJohnDoe/gridscalr/pull/403)) after a Feature-tier review returned **pass-with-findings** with no P1/P2. Phase 3 is implemented with all local gates green in PR [#405](https://github.com/MajorJohnDoe/gridscalr/pull/405), open for independent review.
 
 ## Locked design
 
@@ -17,7 +17,7 @@ white text and a jade numeral. Session-only, schema stays 28.
 | --- | --- | --- | --- |
 | 1 — model, controller and the N4 row | [#399](https://github.com/MajorJohnDoe/gridscalr/issues/399) | `feat/open-pages-row` | merged in [#402](https://github.com/MajorJohnDoe/gridscalr/pull/402) as `b8d48c7` |
 | 2 — menus and keyboard | [#400](https://github.com/MajorJohnDoe/gridscalr/issues/400) | `feat/open-pages-menus` | merged in [#403](https://github.com/MajorJohnDoe/gridscalr/pull/403) as `2e622dd`; P3s in [#404](https://github.com/MajorJohnDoe/gridscalr/issues/404) |
-| 3 — lifecycle, Playwright flow and docs | [#401](https://github.com/MajorJohnDoe/gridscalr/issues/401) | `feat/open-pages-lifecycle` | PR open; local gates green, review pending |
+| 3 — lifecycle, Playwright flow and docs | [#401](https://github.com/MajorJohnDoe/gridscalr/issues/401) | `feat/open-pages-lifecycle` | PR [#405](https://github.com/MajorJohnDoe/gridscalr/pull/405); local gates green, review pending |
 
 ## Decisions
 
@@ -229,8 +229,9 @@ lifecycle proof, the focused Playwright flow, user-guide prose and screenshots.
 ## Phase 3 — lifecycle, Playwright flow and documentation
 
 **Issue:** [#401](https://github.com/MajorJohnDoe/gridscalr/issues/401)
-**PR:** pending
-**Commit:** pending
+**PR:** [#405](https://github.com/MajorJohnDoe/gridscalr/pull/405)
+**Commit:** feature, docs and screenshots in `96d75d5`; this handover record is
+the final commit on the branch.
 
 Completed:
 
