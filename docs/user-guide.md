@@ -64,6 +64,19 @@ The **Pages**, **Layers** and **Markups** lists share one interaction model, so 
 
 The Markups table is sorted and grouped rather than user-ordered, so it follows the focus, selection, filter and collapse conventions but has no drag handle or drop line. The complete key list is in **Help → Keyboard shortcuts**.
 
+## Open pages
+
+The **Open** row between the title row and the drawing keeps the pages you have visited during the session.
+
+- Click a page card, a Markups row, a search result or use the page navigation. The page opens in one **preview** tab, marked with a pin icon and an italic name. Opening another page replaces the preview tab, so a quick look does not fill the row.
+- Double-click the body of a page card, or choose **Pin as tab** from the page-card menu, to keep a page open. Pinned tabs stay until you close them. Double-clicking the page name still renames the page.
+- Renaming a page updates its tab label. Reordering pages changes their display numbers but never reorders the tabs, which stay in the order you opened them.
+- Deleting a page removes its tab. Importing pages or replacing a source keeps the tabs for pages that still exist and drops only the tabs whose page is gone.
+- Right-click a tab, or press `Shift+F10` or the Menu key on a focused tab, for **Pin tab**, **Preview**, **Close tab** and **Close other tabs**. The page-card menu also offers **Preview** and **Pin as tab**. An action that would change nothing is disabled.
+- Closing a tab never deletes the page. The last tab cannot be closed. Closing the active tab opens the nearest remaining tab; with no tabs left the nearest page opens as a preview. The `»` button lists every open tab.
+- The tablist is one tab stop. Use `←` and `→` to move focus between tabs, `Enter` or `Space` to activate the focused tab, and `Delete` or `Backspace` to close it when more than one tab is open. Focus stays visible on the active tab.
+- The row is session state. Tabs are not saved in the `.gridscalr` file and are lost when you close the project or restart GridScalr. A project with no pages hides the row.
+
 ## Reference view
 
 **View → Reference view (same page)** (`Ctrl/Cmd+Shift+2`) opens a second, read-only canvas beside the main one. Its toolbar selects the source:

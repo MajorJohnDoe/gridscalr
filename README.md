@@ -59,6 +59,11 @@ and [macOS Gatekeeper](#macos-gatekeeper) before the first launch.
   Reorder, insert, move, duplicate and delete pages from the page menu or the
   keyboard, with the target position named before an insert. A reorder, an
   insert and a drop are each one undo step.
+- Keep visited sheets close at hand in the **Open** tab strip above the drawing.
+  One preview tab follows the page you open, pin the pages you are working
+  between, and close a tab without touching its page. Tabs are session state:
+  they are never saved in the project and are lost when the project closes or
+  the app restarts.
 - See the state of every sheet at a glance. Compact page badges flag a changed
   source file, superseded pages, missing or stale OCR and a locked scale, and
   the Pages panel filters on those states with a live count for each.
