@@ -18,7 +18,7 @@ before a release.
 | `npm run test:canvas` | Pointer-level canvas gestures: draw, resize, rotate, text, locks, crop and split view. |
 | `npm run test:count` | Count types, placement, pieces per object, Markups filtering and quantities. |
 | `npm run test:touch` | Two-finger pan, pinch zoom, pen priority, palm rejection, long-press and one-finger count placement. |
-| `npm run test:a11y` | Automated axe check of the shell, the shipped dialogs and the custom-fields and placed-table inspector sections; serious and critical violations fail. |
+| `npm run test:a11y` | Automated axe check of the welcome screen, the shell, the shipped dialogs, the danger confirmation and the custom-fields and placed-table inspector sections; serious and critical violations fail. |
 | `npm run test:touch-targets` | Every visible control on the shell, Layers, Markups and the main dialogs is at least 24 × 24 CSS px with an emulated coarse pointer. |
 | `npm run test:ui-scale` | The shell, menus and dialogs stay usable at 100 %, 150 % and 200 % UI scale. |
 | `npm run check:performance` | The deterministic reference project against the budgets in [`limitations.md`](limitations.md). |
@@ -538,7 +538,7 @@ they are part of the release checklist in [`releasing.md`](releasing.md).
 ### Automated accessibility check
 
 `npm run test:a11y` opens the demo project in the browser fallback, injects
-`axe-core` through `@axe-core/playwright` and analyses nineteen surfaces:
+`axe-core` through `@axe-core/playwright` and analyses twenty-one surfaces:
 
 | Surface | What is opened |
 | --- | --- |
@@ -546,6 +546,8 @@ they are part of the release checklist in [`releasing.md`](releasing.md).
 | Measurement flyout | The Area tool, then the **New measurement options** summary |
 | Project settings dialog | `Ctrl/Cmd+,` |
 | Preferences dialog | **Settings → Preferences…** |
+| Welcome screen | The startup screen before a project opens, with seeded recent rows |
+| Danger confirmation dialog | **Clear recent files** in Preferences, whose confirm action is a `.btn-danger` button |
 | Order dialog | `Ctrl/Cmd+Alt+Q` |
 | Drawing export dialog | **File → Export → Drawing PDF…** |
 | Spaces register dialog | **View → Spaces…** |
@@ -569,8 +571,8 @@ that each dialog receives focus when it opens, that every palette/surface pair
 ran, and that the run raises no page errors.
 
 Each of the 7 palettes — **Medium Gray**, **Light Green**, **Dark Gray**, **Jade**,
-**Navy**, **Slate** and **Graphite** — runs the same nineteen surfaces, so the gate
-records 133 palette/surface checks. The measurement flyout and the four Takeoff settings tabs run a second
+**Navy**, **Slate** and **Graphite** — runs the same twenty-one surfaces, so the gate
+records 147 palette/surface checks. The measurement flyout and the four Takeoff settings tabs run a second
 time in Swedish, so a localized label that clips or breaks an accessible name
 fails too. The palette is
 chosen through **Settings → Preferences…**, which is itself one of the checked

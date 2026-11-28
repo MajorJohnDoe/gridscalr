@@ -23,6 +23,7 @@ import {
   openSummaryTab,
   openTakeoffSettings,
   seedCustomField,
+  seedRecentEntries,
   seedSchedules,
   seedSpaces,
   setLanguage,
@@ -113,6 +114,25 @@ async function openPreferences(page) {
   return preferences;
 }
 
+/** The welcome surface must carry its title, steps, recents and footnote. */
+async function assertWelcomeContent(page, check) {
+  await settlePage(page);
+  for (const selector of [
+    ".welcome-title",
+    ".welcome-subtitle",
+    ".welcome-step-list",
+    ".recent-name",
+    ".recent-meta",
+    ".welcome-footnote",
+  ]) {
+    assert.equal(
+      await page.locator(selector).first().isVisible(),
+      true,
+      `${check.themeLabel} ${check.surfaceLabel}: ${selector} should be visible`,
+    );
+  }
+}
+
 try {
   vite = await startVite({ port });
   browser = await launchBrowser();
@@ -124,6 +144,26 @@ try {
   const page = await context.newPage();
   const pageErrors = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
+
+  // The welcome screen exists only before a project is open, so its palette
+  // pass runs first. Seeded recents put the recent-name and recent-meta rows
+  // inside the analysed surface.
+  await page.goto(vite.base, { waitUntil: "domcontentloaded" });
+  await page.locator(".app-shell").waitFor();
+  await seedRecentEntries(page);
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.locator(".welcome-card").waitFor();
+  for (const theme of A11Y_THEMES) {
+    const preferences = await openPreferences(page);
+    await preferences.getByLabel("Theme").selectOption(theme.id);
+    await page.waitForFunction((id) => document.documentElement.dataset.theme === id, theme.id);
+    await page.keyboard.press("Escape");
+    await preferences.waitFor({ state: "detached" });
+    const welcomeCheck = checkFor(theme, "welcome");
+    await assertWelcomeContent(page, welcomeCheck);
+    await analyze(page, welcomeCheck, ".welcome-card");
+  }
+
   await openDemoProject(page, { base: vite.base });
   await seedCustomField(page);
   await seedSpaces(page);
@@ -139,6 +179,24 @@ try {
     const preferencesCheck = checkFor(theme, "preferences");
     await expectFocusInside(page, ".modal", preferencesCheck);
     await analyze(page, preferencesCheck, ".modal");
+
+    // A danger confirmation the browser fallback can reach: the Preferences
+    // Data section's clear-recent action opens a dialog whose confirm button is
+    // .btn-danger. Escape cancels it, so the seeded recents stay for the next
+    // palette.
+    await preferences.getByRole("button", { name: "Data" }).click();
+    await preferences.getByRole("button", { name: "Clear recent files" }).click();
+    const dangerConfirm = page.getByRole("dialog", { name: "Clear recent files?" });
+    await dangerConfirm.waitFor();
+    const dangerCheck = checkFor(theme, "danger-confirm");
+    await expectFocusInside(page, ".dialog-layer.is-top .modal", dangerCheck);
+    assert.ok(
+      (await page.locator(".dialog-layer.is-top .btn-danger").count()) > 0,
+      `${theme.label} ${dangerCheck.surfaceLabel}: a .btn-danger button should be rendered`,
+    );
+    await analyze(page, dangerCheck, ".dialog-layer.is-top .modal");
+    await page.keyboard.press("Escape");
+    await dangerConfirm.waitFor({ state: "detached" });
     await page.keyboard.press("Escape");
     await preferences.waitFor({ state: "detached" });
 

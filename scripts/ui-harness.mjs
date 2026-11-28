@@ -123,6 +123,24 @@ export async function waitForToastsGone(page) {
 }
 
 /**
+ * Seeds the browser-fallback recent list so the welcome screen and Preferences
+ * have real rows. Reload after calling it: the welcome screen is rendered from
+ * the stored list at startup.
+ */
+export async function seedRecentEntries(page) {
+  await page.evaluate(() => {
+    const at = new Date().toISOString();
+    localStorage.setItem(
+      "gridscalr.recent.v1",
+      JSON.stringify([
+        { kind: "project", path: "C:\\plans\\demo.gridscalr", name: "Demo project", at },
+        { kind: "pdf", path: "C:\\plans\\plan.pdf", name: "plan.pdf", at },
+      ]),
+    );
+  });
+}
+
+/**
  * Opens the deterministic demo project through the browser fallback. The
  * project starts as a recovery snapshot so no native file paths are required.
  */

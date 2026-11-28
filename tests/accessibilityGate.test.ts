@@ -84,6 +84,8 @@ describe("accessibility gate rules", () => {
       "measurement-flyout",
       "project-settings",
       "preferences",
+      "welcome",
+      "danger-confirm",
       "quantities",
       "drawing-export",
       "spaces",

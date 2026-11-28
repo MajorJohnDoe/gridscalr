@@ -88,7 +88,7 @@ export function renderWelcome(refs: ShellRefs, actions: PanelActions): void {
   card.append(actionsWrap);
 
   const steps = el("div", "welcome-steps");
-  steps.append(el("h3", "", t("welcome.quickStart")));
+  steps.append(el("h2", "", t("welcome.quickStart")));
   const list = el("ol", "welcome-step-list");
   for (const key of QUICK_START_STEPS) list.append(el("li", "", t(key)));
   steps.append(list);
@@ -97,7 +97,7 @@ export function renderWelcome(refs: ShellRefs, actions: PanelActions): void {
   const recent = getRecent();
   if (recent.length) {
     const recents = el("div", "welcome-recents");
-    recents.append(el("h3", "", t("welcome.recent")));
+    recents.append(el("h2", "", t("welcome.recent")));
     const list = el("div", "recent-list");
     for (const entry of recent.slice(0, 10)) {
       const row = el("button", "recent-item");

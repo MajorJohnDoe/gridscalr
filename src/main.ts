@@ -8,6 +8,7 @@ import "./styles/themes/slate.css";
 import "./styles/themes/graphite.css";
 import "./styles/base.css";
 import "./styles/shell.css";
+import "./styles/welcome.css";
 import "./styles/rail.css";
 import "./styles/panels.css";
 import "./styles/reference.css";

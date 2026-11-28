@@ -14,6 +14,8 @@ export const A11Y_SURFACES = [
   { id: "measurement-flyout", label: "Measurement flyout" },
   { id: "project-settings", label: "Project settings dialog" },
   { id: "preferences", label: "Preferences dialog" },
+  { id: "welcome", label: "Welcome screen" },
+  { id: "danger-confirm", label: "Danger confirmation dialog" },
   { id: "quantities", label: "Order dialog" },
   { id: "drawing-export", label: "Drawing export dialog" },
   { id: "spaces", label: "Spaces register dialog" },

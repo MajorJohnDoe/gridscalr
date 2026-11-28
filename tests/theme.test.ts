@@ -161,6 +161,68 @@ describe("layers inset surfaces", () => {
     expect(issues).toContain("light-green: --muted on --bg-deep is 4.49:1 (needs 4.5:1)");
   });
 
+  it("defines a welcome surface in every palette and keeps Light Green light", () => {
+    for (const theme of THEMES) {
+      const tokens = parseTokens(readCss(`src/styles/themes/${theme}.css`));
+      expect(tokens.has("--glass-welcome"), `${theme}: --glass-welcome`).toBe(true);
+    }
+    expect(parseTokens(readCss("src/styles/themes/light-green.css")).get("--glass-welcome")).toBe(
+      "#ffffff",
+    );
+    // The dark palettes keep the shipped dark gradient, not a light card.
+    expect(parseTokens(readCss("src/styles/themes/jade.css")).get("--glass-welcome")).toContain(
+      "rgba(34, 42, 47, 0.97)",
+    );
+  });
+
+  it("fails a light palette that keeps the dark welcome card", () => {
+    // The 0.35.0 regression: Light Green used the dark fallback gradient while
+    // its text tokens stayed dark, so the title and recents disappeared.
+    const css = readCss("src/styles/themes/light-green.css").replace(
+      /--glass-welcome:\s*#ffffff;/,
+      "--glass-welcome: linear-gradient(180deg, rgba(34, 42, 47, 0.97), rgba(24, 30, 34, 0.98));",
+    );
+    const issues = checkThemeTokens("light-green", css);
+    expect(
+      issues.some(
+        (issue) =>
+          issue.includes("--text-strong on --glass-welcome") && issue.includes("needs 4.5:1"),
+      ),
+    ).toBe(true);
+  });
+
+  it("drives danger buttons from --danger and the documented mixes", () => {
+    const css = readCss("src/styles/shell.css");
+    expect(declarationBlock(css, ".btn-danger")).toContain(
+      "color: color-mix(in srgb, var(--danger) 22%, var(--text-strong));",
+    );
+    expect(declarationBlock(css, ".btn-danger")).toContain(
+      "background: color-mix(in srgb, var(--danger) 12%, transparent);",
+    );
+    expect(declarationBlock(css, ".btn-danger:hover:not(:disabled)")).toContain(
+      "background: color-mix(in srgb, var(--danger) 22%, transparent);",
+    );
+    expect(declarationBlock(css, ".btn-danger:disabled")).toContain(
+      "background: color-mix(in srgb, var(--danger) 4%, transparent);",
+    );
+    expect(declarationBlock(css, ".btn-danger:disabled")).toContain("opacity: 1;");
+  });
+
+  it("fails a palette whose danger label is pale on a light tint", () => {
+    // Reproduces the 0.35.0 bug shape: a dark theme's near-white label and the
+    // warm red tint are both used on a light surface.
+    const css = readCss("src/styles/themes/light-green.css")
+      .replace(/(--text-strong:\s*)#[0-9a-f]{6};/i, "$1#ffdada;")
+      .replace(/(--danger:\s*)#[0-9a-f]{6};/i, "$1#f26d6d;");
+    const issues = checkThemeTokens("light-green", css);
+    expect(
+      issues.some(
+        (issue) =>
+          issue.includes("danger text on the default button") && issue.includes("needs 4.5:1"),
+      ),
+    ).toBe(true);
+  });
+
   it("defines a readable accent text colour in every palette", () => {
     for (const theme of THEMES) {
       const tokens = parseTokens(readCss(`src/styles/themes/${theme}.css`));

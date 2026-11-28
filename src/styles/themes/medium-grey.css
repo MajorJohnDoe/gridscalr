@@ -48,6 +48,7 @@
   --glass-editor-input: rgba(21, 23, 25, 0.6);
   --glass-loading: rgba(33, 36, 39, 0.85);
   --glass-controls: rgba(54, 58, 61, 0.94);
+  --glass-welcome: linear-gradient(180deg, rgba(34, 42, 47, 0.97), rgba(24, 30, 34, 0.98));
   --modal-grad: linear-gradient(180deg, #454a4d, #33373a);
   --modal-border: #5a6065;
   --toast-bg: #414549;
