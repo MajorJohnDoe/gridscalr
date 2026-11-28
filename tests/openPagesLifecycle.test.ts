@@ -88,8 +88,14 @@ describe("open-pages lifecycle beyond page delete and reorder", () => {
         { pageId: pageIdFor(3), newLocalPage: 3 },
       ],
     });
+    const reasons: string[] = [];
+    const stop = store.subscribe((reason) => reasons.push(reason));
     commitReplacement(result!, 3);
+    stop();
 
+    // The boundary itself: `commitSourceReplacement` must notify the store, or
+    // the controller never sees the replacement even when every tab survives.
+    expect(reasons).toEqual(["project"]);
     expect(result?.updatedDocument).toBe(true);
     expect(store.projectLoadId).toBe(loadId);
     expect(tabIds(mount)).toEqual([pageIdFor(1), pageIdFor(3)]);
@@ -112,7 +118,11 @@ describe("open-pages lifecycle beyond page delete and reorder", () => {
       newDocument: { ...defaultDocument("Revision.pdf", 1), id: "doc_revision" },
       mappings: [{ pageId: pageIdFor(1), newLocalPage: 1 }],
     });
+    const reasons: string[] = [];
+    const stop = store.subscribe((reason) => reasons.push(reason));
     commitReplacement(result!, 1);
+    stop();
+    expect(reasons).toEqual(["project"]);
     expect(result?.supersededPages).toBe(2);
     expect(tabIds(mount)).toEqual([pageIdFor(1), pageIdFor(3)]);
 
