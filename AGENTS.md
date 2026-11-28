@@ -221,29 +221,17 @@ grow a static TODO list in the roadmap.
 
 ### Before every commit
 
-Verification has two tiers. The **local gate** is fast enough to run on every
-commit; **CI is authoritative** and runs the full list on the exact SHA that
-gets merged. Do not report a change as complete, and do not merge, until that
-full CI run is green.
+Verification is local-first. CI is authoritative on the exact SHA that gets
+merged; do not report a change as complete, and do not merge, until the full CI
+lane is green on that SHA.
 
-The local gate (target: under two minutes):
+Prepare a worktree once with `npm run setup:worktree`. It replaces a
+`node_modules` symlink with a real install; the symlink breaks the PDF.js worker
+import in Vitest, so the full suite cannot run otherwise. Then:
 
 ```bash
-npm run check:versions
-npm run check:file-budgets
-npm run check:write-sites
-npm run check:modules
-npm run check:cycles
-npm run check:security
-npm run check:actions
-npm run check:dependencies
-npm run check:docs
-npm run format:check
-npm run lint
-npm run check:i18n
-npm run check:themes
-npx tsc --noEmit
-npx vitest run <the test files the change touches or can break>
+npm run check:local   # before every push: guards, docs, format, lint, i18n, themes, tsc, full unit suite, build
+npm run check:full    # once before the PR is marked ready: audit, browser/a11y/touch/UI-scale/visual, performance, Rust
 ```
 
 Add what the change actually affects:
@@ -265,11 +253,16 @@ Add what the change actually affects:
   push rather than after every intermediate fix;
 - a captured screen changed: `npm run docs:capture`.
 
-`.github/workflows/ci.yml` remains the full list: every check above, the whole
-`npm test -- --run` suite, `npm run build`, the Rust build and tests, and the
-`desktop` job on Ubuntu, Windows and macOS. Because CI runs all of it on the PR
-head, running the same heavyweight suites locally on every commit duplicates
-work without adding a guarantee.
+`.github/workflows/ci.yml` runs a fast lane on every push and draft pull request
+(guards, docs, site build/check, format, lint, i18n, themes, unit tests, build)
+and the full lane when the pull request is no longer a draft, on
+`ready_for_review`, and on a push to `main` that changes code. The full lane adds
+the browser and accessibility suites, coverage, performance, Rust and the
+three-platform desktop build when the changed files need them. A docs-only
+change skips the heavy lanes. The required checks `Frontend tests and build` and
+`Rust format and check` always report. Use a draft pull request while the
+candidate is still being fixed; push the green candidate once and mark it ready
+to start the full lane.
 
 `.github/workflows/docs-capture.yml` runs the screenshot dry run
 (`npm run test:docs-capture`) weekly, on demand, and on a pull request labelled
@@ -321,15 +314,23 @@ gh run view <run-id> --repo MajorJohnDoe/gridscalr --log-failed
 
 ## Multi-issue conductor workflow
 
-Use this workflow for every code change. A request that spans several issues is a
-sequence of phases; a single issue is a phase of one. Documentation-only changes
-may be edited and committed directly. It keeps the conductor context small and
-makes every phase independently reviewable.
+Use this workflow for every code change, tiered by risk. Documentation-only
+changes may be edited and committed directly.
+
+- **Foundation tier** — schema, save, source storage, page identity, security,
+  Rust/package or release tooling. Full loop, full gates, an independent review
+  per phase.
+- **Feature tier** — a new module or user-facing UI with no schema change. One
+  issue, one worktree, one PR, `check:local` before the push and `check:full`
+  before marking ready, and one independent review before merge.
+- **Small** — documentation, links, formatting and small fixes. Direct pull
+  request; the conductor runs the fast gate and reviews the diff itself.
 
 The conductor is the default agent: `.opencode/agents/conductor.md` plus
 `.opencode/opencode.json`. Its `edit` permission is denied outside `docs/`,
 `README.md` and `AGENTS.md`, so a code change can only happen through a worker
-subagent. The independent review below is part of the loop, not an optional step.
+subagent. The independent review below is required for Foundation and Feature
+work, not an optional step.
 
 The reusable prompts live in
 [`docs/plan/conductor-prompt.md`](plan/conductor-prompt.md).
@@ -337,9 +338,10 @@ The reusable prompts live in
 - **Epic and milestone.** A multi-issue effort gets one epic issue and one
   release milestone. The epic lists the ordered phases, the issue for each
   phase and the exit criteria.
-- **One phase = one issue.** Every phase states problem, scope, non-goals and
-  acceptance criteria. Foundation work records its module map in the issue
-  before production code is written.
+- **One phase = one issue, and a Feature is one phase by default.** Split only
+  for a schema change or when the work genuinely exceeds about a day. Every
+  phase states problem, scope, non-goals and acceptance criteria. Foundation
+  work records its module map in the issue before production code is written.
 - **The conductor does not implement.** It coordinates, verifies and merges.
   One fresh `worker` subagent handles one phase. Never reuse a child session
   for a different issue. A split phase is explicit, for example 10a/10b.
@@ -353,17 +355,24 @@ The reusable prompts live in
   checkout, and never switches that checkout's branch, because the user and
   other sessions share it. `AGENTS.md` and the plan are read from the phase
   worktree: instruction files are per branch.
-- **One PR per phase.** The worker reads `AGENTS.md`, the plan and ADRs, the
-  phase issue and the relevant docs; creates a branch; implements; adds tests
-  and documentation; runs the full check list; pushes; opens a PR linked to the
-  issue; updates the handover; and returns only the structured result.
+- **One PR per issue, and one push per candidate.** The worker reads `AGENTS.md`,
+  the plan and ADRs, the issue and the relevant docs; creates a branch;
+  implements; adds tests and documentation; runs `check:local`, then
+  `check:full`; opens a draft PR linked to the issue; and pushes the green
+  candidate once. Marking the PR ready starts the full CI lane. Do not push each
+  intermediate fix.
 - **Defensive review.** The conductor treats the worker report as a claim.
   Before merging it verifies that the PR head SHA equals the reported commit,
-  every required check passes on that exact SHA, the PR targets `main` and is
-  mergeable, the file list matches the phase scope, and the acceptance criteria
-  are present. For schema, save, page, source or package changes it re-runs the
-  focused local test. If the head SHA changes, verification starts again. Merge
-  only after this pass.
+  both required checks and the full CI lane pass on that exact SHA, the PR
+  targets `main` and is mergeable, the file list matches the scope, and the
+  acceptance criteria are present. For schema, save, page, source or package
+  changes it re-runs the focused local test. If the head SHA changes,
+  verification starts again.
+- **One review per Feature, one per Foundation phase.** A fresh `reviewer` loads
+  the `code-review` skill against `git merge-base origin/main <head>` and the
+  issue as the spec. P1 and P2 findings block the merge and are fixed on the
+  phase branch. P3 findings go to one backlog issue for the effort and are not
+  fixed in the loop. Record the verdict as a PR comment.
 - **Schema change gate.** When a phase changes `SCHEMA_VERSION`, the worker must
   add a deterministic migration from the previous schema, a committed fixture
   for the previous schema, coverage for every older supported schema,
@@ -373,15 +382,17 @@ The reusable prompts live in
   migration tests must be present and green in the PR. An unsafe or untested
   migration is a stop condition.
 - **Handover.** Update `docs/plan/<effort>-handover.md` after every phase with
-  the phase, issue, PR, commit, completed work, modules, decisions, findings,
-  checks and next phase. Update the epic checklist after each merge.
+  the risk tier, phase, issue, PR, commit, completed work, modules, decisions,
+  findings, the `check:local`/`check:full` results and the next phase. Update the
+  epic checklist after each merge.
 - **Context policy.** Keep the conductor context to phase status, PR links,
   short summaries and the handover file. Do not paste full diffs or full test
   logs into the conductor context.
 - **Stop conditions.** Stop for an explicit user stop, a blocked worker, CI that
   cannot be made green, an unsafe migration, a missing product decision, a P0
   finding, or two runs touching the same branch or PR. Never start a phase with
-  uncommitted changes or failing CI.
+  uncommitted changes or failing CI. There is no wall-clock limit; stop when the
+  work is blocked, not on a timer.
 
 ## Versioning and releases
 
@@ -427,7 +438,7 @@ do not change the released version must not change the version shown on the site
 
 ## CI and build hosts
 
-- `.github/workflows/ci.yml` runs the dependency advisory gate, lint, frontend tests/build and Rust formatting, checking and unit tests on pushes and pull requests. Its `desktop` job runs `cargo test --lib` and compiles the Tauri shell on Ubuntu, Windows and macOS, so platform-specific code and the Windows path guard are checked before a tag exists.
+- `.github/workflows/ci.yml` has a fast lane and a full lane. The fast lane runs on every push and draft pull request: dependency audit, guards, documentation, site build/check, formatting, lint, translations, themes, unit tests and build. The full lane runs when the pull request is not a draft (including `ready_for_review`) and on a push to `main` that changes code: browser and accessibility suites, coverage, performance, Rust formatting, checking and tests, and the three-platform desktop build. Changed-file classification skips the heavy lanes for docs-only changes and skips the Rust/desktop work when no Rust or desktop file changed. The required checks are `Frontend tests and build` and `Rust format and check`; both always report, even when their heavy steps are skipped. Local use is `npm run check:local` before a push and `npm run check:full` before marking a PR ready.
 - CI keeps one authoritative run per branch: the `concurrency` group with `cancel-in-progress` cancels a superseded run when a branch is rebased or re-pushed, so a phase cannot accumulate competing runs. Every job has a `timeout-minutes` cap.
 - The system-package and Playwright installation steps retry three times with a five-minute cap per attempt. A failure there is a **runner or mirror problem, not a code failure**: re-run the job, and if it repeats, record an environment finding instead of changing code to chase it. Changing application code to satisfy a broken package mirror has happened once and cost hours.
 - `.github/workflows/docs-capture.yml` runs the documentation screenshot dry run (`npm run test:docs-capture`) weekly, on demand and on a pull request labelled `docs-capture`. It writes the images to a temporary folder and never rewrites `docs/screenshots/`, so a renamed panel or accessible name breaks a labelled or scheduled run instead of the next documentation pass. It is not part of every pull request.

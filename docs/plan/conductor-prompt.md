@@ -9,12 +9,14 @@ merges only a green, reviewed PR.
 
 ## When to use
 
-Use this workflow when any of these is true:
+Use this workflow for Foundation and Feature work:
 
-- the request spans more than two issues;
-- a phase changes the project-file schema;
-- the work is expected to take more than about one day;
-- several agents or branches would otherwise touch the same area.
+- **Foundation** — schema, save, source storage, page identity, security,
+  Rust/package or release tooling. Full loop, full gates, an independent review
+  per phase.
+- **Feature** — a new module or user-facing UI with no schema change. One
+  issue, one PR, `check:local` before the push, `check:full` before marking
+  ready, and one independent review before merge.
 
 Small fixes, documentation links, formatting and routine dependency bumps stay
 direct pull requests.
@@ -23,7 +25,8 @@ direct pull requests.
 
 Before the first phase, confirm:
 
-- the epic issue and release milestone exist;
+- the epic issue exists and the effort's risk tier is stated (Foundation or
+  Feature);
 - every phase has an issue with problem, scope, non-goals and acceptance
   criteria;
 - foundation phases record their module map in the issue;
@@ -40,10 +43,11 @@ You are the {EFFORT} conductor for the GridScalr repository at /workspace
 (GitHub MajorJohnDoe/gridscalr). You coordinate the phases; you do not implement
 them.
 
-Mode: FULL AUTO. Run the phases in order and merge each phase when CI is green
-and its acceptance criteria are met. Do not stop for routine review. Stop only
-for a real blocker, a P0 finding, a failing or unsafe migration, a missing
-product decision or an explicit user stop.
+Mode: FULL AUTO. Run the phases in order and merge each phase only after the
+required independent review and a green full CI lane on the exact head SHA. Do
+not stop for routine review. Stop only for a real blocker, a P0 finding, a
+failing or unsafe migration, a missing product decision or an explicit user
+stop.
 
 Read first:
 - AGENTS.md
@@ -70,11 +74,11 @@ How to run one phase:
 1. Check `gh issue view <N>`. If closed, skip it.
 2. Confirm the working tree is clean and `main` is green.
 3. Create the phase worktree from `origin/main` (the harness worktree tool, or
-   `git worktree add ../gridscalr-<slug> -b <branch> origin/main`) and spawn one
-   fresh `worker` subagent for the phase there, in the background. Only one
-   phase may be in flight. Never check out a phase branch in the primary
-   checkout: the user and other sessions share it. Never reuse a child session
-   for a different issue.
+   `git worktree add ../gridscalr-<slug> -b <branch> origin/main`), run
+   `npm run setup:worktree` in it, and spawn one fresh `worker` subagent for the
+   phase there, in the background. Only one phase may be in flight. Never check
+   out a phase branch in the primary checkout: the user and other sessions share
+   it. Never reuse a child session for a different issue.
 4. Give the child the worker prompt below with {PHASE}, {ISSUE}, {BRANCH} and
    the worktree path.
 5. Post one status line to the user (phase, issue, branch) and return to the
@@ -83,8 +87,9 @@ How to run one phase:
    the phase or by restarting it deliberately.
 6. When the worker reports, verify the PR independently with the defensive review
    checklist. Do not read the full diff or full test log into your own context.
-7. Run the independent review (see below) on the PR head. Do not merge until it
-   returns a verdict and the verdict is recorded.
+7. Run the independent review (see below) on the PR head — once for a Feature,
+   once per Foundation phase. Do not merge until it returns a verdict and the
+   verdict is recorded.
 8. Merge with squash, delete the branch and remove the phase worktree
    (`git worktree remove <path>`) only when the phase is sound.
 9. Update the handover on `main` and the epic checklist. A single-issue run has
@@ -99,7 +104,9 @@ How to run one phase:
 Defensive review:
 - The worker STATUS is a claim, not proof.
 - Verify the PR head SHA equals the reported COMMIT.
-- Verify every required check passes on that exact SHA. Inspect failed logs.
+- Verify both required checks (`Frontend tests and build`, `Rust format and
+  check`) and the full CI lane pass on that exact SHA. Inspect failed logs. A
+  draft PR proves only the fast lane; mark it ready and wait for the full lane.
 - Verify the PR targets main, is mergeable and its file list matches scope.
 - Confirm the acceptance criteria are actually present.
 - For schema, save, page, source or package changes, re-run the focused local
@@ -108,20 +115,23 @@ Defensive review:
 - If the head SHA changed after verification, verify again.
 - The findings register holds open rows only, each names a live issue, and the
   file is within one screen.
-- An independent two-axis review is recorded for the current head SHA, and every
-  P1/P2 finding is either fixed or explicitly deferred with an issue.
+- An independent review is recorded for the current head SHA: once for a
+  Feature, once per Foundation phase. Every P1/P2 finding is fixed or explicitly
+  deferred with an issue; P3 findings are collected in one backlog issue for the
+  effort.
 - Merge only after this pass.
 
 Independent review:
 - One fresh `reviewer` subagent — not the worker and not the conductor — reviews
-  the phase before merge.
+  the Feature before merge, or each Foundation phase.
 - Give it `git merge-base origin/main <head>` as the fixed point, the head SHA
-  and the phase issue, and tell it to load the `code-review` skill. It reports
-  only: no edits, no commits, no pushes, no merge.
+  and the issue, and tell it to load the `code-review` skill. It reports only:
+  no edits, no commits, no pushes, no merge.
 - It returns `pass`, `pass-with-findings` or `fail`, with findings by severity
   and `file:line`. Treat every finding as a claim: verify it against the code,
   fix P1 and P2 findings that are in scope on the phase branch, re-run the
-  affected checks, and re-review if the head SHA changed.
+  affected checks, and re-review if the head SHA changed. P3 findings go to one
+  backlog issue for the effort and are not fixed in the loop.
 - Post the verdict as a PR comment (`Reviewed-commit`, `Verdict`, `Reviewer`,
   `Findings`) and record it in the handover.
 - A phase never merges with `fail`, or with an unverified `pass-with-findings`.
@@ -136,12 +146,14 @@ Context policy:
 
 Stop conditions:
 - the user says stop, pause or abort;
-- a worker is blocked;
+- a worker is blocked and reports the failing step;
 - CI cannot be made green;
 - a schema migration cannot be made safe;
 - a product decision is missing;
 - a P0 finding appears;
 - two runs would touch the same branch or PR.
+
+There is no wall-clock limit. Stop when the work is blocked, not on a timer.
 
 Do not invent a phase beyond the queue.
 ```
@@ -167,8 +179,9 @@ Work only on this phase. Do not start another phase.
 
 Work in the worktree the conductor created for {BRANCH}. Run every command there,
 including the commit and the push, and read AGENTS.md from that worktree. Never
-switch or commit on the primary checkout; symlink node_modules from it when the
-gate needs it.
+switch or commit on the primary checkout. Run `npm run setup:worktree` once; do
+not symlink node_modules from the primary checkout, because that breaks the
+PDF.js worker in Vitest.
 Follow ADR 0013:
 - new foundation features live in src/features/<area>/ with index.ts;
 - separate pure model, controller, UI and IO;
@@ -187,25 +200,26 @@ tests for page changes.
 
 {SCHEMA_ADDENDUM}
 
-Run the local gate from AGENTS.md, plus the focused tests this phase can break:
-- the guard scripts (`check:versions`, `check:file-budgets`, `check:modules`,
-  `check:security`, `check:dependencies`, `check:docs`, `check:i18n`,
-  `check:themes`), `format:check` and `npx tsc --noEmit`;
-- `npx vitest run` over the test files the change touches or can break;
-- the area-specific additions in AGENTS.md: `tests/robustness/` for save, lease,
-  recovery and path work; `cargo fmt --check`, `cargo check` and
-  `cargo test --lib` for Rust; `test:visual` and the matching browser suite for
-  rendered or interaction changes; `tauri build -- --no-bundle` once before the
-  push for desktop shell changes; `docs:capture` when a captured screen changed.
+Run the local gates:
+- `npm run check:local` before the push: every guard script, documentation,
+  formatting, lint, translations, themes, `tsc`, the full unit suite and the
+  build;
+- `npm run check:full` once before marking the PR ready: the dependency audit,
+  every browser and accessibility suite, the performance budget and Rust;
+- the focused tests this phase can break, and the area-specific additions in
+  AGENTS.md (`tests/robustness/` for save, lease, recovery and path work;
+  `test:visual` and the matching browser suite for rendered or interaction
+  changes; `tauri build -- --no-bundle` once for desktop shell changes;
+  `docs:capture` when a captured screen changed).
 
-CI remains authoritative and runs the whole list on the PR head. State in the
-handover which suites you ran locally and which you left to CI.
+Open the PR as a draft, push the green candidate once and mark it ready so the
+full CI lane runs on the exact head SHA. Do not push each intermediate fix.
 
-Commit with a conventional message. Push the branch and open a PR linked to
-#{ISSUE}. Do not merge the PR. Leave it ready for the conductor.
-Create or update the effort handover with a compact entry:
-phase, issue, PR, commit, completed work, files/modules, decisions, findings,
-open questions, checks, next phase.
+Commit with a conventional message. Push the branch, open a draft PR linked to
+#{ISSUE}, and mark it ready only after `check:full` is green. Do not merge.
+Create or update the effort handover with a compact entry: risk tier, phase,
+issue, PR, commit, completed work, files/modules, decisions, findings, open
+questions, `check:local`/`check:full` results, next phase.
 
 Return only:
 STATUS: pr-ready | blocked
@@ -272,6 +286,7 @@ repeat the review.
 ```markdown
 ## Phase <N> — <title>
 
+- Risk tier: foundation | feature
 - Issue: #<N>
 - PR: #<N>
 - Commit: <sha>
@@ -296,22 +311,21 @@ repeat the review.
 - F-xxx ...
 
 ### Checks
-- ...
+- check:local: <result>
+- check:full: <result>
+- CI: <fast/full lane, exact SHA>
 
 ### Next
 - Phase <N+1>, #<N+1>
 ```
 
-## Attempt, time and run budget
+## Local-first loop and stop rules
 
-A phase is a bounded piece of work, not an open-ended search. These limits
-exist because a worker left alone on a red build will keep re-pushing for hours
-instead of reporting what is wrong.
+The loop is bounded by a green local candidate, not by a clock.
 
-- **Three cycles.** A worker gets at most three fix → push attempts on the same
-  phase. If CI is still failing after the third, stop and return
-  `STATUS: blocked` with the failing step name and the first error line. Do not
-  start a fourth cycle.
+- **One candidate per push.** Run `check:local`, then `check:full`, fix locally,
+  and push once. Open the PR as a draft; marking it ready starts the full CI
+  lane. A fix cycle means a new candidate, not a push per edit.
 - **Classify the failure before changing code.** If the failing step is a setup
   step — `actions/checkout`, `setup-node`, `rust-toolchain`, an `apt-get` or
   Playwright install, a cache restore, an artifact download — it is an
@@ -319,14 +333,13 @@ instead of reporting what is wrong.
   environment finding and stop. Never change application code to satisfy a
   package mirror.
 - **One run at a time.** Before pushing a branch, check
-  `gh run list --head <branch> --limit 3`. A rebase or re-push cancels the older
-  run only because CI has a `concurrency` group; do not create a second run
-  deliberately to "see if it is flaky".
-- **Ninety minutes.** If a worker has been running for more than about ninety
-  minutes without a green build or a `blocked` report, the conductor stops
-  waiting, takes the phase over, reviews what is already pushed, and records the
-  timeout. Two hours on one phase means the loop is broken, not that the phase
-  is hard.
+  `gh run list --branch <branch> --limit 3`. A rebase or re-push cancels the
+  older run only because CI has a `concurrency` group; do not create a second
+  run deliberately to "see if it is flaky".
+- **Stop when blocked, not on a timer.** There is no wall-clock limit. If the
+  same failure persists after two attempts, or the work needs a product
+  decision, return `STATUS: blocked` with the failing step and the first error
+  line. Do not spin.
 - **Duplicate runs are cancelled.** The conductor cancels superseded runs rather
   than letting six jobs queue behind a commit that will never be merged.
 
