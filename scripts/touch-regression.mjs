@@ -1,5 +1,11 @@
 import assert from "node:assert/strict";
-import { launchBrowser, openDemoProject, startVite, waitForApp } from "./ui-harness.mjs";
+import {
+  launchBrowser,
+  openDemoProject,
+  startVite,
+  waitForApp,
+  pinPageCard,
+} from "./ui-harness.mjs";
 
 const port = Number(process.env.GRIDSCALR_TOUCH_TEST_PORT ?? 1437);
 let vite;
@@ -221,18 +227,7 @@ try {
   const demoPageIds = await page.evaluate(() =>
     window.__gridscalr.store.project.pages.map((entry) => entry.id),
   );
-  const pageTwoCard = page.locator('.page-card[data-page="2"]');
-  const pageTwoBox = await pageTwoCard.boundingBox();
-  assert.ok(pageTwoBox, "page 2 should have a card");
-  const pageTwoPoint = {
-    x: pageTwoBox.x + pageTwoBox.width / 3,
-    y: pageTwoBox.y + pageTwoBox.height / 2,
-  };
-  await page.mouse.click(pageTwoPoint.x, pageTwoPoint.y);
-  await page.mouse.click(pageTwoPoint.x, pageTwoPoint.y);
-  await page.waitForFunction(
-    () => document.querySelectorAll(".open-page-tab-cell.is-preview").length === 0,
-  );
+  await pinPageCard(page, 2);
   await page.locator('.page-card[data-page="3"]').click();
   await page.waitForFunction(() => document.querySelectorAll(".open-page-tab-cell").length === 2);
   const tabTwo = await page
@@ -243,7 +238,9 @@ try {
     .boundingBox();
   assert.ok(tabTwo && tabThree, "both tabs should have boxes");
   await touch("touchStart", [{ x: tabTwo.x + tabTwo.width / 2, y: tabTwo.y + tabTwo.height / 2 }]);
-  await page.waitForTimeout(600);
+  // Wait for the observable held state the long-press timer produces instead
+  // of sleeping past a fixed 500 ms.
+  await page.waitForFunction(() => document.querySelector(".open-page-tab.is-dragging"));
   await touch("touchMove", [
     { x: tabThree.x + tabThree.width - 4, y: tabThree.y + tabThree.height / 2 },
   ]);

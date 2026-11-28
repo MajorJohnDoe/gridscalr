@@ -1,37 +1,13 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest";
-import { OpenPagesController } from "../src/features/openPages";
-import { createProject, defaultDocument } from "../src/model/layers";
 import { store } from "../src/state/store";
-import { pageIdFor, withTestPageIds } from "./helpers/pages";
-
-function projectWithPages(count: number): ReturnType<typeof createProject> {
-  return withTestPageIds(createProject(defaultDocument("Plan.pdf", count)));
-}
-
-interface Mounted {
-  mount: HTMLElement;
-  controller: OpenPagesController;
-  visited: number[];
-}
-
-let current: OpenPagesController | null = null;
-
-function mountController(): Mounted {
-  const mount = document.createElement("div");
-  document.body.append(mount);
-  const visited: number[] = [];
-  const controller = new OpenPagesController({
-    mount,
-    goToPage: (page) => {
-      visited.push(page);
-      store.setPage(page);
-    },
-  });
-  current = controller;
-  controller.start();
-  return { mount, controller, visited };
-}
+import {
+  mountController,
+  projectWithPages,
+  resetOpenPages,
+  type MountedOpenPages,
+} from "./helpers/openPages";
+import { pageIdFor } from "./helpers/pages";
 
 function tabs(mount: HTMLElement): HTMLButtonElement[] {
   return [...mount.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
@@ -47,8 +23,10 @@ function activeTab(mount: HTMLElement): HTMLButtonElement | undefined {
   return tabs(mount).find((tab) => tab.getAttribute("aria-selected") === "true");
 }
 
-function press(target: EventTarget, init: KeyboardEventInit): void {
-  target.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init }));
+function press(target: EventTarget, init: KeyboardEventInit): KeyboardEvent {
+  const event = new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init });
+  target.dispatchEvent(event);
+  return event;
 }
 
 function menuItem(label: string): HTMLButtonElement {
@@ -70,7 +48,7 @@ function flush(): Promise<void> {
 }
 
 /** Page 1 is pinned and page 2 is the active preview. */
-function pinnedPlusPreview(): Mounted {
+function pinnedPlusPreview(): MountedOpenPages {
   const mounted = mountController();
   store.setProject(projectWithPages(3), null);
   mounted.controller.pinPage(pageIdFor(1));
@@ -78,16 +56,10 @@ function pinnedPlusPreview(): Mounted {
   return mounted;
 }
 
-afterEach(() => {
-  current?.dispose();
-  current = null;
-  document.querySelectorAll(".popover").forEach((node) => node.remove());
-  store.closeProject();
-  document.body.replaceChildren();
-});
+afterEach(resetOpenPages);
 
 /** Page 2 and 3 pinned, page 4 the active preview: tabs [2, 3, 4]. */
-function threeTabs(): Mounted {
+function threeTabs(): MountedOpenPages {
   const mounted = mountController();
   store.setProject(projectWithPages(4), null);
   store.setPage(2);
@@ -213,8 +185,10 @@ describe("open-pages keyboard and focus", () => {
     expect(document.activeElement).toBe(tabFor(mount, pageIdFor(1)));
     expect(document.activeElement?.getAttribute("role")).toBe("tab");
 
-    // The last tab cannot close; Backspace stays inert.
-    press(tabFor(mount, pageIdFor(1)), { key: "Backspace" });
+    // The last tab cannot close; Backspace is suppressed rather than inert.
+    const lastTab = tabFor(mount, pageIdFor(1));
+    const backspace = press(lastTab, { key: "Backspace" });
+    expect(backspace.defaultPrevented).toBe(true);
     expect(tabs(mount)).toHaveLength(1);
     expect(document.activeElement).toBe(tabFor(mount, pageIdFor(1)));
   });

@@ -184,6 +184,26 @@ export async function openDemoProject(page, { base } = {}) {
 }
 
 /**
+ * Pins one page card as a tab with the quick second-click gesture. Both clicks
+ * are dispatched in one in-page task, so the pair is always inside the pin
+ * window and the helper never depends on runner timing.
+ */
+export async function pinPageCard(page, pageNumber) {
+  await page.evaluate((pageNumber) => {
+    const click = () => {
+      const card = document.querySelector(`.page-card[data-page="${pageNumber}"]`);
+      if (!card) throw new Error(`missing page card ${pageNumber}`);
+      card.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    };
+    click();
+    click();
+  }, pageNumber);
+  await page.waitForFunction(
+    () => document.querySelectorAll(".open-page-tab-cell.is-preview").length === 0,
+  );
+}
+
+/**
  * Gives the open-pages row two tabs: page 1 is pinned with a quick click pair
  * and page 2 becomes the preview. Used by the accessibility and touch-target
  * gates so the close controls are part of the measured shell.
@@ -193,17 +213,11 @@ export async function createTwoOpenPages(page) {
     await page.locator('.dock-tab[data-tab="pages"]').click();
   }
   await page.locator(".page-card").first().waitFor();
+  await pinPageCard(page, 1);
   await page.evaluate(() => {
-    const clickPage = (pageNumber) => {
-      const card = document.querySelector(`.page-card[data-page="${pageNumber}"]`);
-      if (!card) throw new Error(`missing page card ${pageNumber}`);
-      card.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-    };
-    // The first click previews the current page, the second pins it; the third
-    // opens page 2 beside the pinned tab.
-    clickPage(1);
-    clickPage(1);
-    clickPage(2);
+    const card = document.querySelector('.page-card[data-page="2"]');
+    if (!card) throw new Error("missing page card 2");
+    card.dispatchEvent(new MouseEvent("click", { bubbles: true }));
   });
   await page.waitForFunction(() => document.querySelectorAll(".open-page-tab-cell").length === 2);
 }

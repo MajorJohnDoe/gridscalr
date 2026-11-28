@@ -25,6 +25,11 @@ export class OpenPageCloseLayer {
     private readonly layer: HTMLElement,
     private readonly list: HTMLElement,
     private readonly onClose: (pageId: PageId) => void,
+    private readonly onMenu: (
+      pageId: PageId,
+      anchor: HTMLElement,
+      at: { x: number; y: number },
+    ) => void,
   ) {}
 
   /** Rebuilds one control per tab; the last tab has nothing to close. */
@@ -70,6 +75,13 @@ export class OpenPageCloseLayer {
     close.addEventListener("click", (event) => {
       event.stopPropagation();
       this.onClose(tab.pageId);
+    });
+    // The control overlays the tab's right edge, so it must open the same tab
+    // menu; otherwise a right-click there falls through to the native menu.
+    close.addEventListener("contextmenu", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      this.onMenu(tab.pageId, close, { x: event.clientX, y: event.clientY });
     });
     return close;
   }

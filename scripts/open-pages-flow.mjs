@@ -1,5 +1,11 @@
 import assert from "node:assert/strict";
-import { launchBrowser, openDemoProject, startVite, waitForToastsGone } from "./ui-harness.mjs";
+import {
+  launchBrowser,
+  openDemoProject,
+  pinPageCard,
+  startVite,
+  waitForToastsGone,
+} from "./ui-harness.mjs";
 
 const port = Number(process.env.GRIDSCALR_TABS_PORT ?? 1420);
 const pageErrors = [];
@@ -32,22 +38,31 @@ async function waitForPage(page, number) {
     number,
   );
 }
-/** Clicks the page thumbnail twice inside the 600 ms pin window. */
-async function quickPin(page, pageNumber) {
+/**
+ * Lets queued DOM work settle for two animation frames. This replaces a fixed
+ * sleep when a test asserts that no second menu or render appeared.
+ */
+async function settleFrames(page) {
+  await page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve(null)));
+      }),
+  );
+}
+/**
+ * A plain page-card click that always previews. A modifier click first breaks
+ * the quick second-click pin pair, so the result never depends on elapsed time.
+ */
+async function previewCard(page, pageNumber) {
   const card = page.locator(`.page-card[data-page="${pageNumber}"]`);
   await card.waitFor();
-  const box = await card.boundingBox();
-  assert.ok(box, `page ${pageNumber} should have a card`);
-  const x = box.x + Math.min(24, box.width / 3);
-  const y = box.y + box.height / 2;
-  await page.mouse.click(x, y);
-  await page.mouse.click(x, y);
+  await card.click({ modifiers: ["Shift"] });
+  await card.click();
 }
 async function openTabMenuByRightClick(page, pageId) {
   await page.locator(`.open-page-tab[data-page-id="${pageId}"]`).click({ button: "right" });
   await page.locator(".popover").waitFor();
-  // Give a native contextmenu plus the key handler a chance to double-open.
-  await page.waitForTimeout(80);
 }
 async function menuState(page) {
   return page.evaluate(() => {
@@ -159,10 +174,7 @@ try {
   assert.equal(await page.locator(".open-page-numeral").first().textContent(), "2");
   // A quick second click on the card body pins the page. Opening page 3 then
   // leaves one pinned tab plus one preview.
-  await quickPin(page, 2);
-  await page.waitForFunction(
-    () => document.querySelectorAll(".open-page-tab-cell.is-preview").length === 0,
-  );
+  await pinPageCard(page, 2);
   assert.equal(await page.locator(".open-page-pin").count(), 0, "pinning clears the pin icon");
   await page.locator('.page-card[data-page="3"]').click();
   await waitForPage(page, 3);
@@ -198,7 +210,7 @@ try {
   await page.locator(`.open-page-tab[data-page-id="${page2}"]`).focus();
   await page.keyboard.press("Shift+F10");
   await page.locator(".popover").waitFor();
-  await page.waitForTimeout(80);
+  await settleFrames(page);
   assert.equal(await page.locator(".popover").count(), 1, "Shift+F10 should open exactly one menu");
   items = await menuState(page);
   assert.deepEqual(
@@ -206,11 +218,7 @@ try {
     menuLabels,
   );
   await closeMenu(page);
-  assert.equal(
-    await page.evaluate(() => document.activeElement?.dataset.pageId),
-    page2,
-    "closing the tab menu should return focus to the tab",
-  );
+  await page.waitForFunction((id) => document.activeElement?.dataset.pageId === id, page2);
   await openTabMenuByRightClick(page, page3);
   items = await menuState(page);
   assert.deepEqual(
@@ -247,14 +255,11 @@ try {
   assert.equal(await page.locator(".open-page-close").count(), 0);
   await page.locator(`.open-page-tab[data-page-id="${page3}"]`).focus();
   await page.keyboard.press("Delete");
-  await page.waitForTimeout(80);
+  await settleFrames(page);
   assert.equal(await page.locator(".open-page-tab-cell").count(), 1);
 
   // Closing the active tab activates its nearest neighbour.
-  await quickPin(page, 3);
-  await page.waitForFunction(
-    () => document.querySelectorAll(".open-page-tab-cell.is-preview").length === 0,
-  );
+  await pinPageCard(page, 3);
   await page.locator('.page-card[data-page="2"]').click();
   await waitForTabs(page, 2);
   await waitForPage(page, 2);
@@ -319,10 +324,9 @@ try {
   assert.deepEqual(await tabIds(page), [page3]);
   assert.equal(await activeTabId(page), page3);
 
-  // Rename updates the tab label without moving the tab. Wait out the
-  // page-card pin window: this click on page 2 must preview, not pin it.
-  await page.waitForTimeout(700);
-  await page.locator('.page-card[data-page="2"]').click();
+  // Rename updates the tab label without moving the tab. A modified click
+  // clears the pin gesture, so this click on page 2 always previews.
+  await previewCard(page, 2);
   await waitForTabs(page, 2);
   await waitForPage(page, 2);
   // Ctrl+Tab and Ctrl+Shift+Tab cycle the open tabs with wrap-around and leave
@@ -385,10 +389,7 @@ try {
   await page.locator(`.page-card[data-page="${page4Display}"]`).click();
   await waitForPage(page, page4Display);
   await waitForTabs(page, 2);
-  await quickPin(page, page4Display);
-  await page.waitForFunction(
-    () => document.querySelectorAll(".open-page-tab-cell.is-preview").length === 0,
-  );
+  await pinPageCard(page, page4Display);
   const page2Display = await displayPageFor(page, page2);
   await page.locator(`.page-card[data-page="${page2Display}"]`).click();
   await waitForTabs(page, 3);
