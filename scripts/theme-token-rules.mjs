@@ -45,6 +45,9 @@ export const REQUIRED = [
   "--chrome-rail",
   /* The canvas and welcome glows read this token without a literal fallback. */
   "--canvas-glow",
+  /* The welcome card is a surface of its own; every palette defines it so the
+     dark fallback in welcome.css never meets light-green text. */
+  "--glass-welcome",
   /* Placed takeoff table: a printed-document contract, not chrome. */
   "--table-paper",
   "--table-band-head",
@@ -144,10 +147,87 @@ function contrast(a, b) {
   return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05);
 }
 
+/** A WCAG-relevant colour with channels and alpha in the 0–1 range. */
+function parseColor(value) {
+  if (!value) return null;
+  const text = value.trim().toLowerCase();
+  if (text === "transparent") return { r: 0, g: 0, b: 0, a: 0 };
+  const hex = /^#([0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.exec(text);
+  if (hex) {
+    let digits = hex[1];
+    if (digits.length === 3 || digits.length === 4) {
+      digits = digits
+        .split("")
+        .map((part) => part + part)
+        .join("");
+    }
+    const int = Number.parseInt(digits.slice(0, 6), 16);
+    return {
+      r: ((int >> 16) & 255) / 255,
+      g: ((int >> 8) & 255) / 255,
+      b: (int & 255) / 255,
+      a: digits.length === 8 ? Number.parseInt(digits.slice(6, 8), 16) / 255 : 1,
+    };
+  }
+  const fn = /^rgba?\(([^)]+)\)$/i.exec(text);
+  if (!fn) return null;
+  const parts = fn[1].split(/[,\s/]+/).filter(Boolean);
+  if (parts.length < 3) return null;
+  const channel = (part) =>
+    part.endsWith("%") ? Number.parseFloat(part) / 100 : Number.parseFloat(part) / 255;
+  const [r, g, b] = parts.slice(0, 3).map(channel);
+  const alpha = parts[3]
+    ? parts[3].endsWith("%")
+      ? Number.parseFloat(parts[3]) / 100
+      : Number.parseFloat(parts[3])
+    : 1;
+  if ([r, g, b, alpha].some((entry) => !Number.isFinite(entry) || entry < 0 || entry > 1)) {
+    return null;
+  }
+  return { r, g, b, a: alpha };
+}
+
+/** Every colour literal in a token value, so a gradient yields its stops. */
+function colorsIn(value) {
+  const matches = value.match(/#[0-9a-f]{3,8}\b|rgba?\([^)]*\)/gi) ?? [];
+  return matches.map(parseColor).filter(Boolean);
+}
+
+function mixOpaque(first, second, firstWeight) {
+  return {
+    r: first.r * firstWeight + second.r * (1 - firstWeight),
+    g: first.g * firstWeight + second.g * (1 - firstWeight),
+    b: first.b * firstWeight + second.b * (1 - firstWeight),
+    a: 1,
+  };
+}
+
+/** Composites a translucent fill over an opaque background. */
+function composite(foreground, background) {
+  const alpha = foreground.a + background.a * (1 - foreground.a);
+  if (alpha === 0) return { r: 0, g: 0, b: 0, a: 0 };
+  return {
+    r: (foreground.r * foreground.a + background.r * background.a * (1 - foreground.a)) / alpha,
+    g: (foreground.g * foreground.a + background.g * background.a * (1 - foreground.a)) / alpha,
+    b: (foreground.b * foreground.a + background.b * background.a * (1 - foreground.a)) / alpha,
+    a: alpha,
+  };
+}
+
+function contrastOf(first, second) {
+  return contrast([first.r, first.g, first.b], [second.r, second.g, second.b]);
+}
+
+/* The component mixes in shell.css; tests/theme.test.ts pins the same numbers. */
+const DANGER_TEXT_MIX = 0.22;
+const DANGER_TINTS = { default: 0.12, hover: 0.22, disabled: 0.04 };
+const WELCOME_TEXT_TOKENS = ["--text", "--text-strong", "--muted", "--muted-2"];
+
 /**
  * Returns the problems found in one palette stylesheet: a missing required
- * token, a contrast pair that is not a solid hex pair, or a pair below its
- * minimum ratio. An empty list means the palette passes.
+ * token, a solid pair that is not a hex pair or is below its minimum ratio, a
+ * gradient welcome surface whose text stops below AA, or a danger-button state
+ * below AA. An empty list means the palette passes.
  */
 export function checkThemeTokens(theme, css) {
   const tokens = parseTokens(css);
@@ -170,6 +250,58 @@ export function checkThemeTokens(theme, css) {
       issues.push(
         `${theme}: ${foreground} on ${background} is ${ratio.toFixed(2)}:1 (needs ${minimum}:1)`,
       );
+    }
+  }
+
+  // The welcome card is a gradient (or a solid colour in Light Green), so its
+  // text cannot use the solid PAIRS table. Composite every stop over the app
+  // background and pin the four welcome text roles at AA.
+  const base = parseColor(tokens.get("--bg"));
+  const welcome = tokens.get("--glass-welcome");
+  if (welcome && base) {
+    const stops = colorsIn(welcome);
+    if (!stops.length) {
+      issues.push(`${theme}: --glass-welcome is not a colour or gradient`);
+    } else {
+      const surfaces = stops.map((stop) => composite(stop, base));
+      for (const token of WELCOME_TEXT_TOKENS) {
+        const foreground = parseColor(tokens.get(token));
+        if (!foreground) continue;
+        const ratio = Math.min(...surfaces.map((surface) => contrastOf(foreground, surface)));
+        if (ratio + 0.005 < 4.5) {
+          issues.push(
+            `${theme}: ${token} on --glass-welcome is ${ratio.toFixed(2)}:1 (needs 4.5:1)`,
+          );
+        }
+      }
+    }
+  }
+
+  // Danger buttons mix --danger with --text-strong and lay a translucent tint
+  // over the panel, raised panel or modal gradient. Check every state the
+  // component defines, so the pale label on a light tint cannot ship again.
+  const danger = parseColor(tokens.get("--danger"));
+  const dangerTextStrong = parseColor(tokens.get("--text-strong"));
+  if (danger && dangerTextStrong) {
+    const text = mixOpaque(danger, dangerTextStrong, DANGER_TEXT_MIX);
+    const surfaces = [];
+    for (const token of ["--panel", "--panel-raised"]) {
+      const color = parseColor(tokens.get(token));
+      if (color) surfaces.push({ label: token, color });
+    }
+    for (const [index, stop] of colorsIn(tokens.get("--modal-grad") ?? "").entries()) {
+      surfaces.push({ label: `--modal-grad stop ${index + 1}`, color: stop });
+    }
+    for (const [state, alpha] of Object.entries(DANGER_TINTS)) {
+      const tint = { ...danger, a: alpha };
+      for (const surface of surfaces) {
+        const ratio = contrastOf(text, composite(tint, surface.color));
+        if (ratio + 0.005 < 4.5) {
+          issues.push(
+            `${theme}: danger text on the ${state} button over ${surface.label} is ${ratio.toFixed(2)}:1 (needs 4.5:1)`,
+          );
+        }
+      }
     }
   }
   return issues;

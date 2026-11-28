@@ -33,7 +33,7 @@
     "src/styles/dialogs.css": 1665,
     "src/styles/markups.css": 1051,
     "src/styles/panels.css": 1110,
-    "src/styles/shell.css": 1810
+    "src/styles/shell.css": 1662
   },
   "rust": {
     "defaultMax": 400,

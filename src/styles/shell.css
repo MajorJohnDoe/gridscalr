@@ -259,14 +259,33 @@ html[data-platform="macos"] .topbar {
   border-color: var(--jade-bright);
 }
 
+/*
+ * Danger buttons derive every colour from --danger. On a dark palette
+ * --text-strong is near-white, so the label stays the pale red it was; on the
+ * Light Green palette the same mix gives a dark red that stays readable on the
+ * pale tint. The disabled state keeps the label opaque and weakens the tint,
+ * because the global .btn:disabled opacity would drop it below AA.
+ */
 .btn-danger {
-  color: #ffdada;
-  border-color: rgba(242, 109, 109, 0.4);
-  background: rgba(242, 109, 109, 0.12);
+  color: color-mix(in srgb, var(--danger) 22%, var(--text-strong));
+  border-color: color-mix(in srgb, var(--danger) 40%, transparent);
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
 }
 
-.btn-danger:hover {
-  background: rgba(242, 109, 109, 0.22);
+.btn-danger:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--danger) 55%, transparent);
+  background: color-mix(in srgb, var(--danger) 22%, transparent);
+}
+
+.btn-danger:disabled {
+  opacity: 1;
+  border-color: color-mix(in srgb, var(--danger) 18%, transparent);
+  background: color-mix(in srgb, var(--danger) 4%, transparent);
+}
+
+.btn-danger:disabled:hover {
+  border-color: color-mix(in srgb, var(--danger) 18%, transparent);
+  background: color-mix(in srgb, var(--danger) 4%, transparent);
 }
 
 .btn-ghost {
@@ -1639,172 +1658,4 @@ html[data-platform="macos"] .topbar {
 
 .canvas-loading.is-visible {
   opacity: 1;
-}
-
-/* ---------- Welcome ---------- */
-
-.welcome {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 28px;
-  z-index: 5;
-  background: radial-gradient(circle at 50% 42%, var(--canvas-glow), transparent 50%);
-}
-
-.welcome-card {
-  width: min(560px, 100%);
-  background: linear-gradient(180deg, rgba(34, 42, 47, 0.97), rgba(24, 30, 34, 0.98));
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  box-shadow: var(--shadow);
-  padding: 30px 32px 26px;
-  position: relative;
-  overflow-x: hidden;
-  overflow-y: auto;
-  max-height: calc(100vh - 56px);
-}
-
-.welcome-card::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 2px;
-  background: linear-gradient(90deg, transparent, var(--jade), transparent);
-  opacity: 0.7;
-}
-
-.welcome-steps {
-  margin-top: 16px;
-  padding-top: 14px;
-  border-top: 1px solid var(--border-soft);
-}
-
-.welcome-steps h3 {
-  margin: 0 0 6px;
-  color: var(--muted-2);
-  font-size: 11px;
-  font-weight: 650;
-  letter-spacing: 0.6px;
-  text-transform: uppercase;
-}
-
-.welcome-step-list {
-  margin: 0;
-  padding-left: 18px;
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.7;
-}
-
-.welcome-brand {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 8px;
-}
-
-.welcome-brand .brand-mark {
-  width: 42px;
-  height: 42px;
-}
-
-.welcome-title {
-  margin: 0;
-  font-size: 24px;
-  letter-spacing: -0.3px;
-  color: var(--text-strong);
-}
-
-.welcome-subtitle {
-  margin: 4px 0 22px;
-  color: var(--muted);
-  font-size: 13px;
-  line-height: 1.55;
-}
-
-.welcome-actions {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.welcome-actions .btn {
-  height: 36px;
-  padding: 0 15px;
-  font-size: 13px;
-}
-
-.welcome-recents {
-  margin-top: 22px;
-  border-top: 1px solid var(--border-soft);
-  padding-top: 16px;
-}
-
-.welcome-recents h3 {
-  margin: 0 0 8px;
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.8px;
-  color: var(--muted-2);
-  font-weight: 600;
-}
-
-.recent-list {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.recent-item {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  width: 100%;
-  text-align: left;
-  padding: 7px 8px;
-  border-radius: 6px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--text);
-}
-
-.recent-item:hover {
-  background: var(--panel-hover);
-  border-color: var(--border-soft);
-}
-
-.recent-item .icon {
-  color: var(--muted-2);
-  flex: 0 0 auto;
-}
-
-.recent-name {
-  font-size: 12px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  flex: 1;
-}
-
-.recent-meta {
-  font-size: 11px;
-  color: var(--muted-2);
-}
-
-.welcome-footnote {
-  margin: 20px 0 0;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 11px;
-  color: var(--muted-2);
-}
-
-.welcome-footnote .icon {
-  color: var(--jade);
 }
