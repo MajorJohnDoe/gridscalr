@@ -90,7 +90,7 @@ async function displayPageFor(page, pageId) {
     return project.pages.findIndex((entry) => entry.id === id) + 1;
   }, pageId);
 }
-const menuLabels = ["Pin tab", "Preview", "Close tab", "Close other tabs"];
+const menuLabels = ["Pin tab", "Close tab", "Close other tabs"];
 let browser, vite;
 try {
   vite = await startVite({ port });
@@ -176,7 +176,7 @@ try {
   );
   assert.deepEqual(
     items.map((item) => item.disabled),
-    [true, false, false, false],
+    [true, false, false],
     "a pinned tab disables Pin and enables the rest",
   );
   await closeMenu(page);
@@ -200,8 +200,8 @@ try {
   items = await menuState(page);
   assert.deepEqual(
     items.map((item) => item.disabled),
-    [false, true, false, false],
-    "the preview tab disables Preview and enables Pin",
+    [false, false, false],
+    "the preview tab enables Pin, Close and Close others",
   );
   await closeMenu(page);
 

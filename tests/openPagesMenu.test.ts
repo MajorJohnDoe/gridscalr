@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from "vitest";
 import {
   closeOtherPageTabs,
   hasSinglePreview,
-  makePreviewTab,
   pageCardTabMenuItems,
   pageTabInfo,
   promotePageTab,
@@ -41,18 +40,16 @@ function byLabel(items: ReturnType<typeof tabMenuItems>, label: string) {
 function handlers() {
   return {
     pin: vi.fn(),
-    preview: vi.fn(),
     close: vi.fn(),
     closeOthers: vi.fn(),
   };
 }
 
 describe("tab context menu model", () => {
-  it("enables Pin and disables Preview on the preview tab, with close disabled for one tab", () => {
+  it("enables Pin on the preview tab, with close disabled for one tab", () => {
     const items = tabMenuItems(state([[A, false]], A), A, handlers());
-    expect(labels(items)).toEqual(["Pin tab", "Preview", "Close tab", "Close other tabs"]);
+    expect(labels(items)).toEqual(["Pin tab", "Close tab", "Close other tabs"]);
     expect(byLabel(items, "Pin tab").disabled).toBe(false);
-    expect(byLabel(items, "Preview").disabled).toBe(true);
     expect(byLabel(items, "Close tab").disabled).toBe(true);
     expect(byLabel(items, "Close other tabs").disabled).toBe(true);
   });
@@ -70,12 +67,11 @@ describe("tab context menu model", () => {
       handlers(),
     );
     expect(byLabel(items, "Pin tab").disabled).toBe(false);
-    expect(byLabel(items, "Preview").disabled).toBe(true);
     expect(byLabel(items, "Close tab").disabled).toBe(false);
     expect(byLabel(items, "Close other tabs").disabled).toBe(false);
   });
 
-  it("disables Pin and enables Preview on a pinned tab", () => {
+  it("disables Pin on a pinned tab", () => {
     const items = tabMenuItems(
       state(
         [
@@ -88,15 +84,13 @@ describe("tab context menu model", () => {
       handlers(),
     );
     expect(byLabel(items, "Pin tab").disabled).toBe(true);
-    expect(byLabel(items, "Preview").disabled).toBe(false);
     expect(byLabel(items, "Close tab").disabled).toBe(false);
     expect(byLabel(items, "Close other tabs").disabled).toBe(false);
   });
 
-  it("offers Preview on the only tab, which is pinned", () => {
+  it("disables Pin and close on the only tab, which is pinned", () => {
     const items = tabMenuItems(state([[A, true]], A), A, handlers());
     expect(byLabel(items, "Pin tab").disabled).toBe(true);
-    expect(byLabel(items, "Preview").disabled).toBe(false);
     expect(byLabel(items, "Close tab").disabled).toBe(true);
     expect(byLabel(items, "Close other tabs").disabled).toBe(true);
   });
@@ -124,7 +118,6 @@ describe("tab context menu model", () => {
     expect(spies.pin).toHaveBeenCalled();
     expect(spies.close).toHaveBeenCalled();
     expect(spies.closeOthers).toHaveBeenCalled();
-    expect(spies.preview).not.toHaveBeenCalled();
   });
 });
 
@@ -132,92 +125,33 @@ describe("page card tab entries", () => {
   const closed: OpenPageTabInfo = { open: false, pinned: false, preview: false };
   const preview: OpenPageTabInfo = { open: true, pinned: false, preview: true };
   const pinned: OpenPageTabInfo = { open: true, pinned: true, preview: false };
-  const spies = () => ({ preview: vi.fn(), pin: vi.fn() });
+  const spies = () => ({ pin: vi.fn() });
 
-  it("enables both entries for a page that is not open", () => {
+  it("enables Pin as tab for a page that is not open", () => {
     const items = pageCardTabMenuItems(closed, spies());
-    expect(labels(items)).toEqual(["Preview", "Pin as tab"]);
-    expect(items.map((item) => item.disabled)).toEqual([false, false]);
+    expect(labels(items)).toEqual(["Pin as tab"]);
+    expect(items.map((item) => item.disabled)).toEqual([false]);
   });
 
-  it("disables only Preview on the current preview tab", () => {
+  it("keeps Pin as tab enabled on the current preview tab", () => {
     const items = pageCardTabMenuItems(preview, spies());
-    expect(items.map((item) => item.disabled)).toEqual([true, false]);
+    expect(items.map((item) => item.disabled)).toEqual([false]);
   });
 
-  it("disables only Pin as tab on a pinned tab", () => {
+  it("disables Pin as tab on a pinned tab", () => {
     const items = pageCardTabMenuItems(pinned, spies());
-    expect(items.map((item) => item.disabled)).toEqual([false, true]);
+    expect(items.map((item) => item.disabled)).toEqual([true]);
   });
 
-  it("calls the page actions", () => {
+  it("calls the page pin action", () => {
     const calls = spies();
     const items = pageCardTabMenuItems(closed, calls);
     items[0].action?.();
-    items[1].action?.();
-    expect(calls.preview).toHaveBeenCalled();
     expect(calls.pin).toHaveBeenCalled();
   });
 });
 
-describe("preview conversion", () => {
-  it("converts a pinned tab to preview and removes the previous preview", () => {
-    const next = makePreviewTab(
-      state(
-        [
-          [A, false],
-          [B, true],
-          [C, true],
-        ],
-        A,
-      ),
-      B,
-    );
-    expect(ids(next)).toEqual([B, C]);
-    expect(pageTabInfo(next, B)).toEqual({ open: true, pinned: false, preview: true });
-    expect(pageTabInfo(next, A).open).toBe(false);
-    expect(next.activePageId).toBe(B);
-    expect(hasSinglePreview(next)).toBe(true);
-    expect(next.tabs.filter((tab) => !tab.pinned)).toHaveLength(1);
-  });
-
-  it("keeps the target's position and leaves every pinned tab alone", () => {
-    const next = makePreviewTab(
-      state(
-        [
-          [A, true],
-          [B, false],
-          [C, true],
-        ],
-        B,
-      ),
-      C,
-    );
-    expect(ids(next)).toEqual([A, C]);
-    expect(hasSinglePreview(next)).toBe(true);
-  });
-
-  it("makes a page without a tab the single preview", () => {
-    const next = makePreviewTab(
-      state(
-        [
-          [A, true],
-          [B, false],
-        ],
-        B,
-      ),
-      C,
-    );
-    expect(ids(next)).toEqual([A, C]);
-    expect(pageTabInfo(next, C).preview).toBe(true);
-    expect(next.activePageId).toBe(C);
-  });
-
-  it("is a no-op on a page that is already preview", () => {
-    const original = state([[A, false]], A);
-    expect(makePreviewTab(original, A)).toBe(original);
-  });
-
+describe("promote to pinned tab", () => {
   it("pins a preview in place and opens a new page as a pinned tab", () => {
     const pinnedPreview = promotePageTab(state([[A, false]], A), A);
     expect(pinnedPreview.tabs).toEqual([{ pageId: A, pinned: true }]);

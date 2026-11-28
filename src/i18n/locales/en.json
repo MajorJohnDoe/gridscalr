@@ -3682,9 +3682,7 @@
   "openPages.closeTab": "Close tab: {name}",
   "openPages.previewPin": "Preview tab",
   "openPages.menuPin": "Pin tab",
-  "openPages.menuPreview": "Preview",
   "openPages.menuClose": "Close tab",
   "openPages.menuCloseOthers": "Close other tabs",
-  "openPages.pageMenuPreview": "Preview",
   "openPages.pageMenuPin": "Pin as tab"
 }
