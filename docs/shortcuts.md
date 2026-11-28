@@ -1,6 +1,6 @@
 # Keyboard shortcuts
 
-On macOS, use `Cmd` wherever `Ctrl` is shown. The in-app reference is available from **Help → Keyboard shortcuts** or by pressing `?`.
+On macOS, use `Cmd` wherever `Ctrl` is shown, except for the open-page tab switch: `Ctrl+Tab` and `Ctrl+Shift+Tab` keep `Ctrl` there because `Cmd+Tab` belongs to the system. The in-app reference is available from **Help → Keyboard shortcuts** or by pressing `?`.
 
 In a **View-only** session, shortcuts that would change the project are ignored: tools other than Select and Pan, undo/redo, cut, paste, duplicate, delete, rename and nudges. Navigation, search, zoom, export and Save a copy keep working.
 
@@ -149,6 +149,7 @@ ancestor path of every hit.
 | Fit page | `Ctrl+0` |
 | Actual size | `Ctrl+1` |
 | Previous / next page | `PageUp` / `PageDown` |
+| Switch open-page tab | `Ctrl+Tab` / `Ctrl+Shift+Tab` |
 | Toggle left sidebar | `Ctrl+\` |
 | Toggle Properties panel | `Ctrl+Shift+\` |
 | Open Markups list | `Ctrl+L` |
@@ -157,6 +158,9 @@ ancestor path of every hit.
 | Open Order | `Ctrl+Alt+Q` |
 | Open Takeoff | `Ctrl+Alt+S` |
 | Open space register | `Ctrl+Alt+R` |
+
+A wheel over the **Open** row scrolls the tabs sideways; a horizontal wheel or
+`Shift`+wheel scrolls directly. The wheel never zooms or pans the drawing.
 
 ## Project and file
 

@@ -51,6 +51,17 @@ export interface OpenPageTabInfo {
 export type TabKeyboardCommand =
   "activate" | "close" | "menu" | "focusNext" | "focusPrevious" | null;
 
+/** Which way a Ctrl+Tab chord cycles the open tabs. */
+export type TabCycleDirection = -1 | 1;
+
+/** One wheel event, reduced to the fields the tab row needs. */
+export interface WheelScrollInput {
+  deltaX: number;
+  deltaY: number;
+  deltaMode?: number;
+  shiftKey?: boolean;
+}
+
 export interface TabKeyEvent {
   key: string;
   ctrlKey?: boolean;
@@ -203,6 +214,53 @@ export function tabKeyboardCommand(event: TabKeyEvent): TabKeyboardCommand {
     default:
       return null;
   }
+}
+
+/**
+ * Maps one key event to a tab-cycle direction. `Ctrl+Tab` (or `Cmd+Tab` where
+ * the platform delivers it) moves forward and `Ctrl+Shift+Tab` back; every
+ * other key belongs to the application.
+ */
+export function tabCycleDirection(event: TabKeyEvent): TabCycleDirection | null {
+  if (event.key !== "Tab" || event.altKey) return null;
+  if (!event.ctrlKey && !event.metaKey) return null;
+  return event.shiftKey ? -1 : 1;
+}
+
+/**
+ * The page a tab cycle selects, wrapping at both ends. Fewer than two tabs
+ * returns null so a single tab never re-activates its own page.
+ */
+export function cyclePageTab(state: OpenPagesState, direction: TabCycleDirection): PageId | null {
+  const count = state.tabs.length;
+  if (count < 2) return null;
+  const index = state.tabs.findIndex((tab) => tab.pageId === state.activePageId);
+  if (index < 0) return (direction === 1 ? state.tabs[0] : state.tabs[count - 1]).pageId;
+  return state.tabs[(index + direction + count) % count].pageId;
+}
+
+/** One wheel line in pixels; browsers report line-mode deltas in lines. */
+const WHEEL_LINE_PX = 16;
+
+/**
+ * Horizontal scroll for a wheel over the open-pages row. A vertical wheel
+ * scrolls the row sideways, a horizontal wheel scrolls directly, and Shift
+ * turns the vertical wheel horizontal. `deltaMode` line/page is converted to
+ * pixels, using the row's scroll viewport for page mode. Returns null when the
+ * event carries no scroll.
+ */
+export function horizontalWheelScroll(input: WheelScrollInput, pageSize = 0): number | null {
+  const mode = input.deltaMode ?? 0;
+  const unit = mode === 1 ? WHEEL_LINE_PX : mode === 2 ? Math.max(pageSize, 1) : 1;
+  const dx = input.deltaX * unit;
+  const dy = input.deltaY * unit;
+  if (input.shiftKey) {
+    const amount = Math.abs(dy) >= Math.abs(dx) ? dy : dx;
+    return amount === 0 ? null : amount;
+  }
+  if (dx !== 0) return dx;
+  if (dy !== 0) return dy;
+  return null;
 }
 
 /**

@@ -86,6 +86,87 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
+/** Page 2 and 3 pinned, page 4 the active preview: tabs [2, 3, 4]. */
+function threeTabs(): Mounted {
+  const mounted = mountController();
+  store.setProject(projectWithPages(4), null);
+  store.setPage(2);
+  mounted.controller.pinPage(pageIdFor(2));
+  store.setPage(3);
+  mounted.controller.pinPage(pageIdFor(3));
+  store.setPage(4);
+  return mounted;
+}
+
+function pressOnWindow(init: KeyboardEventInit): KeyboardEvent {
+  const event = new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init });
+  window.dispatchEvent(event);
+  return event;
+}
+
+describe("open-pages Ctrl+Tab switching", () => {
+  it("cycles forward with Ctrl+Tab and wraps from the last tab to the first", () => {
+    const { mount, visited } = threeTabs();
+    expect(activeTab(mount)?.dataset.pageId).toBe(pageIdFor(4));
+
+    const forward = pressOnWindow({ key: "Tab", ctrlKey: true });
+    expect(forward.defaultPrevented).toBe(true);
+    expect(visited).toEqual([2]);
+    expect(store.ui.page).toBe(2);
+    expect(activeTab(mount)?.dataset.pageId).toBe(pageIdFor(2));
+
+    pressOnWindow({ key: "Tab", ctrlKey: true });
+    expect(activeTab(mount)?.dataset.pageId).toBe(pageIdFor(3));
+    expect(store.ui.page).toBe(3);
+  });
+
+  it("cycles backward with Ctrl+Shift+Tab and wraps from the first tab to the last", () => {
+    const { mount } = threeTabs();
+    pressOnWindow({ key: "Tab", ctrlKey: true, shiftKey: true });
+    expect(store.ui.page).toBe(3);
+    expect(activeTab(mount)?.dataset.pageId).toBe(pageIdFor(3));
+
+    pressOnWindow({ key: "Tab", ctrlKey: true, shiftKey: true });
+    expect(store.ui.page).toBe(2);
+    pressOnWindow({ key: "Tab", ctrlKey: true, shiftKey: true });
+    expect(store.ui.page).toBe(4);
+    expect(activeTab(mount)?.dataset.pageId).toBe(pageIdFor(4));
+  });
+
+  it("leaves the active page alone when only one tab exists", () => {
+    const { mount, visited } = mountController();
+    store.setProject(projectWithPages(3), null);
+    const before = store.ui.page;
+
+    const event = pressOnWindow({ key: "Tab", ctrlKey: true });
+    expect(event.defaultPrevented).toBe(true);
+    expect(store.ui.page).toBe(before);
+    expect(visited).toEqual([]);
+    expect(tabs(mount)).toHaveLength(1);
+  });
+
+  it("ignores the chord from a modal dialog and after the controller stops", () => {
+    const { mount, controller } = threeTabs();
+    const dialog = document.createElement("div");
+    dialog.className = "dialog-layer";
+    const focus = document.createElement("button");
+    dialog.append(focus);
+    document.body.append(dialog);
+    focus.focus();
+
+    const inDialog = pressOnWindow({ key: "Tab", ctrlKey: true });
+    expect(inDialog.defaultPrevented).toBe(false);
+    expect(store.ui.page).toBe(4);
+
+    dialog.remove();
+    controller.stop();
+    const afterStop = pressOnWindow({ key: "Tab", ctrlKey: true });
+    expect(afterStop.defaultPrevented).toBe(false);
+    expect(tabs(mount)).toHaveLength(3);
+    expect(store.ui.page).toBe(4);
+  });
+});
+
 describe("open-pages keyboard and focus", () => {
   it("keeps exactly one tab in the tab order and moves with the arrow keys", () => {
     const { mount } = pinnedPlusPreview();

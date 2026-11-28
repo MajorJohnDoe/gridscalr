@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   activatePage,
   closePageTab,
+  cyclePageTab,
   emptyOpenPages,
   hasSinglePreview,
+  horizontalWheelScroll,
   openPageTab,
   PAGE_CARD_PIN_MS,
   PageCardPinGesture,
@@ -11,6 +13,7 @@ import {
   previewPageTab,
   prunePageTabs,
   seedOpenPages,
+  tabCycleDirection,
   type OpenPagesState,
 } from "../src/features/openPages";
 
@@ -273,6 +276,94 @@ describe("open-pages model", () => {
     value = prunePageTabs(value, new Set([A, B, D]), D).state;
     expect(hasSinglePreview(value)).toBe(true);
     expect(value.tabs.filter((tab) => !tab.pinned).length).toBeLessThanOrEqual(1);
+  });
+});
+
+describe("open-page tab cycling", () => {
+  it("maps only the Ctrl+Tab chords to a direction", () => {
+    expect(tabCycleDirection({ key: "Tab", ctrlKey: true })).toBe(1);
+    expect(tabCycleDirection({ key: "Tab", ctrlKey: true, shiftKey: true })).toBe(-1);
+    expect(tabCycleDirection({ key: "Tab", metaKey: true })).toBe(1);
+    expect(tabCycleDirection({ key: "Tab" })).toBeNull();
+    expect(tabCycleDirection({ key: "Tab", ctrlKey: true, altKey: true })).toBeNull();
+    expect(tabCycleDirection({ key: "ArrowRight", ctrlKey: true })).toBeNull();
+  });
+
+  it("cycles forward and back between the middle tabs", () => {
+    const three = state(
+      [
+        [A, true],
+        [B, true],
+        [C, false],
+      ],
+      B,
+    );
+    expect(cyclePageTab(three, 1)).toBe(C);
+    expect(cyclePageTab(three, -1)).toBe(A);
+  });
+
+  it("wraps around both ends", () => {
+    const three = state(
+      [
+        [A, true],
+        [B, true],
+        [C, false],
+      ],
+      C,
+    );
+    expect(cyclePageTab(three, 1)).toBe(A);
+    const first = state(
+      [
+        [A, true],
+        [B, true],
+        [C, false],
+      ],
+      A,
+    );
+    expect(cyclePageTab(first, -1)).toBe(C);
+  });
+
+  it("never re-activates a single tab and is empty with no tabs", () => {
+    expect(cyclePageTab(seedOpenPages(A), 1)).toBeNull();
+    expect(cyclePageTab(seedOpenPages(A), -1)).toBeNull();
+    expect(cyclePageTab(emptyOpenPages(), 1)).toBeNull();
+  });
+
+  it("enters at the first or last tab when the active page is not open", () => {
+    const three = state(
+      [
+        [A, true],
+        [B, true],
+        [C, true],
+      ],
+      null,
+    );
+    expect(cyclePageTab(three, 1)).toBe(A);
+    expect(cyclePageTab(three, -1)).toBe(C);
+  });
+});
+
+describe("open-pages wheel normalisation", () => {
+  it("uses a plain vertical wheel to scroll the row horizontally", () => {
+    expect(horizontalWheelScroll({ deltaX: 0, deltaY: 120 })).toBe(120);
+    expect(horizontalWheelScroll({ deltaX: 0, deltaY: -120 })).toBe(-120);
+  });
+
+  it("uses a horizontal wheel or trackpad delta directly", () => {
+    expect(horizontalWheelScroll({ deltaX: 48, deltaY: 0 })).toBe(48);
+    expect(horizontalWheelScroll({ deltaX: -48, deltaY: 6 })).toBe(-48);
+  });
+
+  it("turns Shift+wheel into the larger axis", () => {
+    expect(horizontalWheelScroll({ deltaX: 0, deltaY: 90, shiftKey: true })).toBe(90);
+    expect(horizontalWheelScroll({ deltaX: 60, deltaY: 0, shiftKey: true })).toBe(60);
+    expect(horizontalWheelScroll({ deltaX: 0, deltaY: 0, shiftKey: true })).toBeNull();
+  });
+
+  it("converts line and page delta modes to pixels", () => {
+    expect(horizontalWheelScroll({ deltaX: 0, deltaY: 3, deltaMode: 1 })).toBe(48);
+    expect(horizontalWheelScroll({ deltaX: 0, deltaY: 2, deltaMode: 2 }, 600)).toBe(1200);
+    expect(horizontalWheelScroll({ deltaX: 0, deltaY: 0 })).toBeNull();
   });
 });
 

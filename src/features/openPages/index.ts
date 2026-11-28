@@ -4,8 +4,10 @@ export {
   activatePage,
   closeOtherPageTabs,
   closePageTab,
+  cyclePageTab,
   emptyOpenPages,
   hasSinglePreview,
+  horizontalWheelScroll,
   openPageTab,
   pageTabInfo,
   pinPageTab,
@@ -13,6 +15,7 @@ export {
   promotePageTab,
   prunePageTabs,
   seedOpenPages,
+  tabCycleDirection,
   tabFocusIndex,
   tabKeyboardCommand,
 } from "./model";
@@ -23,8 +26,10 @@ export type {
   OpenPageTabInfo,
   OpenPagesState,
   PrunePageTabsResult,
+  TabCycleDirection,
   TabKeyboardCommand,
   TabKeyEvent,
+  WheelScrollInput,
 } from "./model";
 export { pageCardTabMenuItems, tabMenuItems } from "./menu";
 export type { PageCardTabHandlers, TabMenuHandlers } from "./menu";

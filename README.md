@@ -218,7 +218,8 @@ calculated from item data.
 
 The most used keys; the full list is in
 [Shortcuts](docs/shortcuts.md) and **Help → Keyboard shortcuts** (`?`). On macOS,
-use `Cmd` wherever `Ctrl` is shown.
+use `Cmd` wherever `Ctrl` is shown, except for `Ctrl+Tab` / `Ctrl+Shift+Tab`,
+which keep `Ctrl` because `Cmd+Tab` belongs to the system.
 
 | Action | Shortcut |
 | --- | --- |
@@ -232,6 +233,7 @@ use `Cmd` wherever `Ctrl` is shown.
 | Order | `Ctrl+Alt+Q` |
 | Takeoff | `Ctrl+Alt+S` |
 | Spaces | `Ctrl+Alt+R` |
+| Switch open-page tab | `Ctrl+Tab` / `Ctrl+Shift+Tab` |
 
 The **Pages**, **Layers** and **Markups** lists share one interaction model:
 

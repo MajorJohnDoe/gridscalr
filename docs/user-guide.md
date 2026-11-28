@@ -75,6 +75,8 @@ The **Open** row between the title row and the drawing keeps the pages you have 
 - Right-click a tab, or press `Shift+F10` or the Menu key on a focused tab, for **Pin tab**, **Close tab** and **Close other tabs**. The page-card menu also offers **Pin as tab**. An action that would change nothing is disabled. A pinned tab stays pinned until you close it; no command demotes it back to the preview tab.
 - Closing a tab never deletes the page. The last tab cannot be closed. Closing the active tab opens the nearest remaining tab; with no tabs left the nearest page opens as a preview. The `»` button lists every open tab.
 - The tablist is one tab stop. Use `←` and `→` to move focus between tabs, `Enter` or `Space` to activate the focused tab, and `Delete` or `Backspace` to close it when more than one tab is open. Focus stays visible on the focused tab.
+- `Ctrl+Tab` switches to the next open tab and `Ctrl+Shift+Tab` to the previous one, wrapping at both ends. With only one tab the page does not change. The `»` list and the tab menu stay the clickable alternatives.
+- A mouse wheel over the row scrolls the tabs sideways; a horizontal wheel or `Shift`+wheel scrolls directly. The wheel never zooms or pans the drawing, does not move focus, and the active tab scrolls back into view when it changes.
 - The row is session state. Tabs are not saved in the `.gridscalr` file and are lost when you close the project or restart GridScalr. A project with no pages hides the row.
 
 ## Reference view

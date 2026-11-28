@@ -51,6 +51,56 @@ afterEach(() => {
 });
 
 describe("open-pages row", () => {
+  it("scrolls the row horizontally on wheel without changing the active tab or focus", () => {
+    const { mount } = mountController();
+    store.setProject(projectWithPages(3), null);
+    store.setPage(2);
+    current!.pinPage(pageIdFor(2));
+    store.setPage(3);
+    const scroll = mount.querySelector<HTMLElement>(".open-pages-scroll");
+    if (!scroll) throw new Error("missing scroll track");
+    const activeBefore = activeTab(mount)?.dataset.pageId;
+    const focusedBefore = document.activeElement;
+
+    const vertical = new WheelEvent("wheel", { deltaY: 120, bubbles: true, cancelable: true });
+    scroll.dispatchEvent(vertical);
+    expect(vertical.defaultPrevented).toBe(true);
+    expect(scroll.scrollLeft).toBe(120);
+
+    const horizontal = new WheelEvent("wheel", { deltaX: 40, bubbles: true, cancelable: true });
+    scroll.dispatchEvent(horizontal);
+    expect(scroll.scrollLeft).toBe(160);
+
+    const shifted = new WheelEvent("wheel", {
+      deltaY: 60,
+      shiftKey: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    scroll.dispatchEvent(shifted);
+    expect(scroll.scrollLeft).toBe(220);
+
+    const zoom = new WheelEvent("wheel", {
+      deltaY: 120,
+      ctrlKey: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    scroll.dispatchEvent(zoom);
+    expect(zoom.defaultPrevented).toBe(false);
+    expect(scroll.scrollLeft).toBe(220);
+
+    expect(activeTab(mount)?.dataset.pageId).toBe(activeBefore);
+    expect(document.activeElement).toBe(focusedBefore);
+    expect(store.ui.page).toBe(3);
+
+    current?.stop();
+    const afterStop = new WheelEvent("wheel", { deltaY: 120, bubbles: true, cancelable: true });
+    scroll.dispatchEvent(afterStop);
+    expect(afterStop.defaultPrevented).toBe(false);
+    expect(scroll.scrollLeft).toBe(220);
+  });
+
   it("stays hidden with no project and shows the seeded preview when one opens", () => {
     const { mount } = mountController();
     expect(mount.hidden).toBe(true);

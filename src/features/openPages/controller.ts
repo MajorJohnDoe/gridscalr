@@ -7,11 +7,13 @@ import {
   activatePage,
   closeOtherPageTabs,
   closePageTab,
+  cyclePageTab,
   emptyOpenPages,
   pageTabInfo,
   promotePageTab,
   prunePageTabs,
   seedOpenPages,
+  tabCycleDirection,
   type OpenPageTabInfo,
   type OpenPagesState,
 } from "./model";
@@ -45,6 +47,7 @@ export class OpenPagesController {
   private loadId = -1;
   private unsubscribe: (() => void) | null = null;
   private languageListener: (() => void) | null = null;
+  private keyListener: ((event: KeyboardEvent) => void) | null = null;
   private readonly row: OpenPagesRow;
 
   constructor(private readonly host: OpenPagesHost) {
@@ -63,6 +66,8 @@ export class OpenPagesController {
     });
     this.languageListener = () => this.render(true);
     window.addEventListener(LANGUAGE_CHANGED_EVENT, this.languageListener);
+    this.keyListener = (event) => this.handleTabCycleKey(event);
+    window.addEventListener("keydown", this.keyListener);
     this.sync();
   }
 
@@ -72,6 +77,10 @@ export class OpenPagesController {
     if (this.languageListener) {
       window.removeEventListener(LANGUAGE_CHANGED_EVENT, this.languageListener);
       this.languageListener = null;
+    }
+    if (this.keyListener) {
+      window.removeEventListener("keydown", this.keyListener);
+      this.keyListener = null;
     }
     this.row.dispose();
   }
@@ -143,6 +152,21 @@ export class OpenPagesController {
     if (!items.length) return;
     if (at) showPopoverAt(at.x, at.y, items);
     else showPopover(anchor, items);
+  }
+
+  /**
+   * Ctrl+Tab cycles the open tabs and never touches the project. A single tab
+   * is a no-op, and a modal dialog keeps the key so its focus stays inside.
+   */
+  private handleTabCycleKey(event: KeyboardEvent): void {
+    const direction = tabCycleDirection(event);
+    if (!direction) return;
+    if (document.activeElement?.closest(".dialog-layer")) return;
+    if (this.state.tabs.length === 0) return;
+    event.preventDefault();
+    if (this.state.tabs.length < 2) return;
+    const pageId = cyclePageTab(this.state, direction);
+    if (pageId) this.activate(pageId);
   }
 
   private pageExists(pageId: PageId): boolean {

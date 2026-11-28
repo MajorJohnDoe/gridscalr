@@ -117,6 +117,7 @@ export const DOC_ROWS = [
   ["shortcuts", "View and navigation", "Fit page", ["fitPage"]],
   ["shortcuts", "View and navigation", "Actual size", ["actualSize"]],
   ["shortcuts", "View and navigation", "Previous / next page", ["previousPage", "nextPage"]],
+  ["shortcuts", "View and navigation", "Switch open-page tab", ["nextOpenTab", "previousOpenTab"]],
   ["shortcuts", "View and navigation", "Toggle left sidebar", ["sidebar"]],
   ["shortcuts", "View and navigation", "Toggle Properties panel", ["properties"]],
   ["shortcuts", "View and navigation", "Open Markups list", ["markups"]],
@@ -155,6 +156,7 @@ export const DOC_ROWS = [
   ["readme", "README", "Order", ["quantities"]],
   ["readme", "README", "Takeoff", ["summary"]],
   ["readme", "README", "Spaces", ["spaces"]],
+  ["readme", "README", "Switch open-page tab", ["nextOpenTab", "previousOpenTab"]],
 
   // README list-interaction table (the Pages, Layers and Markups model).
   ["readme", "README", "Focus and move through rows", []],
