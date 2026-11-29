@@ -41,6 +41,7 @@ export const A11Y_SURFACES = [
 export const A11Y_THEMES = [
   { id: "medium-grey", label: "Medium Gray" },
   { id: "light-green", label: "Light Green" },
+  { id: "light-grey", label: "Light Gray" },
   { id: "dark-grey", label: "Dark Gray" },
   { id: "jade", label: "Jade" },
   { id: "navy", label: "Navy" },

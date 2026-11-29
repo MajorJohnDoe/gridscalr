@@ -108,6 +108,7 @@ describe("accessibility gate rules", () => {
     expect(A11Y_THEMES.map((theme) => theme.id)).toEqual([
       "medium-grey",
       "light-green",
+      "light-grey",
       "dark-grey",
       "jade",
       "navy",

@@ -30,7 +30,7 @@ before a release.
 | `npm run check:dependencies` | `npm audit` and `cargo audit` against the reviewed allowlist in `security/dependency-allowlist.json`; fails on a new moderate-or-higher advisory, an expired entry or a stale entry. |
 | `npm run check:actions` | Every remote `uses:` reference in `.github/workflows` is a 40-character commit SHA with a `# <version>` comment, and one action release never carries two SHAs. |
 | `npx vitest run tests/releaseArtifactCheck.test.ts` | The release-artifact rules: universal versus thin `lipo` output, bundle identity, `Info.plist` version, checksum listings, and the release workflow wiring that runs them. |
-| `npm run check:themes` | Theme token completeness (including the Layers inset surfaces) and WCAG AA contrast checks for the seven palettes. |
+| `npm run check:themes` | Theme token completeness (including the Layers inset surfaces) and WCAG AA contrast checks for the eight palettes. |
 | `npm run theme:preview` | Captures a candidate palette from `docs/theme-preview/` over the demo project (`--themes=light,navy` by default). |
 | `cargo test --manifest-path src-tauri/Cargo.toml --lib` | Atomic saves, verified managed source copies, package create/inspect/extract, manifest limits, checksums, cancellation, ZIP traversal and symlinks. Runs on the Ubuntu `rust` job and on all three `desktop` matrix entries, Windows and macOS included. |
 | `npm run bench:history` / `npm run bench:large` | Synthetic undo/history timing and the large-project reference benchmark documented in `docs/limitations.md`. |
@@ -570,9 +570,9 @@ no allowlist, so a new serious rule fails immediately. The script also asserts
 that each dialog receives focus when it opens, that every palette/surface pair
 ran, and that the run raises no page errors.
 
-Each of the 7 palettes — **Medium Gray**, **Light Green**, **Dark Gray**, **Jade**,
-**Navy**, **Slate** and **Graphite** — runs the same twenty-one surfaces, so the gate
-records 147 palette/surface checks. The measurement flyout and the four Takeoff settings tabs run a second
+Each of the 8 palettes — **Medium Gray**, **Light Green**, **Light Gray**, **Dark Gray**,
+**Jade**, **Navy**, **Slate** and **Graphite** — runs the same twenty-one surfaces, so
+the gate records 168 palette/surface checks. The measurement flyout and the four Takeoff settings tabs run a second
 time in Swedish, so a localized label that clips or breaks an accessible name
 fails too. The palette is
 chosen through **Settings → Preferences…**, which is itself one of the checked
