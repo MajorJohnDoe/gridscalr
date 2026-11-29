@@ -2631,7 +2631,7 @@
   "help.storage": "Lagring",
   "help.storageValue": "Endast lokala filer",
   "help.aboutNote": "Inget konto, molntjänst, telemetri eller nätverksåtkomst krävs. Ritningar läses från din disk och laddas aldrig upp.",
-  "help.creator": "Skapare",
+  "help.creator": "Utvecklare",
   "help.creatorName": "John Pålsson",
   "help.englishOnly": "Den fullständiga guiden finns för närvarande endast på engelska.",
   "toolFlyout.area": "Area",
