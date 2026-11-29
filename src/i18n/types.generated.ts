@@ -2633,6 +2633,8 @@ export type MessageKey =
   | "help.storage"
   | "help.storageValue"
   | "help.aboutNote"
+  | "help.creator"
+  | "help.creatorName"
   | "help.englishOnly"
   | "toolFlyout.area"
   | "toolFlyout.shape"

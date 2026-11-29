@@ -2631,6 +2631,8 @@
   "help.storage": "Storage",
   "help.storageValue": "Local files only",
   "help.aboutNote": "No account, cloud service, telemetry or network access is required. Drawings are read from your disk and are never uploaded.",
+  "help.creator": "Creator",
+  "help.creatorName": "John Pålsson",
   "help.englishOnly": "The full guide is currently available in English only.",
   "toolFlyout.area": "Area",
   "toolFlyout.shape": "Shape",

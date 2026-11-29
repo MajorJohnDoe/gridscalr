@@ -1160,7 +1160,7 @@ Project settings are stored in the `.gridscalr` file and are undoable while the 
 - **Help → Diagnostics → Copy diagnostics** copies a report with the app version, project schema, platform, WebView version, build mode, viewport, autosave state, recovery storage use (total and per project, without names or paths) and anonymised project statistics (documents, pages, layers, items by kind, categories, count types, embedded data size). It never includes the project name, drawing names, labels or file paths. The last few runtime events are included; see [Troubleshooting](#troubleshooting).
 - **Help → Diagnostics → Report a problem…** shows the same diagnostics next to the issue tracker link, with buttons to copy both.
 - **Help → Diagnostics → Performance panel** opens the opt-in performance panel. It is off until it is enabled in **Preferences → Diagnostics**, and closing the panel stops the recording. The panel is described under [The app feels slow](#the-app-feels-slow).
-- **Help → About GridScalr** shows the installed version and project schema.
+- **Help → About GridScalr** shows the installed version and project schema, and credits the creator, John Pålsson, with his LinkedIn profile (`linkedin.com/in/johnpalsson`) as plain selectable text.
 
 The help content is bundled with the application. It does not use the network. Use the search field to filter the current topic, or the table of contents to jump between sections. Screenshots can be clicked to open them at full size.
 
