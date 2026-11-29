@@ -41,7 +41,7 @@
   --surface-inset-foot: #d2d2d2;
   --selection-section-wash: linear-gradient(
     180deg,
-    color-mix(in srgb, #dcecff 7.5%, transparent),
+    color-mix(in srgb, #dcecff 55%, transparent),
     transparent 72%
   );
   --statusbar-bg: #dfdfdf;
