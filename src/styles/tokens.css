@@ -41,6 +41,13 @@
   --status-success: var(--jade);
   --selection: color-mix(in srgb, var(--jade) 30%, transparent);
   --focus-ring: var(--jade-bright);
+  /* Selection section wash. A palette may soften or retint it without
+     duplicating the component rule. */
+  --selection-section-wash: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--jade) 7.5%, transparent),
+    transparent 72%
+  );
   --scrollbar: #384148;
   --scrollbar-hover: #4c585f;
 

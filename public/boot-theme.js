@@ -27,6 +27,17 @@
       errorBorder: "#e3b4b4",
       errorText: "#8f2020",
     },
+    "light-grey": {
+      bg: "#d4d4d4",
+      text: "#1d1d1f",
+      panel: "#ececec",
+      border: "#c6c6c6",
+      brand: "#1473e6",
+      muted: "#525256",
+      errorBg: "#fff1f1",
+      errorBorder: "#e3b4b4",
+      errorText: "#8f2020",
+    },
     "dark-grey": {
       bg: "#1a1c1e",
       text: "#e7eaec",
@@ -100,7 +111,7 @@
     var palette = palettes[theme];
     var root = document.documentElement;
     root.dataset.theme = theme;
-    root.style.colorScheme = theme === "light-green" ? "light" : "dark";
+    root.style.colorScheme = theme === "light-green" || theme === "light-grey" ? "light" : "dark";
     root.style.setProperty("--boot-bg", palette.bg);
     root.style.setProperty("--boot-text", palette.text);
     root.style.setProperty("--boot-panel", palette.panel);

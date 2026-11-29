@@ -1,0 +1,115 @@
+/* Light grey theme: neutral light theme sampled from the tools-4all SVG editor
+   light palette (editor.css, 2026-11-29): grey chrome, flat bars, one blue accent.
+
+   Foreground values that differ from the source; no surface is lightened to pass
+   a text pair, and the sampled surfaces are the source values:
+   - --jade #0d66d0 is the source --accent-hover, not --accent #1473e6, because
+     --jade is also a text colour here and #1473e6 measures 3.84:1 on --panel.
+   - --jade-bright #08427f (was #0a4fa0) so the active inspector tab clears 4.5:1
+     on its 12% accent wash, where #0a4fa0 measured 4.05:1.
+   - --muted #46464a is darkened from --text-2 #525256 to clear 4.5:1 on
+     --bg-deep #c6c6c6; --muted-2 #525257 is the source value with one unit of
+     blue so the two stay distinguishable.
+   - --warning #744600 and --cyan #14639f are darkened source values.
+   --panel-raised, --markups-header, --markups-row-border and --modal-grad are
+   derived from the sampled surfaces.
+*/
+
+:root[data-theme="light-grey"] {
+  color-scheme: light;
+
+  --bg: #d4d4d4;
+  --bg-deep: #c6c6c6;
+  --panel: #ececec;
+  --panel-raised: #f2f2f2;
+  --panel-hover: #d8d8d8;
+  --border: #c6c6c6;
+  --border-soft: #d8d8d8;
+  --text: #1d1d1f;
+  --text-strong: #111111;
+  --muted: #46464a;
+  --muted-2: #525257;
+  --jade: #0d66d0;
+  --jade-bright: #08427f;
+  --on-accent: #ffffff;
+  --jade-dim: rgba(20, 115, 230, 0.14);
+  --cyan: #14639f;
+  --amber: #a35200;
+  --violet: #7048e8;
+  --danger: #c92a2a;
+  --warning: #744600;
+  --shadow: 0 14px 36px rgba(0, 0, 0, 0.2);
+  --markups-bg: #ececec;
+  --markups-head: #e2e2e2;
+  --markups-toolbar: #f2f2f2;
+  --markups-header: #dcdcdc;
+  --markups-hover: #d8d8d8;
+  --markups-border: #c6c6c6;
+  --markups-row-border: #dcdcdc;
+  /* Flat, not a gradient: the light grey chrome is a single grey surface. */
+  --chrome-topbar: #dfdfdf;
+  --chrome-rail: #e8e8e8;
+  --surface-tab: #e2e2e2;
+  --surface-sunken: #e2e2e2;
+  --surface-inset: #e2e2e2;
+  --surface-inset-foot: #d2d2d2;
+  --selection-section-wash: linear-gradient(
+    180deg,
+    color-mix(in srgb, #dcecff 55%, transparent),
+    transparent 72%
+  );
+  --statusbar-bg: #dfdfdf;
+  --glass-panel: rgba(236, 236, 236, 0.97);
+  --glass-cropbar: rgba(236, 236, 236, 0.96);
+  --glass-strip: rgba(236, 236, 236, 0.98);
+  --glass-editor: rgba(236, 236, 236, 0.98);
+  --glass-editor-strong: rgba(236, 236, 236, 0.96);
+  --glass-editor-input: rgba(255, 255, 255, 0.92);
+  --glass-loading: rgba(236, 236, 236, 0.9);
+  --glass-controls: rgba(236, 236, 236, 0.95);
+  /* Solid, not a gradient: the welcome text is dark here, so the card must be a
+     light surface and axe can verify the contrast against one colour. */
+  --glass-welcome: #ffffff;
+  --modal-grad: linear-gradient(180deg, #f7f7f7, #ececec);
+  --modal-border: #b8b8b8;
+  --toast-bg: #f5f5f5;
+  --input-sunken: #ffffff;
+  --overlay-lightbox: rgba(0, 0, 0, 0.62);
+  --hover-soft: rgba(0, 0, 0, 0.06);
+  --hover-softer: rgba(0, 0, 0, 0.035);
+  --hover-strong: rgba(0, 0, 0, 0.12);
+  --canvas-grid: rgba(60, 90, 140, 0.14);
+  --canvas-glow: rgba(20, 115, 230, 0.06);
+  --scrollbar: #bcbcbc;
+  --scrollbar-hover: #a8a8a8;
+  --border-hover: #b4b4b4;
+  --shadow-pop: 0 14px 36px rgba(0, 0, 0, 0.2), 0 0 0 1px rgba(0, 0, 0, 0.08);
+  --shadow-pop-sm: 0 10px 24px rgba(0, 0, 0, 0.16);
+  --shadow-toast: 0 10px 24px rgba(0, 0, 0, 0.14);
+  --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.08);
+  --shadow-strip: 0 10px 24px rgba(0, 0, 0, 0.14);
+  --shadow-label: 0 6px 20px rgba(0, 0, 0, 0.16);
+  --markups-inset: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  --hover-row: rgba(0, 0, 0, 0.03);
+  --placeholder: rgba(29, 29, 31, 0.45);
+  --hint: rgba(29, 29, 31, 0.6);
+  --mark: rgba(170, 120, 0, 0.22);
+  --tool-dot-ring: rgba(0, 0, 0, 0.28);
+  --help-row: rgba(0, 0, 0, 0.04);
+  --help-figure-shadow: rgba(0, 0, 0, 0.18);
+  --export-list: rgba(0, 0, 0, 0.07);
+
+  /* Placed takeoff table: a neutral, cool printed-document palette. */
+  --table-paper: #ffffff;
+  --table-band-head: #e6e8ec;
+  --table-band-row-alt: #eff1f4;
+  --table-band-group: #dde1e6;
+  --table-band-subtotal: #e9ebee;
+  --table-band-total: #1d1d1f;
+  --table-ink: #1d1d1f;
+  --table-ink-strong: #111111;
+  --table-ink-inverse: #f4f5f7;
+  --table-ink-muted: #5b6066;
+  --table-rule: #cfd3d8;
+  --table-rule-strong: #9aa0a6;
+}

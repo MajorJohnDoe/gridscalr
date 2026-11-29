@@ -2,7 +2,14 @@ import { loadAppPreferences, saveAppPreferences, type ThemePreference } from "..
 import type { MessageKey } from "../i18n/types.generated";
 
 export type ThemeId =
-  "medium-grey" | "light-green" | "dark-grey" | "jade" | "navy" | "slate" | "graphite";
+  | "medium-grey"
+  | "light-green"
+  | "light-grey"
+  | "dark-grey"
+  | "jade"
+  | "navy"
+  | "slate"
+  | "graphite";
 
 export interface ThemeOption {
   value: ThemePreference;
@@ -13,6 +20,7 @@ export const THEME_OPTIONS: ThemeOption[] = [
   { value: "system", labelKey: "theme.system" },
   { value: "medium-grey", labelKey: "theme.mediumGrey" },
   { value: "light-green", labelKey: "theme.lightGreen" },
+  { value: "light-grey", labelKey: "theme.lightGrey" },
   { value: "dark-grey", labelKey: "theme.darkGrey" },
   { value: "jade", labelKey: "theme.jade" },
   { value: "navy", labelKey: "theme.navy" },
@@ -21,6 +29,9 @@ export const THEME_OPTIONS: ThemeOption[] = [
 ];
 
 const LIGHT_QUERY = "(prefers-color-scheme: light)";
+
+/** Palettes that carry dark text on light surfaces inside the app. */
+const LIGHT_THEMES: ReadonlySet<ThemeId> = new Set<ThemeId>(["light-green", "light-grey"]);
 
 export function resolveTheme(preference: ThemePreference): ThemeId {
   if (preference !== "system") return preference;
@@ -32,7 +43,7 @@ export function applyTheme(preference: ThemePreference): ThemeId {
   const theme = resolveTheme(preference);
   const root = document.documentElement;
   root.dataset.theme = theme;
-  root.style.colorScheme = theme === "light-green" ? "light" : "dark";
+  root.style.colorScheme = LIGHT_THEMES.has(theme) ? "light" : "dark";
   return theme;
 }
 

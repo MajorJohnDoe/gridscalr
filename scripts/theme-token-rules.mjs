@@ -11,6 +11,7 @@
 export const THEMES = [
   "medium-grey",
   "light-green",
+  "light-grey",
   "dark-grey",
   "jade",
   "navy",

@@ -24,7 +24,6 @@ import type { InspectorContext } from "./context";
 export function appendMeasurement(section: HTMLElement, context: InspectorContext): void {
   const { project, item, locked, selection } = context;
   if (isMeasurementKind(item.kind)) {
-    section.append(el("div", "empty-note small", t("inspector.labelHelp")));
     if (item.labelOffset || item.labelAnchor || item.labelFit) {
       const resetLabel = el("button", "btn btn-small btn-ghost", t("inspector.resetLabelPosition"));
       resetLabel.type = "button";
@@ -62,6 +61,7 @@ export function appendMeasurement(section: HTMLElement, context: InspectorContex
     const projectLabelSize = clampLabelSize(project.settings.labelSize);
     const currentLabelSize = clampLabelSize(item.labelSize ?? projectLabelSize);
     const sizeField = el("label", "field");
+    sizeField.style.marginTop = "10px";
     const sizeHead = el("div", "section-head");
     sizeHead.style.marginBottom = "4px";
     sizeHead.append(el("span", "field-label", t("inspector.labelSize")));
