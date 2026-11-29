@@ -849,7 +849,6 @@
   "inspector.lockedEdit": "Markeringen är låst. Lås upp den nedan för att redigera.",
   "inspector.hidden": "Markeringen är dold.",
   "inspector.noScale": "Mätningen saknar skala. Kalibrera sidan för att visa verkliga värden.",
-  "inspector.labelHelp": "Dra värdeetiketten för att placera den fritt, eller dra hörnhandtaget för att ändra storlek. Återställ etikettposition och Återställ etikettstorlek återgår till automatisk placering och projektets storlek.",
   "inspector.resetLabelPosition": "Återställ etikettposition",
   "inspector.unlockLayerMove": "Lås upp lagret för att flytta eller återställa etiketten.",
   "inspector.resetLabelPositionTitle": "Återställ värdeetiketten till automatisk placering",

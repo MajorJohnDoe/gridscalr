@@ -851,7 +851,6 @@ export type MessageKey =
   | "inspector.lockedEdit"
   | "inspector.hidden"
   | "inspector.noScale"
-  | "inspector.labelHelp"
   | "inspector.resetLabelPosition"
   | "inspector.unlockLayerMove"
   | "inspector.resetLabelPositionTitle"
