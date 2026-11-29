@@ -1,5 +1,19 @@
-/* Light grey theme: neutral light theme sampled from the tools-4all SVG editor light
-   palette (editor.css, 2026-11-29): grey chrome, flat bars and one blue accent. */
+/* Light grey theme: neutral light theme sampled from the tools-4all SVG editor
+   light palette (editor.css, 2026-11-29): grey chrome, flat bars, one blue accent.
+
+   Foreground values that differ from the source; no surface is lightened to pass
+   a text pair, and the sampled surfaces are the source values:
+   - --jade #0d66d0 is the source --accent-hover, not --accent #1473e6, because
+     --jade is also a text colour here and #1473e6 measures 3.84:1 on --panel.
+   - --jade-bright #08427f (was #0a4fa0) so the active inspector tab clears 4.5:1
+     on its 12% accent wash, where #0a4fa0 measured 4.05:1.
+   - --muted #46464a is darkened from --text-2 #525256 to clear 4.5:1 on
+     --bg-deep #c6c6c6; --muted-2 #525257 is the source value with one unit of
+     blue so the two stay distinguishable.
+   - --warning #744600 and --cyan #14639f are darkened source values.
+   --panel-raised, --markups-header, --markups-row-border and --modal-grad are
+   derived from the sampled surfaces.
+*/
 
 :root[data-theme="light-grey"] {
   color-scheme: light;
