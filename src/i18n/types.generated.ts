@@ -205,6 +205,7 @@ export type MessageKey =
   | "theme.system"
   | "theme.mediumGrey"
   | "theme.lightGreen"
+  | "theme.lightGrey"
   | "theme.darkGrey"
   | "theme.jade"
   | "theme.navy"

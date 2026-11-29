@@ -9,7 +9,15 @@ export type CsvFormat = "locale" | "interchange";
 
 /** Stored theme choice. `system` maps dark to medium grey and light to light green. */
 export type ThemePreference =
-  "system" | "medium-grey" | "light-green" | "dark-grey" | "jade" | "navy" | "slate" | "graphite";
+  | "system"
+  | "medium-grey"
+  | "light-green"
+  | "light-grey"
+  | "dark-grey"
+  | "jade"
+  | "navy"
+  | "slate"
+  | "graphite";
 
 /** Allowed maximum gaps between periodic recovery snapshots. */
 export type AutosaveIntervalSeconds = 15 | 30 | 60;
@@ -77,6 +85,7 @@ function isTheme(value: unknown): value is ThemePreference {
     value === "system" ||
     value === "medium-grey" ||
     value === "light-green" ||
+    value === "light-grey" ||
     value === "dark-grey" ||
     value === "jade" ||
     value === "navy" ||
