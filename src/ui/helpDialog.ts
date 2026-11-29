@@ -8,6 +8,17 @@ import { el } from "./dom";
 import { brandMark, icon } from "./icons";
 import { t, currentLocale, type MessageKey } from "../i18n";
 
+/**
+ * The creator's LinkedIn profile. The app ships no opener plugin, so this is
+ * rendered as plain selectable text and never as an external link. Keep the
+ * URL here so a future in-app link conversion is a one-line change.
+ */
+const CREATOR_PROFILE_URL = "https://www.linkedin.com/in/johnpalsson/";
+const CREATOR_PROFILE_TEXT = CREATOR_PROFILE_URL.replace(/^https?:\/\/(?:www\.)?/, "").replace(
+  /\/$/,
+  "",
+);
+
 const TOPICS: Array<{ id: HelpTopic; labelKey: MessageKey; icon: string }> = [
   { id: "quickstart", labelKey: "help.quickStart", icon: "info" },
   { id: "workflows", labelKey: "help.workflows", icon: "markups" },
@@ -316,6 +327,15 @@ function aboutPane(): HTMLElement {
 
   const note = el("p", "help-about-note", t("help.aboutNote"));
 
-  wrap.append(brand, intro, facts, note);
+  const credits = el("p", "help-about-credits");
+  const credit = el("span", "help-about-credit");
+  credit.append(
+    el("span", "help-about-credit-label", t("help.creator")),
+    document.createTextNode(" — "),
+    el("strong", "", t("help.creatorName")),
+  );
+  credits.append(credit, el("span", "help-about-profile", CREATOR_PROFILE_TEXT));
+
+  wrap.append(brand, intro, facts, note, credits);
   return wrap;
 }

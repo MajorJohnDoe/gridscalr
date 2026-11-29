@@ -1426,6 +1426,22 @@ pre code {
   font-size: 0.8rem;
 }
 
+.footer-author {
+  margin-top: 6px !important;
+  color: var(--muted-2);
+  font-size: 0.8rem;
+}
+
+.footer-author a {
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.footer-author a:hover {
+  color: var(--text-strong);
+  text-decoration: underline;
+}
+
 /* Responsive */
 
 @media (max-width: 1000px) {
