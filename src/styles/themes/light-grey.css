@@ -39,6 +39,11 @@
   --surface-sunken: #e2e2e2;
   --surface-inset: #e2e2e2;
   --surface-inset-foot: #d2d2d2;
+  --selection-section-wash: linear-gradient(
+    180deg,
+    color-mix(in srgb, #dcecff 7.5%, transparent),
+    transparent 72%
+  );
   --statusbar-bg: #dfdfdf;
   --glass-panel: rgba(236, 236, 236, 0.97);
   --glass-cropbar: rgba(236, 236, 236, 0.96);

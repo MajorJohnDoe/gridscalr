@@ -48,11 +48,7 @@
 
 .inspector-section.selection-section {
   border-left: 2px solid var(--jade);
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--jade) 7.5%, transparent),
-    transparent 72%
-  );
+  background: var(--selection-section-wash);
 }
 
 .inspector-section.selection-section h2 {
