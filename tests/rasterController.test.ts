@@ -18,12 +18,15 @@ interface Raster {
 interface Harness {
   state: {
     page: number;
+    pageId: string;
     zoom: number;
     panX: number;
     panY: number;
     dpr: number;
+    contentKey: string;
     gesture: boolean;
   };
+  renderer: PdfRenderer;
   renders: Raster[];
   /** Whole-page level builds, in order. */
   levelBuilds: number[];
@@ -35,7 +38,17 @@ function harness(
   options: { levels?: boolean; pageSize?: PageSize } = {},
 ): Harness {
   const page = options.pageSize ?? PAGE;
-  const state = { page: 1, zoom: 1, panX: 0, panY: 0, dpr: 1, gesture: false, ...initial };
+  const state = {
+    page: 1,
+    pageId: "page_1",
+    zoom: 1,
+    panX: 0,
+    panY: 0,
+    dpr: 1,
+    contentKey: "doc-test",
+    gesture: false,
+    ...initial,
+  };
   const renders: Raster[] = [];
   const levelBuilds: number[] = [];
   const renderer = {
@@ -59,13 +72,13 @@ function harness(
         scale,
       } as unknown as HTMLCanvasElement;
     }),
-    contentKey: "doc-test",
+    contentKey: state.contentKey,
   } as unknown as PdfRenderer;
   const host: CanvasRasterHost = {
     renderer: () => renderer,
     pageSize: () => page,
     page: () => state.page,
-    pageId: () => `page_${state.page}`,
+    pageId: () => state.pageId,
     zoom: () => state.zoom,
     panX: () => state.panX,
     panY: () => state.panY,
@@ -76,6 +89,7 @@ function harness(
     loading: () => document.createElement("div"),
     drawBase: () => undefined,
     gestureActive: () => state.gesture,
+    contentKey: () => state.contentKey,
     onError: (error) => {
       throw error;
     },
@@ -84,7 +98,7 @@ function harness(
     tiled: false,
     levels: options.levels !== false,
   });
-  return { state, renders, levelBuilds, controller };
+  return { state, renderer, renders, levelBuilds, controller };
 }
 
 beforeEach(() => {
@@ -150,6 +164,17 @@ describe("CanvasRasterController cover check", () => {
     controller.dispose();
   });
 
+  it("does not reuse a raster after the page identity or source content changes", async () => {
+    const { state, renders, controller } = harness({ panX: -500, panY: -400 }, { levels: false });
+    await flush(controller);
+    state.pageId = "replacement-page";
+    await flush(controller);
+    state.contentKey = "replacement-document";
+    await flush(controller);
+    expect(renders).toHaveLength(3);
+    controller.dispose();
+  });
+
   it("skips a pan while the fit view already shows the whole page", async () => {
     // The whole 2000 × 1500 page inside an 800 × 600 viewport at 0.3.
     const { state, renders, controller } = harness(
@@ -172,6 +197,67 @@ describe("CanvasRasterController cover check", () => {
     expect(renders).toHaveLength(2);
     controller.dispose();
   });
+});
+
+describe("CanvasRasterController stale render protection", () => {
+  it.each([
+    ["page", (state: Harness["state"]) => (state.page += 1)],
+    ["page identity", (state: Harness["state"]) => (state.pageId = "page_new")],
+    ["zoom", (state: Harness["state"]) => (state.zoom = 1.5)],
+    ["horizontal pan", (state: Harness["state"]) => (state.panX += 25)],
+    ["vertical pan", (state: Harness["state"]) => (state.panY -= 25)],
+    ["device pixel ratio", (state: Harness["state"]) => (state.dpr = 2)],
+    ["document content", (state: Harness["state"]) => (state.contentKey = "replacement")],
+  ])(
+    "ignores an older render after %s changes and keeps the new render busy",
+    async (_name, change) => {
+      const { state, renderer, controller } = harness({}, { levels: false });
+      const pending: Array<(result: RenderResult) => void> = [];
+      renderer.renderCrop = vi.fn((page, rect, scale) => {
+        if (Math.abs(scale - state.zoom * state.dpr * COARSE_SCALE) < 1e-9) {
+          return Promise.resolve({
+            pageNumber: page,
+            rect: { ...rect },
+            canvas: {} as HTMLCanvasElement,
+            renderScale: scale,
+          });
+        }
+        return new Promise<RenderResult>((resolve) => pending.push(resolve));
+      });
+
+      controller.schedule();
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(pending).toHaveLength(1);
+      expect(controller.rendering).toBe(true);
+
+      change(state);
+      controller.schedule();
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(pending).toHaveLength(2);
+      expect(controller.rendering).toBe(true);
+
+      pending[0]({
+        pageNumber: 1,
+        rect: { x: 0, y: 0, width: 10, height: 10 },
+        canvas: {} as HTMLCanvasElement,
+        renderScale: 1,
+      });
+      for (let index = 0; index < 6; index += 1) await Promise.resolve();
+      expect(controller.current).toBeNull();
+      expect(controller.rendering).toBe(true);
+
+      pending[1]({
+        pageNumber: state.page,
+        rect: { x: 0, y: 0, width: 10, height: 10 },
+        canvas: {} as HTMLCanvasElement,
+        renderScale: state.zoom * state.dpr,
+      });
+      for (let index = 0; index < 6; index += 1) await Promise.resolve();
+      expect(controller.current?.pageNumber).toBe(state.page);
+      expect(controller.rendering).toBe(false);
+      controller.dispose();
+    },
+  );
 });
 
 describe("CanvasRasterController display levels", () => {

@@ -145,7 +145,7 @@ ancestor path of every hit.
 | Action | Shortcut |
 | --- | --- |
 | Pan temporarily | Hold `Space` and drag |
-| Zoom | `Ctrl` + mouse wheel, touchpad pinch, `Ctrl++` / `Ctrl+-` |
+| Zoom | Mouse wheel, `Ctrl` + mouse wheel, touchpad pinch, `Ctrl++` / `Ctrl+-` |
 | Fit page | `Ctrl+0` |
 | Actual size | `Ctrl+1` |
 | Previous / next page | `PageUp` / `PageDown` |
@@ -160,7 +160,8 @@ ancestor path of every hit.
 | Open space register | `Ctrl+Alt+R` |
 
 A wheel over the **Open** row scrolls the tabs sideways; a horizontal wheel or
-`Shift`+wheel scrolls directly. The wheel never zooms or pans the drawing.
+`Shift`+wheel scrolls directly. Over this row, wheel input scrolls tabs instead
+of zooming or panning the drawing.
 
 ## Project and file
 

@@ -6,17 +6,16 @@ export function wheelDeltaPixels(value: number, deltaMode: number): number {
   return value;
 }
 
-/**
- * Zoom factor for Ctrl/Cmd + wheel. Trackpad pinch arrives as a wheel with
- * `ctrlKey` and very small pixel deltas, while a Ctrl + mouse wheel uses much
- * larger deltas. Tune both paths without letting a single event jump too far.
- */
+const WHEEL_ZOOM_SENSITIVITY = 0.006;
+const MAX_WHEEL_ZOOM_LOG = Math.log(1.25);
+
+/** Zoom factor for a wheel event, with a symmetric cap for mouse and touchpad deltas. */
 export function wheelZoomFactor(event: Pick<WheelEvent, "deltaY" | "deltaMode">): number {
   const delta = wheelDeltaPixels(event.deltaY, event.deltaMode);
   if (delta === 0) return 1;
-  const magnitude = Math.abs(delta);
-  const limit = magnitude <= 10 ? 40 : 150;
-  const sensitivity = magnitude <= 10 ? 0.012 : 0.0018;
-  const clamped = Math.max(-limit, Math.min(limit, delta));
-  return Math.exp(-clamped * sensitivity);
+  const logChange = Math.max(
+    -MAX_WHEEL_ZOOM_LOG,
+    Math.min(MAX_WHEEL_ZOOM_LOG, -delta * WHEEL_ZOOM_SENSITIVITY),
+  );
+  return Math.exp(logChange);
 }

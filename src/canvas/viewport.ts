@@ -70,14 +70,21 @@ export function fitPageViewport(
   height: number,
   padding = FIT_PADDING,
 ): Viewport {
-  const zoom = clampZoom(
-    Math.min((width - padding * 2) / size.width, (height - padding * 2) / size.height),
-  );
+  const viewportWidth = Number.isFinite(width) ? Math.max(0, width) : 0;
+  const viewportHeight = Number.isFinite(height) ? Math.max(0, height) : 0;
+  const pageWidth = Number.isFinite(size.width) && size.width > 0 ? size.width : 1;
+  const pageHeight = Number.isFinite(size.height) && size.height > 0 ? size.height : 1;
+  const requestedPadding = Number.isFinite(padding) ? Math.max(0, padding) : 0;
+  const maxPadding = Math.max(0, (Math.min(viewportWidth, viewportHeight) - 1) / 2);
+  const safePadding = Math.min(requestedPadding, maxPadding);
+  const availableWidth = Math.max(0, viewportWidth - safePadding * 2);
+  const availableHeight = Math.max(0, viewportHeight - safePadding * 2);
+  const zoom = clampZoom(Math.min(availableWidth / pageWidth, availableHeight / pageHeight));
   return {
     page: 1,
     zoom,
-    panX: (width - size.width * zoom) / 2,
-    panY: (height - size.height * zoom) / 2,
+    panX: (viewportWidth - pageWidth * zoom) / 2,
+    panY: (viewportHeight - pageHeight * zoom) / 2,
   };
 }
 

@@ -1,4 +1,5 @@
 import type { CanvasView } from "../canvas/CanvasView";
+import { wheelDeltaPixels, wheelZoomFactor } from "../canvas/pointer/wheel";
 
 export type ComparisonMode = "side" | "overlay";
 
@@ -130,9 +131,11 @@ export class SplitView {
 
   private onReferenceWheel = (event: WheelEvent): void => {
     if (!this.open) return;
+    if (wheelDeltaPixels(event.deltaY, event.deltaMode) === 0) return;
     event.preventDefault();
+    const factor = wheelZoomFactor(event);
     if (this.options.pagesSynced?.() === false) {
-      this.options.primary.zoomBy(event.deltaY < 0 ? 1.15 : 1 / 1.15);
+      this.options.primary.zoomBy(factor);
       return;
     }
     const bounds = this.options.referenceHost.getBoundingClientRect();
@@ -141,6 +144,6 @@ export class SplitView {
       y: event.clientY - bounds.top,
     });
     const primaryPoint = this.options.primary.pageToScreen(page);
-    this.options.primary.zoomAtScreen(primaryPoint, event.deltaY < 0 ? 1.15 : 1 / 1.15);
+    this.options.primary.zoomAtScreen(primaryPoint, factor);
   };
 }

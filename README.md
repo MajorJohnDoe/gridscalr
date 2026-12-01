@@ -183,7 +183,7 @@ and [macOS Gatekeeper](#macos-gatekeeper) before the first launch.
   creation is refused over the 2 GiB uncompressed cap or without free space for
   the package plus a reserve — and a dependency advisory gate that blocks a new
   moderate advisory unless it is reviewed and accepted with an expiry date.
-- Pan and zoom with the mouse, wheel, touchpad pinch or two-finger touch; one finger keeps drawing and selecting on a touchscreen.
+- Zoom around the pointer with the mouse wheel, or pan sideways with a horizontal or `Shift`+wheel; touchpad pinch and two-finger touch also zoom and pan, while one finger keeps drawing and selecting.
 - Keep the **File** menu scannable. **New project…**, **Open project…**, **Open drawing…** and **Open recent** lead, followed by the save commands, then the **Import**, **Compare**, **Send & share**, **Export** and **Maintenance** groups, and finally **Close project** and **Quit**.
 - Undo/redo, conditional saves that preserve both versions on a conflict,
   automatic rolling backups and **Save a copy** exports, autosave recovery,

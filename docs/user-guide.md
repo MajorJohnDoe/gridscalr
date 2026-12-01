@@ -35,7 +35,7 @@ GridScalr uses a compact, drawing-first layout.
 
 Panels remember their width, height and collapsed state between sessions. The window remembers its size, position and maximised state per user account and restores them when it is on a known monitor.
 
-On a touch screen or laptop touchpad, use **two fingers** to pan and pinch to zoom around the point between them, over either the primary canvas or the reference pane. `Ctrl`/`Cmd` + mouse wheel also zooms. When a two-finger gesture starts, an unfinished touch draft is cancelled; lift all fingers before drawing again. While a pen is active, or just after it was used, touch is treated as palm input and does not draw. Long-press an item with the Select tool to open the same context menu as a right-click.
+On the drawing canvas, turn the mouse wheel to zoom around the pointer; hold `Shift` or use a horizontal wheel to pan sideways. `Ctrl`/`Cmd` + wheel and a two-finger touchpad pinch also zoom around the pointer, over either the primary canvas or the reference pane. On a touch screen, use two fingers to pan and pinch to zoom. When a two-finger gesture starts, an unfinished touch draft is cancelled; lift all fingers before drawing again. While a pen is active, or just after it was used, touch is treated as palm input and does not draw. Long-press an item with the Select tool to open the same context menu as a right-click.
 
 ## Dialogs and windows
 
@@ -78,7 +78,7 @@ The **Open** row between the title row and the drawing keeps the pages you have 
 - The tablist is one tab stop. Use `←` and `→` to move focus between tabs, `Enter` or `Space` to activate the focused tab, and `Delete` or `Backspace` to close it when more than one tab is open. Focus stays visible on the focused tab.
 - Rest the pointer on a tab for about 300 ms to see a small page thumbnail. It is read from the same lazily rendered preview cache as the Pages panel, one page at a time, and disappears when the pointer leaves. There is no thumbnail while a tab is dragged, while the tab menu is open or with a touch-style coarse pointer; the tab's name stays its accessible label.
 - `Ctrl+Tab` switches to the next open tab and `Ctrl+Shift+Tab` to the previous one, wrapping at both ends. With only one tab the page does not change. The `»` list and the tab menu stay the clickable alternatives.
-- A mouse wheel over the row scrolls the tabs sideways; a horizontal wheel or `Shift`+wheel scrolls directly. The wheel never zooms or pans the drawing, does not move focus, and the active tab scrolls back into view when it changes.
+- A mouse wheel over the row scrolls the tabs sideways; a horizontal wheel or `Shift`+wheel scrolls directly. Wheel input over this row scrolls tabs instead of zooming or panning the drawing, does not move focus, and the active tab scrolls back into view when it changes.
 - The row is session state. Tabs are not saved in the `.gridscalr` file and are lost when you close the project or restart GridScalr. A project with no pages hides the row.
 
 ## Reference view

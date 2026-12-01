@@ -33,6 +33,21 @@ describe("viewport transforms", () => {
     expect(next.page).toBe(view.page);
   });
 
+  it("keeps an off-centre anchor stable across repeated zoom cycles", () => {
+    const cursor = { x: 73, y: 521 };
+    const anchor = screenToPage(view, cursor);
+    let current = view;
+    for (let index = 0; index < 500; index += 1) {
+      current = zoomAt(current, cursor, 1.1);
+      current = zoomAt(current, cursor, 1 / 1.1);
+    }
+    expect(current.zoom).toBeCloseTo(view.zoom, 12);
+    expect(current.panX).toBeCloseTo(view.panX, 9);
+    expect(current.panY).toBeCloseTo(view.panY, 9);
+    expect(screenToPage(current, cursor).x).toBeCloseTo(anchor.x, 9);
+    expect(screenToPage(current, cursor).y).toBeCloseTo(anchor.y, 9);
+  });
+
   it("keeps the pinch anchor under the moving midpoint", () => {
     const anchor = screenToPage(view, { x: 200, y: 150 });
     const next = viewForGesture(view, anchor, { x: 260, y: 180 }, 2.25);
@@ -55,11 +70,33 @@ describe("viewport transforms", () => {
     expect(clampZoom(Number.NaN)).toBe(1);
   });
 
+  it("preserves the cursor anchor at both zoom limits", () => {
+    const cursor = { x: 23, y: 87 };
+    const minimum = zoomAt(view, cursor, 0.0001);
+    const maximum = zoomAt(view, cursor, 1000);
+    expect(minimum.zoom).toBe(MIN_ZOOM);
+    expect(maximum.zoom).toBe(MAX_ZOOM);
+    for (const next of [minimum, maximum]) {
+      expect(screenToPage(next, cursor).x).toBeCloseTo(screenToPage(view, cursor).x, 9);
+      expect(screenToPage(next, cursor).y).toBeCloseTo(screenToPage(view, cursor).y, 9);
+    }
+  });
+
   it("fits a landscape page inside a portrait viewport", () => {
     const fitted = fitPageViewport({ width: 1000, height: 500 }, 800, 1000);
     expect(fitted.zoom).toBeCloseTo((800 - 84) / 1000);
     expect(fitted.panX).toBeCloseTo(42);
     expect(fitted.panY).toBeCloseTo((1000 - 500 * fitted.zoom) / 2);
+  });
+
+  it("fits safely when the viewport is smaller than the normal padding", () => {
+    const fitted = fitPageViewport({ width: 100, height: 50 }, 40, 30);
+    expect(fitted.zoom).toBeGreaterThanOrEqual(MIN_ZOOM);
+    expect(fitted.zoom).toBeLessThanOrEqual(MAX_ZOOM);
+    expect(Number.isFinite(fitted.panX)).toBe(true);
+    expect(Number.isFinite(fitted.panY)).toBe(true);
+    expect(fitted.panX).toBeCloseTo((40 - 100 * fitted.zoom) / 2);
+    expect(fitted.panY).toBeCloseTo((30 - 50 * fitted.zoom) / 2);
   });
 
   it("copies pan and zoom when the target has the same size", () => {
