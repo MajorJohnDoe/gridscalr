@@ -36,6 +36,7 @@ export type {
   SummarySettings,
 } from "./driftTypes";
 
+/** Schema 28 is the frozen 1.0 project-file format; a later bump needs a deterministic migration from 28. */
 export const SCHEMA_VERSION = 28 as const;
 
 /**
