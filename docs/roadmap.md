@@ -105,6 +105,8 @@ continues the foundation in the 0.29.0 development line. See
 [`plan/0.28.md`](plan/0.28.md), [`plan/0.28-handover.md`](plan/0.28-handover.md)
 and epic [#261](https://github.com/MajorJohnDoe/gridscalr/issues/261).
 
+<!-- schema-freeze: 28 -->
+
 **Schema status:** Schema 28 is the frozen 1.0 project-file format and carries
 Drift Slice 1. The migration ladder, the compatibility promise and the
 committed `schema 1–28` corpus end at 28: a 1.0 project always loads in every
@@ -146,8 +148,8 @@ the phase records are in
 ([`release-notes/0.32.0.md`](release-notes/0.32.0.md)): an opt-in recorder and
 movable panel under **Help → Diagnostics** that measures frame time, main-thread
 long tasks, named spans, PDF rasterisation and heap, plus the same block in
-**Copy diagnostics**. No schema field changed and schema 28 stays the current
-development schema. Issue
+**Copy diagnostics**. No schema field changed and schema 28 stays the frozen
+1.0 project-file format. Issue
 [#345](https://github.com/MajorJohnDoe/gridscalr/issues/345); the file-budget
 gap it exposed (F-144) was fixed by
 [#384](https://github.com/MajorJohnDoe/gridscalr/issues/384), so one

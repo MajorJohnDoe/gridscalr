@@ -40,9 +40,12 @@ compatibility, not immutability:
   never replaced;
 - an older build that meets a newer file refuses it with
   `projectFile.newerVersion`; it never guesses at a format it does not know;
-- the schema status lines in this document, `README.md`, `docs/roadmap.md` and
-  `AGENTS.md`, and `SCHEMA_VERSION` in `src/model/types.ts`, move together with
-  the bump. `tests/robustness/schemaFreeze.test.ts` fails when they do not.
+- the schema status markers in this document, `README.md`, `docs/roadmap.md`
+  and `AGENTS.md`, and `SCHEMA_VERSION` in `src/model/types.ts`, move together
+  with the bump. `tests/robustness/schemaFreeze.test.ts` requires each of those
+  four files to carry exactly one `<!-- schema-freeze: <version> -->` marker
+  whose number equals `SCHEMA_VERSION`, and fails naming the file and the
+  number it expected when a marker is missing, duplicated or stale.
 
 Bumping `schemaVersion` because the app version changed remains forbidden. 1.0
 itself stays deferred until the quality gate in

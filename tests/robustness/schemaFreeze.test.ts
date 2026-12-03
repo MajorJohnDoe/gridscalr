@@ -13,7 +13,18 @@ import { SCHEMA_VERSION } from "../../src/model/types";
 const FROZEN_SCHEMA_VERSION = 28;
 
 const FIXTURE_DIR = new URL("../../fixtures/legacy/", import.meta.url);
-const PROJECT_FILE_DOC = new URL("../../docs/project-file.md", import.meta.url);
+
+/**
+ * Every document that states the current schema carries a machine-checkable
+ * freeze marker next to that status line. Add a file here when it starts
+ * naming the schema version.
+ */
+const SCHEMA_STATUS_FILES = [
+  { path: "docs/project-file.md", url: new URL("../../docs/project-file.md", import.meta.url) },
+  { path: "README.md", url: new URL("../../README.md", import.meta.url) },
+  { path: "docs/roadmap.md", url: new URL("../../docs/roadmap.md", import.meta.url) },
+  { path: "AGENTS.md", url: new URL("../../AGENTS.md", import.meta.url) },
+];
 
 const FREEZE_BROKEN = [
   `SCHEMA_VERSION moved away from the frozen 1.0 schema ${FROZEN_SCHEMA_VERSION}.`,
@@ -68,18 +79,20 @@ describe("frozen 1.0 schema", () => {
     }
   });
 
-  it("keeps the documented freeze marker in step with the code", () => {
-    const docs = readFileSync(PROJECT_FILE_DOC, "utf8");
-    const marker = /<!--\s*schema-freeze:\s*(\d+)\s*-->/.exec(docs);
-    expect(
-      marker,
-      `docs/project-file.md must carry <!-- schema-freeze: ${FROZEN_SCHEMA_VERSION} --> ` +
-        "in its Frozen 1.0 format section so the document cannot drift from the constant.",
-    ).not.toBeNull();
-    expect(
-      Number(marker![1]),
-      "The documented schema freeze marker disagrees with FROZEN_SCHEMA_VERSION. " +
-        "Move the marker and every status line together with the format decision.",
-    ).toBe(FROZEN_SCHEMA_VERSION);
+  it("keeps every documented freeze marker in step with the code", () => {
+    const pattern = /<!--\s*schema-freeze:\s*(\d+)\s*-->/g;
+    for (const file of SCHEMA_STATUS_FILES) {
+      const markers = [...readFileSync(file.url, "utf8").matchAll(pattern)];
+      expect(
+        markers.length,
+        `${file.path} must carry exactly one <!-- schema-freeze: ${SCHEMA_VERSION} --> marker ` +
+          `next to its schema status line, found ${markers.length}.`,
+      ).toBe(1);
+      expect(
+        Number(markers[0][1]),
+        `${file.path} carries schema-freeze: ${markers[0][1]}, but the code expects schema ` +
+          `${SCHEMA_VERSION}. Move the marker and the constant together with the format decision.`,
+      ).toBe(SCHEMA_VERSION);
+    }
   });
 });

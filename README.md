@@ -555,6 +555,8 @@ unverified until that changes.
 
 ## Project status
 
+<!-- schema-freeze: 28 -->
+
 GridScalr is pre-1.0 and uses schema 28 for project files. Schema 28 is the
 frozen 1.0 format: a project written by the 1.0 release or any later 1.x always
 loads in every later 1.x, and every later schema bump ships a deterministic
