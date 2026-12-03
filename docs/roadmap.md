@@ -5,7 +5,7 @@ workstreams, the release quality gate and the backlog. It is not a schedule.
 Detailed planning documents live in `docs/plan/`; the historical
 implementation plans are in [`docs/plan/archive/`](plan/archive/README.md).
 
-Current version: **0.36.0** · Project-file schema: **28, in development**
+Current version: **0.36.0** · Project-file schema: **28 (frozen 1.0 format)**
 
 1.0 is **deferred** and remains a quality gate, not a target date. Work is
 organised by foundation slices so the product can release pre-1.0 minors while
@@ -105,11 +105,15 @@ continues the foundation in the 0.29.0 development line. See
 [`plan/0.28.md`](plan/0.28.md), [`plan/0.28-handover.md`](plan/0.28-handover.md)
 and epic [#261](https://github.com/MajorJohnDoe/gridscalr/issues/261).
 
-**Schema status:** 1.0 is deferred. Schema 27 is no longer frozen for 1.0;
-schema 28 is the current development schema and carries Drift Slice 1. The
-migration ladder, the compatibility promise and the committed corpus now end at
-28. Every later format change needs its own migration, fixture, round-trip and
-determinism tests, not a routine bump.
+<!-- schema-freeze: 28 -->
+
+**Schema status:** Schema 28 is the frozen 1.0 project-file format and carries
+Drift Slice 1. The migration ladder, the compatibility promise and the
+committed `schema 1–28` corpus end at 28: a 1.0 project always loads in every
+later 1.x, and every later bump needs a deterministic migration from 28, its own
+committed fixture, round-trip and determinism tests, and the updated status
+lines, not a routine bump. 1.0 itself remains deferred until the release gate is
+met; the schema freeze does not freeze the release.
 
 **Drift Slice 1 — data foundation** is complete on schema 28. It adds typed
 custom fields and field sets ([#275](https://github.com/MajorJohnDoe/gridscalr/issues/275)),
@@ -134,7 +138,7 @@ takeoff table created only by an explicit action and offered at first placement
 ([#302](https://github.com/MajorJohnDoe/gridscalr/issues/302)), and the
 documentation, screenshot and release-note pass
 ([#303](https://github.com/MajorJohnDoe/gridscalr/issues/303)). No schema field
-changed; schema 28 stays the current development schema. The Takeoff interaction
+changed; schema 28 stays the frozen 1.0 format. The Takeoff interaction
 effort shipped as **0.30.0** on 2026-11-20
 ([`release-notes/0.30.0.md`](release-notes/0.30.0.md)) with no schema change, and
 the phase records are in
@@ -144,8 +148,8 @@ the phase records are in
 ([`release-notes/0.32.0.md`](release-notes/0.32.0.md)): an opt-in recorder and
 movable panel under **Help → Diagnostics** that measures frame time, main-thread
 long tasks, named spans, PDF rasterisation and heap, plus the same block in
-**Copy diagnostics**. No schema field changed and schema 28 stays the current
-development schema. Issue
+**Copy diagnostics**. No schema field changed and schema 28 stays the frozen
+1.0 project-file format. Issue
 [#345](https://github.com/MajorJohnDoe/gridscalr/issues/345); the file-budget
 gap it exposed (F-144) was fixed by
 [#384](https://github.com/MajorJohnDoe/gridscalr/issues/384), so one
@@ -164,7 +168,7 @@ adds **File → Send & share → Send by e-mail…**
 ([#370](https://github.com/MajorJohnDoe/gridscalr/issues/370)) and updates the
 website feature tour and guide pair
 ([#371](https://github.com/MajorJohnDoe/gridscalr/issues/371)). No schema field
-changed; schema 28 stays the current development schema. The measured rows are in
+changed; schema 28 stays the frozen 1.0 format. The measured rows are in
 [`performance/history.md`](performance/history.md).
 
 **Operation-card fixes** shipped as **0.34.0** on 2026-11-25
@@ -174,7 +178,7 @@ now survives an I/O rail row ([#377](https://github.com/MajorJohnDoe/gridscalr/i
 ([#378](https://github.com/MajorJohnDoe/gridscalr/issues/378)) and **Continue
 line here** appends new segments to the same polyline
 ([#379](https://github.com/MajorJohnDoe/gridscalr/issues/379)). No schema field
-changed; schema 28 stays the current development schema.
+changed; schema 28 stays the frozen 1.0 format.
 
 **Foundation follow-ups and page workspace** are prepared as **0.35.0**
 ([`release-notes/0.35.0.md`](release-notes/0.35.0.md)): one `src/features: 400`
@@ -186,7 +190,7 @@ the windowed Pages list with bulk page actions and Layers tree roles
 ([#234](https://github.com/MajorJohnDoe/gridscalr/issues/234)), and `trash`
 5.4.0 removing the compiled chrono path
 ([#306](https://github.com/MajorJohnDoe/gridscalr/issues/306)). No schema field
-changed; schema 28 stays the current development schema. The tiled-raster
+changed; schema 28 stays the frozen 1.0 format. The tiled-raster
 difference on high-DPR WebView2/WKWebView and at WebKit zoom 3 remains open as
 F-150 ([#389](https://github.com/MajorJohnDoe/gridscalr/issues/389)).
 
@@ -202,7 +206,7 @@ command removed so a pinned tab stays pinned
 reordering, page-card drop-to-pin, **Move left** / **Move right**, touch
 long-press and a hover page thumbnail, and the tab-strip follow-ups
 ([#404](https://github.com/MajorJohnDoe/gridscalr/issues/404)). No schema field
-changed; schema 28 stays the current development schema.
+changed; schema 28 stays the frozen 1.0 format.
 
 Schema 28 shipped in 0.29.0, not in the released 0.28.0 binary. The quality gate
 for 1.0 is unchanged: Windows, macOS and Linux artifacts, the two interface

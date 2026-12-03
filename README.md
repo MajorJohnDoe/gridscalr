@@ -555,9 +555,13 @@ unverified until that changes.
 
 ## Project status
 
-GridScalr is pre-1.0 and uses schema 28 for project files. Schema changes are
-migrated automatically when an older project is opened. Interfaces can still
-change between minor versions. The
+<!-- schema-freeze: 28 -->
+
+GridScalr is pre-1.0 and uses schema 28 for project files. Schema 28 is the
+frozen 1.0 format: a project written by the 1.0 release or any later 1.x always
+loads in every later 1.x, and every later schema bump ships a deterministic
+migration from 28. Schema changes are migrated automatically when an older
+project is opened. Interfaces can still change between minor versions. The
 [roadmap](docs/roadmap.md) lists what is done and what is
 deliberately deferred.
 

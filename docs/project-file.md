@@ -25,13 +25,32 @@ PDF optional and adds the derived-PDF cache marker. Schema 28 starts the drift
 data foundation: custom fields, field sets, spaces, schedules, schedule
 placements and summary settings. This document describes schema 28.
 
-**Schema status.** 1.0 is deferred and remains a quality gate, not a date.
-Schema 27 is no longer frozen for 1.0; schema 28 is the current development
-schema. The migration ladder, the backward-compatibility promise and the
-committed `schema 1–28` corpus end at 28. A future format change needs its own
-migration, a committed fixture, round-trip and determinism tests, and a recorded
-decision. Bumping `schemaVersion` because the app version changed remains
-forbidden.
+## Frozen 1.0 format
+
+<!-- schema-freeze: 28 -->
+
+Schema 28 is the frozen 1.0 project-file format. The promise is backward
+compatibility, not immutability:
+
+- a project written by 1.0, or by any later 1.x release, always loads in every
+  later 1.x release;
+- every later bump of `SCHEMA_VERSION` ships a deterministic migration from 28,
+  a committed fixture for the new schema, round-trip and determinism tests, and
+  an entry in the `fixtures/legacy/` corpus, which keeps extending from 1 and is
+  never replaced;
+- an older build that meets a newer file refuses it with
+  `projectFile.newerVersion`; it never guesses at a format it does not know;
+- the schema status markers in this document, `README.md`, `docs/roadmap.md`
+  and `AGENTS.md`, and `SCHEMA_VERSION` in `src/model/types.ts`, move together
+  with the bump. `tests/robustness/schemaFreeze.test.ts` requires each of those
+  four files to carry exactly one `<!-- schema-freeze: <version> -->` marker
+  whose number equals `SCHEMA_VERSION`, and fails naming the file and the
+  number it expected when a marker is missing, duplicated or stale.
+
+Bumping `schemaVersion` because the app version changed remains forbidden. 1.0
+itself stays deferred until the quality gate in
+[`roadmap.md`](roadmap.md#10-release-gate) is met; freezing the schema does not
+freeze the release.
 
 Drawing PDFs, optional-content layer groups and review annotations are export
 artifacts. They are generated on demand, are not stored in the project and are
