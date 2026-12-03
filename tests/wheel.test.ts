@@ -8,17 +8,21 @@ describe("wheel zoom", () => {
     expect(wheelDeltaPixels(3, 2)).toBe(300);
   });
 
-  it("zooms visibly for touchpad-sized pinch deltas", () => {
-    expect(wheelZoomFactor({ deltaY: 1, deltaMode: 0 })).toBeLessThan(0.995);
-    expect(wheelZoomFactor({ deltaY: 2, deltaMode: 0 })).toBeLessThan(0.98);
-    expect(wheelZoomFactor({ deltaY: -1, deltaMode: 0 })).toBeGreaterThan(1.01);
+  it("uses the same smooth sensitivity for high-resolution and conventional deltas", () => {
+    const onePixel = wheelZoomFactor({ deltaY: 1, deltaMode: 0 });
+    expect(onePixel).toBeLessThan(1);
+    expect(onePixel).toBeGreaterThan(0.99);
+    expect(wheelZoomFactor({ deltaY: 16, deltaMode: 0 })).toBeCloseTo(
+      wheelZoomFactor({ deltaY: 1, deltaMode: 1 }),
+    );
   });
 
-  it("keeps a Ctrl + mouse wheel notch at the previous scale", () => {
+  it("keeps wheel directions symmetric and caps each event to a predictable step", () => {
     const factor = wheelZoomFactor({ deltaY: 100, deltaMode: 0 });
-    expect(factor).toBeGreaterThan(0.82);
-    expect(factor).toBeLessThan(0.85);
-    expect(wheelZoomFactor({ deltaY: -100, deltaMode: 0 })).toBeCloseTo(1 / factor, 5);
+    expect(factor).toBeCloseTo(0.8);
+    expect(wheelZoomFactor({ deltaY: -100, deltaMode: 0 })).toBeCloseTo(1.25);
+    expect(wheelZoomFactor({ deltaY: 1000, deltaMode: 0 })).toBeCloseTo(0.8);
+    expect(wheelZoomFactor({ deltaY: -1000, deltaMode: 0 })).toBeCloseTo(1.25);
   });
 
   it("ignores empty wheel events", () => {

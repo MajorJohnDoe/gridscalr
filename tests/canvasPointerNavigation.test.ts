@@ -168,7 +168,7 @@ describe("canvas marquee", () => {
 });
 
 describe("canvas wheel dispatch", () => {
-  it("zooms with Ctrl/Cmd + wheel and keeps plain wheel for panning", () => {
+  it("zooms with plain and Ctrl/Cmd wheel, and keeps horizontal wheel for panning", () => {
     const view: Viewport = { page: 1, zoom: 1, panX: 10, panY: 20 };
     const { context, calls } = makeNavigationContext(view);
     const navigation = new NavigationGesture(context);
@@ -182,21 +182,32 @@ describe("canvas wheel dispatch", () => {
     expect(calls.begins).toEqual(["wheel"]);
     expect(calls.ends).toEqual(["wheel"]);
 
-    // A zero delta (for example a horizontal-only touchpad event) is a no-op.
+    // A zero delta (for example an empty wheel event) is not handled.
     zoomAt.mockClear();
-    navigation.onWheel(makeWheel({ ctrlKey: true, deltaY: 0 }), { x: 1, y: 1 }, zoomAt);
+    const empty = makeWheel({ ctrlKey: true, deltaY: 0 });
+    navigation.onWheel(empty, { x: 1, y: 1 }, zoomAt);
     expect(zoomAt).not.toHaveBeenCalled();
+    expect(empty.defaultPrevented).toBe(false);
 
-    navigation.onWheel(makeWheel({ deltaX: 5, deltaY: 7 }), { x: 0, y: 0 }, zoomAt);
-    expect(store.ui.panX).toBe(5);
-    expect(store.ui.panY).toBe(13);
+    const plainWheel = makeWheel({ deltaY: -40 });
+    navigation.onWheel(plainWheel, { x: 240, y: 110 }, zoomAt);
+    expect(plainWheel.defaultPrevented).toBe(true);
+    expect(zoomAt).toHaveBeenCalledWith({ x: 240, y: 110 }, wheelZoomFactor(plainWheel));
+    expect(wheelZoomFactor(plainWheel)).toBeGreaterThan(1);
+    zoomAt.mockClear();
 
-    // Shift + wheel scrolls horizontally from the viewport the context reports.
+    const horizontal = makeWheel({ deltaX: 12 });
+    navigation.onWheel(horizontal, { x: 0, y: 0 }, zoomAt);
+    expect(horizontal.defaultPrevented).toBe(true);
+    expect(store.ui.panX).toBe(-2);
+    expect(store.ui.panY).toBe(20);
+
+    // Shift + wheel pans horizontally by the vertical delta.
     navigation.onWheel(makeWheel({ shiftKey: true, deltaX: 5, deltaY: 9 }), { x: 0, y: 0 }, zoomAt);
     expect(store.ui.panX).toBe(1);
     expect(store.ui.panY).toBe(20);
     expect(zoomAt).not.toHaveBeenCalled();
-    expect(calls.begins).toEqual(["wheel", "wheel", "wheel"]);
+    expect(calls.begins).toEqual(["wheel", "wheel", "wheel", "wheel"]);
   });
 
   it("zooms and pans through the controller without touching the active tool", () => {
@@ -210,11 +221,20 @@ describe("canvas wheel dispatch", () => {
     expect(store.ui.zoom).toBeCloseTo(harness.view.zoom, 6);
     expect(store.ui.activeTool).toBe("select");
 
-    const panX = harness.view.panX;
-    const panY = harness.view.panY;
-    harness.wheel({ clientX: 400, clientY: 300, deltaX: 12, deltaY: 4 });
-    expect(store.ui.panX).toBe(panX - 12);
-    expect(store.ui.panY).toBe(panY - 4);
+    const zoomOut = harness.wheel({ clientX: 400, clientY: 300, deltaY: 40 });
+    expect(zoomOut.defaultPrevented).toBe(true);
+    expect(store.ui.zoom).toBeLessThan(1.25);
+  });
+
+  it("does not change measurement or calibration data during repeated zoom", () => {
+    const harness = makeCanvasHarness({ view: { zoom: 1.25, panX: -45, panY: 80 } });
+    const before = JSON.stringify(store.project);
+    for (let index = 0; index < 100; index += 1) {
+      harness.wheel({ clientX: 175, clientY: 429, deltaY: -24 });
+      harness.wheel({ clientX: 175, clientY: 429, deltaY: 24 });
+    }
+    expect(JSON.stringify(store.project)).toBe(before);
+    expect(harness.view.zoom).toBeCloseTo(1.25, 10);
   });
 
   it("ignores wheel input when no project is open", () => {

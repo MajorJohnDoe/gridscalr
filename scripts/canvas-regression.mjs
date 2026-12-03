@@ -99,6 +99,44 @@ try {
     await dialog.waitFor({ state: "detached" });
   };
 
+  // Plain wheel zoom stays anchored to an off-centre cursor and never edits
+  // project geometry, even when an in/out cycle is repeated on a real canvas.
+  const wheelPoint = { x: 173, y: 319 };
+  const viewAtWheelPoint = async () =>
+    page.evaluate((point) => {
+      const { zoom, panX, panY } = window.__gridscalr.store.ui;
+      return {
+        zoom,
+        panX,
+        panY,
+        pageX: (point.x - panX) / zoom,
+        pageY: (point.y - panY) / zoom,
+      };
+    }, wheelPoint);
+  const projectBeforeWheel = await page.evaluate(() =>
+    JSON.stringify(window.__gridscalr.store.project),
+  );
+  const viewBeforeWheel = await viewAtWheelPoint();
+  await page.mouse.move(canvasBox.x + wheelPoint.x, canvasBox.y + wheelPoint.y);
+  await page.mouse.wheel(0, -120);
+  await page.waitForTimeout(100);
+  const zoomedIn = await viewAtWheelPoint();
+  assert.ok(zoomedIn.zoom > viewBeforeWheel.zoom, "plain wheel up should zoom in");
+  assert.ok(Math.abs(zoomedIn.pageX - viewBeforeWheel.pageX) < 1e-8);
+  assert.ok(Math.abs(zoomedIn.pageY - viewBeforeWheel.pageY) < 1e-8);
+
+  await page.mouse.wheel(0, 120);
+  await page.waitForTimeout(100);
+  const zoomedOut = await viewAtWheelPoint();
+  assert.ok(Math.abs(zoomedOut.zoom - viewBeforeWheel.zoom) < 1e-8);
+  assert.ok(Math.abs(zoomedOut.panX - viewBeforeWheel.panX) < 1e-8);
+  assert.ok(Math.abs(zoomedOut.panY - viewBeforeWheel.panY) < 1e-8);
+  assert.equal(
+    await page.evaluate(() => JSON.stringify(window.__gridscalr.store.project)),
+    projectBeforeWheel,
+    "wheel zoom must not change project geometry or calibration",
+  );
+
   // 1. Length: real pointer clicks, finish with Enter, then undo.
   const beforeLength = await itemIds();
   await page.keyboard.press("l");
@@ -726,13 +764,79 @@ try {
   );
   assert.equal(paintsAfter.referenceActive, false, "the reference gesture should settle");
   const zoomBeforeReferenceWheel = await page.evaluate(() => window.__gridscalr.store.ui.zoom);
+  const viewBeforeReferenceWheel = await page.evaluate(() => ({
+    zoom: window.__gridscalr.store.ui.zoom,
+    panX: window.__gridscalr.store.ui.panX,
+    panY: window.__gridscalr.store.ui.panY,
+  }));
+  assert.equal(
+    await page.evaluate(() => window.__gridscalr.app.reference.view.currentView.page),
+    await page.evaluate(() => window.__gridscalr.store.ui.page),
+    "the initial reference wheel case should use the primary page",
+  );
+  await page.evaluate(() => {
+    const store = window.__gridscalr.store;
+    const spy = { calls: [], setView: store.setView };
+    store.setView = function (...args) {
+      spy.calls.push(args);
+      return spy.setView.apply(this, args);
+    };
+    window.__gridscalrZoomSpy = spy;
+  });
   await page.mouse.move(referenceBox.x + referenceBox.width / 2, referenceBox.y + 200);
   await page.mouse.wheel(0, -120);
-  await page.waitForTimeout(250);
+  await page.waitForFunction(
+    (zoom) => window.__gridscalr.store.ui.zoom > zoom,
+    zoomBeforeReferenceWheel,
+  );
   assert.ok(
     (await page.evaluate(() => window.__gridscalr.store.ui.zoom)) > zoomBeforeReferenceWheel,
     "wheeling over the reference pane should zoom the primary view",
   );
+  assert.equal(
+    await page.evaluate(() => window.__gridscalrZoomSpy.calls.length),
+    1,
+    "one same-page reference wheel event should invoke one anchored primary zoom",
+  );
+
+  const referencePageInput = reference.getByLabel("Reference page number");
+  await referencePageInput.fill("2");
+  await referencePageInput.press("Enter");
+  await page.waitForFunction(
+    () =>
+      window.__gridscalr.app.reference.view.currentView.page !== window.__gridscalr.store.ui.page,
+  );
+  const differentPages = await page.evaluate(() => ({
+    primary: window.__gridscalr.store.ui.page,
+    reference: window.__gridscalr.app.reference.view.currentView.page,
+  }));
+  assert.notEqual(
+    differentPages.reference,
+    differentPages.primary,
+    "the second reference wheel case should use a different page",
+  );
+  await page.evaluate(() => {
+    window.__gridscalrZoomSpy.calls.length = 0;
+  });
+  const zoomBeforeDifferentPageWheel = await page.evaluate(() => window.__gridscalr.store.ui.zoom);
+  await page.mouse.wheel(0, -120);
+  await page.waitForFunction(
+    (zoom) => window.__gridscalr.store.ui.zoom > zoom,
+    zoomBeforeDifferentPageWheel,
+  );
+  assert.equal(
+    await page.evaluate(() => window.__gridscalrZoomSpy.calls.length),
+    1,
+    "one different-page reference wheel event should invoke one primary zoom",
+  );
+  await page.getByRole("button", { name: "Follow primary" }).click();
+  await page.evaluate((view) => {
+    const { store } = window.__gridscalr;
+    store.setView = window.__gridscalrZoomSpy.setView;
+    delete window.__gridscalrZoomSpy;
+    store.setView(view.zoom, view.panX, view.panY);
+  }, viewBeforeReferenceWheel);
+  await page.waitForTimeout(120);
   const divider = await page.locator(".canvas-split-resizer").boundingBox();
   assert.ok(divider, "the split divider should exist");
   await dragScreen(
@@ -894,7 +998,7 @@ try {
   await waitForApp(page);
   assert.deepEqual(pageErrors, [], `page errors: ${pageErrors.join("; ")}`);
   console.log(
-    "Canvas regression passed: edit-safe Properties render, length, area, radius, diameter, arc, angle, slope, volume, deduction, dashed lines, label dragging, label connection/reset, resize, rotate, stamp and symbol resize, text, label/callout editing, hidden/locked, crop and split view.",
+    "Canvas regression passed: anchored wheel zoom, edit-safe Properties render, length, area, radius, diameter, arc, angle, slope, volume, deduction, dashed lines, label dragging, label connection/reset, resize, rotate, stamp and symbol resize, text, label/callout editing, hidden/locked, crop and split view.",
   );
 } finally {
   await page?.close();

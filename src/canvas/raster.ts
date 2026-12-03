@@ -26,6 +26,17 @@ import type { PageSize } from "../model/types";
 import { cropRectForView, type PdfRenderer, type RenderResult } from "../pdf/pdfRenderer";
 import { isCancellation } from "./geometry";
 import { cadenceWaitMs, firstTileTooSlow } from "./rasterCadence";
+import {
+  rasterCovers,
+  rasterMatchesView,
+  rasterViewSnapshot,
+  sameRasterView,
+  visiblePageRect,
+  type RasterViewSnapshot,
+  type RenderedView,
+} from "./rasterView";
+export { rasterCovers, rasterMatchesView, visiblePageRect } from "./rasterView";
+export type { RenderedView } from "./rasterView";
 
 export interface CanvasRasterHost {
   renderer(): PdfRenderer | null;
@@ -56,74 +67,6 @@ const CROP_MARGIN = 300;
 
 /** The coarse pass runs at this fraction of the exact device scale. */
 const COARSE_SCALE_FACTOR = 0.45;
-
-/** True when `raster` covers `view` (both in page units) with a small slack. */
-export function rasterCovers(
-  raster: { rect: { x: number; y: number; width: number; height: number } } | null,
-  view: { x: number; y: number; width: number; height: number },
-): boolean {
-  if (!raster) return false;
-  const rect = raster.rect;
-  const slack = 0.5;
-  return (
-    rect.x <= view.x + slack &&
-    rect.y <= view.y + slack &&
-    rect.x + rect.width >= view.x + view.width - slack &&
-    rect.y + rect.height >= view.y + view.height - slack
-  );
-}
-
-/** The page and pixel density a raster was rendered for. */
-export interface RenderedView {
-  page: number;
-  zoom: number;
-  dpr: number;
-}
-
-/**
- * The part of the viewport that lies over the page, in page units. Clamping to
- * the page matters: at the fit view the viewport is wider than the drawing, and
- * the empty margin beside the sheet must not count as uncovered content.
- */
-export function visiblePageRect(
-  pageSize: PageSize,
-  zoom: number,
-  panX: number,
-  panY: number,
-  width: number,
-  height: number,
-): { x: number; y: number; width: number; height: number } {
-  if (!Number.isFinite(zoom) || zoom <= 0) return { x: 0, y: 0, width: 0, height: 0 };
-  const left = Math.max(0, -panX / zoom);
-  const top = Math.max(0, -panY / zoom);
-  const right = Math.min(pageSize.width, (width - panX) / zoom);
-  const bottom = Math.min(pageSize.height, (height - panY) / zoom);
-  return {
-    x: left,
-    y: top,
-    width: Math.max(0, right - left),
-    height: Math.max(0, bottom - top),
-  };
-}
-
-/**
- * True when the raster on screen already describes this view: same page, same
- * zoom and pixel density, and a crop that contains the whole visible page area.
- * Panning inside the crop then needs one `drawImage`, not a PDF.js render.
- */
-export function rasterMatchesView(
-  raster: RenderResult | null,
-  rendered: RenderedView | null,
-  page: number,
-  zoom: number,
-  dpr: number,
-  view: { x: number; y: number; width: number; height: number },
-): boolean {
-  if (!raster || !rendered) return false;
-  if (rendered.page !== page || rendered.zoom !== zoom || rendered.dpr !== dpr) return false;
-  if (raster.pageNumber !== page) return false;
-  return rasterCovers(raster, view);
-}
 
 /** Draws a whole-page level bitmap with the current view. */
 export function drawLevelBitmap(
@@ -161,10 +104,12 @@ export class CanvasRasterController {
   private rasterValue: RenderResult | null = null;
   private renderedView: RenderedView | null = null;
   private backdropValue: RenderResult | null = null;
-  private coarsePending = false;
+  private coarseGeneration: number | null = null;
   private pending: RenderResult | null = null;
   private pendingView: RenderedView | null = null;
   private generation = 0;
+  private scheduledView: RasterViewSnapshot | null = null;
+  private tileWork: { generation: number; view: RasterViewSnapshot } | null = null;
   private timer: number | null = null;
   private lastRenderAt = 0;
   private lastCostMs = 0;
@@ -207,6 +152,8 @@ export class CanvasRasterController {
     this.tiles = new TileCacheController({
       source,
       onProgress: (completed) => {
+        const work = this.tileWork;
+        if (!work || !this.isCurrent(work.generation, work.view)) return;
         const tileCost = this.tiles?.stats().firstTileMs ?? 0;
         if (
           firstTileTooSlow({
@@ -220,6 +167,7 @@ export class CanvasRasterController {
           this.tilesDisabled = true;
           this.pending = null;
           this.pendingView = null;
+          this.tileWork = null;
           this.tiles?.cancel();
           this.busyValue = false;
           void this.renderNow();
@@ -237,6 +185,8 @@ export class CanvasRasterController {
         this.host.drawBase();
       },
       onComplete: () => {
+        const work = this.tileWork;
+        if (!work || !this.isCurrent(work.generation, work.view)) return;
         if (this.pending) {
           this.rasterValue = this.pending;
           this.renderedView = this.pendingView;
@@ -248,7 +198,10 @@ export class CanvasRasterController {
         this.hideLoading();
         this.host.drawBase();
       },
-      onError: (error) => this.fallback(error),
+      onError: (error) => {
+        const work = this.tileWork;
+        if (work && this.isCurrent(work.generation, work.view)) this.fallback(error);
+      },
     });
   }
 
@@ -318,6 +271,7 @@ export class CanvasRasterController {
    * gesture settles, and a short coalescing window for an ordinary view change.
    */
   schedule(): void {
+    this.invalidateChangedView(rasterViewSnapshot(this.host));
     if (!this.host.renderer()) return;
     const bounds = this.host.bounds();
     if (bounds.width < 2 || bounds.height < 2) return;
@@ -472,8 +426,10 @@ export class CanvasRasterController {
       !!rendered &&
       !!this.rasterValue &&
       rendered.page === this.host.page() &&
+      rendered.pageId === this.host.pageId() &&
       rendered.zoom === this.host.zoom() &&
-      rendered.dpr === this.host.dpr()
+      rendered.dpr === this.host.dpr() &&
+      rendered.contentKey === (this.host.contentKey?.() ?? "")
     );
   }
 
@@ -489,7 +445,16 @@ export class CanvasRasterController {
       this.host.width(),
       this.host.height(),
     );
-    return rasterMatchesView(this.rasterValue, this.renderedView, page, zoom, dpr, visible);
+    return rasterMatchesView(
+      this.rasterValue,
+      this.renderedView,
+      page,
+      zoom,
+      dpr,
+      visible,
+      this.host.pageId(),
+      this.host.contentKey?.() ?? "",
+    );
   }
 
   private async renderNow(): Promise<void> {
@@ -497,14 +462,8 @@ export class CanvasRasterController {
     const size = this.host.pageSize();
     const bounds = this.host.bounds();
     if (!renderer || !size || bounds.width < 2 || bounds.height < 2) return;
-    const page = this.host.page();
-    const pageId = this.host.pageId();
-    const zoom = this.host.zoom();
-    const dpr = this.host.dpr();
-    const panX = this.host.panX();
-    const panY = this.host.panY();
-    const width = this.host.width();
-    const height = this.host.height();
+    const viewSnapshot = rasterViewSnapshot(this.host);
+    const { page, pageId, zoom, dpr, panX, panY, width, height } = viewSnapshot;
     if (this.covers(page, zoom, dpr)) {
       // The view is already inside the rendered crop. `drawBase` paints that
       // raster at the new pan, so re-rendering would only add a stall.
@@ -513,13 +472,20 @@ export class CanvasRasterController {
     if (this.levelSkipsRender(zoom, dpr)) return;
     this.lastRenderAt = performance.now();
     const crop = cropRectForView(size, zoom, panX, panY, width, height, CROP_MARGIN);
-    const view: RenderedView = { page, zoom, dpr };
+    const view: RenderedView = {
+      page,
+      zoom,
+      dpr,
+      pageId,
+      contentKey: viewSnapshot.contentKey,
+    };
     const generation = ++this.generation;
     // Keep the raster that is on screen now visible underneath the new one.
     if (this.rasterValue) this.backdropValue = this.rasterValue;
-    this.ensureCoarse(page, crop, zoom, dpr, generation);
+    this.ensureCoarse(page, crop, zoom, dpr, generation, viewSnapshot);
 
     if (this.useTiles && !this.tilesDisabled && this.tiles && pageId) {
+      this.tileWork = { generation, view: viewSnapshot };
       const tiles = this.renderTiles(page, pageId, zoom, dpr, width, height, crop);
       if (tiles) {
         this.tilesServed = true;
@@ -547,6 +513,7 @@ export class CanvasRasterController {
 
     // The full-page path is serving this view, so a forced or live tile path
     // did not produce the raster the probe would capture.
+    this.tileWork = null;
     this.tilesServed = false;
     this.busyValue = true;
     this.showLoading();
@@ -558,7 +525,7 @@ export class CanvasRasterController {
       );
       this.lastCostMs = performance.now() - startedAt;
       perfMark("raster");
-      if (generation !== this.generation || page !== this.host.page()) return;
+      if (!this.isCurrent(generation, viewSnapshot)) return;
       this.rasterValue = result;
       this.renderedView = view;
       this.backdropValue = null;
@@ -566,9 +533,9 @@ export class CanvasRasterController {
       painted = true;
     } catch (error) {
       if (isCancellation(error)) return;
-      if (generation === this.generation) this.host.onError(error);
+      if (this.isCurrent(generation, viewSnapshot)) this.host.onError(error);
     } finally {
-      if (generation === this.generation) {
+      if (this.isCurrent(generation, viewSnapshot)) {
         this.busyValue = false;
         this.hideLoading();
         // The sharp raster is on screen; cache the whole-page level for the
@@ -611,8 +578,9 @@ export class CanvasRasterController {
     zoom: number,
     dpr: number,
     generation: number,
+    viewSnapshot: RasterViewSnapshot,
   ): void {
-    if (this.coarsePending) return;
+    if (this.coarseGeneration === generation) return;
     const visible = {
       x: -this.host.panX() / zoom,
       y: -this.host.panY() / zoom,
@@ -622,26 +590,27 @@ export class CanvasRasterController {
     if (rasterCovers(this.rasterValue, visible)) return;
     const renderer = this.host.renderer();
     if (!renderer) return;
-    this.coarsePending = true;
+    this.coarseGeneration = generation;
     const startedAt = performance.now();
     const scale = Math.max(0.05, zoom * dpr * COARSE_SCALE_FACTOR);
     void perfSpanAsync("pdf-raster", () => renderer.renderCrop(page, crop, scale))
       .then((result) => {
         this.lastCostMs = Math.max(this.lastCostMs, performance.now() - startedAt);
-        if (generation !== this.generation || this.host.page() !== page) return;
+        if (!this.isCurrent(generation, viewSnapshot)) return;
         if (!this.busyValue) return;
         this.backdropValue = result;
         this.host.drawBase();
       })
       .catch(() => undefined)
       .finally(() => {
-        this.coarsePending = false;
+        if (this.coarseGeneration === generation) this.coarseGeneration = null;
       });
   }
 
   private fallback(error: unknown): void {
     this.useTiles = false;
     this.pending = null;
+    this.tileWork = null;
     this.tiles?.cancel();
     this.busyValue = false;
     this.hideLoading();
@@ -665,6 +634,33 @@ export class CanvasRasterController {
 
   private hideLoading(): void {
     this.host.loading().classList.remove("is-visible");
+  }
+
+  private invalidateChangedView(view: RasterViewSnapshot): void {
+    if (sameRasterView(this.scheduledView, view)) return;
+    const identityChanged =
+      this.scheduledView !== null &&
+      (this.scheduledView.page !== view.page ||
+        this.scheduledView.pageId !== view.pageId ||
+        this.scheduledView.contentKey !== view.contentKey);
+    this.scheduledView = view;
+    this.generation += 1;
+    if (identityChanged) {
+      this.rasterValue = null;
+      this.renderedView = null;
+      this.backdropValue = null;
+      this.tilesServed = false;
+      this.tiles?.cancel();
+    }
+    this.pending = null;
+    this.pendingView = null;
+    this.tileWork = null;
+    this.busyValue = false;
+    this.hideLoading();
+  }
+
+  private isCurrent(generation: number, view: RasterViewSnapshot): boolean {
+    return generation === this.generation && sameRasterView(view, rasterViewSnapshot(this.host));
   }
 
   private clearTimer(): void {
