@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   Rendered by scripts/build-msix.mjs from AppxManifest.xml.in.
-  Identity Name, Publisher and Version are supplied by that script; the
-  publisher stays the placeholder until Partner Center assigns one, and a
-  release build refuses the placeholder.
+  Identity name, publisher, publisher display name, version and executable are
+  supplied by that script; the identity stays the placeholder until Partner
+  Center assigns one, and a release build refuses the placeholder.
 -->
 <Package
   xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
@@ -19,7 +19,7 @@
 
   <Properties>
     <DisplayName>GridScalr</DisplayName>
-    <PublisherDisplayName>MajorJohnDoe</PublisherDisplayName>
+    <PublisherDisplayName>{{MSIX_PUBLISHER_DISPLAY_NAME}}</PublisherDisplayName>
     <Description>Measure and mark up PDF plans locally</Description>
     <Logo>Assets\StoreLogo.png</Logo>
   </Properties>
@@ -38,7 +38,7 @@
   <Applications>
     <Application
       Id="GridScalr"
-      Executable="gridscalr.exe"
+      Executable="{{MSIX_EXECUTABLE}}"
       EntryPoint="Windows.FullTrustApplication">
       <uap:VisualElements
         DisplayName="GridScalr"

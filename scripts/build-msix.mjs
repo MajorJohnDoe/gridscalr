@@ -9,7 +9,11 @@
  *
  * Windows only: `makeappx.exe` ships with the Windows SDK. Use
  * `--release` (or a tag build through `GITHUB_REF`) to refuse the placeholder
- * publisher; a pull request build deliberately uses the placeholder.
+ * identity and any version the Store rejects; a pull request build deliberately
+ * uses the placeholder. `--dev-unsigned` appends Microsoft's unsigned-package
+ * OID and produces a Windows 11 test-only package; it is refused in release
+ * mode. The plain unsigned package cannot be installed, because Windows only
+ * deploys signed packages.
  */
 import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync } from "node:fs";
@@ -19,12 +23,14 @@ import {
   MSIX_ASSETS,
   MSIX_EXECUTABLE,
   MSIX_IDENTITY_PLACEHOLDER,
+  MSIX_PUBLISHER_DISPLAY_NAME_PLACEHOLDER,
   MSIX_PUBLISHER_PLACEHOLDER,
   comparePackageContents,
   describeIssues,
   evaluateMsixIdentity,
   pngDimensions,
   renderAppxManifest,
+  unsignedPublisher,
   verifyPackedManifest,
 } from "./msix-rules.mjs";
 
@@ -34,13 +40,14 @@ const MSIX_DIR = join(SRC_TAURI, "msix");
 const VALUE_FLAGS = new Set([
   "identity",
   "publisher",
+  "publisher-display-name",
   "version",
   "exe",
   "out",
   "layout",
   "unpacked",
 ]);
-const BOOLEAN_FLAGS = new Set(["release", "help"]);
+const BOOLEAN_FLAGS = new Set(["dev-unsigned", "release", "help"]);
 
 function parseArguments(argv) {
   const options = { release: false, help: false };
@@ -203,9 +210,11 @@ async function main() {
   const options = parseArguments(process.argv.slice(2));
   if (options.help) {
     console.log(
-      "Usage: node scripts/build-msix.mjs [--release] [--identity NAME] [--publisher DN]\n" +
+      "Usage: node scripts/build-msix.mjs [--release] [--dev-unsigned]\n" +
+        "         [--identity NAME] [--publisher DN] [--publisher-display-name NAME]\n" +
         "         [--version X.Y.Z] [--exe PATH] [--out PATH] [--layout PATH] [--unpacked PATH]\n\n" +
-        "Environment: MSIX_IDENTITY_NAME, MSIX_PUBLISHER, GITHUB_REF",
+        "Environment: MSIX_IDENTITY_NAME, MSIX_PUBLISHER,\n" +
+        "             MSIX_PUBLISHER_DISPLAY_NAME, GITHUB_REF",
     );
     return;
   }
@@ -213,17 +222,26 @@ async function main() {
   const { packageJson, tauri } = await readPackages();
   const release =
     options.release === true || (process.env.GITHUB_REF ?? "").startsWith("refs/tags/");
+  const devUnsigned = options["dev-unsigned"] === true;
   const identityName =
     options.identity ?? process.env.MSIX_IDENTITY_NAME ?? MSIX_IDENTITY_PLACEHOLDER;
-  const publisher = options.publisher ?? process.env.MSIX_PUBLISHER ?? MSIX_PUBLISHER_PLACEHOLDER;
+  const basePublisher =
+    options.publisher ?? process.env.MSIX_PUBLISHER ?? MSIX_PUBLISHER_PLACEHOLDER;
+  const publisher = devUnsigned ? unsignedPublisher(basePublisher) : basePublisher;
+  const publisherDisplayName =
+    options["publisher-display-name"] ??
+    process.env.MSIX_PUBLISHER_DISPLAY_NAME ??
+    MSIX_PUBLISHER_DISPLAY_NAME_PLACEHOLDER;
   const version = options.version ?? packageJson.version;
 
   const identity = evaluateMsixIdentity({
     identityName,
     publisher,
+    publisherDisplayName,
     version,
     packageVersion: packageJson.version,
     release,
+    devUnsigned,
   });
   if (!identity.ok) {
     console.error(
@@ -246,7 +264,12 @@ async function main() {
   const unpacked = resolve(options.unpacked ?? join(SRC_TAURI, "target", "msix", "unpacked"));
   const output = resolve(
     options.out ??
-      join(SRC_TAURI, "target", "msix", `GridScalr_${packageJson.version}_x64_unsigned.msix`),
+      join(
+        SRC_TAURI,
+        "target",
+        "msix",
+        `GridScalr_${packageJson.version}_x64_${devUnsigned ? "unsigned-dev" : "unsigned"}.msix`,
+      ),
   );
 
   await rm(layout, { recursive: true, force: true });
@@ -263,6 +286,8 @@ async function main() {
     IDENTITY_NAME: identityName,
     PUBLISHER: publisher,
     IDENTITY_VERSION: identity.identityVersion,
+    MSIX_PUBLISHER_DISPLAY_NAME: publisherDisplayName,
+    MSIX_EXECUTABLE,
   });
   await writeFile(join(layout, "AppxManifest.xml"), manifest, "utf8");
 
@@ -294,8 +319,10 @@ async function main() {
   console.log(`Size: ${size} bytes (${mebibytes} MiB)`);
   console.log(
     `Identity: ${identityName} ${identity.identityVersion} (${publisher})` +
-      `${identity.placeholder ? " [placeholder publisher]" : ""}`,
+      `${identity.placeholder ? " [placeholder publisher]" : ""}` +
+      `${devUnsigned ? " [dev unsigned, test only]" : ""}`,
   );
+  console.log(`Publisher display name: ${publisherDisplayName}`);
   console.log(`Verified payload files: ${(await listFiles(layout)).length}`);
 }
 

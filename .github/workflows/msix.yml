@@ -2,8 +2,13 @@ name: MSIX package
 
 # Tauri builds NSIS and MSI, not MSIX. This workflow proves the Store package
 # still builds and its identity matches package.json. It deliberately uses the
-# placeholder publisher: a tag build must supply the Partner Center identity
+# placeholder identity: a tag build must supply the Partner Center identity
 # before this job is allowed to produce a Store-valid package.
+#
+# The uploaded package is unsigned and Windows cannot deploy it
+# (TRUST_E_NOSIGNATURE); it exists for payload inspection with `makeappx
+# unpack`. Use `node scripts/build-msix.mjs --dev-unsigned` on Windows 11 for a
+# test-only install.
 #
 # Tags are not a trigger yet. When a real Partner Center identity exists, add
 # `push: tags: ["v*"]` and pass --release so the placeholder guard fails a
@@ -66,6 +71,7 @@ jobs:
         env:
           MSIX_IDENTITY_NAME: GridScalr
           MSIX_PUBLISHER: CN=GridScalrPlaceholder
+          MSIX_PUBLISHER_DISPLAY_NAME: GridScalrPlaceholder
         run: |
           node scripts/build-msix.mjs
           $msix = Get-ChildItem -Path src-tauri/target/msix -Filter *.msix |

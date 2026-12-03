@@ -1,16 +1,23 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   MSIX_ASSETS,
+  MSIX_EXECUTABLE,
   MSIX_FILE_EXTENSION,
+  MSIX_IDENTITY_PLACEHOLDER,
+  MSIX_PUBLISHER_DISPLAY_NAME_PLACEHOLDER,
   MSIX_PUBLISHER_PLACEHOLDER,
+  MSIX_UNSIGNED_PUBLISHER_OID,
   comparePackageContents,
   evaluateMsixIdentity,
   isPlaceholderPublisher,
   pngDimensions,
   renderAppxManifest,
   toIdentityVersion,
+  unsignedPublisher,
   verifyPackedManifest,
 } from "../scripts/msix-rules.mjs";
 
@@ -19,9 +26,18 @@ const read = (...parts: string[]) => readFileSync(resolve(root, ...parts), "utf8
 const template = read("src-tauri", "msix", "AppxManifest.xml.in");
 const workflow = read(".github", "workflows", "msix.yml");
 
+const MANIFEST_VALUES = {
+  IDENTITY_NAME: "GridScalr",
+  PUBLISHER: "CN=11111111-2222-3333-4444-555555555555",
+  IDENTITY_VERSION: "0.36.0.0",
+  MSIX_PUBLISHER_DISPLAY_NAME: "MajorJohnDoe",
+  MSIX_EXECUTABLE,
+};
+
 const IDENTITY = {
   identityName: "GridScalr",
   publisher: "CN=11111111-2222-3333-4444-555555555555",
+  publisherDisplayName: "MajorJohnDoe",
   version: "0.36.0.0",
 };
 
@@ -32,8 +48,14 @@ function codes(issues: { code: string }[]) {
 describe("MSIX identity version", () => {
   it("pads a semantic version to the four parts the Store expects", () => {
     expect(toIdentityVersion("0.37.0")).toBe("0.37.0.0");
-    expect(toIdentityVersion("1.2.3.4")).toBe("1.2.3.4");
     expect(toIdentityVersion("0.37.0+build.5")).toBe("0.37.0.0");
+  });
+
+  it("accepts a four-part version only when its revision is 0", () => {
+    expect(toIdentityVersion("1.2.3.0")).toBe("1.2.3.0");
+    expect(() => toIdentityVersion("1.2.3.4")).toThrow(/revision/);
+    expect(() => toIdentityVersion("1.2.3.4")).toThrow(/Store reserves/);
+    expect(() => toIdentityVersion("0.37.0.1")).toThrow(/fourth identity-version section/);
   });
 
   it("rejects a prerelease suffix with a message that names the rule", () => {
@@ -50,11 +72,26 @@ describe("MSIX identity version", () => {
   });
 });
 
+describe("MSIX unsigned publisher", () => {
+  it("matches Microsoft's documented OID character for character", () => {
+    expect(MSIX_UNSIGNED_PUBLISHER_OID).toBe("OID.2.25.311729368913984317654407730594956997722=1");
+  });
+
+  it("appends the OID to the publisher and stays idempotent", () => {
+    expect(unsignedPublisher("CN=GridScalrPlaceholder")).toBe(
+      "CN=GridScalrPlaceholder, OID.2.25.311729368913984317654407730594956997722=1",
+    );
+    const once = unsignedPublisher("CN=MajorJohnDoe");
+    expect(unsignedPublisher(once)).toBe(once);
+  });
+});
+
 describe("MSIX identity evaluation", () => {
-  it("allows the placeholder publisher outside a release build", () => {
+  it("allows the placeholder identity outside a release build", () => {
     const result = evaluateMsixIdentity({
-      identityName: "GridScalr",
+      identityName: MSIX_IDENTITY_PLACEHOLDER,
       publisher: MSIX_PUBLISHER_PLACEHOLDER,
+      publisherDisplayName: MSIX_PUBLISHER_DISPLAY_NAME_PLACEHOLDER,
       packageVersion: "0.36.0",
       release: false,
     });
@@ -67,9 +104,10 @@ describe("MSIX identity evaluation", () => {
 
   it("refuses the placeholder publisher in a release build", () => {
     const result = evaluateMsixIdentity({
-      identityName: "GridScalr",
+      identityName: "MajorJohnDoe.GridScalr",
       publisher: MSIX_PUBLISHER_PLACEHOLDER,
-      packageVersion: "0.36.0",
+      publisherDisplayName: "MajorJohnDoe",
+      packageVersion: "1.2.3",
       release: true,
     });
     expect(result.ok).toBe(false);
@@ -77,15 +115,108 @@ describe("MSIX identity evaluation", () => {
     expect(result.issues[0].message).toContain("Partner Center");
   });
 
-  it("accepts a real publisher and the package version", () => {
+  it("refuses a lookalike publisher that contains the word placeholder", () => {
     const result = evaluateMsixIdentity({
       identityName: "MajorJohnDoe.GridScalr",
+      publisher: "CN=Acme Placeholder Services",
+      publisherDisplayName: "MajorJohnDoe",
+      packageVersion: "1.2.3",
+      release: true,
+    });
+    expect(codes(result.issues)).toContain("publisher-placeholder");
+  });
+
+  it("refuses the placeholder identity name in a release build", () => {
+    const result = evaluateMsixIdentity({
+      identityName: MSIX_IDENTITY_PLACEHOLDER,
       publisher: "CN=MajorJohnDoe",
+      publisherDisplayName: "MajorJohnDoe",
+      packageVersion: "1.2.3",
+      release: true,
+    });
+    expect(codes(result.issues)).toEqual(["identity-name-placeholder"]);
+    expect(result.issues[0].message).toContain("Partner Center");
+  });
+
+  it("refuses a missing or placeholder publisher display name in a release build", () => {
+    const placeholder = evaluateMsixIdentity({
+      identityName: "MajorJohnDoe.GridScalr",
+      publisher: "CN=MajorJohnDoe",
+      publisherDisplayName: MSIX_PUBLISHER_DISPLAY_NAME_PLACEHOLDER,
+      packageVersion: "1.2.3",
+      release: true,
+    });
+    expect(codes(placeholder.issues)).toEqual(["publisher-display-name-placeholder"]);
+
+    const empty = evaluateMsixIdentity({
+      identityName: "MajorJohnDoe.GridScalr",
+      publisher: "CN=MajorJohnDoe",
+      publisherDisplayName: "   ",
+      packageVersion: "1.2.3",
+      release: true,
+    });
+    expect(codes(empty.issues)).toEqual(["publisher-display-name-invalid"]);
+  });
+
+  it("refuses a zero major in a release build but allows it for a rehearsal", () => {
+    const release = evaluateMsixIdentity({
+      identityName: "MajorJohnDoe.GridScalr",
+      publisher: "CN=MajorJohnDoe",
+      publisherDisplayName: "MajorJohnDoe",
       packageVersion: "0.36.0",
       release: true,
     });
+    expect(codes(release.issues)).toContain("identity-version-major-zero");
+    expect(release.issues[0].message).toContain("first identity-version section of 0");
+
+    expect(
+      evaluateMsixIdentity({
+        identityName: "MajorJohnDoe.GridScalr",
+        publisher: "CN=MajorJohnDoe",
+        publisherDisplayName: "MajorJohnDoe",
+        packageVersion: "0.36.0",
+        release: false,
+      }).ok,
+    ).toBe(true);
+  });
+
+  it("accepts a real publisher, display name and release version", () => {
+    const result = evaluateMsixIdentity({
+      identityName: "MajorJohnDoe.GridScalr",
+      publisher: "CN=MajorJohnDoe",
+      publisherDisplayName: "MajorJohnDoe",
+      packageVersion: "1.2.3",
+      release: true,
+    });
     expect(result.ok).toBe(true);
+    expect(result.identityVersion).toBe("1.2.3.0");
     expect(result.placeholder).toBe(false);
+  });
+
+  it("refuses the unsigned dev package in a release build", () => {
+    const result = evaluateMsixIdentity({
+      identityName: "MajorJohnDoe.GridScalr",
+      publisher: unsignedPublisher("CN=MajorJohnDoe"),
+      publisherDisplayName: "MajorJohnDoe",
+      packageVersion: "1.2.3",
+      release: true,
+      devUnsigned: true,
+    });
+    expect(codes(result.issues)).toContain("dev-unsigned-release");
+    expect(result.issues[0].message).toContain("local testing only");
+  });
+
+  it("allows the unsigned dev package outside a release build", () => {
+    expect(
+      evaluateMsixIdentity({
+        identityName: "GridScalr",
+        publisher: unsignedPublisher(MSIX_PUBLISHER_PLACEHOLDER),
+        publisherDisplayName: MSIX_PUBLISHER_DISPLAY_NAME_PLACEHOLDER,
+        packageVersion: "0.36.0",
+        release: false,
+        devUnsigned: true,
+      }).ok,
+    ).toBe(true);
   });
 
   it("fails a malformed identity name or publisher", () => {
@@ -94,7 +225,8 @@ describe("MSIX identity evaluation", () => {
         evaluateMsixIdentity({
           identityName: "ab",
           publisher: "CN=MajorJohnDoe",
-          packageVersion: "0.36.0",
+          publisherDisplayName: "MajorJohnDoe",
+          packageVersion: "1.2.3",
           release: true,
         }).issues,
       ),
@@ -102,9 +234,10 @@ describe("MSIX identity evaluation", () => {
     expect(
       codes(
         evaluateMsixIdentity({
-          identityName: "GridScalr",
+          identityName: "MajorJohnDoe.GridScalr",
           publisher: "MajorJohnDoe",
-          packageVersion: "0.36.0",
+          publisherDisplayName: "MajorJohnDoe",
+          packageVersion: "1.2.3",
           release: true,
         }).issues,
       ),
@@ -113,22 +246,24 @@ describe("MSIX identity evaluation", () => {
 
   it("fails a version that does not equal package.json padded to four parts", () => {
     const result = evaluateMsixIdentity({
-      identityName: "GridScalr",
+      identityName: "MajorJohnDoe.GridScalr",
       publisher: "CN=MajorJohnDoe",
-      version: "0.36.1",
-      packageVersion: "0.36.0",
+      publisherDisplayName: "MajorJohnDoe",
+      version: "1.2.4",
+      packageVersion: "1.2.3",
       release: true,
     });
     expect(codes(result.issues)).toEqual(["identity-version-mismatch"]);
-    expect(result.issues[0].message).toContain("0.36.0.0");
+    expect(result.issues[0].message).toContain("1.2.3.0");
   });
 
   it("reports a prerelease as an identity issue instead of throwing", () => {
     const result = evaluateMsixIdentity({
-      identityName: "GridScalr",
+      identityName: "MajorJohnDoe.GridScalr",
       publisher: "CN=MajorJohnDoe",
-      version: "0.37.0-beta.1",
-      packageVersion: "0.37.0-beta.1",
+      publisherDisplayName: "MajorJohnDoe",
+      version: "1.3.0-beta.1",
+      packageVersion: "1.3.0-beta.1",
       release: true,
     });
     expect(codes(result.issues)).toContain("identity-version-invalid");
@@ -138,14 +273,16 @@ describe("MSIX identity evaluation", () => {
 describe("AppxManifest template", () => {
   it("renders every token and escapes XML values", () => {
     const rendered = renderAppxManifest(template, {
-      IDENTITY_NAME: "GridScalr",
+      ...MANIFEST_VALUES,
       PUBLISHER: "CN=A & B",
-      IDENTITY_VERSION: "0.36.0.0",
+      MSIX_PUBLISHER_DISPLAY_NAME: "A & B",
     });
     expect(rendered).not.toContain("{{");
     expect(rendered).toContain('Name="GridScalr"');
     expect(rendered).toContain('Publisher="CN=A &amp; B"');
     expect(rendered).toContain('Version="0.36.0.0"');
+    expect(rendered).toContain("<PublisherDisplayName>A &amp; B</PublisherDisplayName>");
+    expect(rendered).toContain(`Executable="${MSIX_EXECUTABLE}"`);
   });
 
   it("throws instead of leaving a token unrendered", () => {
@@ -155,8 +292,15 @@ describe("AppxManifest template", () => {
     expect(() => renderAppxManifest("", {})).toThrow(/empty/);
   });
 
+  it("parameterizes the publisher display name and the executable", () => {
+    expect(template).toContain(
+      "<PublisherDisplayName>{{MSIX_PUBLISHER_DISPLAY_NAME}}</PublisherDisplayName>",
+    );
+    expect(template).not.toContain("<PublisherDisplayName>MajorJohnDoe</PublisherDisplayName>");
+    expect(template).toContain('Executable="{{MSIX_EXECUTABLE}}"');
+  });
+
   it("carries a full-trust application, a logo set and the .gridscalr association", () => {
-    expect(template).toContain('Executable="gridscalr.exe"');
     expect(template).toContain('EntryPoint="Windows.FullTrustApplication"');
     expect(template).toContain('<rescap:Capability Name="runFullTrust" />');
     expect(template).toContain("<uap:FileTypeAssociation");
@@ -187,6 +331,7 @@ describe("packed package verification", () => {
     { path: "AppxManifest.xml", size: 5 },
     { path: "Assets\\StoreLogo.png", size: 3 },
   ];
+  const xml = renderAppxManifest(template, MANIFEST_VALUES);
 
   it("accepts makeappx container files and a re-serialized manifest", () => {
     const result = comparePackageContents({
@@ -233,12 +378,7 @@ describe("packed package verification", () => {
     ).toContain("package-file-unexpected");
   });
 
-  it("checks the identity and file association in the unpacked manifest", () => {
-    const xml = renderAppxManifest(template, {
-      IDENTITY_NAME: IDENTITY.identityName,
-      PUBLISHER: IDENTITY.publisher,
-      IDENTITY_VERSION: IDENTITY.version,
-    });
+  it("checks the identity, executable and file association in the unpacked manifest", () => {
     expect(verifyPackedManifest(xml, IDENTITY)).toEqual({ ok: true, issues: [] });
 
     const wrongVersion = verifyPackedManifest(xml, { ...IDENTITY, version: "0.36.1.0" });
@@ -250,11 +390,59 @@ describe("packed package verification", () => {
     );
     expect(codes(noAssociation.issues)).toEqual(["manifest-file-association-missing"]);
 
+    const wrongExecutable = verifyPackedManifest(
+      xml.replace(`Executable="${MSIX_EXECUTABLE}"`, 'Executable="other.exe"'),
+      IDENTITY,
+    );
+    expect(codes(wrongExecutable.issues)).toEqual(["manifest-executable-missing"]);
+
     const noTrust = verifyPackedManifest(
       xml.replace('EntryPoint="Windows.FullTrustApplication"', ""),
       IDENTITY,
     );
     expect(codes(noTrust.issues)).toEqual(["manifest-full-trust-missing"]);
+  });
+});
+
+describe("build script guard", () => {
+  it("refuses --dev-unsigned in release mode before any layout directory or build work", () => {
+    const directory = mkdtempSync(join(tmpdir(), "gridscalr-msix-"));
+    const layout = join(directory, "layout");
+    const unpacked = join(directory, "unpacked");
+    const output = join(directory, "package.msix");
+    try {
+      const result = spawnSync(
+        process.execPath,
+        [
+          join(root, "scripts", "build-msix.mjs"),
+          "--release",
+          "--dev-unsigned",
+          "--identity",
+          "MajorJohnDoe.GridScalr",
+          "--publisher",
+          "CN=MajorJohnDoe",
+          "--publisher-display-name",
+          "MajorJohnDoe",
+          "--version",
+          "1.2.3",
+          "--layout",
+          layout,
+          "--unpacked",
+          unpacked,
+          "--out",
+          output,
+        ],
+        { encoding: "utf8", env: { ...process.env, GITHUB_REF: "" } },
+      );
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain("dev-unsigned-release");
+      expect(result.stderr).not.toContain("makeappx");
+      expect(existsSync(layout)).toBe(false);
+      expect(existsSync(unpacked)).toBe(false);
+      expect(existsSync(output)).toBe(false);
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
   });
 });
 
@@ -269,12 +457,25 @@ describe("MSIX workflow wiring", () => {
     expect(workflow).toContain("node scripts/build-msix.mjs");
     expect(workflow).toContain("MSIX_IDENTITY_NAME");
     expect(workflow).toContain("MSIX_PUBLISHER");
+    expect(workflow).toContain("MSIX_PUBLISHER_DISPLAY_NAME");
   });
 
   it("uploads the unsigned package under a stable artifact name", () => {
     expect(workflow).toContain("actions/upload-artifact@");
     expect(workflow).toContain("name: gridscalr-msix-unsigned");
     expect(workflow).toContain("src-tauri/target/msix/");
+  });
+
+  it("has no tag trigger while the identity is a placeholder", () => {
+    expect(workflow).not.toMatch(/^\s+push:/m);
+    expect(workflow).not.toContain("refs/tags");
+  });
+
+  it("requests read-only workflow permissions", () => {
+    expect(workflow).toContain("permissions:\n  contents: read");
+    expect(workflow).not.toMatch(
+      /(contents|actions|packages|id-token|pull-requests|security-events): write/,
+    );
   });
 
   it("does not run the packaging step in the release workflow yet", () => {
@@ -285,16 +486,35 @@ describe("MSIX workflow wiring", () => {
 });
 
 describe("MSIX documentation", () => {
-  it("records the packaging steps, the two parameters and the manual checks", () => {
+  it("records the packaging steps, the parameters and the manual checks", () => {
     const releasing = read("docs", "releasing.md");
     expect(releasing).toContain("scripts/build-msix.mjs");
     expect(releasing).toContain("MSIX_IDENTITY_NAME");
     expect(releasing).toContain("MSIX_PUBLISHER");
+    expect(releasing).toContain("MSIX_PUBLISHER_DISPLAY_NAME");
     expect(releasing).toContain(MSIX_PUBLISHER_PLACEHOLDER);
     expect(releasing).toContain("makeappx");
     expect(releasing).toContain("Add-AppxPackage");
     expect(releasing).toContain("single instance");
     expect(releasing).toContain("Explorer");
+  });
+
+  it("documents the three install paths and the unsigned artifact limit", () => {
+    const releasing = read("docs", "releasing.md");
+    expect(releasing).toContain("--dev-unsigned");
+    expect(releasing).toContain(MSIX_UNSIGNED_PUBLISHER_OID);
+    expect(releasing).toContain("Add-AppxPackage -Path");
+    expect(releasing).toContain("-AllowUnsigned");
+    expect(releasing).toContain("Trusted People");
+    expect(releasing).toContain("cannot be installed");
+    expect(releasing).toContain("makeappx unpack");
+    expect(releasing).toContain("re-signs");
+  });
+
+  it("qualifies file associations for the Store channel", () => {
+    const limitations = read("docs", "limitations.md");
+    expect(limitations).toContain("MSIX manifest");
+    expect(limitations).toContain(".gridscalr");
   });
 
   it("states that packaging exists but nothing is published", () => {

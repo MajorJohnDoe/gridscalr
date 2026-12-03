@@ -182,8 +182,14 @@ with `npm run tauri build -- --no-bundle`, runs `node scripts/build-msix.mjs`,
 prints the package size, unpacks the package and verifies the payload and
 manifest identity, then uploads `gridscalr-msix-unsigned`. It runs on
 `workflow_dispatch` and on pull requests that touch the packaging files. It does
-**not** run on a tag yet: the placeholder publisher below is not a Store-valid
+**not** run on a tag yet: the placeholder identity below is not a Store-valid
 identity.
+
+The uploaded CI artifact is **unsigned and cannot be installed**. Windows only
+deploys signed packages, so `Add-AppxPackage` refuses it with
+`TRUST_E_NOSIGNATURE`. It exists for payload inspection only: download it and
+run `makeappx unpack /p <file>.msix /d <folder>` to read the executable,
+resources and manifest.
 
 On Windows with the Windows 10/11 SDK (`makeappx.exe`), build locally:
 
@@ -191,6 +197,7 @@ On Windows with the Windows 10/11 SDK (`makeappx.exe`), build locally:
 npm run tauri build -- --no-bundle
 $env:MSIX_IDENTITY_NAME = "MajorJohnDoe.GridScalr"
 $env:MSIX_PUBLISHER = "CN=00000000-0000-0000-0000-000000000000"
+$env:MSIX_PUBLISHER_DISPLAY_NAME = "MajorJohnDoe"
 node scripts/build-msix.mjs
 ```
 
@@ -199,41 +206,86 @@ The script searches `PATH` and then the newest installed Windows SDK for
 `makeappx.exe`, refuses to run when it is missing, and runs `makeappx pack` and
 `makeappx unpack` before comparing the layout with the unpacked package.
 
-Two identity parameters:
+Three identity parameters:
 
 - `MSIX_IDENTITY_NAME` (or `--identity`): the package identity name assigned in
   Partner Center.
 - `MSIX_PUBLISHER` (or `--publisher`): the Partner Center publisher
   distinguished name, for example `CN=00000000-0000-0000-0000-000000000000`.
+- `MSIX_PUBLISHER_DISPLAY_NAME` (or `--publisher-display-name`): the publisher
+  display name shown in the package properties.
 
 The version comes from `package.json`; `0.36.0` becomes the four-part
-`0.36.0.0`, and a prerelease suffix is rejected because the Store refuses a
-prerelease package identity version.
+`0.36.0.0`. A prerelease suffix is rejected because the Store refuses a
+prerelease package identity version, a non-zero revision is rejected because
+the Store reserves the fourth section and requires 0, and a **release** build
+rejects a major of 0 because the Store rejects a first identity-version section
+of 0. A release MSIX therefore needs an app version of at least `1.0.0`; an
+unsigned rehearsal of the current `0.x` version is still possible.
 
-**Placeholder rule.** Without the two variables the script uses the identity
-`GridScalr` and the clearly marked publisher
-`CN=GridScalrPlaceholder`. That is allowed only for a rehearsal such as this
+**Placeholder rule.** Without the three variables the script uses the identity
+`GridScalr`, the publisher `CN=GridScalrPlaceholder` and the publisher display
+name `GridScalrPlaceholder`. That is allowed only for a rehearsal such as this
 workflow's pull-request build. `--release`, or a tag build detected through
-`GITHUB_REF`, refuses the placeholder and exits before `makeappx` runs. Pass
-`--release` only once the real Partner Center identity is known. A tag build
-must fail loudly rather than upload a package the Store would reject.
+`GITHUB_REF`, refuses the placeholder identity name, publisher and publisher
+display name, and exits before `makeappx` runs. Pass `--release` only once the
+real Partner Center identity is known. A tag build must fail loudly rather than
+upload a package the Store would reject.
 
-The three logos under `src-tauri/msix/assets/` are the Tauri-generated icons
-from `src-tauri/icons/` (`Square44x44Logo.png`, `Square150x150Logo.png` and
-`StoreLogo.png`). `npm run icons` regenerates that set from
-`src-tauri/icons/app-icon.svg` with the pinned Tauri CLI, so the committed MSIX
-assets are reproducible from the vector source without another image tool.
+The three logos under `src-tauri/msix/assets/` are copies of the Tauri-generated
+icons from `src-tauri/icons/` (`Square44x44Logo.png`, `Square150x150Logo.png`
+and `StoreLogo.png`). `npm run icons` regenerates `src-tauri/icons/` from
+`src-tauri/icons/app-icon.svg` with the pinned Tauri CLI, but it does not write
+`src-tauri/msix/assets/`: copy the three files there by hand after regenerating
+the icon set. The copy is manual and not automated by the script.
 
-**Manual verification (not automated).** An unsigned MSIX needs Developer Mode
-(**Settings → System → For developers**) before it can be sideloaded:
+**Manual verification (not automated).** Windows only deploys signed packages,
+so there are three real install paths. The certificate and Store steps are
+theirs to perform; this repository does not automate signing or submission.
+
+**Windows 11, unsigned dev package (testing only).** Microsoft's
+[Create an unsigned MSIX package](https://learn.microsoft.com/windows/msix/package/unsigned-package)
+allows an unsigned install on Windows 11 when the manifest carries a special
+OID in `Identity/@Publisher` and the package is installed with `-AllowUnsigned`
+from an **elevated** PowerShell. Build that package with:
 
 ```powershell
-Add-AppxPackage -Path .\GridScalr_<version>_x64_unsigned.msix
+$env:MSIX_IDENTITY_NAME = "GridScalr"
+$env:MSIX_PUBLISHER = "CN=GridScalrPlaceholder"
+$env:MSIX_PUBLISHER_DISPLAY_NAME = "GridScalrPlaceholder"
+node scripts/build-msix.mjs --dev-unsigned
 ```
 
+The output is
+`src-tauri/target/msix/GridScalr_<version>_x64_unsigned-dev.msix` and its
+publisher is
+`CN=GridScalrPlaceholder, OID.2.25.311729368913984317654407730594956997722=1`.
+Install it as administrator:
+
+```powershell
+Add-AppxPackage -Path .\GridScalr_<version>_x64_unsigned-dev.msix -AllowUnsigned
+```
+
+This is a test-only path. Microsoft says not to distribute an unsigned package;
+remove the OID before signing because a signed package must carry the
+certificate subject as its publisher. `--dev-unsigned` is refused together with
+`--release`.
+
+**Any supported Windows, signed test package.** Build with `MSIX_PUBLISHER` set
+to the subject of a self-signed certificate, sign the package with that
+certificate (for example `signtool sign /fd SHA256 /a /f <cert>.pfx <msix>`),
+import the certificate into **Trusted People** on the test machine, and then run
+`Add-AppxPackage -Path .\GridScalr_<version>_x64_unsigned.msix`. The certificate
+must match the publisher exactly; the certificate creation, signing and
+Trusted People import are manual steps and are not automated here.
+
+**Store channel.** The Store re-signs the uploaded package and delivers its own
+signed copy. Installation comes from the Store, not from a downloaded artifact,
+so neither `--dev-unsigned` nor a self-signed certificate is involved.
+
 On a clean Windows 11 machine (and a Windows 10 22H2 image where available),
-record these five checks in issue
-[#431](https://github.com/MajorJohnDoe/gridscalr/issues/431):
+install through one of the two test paths above and record these five checks in
+issue [#431](https://github.com/MajorJohnDoe/gridscalr/issues/431):
 
 1. Launch GridScalr and open the bundled demo.
 2. Save the project and reopen it.

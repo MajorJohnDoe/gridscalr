@@ -7,17 +7,28 @@
  * That script needs a Windows runner and `makeappx`, so the decisions live here
  * and `tests/msixRules.test.ts` proves them without Windows.
  *
- * The rules cover the three things a Store submission cannot get wrong: the
- * four-part package identity version derived from `package.json`, the ban on a
- * prerelease suffix, and the placeholder publisher that may be used for a
- * rehearsal but never for a release build.
+ * The rules cover what a Store submission cannot get wrong: the four-part
+ * package identity version derived from `package.json`, the ban on a prerelease
+ * suffix or a non-zero revision, and the placeholder identity that may be used
+ * for a rehearsal but never for a release build.
  */
 
 /** The publisher used for local and pull-request packages until Partner Center assigns one. */
 export const MSIX_PUBLISHER_PLACEHOLDER = "CN=GridScalrPlaceholder";
 
+/** The publisher display name used until Partner Center assigns one. */
+export const MSIX_PUBLISHER_DISPLAY_NAME_PLACEHOLDER = "GridScalrPlaceholder";
+
 /** The default identity name before the Store account supplies one. */
 export const MSIX_IDENTITY_PLACEHOLDER = "GridScalr";
+
+/**
+ * The OID Microsoft requires in `Identity/@Publisher` for an unsigned package.
+ * From "Create an unsigned MSIX package": an unsigned package must carry it or
+ * Windows refuses to register it. It is for local testing only and must be
+ * removed before a package is signed and distributed.
+ */
+export const MSIX_UNSIGNED_PUBLISHER_OID = "OID.2.25.311729368913984317654407730594956997722=1";
 
 /** Windows caps every identity-version part at 16 bits. */
 export const MSIX_VERSION_PART_MAX = 65535;
@@ -57,14 +68,18 @@ const FOUR_PART = /^(\d+)\.(\d+)\.(\d+)\.(\d+)$/;
 /**
  * Converts a semantic version to the four-part MSIX identity version.
  * `0.37.0` becomes `0.37.0.0`; a four-part version passes through unchanged.
- * A prerelease suffix is rejected because the Store refuses it, and a part
- * above 65535 is rejected because Windows stores each part in 16 bits.
+ * A prerelease suffix is rejected because the Store refuses it, a non-zero
+ * revision is rejected because the Store reserves the fourth section and
+ * requires it to be 0, and a part above 65535 is rejected because Windows
+ * stores each part in 16 bits.
  */
 export function toIdentityVersion(version) {
   const text = typeof version === "string" ? version.trim() : "";
   const four = FOUR_PART.exec(text);
   if (four) {
-    return assertPartRange([four[1], four[2], four[3], four[4]], text);
+    const parts = assertPartRange([four[1], four[2], four[3], four[4]], text);
+    assertZeroRevision(parts.split(".")[3], text);
+    return parts;
   }
   const semver = SEMVER.exec(text);
   if (!semver) {
@@ -79,6 +94,15 @@ export function toIdentityVersion(version) {
     );
   }
   return assertPartRange([semver[1], semver[2], semver[3], "0"], text);
+}
+
+function assertZeroRevision(revision, source) {
+  if (Number(revision) !== 0) {
+    throw new Error(
+      `MSIX identity version revision "${revision}" must be 0 in "${source}". ` +
+        "The Store reserves the fourth identity-version section and requires 0.",
+    );
+  }
 }
 
 function assertPartRange(parts, source) {
@@ -102,18 +126,33 @@ export function isPlaceholderPublisher(publisher) {
 }
 
 /**
+ * Appends the Microsoft unsigned-package OID to a publisher DN, so the package
+ * can be installed with `Add-AppxPackage -AllowUnsigned` on Windows 11 for
+ * local testing. It is idempotent and never part of a signed or release build.
+ */
+export function unsignedPublisher(publisher) {
+  const dn = typeof publisher === "string" ? publisher.trim() : "";
+  if (dn.includes(MSIX_UNSIGNED_PUBLISHER_OID)) return dn;
+  return `${dn}, ${MSIX_UNSIGNED_PUBLISHER_OID}`;
+}
+
+/**
  * Evaluates the complete identity before anything is written.
  *
- * `release` is true for `--release` and for a tag build. The placeholder is
- * allowed there only when `release` is false: a Store-valid package must carry
- * the Partner Center publisher.
+ * `release` is true for `--release` and for a tag build. The placeholder
+ * identity name, publisher and publisher display name are allowed there only
+ * when `release` is false, and a release build also refuses a zero major or a
+ * non-zero revision that the Store would reject. `devUnsigned` is the
+ * `--dev-unsigned` test mode and can never be a release build.
  */
 export function evaluateMsixIdentity({
   identityName = "",
   publisher = "",
+  publisherDisplayName = MSIX_PUBLISHER_DISPLAY_NAME_PLACEHOLDER,
   version,
   packageVersion,
   release = false,
+  devUnsigned = false,
 } = {}) {
   const issues = [];
   const add = (code, message) => issues.push({ code, message });
@@ -125,6 +164,12 @@ export function evaluateMsixIdentity({
     add(
       "identity-name-invalid",
       "The MSIX identity name may use letters, digits, periods and dashes, and must start and end with a letter or digit.",
+    );
+  } else if (release && name === MSIX_IDENTITY_PLACEHOLDER) {
+    add(
+      "identity-name-placeholder",
+      `The MSIX identity name is still the placeholder "${MSIX_IDENTITY_PLACEHOLDER}". ` +
+        "A release build must use the Partner Center identity name.",
     );
   }
 
@@ -142,11 +187,41 @@ export function evaluateMsixIdentity({
     );
   }
 
+  const displayName = typeof publisherDisplayName === "string" ? publisherDisplayName.trim() : "";
+  if (displayName.length === 0 || displayName.length > 256) {
+    add(
+      "publisher-display-name-invalid",
+      "The MSIX publisher display name must contain 1–256 characters.",
+    );
+  } else if (release && /placeholder/i.test(displayName)) {
+    add(
+      "publisher-display-name-placeholder",
+      `The MSIX publisher display name is still the placeholder "${MSIX_PUBLISHER_DISPLAY_NAME_PLACEHOLDER}". ` +
+        "A release build must use the Partner Center publisher display name.",
+    );
+  }
+
+  if (release && devUnsigned) {
+    add(
+      "dev-unsigned-release",
+      "The --dev-unsigned mode adds Microsoft's unsigned-package OID and is for local testing only. " +
+        "A release build must be signed and must not carry that OID.",
+    );
+  }
+
   let identityVersion = null;
   try {
     identityVersion = toIdentityVersion(version ?? packageVersion);
   } catch (error) {
     add("identity-version-invalid", error instanceof Error ? error.message : String(error));
+  }
+
+  if (identityVersion && release && Number(identityVersion.split(".")[0]) === 0) {
+    add(
+      "identity-version-major-zero",
+      `The MSIX identity version ${identityVersion} has a major of 0. ` +
+        "A release build must use a major of at least 1 because the Store rejects a first identity-version section of 0.",
+    );
   }
 
   if (identityVersion && packageVersion !== undefined) {
@@ -305,8 +380,8 @@ export function verifyPackedManifest(xml, { identityName, publisher, version } =
     }
   }
 
-  if (!text.includes('Executable="gridscalr.exe"')) {
-    add("manifest-executable-missing", "The packed manifest does not launch gridscalr.exe.");
+  if (!text.includes(`Executable="${MSIX_EXECUTABLE}"`)) {
+    add("manifest-executable-missing", `The packed manifest does not launch ${MSIX_EXECUTABLE}.`);
   }
   if (!text.includes('EntryPoint="Windows.FullTrustApplication"')) {
     add("manifest-full-trust-missing", "The packed manifest is not a full-trust application.");
