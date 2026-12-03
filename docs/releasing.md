@@ -174,6 +174,80 @@ Security**, dragging the app to Applications, a Finder double-click and the
 [`limitations.md`](limitations.md); never describe the macOS artifact as
 hardware-tested.
 
+## 4b. Build the unsigned MSIX (Store channel)
+
+Tauri 2 does not produce MSIX, so the Store package is built separately from the
+NSIS/MSI artifacts. `.github/workflows/msix.yml` builds the release executable
+with `npm run tauri build -- --no-bundle`, runs `node scripts/build-msix.mjs`,
+prints the package size, unpacks the package and verifies the payload and
+manifest identity, then uploads `gridscalr-msix-unsigned`. It runs on
+`workflow_dispatch` and on pull requests that touch the packaging files. It does
+**not** run on a tag yet: the placeholder publisher below is not a Store-valid
+identity.
+
+On Windows with the Windows 10/11 SDK (`makeappx.exe`), build locally:
+
+```powershell
+npm run tauri build -- --no-bundle
+$env:MSIX_IDENTITY_NAME = "MajorJohnDoe.GridScalr"
+$env:MSIX_PUBLISHER = "CN=00000000-0000-0000-0000-000000000000"
+node scripts/build-msix.mjs
+```
+
+The output is `src-tauri/target/msix/GridScalr_<version>_x64_unsigned.msix`.
+The script searches `PATH` and then the newest installed Windows SDK for
+`makeappx.exe`, refuses to run when it is missing, and runs `makeappx pack` and
+`makeappx unpack` before comparing the layout with the unpacked package.
+
+Two identity parameters:
+
+- `MSIX_IDENTITY_NAME` (or `--identity`): the package identity name assigned in
+  Partner Center.
+- `MSIX_PUBLISHER` (or `--publisher`): the Partner Center publisher
+  distinguished name, for example `CN=00000000-0000-0000-0000-000000000000`.
+
+The version comes from `package.json`; `0.36.0` becomes the four-part
+`0.36.0.0`, and a prerelease suffix is rejected because the Store refuses a
+prerelease package identity version.
+
+**Placeholder rule.** Without the two variables the script uses the identity
+`GridScalr` and the clearly marked publisher
+`CN=GridScalrPlaceholder`. That is allowed only for a rehearsal such as this
+workflow's pull-request build. `--release`, or a tag build detected through
+`GITHUB_REF`, refuses the placeholder and exits before `makeappx` runs. Pass
+`--release` only once the real Partner Center identity is known. A tag build
+must fail loudly rather than upload a package the Store would reject.
+
+The three logos under `src-tauri/msix/assets/` are the Tauri-generated icons
+from `src-tauri/icons/` (`Square44x44Logo.png`, `Square150x150Logo.png` and
+`StoreLogo.png`). `npm run icons` regenerates that set from
+`src-tauri/icons/app-icon.svg` with the pinned Tauri CLI, so the committed MSIX
+assets are reproducible from the vector source without another image tool.
+
+**Manual verification (not automated).** An unsigned MSIX needs Developer Mode
+(**Settings → System → For developers**) before it can be sideloaded:
+
+```powershell
+Add-AppxPackage -Path .\GridScalr_<version>_x64_unsigned.msix
+```
+
+On a clean Windows 11 machine (and a Windows 10 22H2 image where available),
+record these five checks in issue
+[#431](https://github.com/MajorJohnDoe/gridscalr/issues/431):
+
+1. Launch GridScalr and open the bundled demo.
+2. Save the project and reopen it.
+3. Open a `.gridscalr` file from Explorer and confirm GridScalr handles it.
+4. With the app already running, open another `.gridscalr` from Explorer and
+   confirm the single instance path focuses the existing window instead of
+   starting a second process.
+5. Confirm the packaged build resolves the demo and app-data paths the same way
+   as the NSIS build.
+
+The Store signs the submitted package; this job produces an unsigned candidate
+only. Nothing is published, so `README.md` and the user guide do not name the
+Store yet.
+
 ## 5. Checksums
 
 Each platform job writes `SHA256SUMS-windows.txt`, `SHA256SUMS-macos.txt` or

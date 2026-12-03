@@ -1,10 +1,14 @@
 # Store distribution and the update model
 
-**Status:** plan. **Nothing in this document is shipped.** The Microsoft Store
-build does not exist yet; this records the decisions and the exact user-facing
-copy so the distribution model is settled before a Partner Center identity is
-created. When the first Store build is published, the "Copy to add at release"
-section below moves into the user guide, `README.md` and
+**Status:** plan. **Packaging exists; nothing is published.** An unsigned MSIX
+can be assembled by `scripts/build-msix.mjs` and built on `windows-latest` by
+`.github/workflows/msix.yml` (issue
+[#431](https://github.com/MajorJohnDoe/gridscalr/issues/431)), but there is no
+Partner Center identity, no Store submission and no published Store build. This
+document records the decisions and the exact user-facing copy so the
+distribution model is settled before a Partner Center identity is created.
+When the first Store build is published, the "Copy to add at release" section
+below moves into the user guide, `README.md` and
 [`limitations.md`](../limitations.md), and this document becomes the record.
 
 **Scope:** distribution channels, how updates reach an installation, and what
@@ -58,9 +62,10 @@ Decisions:
 - The user-facing rule is **keep one installation**. The exact wording is in the
   copy below.
 - The NSIS installer should detect an existing Store package and warn before it
-  adds a second association. This cannot be built or tested until the MSIX
-  exists, so it belongs to [#431](https://github.com/MajorJohnDoe/gridscalr/issues/431)
-  rather than to the documentation change.
+  adds a second association. The unsigned MSIX packaging now exists, but the
+  clean-machine install test and the Partner Center identity are still open in
+  [#431](https://github.com/MajorJohnDoe/gridscalr/issues/431), so this
+  detection is not implemented.
 - An MSIX uninstall cannot show a warning, so the Store side stays documentation.
 - The portable builds claim no association at all, so they never compete.
 
