@@ -376,8 +376,10 @@ Related: [#53](https://github.com/MajorJohnDoe/gridscalr/issues/53),
 Microsoft Store distribution, the update model and the dual-install file
 association are recorded in
 [`plan/store-distribution.md`](plan/store-distribution.md); the ordered work is
-epic [#433](https://github.com/MajorJohnDoe/gridscalr/issues/433). The plan is
-**not shipped** — no Store build exists yet.
+epic [#433](https://github.com/MajorJohnDoe/gridscalr/issues/433). An unsigned
+MSIX can now be built and is verified in CI, but **nothing is published**: there
+is no Partner Center identity, no Store submission and no clean-machine install
+result yet.
 
 ## Backlog and candidates
 

@@ -382,6 +382,8 @@ src-tauri/
   capabilities/          desktop permissions
   tauri.conf.json        undecorated Windows/Linux window drawn by ui/windowChrome.ts
   tauri.macos.conf.json  overlay title bar so macOS keeps the native traffic lights
+  msix/AppxManifest.xml.in Store package manifest template: identity tokens, full trust and the .gridscalr association
+  msix/assets/           Tauri-generated logos at the sizes the MSIX manifest references
 docs/user-guide.md       in-app user guide and workflow reference
 docs/workflows.md        role-based guides for operations and property management
 docs/shortcuts.md        in-app keyboard reference
@@ -411,6 +413,8 @@ scripts/check-file-budgets.mjs blocking source line budgets
 scripts/docs-fingerprint.mjs UI fingerprint for screenshot staleness checks
 scripts/build-site.mjs build site-dist from site/, icons, screenshots and release metadata
 scripts/check-site.mjs link, asset, language parity, release and SEO checks for the built site
+scripts/msix-rules.mjs pure MSIX identity version, manifest rendering and packed-package comparison rules
+scripts/build-msix.mjs Windows MSIX layout assembly, makeappx pack/unpack verification and artifact size report
 site/                  bilingual landing page and feature tour
 site/features/         English feature tour
 site/sv/funktioner/    Swedish feature tour

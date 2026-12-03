@@ -1,0 +1,88 @@
+name: MSIX package
+
+# Tauri builds NSIS and MSI, not MSIX. This workflow proves the Store package
+# still builds and its identity matches package.json. It deliberately uses the
+# placeholder identity: a tag build must supply the Partner Center identity
+# before this job is allowed to produce a Store-valid package.
+#
+# The uploaded package is unsigned and Windows cannot deploy it
+# (TRUST_E_NOSIGNATURE); it exists for payload inspection with `makeappx
+# unpack`. Use `node scripts/build-msix.mjs --dev-unsigned` on Windows 11 for a
+# test-only install.
+#
+# Tags are not a trigger yet. When a real Partner Center identity exists, add
+# `push: tags: ["v*"]` and pass --release so the placeholder guard fails a
+# misconfigured release instead of uploading a package the Store would reject.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/msix.yml"
+      - "src-tauri/msix/**"
+      - "src-tauri/tauri.conf.json"
+      - "scripts/build-msix.mjs"
+      - "scripts/msix-rules.mjs"
+      - "scripts/msix-rules.d.mts"
+      - "tests/msixRules.test.ts"
+      - "package.json"
+      - "package-lock.json"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: msix-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package:
+    name: Build unsigned MSIX
+    runs-on: windows-latest
+    # A cold Windows Tauri build is the long pole (frontend build plus Rust
+    # release compile), measured at ~20 minutes on windows-latest. The two
+    # makeappx passes add under a minute; 60 minutes leaves headroom for a
+    # cold cargo cache without letting a hung job hold a runner for hours.
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master 2026-10-16
+        with:
+          toolchain: stable
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: src-tauri
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build the release executable
+        run: npm run tauri build -- --no-bundle
+
+      - name: Package and verify the MSIX
+        shell: pwsh
+        env:
+          MSIX_IDENTITY_NAME: GridScalr
+          MSIX_PUBLISHER: CN=GridScalrPlaceholder
+          MSIX_PUBLISHER_DISPLAY_NAME: GridScalrPlaceholder
+        run: |
+          node scripts/build-msix.mjs
+          $msix = Get-ChildItem -Path src-tauri/target/msix -Filter *.msix |
+            Select-Object -First 1
+          if (-not $msix) { throw "No MSIX package was produced." }
+          "MSIX artifact: {0} ({1:N0} bytes)" -f $msix.Name, $msix.Length
+
+      - name: Upload the unsigned package
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gridscalr-msix-unsigned
+          path: src-tauri/target/msix/*.msix
+          if-no-files-found: error
+          retention-days: 14
