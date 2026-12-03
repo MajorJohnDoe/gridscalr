@@ -1,0 +1,120 @@
+# Store distribution and the update model
+
+**Status:** plan. **Nothing in this document is shipped.** The Microsoft Store
+build does not exist yet; this records the decisions and the exact user-facing
+copy so the distribution model is settled before a Partner Center identity is
+created. When the first Store build is published, the "Copy to add at release"
+section below moves into the user guide, `README.md` and
+[`limitations.md`](../limitations.md), and this document becomes the record.
+
+**Scope:** distribution channels, how updates reach an installation, and what
+happens when two installations claim the same file association.
+**Related:** epic [#433](https://github.com/MajorJohnDoe/gridscalr/issues/433),
+MSIX and Store identity [#431](https://github.com/MajorJohnDoe/gridscalr/issues/431),
+signing for direct downloads [#56](https://github.com/MajorJohnDoe/gridscalr/issues/56),
+the 1.0 gate [#59](https://github.com/MajorJohnDoe/gridscalr/issues/59).
+
+If the code and this plan disagree, stop and surface the conflict rather than
+silently choosing one.
+
+## Channels
+
+| Channel | Artifact | Signed by | Updates arrive |
+| --- | --- | --- | --- |
+| Microsoft Store | MSIX | Microsoft Store | Microsoft Store, automatically |
+| Direct download | NSIS, MSI | Nobody today ([#56](https://github.com/MajorJohnDoe/gridscalr/issues/56)) | The user downloads the new installer |
+| Portable | `gridscalr.exe`, AppImage, `.app.zip`, `.tar.gz` | Nobody | The user replaces the files |
+
+## Update model
+
+**Store.** A packaged app is updated by Microsoft Store. GridScalr ships no
+updater for this channel and must not: a packaged app cannot replace its own
+package, and a Store app that updates itself outside the Store is against the
+Store policy. Updates are not instant — certification takes days, rollout can be
+staged, users can pause app updates, and managed devices can block them.
+
+**Direct and portable.** There is no automatic update check. The installed
+version is shown in **Help → About**, and the release notes on the site name the
+new version. The roadmap lists an update check as a candidate that needs an
+explicit local-first decision, because it is a network call. If it is ever
+added, it is opt-in, manual, signed and never installs silently.
+
+**Version skew is handled, not avoided.** A staggered rollout means an older
+build will eventually meet a project file written by a newer one. That is
+refused, not guessed: `src/io/projectFile/parse.ts` throws
+`projectFile.newerVersion` when `schemaVersion > SCHEMA_VERSION`, and the load
+report names the reason. This is the mechanism that makes Store updates safe;
+it is also why a silent in-app updater is not worth the risk.
+
+## Two installations, one file association
+
+The Store MSIX and the NSIS installer both register `.gridscalr`. Windows keeps
+one association; when both exist it may launch either, and the older build then
+refuses a newer project with the message above. Nothing is corrupted, but the
+result is confusing.
+
+Decisions:
+
+- The user-facing rule is **keep one installation**. The exact wording is in the
+  copy below.
+- The NSIS installer should detect an existing Store package and warn before it
+  adds a second association. This cannot be built or tested until the MSIX
+  exists, so it belongs to [#431](https://github.com/MajorJohnDoe/gridscalr/issues/431)
+  rather than to the documentation change.
+- An MSIX uninstall cannot show a warning, so the Store side stays documentation.
+- The portable builds claim no association at all, so they never compete.
+
+## Copy to add at release
+
+These sentences are written now, and go into the public documents only when the
+Store build is live.
+
+**`README.md`, under the download table:**
+
+> Installing from the Microsoft Store and installing the direct download both
+> claim `.gridscalr`. Keep one of them: uninstall the other, or Windows may open
+> a project with the older build. Store installations update through Microsoft
+> Store; direct and portable installations are updated by downloading the new
+> installer.
+
+**`docs/user-guide.md`, a short "Updates" section after Quick start:**
+
+> **Updates.** A Store installation updates through Microsoft Store, which may
+> take a few days and can be paused in the Store settings. A direct or portable
+> installation is updated by downloading the new version; **Help → About** shows
+> the version you are running. GridScalr itself never checks for updates or
+> contacts the network. If a project was saved by a newer version than the one
+> you are running, GridScalr refuses to open it and says so instead of dropping
+> data.
+
+**`docs/limitations.md`, extending the file-association bullet:**
+
+> The Microsoft Store package and the direct installer both claim `.gridscalr`;
+> Windows may launch either when both are installed. The older build refuses a
+> project from a newer one rather than opening it partially. Keep one
+> installation.
+
+## Store listing copy
+
+Reusable for the listing's description field, in both languages.
+
+**English.** GridScalr measures PDF and TIF drawings on your own computer. No
+account, no cloud and no telemetry: drawings are read from disk and never
+uploaded. Scale a plan once and measure lengths, areas, counts and volumes;
+mark up revisions; and export quantities, a marked-up drawing or a project
+package. Updates are delivered by Microsoft Store.
+
+**Swedish.** GridScalr mäter PDF- och TIF-ritningar på din egen dator. Inget
+konto, inget moln och ingen telemetri: ritningarna läses från disken och laddas
+aldrig upp. Kalibrera en ritning en gång och mät längder, areor, antal och
+volymer; markera revideringar; och exportera mängder, en markerad ritning eller
+ett projektpaket. Uppdateringar levereras via Microsoft Store.
+
+## Open decisions
+
+- Whether the first Store build is `0.37` (recommended, de-risks packaging) or
+  `1.0.0` (requires the whole gate first).
+- The publisher identity chosen at Partner Center, which becomes the MSIX
+  `Publisher` and cannot be changed without a new account.
+- Whether direct downloads ever get an opt-in update check, and if so in which
+  release.

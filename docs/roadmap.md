@@ -369,6 +369,12 @@ Related: [#53](https://github.com/MajorJohnDoe/gridscalr/issues/53),
 [#55](https://github.com/MajorJohnDoe/gridscalr/issues/55),
 [#62](https://github.com/MajorJohnDoe/gridscalr/issues/62).
 
+Microsoft Store distribution, the update model and the dual-install file
+association are recorded in
+[`plan/store-distribution.md`](plan/store-distribution.md); the ordered work is
+epic [#433](https://github.com/MajorJohnDoe/gridscalr/issues/433). The plan is
+**not shipped** — no Store build exists yet.
+
 ## Backlog and candidates
 
 These are candidates, not promises. Create an issue before implementation; keep
