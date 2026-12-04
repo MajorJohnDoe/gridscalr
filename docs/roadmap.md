@@ -354,14 +354,19 @@ Related: [#52](https://github.com/MajorJohnDoe/gridscalr/issues/52),
 no date and no version-numbered path. The umbrella tracking issue is
 [#59](https://github.com/MajorJohnDoe/gridscalr/issues/59).
 
-1. Windows, macOS and Linux artifacts are built, checksummed and installable.
+1. The **Windows** artifacts are built, checksummed, installed and verified on real
+   hardware, including the Store package. macOS and Linux artifacts are built and
+   checksummed as best-effort downloads, are labelled unverified, and are not part
+   of the supported 1.0 claim — the project has no Mac and no Linux desktop to test
+   on, and an untestable platform must not be advertised as supported.
 2. English and Swedish UI, reports and export formats are complete.
 3. A project can be packaged, sent and opened by another person.
 4. Large projects meet the documented performance budgets, checked in CI by
    `npm run check:performance` and recorded in the release pull request.
 5. Saving, recovery, diagnostics and project metadata are production-ready.
 6. Concurrent editing and source-storage behaviour are documented and tested.
-7. Packaged desktop smoke tests pass on all platforms.
+7. Packaged desktop smoke tests pass on every platform CI builds, and the Windows
+   package is additionally installed and exercised by hand before the release.
 8. The schema and migration promise are frozen and documented.
 9. No P0/P1 bugs, no unaccepted dependency alerts, and the release checklist is
    complete.
