@@ -115,10 +115,30 @@ aldrig upp. Kalibrera en ritning en gång och mät längder, areor, antal och
 volymer; markera revideringar; och exportera mängder, en markerad ritning eller
 ett projektpaket. Uppdateringar levereras via Microsoft Store.
 
+## Release line
+
+**Settled: the first Store version is `1.0.0`.** Microsoft's *App package
+requirements* states that the fourth section of a package version is reserved
+for the Store and must be 0, and that the first section **cannot be 0**. A
+`0.37` package is therefore not publishable, whatever the packaging does. The
+earlier idea of de-risking with a pre-1.0 Store build is not available.
+
+The de-risking moves instead to three places that do not need a second version:
+
+1. **`0.37.0` is a direct-download test build**, built from the hardened state
+   and published only as NSIS, MSI and portable archives. It never goes to the
+   Store, and it carries its own version number, so no artifact has two.
+2. **Early certification.** Once the publisher identity exists, submit `1.0.0`
+   with **manual publishing**: Microsoft certifies it while the 1.0 gate closes,
+   and nothing becomes public until it is published deliberately.
+3. **Local installation** through `--dev-unsigned` (Windows 11, elevated) or a
+   self-signed certificate, as documented in [`releasing.md`](../releasing.md).
+
+The version rules are enforced in code: `scripts/msix-rules.mjs` rejects a
+non-zero revision in any mode, and a zero major in release mode.
+
 ## Open decisions
 
-- Whether the first Store build is `0.37` (recommended, de-risks packaging) or
-  `1.0.0` (requires the whole gate first).
 - The publisher identity chosen at Partner Center, which becomes the MSIX
   `Publisher` and cannot be changed without a new account.
 - Whether direct downloads ever get an opt-in update check, and if so in which
