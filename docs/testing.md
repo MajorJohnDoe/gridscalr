@@ -691,12 +691,20 @@ debug build with `GRIDSCALR_WEBVIEW2_MIN` set, to prove the dialog and the exit
 code. CI normally uploads no binary, so the Windows `desktop` job publishes an
 opt-in debug build for this check only.
 
-1. Add the `desktop-build` label to the pull request. The label is the gate:
-   without it the Windows job uploads nothing.
-2. Wait for `Desktop shell (windows-latest)` to finish and download the
-   `gridscalr-windows-debug` artifact. It contains only `gridscalr.exe`: the
-   WebView2 check runs before any resource is loaded, so the bundled demo files
-   are not needed.
+1. Make sure the `desktop-build` label is on the pull request **before** the run
+   that should produce the artifact. The label is the gate, and it is read from
+   the webhook payload captured when a run is created: the workflow does not
+   trigger on `labeled`, and a re-run reuses the original payload. Add the label
+   and then start a new run in one of these ways:
+
+   - push any commit to the branch, which is a `synchronize` event; or
+   - close and reopen the pull request, which is a `reopened` event and changes
+     no commit.
+
+2. Wait for `Desktop shell (windows-latest)` in that new run and download the
+   `gridscalr-windows-debug` artifact from the run summary. It is kept for
+   7 days and contains only `gridscalr.exe`: the WebView2 check runs before any
+   resource is loaded, so the bundled demo files are not needed.
 3. Run the extracted exe with the override, in either shell:
 
    ```powershell
