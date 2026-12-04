@@ -230,23 +230,45 @@ render error falls back to the full-page path. The packaged debug probe
 real platform runtimes. When the platform supports the tile cache the probe
 forces the tiled path for every capture, so a level is real tile verification
 rather than a decision of the live first-tile cost rule; the live app keeps that
-rule. The packaged local Linux WebKitGTK forced run used the tiled path at
-zoom 1, 3 and 6: zoom 1 and 6 matched, while zoom 3 differed on 1.006 % of
-pixels (max delta 156) and is recorded as `mismatch` under the tightened verdict.
-On macOS WKWebView the packaged CI smoke test used the forced tiled path at all
-three zooms:
-zoom 6 matched (0.110 % differing, max delta 1), zoom 3 differed on 1.179 % with
-max delta 119, and zoom 1 differed on 4.008 % of pixels (max delta 161); zoom 3
-and zoom 1 are `mismatch`. The WebKit zoom-3 differences have a page-wide
-bounding box and no blank or integer-offset tile; the best 1-pixel shift does
-not materially explain them (the macOS ratio moves only from 1.179 % to
-1.118 %). Tiles stay enabled. A level the probe reports as `not-used` now means
-the platform lacks the bitmap APIs or the forced capture failed; a capture that
-never becomes ready is `unready`. Neither is a pass. The Windows WebView2 differences (2.330–4.675 % at rest, no blank block,
-no material integer offset), the macOS zoom-1 difference and the max-delta
-failures above are tracked as F-150
-([#389](https://github.com/MajorJohnDoe/gridscalr/issues/389)) and are not yet a
-recorded platform fallback.
+rule. A level the probe reports as `not-used` means the platform lacks the
+bitmap APIs or the forced capture failed; a capture that never becomes ready is
+`unready`. Neither is a pass.
+
+On Linux, the measured platform difference was a subpixel origin mismatch — the
+dominant cause there — not a blank or misplaced tile. The tile lattice starts on
+whole device pixels, but the whole-page crop origin could fall on a fractional
+one. Its PDF.js transform and the tile transforms then disagreed by that
+fraction, so the composition sat up to half a device pixel away from the
+full-page raster and every anti-aliased page edge moved with it. The recorded
+verdicts followed the predicted phase: levels whose crop origin landed on a
+whole device pixel matched, levels with a half-pixel origin differed, and no
+integer shift explained the difference.
+
+The primary raster now expands its shared render crop outward to whole device
+pixels (`alignedCropForView()` in `src/features/tileCache/model.ts`) before
+either path renders. The page-anchored tile lattice, the 512 px tile size, the
+budget and the queue are unchanged; only the crop is aligned.
+
+The measured Linux runs are DPR 1 and a forced DPR 1.25, both **below** the
+4096 px side and 8 M pixel caps. There the difference collapses: on the packaged
+Linux WebKitGTK debug build at 832 × 773, zoom 3 fell from 15 971 differing
+pixels (2.483 %, max delta 171) to 24 (0.0037 %, max delta 1), and zoom 6 from
+5 763 (0.896 %, max delta 156) to zero; zoom 1 was already phase-aligned and
+stayed at 1 689 (0.263 %, max delta 3). The forced 1.25 density run, a
+fractional scale like the Windows runner's, reported `match` at all three zooms
+with at most 0.104 % differing pixels and a maximum channel delta of 21.
+
+The alignment is not exact when a cap binds. `alignedCropForView()` computes the
+alignment scale from the pre-expansion rect, while `renderPageRaster()`
+recomputes it from the expanded rect it receives; expanding the crop can change
+which cap binds, so the two scales can still differ. The tile lattice is built
+at `zoom × dpr`, independently of the capped scale. The residual is therefore
+bounded by roughly half a device pixel rather than zero, and is tracked in
+[#450](https://github.com/MajorJohnDoe/gridscalr/issues/450). The Windows
+WebView2 and macOS WKWebView rows in [`testing.md`](testing.md) predate this fix
+and are not re-measured; those runs must be started on their own hardware, and
+F-150 ([#389](https://github.com/MajorJohnDoe/gridscalr/issues/389)) stays open
+until they report.
 
 Tiles are abandoned for the rest of the session once the first tile costs more
 than 30 ms, because PDF.js re-walks the page operator list per tile and on a dense
@@ -256,9 +278,10 @@ the first tile can cost about as much as the monolith because PDF.js walks the
 whole page operator list for every render; the measured win is the lower total
 raster work during a zoom stream (30–38 % in the phase 4 probe) and the bounded
 transient cache, not a lower first-tile latency (F-148). The composed tile raster
-is not bit-identical to one crop: a small number of antialiased edge pixels
-differ (≤ 0.17 %, max channel delta 10 at the fit view), with no seam or offset.
-`npm run test:visual` passes with no baseline change.
+is not bit-identical to one crop: after the device-aligned crop a small number
+of antialiased edge pixels still differ (≤ 0.26 %, max channel delta 21 across
+the verified Linux runs), with no seam or pixel shift. `npm run test:visual`
+passes with no baseline change.
 
 ### Display levels (scanned drawings)
 

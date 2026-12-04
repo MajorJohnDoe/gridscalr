@@ -6,7 +6,15 @@
  */
 
 import type { PDFPageProxy } from "pdfjs-dist";
-import type { TileRect } from "./model";
+import {
+  CROP_RASTER_LIMITS,
+  clampedRasterRect,
+  effectiveRasterScale,
+  type RasterLimits,
+  type TileRect,
+} from "./model";
+
+export type { RasterLimits } from "./model";
 
 export interface RasterTask {
   promise: Promise<void>;
@@ -20,18 +28,6 @@ export interface PageRaster {
   task: RasterTask;
 }
 
-/** Density caps for one raster; a display level raises them for a whole page. */
-export interface RasterLimits {
-  maxDimension: number;
-  maxPixels: number;
-}
-
-const CROP_LIMITS: RasterLimits = { maxDimension: 4096, maxPixels: 8_000_000 };
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.max(min, Math.min(max, value));
-}
-
 /**
  * Renders `rect` (page coordinates) into a fresh canvas. The rect is clamped to
  * the page and the requested scale is capped exactly like the pre-tile
@@ -41,30 +37,16 @@ function clamp(value: number, min: number, max: number): number {
  */
 export function renderPageRaster(
   page: PDFPageProxy,
-  rect: TileRect,
+  requestedRect: TileRect,
   requestedScale: number,
-  limits: RasterLimits = CROP_LIMITS,
+  limits: RasterLimits = CROP_RASTER_LIMITS,
 ): PageRaster {
   const base = page.getViewport({ scale: 1 });
   const pageWidth = base.width;
   const pageHeight = base.height;
 
-  const x = clamp(rect.x, 0, pageWidth - 0.5);
-  const y = clamp(rect.y, 0, pageHeight - 0.5);
-  const width = clamp(rect.width, 0.5, pageWidth - x);
-  const height = clamp(rect.height, 0.5, pageHeight - y);
-
-  const maxDimension = limits.maxDimension;
-  const maxPixels = limits.maxPixels;
-  let scale = Math.min(
-    requestedScale,
-    maxDimension / Math.max(width, 1),
-    maxDimension / Math.max(height, 1),
-  );
-  if (width * height * scale * scale > maxPixels) {
-    scale = Math.sqrt(maxPixels / (width * height));
-  }
-  scale = Math.max(0.05, scale);
+  const { x, y, width, height } = clampedRasterRect(requestedRect, pageWidth, pageHeight);
+  const scale = effectiveRasterScale({ x, y, width, height }, requestedScale, limits);
 
   const canvas = document.createElement("canvas");
   canvas.width = Math.max(1, Math.ceil(width * scale));

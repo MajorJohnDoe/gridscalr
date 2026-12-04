@@ -18,12 +18,13 @@ import {
 import { ProbePathSwitch } from "../features/tileProbe";
 import {
   TileCacheController,
+  alignedCropForView,
   type TileCacheStats,
   type TileRect,
   type TileRenderSource,
 } from "../features/tileCache";
 import type { PageSize } from "../model/types";
-import { cropRectForView, type PdfRenderer, type RenderResult } from "../pdf/pdfRenderer";
+import type { PdfRenderer, RenderResult } from "../pdf/pdfRenderer";
 import { isCancellation } from "./geometry";
 import { cadenceWaitMs, firstTileTooSlow } from "./rasterCadence";
 
@@ -512,7 +513,14 @@ export class CanvasRasterController {
     }
     if (this.levelSkipsRender(zoom, dpr)) return;
     this.lastRenderAt = performance.now();
-    const crop = cropRectForView(size, zoom, panX, panY, width, height, CROP_MARGIN);
+    // A fractional crop origin would round against the page-anchored tile
+    // lattice and shift the tiled composition by up to half a device pixel
+    // against the full-page fallback (F-150). Both paths share this rect, and
+    // it is aligned at the scale the capped full-page render actually uses.
+    const crop = alignedCropForView(
+      { pageSize: size, zoom, dpr, panX, panY, viewportWidth: width, viewportHeight: height },
+      { margin: CROP_MARGIN },
+    );
     const view: RenderedView = { page, zoom, dpr };
     const generation = ++this.generation;
     // Keep the raster that is on screen now visible underneath the new one.

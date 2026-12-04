@@ -34,6 +34,15 @@ export interface TileRect {
   height: number;
 }
 
+/** Density caps for one PDF.js raster; a display level passes a larger pair. */
+export interface RasterLimits {
+  maxDimension: number;
+  maxPixels: number;
+}
+
+/** The crop-path caps shared with `renderPageRaster()`. */
+export const CROP_RASTER_LIMITS: RasterLimits = { maxDimension: 4096, maxPixels: 8_000_000 };
+
 export interface TilePlanInput {
   pageId: string;
   pageNumber: number;
@@ -115,6 +124,126 @@ export function tileByteSize(width: number, height: number): number {
   const w = Math.max(0, Math.round(width));
   const h = Math.max(0, Math.round(height));
   return w * h * TILE_BYTES_PER_PIXEL;
+}
+
+/**
+ * Expands a page-space raster rect outward to whole device pixels at `scale`.
+ *
+ * The tile lattice starts at `column × deviceSize`, so a tile's PDF.js origin is
+ * already an integer device offset. The whole-page crop must start on the same
+ * device grid: if it does not, its fractional origin rounds against the tile
+ * composition and the whole page shifts by up to half a device pixel against
+ * the tiled raster (F-150). Expanding instead of rounding keeps the rect
+ * covering the view and never moves the page on screen, because the raster is
+ * drawn from its own rect.
+ */
+export function deviceAlignedRect(rect: TileRect, scale: number): TileRect {
+  if (!Number.isFinite(scale) || scale <= 0) return { ...rect };
+  const left = Math.floor(rect.x * scale) / scale;
+  const top = Math.floor(rect.y * scale) / scale;
+  const right = Math.ceil((rect.x + rect.width) * scale) / scale;
+  const bottom = Math.ceil((rect.y + rect.height) * scale) / scale;
+  return { x: left, y: top, width: right - left, height: bottom - top };
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, value));
+}
+
+/**
+ * The page-space crop a view asks for, clamped to the page and padded by
+ * `margin` screen pixels so a short pan stays inside the raster. Shared by the
+ * full-page render and the tile cache.
+ */
+export function cropRectForView(
+  pageSize: { width: number; height: number },
+  zoom: number,
+  panX: number,
+  panY: number,
+  viewportWidth: number,
+  viewportHeight: number,
+  margin = 80,
+): TileRect {
+  const left = Math.max(0, (-panX - margin) / zoom);
+  const top = Math.max(0, (-panY - margin) / zoom);
+  const right = Math.min(pageSize.width, (viewportWidth - panX + margin) / zoom);
+  const bottom = Math.min(pageSize.height, (viewportHeight - panY + margin) / zoom);
+  const x = Math.max(0, Math.min(left, pageSize.width - 1));
+  const y = Math.max(0, Math.min(top, pageSize.height - 1));
+  return {
+    x,
+    y,
+    width: Math.max(0.5, Math.min(pageSize.width - x, right - x)),
+    height: Math.max(0.5, Math.min(pageSize.height - y, bottom - y)),
+  };
+}
+
+/** Clamps a page-space rect exactly as the raster renderer does. */
+export function clampedRasterRect(rect: TileRect, pageWidth: number, pageHeight: number): TileRect {
+  const x = clamp(rect.x, 0, pageWidth - 0.5);
+  const y = clamp(rect.y, 0, pageHeight - 0.5);
+  return {
+    x,
+    y,
+    width: clamp(rect.width, 0.5, pageWidth - x),
+    height: clamp(rect.height, 0.5, pageHeight - y),
+  };
+}
+
+/**
+ * The scale a crop actually renders at: `requestedScale` reduced by the same
+ * dimension and pixel caps `renderPageRaster()` applies. Aligning the crop at
+ * the requested scale instead would leave the origin fractional whenever the
+ * caps bite, which is exactly the high-DPR case (F-150).
+ */
+export function effectiveRasterScale(
+  rect: TileRect,
+  requestedScale: number,
+  limits: RasterLimits = CROP_RASTER_LIMITS,
+): number {
+  let scale = Math.min(
+    requestedScale,
+    limits.maxDimension / Math.max(rect.width, 1),
+    limits.maxDimension / Math.max(rect.height, 1),
+  );
+  if (rect.width * rect.height * scale * scale > limits.maxPixels) {
+    scale = Math.sqrt(limits.maxPixels / (rect.width * rect.height));
+  }
+  return Math.max(0.05, scale);
+}
+
+export interface AlignedCropInput {
+  pageSize: { width: number; height: number };
+  zoom: number;
+  dpr: number;
+  panX: number;
+  panY: number;
+  viewportWidth: number;
+  viewportHeight: number;
+}
+
+/**
+ * The crop this view renders, expanded to a whole device-pixel origin at the
+ * scale the crop will actually render at. Both the tile composition and the
+ * full-page fallback receive this rect, so their PDF.js viewports start on the
+ * same grid (F-150).
+ */
+export function alignedCropForView(
+  input: AlignedCropInput,
+  options: { margin?: number; limits?: RasterLimits } = {},
+): TileRect {
+  const raw = cropRectForView(
+    input.pageSize,
+    input.zoom,
+    input.panX,
+    input.panY,
+    input.viewportWidth,
+    input.viewportHeight,
+    options.margin,
+  );
+  const rect = clampedRasterRect(raw, input.pageSize.width, input.pageSize.height);
+  const scale = effectiveRasterScale(rect, input.zoom * input.dpr, options.limits);
+  return deviceAlignedRect(rect, scale);
 }
 
 function clampDpr(dpr: number): number {
