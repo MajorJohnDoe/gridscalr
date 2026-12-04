@@ -2,9 +2,13 @@ import { describe, expect, it } from "vitest";
 import {
   TILE_BYTES_PER_PIXEL,
   TILE_CSS_SIZE,
+  alignedCropForView,
   buildTilePlan,
+  clampedRasterRect,
+  cropRectForView,
   deviceAlignedRect,
   distanceFromViewport,
+  effectiveRasterScale,
   selectEvictions,
   supportsTileCache,
   tileByteSize,
@@ -100,8 +104,9 @@ describe("tile grid", () => {
 });
 
 describe("device-aligned raster origin (F-150)", () => {
-  // The packaged Linux WebKitGTK window measured 832 × 773 at zoom 3 and
-  // differed on 2.483 % of pixels, while zoom 1 and 6 had a whole-device origin.
+  // The packaged Linux WebKitGTK window measured 832 × 773: zoom 3 differed on
+  // 2.483 % of pixels, and zoom 6 had a half-pixel origin (0.896 %, max 156,
+  // zero after the fix); only zoom 1 was already whole-device.
   const f150Crop = {
     x: 356.8333333333333,
     y: 192.16666666666666,
@@ -143,6 +148,47 @@ describe("device-aligned raster origin (F-150)", () => {
       const fullDestination = pageX * scale - fullOrigin;
       expect(tileDestination).toBeCloseTo(fullDestination, 6);
     }
+  });
+
+  it("aligns at the effective scale, not the requested one", () => {
+    const pageSize = { width: 2400, height: 1800 };
+    const viewport = { width: 1920, height: 1080 };
+    const view = {
+      pageSize,
+      zoom: 1,
+      dpr: 2,
+      panX: -319.7,
+      panY: -350.4,
+      viewportWidth: viewport.width,
+      viewportHeight: viewport.height,
+    };
+    const requested = view.zoom * view.dpr;
+    const raw = clampedRasterRect(
+      cropRectForView(
+        pageSize,
+        view.zoom,
+        view.panX,
+        view.panY,
+        viewport.width,
+        viewport.height,
+        300,
+      ),
+      pageSize.width,
+      pageSize.height,
+    );
+    const effective = effectiveRasterScale(raw, requested);
+    // The 1920 × 1080 viewport at DPR 2 exceeds the 8 M pixel crop cap.
+    expect(effective).toBeLessThan(requested);
+
+    const aligned = alignedCropForView(view, { margin: 300 });
+    expect(aligned.x * effective).toBeCloseTo(Math.round(aligned.x * effective), 9);
+    expect(aligned.y * effective).toBeCloseTo(Math.round(aligned.y * effective), 9);
+    expect(aligned.x).toBeLessThanOrEqual(raw.x);
+    expect(aligned.y).toBeLessThanOrEqual(raw.y);
+    expect(aligned.x + aligned.width).toBeGreaterThanOrEqual(raw.x + raw.width);
+    expect(aligned.y + aligned.height).toBeGreaterThanOrEqual(raw.y + raw.height);
+    // Aligning at the requested scale would have left the origin fractional.
+    expect(raw.x * effective).not.toBeCloseTo(Math.round(raw.x * effective), 6);
   });
 
   it("leaves an already aligned crop unchanged and tolerates a bad scale", () => {

@@ -1,11 +1,19 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CanvasRasterController, type CanvasRasterHost } from "../src/canvas/raster";
+import {
+  alignedCropForView,
+  clampedRasterRect,
+  cropRectForView,
+  effectiveRasterScale,
+} from "../src/features/tileCache";
 import type { PageSize } from "../src/model/types";
 import type { PdfRenderer, RenderResult } from "../src/pdf/pdfRenderer";
 
 const PAGE: PageSize = { width: 2000, height: 1500 };
 const VIEWPORT = { width: 800, height: 600 };
+/** Matches CROP_MARGIN in src/canvas/raster.ts. */
+const CROP_MARGIN = 300;
 /** The coarse backdrop pass runs at 45 % of the exact scale. */
 const COARSE_SCALE = 0.45;
 
@@ -25,6 +33,8 @@ interface Harness {
     gesture: boolean;
   };
   renders: Raster[];
+  /** Tiles handed to the renderer, in order. */
+  tileRenders: Raster[];
   /** Whole-page level builds, in order. */
   levelBuilds: number[];
   controller: CanvasRasterController;
@@ -32,11 +42,18 @@ interface Harness {
 
 function harness(
   initial: Partial<Harness["state"]> = {},
-  options: { levels?: boolean; pageSize?: PageSize } = {},
+  options: {
+    levels?: boolean;
+    pageSize?: PageSize;
+    tiled?: boolean;
+    viewport?: { width: number; height: number };
+  } = {},
 ): Harness {
   const page = options.pageSize ?? PAGE;
+  const viewport = options.viewport ?? VIEWPORT;
   const state = { page: 1, zoom: 1, panX: 0, panY: 0, dpr: 1, gesture: false, ...initial };
   const renders: Raster[] = [];
+  const tileRenders: Raster[] = [];
   const levelBuilds: number[] = [];
   const renderer = {
     renderCrop: vi.fn(
@@ -52,6 +69,13 @@ function harness(
         };
       },
     ),
+    renderTileCanvas: vi.fn((pageNumber: number, rect: RenderResult["rect"], scale: number) => {
+      tileRenders.push({ page: pageNumber, rect: { ...rect }, scale });
+      return {
+        promise: Promise.resolve(document.createElement("canvas")),
+        cancel: () => undefined,
+      };
+    }),
     renderPageLevel: vi.fn(async (pageNumber: number, scale: number) => {
       levelBuilds.push(pageNumber);
       return {
@@ -70,9 +94,9 @@ function harness(
     panX: () => state.panX,
     panY: () => state.panY,
     dpr: () => state.dpr,
-    width: () => VIEWPORT.width,
-    height: () => VIEWPORT.height,
-    bounds: () => VIEWPORT as DOMRect,
+    width: () => viewport.width,
+    height: () => viewport.height,
+    bounds: () => viewport as DOMRect,
     loading: () => document.createElement("div"),
     drawBase: () => undefined,
     gestureActive: () => state.gesture,
@@ -81,10 +105,10 @@ function harness(
     },
   };
   const controller = new CanvasRasterController(host, {
-    tiled: false,
+    tiled: options.tiled === true,
     levels: options.levels !== false,
   });
-  return { state, renders, levelBuilds, controller };
+  return { state, renders, tileRenders, levelBuilds, controller };
 }
 
 beforeEach(() => {
@@ -93,6 +117,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
 /** Schedules and lets the pending timer and the render promise settle. */
@@ -170,6 +195,91 @@ describe("CanvasRasterController cover check", () => {
     controller.reset();
     await flush(controller);
     expect(renders).toHaveLength(2);
+    controller.dispose();
+  });
+});
+
+describe("CanvasRasterController aligned crop (F-150)", () => {
+  type View = Pick<Harness["state"], "zoom" | "dpr" | "panX" | "panY">;
+  type Size = { width: number; height: number };
+  const view = { panX: -499.3, panY: -401.2, zoom: 1.3 };
+
+  function expectedCrop(state: View, pageSize: Size = PAGE, viewport: Size = VIEWPORT) {
+    return alignedCropForView(
+      {
+        pageSize,
+        zoom: state.zoom,
+        dpr: state.dpr,
+        panX: state.panX,
+        panY: state.panY,
+        viewportWidth: viewport.width,
+        viewportHeight: viewport.height,
+      },
+      { margin: CROP_MARGIN },
+    );
+  }
+
+  function rawCrop(state: View, pageSize: Size = PAGE, viewport: Size = VIEWPORT) {
+    return clampedRasterRect(
+      cropRectForView(
+        pageSize,
+        state.zoom,
+        state.panX,
+        state.panY,
+        viewport.width,
+        viewport.height,
+        CROP_MARGIN,
+      ),
+      pageSize.width,
+      pageSize.height,
+    );
+  }
+
+  it("hands the aligned crop to the full-page renderer", async () => {
+    const { state, renders, controller } = harness(view, { levels: false });
+    await flush(controller);
+    expect(renders).toHaveLength(1);
+    const { rect } = renders[0];
+    expect(rect).toEqual(expectedCrop(state));
+
+    const raw = rawCrop(state);
+    const scale = effectiveRasterScale(raw, state.zoom * state.dpr);
+    // Integral device origin at the scale the crop actually renders at.
+    expect(rect.x * scale).toBeCloseTo(Math.round(rect.x * scale), 9);
+    expect(rect.y * scale).toBeCloseTo(Math.round(rect.y * scale), 9);
+    // The unaligned crop would leave the grid; this is the regression guard.
+    expect(raw.x * scale).not.toBeCloseTo(Math.round(raw.x * scale), 6);
+    controller.dispose();
+  });
+
+  it("aligns at the capped scale on a 1920 × 1080 viewport at DPR 2", async () => {
+    const pageSize = { width: 2400, height: 1800 };
+    const viewport = { width: 1920, height: 1080 };
+    const state = { zoom: 1, dpr: 2, panX: -319.7, panY: -350.4 };
+    const { renders, controller } = harness(state, { levels: false, pageSize, viewport });
+    await flush(controller);
+    expect(renders).toHaveLength(1);
+    const { rect } = renders[0];
+
+    const requested = state.zoom * state.dpr;
+    const effective = effectiveRasterScale(rawCrop(state, pageSize, viewport), requested);
+    expect(effective).toBeLessThan(requested);
+    expect(rect).toEqual(expectedCrop(state, pageSize, viewport));
+    expect(rect.x * effective).toBeCloseTo(Math.round(rect.x * effective), 9);
+    expect(rect.y * effective).toBeCloseTo(Math.round(rect.y * effective), 9);
+    controller.dispose();
+  });
+
+  it("hands the same aligned crop to the tile lattice", async () => {
+    vi.stubGlobal("OffscreenCanvas", function OffscreenCanvas() {
+      return undefined;
+    });
+    vi.stubGlobal("createImageBitmap", async (canvas: HTMLCanvasElement) => canvas);
+    const { state, tileRenders, controller } = harness(view, { levels: false, tiled: true });
+    await flush(controller);
+    for (let index = 0; index < 20; index += 1) await Promise.resolve();
+    expect(tileRenders.length).toBeGreaterThan(0);
+    expect(controller.current?.rect).toEqual(expectedCrop(state));
     controller.dispose();
   });
 });

@@ -459,29 +459,6 @@ export async function renderPagePreview(
   return trimmed;
 }
 
-export function cropRectForView(
-  pageSize: PageSize,
-  zoom: number,
-  panX: number,
-  panY: number,
-  viewportWidth: number,
-  viewportHeight: number,
-  margin = 80,
-): { x: number; y: number; width: number; height: number } {
-  const left = Math.max(0, (-panX - margin) / zoom);
-  const top = Math.max(0, (-panY - margin) / zoom);
-  const right = Math.min(pageSize.width, (viewportWidth - panX + margin) / zoom);
-  const bottom = Math.min(pageSize.height, (viewportHeight - panY + margin) / zoom);
-  const x = Math.max(0, Math.min(left, pageSize.width - 1));
-  const y = Math.max(0, Math.min(top, pageSize.height - 1));
-  return {
-    x,
-    y,
-    width: Math.max(0.5, Math.min(pageSize.width - x, right - x)),
-    height: Math.max(0.5, Math.min(pageSize.height - y, bottom - y)),
-  };
-}
-
 export function screenToPage(point: Point, zoom: number, panX: number, panY: number): Point {
   return { x: (point.x - panX) / zoom, y: (point.y - panY) / zoom };
 }

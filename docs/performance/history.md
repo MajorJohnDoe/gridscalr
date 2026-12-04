@@ -1021,14 +1021,16 @@ Windows runner's, with `WEBKIT_FORCE_DEVICE_SCALE_FACTOR=1.25`:
 | 3 | 177 / 1 761 276 (0.010 %) | 21 | match |
 | 6 | 16 / 1 761 276 (0.0009 %) | 1 | match |
 
-The fix expands the shared render crop outward to whole device pixels
-(`deviceAlignedRect()` in `src/features/tileCache/model.ts`) before either path
-renders. Because the layer is drawn from its own rect, expanding the crop does
-not move the page on screen; it only makes both PDF.js viewport origins integer.
-The page-anchored lattice, tile size, budget and queue are unchanged. The
+The fix expands the shared render crop outward to whole device pixels at the
+scale the capped render actually uses (`alignedCropForView()` in
+`src/features/tileCache/model.ts`) before either path renders. Because the
+layer is drawn from its own rect, expanding the crop does not move the page on
+screen; it only makes both PDF.js viewport origins integer. The page-anchored
+lattice, tile size, budget and queue are unchanged. The
 remaining residuals are the per-tile antialiasing already recorded for Chromium,
 not a phase error. The Windows WebView2 and macOS WKWebView rows above predate
-the fix and are rerun on their own runners; the probe stays report-only.
+the fix and are not re-measured; those runs must be started on their own
+hardware, and the probe stays report-only.
 
 ### What this says
 
@@ -1037,11 +1039,13 @@ the fix and are rerun on their own runners; the probe stays report-only.
 - The tiled path is exercised on real WebKitGTK, WKWebView and WebView2
   runtimes, not only Chromium. Where it was used there is no blank tile, no
   integer-pixel offset and no seam.
-- F-150 was a fractional whole-page crop origin, not per-tile rasterisation
-  noise. Device-aligning the shared crop removed the half-pixel phase: the
-  local Linux zoom-3 difference fell from 2.483 % to 0.0037 % and zoom 6 from
-  0.896 % to zero, and a forced 1.25 device scale matched at every zoom. The
-  Windows and macOS reruns stay on their own hardware; the probe records them
+- On Linux, F-150 was a fractional whole-page crop origin — the dominant cause
+  of the measured difference — not per-tile rasterisation noise. Device-aligning
+  the shared crop at the scale the crop actually renders at removed the
+  half-pixel phase there: the local zoom-3 difference fell from 2.483 % to
+  0.0037 % and zoom 6 from 0.896 % to zero, and a forced 1.25 device scale
+  matched at every zoom. Windows WebView2 and macOS WKWebView are not
+  re-measured, so F-150 stays open for those runtimes; the probe records them
   instead of claiming a clean result.
 - The safe full-page path remains the fallback when either bitmap API is
   missing or a tile render fails.

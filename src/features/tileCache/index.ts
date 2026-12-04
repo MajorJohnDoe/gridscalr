@@ -13,20 +13,27 @@ export {
   type TileRenderTask,
 } from "./controller";
 export {
+  CROP_RASTER_LIMITS,
   TILE_BYTES_PER_PIXEL,
   TILE_CACHE_BUDGET_BYTES,
   TILE_CSS_SIZE,
   ZOOM_BUCKET_STEPS,
+  alignedCropForView,
   buildTilePlan,
+  clampedRasterRect,
+  cropRectForView,
   deviceAlignedRect,
   distanceFromViewport,
+  effectiveRasterScale,
   selectEvictions,
   supportsTileCache,
   tileByteSize,
   tileKey,
   visibleFirstOrder,
   zoomBucket,
+  type AlignedCropInput,
   type PlannedTile,
+  type RasterLimits,
   type TileCacheEntryMeta,
   type TileCacheStats,
   type TileCapabilityEnv,
@@ -34,4 +41,4 @@ export {
   type TilePlanInput,
   type TileRect,
 } from "./model";
-export { renderPageRaster, type PageRaster, type RasterLimits, type RasterTask } from "./render";
+export { renderPageRaster, type PageRaster, type RasterTask } from "./render";

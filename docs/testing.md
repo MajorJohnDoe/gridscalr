@@ -181,15 +181,17 @@ on 15 971 / 643 136 pixels (2.483 %, max delta 171) and at zoom 6 on
 crop's fractional device origin: the tile lattice started on whole device
 pixels while the whole-page crop origin did not, so the two PDF.js transforms
 differed by half a device pixel and the anti-aliased edges moved with it. The
-primary raster now expands its shared crop to whole device pixels
-(`deviceAlignedRect()` in `src/features/tileCache/model.ts`) before either path
-renders, so both start on the same grid. The tile lattice, 512 px tile size,
-budget and queue are unchanged.
+primary raster now expands its shared crop to whole device pixels at the scale
+the capped render actually uses (`alignedCropForView()` in
+`src/features/tileCache/model.ts`) before either path renders, so both start on
+the same grid. The tile lattice, 512 px tile size, budget and queue are
+unchanged.
 
 The macOS and Windows rows above predate the fix. The finding stays open until
-the packaged probe reports `match` or `antialias` on those runtimes; their
-desktop builders rerun the same smoke test. The probe remains report-only, so a
-platform result is evidence rather than a pipeline gate.
+the packaged probe reports `match` or `antialias` on those runtimes; the CI
+desktop matrix skips a frontend-only diff, so those runs must be started on
+their own hardware. The probe remains report-only, so a platform result is
+evidence rather than a pipeline gate.
 
 ## Module boundaries and the Rust command cap
 
