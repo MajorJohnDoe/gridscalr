@@ -50,6 +50,20 @@ refused, not guessed: `src/io/projectFile/parse.ts` throws
 report names the reason. This is the mechanism that makes Store updates safe;
 it is also why a silent in-app updater is not worth the risk.
 
+## WebView2 Runtime on the Store channel
+
+A WebView2 runtime dependency declared with
+`win32dependencies:ExternalDependency Name="Microsoft.WebView2"` is honoured
+only for installs performed by **App Installer**, not by Microsoft Store. The
+MSIX cannot rely on the Store installing the runtime, so GridScalr checks before
+it creates the webview: it reads the documented Evergreen registry values, and
+when the runtime is missing or older than Microsoft's General Availability floor
+(86.0.616.0) it shows a native English/Swedish message with Microsoft's download
+page and exits with a non-zero code. It does not download the runtime, open the
+page or call the network. The direct NSIS/MSI installers keep solving this at
+install time. The runtime is inbox on Windows 11 and present on the vast majority
+of Windows 10 devices; LTSC and managed images are the real exceptions.
+
 ## Two installations, one file association
 
 The Store MSIX and the NSIS installer both register `.gridscalr`. Windows keeps

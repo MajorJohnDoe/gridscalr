@@ -15,6 +15,7 @@ mod smoke;
 mod source_cleanup;
 mod source_copy;
 mod temp_cleanup;
+mod webview2;
 
 use std::sync::Mutex;
 
@@ -94,6 +95,10 @@ fn take_launch_paths(state: tauri::State<'_, LaunchPaths>) -> Vec<String> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // Runs before the builder creates a webview. On non-Windows platforms this
+    // compiles to an empty function.
+    webview2::ensure_webview2_runtime();
+
     let mut builder = tauri::Builder::default();
 
     // The single-instance plugin must be registered first so a second launch is
