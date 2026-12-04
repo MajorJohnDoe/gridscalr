@@ -18,6 +18,7 @@ import {
 import { ProbePathSwitch } from "../features/tileProbe";
 import {
   TileCacheController,
+  deviceAlignedRect,
   type TileCacheStats,
   type TileRect,
   type TileRenderSource,
@@ -512,7 +513,13 @@ export class CanvasRasterController {
     }
     if (this.levelSkipsRender(zoom, dpr)) return;
     this.lastRenderAt = performance.now();
-    const crop = cropRectForView(size, zoom, panX, panY, width, height, CROP_MARGIN);
+    // A fractional crop origin would round against the page-anchored tile
+    // lattice and shift the tiled composition by up to half a device pixel
+    // against the full-page fallback (F-150). Both paths share this rect.
+    const crop = deviceAlignedRect(
+      cropRectForView(size, zoom, panX, panY, width, height, CROP_MARGIN),
+      zoom * dpr,
+    );
     const view: RenderedView = { page, zoom, dpr };
     const generation = ++this.generation;
     // Keep the raster that is on screen now visible underneath the new one.

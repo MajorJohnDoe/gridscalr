@@ -191,8 +191,11 @@ the windowed Pages list with bulk page actions and Layers tree roles
 5.4.0 removing the compiled chrono path
 ([#306](https://github.com/MajorJohnDoe/gridscalr/issues/306)). No schema field
 changed; schema 28 stays the frozen 1.0 format. The tiled-raster
-difference on high-DPR WebView2/WKWebView and at WebKit zoom 3 remains open as
-F-150 ([#389](https://github.com/MajorJohnDoe/gridscalr/issues/389)).
+difference was traced to a fractional whole-page crop origin and fixed by
+device-aligning the shared crop; the local Linux probe now reports `match` at
+every zoom, at DPR 1 and a forced 1.25 density. F-150
+([#389](https://github.com/MajorJohnDoe/gridscalr/issues/389)) stays open only
+for the WebView2/WKWebView reruns on their own hardware.
 
 **Tab strip and light-theme fixes** shipped as **0.36.0** on 2026-11-28
 ([`release-notes/0.36.0.md`](release-notes/0.36.0.md)): a readable welcome card

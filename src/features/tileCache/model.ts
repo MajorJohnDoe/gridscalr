@@ -117,6 +117,26 @@ export function tileByteSize(width: number, height: number): number {
   return w * h * TILE_BYTES_PER_PIXEL;
 }
 
+/**
+ * Expands a page-space raster rect outward to whole device pixels at `scale`.
+ *
+ * The tile lattice starts at `column × deviceSize`, so a tile's PDF.js origin is
+ * already an integer device offset. The whole-page crop must start on the same
+ * device grid: if it does not, its fractional origin rounds against the tile
+ * composition and the whole page shifts by up to half a device pixel against
+ * the tiled raster (F-150). Expanding instead of rounding keeps the rect
+ * covering the view and never moves the page on screen, because the raster is
+ * drawn from its own rect.
+ */
+export function deviceAlignedRect(rect: TileRect, scale: number): TileRect {
+  if (!Number.isFinite(scale) || scale <= 0) return { ...rect };
+  const left = Math.floor(rect.x * scale) / scale;
+  const top = Math.floor(rect.y * scale) / scale;
+  const right = Math.ceil((rect.x + rect.width) * scale) / scale;
+  const bottom = Math.ceil((rect.y + rect.height) * scale) / scale;
+  return { x: left, y: top, width: right - left, height: bottom - top };
+}
+
 function clampDpr(dpr: number): number {
   if (!Number.isFinite(dpr)) return 1;
   return Math.max(0.5, Math.min(4, dpr));

@@ -3,6 +3,7 @@ import {
   TILE_BYTES_PER_PIXEL,
   TILE_CSS_SIZE,
   buildTilePlan,
+  deviceAlignedRect,
   distanceFromViewport,
   selectEvictions,
   supportsTileCache,
@@ -95,6 +96,60 @@ describe("tile grid", () => {
   it("changes the signature when the render scale changes", () => {
     expect(plan().signature).not.toBe(plan({ zoom: 2 }).signature);
     expect(plan().signature).not.toBe(plan({ dpr: 2 }).signature);
+  });
+});
+
+describe("device-aligned raster origin (F-150)", () => {
+  // The packaged Linux WebKitGTK window measured 832 × 773 at zoom 3 and
+  // differed on 2.483 % of pixels, while zoom 1 and 6 had a whole-device origin.
+  const f150Crop = {
+    x: 356.8333333333333,
+    y: 192.16666666666666,
+    width: 477.3333333333333,
+    height: 457.66666666666674,
+  };
+
+  it("expands a fractional crop to a whole device origin", () => {
+    const scale = 3;
+    const aligned = deviceAlignedRect(f150Crop, scale);
+    expect(aligned.x * scale).toBeCloseTo(Math.round(aligned.x * scale), 9);
+    expect(aligned.y * scale).toBeCloseTo(Math.round(aligned.y * scale), 9);
+    expect(aligned.x).toBeLessThanOrEqual(f150Crop.x);
+    expect(aligned.y).toBeLessThanOrEqual(f150Crop.y);
+    expect(aligned.x + aligned.width).toBeGreaterThanOrEqual(f150Crop.x + f150Crop.width);
+    expect(aligned.y + aligned.height).toBeGreaterThanOrEqual(f150Crop.y + f150Crop.height);
+  });
+
+  it("keeps every tile on the same device phase as the full-page crop", () => {
+    const scale = 3;
+    const crop = deviceAlignedRect(f150Crop, scale);
+    const plan = buildTilePlan({
+      pageId: "page-1",
+      pageNumber: 1,
+      zoom: 3,
+      dpr: 1,
+      crop,
+      visible: { x: 0, y: 0, width: 832, height: 773 },
+    });
+    const fullOrigin = Math.round(crop.x * scale);
+    for (const tile of plan.tiles) {
+      // The tile destination is exactly where its page-space origin sits in the
+      // composition, with no half-pixel rounding left over.
+      expect(tile.x).toBe(Math.round((tile.rect.x - crop.x) * scale));
+      expect(tile.rect.x * scale).toBeCloseTo(Math.round(tile.rect.x * scale), 9);
+      // A page point maps to the same composition pixel through both paths.
+      const pageX = tile.rect.x + tile.rect.width / 2;
+      const tileDestination = tile.x + (pageX * scale - Math.round(tile.rect.x * scale));
+      const fullDestination = pageX * scale - fullOrigin;
+      expect(tileDestination).toBeCloseTo(fullDestination, 6);
+    }
+  });
+
+  it("leaves an already aligned crop unchanged and tolerates a bad scale", () => {
+    const aligned = { x: 512, y: 256, width: 600, height: 400 };
+    expect(deviceAlignedRect(aligned, 2)).toEqual(aligned);
+    expect(deviceAlignedRect(aligned, 0)).toEqual(aligned);
+    expect(deviceAlignedRect(aligned, Number.NaN)).toEqual(aligned);
   });
 });
 

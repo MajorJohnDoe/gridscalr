@@ -27,7 +27,7 @@ and `docs/limitations.md`.
 
 | Finding | Severity | Problem | Issue |
 | --- | --- | --- | --- |
-| F-150 | P3 | Tiled rasters differ from the whole-page path at rest: Windows WebView2 (2.33–4.68 %), macOS WKWebView zoom 1 (4.008 %), and the WebKit zoom-3 runs (1.006–1.179 %) whose maximum channel delta exceeds the 64 allowance. No blank or integer offset was found. | [#389](https://github.com/MajorJohnDoe/gridscalr/issues/389) |
+| F-150 | P3 | Tiled rasters differed from the whole-page path because the whole-page crop origin could be fractional while the tile lattice started on whole device pixels. The shared crop is now device-aligned and the local Linux probe reports `match` at zooms 1, 3 and 6 at DPR 1 and a forced 1.25 density; the Windows WebView2 and macOS WKWebView reruns are still pending on their own runners. | [#389](https://github.com/MajorJohnDoe/gridscalr/issues/389) |
 
 ## History
 

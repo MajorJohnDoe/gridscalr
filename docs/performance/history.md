@@ -989,12 +989,46 @@ Neither is a pass.
 The macOS zoom-1 level measured 9 380 / 234 016 (4.008 %, max delta 161) on head
 `5a5f368`, page-wide, with no blank grid block and no material integer shift.
 That zoom-1 difference, together with the Windows WebView2 differences and the
-max-delta failures above, is tracked as F-150
+max-delta failures above, became F-150
 ([#389](https://github.com/MajorJohnDoe/gridscalr/issues/389)). It is larger than
 the ≤ 0.17 % recorded for the phase 4 Chromium probe at 1440 × 900 DPR 1; it is
-not a blank or integer-offset tile, and no platform fallback is added here. The
-probe records `forced`, `tilesUsed` and `tilePathExercised` so a fallback result
-is not mistaken for tile verification.
+not a blank or integer-offset tile. The probe records `forced`, `tilesUsed` and
+`tilePathExercised` so a fallback result is not mistaken for tile verification.
+
+### F-150 — subpixel tile origin
+
+Reproduction on the packaged Linux WebKitGTK debug build (`832 × 773`, DPR 1)
+found the difference on the levels whose whole-page crop origin fell on a
+fractional device pixel, while a level whose origin landed on a whole device
+pixel matched. The tile lattice starts at `column × 512` device pixels; the
+whole-page crop did not, so the two PDF.js transforms differed by the fractional
+part of the crop origin and the composition was up to half a device pixel away
+from the full-page raster. The effect is a page-wide shift of anti-aliased
+edges, which is why the best 1-pixel shift did not explain it.
+
+| Zoom | Before (differing / max delta) | After (differing / max delta) | Verdict after |
+| --- | --- | --- | --- |
+| 1 | 1 689 / 643 136 (0.263 %) / 3 | 1 689 / 643 136 (0.263 %) / 3 | match |
+| 3 | 15 971 / 643 136 (2.483 %) / 171 | 24 / 643 136 (0.0037 %) / 1 | match |
+| 6 | 5 763 / 643 136 (0.896 %) / 156 | 0 / 643 136 (0 %) / 0 | match |
+
+A second run forced a device scale factor of 1.25, a fractional density like the
+Windows runner's, with `WEBKIT_FORCE_DEVICE_SCALE_FACTOR=1.25`:
+
+| Zoom | Differing / total | Max delta | Verdict |
+| --- | --- | --- | --- |
+| 1 | 1 836 / 1 761 276 (0.104 %) | 6 | match |
+| 3 | 177 / 1 761 276 (0.010 %) | 21 | match |
+| 6 | 16 / 1 761 276 (0.0009 %) | 1 | match |
+
+The fix expands the shared render crop outward to whole device pixels
+(`deviceAlignedRect()` in `src/features/tileCache/model.ts`) before either path
+renders. Because the layer is drawn from its own rect, expanding the crop does
+not move the page on screen; it only makes both PDF.js viewport origins integer.
+The page-anchored lattice, tile size, budget and queue are unchanged. The
+remaining residuals are the per-tile antialiasing already recorded for Chromium,
+not a phase error. The Windows WebView2 and macOS WKWebView rows above predate
+the fix and are rerun on their own runners; the probe stays report-only.
 
 ### What this says
 
@@ -1002,11 +1036,12 @@ is not mistaken for tile verification.
   full item draw, with the same settled image and no frame regression.
 - The tiled path is exercised on real WebKitGTK, WKWebView and WebView2
   runtimes, not only Chromium. Where it was used there is no blank tile, no
-  integer-pixel offset and no seam; the WebKit zoom-3 differences exceed the
-  channel-delta allowance and are recorded as `mismatch`, not claimed as
-  antialiasing.
-- The macOS zoom-1, the WebKit zoom-3 and the Windows WebView2 differences
-  remain open as F-150; the probe records them instead of claiming a clean
-  result or adding an assumed fallback.
+  integer-pixel offset and no seam.
+- F-150 was a fractional whole-page crop origin, not per-tile rasterisation
+  noise. Device-aligning the shared crop removed the half-pixel phase: the
+  local Linux zoom-3 difference fell from 2.483 % to 0.0037 % and zoom 6 from
+  0.896 % to zero, and a forced 1.25 device scale matched at every zoom. The
+  Windows and macOS reruns stay on their own hardware; the probe records them
+  instead of claiming a clean result.
 - The safe full-page path remains the fallback when either bitmap API is
   missing or a tile render fails.

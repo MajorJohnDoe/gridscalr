@@ -18,6 +18,7 @@ export {
   TILE_CSS_SIZE,
   ZOOM_BUCKET_STEPS,
   buildTilePlan,
+  deviceAlignedRect,
   distanceFromViewport,
   selectEvictions,
   supportsTileCache,

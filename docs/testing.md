@@ -144,20 +144,24 @@ reviewed decision, not an assumption.
 
 Observed results (the same numbers are in
 [`performance/history.md`](performance/history.md) under the renderer follow-up
-entry). The Linux rows are the forced tiled path produced locally on this head.
-The macOS and Windows rows are the packaged CI smoke results from the desktop
-matrix; the probe forces the tiled path, so the numbers do not depend on which
-run's first-tile rule fired:
+entry). The Linux rows are the forced tiled path produced locally on this head
+after the F-150 crop-origin fix. The macOS and Windows rows are the packaged CI
+smoke results from before that fix, kept as the reproduction record; the probe
+forces the tiled path, so the numbers do not depend on which run's first-tile
+rule fired:
 
 | Platform and run | Capture | Zoom | Tiles used | Differing pixels | Max delta | Verdict |
 | --- | --- | --- | --- | --- | --- | --- |
-| Packaged local Linux WebKitGTK (820 × 820, DPR 1) | forced tiled path | 1 | yes | 1 130 / 672 256 (0.168 %) | 6 | match |
-| | | 3 | yes | 6 760 / 672 256 (1.006 %) | 156 | mismatch |
+| Packaged local Linux WebKitGTK (832 × 773, DPR 1, after fix) | forced tiled path | 1 | yes | 1 689 / 643 136 (0.263 %) | 3 | match |
+| | | 3 | yes | 24 / 643 136 (0.0037 %) | 1 | match |
 | | | 6 | yes | 0 | 0 | match |
-| CI macOS WKWebView | forced tiled path | 1 | yes | 9 380 / 234 016 (4.008 %) | 161 | mismatch |
+| Packaged local Linux WebKitGTK, forced device scale 1.25 (after fix) | forced tiled path | 1 | yes | 1 836 / 1 761 276 (0.104 %) | 6 | match |
+| | | 3 | yes | 177 / 1 761 276 (0.010 %) | 21 | match |
+| | | 6 | yes | 16 / 1 761 276 (0.0009 %) | 1 | match |
+| CI macOS WKWebView (before fix) | forced tiled path | 1 | yes | 9 380 / 234 016 (4.008 %) | 161 | mismatch |
 | | | 3 | yes | 2 760 / 234 016 (1.179 %) | 119 | mismatch |
 | | | 6 | yes | 257 / 234 016 (0.110 %) | 1 | match |
-| CI Windows WebView2 | forced tiled path | 1 | yes | 12 474 / 266 800 (4.675 %) | 132 | mismatch |
+| CI Windows WebView2 (before fix) | forced tiled path | 1 | yes | 12 474 / 266 800 (4.675 %) | 132 | mismatch |
 | | | 3 | yes | 6 658 / 266 800 (2.496 %) | 145 | mismatch |
 | | | 6 | yes | 6 216 / 266 800 (2.330 %) | 156 | mismatch |
 
@@ -168,13 +172,24 @@ all three platforms' CI reports record `forced: true`. Before forcing, one
 `ubuntu-22.04` CI run left zoom 1 and zoom 3 `not-used` while zoom 6 used tiles;
 that variability is why the probe forces the path instead of pinning one run. A `not-used` level now means the
 runtime lacks `createImageBitmap`/`OffscreenCanvas` or the forced capture
-failed; a capture that never becomes ready is `unready`. Neither is a pass. The WebKit zoom-3 differences are page-wide and
-have no blank block or material 1-pixel shift, but their maximum channel delta
-(156 on Linux, 119 on macOS) exceeds the 64 allowance, so the tightened verdict
-records them as `mismatch`. The Windows WebView2 differences and the macOS
-WKWebView zoom-1 difference (4.008 %) are the open finding F-150
-([#389](https://github.com/MajorJohnDoe/gridscalr/issues/389)), not verified
-matches.
+failed; a capture that never becomes ready is `unready`. Neither is a pass.
+
+Before the fix, the same Linux WebKitGTK window at 832 × 773 differed at zoom 3
+on 15 971 / 643 136 pixels (2.483 %, max delta 171) and at zoom 6 on
+5 763 / 643 136 pixels (0.896 %, max delta 156); zoom 1 differed on 1 689
+(0.263 %, max delta 3) and was already a `match`. Those verdicts tracked the
+crop's fractional device origin: the tile lattice started on whole device
+pixels while the whole-page crop origin did not, so the two PDF.js transforms
+differed by half a device pixel and the anti-aliased edges moved with it. The
+primary raster now expands its shared crop to whole device pixels
+(`deviceAlignedRect()` in `src/features/tileCache/model.ts`) before either path
+renders, so both start on the same grid. The tile lattice, 512 px tile size,
+budget and queue are unchanged.
+
+The macOS and Windows rows above predate the fix. The finding stays open until
+the packaged probe reports `match` or `antialias` on those runtimes; their
+desktop builders rerun the same smoke test. The probe remains report-only, so a
+platform result is evidence rather than a pipeline gate.
 
 ## Module boundaries and the Rust command cap
 
