@@ -1038,9 +1038,10 @@ scale `renderPageRaster()` recomputes from the expanded rect can still differ,
 and the tile lattice is built at `zoom × dpr`; the residual there is bounded by
 roughly half a device pixel and is tracked in
 [#450](https://github.com/MajorJohnDoe/gridscalr/issues/450). The Windows
-WebView2 and macOS WKWebView rows above predate the fix and are not re-measured;
-those runs must be started on their own hardware, and the probe stays
-report-only.
+WebView2 row above predates the fix and is not re-measured; that run must be
+started on its own hardware, and the probe stays report-only. The macOS
+WKWebView rows are frozen as historical data; there is no Mac in the project, so
+they are not a release requirement.
 
 ### What this says
 

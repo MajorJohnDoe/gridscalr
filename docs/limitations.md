@@ -265,10 +265,11 @@ which cap binds, so the two scales can still differ. The tile lattice is built
 at `zoom × dpr`, independently of the capped scale. The residual is therefore
 bounded by roughly half a device pixel rather than zero, and is tracked in
 [#450](https://github.com/MajorJohnDoe/gridscalr/issues/450). The Windows
-WebView2 and macOS WKWebView rows in [`testing.md`](testing.md) predate this fix
-and are not re-measured; those runs must be started on their own hardware, and
-F-150 ([#389](https://github.com/MajorJohnDoe/gridscalr/issues/389)) stays open
-until they report.
+WebView2 row in [`testing.md`](testing.md) predates this fix and is not
+re-measured; that run must be started on its own hardware, and F-150
+([#389](https://github.com/MajorJohnDoe/gridscalr/issues/389)) stays open until it
+reports. macOS has no hardware in the project: its WKWebView rows are frozen as
+historical data and are **not** a release requirement.
 
 Tiles are abandoned for the rest of the session once the first tile costs more
 than 30 ms, because PDF.js re-walks the page operator list per tile and on a dense

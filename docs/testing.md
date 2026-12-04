@@ -189,10 +189,11 @@ and 8 M pixel caps, where the alignment and the render scales agree. When a cap
 binds they can still differ, and the residual is bounded by roughly half a
 device pixel ([#450](https://github.com/MajorJohnDoe/gridscalr/issues/450)).
 
-The macOS and Windows rows above predate the fix. The finding stays open until
-the packaged probe reports `match` or `antialias` on those runtimes; the CI
-desktop matrix skips a frontend-only diff, so those runs must be started on
-their own hardware. The probe remains report-only, so a platform result is
+The Windows row above predates the fix and stays open until the packaged probe
+reports `match` or `antialias` there; the CI desktop matrix skips a
+frontend-only diff, so that run must be started on its own hardware. The macOS
+rows are frozen as historical data: the project has no Mac, so macOS is not a
+release requirement and no further WKWebView run is expected. The probe remains report-only, so a platform result is
 evidence rather than a pipeline gate.
 
 ## Module boundaries and the Rust command cap
