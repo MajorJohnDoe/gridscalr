@@ -375,6 +375,40 @@ older tag was published afterwards.
   unpack the tarball. Confirm that the desktop entry passes the file to
   GridScalr when opening a `.gridscalr` from the file manager.
 
+### Simulate a missing WebView2 Runtime
+
+The pre-start check exits with a native message box and code 1 when the
+Evergreen WebView2 Runtime is absent or older than `86.0.616.0`. The real
+condition needs a Windows machine or VM that has never had the runtime
+installed. A debug build adds a one-command way to simulate the same path
+without uninstalling anything: `GRIDSCALR_WEBVIEW2_MIN` replaces the minimum
+the check compares against and prints.
+
+PowerShell:
+
+```powershell
+$env:GRIDSCALR_WEBVIEW2_MIN="9999.0.0.0"; npm run tauri dev
+```
+
+cmd.exe:
+
+```bat
+set GRIDSCALR_WEBVIEW2_MIN=9999.0.0.0 && npm run tauri dev
+```
+
+An installed runtime such as `141.0.3537.85` is then reported as too old, and
+the dialog names `9999.0.0.0` because the message interpolates the effective
+minimum. Expected result: one dialog titled `GridScalr — WebView2 Runtime
+required / WebView2 Runtime krävs` with the English and Swedish text and the
+Microsoft download URL, then exit code 1. A debug build also prints one line to
+stderr naming the override so the tester can see that it took effect.
+
+The variable is read only by debug builds. A release build contains no
+environment read and neither the constant nor the override affects an installed
+or packaged app. This switch only simulates the failure path; still test the
+real condition once on a machine or VM without the runtime and record that run
+in the issue.
+
 ```bash
 gh release view "v$VERSION" --repo MajorJohnDoe/gridscalr
 ```

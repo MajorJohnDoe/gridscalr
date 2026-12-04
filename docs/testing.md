@@ -684,6 +684,47 @@ rejected, and that the release workflow keeps the two checks and never runs
 the release workflow. A physical macOS install stays unverified; see
 [`limitations.md`](limitations.md).
 
+### Manual WebView2 Runtime check (Windows)
+
+The pre-start WebView2 check needs a Windows machine without the runtime, or a
+debug build with `GRIDSCALR_WEBVIEW2_MIN` set, to prove the dialog and the exit
+code. CI normally uploads no binary, so the Windows `desktop` job publishes an
+opt-in debug build for this check only.
+
+1. Make sure the `desktop-build` label is on the pull request **before** the run
+   that should produce the artifact. The label is the gate, and it is read from
+   the webhook payload captured when a run is created: the workflow does not
+   trigger on `labeled`, and a re-run reuses the original payload. Add the label
+   and then start a new run in one of these ways:
+
+   - push any commit to the branch, which is a `synchronize` event; or
+   - close and reopen the pull request, which is a `reopened` event and changes
+     no commit.
+
+2. Wait for `Desktop shell (windows-latest)` in that new run and download the
+   `gridscalr-windows-debug` artifact from the run summary. It is kept for
+   7 days and contains only `gridscalr.exe`: the WebView2 check runs before any
+   resource is loaded, so the bundled demo files are not needed.
+3. Run the extracted exe with the override, in either shell:
+
+   ```powershell
+   $env:GRIDSCALR_WEBVIEW2_MIN="9999.0.0.0"; .\gridscalr.exe
+   ```
+
+   ```bat
+   set GRIDSCALR_WEBVIEW2_MIN=9999.0.0.0 && gridscalr.exe
+   ```
+
+4. Expected: one dialog titled
+   `GridScalr — WebView2 Runtime required / WebView2 Runtime krävs`, then exit
+   code 1. The dialog names `9999.0.0.0`, the effective minimum, and a debug
+   build also prints one stderr line naming the override.
+
+The artifact is a debug build for manual verification only. It is never a
+release build, is not signed, and must not be used as one. The override and the
+check's release behaviour are described in
+[`releasing.md`](releasing.md#simulate-a-missing-webview2-runtime).
+
 ### Manual send-by-email checklist
 
 Run this on each packaged platform with a project that has at least one PDF

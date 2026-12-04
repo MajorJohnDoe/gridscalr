@@ -312,6 +312,7 @@ src/
   io/projectFile/schedules.ts schedule definition normalization
   io/projectFile/summary.ts summary-card normalization
   src-tauri/src/derived_cache.rs verified derived-PDF cache write in `<project>.derived/`
+  src-tauri/src/webview2.rs Evergreen WebView2 runtime detection before the webview starts
   model/derivedPdf.ts    converter version, derived-PDF cache key rule and marker shape check
   model/layerHierarchy.ts pure parent links, tree order, effective visibility/lock and page-removal keep rules
   model/driftTypes.ts    schema 28 field, space, schedule and summary types re-exported by model/types
