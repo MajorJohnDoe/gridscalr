@@ -244,22 +244,31 @@ verdicts followed the predicted phase: levels whose crop origin landed on a
 whole device pixel matched, levels with a half-pixel origin differed, and no
 integer shift explained the difference.
 
-The primary raster now expands its shared render crop to whole device pixels at
-the scale the capped render actually uses (`alignedCropForView()` in
-`src/features/tileCache/model.ts`) before either path renders, so both PDF.js
-viewports start on the same grid. The page-anchored tile lattice, the 512 px
-tile size, the budget and the queue are unchanged; only the crop is aligned. On
-the packaged Linux WebKitGTK debug build at 832 × 773, zoom 3 fell from 15 971
-differing pixels (2.483 %, max delta 171) to 24 (0.0037 %, max delta 1), and
-zoom 6 from 5 763 (0.896 %, max delta 156) to zero; zoom 1 was already
-phase-aligned and stayed at 1 689 (0.263 %, max delta 3). The same build with a
-forced device scale factor of 1.25, a fractional density like the Windows
-runner's, reported `match` at all three zooms with at most 0.104 % differing
-pixels and a maximum channel delta of 21. The Windows WebView2 and macOS
-WKWebView rows in [`testing.md`](testing.md) predate this fix and are not
-re-measured; those runs must be started on their own hardware, and F-150
-([#389](https://github.com/MajorJohnDoe/gridscalr/issues/389)) stays open until
-they report.
+The primary raster now expands its shared render crop outward to whole device
+pixels (`alignedCropForView()` in `src/features/tileCache/model.ts`) before
+either path renders. The page-anchored tile lattice, the 512 px tile size, the
+budget and the queue are unchanged; only the crop is aligned.
+
+The measured Linux runs are DPR 1 and a forced DPR 1.25, both **below** the
+4096 px side and 8 M pixel caps. There the difference collapses: on the packaged
+Linux WebKitGTK debug build at 832 × 773, zoom 3 fell from 15 971 differing
+pixels (2.483 %, max delta 171) to 24 (0.0037 %, max delta 1), and zoom 6 from
+5 763 (0.896 %, max delta 156) to zero; zoom 1 was already phase-aligned and
+stayed at 1 689 (0.263 %, max delta 3). The forced 1.25 density run, a
+fractional scale like the Windows runner's, reported `match` at all three zooms
+with at most 0.104 % differing pixels and a maximum channel delta of 21.
+
+The alignment is not exact when a cap binds. `alignedCropForView()` computes the
+alignment scale from the pre-expansion rect, while `renderPageRaster()`
+recomputes it from the expanded rect it receives; expanding the crop can change
+which cap binds, so the two scales can still differ. The tile lattice is built
+at `zoom × dpr`, independently of the capped scale. The residual is therefore
+bounded by roughly half a device pixel rather than zero, and is tracked in
+[#450](https://github.com/MajorJohnDoe/gridscalr/issues/450). The Windows
+WebView2 and macOS WKWebView rows in [`testing.md`](testing.md) predate this fix
+and are not re-measured; those runs must be started on their own hardware, and
+F-150 ([#389](https://github.com/MajorJohnDoe/gridscalr/issues/389)) stays open
+until they report.
 
 Tiles are abandoned for the rest of the session once the first tile costs more
 than 30 ms, because PDF.js re-walks the page operator list per tile and on a dense

@@ -1021,16 +1021,26 @@ Windows runner's, with `WEBKIT_FORCE_DEVICE_SCALE_FACTOR=1.25`:
 | 3 | 177 / 1 761 276 (0.010 %) | 21 | match |
 | 6 | 16 / 1 761 276 (0.0009 %) | 1 | match |
 
-The fix expands the shared render crop outward to whole device pixels at the
-scale the capped render actually uses (`alignedCropForView()` in
-`src/features/tileCache/model.ts`) before either path renders. Because the
-layer is drawn from its own rect, expanding the crop does not move the page on
-screen; it only makes both PDF.js viewport origins integer. The page-anchored
-lattice, tile size, budget and queue are unchanged. The
-remaining residuals are the per-tile antialiasing already recorded for Chromium,
-not a phase error. The Windows WebView2 and macOS WKWebView rows above predate
-the fix and are not re-measured; those runs must be started on their own
-hardware, and the probe stays report-only.
+The fix expands the shared render crop outward to whole device pixels
+(`alignedCropForView()` in `src/features/tileCache/model.ts`) before either path
+renders. Because the layer is drawn from its own rect, expanding the crop does
+not move the page on screen. The page-anchored lattice, tile size, budget and
+queue are unchanged.
+
+Both measured Linux runs — DPR 1 and a forced DPR 1.25 — sit below the 4096 px
+side and 8 M pixel caps, so the alignment scale and the renderer's scale agree
+there. The remaining residuals on those runs are the per-tile antialiasing
+already recorded for Chromium, not a phase error: the local zoom-3 difference
+fell from 2.483 % to 0.0037 % and zoom 6 from 0.896 % to zero, and the forced
+1.25 run matched at every zoom. The conclusion is scoped to those scales. When a
+cap binds, expansion can change which cap binds, so the alignment scale and the
+scale `renderPageRaster()` recomputes from the expanded rect can still differ,
+and the tile lattice is built at `zoom × dpr`; the residual there is bounded by
+roughly half a device pixel and is tracked in
+[#450](https://github.com/MajorJohnDoe/gridscalr/issues/450). The Windows
+WebView2 and macOS WKWebView rows above predate the fix and are not re-measured;
+those runs must be started on their own hardware, and the probe stays
+report-only.
 
 ### What this says
 
@@ -1041,11 +1051,13 @@ hardware, and the probe stays report-only.
   integer-pixel offset and no seam.
 - On Linux, F-150 was a fractional whole-page crop origin — the dominant cause
   of the measured difference — not per-tile rasterisation noise. Device-aligning
-  the shared crop at the scale the crop actually renders at removed the
-  half-pixel phase there: the local zoom-3 difference fell from 2.483 % to
-  0.0037 % and zoom 6 from 0.896 % to zero, and a forced 1.25 device scale
-  matched at every zoom. Windows WebView2 and macOS WKWebView are not
-  re-measured, so F-150 stays open for those runtimes; the probe records them
-  instead of claiming a clean result.
+  the shared crop removed the half-pixel phase at the measured DPR 1 and 1.25
+  scales, both below the caps: the local zoom-3 difference fell from 2.483 % to
+  0.0037 % and zoom 6 from 0.896 % to zero, and the forced 1.25 run matched at
+  every zoom. That conclusion does not extend to a cap-bound view, where the
+  alignment and render scales can still differ by up to about half a device
+  pixel ([#450](https://github.com/MajorJohnDoe/gridscalr/issues/450)). Windows
+  WebView2 and macOS WKWebView are not re-measured, so F-150 stays open for
+  those runtimes; the probe records them instead of claiming a clean result.
 - The safe full-page path remains the fallback when either bitmap API is
   missing or a tile render fails.

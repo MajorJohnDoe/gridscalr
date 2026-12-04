@@ -181,11 +181,13 @@ on 15 971 / 643 136 pixels (2.483 %, max delta 171) and at zoom 6 on
 crop's fractional device origin: the tile lattice started on whole device
 pixels while the whole-page crop origin did not, so the two PDF.js transforms
 differed by half a device pixel and the anti-aliased edges moved with it. The
-primary raster now expands its shared crop to whole device pixels at the scale
-the capped render actually uses (`alignedCropForView()` in
-`src/features/tileCache/model.ts`) before either path renders, so both start on
-the same grid. The tile lattice, 512 px tile size, budget and queue are
-unchanged.
+primary raster now expands its shared crop outward to whole device pixels
+(`alignedCropForView()` in `src/features/tileCache/model.ts`) before either path
+renders. The tile lattice, 512 px tile size, budget and queue are unchanged.
+Both measured Linux runs, DPR 1 and the forced 1.25, sit below the 4096 px side
+and 8 M pixel caps, where the alignment and the render scales agree. When a cap
+binds they can still differ, and the residual is bounded by roughly half a
+device pixel ([#450](https://github.com/MajorJohnDoe/gridscalr/issues/450)).
 
 The macOS and Windows rows above predate the fix. The finding stays open until
 the packaged probe reports `match` or `antialias` on those runtimes; the CI
