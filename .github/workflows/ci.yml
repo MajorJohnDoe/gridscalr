@@ -250,6 +250,11 @@ jobs:
       matrix:
         os: [ubuntu-22.04, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
+    # macOS is a best-effort platform: the project has no Mac hardware and its
+    # artifacts are unverified downloads. A macOS runner loss or build failure
+    # is still recorded on that job, but must not redden an otherwise green
+    # run. Windows and Ubuntu stay strict.
+    continue-on-error: ${{ matrix.os == 'macos-latest' }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

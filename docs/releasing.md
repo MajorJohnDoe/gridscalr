@@ -90,7 +90,9 @@ Fix the advisory or renew the entry as described in
 
 Commit and push `main`, then confirm that CI is green before tagging. CI builds
 the desktop shell on Ubuntu, Windows and macOS, so platform-specific code is
-compiled before the tag exists.
+compiled before the tag exists. The macOS entry is best-effort
+(`continue-on-error`) and cannot fail the CI run; the Windows and Ubuntu entries
+stay strict.
 
 ## 4. Cross-platform build
 

@@ -419,9 +419,12 @@ Rust, workflow or toolchain file changed, including a merge to `main`; a
 frontend-only or docs-only change skips them and the required check stays
 green. The `desktop` job repeats `cargo test --lib` on Ubuntu, Windows and macOS
 before it builds the shell, and is skipped altogether in the same cases. Its
-Windows and macOS entries then run the packaged `--smoke-test`. The path guard
-encodes Windows and macOS file-system rules, so it has to be exercised on those
-platforms rather than inferred from a POSIX run.
+Windows and macOS entries then run the packaged `--smoke-test`. The macOS entry
+is best-effort (`continue-on-error`): a macOS runner loss, cancellation or
+build failure is recorded on that job but cannot fail the workflow run, while
+the Ubuntu and Windows entries stay strict. The path guard encodes Windows and
+macOS file-system rules, so it has to be exercised on those platforms rather
+than inferred from a POSIX run.
 
 `src-tauri/src/path_guard_windows_tests.rs` is compiled on Windows only (the
 module is skipped elsewhere, so it may not depend on a POSIX path) and adds the
