@@ -27,19 +27,25 @@ const DOWNLOAD_PAGE: &str = "https://developer.microsoft.com/microsoft-edge/webv
 #[cfg(any(windows, test))]
 const MESSAGE_TITLE: &str = "GridScalr — WebView2 Runtime required / WebView2 Runtime krävs";
 
+/// Debug-only verification override for the minimum runtime. It is defined and
+/// read only when `debug_assertions` is on, so a release build contains neither
+/// the constant nor the environment read.
+#[cfg(all(windows, debug_assertions))]
+const MINIMUM_OVERRIDE_ENV: &str = "GRIDSCALR_WEBVIEW2_MIN";
+
 /// The frontend is not loaded at this point, so the notice is a Rust string
 /// in both languages rather than an entry in the JSON message catalogs. The
-/// floor and the URL are interpolated from their constants, so changing either
-/// is one edit.
+/// effective minimum and the URL are interpolated, so the dialog always names
+/// the version the check actually used, including a debug override.
 #[cfg(any(windows, test))]
-fn message_body() -> String {
+fn message_body(minimum: Version) -> String {
     format!(
         "GridScalr needs the Microsoft Edge WebView2 Runtime to show its window, \
-but the runtime is not installed or is older than version {MINIMUM_RUNTIME}. \
+but the runtime is not installed or is older than version {minimum}. \
 Install the free runtime from Microsoft and start GridScalr again:\n\
 {DOWNLOAD_PAGE}\n\n\
 GridScalr behöver Microsoft Edge WebView2 Runtime för att visa sitt fönster, \
-men runtime-komponenten är inte installerad eller är äldre än version {MINIMUM_RUNTIME}. \
+men runtime-komponenten är inte installerad eller är äldre än version {minimum}. \
 Installera den kostnadsfria komponenten från Microsoft och starta GridScalr igen:\n\
 {DOWNLOAD_PAGE}"
     )
@@ -106,18 +112,50 @@ pub fn newest(candidates: &[Option<Version>]) -> Option<Version> {
     candidates.iter().flatten().copied().max()
 }
 
-/// True when at least one documented location holds a runtime at or above the
-/// General Availability floor. `0.0.0.0` parses but counts as absent.
+/// The minimum this process compares against and prints. A parseable override
+/// wins so a debug build can simulate a missing runtime; an absent, empty or
+/// malformed value falls back to the documented General Availability floor.
 #[cfg(any(windows, test))]
-pub fn runtime_is_supported(candidates: &[Option<Version>]) -> bool {
-    newest(candidates).is_some_and(|version| version >= MINIMUM_RUNTIME)
+pub fn effective_minimum(override_value: Option<&str>) -> Version {
+    override_value
+        .and_then(Version::parse)
+        .unwrap_or(MINIMUM_RUNTIME)
+}
+
+/// True when at least one documented location holds a runtime at or above the
+/// effective minimum. `0.0.0.0` parses but counts as absent.
+#[cfg(any(windows, test))]
+pub fn runtime_is_supported(candidates: &[Option<Version>], minimum: Version) -> bool {
+    newest(candidates).is_some_and(|version| version >= minimum)
+}
+
+/// The minimum enforced by this process. `GRIDSCALR_WEBVIEW2_MIN` is read
+/// only in a debug build, so the failure path can be verified without
+/// uninstalling the runtime and a release build never consults the variable.
+#[cfg(windows)]
+fn resolved_minimum() -> Version {
+    #[cfg(debug_assertions)]
+    let override_value = std::env::var(MINIMUM_OVERRIDE_ENV).ok();
+    #[cfg(not(debug_assertions))]
+    let override_value: Option<String> = None;
+
+    let minimum = effective_minimum(override_value.as_deref());
+
+    #[cfg(debug_assertions)]
+    if override_value.as_deref().and_then(Version::parse).is_some() {
+        eprintln!(
+            "GridScalr debug: WebView2 minimum overridden to {minimum} by {MINIMUM_OVERRIDE_ENV}"
+        );
+    }
+
+    minimum
 }
 
 /// Reads the runtime before Tauri creates a webview and exits with a native
 /// message when it is missing or too old. A no-op on every other platform.
 #[cfg(windows)]
 pub fn ensure_webview2_runtime() {
-    platform::ensure();
+    platform::ensure(resolved_minimum());
 }
 
 #[cfg(not(windows))]
@@ -140,7 +178,7 @@ mod platform {
     const CLIENTS: &str = r"Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}";
     const VALUE: &str = "pv";
 
-    pub fn ensure() {
+    pub fn ensure(minimum: Version) {
         // The product ships x64 only, so the two locations Microsoft documents
         // for 64-bit Windows are checked: the per-user key and the per-machine
         // key in the 32-bit registry view under `WOW6432Node`. The 32-bit-Windows
@@ -155,10 +193,10 @@ mod platform {
                 RRF_SUBKEY_WOW6464KEY,
             ),
         ];
-        if runtime_is_supported(&candidates) {
+        if runtime_is_supported(&candidates, minimum) {
             return;
         }
-        show_missing_runtime();
+        show_missing_runtime(minimum);
         std::process::exit(1);
     }
 
@@ -212,9 +250,9 @@ mod platform {
         String::from_utf16(&buffer[..length]).ok()
     }
 
-    fn show_missing_runtime() {
+    fn show_missing_runtime(minimum: Version) {
         let title = wide(MESSAGE_TITLE);
-        let body = wide(&message_body());
+        let body = wide(&message_body(minimum));
         unsafe {
             MessageBoxW(
                 ptr::null_mut(),
@@ -231,113 +269,4 @@ mod platform {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn version(major: u32, minor: u32, build: u32, patch: u32) -> Version {
-        Version::new(major, minor, build, patch)
-    }
-
-    #[test]
-    fn parses_a_four_part_runtime_version() {
-        assert_eq!(
-            Version::parse("141.0.3537.85"),
-            Some(version(141, 0, 3537, 85))
-        );
-    }
-
-    #[test]
-    fn trims_surrounding_whitespace() {
-        assert_eq!(
-            Version::parse(" 86.0.616.0\n"),
-            Some(version(86, 0, 616, 0))
-        );
-    }
-
-    #[test]
-    fn rejects_malformed_versions() {
-        for text in [
-            "",
-            "86",
-            "86.0.616",
-            "86.0.616.0.1",
-            "86..616.0",
-            "86.0.x.0",
-            "+86.0.616.0",
-            "86.0.616.-1",
-            "86.0.616.0 trailing",
-        ] {
-            assert_eq!(Version::parse(text), None, "{text:?} must not parse");
-        }
-    }
-
-    #[test]
-    fn accepts_the_documented_general_availability_floor() {
-        assert!(runtime_is_supported(&[Some(version(86, 0, 616, 0))]));
-        assert!(runtime_is_supported(&[Some(version(141, 0, 3537, 85))]));
-    }
-
-    #[test]
-    fn rejects_an_outdated_runtime() {
-        assert!(!runtime_is_supported(&[Some(version(86, 0, 615, 9999))]));
-        assert!(!runtime_is_supported(&[Some(version(
-            85, 9999, 9999, 9999
-        ))]));
-    }
-
-    #[test]
-    fn zero_version_counts_as_absent() {
-        assert_eq!(Version::parse("0.0.0.0"), Some(version(0, 0, 0, 0)));
-        assert!(!runtime_is_supported(&[Some(version(0, 0, 0, 0))]));
-    }
-
-    #[test]
-    fn treats_missing_locations_as_empty() {
-        assert!(!runtime_is_supported(&[]));
-        assert!(!runtime_is_supported(&[None, None, None]));
-    }
-
-    #[test]
-    fn one_supported_location_is_enough() {
-        assert!(runtime_is_supported(&[
-            None,
-            Some(version(86, 0, 616, 0)),
-            None
-        ]));
-    }
-
-    #[test]
-    fn newest_picks_the_highest_location() {
-        let candidates = [
-            Some(version(90, 0, 0, 0)),
-            Some(version(141, 0, 3537, 85)),
-            None,
-        ];
-        assert_eq!(newest(&candidates), Some(version(141, 0, 3537, 85)));
-    }
-
-    #[test]
-    fn version_renders_as_four_parts() {
-        assert_eq!(MINIMUM_RUNTIME.to_string(), "86.0.616.0");
-    }
-
-    #[test]
-    fn message_names_the_floor_and_the_download_page_in_both_languages() {
-        let body = message_body();
-        let floor = MINIMUM_RUNTIME.to_string();
-        assert!(body.contains("WebView2 Runtime"));
-        assert!(body.contains("not installed"));
-        assert!(body.contains("inte installerad"));
-        assert_eq!(
-            body.matches(&floor).count(),
-            2,
-            "both languages name {floor}"
-        );
-        assert_eq!(
-            body.matches(DOWNLOAD_PAGE).count(),
-            2,
-            "both languages link {DOWNLOAD_PAGE}"
-        );
-        assert!(MESSAGE_TITLE.contains("WebView2 Runtime"));
-    }
-}
+mod tests;
