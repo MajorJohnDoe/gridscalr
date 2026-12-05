@@ -64,6 +64,7 @@ src/
   features/gestureRender/signal.ts primary-to-follower view-gesture signal for the split reference pane
   features/tileCache/index.ts public surface for the primary-canvas tile raster
   features/tileCache/model.ts pure device-pixel grid, zoom bucket, visible-first order, 128 MiB budget and distance eviction
+  features/tileCache/crop.ts pure page-space crop, device-grid alignment and expand-then-clamp scale resolution
   features/tileCache/controller.ts visible-first queue, cancellation, ImageBitmap with canvas fallback and composition paint
   features/tileCache/render.ts clipped-viewport render adapter shared with PdfRenderer.renderCrop
   features/tileProbe/index.ts public surface for the debug-only tile-path verification probe

@@ -2,10 +2,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CanvasRasterController, type CanvasRasterHost } from "../src/canvas/raster";
 import {
-  alignedCropForView,
   clampedRasterRect,
   cropRectForView,
-  effectiveRasterScale,
+  rasterScaleIsCapped,
+  requestedRasterScale,
+  resolveRasterCrop,
 } from "../src/features/tileCache";
 import type { PageSize } from "../src/model/types";
 import type { PdfRenderer, RenderResult } from "../src/pdf/pdfRenderer";
@@ -14,13 +15,13 @@ const PAGE: PageSize = { width: 2000, height: 1500 };
 const VIEWPORT = { width: 800, height: 600 };
 /** Matches CROP_MARGIN in src/canvas/raster.ts. */
 const CROP_MARGIN = 300;
-/** The coarse backdrop pass runs at 45 % of the exact scale. */
-const COARSE_SCALE = 0.45;
-
 interface Raster {
   page: number;
   rect: { x: number; y: number; width: number; height: number };
+  /** The scale the renderer actually used (the resolved one when supplied). */
   scale: number;
+  /** The scale the controller asked for before the cap. */
+  requested?: number;
 }
 
 interface Harness {
@@ -57,10 +58,17 @@ function harness(
   const levelBuilds: number[] = [];
   const renderer = {
     renderCrop: vi.fn(
-      async (page: number, rect: RenderResult["rect"], scale: number): Promise<RenderResult> => {
-        // The coarse backdrop pass is not a view render; keep it out of the count.
-        const coarse = Math.abs(scale - state.zoom * state.dpr * COARSE_SCALE) < 1e-9;
-        if (!coarse) renders.push({ page, rect: { ...rect }, scale });
+      async (
+        page: number,
+        rect: RenderResult["rect"],
+        requestedScale: number,
+        resolvedScale?: number,
+      ): Promise<RenderResult> => {
+        // The coarse backdrop pass calls without a resolved scale; it is not a
+        // view render, so keep it out of the count.
+        const coarse = resolvedScale === undefined;
+        const scale = resolvedScale ?? requestedScale;
+        if (!coarse) renders.push({ page, rect: { ...rect }, scale, requested: requestedScale });
         return {
           pageNumber: page,
           rect: { ...rect },
@@ -204,21 +212,6 @@ describe("CanvasRasterController aligned crop (F-150)", () => {
   type Size = { width: number; height: number };
   const view = { panX: -499.3, panY: -401.2, zoom: 1.3 };
 
-  function expectedCrop(state: View, pageSize: Size = PAGE, viewport: Size = VIEWPORT) {
-    return alignedCropForView(
-      {
-        pageSize,
-        zoom: state.zoom,
-        dpr: state.dpr,
-        panX: state.panX,
-        panY: state.panY,
-        viewportWidth: viewport.width,
-        viewportHeight: viewport.height,
-      },
-      { margin: CROP_MARGIN },
-    );
-  }
-
   function rawCrop(state: View, pageSize: Size = PAGE, viewport: Size = VIEWPORT) {
     return clampedRasterRect(
       cropRectForView(
@@ -235,51 +228,154 @@ describe("CanvasRasterController aligned crop (F-150)", () => {
     );
   }
 
-  it("hands the aligned crop to the full-page renderer", async () => {
+  it("hands the aligned crop and the resolved scale to the full-page renderer", async () => {
     const { state, renders, controller } = harness(view, { levels: false });
     await flush(controller);
     expect(renders).toHaveLength(1);
-    const { rect } = renders[0];
-    expect(rect).toEqual(expectedCrop(state));
-
-    const raw = rawCrop(state);
-    const scale = effectiveRasterScale(raw, state.zoom * state.dpr);
-    // Integral device origin at the scale the crop actually renders at.
+    const resolved = resolveRasterCrop(
+      {
+        pageSize: PAGE,
+        zoom: state.zoom,
+        dpr: state.dpr,
+        panX: state.panX,
+        panY: state.panY,
+        viewportWidth: VIEWPORT.width,
+        viewportHeight: VIEWPORT.height,
+      },
+      { margin: CROP_MARGIN },
+    );
+    const { rect, scale } = renders[0];
+    expect(rect).toEqual(resolved.rect);
+    // The controller passes the resolved scale through; the renderer does not
+    // recompute a second one from the expanded rect.
+    expect(scale).toBeCloseTo(resolved.scale, 9);
     expect(rect.x * scale).toBeCloseTo(Math.round(rect.x * scale), 9);
     expect(rect.y * scale).toBeCloseTo(Math.round(rect.y * scale), 9);
     // The unaligned crop would leave the grid; this is the regression guard.
+    const raw = rawCrop(state);
     expect(raw.x * scale).not.toBeCloseTo(Math.round(raw.x * scale), 6);
     controller.dispose();
   });
 
-  it("aligns at the capped scale on a 1920 × 1080 viewport at DPR 2", async () => {
-    const pageSize = { width: 2400, height: 1800 };
-    const viewport = { width: 1920, height: 1080 };
-    const state = { zoom: 1, dpr: 2, panX: -319.7, panY: -350.4 };
-    const { renders, controller } = harness(state, { levels: false, pageSize, viewport });
-    await flush(controller);
-    expect(renders).toHaveLength(1);
-    const { rect } = renders[0];
-
-    const requested = state.zoom * state.dpr;
-    const effective = effectiveRasterScale(rawCrop(state, pageSize, viewport), requested);
-    expect(effective).toBeLessThan(requested);
-    expect(rect).toEqual(expectedCrop(state, pageSize, viewport));
-    expect(rect.x * effective).toBeCloseTo(Math.round(rect.x * effective), 9);
-    expect(rect.y * effective).toBeCloseTo(Math.round(rect.y * effective), 9);
-    controller.dispose();
-  });
-
-  it("hands the same aligned crop to the tile lattice", async () => {
+  it("uses one path at the issue's cap-bound 3200 × 2400 geometry", async () => {
+    // Page 3200 × 2400, viewport 1440 × 900, zoom 1, DPR 2, pan (−2000, −1000):
+    // the 8 M pixel cap binds, so the tile lattice cannot share the capped
+    // render's device phase. The controller must not start both paths.
     vi.stubGlobal("OffscreenCanvas", function OffscreenCanvas() {
       return undefined;
     });
     vi.stubGlobal("createImageBitmap", async (canvas: HTMLCanvasElement) => canvas);
-    const { state, tileRenders, controller } = harness(view, { levels: false, tiled: true });
+    const pageSize = { width: 3200, height: 2400 };
+    const viewport = { width: 1440, height: 900 };
+    const state = { zoom: 1, dpr: 2, panX: -2000, panY: -1000 };
+    const { renders, tileRenders, controller } = harness(state, {
+      levels: false,
+      tiled: true,
+      pageSize,
+      viewport,
+    });
     await flush(controller);
     for (let index = 0; index < 20; index += 1) await Promise.resolve();
+
+    const requested = requestedRasterScale(state.zoom, state.dpr);
+    const resolved = resolveRasterCrop(
+      {
+        pageSize,
+        zoom: state.zoom,
+        dpr: state.dpr,
+        panX: state.panX,
+        panY: state.panY,
+        viewportWidth: viewport.width,
+        viewportHeight: viewport.height,
+      },
+      { margin: CROP_MARGIN },
+    );
+    expect(rasterScaleIsCapped(resolved.scale, requested)).toBe(true);
+    // Exactly one path rendered the view, and it was the full-page one.
+    expect(tileRenders).toHaveLength(0);
+    expect(renders).toHaveLength(1);
+    expect(renders[0].requested).toBeCloseTo(requested, 9);
+    expect(renders[0].scale).toBeCloseTo(resolved.scale, 9);
+    expect(renders[0].rect).toEqual(resolved.rect);
+    // The crop origin is whole at the scale the renderer used.
+    expect(renders[0].rect.x * renders[0].scale).toBeCloseTo(
+      Math.round(renders[0].rect.x * renders[0].scale),
+      9,
+    );
+    expect(renders[0].rect.y * renders[0].scale).toBeCloseTo(
+      Math.round(renders[0].rect.y * renders[0].scale),
+      9,
+    );
+    // The lattice phase the tiled path would have used is fractional.
+    expect(resolved.rect.x * requested).not.toBeCloseTo(Math.round(resolved.rect.x * requested), 6);
+    controller.dispose();
+  });
+
+  it("uses one path at the 1920 × 1080 DPR 2 lattice geometry", async () => {
+    vi.stubGlobal("OffscreenCanvas", function OffscreenCanvas() {
+      return undefined;
+    });
+    vi.stubGlobal("createImageBitmap", async (canvas: HTMLCanvasElement) => canvas);
+    const pageSize = { width: 2400, height: 1800 };
+    const viewport = { width: 1920, height: 1080 };
+    const state = { zoom: 1, dpr: 2, panX: -319.7, panY: -350.4 };
+    const { renders, tileRenders, controller } = harness(state, {
+      levels: false,
+      tiled: true,
+      pageSize,
+      viewport,
+    });
+    await flush(controller);
+    for (let index = 0; index < 20; index += 1) await Promise.resolve();
+
+    const resolved = resolveRasterCrop(
+      {
+        pageSize,
+        zoom: state.zoom,
+        dpr: state.dpr,
+        panX: state.panX,
+        panY: state.panY,
+        viewportWidth: viewport.width,
+        viewportHeight: viewport.height,
+      },
+      { margin: CROP_MARGIN },
+    );
+    expect(tileRenders).toHaveLength(0);
+    expect(renders).toHaveLength(1);
+    expect(renders[0].scale).toBeCloseTo(resolved.scale, 9);
+    expect(renders[0].rect).toEqual(resolved.rect);
+    controller.dispose();
+  });
+
+  it("hands the same aligned crop to the tile lattice when the caps do not bind", async () => {
+    vi.stubGlobal("OffscreenCanvas", function OffscreenCanvas() {
+      return undefined;
+    });
+    vi.stubGlobal("createImageBitmap", async (canvas: HTMLCanvasElement) => canvas);
+    const { state, renders, tileRenders, controller } = harness(view, {
+      levels: false,
+      tiled: true,
+    });
+    await flush(controller);
+    for (let index = 0; index < 20; index += 1) await Promise.resolve();
+    const requested = requestedRasterScale(state.zoom, state.dpr);
+    const resolved = resolveRasterCrop(
+      {
+        pageSize: PAGE,
+        zoom: state.zoom,
+        dpr: state.dpr,
+        panX: state.panX,
+        panY: state.panY,
+        viewportWidth: VIEWPORT.width,
+        viewportHeight: VIEWPORT.height,
+      },
+      { margin: CROP_MARGIN },
+    );
+    expect(rasterScaleIsCapped(resolved.scale, requested)).toBe(false);
     expect(tileRenders.length).toBeGreaterThan(0);
-    expect(controller.current?.rect).toEqual(expectedCrop(state));
+    expect(tileRenders[0].scale).toBeCloseTo(requested, 9);
+    expect(renders).toHaveLength(0);
+    expect(controller.current?.rect).toEqual(resolved.rect);
     controller.dispose();
   });
 });

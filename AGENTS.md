@@ -557,6 +557,7 @@ src/features/gestureRender/signal.ts primary-to-follower view-gesture signal for
 src/features/tileCache/  primary-canvas tile raster: pure grid, zoom bucket, visible-first queue, 128 MiB cache
 src/features/tileCache/index.ts public surface: controller, budget, grid, render adapter and stats
 src/features/tileCache/model.ts pure device-pixel grid, visible-first order, budget and distance eviction
+src/features/tileCache/crop.ts pure page-space crop, device-grid alignment and expand-then-clamp scale resolution
 src/features/tileCache/controller.ts queue, cancellation, ImageBitmap/canvas fallback and composition paint
 src/features/tileCache/render.ts clipped-viewport render adapter shared with PdfRenderer.renderCrop
 src/features/tileProbe/  debug-only tiled-versus-whole-page raster probe run by the packaged smoke test

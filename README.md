@@ -456,7 +456,10 @@ in visible-first order, paints the first tile as soon as it exists and keeps a
 128 MiB RGBA cache evicted by distance from the viewport. The tile path stays
 primary-only; the reference pane, split view, comparison and every read-only
 canvas use the full-page PDF raster, which is also the fallback when
-`createImageBitmap` or `OffscreenCanvas` is missing.
+`createImageBitmap` or `OffscreenCanvas` is missing. When a crop exceeds the
+raster caps, the capped scale cannot share the tile lattice's device phase, so
+that view uses the single full-page path rather than two rasters that cannot
+match.
 The fields and spaces features in `src/features/fields/` and
 `src/features/spaces/` own typed property definitions, field sets, the room
 register and derived room areas; `src/features/schedules/` reads `spaceAreas()`

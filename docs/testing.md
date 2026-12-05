@@ -182,12 +182,14 @@ crop's fractional device origin: the tile lattice started on whole device
 pixels while the whole-page crop origin did not, so the two PDF.js transforms
 differed by half a device pixel and the anti-aliased edges moved with it. The
 primary raster now expands its shared crop outward to whole device pixels
-(`alignedCropForView()` in `src/features/tileCache/model.ts`) before either path
-renders. The tile lattice, 512 px tile size, budget and queue are unchanged.
-Both measured Linux runs, DPR 1 and the forced 1.25, sit below the 4096 px side
-and 8 M pixel caps, where the alignment and the render scales agree. When a cap
-binds they can still differ, and the residual is bounded by roughly half a
-device pixel ([#450](https://github.com/MajorJohnDoe/gridscalr/issues/450)).
+(`resolveRasterCrop()` in `src/features/tileCache/crop.ts`) and hands the
+renderer the one resolved scale. Both measured Linux runs, DPR 1 and the forced
+1.25, sit below the 4096 px side and 8 M pixel caps, where the tile path is used
+and the alignment scale equals the lattice scale. When a cap binds, the two
+scales cannot share a device phase, so the primary canvas uses the single
+full-page path for that view; it never renders the same view through both paths
+with different scales ([#450](https://github.com/MajorJohnDoe/gridscalr/issues/450)).
+The caps, tile lattice, 512 px tile size, budget and queue are unchanged.
 
 The Windows row above predates the fix and stays open until the packaged probe
 reports `match` or `antialias` there; the CI desktop matrix skips a

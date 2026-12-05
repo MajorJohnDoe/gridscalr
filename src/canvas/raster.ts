@@ -18,7 +18,9 @@ import {
 import { ProbePathSwitch } from "../features/tileProbe";
 import {
   TileCacheController,
-  alignedCropForView,
+  rasterScaleIsCapped,
+  requestedRasterScale,
+  resolveRasterCrop,
   type TileCacheStats,
   type TileRect,
   type TileRenderSource,
@@ -513,11 +515,14 @@ export class CanvasRasterController {
     }
     if (this.levelSkipsRender(zoom, dpr)) return;
     this.lastRenderAt = performance.now();
-    // A fractional crop origin would round against the page-anchored tile
-    // lattice and shift the tiled composition by up to half a device pixel
-    // against the full-page fallback (F-150). Both paths share this rect, and
-    // it is aligned at the scale the capped full-page render actually uses.
-    const crop = alignedCropForView(
+    // Both paths must start on one device grid (F-150). Resolve the crop and
+    // the scale the capped render will actually use, then share that scale with
+    // the renderer instead of letting it recompute a second one from the
+    // expanded rect. When a cap binds, the tile lattice's `zoom × dpr` scale
+    // cannot share that grid, so the view uses the single full-page path rather
+    // than comparing two rasters that cannot match (#450).
+    const requested = requestedRasterScale(zoom, dpr);
+    const { rect: crop, scale } = resolveRasterCrop(
       { pageSize: size, zoom, dpr, panX, panY, viewportWidth: width, viewportHeight: height },
       { margin: CROP_MARGIN },
     );
@@ -525,10 +530,16 @@ export class CanvasRasterController {
     const generation = ++this.generation;
     // Keep the raster that is on screen now visible underneath the new one.
     if (this.rasterValue) this.backdropValue = this.rasterValue;
-    this.ensureCoarse(page, crop, zoom, dpr, generation);
+    this.ensureCoarse(page, crop, scale, generation);
 
-    if (this.useTiles && !this.tilesDisabled && this.tiles && pageId) {
-      const tiles = this.renderTiles(page, pageId, zoom, dpr, width, height, crop);
+    if (
+      !rasterScaleIsCapped(scale, requested) &&
+      this.useTiles &&
+      !this.tilesDisabled &&
+      this.tiles &&
+      pageId
+    ) {
+      const tiles = this.renderTiles(page, pageId, zoom, dpr, width, height, crop, scale);
       if (tiles) {
         this.tilesServed = true;
         const busy = this.tiles.busy;
@@ -562,7 +573,7 @@ export class CanvasRasterController {
     let painted = false;
     try {
       const result = await perfSpanAsync("pdf-raster", () =>
-        renderer.renderCrop(page, crop, zoom * dpr),
+        renderer.renderCrop(page, crop, requested, scale),
       );
       this.lastCostMs = performance.now() - startedAt;
       perfMark("raster");
@@ -594,10 +605,10 @@ export class CanvasRasterController {
     width: number,
     height: number,
     crop: TileRect,
+    scale: number,
   ): RenderResult | null {
     const tiles = this.tiles;
     if (!tiles) return null;
-    const scale = Math.max(0.05, zoom * dpr);
     const visible: TileRect = {
       x: (-this.host.panX() / zoom - crop.x) * scale,
       y: (-this.host.panY() / zoom - crop.y) * scale,
@@ -613,14 +624,9 @@ export class CanvasRasterController {
    * under the tiles. It is a few milliseconds of work and turns a blank sheet
    * into a soft copy of the drawing that sharpens as the tiles arrive.
    */
-  private ensureCoarse(
-    page: number,
-    crop: TileRect,
-    zoom: number,
-    dpr: number,
-    generation: number,
-  ): void {
+  private ensureCoarse(page: number, crop: TileRect, scale: number, generation: number): void {
     if (this.coarsePending) return;
+    const zoom = this.host.zoom();
     const visible = {
       x: -this.host.panX() / zoom,
       y: -this.host.panY() / zoom,
@@ -632,8 +638,8 @@ export class CanvasRasterController {
     if (!renderer) return;
     this.coarsePending = true;
     const startedAt = performance.now();
-    const scale = Math.max(0.05, zoom * dpr * COARSE_SCALE_FACTOR);
-    void perfSpanAsync("pdf-raster", () => renderer.renderCrop(page, crop, scale))
+    const coarseScale = Math.max(0.05, scale * COARSE_SCALE_FACTOR);
+    void perfSpanAsync("pdf-raster", () => renderer.renderCrop(page, crop, coarseScale))
       .then((result) => {
         this.lastCostMs = Math.max(this.lastCostMs, performance.now() - startedAt);
         if (generation !== this.generation || this.host.page() !== page) return;

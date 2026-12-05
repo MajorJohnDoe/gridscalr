@@ -1022,7 +1022,7 @@ Windows runner's, with `WEBKIT_FORCE_DEVICE_SCALE_FACTOR=1.25`:
 | 6 | 16 / 1 761 276 (0.0009 %) | 1 | match |
 
 The fix expands the shared render crop outward to whole device pixels
-(`alignedCropForView()` in `src/features/tileCache/model.ts`) before either path
+(`resolveRasterCrop()` in `src/features/tileCache/crop.ts`) before either path
 renders. Because the layer is drawn from its own rect, expanding the crop does
 not move the page on screen. The page-anchored lattice, tile size, budget and
 queue are unchanged.
@@ -1035,13 +1035,15 @@ fell from 2.483 % to 0.0037 % and zoom 6 from 0.896 % to zero, and the forced
 1.25 run matched at every zoom. The conclusion is scoped to those scales. When a
 cap binds, expansion can change which cap binds, so the alignment scale and the
 scale `renderPageRaster()` recomputes from the expanded rect can still differ,
-and the tile lattice is built at `zoom × dpr`; the residual there is bounded by
-roughly half a device pixel and is tracked in
-[#450](https://github.com/MajorJohnDoe/gridscalr/issues/450). The Windows
-WebView2 row above predates the fix and is not re-measured; that run must be
-started on its own hardware, and the probe stays report-only. The macOS
-WKWebView rows are frozen as historical data; there is no Mac in the project, so
-they are not a release requirement.
+and the tile lattice is built at `zoom × dpr`; the residual there was bounded by
+roughly half a device pixel and was tracked in
+[#450](https://github.com/MajorJohnDoe/gridscalr/issues/450). That follow-up
+closed it by resolving the expand-then-clamp scale once, handing it to the
+renderer verbatim, and using only the full-page path for a view whose capped
+scale cannot match the lattice. The Windows WebView2 row above predates the fix
+and is not re-measured; that run must be started on its own hardware, and the
+probe stays report-only. The macOS WKWebView rows are frozen as historical data;
+there is no Mac in the project, so they are not a release requirement.
 
 ### What this says
 
