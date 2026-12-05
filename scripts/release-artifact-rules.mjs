@@ -30,17 +30,95 @@ export const MACOS_EXECUTABLE_PATH = `Contents/MacOS/${MACOS_BUNDLE_EXECUTABLE}`
 /** The universal build must contain both slice architectures. */
 export const MACOS_REQUIRED_ARCHITECTURES = Object.freeze(["x86_64", "arm64"]);
 
+/** Windows is the only supported 1.0 platform, so its artifacts are mandatory. */
+export const MANDATORY_PLATFORM = "windows";
+
+/** macOS and Linux are best-effort: a missing platform is named, not fatal. */
+export const BEST_EFFORT_PLATFORMS = Object.freeze(["macos", "linux"]);
+
+/** Display labels for the workflow log and the step summary. */
+export const PLATFORM_LABELS = Object.freeze({
+  windows: "Windows",
+  macos: "macOS",
+  linux: "Linux",
+});
+
 const VERSION_PATTERN = /^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/;
+
+/**
+ * The release files each platform produces, used to detect which platform
+ * directories or artifacts reached the checksums job. The patterns describe the
+ * file family rather than one version so a wrong-version artifact is still
+ * recognised as "this platform ran" and then fails the exact-name check.
+ */
+const PLATFORM_ARTIFACT_PATTERNS = Object.freeze({
+  windows: [/^gridscalr\.exe$/, /^GridScalr_.+_x64-setup\.exe$/, /^GridScalr_.+_x64_en-US\.msi$/],
+  macos: [/^GridScalr_.+_universal\.dmg$/, /^GridScalr_.+_universal\.app\.zip$/],
+  linux: [
+    /^GridScalr_.+_amd64\.AppImage$/,
+    /^GridScalr_.+_amd64\.deb$/,
+    /^gridscalr_.+_amd64\.tar\.gz$/,
+  ],
+});
+
+function assertVersion(version) {
+  if (typeof version !== "string" || !VERSION_PATTERN.test(version)) {
+    throw new Error(`Expected a semantic version such as 0.28.0, received "${version}".`);
+  }
+}
 
 /**
  * The two release artifacts the macOS job stages, named exactly as
  * `docs/releasing.md` and the landing site link them.
  */
 export function expectedMacArtifacts(version) {
-  if (typeof version !== "string" || !VERSION_PATTERN.test(version)) {
-    throw new Error(`Expected a semantic version such as 0.28.0, received "${version}".`);
-  }
+  assertVersion(version);
   return [`GridScalr_${version}_universal.dmg`, `GridScalr_${version}_universal.app.zip`];
+}
+
+/**
+ * The three mandatory Windows artifacts: the portable executable, the NSIS
+ * installer and the MSI. A release without all three is not a Windows release.
+ */
+export function expectedWindowsArtifacts(version) {
+  assertVersion(version);
+  return [
+    "gridscalr.exe",
+    `GridScalr_${version}_x64-setup.exe`,
+    `GridScalr_${version}_x64_en-US.msi`,
+  ];
+}
+
+/**
+ * Classifies the downloaded release files by platform. A best-effort platform
+ * that produced no file is reported by name; Windows is flagged separately
+ * because a release without it must fail.
+ */
+export function classifyReleaseArtifacts(fileNames = []) {
+  const names = Array.isArray(fileNames) ? fileNames : [];
+  const present = Object.keys(PLATFORM_ARTIFACT_PATTERNS).filter((platform) =>
+    names.some((name) =>
+      PLATFORM_ARTIFACT_PATTERNS[platform].some((pattern) => pattern.test(name)),
+    ),
+  );
+  return {
+    present,
+    mandatoryPresent: present.includes(MANDATORY_PLATFORM),
+    missingBestEffort: BEST_EFFORT_PLATFORMS.filter((platform) => !present.includes(platform)),
+  };
+}
+
+/**
+ * The exact names the merged checksum file must cover. Windows is always
+ * required. A best-effort platform is required only when it produced artifacts,
+ * so a failed macOS job cannot fail the checksum merge; the missing platform is
+ * reported separately. Linux keeps its existing checksum coverage, which never
+ * required exact names.
+ */
+export function requiredChecksumNames({ version, present = [] } = {}) {
+  const names = expectedWindowsArtifacts(version);
+  if (present.includes("macos")) names.push(...expectedMacArtifacts(version));
+  return names;
 }
 
 /**

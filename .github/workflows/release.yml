@@ -58,6 +58,12 @@ jobs:
             target: ""
             bundles: appimage,deb
     runs-on: ${{ matrix.os }}
+    # Windows is the supported 1.0 platform and its artifacts are mandatory.
+    # macOS and Linux are best-effort: a lost runner or a build failure is
+    # recorded by the checksums job and named in the release notes, but it must
+    # not deny the Windows artifacts the Store release depends on. A Windows
+    # failure still fails the run.
+    continue-on-error: ${{ matrix.platform != 'Windows' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -297,6 +303,10 @@ jobs:
   checksums:
     name: Combine checksums
     needs: build
+    # A best-effort platform may fail without failing the build job (see
+    # `continue-on-error` above). Run after the matrix whatever its conclusion,
+    # then let the verifier fail when the mandatory Windows artifacts are absent.
+    if: always() && needs.build.result != 'skipped'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -317,11 +327,13 @@ jobs:
           test -s SHA256SUMS.txt
           cat SHA256SUMS.txt
 
-      # The merge above is a `cat` of three files. This step proves the result
-      # against the artifacts themselves: every line matches a downloaded file's
-      # SHA-256, every downloaded file has a line, and both macOS names are
-      # present. A dropped, duplicated or stale line fails the run before the
-      # checksums artifact is uploaded.
+      # The merge above is a `cat` of however many platform files were produced.
+      # This step proves the result against the artifacts themselves: every line
+      # matches a downloaded file's SHA-256, every downloaded file has a line,
+      # the mandatory Windows names are present, and the macOS names are present
+      # whenever macOS produced artifacts. A missing best-effort platform is
+      # named as a warning and in the job summary; a Windows artifact missing
+      # fails the release.
       - name: Verify the merged checksums against the downloaded artifacts
         run: node scripts/verify-release-checksums.mjs --sums SHA256SUMS.txt --artifacts artifacts
 

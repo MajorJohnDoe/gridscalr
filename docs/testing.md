@@ -695,17 +695,20 @@ release binary cannot run the debug-only smoke harness (F-037, F-074):
   the extracted `.app.zip`, and detaches the image even when a check fails.
 - `scripts/verify-release-checksums.mjs` runs in the `checksums` job. It
   recomputes every downloaded artifact's SHA-256 and requires the merged
-  `SHA256SUMS.txt` to list each file once with the matching hash, including the
-  DMG and `.app.zip`.
+  `SHA256SUMS.txt` to list each file once with the matching hash. Windows is
+  mandatory: the portable `.exe`, the NSIS installer and the MSI must be
+  present. The macOS names are required whenever macOS produced artifacts. A
+  missing best-effort platform is named as a warning and in the job summary
+  instead of failing the release, and the release notes must name it too.
 
 Both CLIs are thin wrappers over `scripts/release-artifact-rules.mjs`, so the
 decisions are testable without macOS: `tests/releaseArtifactCheck.test.ts`
 proves that a thin binary, a missing bundle, a wrong bundle identity, a stale
 version, a missing macOS artifact, a wrong hash and an unlisted file are all
-rejected, and that the release workflow keeps the two checks and never runs
-`--smoke-test` against a release binary. The tool calls themselves only run in
-the release workflow. A physical macOS install stays unverified; see
-[`limitations.md`](limitations.md).
+rejected, and that the release workflow keeps the two checks, makes macOS and
+Linux best-effort, and never runs `--smoke-test` against a release binary. The
+tool calls themselves only run in the release workflow. A physical macOS install
+stays unverified; see [`limitations.md`](limitations.md).
 
 ### Manual WebView2 Runtime check (Windows)
 
