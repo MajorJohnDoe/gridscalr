@@ -5,7 +5,7 @@ workstreams, the release quality gate and the backlog. It is not a schedule.
 Detailed planning documents live in `docs/plan/`; the historical
 implementation plans are in [`docs/plan/archive/`](plan/archive/README.md).
 
-Current version: **0.36.0** · Project-file schema: **28 (frozen 1.0 format)**
+Current version: **0.37.0** · Project-file schema: **28 (frozen 1.0 format)**
 
 1.0 is **deferred** and remains a quality gate, not a target date. Work is
 organised by foundation slices so the product can release pre-1.0 minors while
@@ -210,6 +210,24 @@ reordering, page-card drop-to-pin, **Move left** / **Move right**, touch
 long-press and a hover page thumbnail, and the tab-strip follow-ups
 ([#404](https://github.com/MajorJohnDoe/gridscalr/issues/404)). No schema field
 changed; schema 28 stays the frozen 1.0 format.
+
+**0.37.0 is the direct-download test build** before the Microsoft Store release
+([`release-notes/0.37.0.md`](release-notes/0.37.0.md)): **File → Export →
+Print…** hands the drawing PDF to the OS PDF reader
+([#446](https://github.com/MajorJohnDoe/gridscalr/issues/446)), the WebView2
+runtime is checked before the window opens
+([#444](https://github.com/MajorJohnDoe/gridscalr/issues/444),
+[#448](https://github.com/MajorJohnDoe/gridscalr/issues/448)), the tiled and
+whole-page rasters share one device grid and one cap-bound scale
+([#389](https://github.com/MajorJohnDoe/gridscalr/issues/389),
+[#450](https://github.com/MajorJohnDoe/gridscalr/issues/450)), the release allows
+a Windows-only result
+([#452](https://github.com/MajorJohnDoe/gridscalr/issues/452)), and Light Gray
+makes eight themes with a fresh screenshot pass
+([#54](https://github.com/MajorJohnDoe/gridscalr/issues/54),
+[#426](https://github.com/MajorJohnDoe/gridscalr/issues/426)). It is not a Store
+package: the first Store version is `1.0.0`. No schema field changed; schema 28
+stays the frozen 1.0 format.
 
 Schema 28 shipped in 0.29.0, not in the released 0.28.0 binary. The quality gate
 for 1.0 is unchanged: Windows, macOS and Linux artifacts, the two interface
