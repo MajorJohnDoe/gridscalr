@@ -143,7 +143,7 @@ fn version_renders_as_four_parts() {
 }
 
 #[test]
-fn message_names_the_floor_and_the_download_page_in_both_languages() {
+fn message_names_the_floor_and_puts_the_download_page_on_its_own_line() {
     let body = message_body(MINIMUM_RUNTIME);
     let floor = MINIMUM_RUNTIME.to_string();
     assert!(body.contains("WebView2 Runtime"));
@@ -154,11 +154,28 @@ fn message_names_the_floor_and_the_download_page_in_both_languages() {
         2,
         "both languages name {floor}"
     );
-    assert_eq!(
-        body.matches(DOWNLOAD_PAGE).count(),
-        2,
-        "both languages link {DOWNLOAD_PAGE}"
-    );
+
+    let lines: Vec<&str> = body.lines().collect();
+    let url_lines: Vec<usize> = lines
+        .iter()
+        .enumerate()
+        .filter(|(_, line)| line.contains(DOWNLOAD_PAGE))
+        .map(|(index, _)| index)
+        .collect();
+    assert_eq!(url_lines.len(), 2, "both languages show {DOWNLOAD_PAGE}");
+    for index in url_lines {
+        assert_eq!(
+            lines[index], DOWNLOAD_PAGE,
+            "no sentence text shares the URL line"
+        );
+        assert!(index > 0, "the URL cannot be the first line");
+        assert_eq!(
+            lines[index - 1],
+            "",
+            "a blank line separates the paragraph from the URL"
+        );
+    }
+
     assert!(MESSAGE_TITLE.contains("WebView2 Runtime"));
 }
 

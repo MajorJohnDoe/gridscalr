@@ -42,11 +42,11 @@ fn message_body(minimum: Version) -> String {
     format!(
         "GridScalr needs the Microsoft Edge WebView2 Runtime to show its window, \
 but the runtime is not installed or is older than version {minimum}. \
-Install the free runtime from Microsoft and start GridScalr again:\n\
+Install the free runtime from Microsoft and start GridScalr again:\n\n\
 {DOWNLOAD_PAGE}\n\n\
 GridScalr behöver Microsoft Edge WebView2 Runtime för att visa sitt fönster, \
 men runtime-komponenten är inte installerad eller är äldre än version {minimum}. \
-Installera den kostnadsfria komponenten från Microsoft och starta GridScalr igen:\n\
+Installera den kostnadsfria komponenten från Microsoft och starta GridScalr igen:\n\n\
 {DOWNLOAD_PAGE}"
     )
 }
