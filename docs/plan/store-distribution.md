@@ -76,10 +76,14 @@ Decisions:
 - The user-facing rule is **keep one installation**. The exact wording is in the
   copy below.
 - The NSIS installer should detect an existing Store package and warn before it
-  adds a second association. The unsigned MSIX packaging now exists, but the
-  clean-machine install test and the Partner Center identity are still open in
-  [#431](https://github.com/MajorJohnDoe/gridscalr/issues/431), so this
-  detection is not implemented.
+  adds a second association. Tauri 2 exposes `bundle.windows.nsis.installerHooks`
+  with an `NSIS_HOOK_PREINSTALL` macro, so the concrete proposal is a small
+  `.nsh` hook that runs `Get-AppxPackage -Name <identity>` (or reads the package
+  registry key) and shows a bilingual `MessageBox` before the installer writes
+  the association. It is not implemented: it needs Windows hardware and the real
+  Partner Center identity, so no untested hook is shipped. The unsigned MSIX
+  packaging now exists, but the clean-machine install test and the identity are
+  still open in [#431](https://github.com/MajorJohnDoe/gridscalr/issues/431).
 - An MSIX uninstall cannot show a warning, so the Store side stays documentation.
 - The portable builds claim no association at all, so they never compete.
 

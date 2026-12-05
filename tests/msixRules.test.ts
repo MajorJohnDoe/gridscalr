@@ -11,6 +11,7 @@ import {
   MSIX_PUBLISHER_DISPLAY_NAME_PLACEHOLDER,
   MSIX_PUBLISHER_PLACEHOLDER,
   MSIX_UNSIGNED_PUBLISHER_OID,
+  carriesUnsignedPublisherOid,
   comparePackageContents,
   evaluateMsixIdentity,
   isPlaceholderPublisher,
@@ -84,6 +85,17 @@ describe("MSIX unsigned publisher", () => {
     const once = unsignedPublisher("CN=MajorJohnDoe");
     expect(unsignedPublisher(once)).toBe(once);
   });
+
+  it("detects the OID regardless of case or whitespace", () => {
+    expect(carriesUnsignedPublisherOid(MSIX_UNSIGNED_PUBLISHER_OID)).toBe(true);
+    expect(
+      carriesUnsignedPublisherOid(
+        "CN=MajorJohnDoe, oid.2.25.311729368913984317654407730594956997722 = 1",
+      ),
+    ).toBe(true);
+    expect(carriesUnsignedPublisherOid("CN=MajorJohnDoe")).toBe(false);
+    expect(carriesUnsignedPublisherOid("")).toBe(false);
+  });
 });
 
 describe("MSIX identity evaluation", () => {
@@ -136,6 +148,33 @@ describe("MSIX identity evaluation", () => {
     });
     expect(codes(result.issues)).toEqual(["identity-name-placeholder"]);
     expect(result.issues[0].message).toContain("Partner Center");
+  });
+
+  it("refuses the placeholder identity name in every letter case in a release build", () => {
+    for (const identityName of ["gridscalr", "GRIDSCALR", "gRiDsCaLr"]) {
+      const result = evaluateMsixIdentity({
+        identityName,
+        publisher: "CN=MajorJohnDoe",
+        publisherDisplayName: "MajorJohnDoe",
+        packageVersion: "1.2.3",
+        release: true,
+      });
+      expect(codes(result.issues), identityName).toEqual(["identity-name-placeholder"]);
+      expect(result.issues[0].message, identityName).toContain("Partner Center");
+    }
+  });
+
+  it("refuses a publisher that carries the unsigned OID in a release build", () => {
+    const result = evaluateMsixIdentity({
+      identityName: "MajorJohnDoe.GridScalr",
+      publisher: unsignedPublisher("CN=MajorJohnDoe"),
+      publisherDisplayName: "MajorJohnDoe",
+      packageVersion: "1.2.3",
+      release: true,
+    });
+    expect(codes(result.issues)).toEqual(["publisher-unsigned-oid"]);
+    expect(result.issues[0].message).toContain("local testing only");
+    expect(result.issues[0].message).toContain(MSIX_UNSIGNED_PUBLISHER_OID);
   });
 
   it("refuses a missing or placeholder publisher display name in a release build", () => {
@@ -203,6 +242,7 @@ describe("MSIX identity evaluation", () => {
       devUnsigned: true,
     });
     expect(codes(result.issues)).toContain("dev-unsigned-release");
+    expect(codes(result.issues)).toContain("publisher-unsigned-oid");
     expect(result.issues[0].message).toContain("local testing only");
   });
 
@@ -210,6 +250,19 @@ describe("MSIX identity evaluation", () => {
     expect(
       evaluateMsixIdentity({
         identityName: "GridScalr",
+        publisher: unsignedPublisher(MSIX_PUBLISHER_PLACEHOLDER),
+        publisherDisplayName: MSIX_PUBLISHER_DISPLAY_NAME_PLACEHOLDER,
+        packageVersion: "0.36.0",
+        release: false,
+        devUnsigned: true,
+      }).ok,
+    ).toBe(true);
+  });
+
+  it("still allows a mixed-case placeholder and the unsigned OID for a rehearsal", () => {
+    expect(
+      evaluateMsixIdentity({
+        identityName: "gridscalr",
         publisher: unsignedPublisher(MSIX_PUBLISHER_PLACEHOLDER),
         publisherDisplayName: MSIX_PUBLISHER_DISPLAY_NAME_PLACEHOLDER,
         packageVersion: "0.36.0",
@@ -436,6 +489,51 @@ describe("build script guard", () => {
       );
       expect(result.status).toBe(1);
       expect(result.stderr).toContain("dev-unsigned-release");
+      expect(result.stderr).toContain("publisher-unsigned-oid");
+      expect(result.stderr).not.toContain("makeappx");
+      expect(existsSync(layout)).toBe(false);
+      expect(existsSync(unpacked)).toBe(false);
+      expect(existsSync(output)).toBe(false);
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
+  it("refuses an OID supplied through MSIX_PUBLISHER in release mode", () => {
+    const directory = mkdtempSync(join(tmpdir(), "gridscalr-msix-"));
+    const layout = join(directory, "layout");
+    const unpacked = join(directory, "unpacked");
+    const output = join(directory, "package.msix");
+    try {
+      const result = spawnSync(
+        process.execPath,
+        [
+          join(root, "scripts", "build-msix.mjs"),
+          "--release",
+          "--identity",
+          "MajorJohnDoe.GridScalr",
+          "--publisher-display-name",
+          "MajorJohnDoe",
+          "--version",
+          "1.2.3",
+          "--layout",
+          layout,
+          "--unpacked",
+          unpacked,
+          "--out",
+          output,
+        ],
+        {
+          encoding: "utf8",
+          env: {
+            ...process.env,
+            GITHUB_REF: "",
+            MSIX_PUBLISHER: unsignedPublisher("CN=MajorJohnDoe"),
+          },
+        },
+      );
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain("publisher-unsigned-oid");
       expect(result.stderr).not.toContain("makeappx");
       expect(existsSync(layout)).toBe(false);
       expect(existsSync(unpacked)).toBe(false);
