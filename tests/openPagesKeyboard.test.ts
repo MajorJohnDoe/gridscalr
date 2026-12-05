@@ -111,18 +111,27 @@ describe("open-pages Ctrl+Tab switching", () => {
     expect(tabs(mount)).toHaveLength(1);
   });
 
-  it("ignores the chord from a modal dialog and after the controller stops", () => {
+  it("pauses the chord only while focus is inside a non-modal dialog", () => {
     const { mount, controller } = threeTabs();
     const dialog = document.createElement("div");
     dialog.className = "dialog-layer";
-    const focus = document.createElement("button");
-    dialog.append(focus);
+    const inside = document.createElement("button");
+    dialog.append(inside);
     document.body.append(dialog);
-    focus.focus();
+    const outside = document.createElement("button");
+    document.body.append(outside);
+    outside.focus();
 
+    // ADR 0017: an open non-modal dialog does not own the keyboard. With focus
+    // on the drawing, Ctrl+Tab still cycles the tabs.
+    const onCanvas = pressOnWindow({ key: "Tab", ctrlKey: true });
+    expect(onCanvas.defaultPrevented).toBe(true);
+    expect(store.ui.page).toBe(2);
+
+    inside.focus();
     const inDialog = pressOnWindow({ key: "Tab", ctrlKey: true });
     expect(inDialog.defaultPrevented).toBe(false);
-    expect(store.ui.page).toBe(4);
+    expect(store.ui.page).toBe(2);
 
     dialog.remove();
     // The Help image lightbox is aria-modal but is not a .dialog-layer.
@@ -130,16 +139,17 @@ describe("open-pages Ctrl+Tab switching", () => {
     lightbox.className = "help-lightbox";
     lightbox.setAttribute("aria-modal", "true");
     document.body.append(lightbox);
+    outside.focus();
     const inLightbox = pressOnWindow({ key: "Tab", ctrlKey: true });
     expect(inLightbox.defaultPrevented).toBe(false);
-    expect(store.ui.page).toBe(4);
+    expect(store.ui.page).toBe(2);
     lightbox.remove();
 
     controller.stop();
     const afterStop = pressOnWindow({ key: "Tab", ctrlKey: true });
     expect(afterStop.defaultPrevented).toBe(false);
     expect(tabs(mount)).toHaveLength(3);
-    expect(store.ui.page).toBe(4);
+    expect(store.ui.page).toBe(2);
   });
 });
 

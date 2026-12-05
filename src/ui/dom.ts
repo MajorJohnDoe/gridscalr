@@ -80,12 +80,14 @@ export function isEditableTarget(target: EventTarget | null): boolean {
 }
 
 /**
- * One rule for keyboard ownership while a modal or dialog surface is open.
+ * One rule for keyboard ownership while a dialog or modal surface owns focus.
  *
- * The app's dialog layers are non-modal by product decision, but they still
- * capture application shortcuts; the Help image lightbox sets `aria-modal`.
- * Checking both keeps a global shortcut from acting behind either surface.
+ * Dialog layers are non-modal (ADR 0017): shortcuts pause only while focus is
+ * inside one, not merely because it is open. A true modal, such as the Help
+ * image lightbox, owns the keyboard regardless of where focus sits.
  */
 export function isModalSurfaceOpen(): boolean {
-  return Boolean(document.querySelector('.dialog-layer, [aria-modal="true"]'));
+  const active = document.activeElement;
+  if (active instanceof Element && active.closest(".dialog-layer")) return true;
+  return Boolean(document.querySelector('[aria-modal="true"]'));
 }
