@@ -281,11 +281,17 @@ apply.
 - `chrono` (RUSTSEC-2026-0543) is **accepted, not fixed**, but it is no longer
   compiled. `trash 5.4.0` replaced chrono with `jiff`, so
   `cargo tree -e features -i chrono` is empty. chrono remains in `Cargo.lock`
-  only as an optional entry of `serde_with 3.24.0` through `tauri-utils 2.10.2`,
-  and the lockfile is feature-independent, so `cargo audit` still reports the
-  informational unmaintained notice. The entry is due for review on 2027-08-15
-  and is removed by [#390](https://github.com/MajorJohnDoe/gridscalr/issues/390)
-  when upstream drops the optional dependency.
+  only as the optional `chrono_0_4` entry of `serde_with`, reached through
+  `tauri-utils`, and the lockfile is feature-independent, so `cargo audit` still
+  reports the informational unmaintained notice. Re-verified on 2026-12-05
+  against the current published maxima — `tauri 2.13.0`, `tauri-utils 2.11.0`
+  and `serde_with 3.25.0` — every published `serde_with` 3.x declares the
+  optional `chrono_0_4` dependency and `tauri-utils 2.11.0` (and
+  `3.0.0-alpha.4`) still depends on `serde_with ^3`, so a scratch `cargo update`
+  keeps `chrono 0.4.45` in `Cargo.lock`. No published combination removes it.
+  The entry is due for review on 2027-08-15 and is removed by
+  [#390](https://github.com/MajorJohnDoe/gridscalr/issues/390) when upstream
+  drops the optional dependency.
 - The glib and GTK/zbus entries are due for review on 2027-02-15; the chrono
   entry is due on 2027-08-15. The gate fails after each date until the list is
   renewed or the advisories are fixed.
