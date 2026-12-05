@@ -20,6 +20,12 @@ export const shots = [
     description: "A cool light theme with white panels for bright rooms.",
   },
   {
+    file: "theme-light-grey.png",
+    title: "Light Gray theme",
+    alt: "GridScalr with the light gray interface theme, a calibrated industrial floor plan and the Properties panel.",
+    description: "A neutral grey light theme with white inputs and a blue accent.",
+  },
+  {
     file: "theme-dark-grey.png",
     title: "Dark Gray theme",
     alt: "GridScalr with the dark gray interface theme, a calibrated industrial floor plan and the Properties panel.",

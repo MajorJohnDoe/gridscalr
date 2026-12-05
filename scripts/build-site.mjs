@@ -15,6 +15,7 @@ const screenshots = [
   "hero.png",
   "theme-medium-grey.png",
   "theme-light-green.png",
+  "theme-light-grey.png",
   "theme-dark-grey.png",
   "theme-jade.png",
   "theme-navy.png",
