@@ -74,7 +74,9 @@ browser installed (`npx playwright install chromium`, or
 `npm run setup:worktree -- --browser`). CI runs the same four gates in the full
 lane when a frontend file changes. Before the tag, complete the manual canvas and
 keyboard checklist in [`testing.md`](testing.md#manual-accessibility-checklist-canvas-and-keyboard)
-on the desktop build and record the result.
+on the desktop build and record the date, Windows edition/build, app version and
+result in the release pull request using
+[`plan/1.0-release-checklist.md`](plan/1.0-release-checklist.md).
 
 ## 3a. Record the accessibility and performance baseline
 
