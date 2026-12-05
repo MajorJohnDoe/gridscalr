@@ -5,6 +5,7 @@ import { serializeProject, sourceDocumentPaths } from "../io/projectFile";
 import { saveBinaryFile, saveTextFile } from "../io/platform";
 import { describeError } from "../io/platformError";
 import { buildDrawingPdfBytes, isEncryptedExportError } from "../pdf/drawingExport";
+import { printSheetFlow } from "../features/printSheet";
 import type { PdfRenderer } from "../pdf/pdfRenderer";
 import { serializeQuantityCsv } from "../report/csv";
 import { serializeMarkupCsv } from "../report/markupCsv";
@@ -16,7 +17,7 @@ import { toast } from "../ui/toast";
 import { t } from "../i18n";
 
 export type ExportKind =
-  "csv" | "json" | "png" | "drawing" | "quantity-csv" | "quantity-pdf" | "quantity-xlsx";
+  "csv" | "json" | "png" | "drawing" | "print" | "quantity-csv" | "quantity-pdf" | "quantity-xlsx";
 
 const jsonFilters = () => [{ name: t("export.jsonFilter"), extensions: ["json"] }];
 const csvFilters = () => [{ name: t("export.markupCsvFilter"), extensions: ["csv"] }];
@@ -82,6 +83,14 @@ export async function exportProject(kind: ExportKind, context: ExportContext): P
     return;
   }
   try {
+    if (kind === "print") {
+      await printSheetFlow({
+        renderer,
+        chooseDrawingExport: context.chooseDrawingExport,
+      });
+      return;
+    }
+
     if (kind === "csv") {
       const csv = serializeMarkupCsv(project);
       const path = await saveTextFile(csv, `${safe}-markups.csv`, csvFilters(), {

@@ -171,6 +171,12 @@ and [macOS Gatekeeper](#macos-gatekeeper) before the first launch.
   is the same flattened PDF, and above 20 MB the app offers an explicit
   **Export to disk instead** choice. Webmail is out of scope because a `mailto:`
   link cannot attach a file; the browser fallback shows the entry disabled.
+- Print the drawing with **File → Export → Print…**. It runs the same
+  drawing-export dialog, writes the PDF into an app-cache `print-outbox/` and
+  opens it in the PDF reader associated with `.pdf` files, where the operating
+  system's print dialog lives. The app never selects a printer or prints
+  silently, and the guide explains that the reader must use **100 %** scale, not
+  Fit to page, for a measured sheet to keep its physical size.
 - Share a project and its drawings as one portable `.gridscalr.zip` with a
   versioned manifest, relative links and SHA-256 checksums, then open the package
   on another machine without relinking. Managed drawings are included once and
@@ -493,6 +499,11 @@ same visibility, locking, crop, label and legend rules. `src-tauri/src/mail_send
 writes the app-cache `mail-outbox/` attachment and guards every reveal, while
 `src-tauri/src/mail_launch.rs` holds the per-OS launch plans with argument
 arrays only; a shell is never involved.
+`src/features/printSheet/` reuses the same dialog and builder, then hands the
+PDF to the OS PDF reader. `src-tauri/src/print_sheet.rs` owns the app-cache
+`print-outbox/` and the per-OS handoff (`explorer.exe`, `open`, `xdg-open`, each
+with the path as one argument), and `src-tauri/src/pdf_outbox.rs` holds the safe
+leaf name and retention prune shared with the mail outbox.
 `src/model/layerHierarchy.ts` holds the pure layer-tree, effective visibility
 and locking rules, and `src/features/layerTree/` exposes the panel tree rows,
 inherited-state reasons, drag and keyboard nesting, subtree duplication and the

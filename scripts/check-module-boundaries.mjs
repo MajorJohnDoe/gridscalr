@@ -49,6 +49,7 @@ const FOUNDATION_FEATURES = [
   "src/features/projectImport",
   "src/features/projectPackage",
   "src/features/shareByEmail",
+  "src/features/printSheet",
   "src/features/viewOnly",
   "src/features/lineContinuation",
   "src/features/measurementFlyout",

@@ -455,7 +455,7 @@ src/app/App.ts             app wiring, file flows, shortcuts
 src/app/clipboardPaste.ts  clipboard image and item paste entry point
 src/app/pageZoomGuard.ts   suppresses WebView2 page zoom for Ctrl + wheel and pinch
 src/app/referenceController.ts reference pane, comparison session and comparison PDF lifecycle
-src/app/exportFlows.ts     CSV, XLSX, PDF, PNG and JSON export orchestration
+src/app/exportFlows.ts     CSV, XLSX, PDF, PNG, JSON and Print orchestration
 src/app/pageActions.ts     store-backed page insert/reorder/cleanup actions and their host
 src/app/shareByEmailFlow.ts File -> Send by e-mail wiring: shared drawing dialog and PDF builder
 src/app/selectionActions.ts selection, bulk edits and item commands
@@ -515,6 +515,7 @@ src/styles/takeoffSettings.css hub tabs, object table, table list and card feeds
 src/styles/spaces.css  space register rows, area badges and warnings
 src/styles/fields.css     custom field list, typed value and field-set styles
 src/features/shareByEmail/ sending the drawing PDF to a local mail client: safe name, 20 MB guard, outcome copy, export dialog reuse and reveal
+src/features/printSheet/ print the drawing through the OS PDF reader: shared export options, outcome copy and failure message
 src/features/projectPackage/model.ts package manifest, safe names and portable project paths
 src/features/projectPackage/controller.ts package and open-package flows
 src/features/projectPackage/ui.ts package dialogs and progress UI
@@ -757,6 +758,8 @@ src/io/platform.ts         Tauri/browser file I/O, dialogs, recents, hashing ent
 src/io/platformError.ts    structured Rust command error codes to localized messages
 src-tauri/src/mail_send.rs  app-cache mail-outbox attachment, ten-file prune, path guard and the compose/reveal commands
 src-tauri/src/mail_launch.rs per-OS mail/reveal launch plans, argument-array commands and the Windows Simple MAPI call
+src-tauri/src/print_sheet.rs app-cache print-outbox, per-OS PDF-reader handoff and the Windows association check
+src-tauri/src/pdf_outbox.rs shared safe PDF leaf name and retention prune for the mail and print outboxes
 src-tauri/src/commands.rs  atomic file replacement, canonical source-path checks, structured command errors and Tauri file commands
 src-tauri/src/package/     streaming ZIP package create/inspect/extract, manifest checks, limits and staged extraction
 docs/user-guide.md         in-app user guide

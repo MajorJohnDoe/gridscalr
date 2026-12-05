@@ -160,6 +160,8 @@ function recentMenu(actions: PanelActions, recent: ReturnType<typeof getRecent>)
 
 function exportItems(actions: PanelActions): MenuItem[] {
   return [
+    action(t("menu.file.print"), () => actions.exportAs("print"), { disabled: !isTauri }),
+    separator(),
     action(t("menu.file.exportDrawing"), () => actions.exportAs("drawing")),
     action(t("menu.file.exportPng"), () => actions.exportAs("png")),
     separator(),

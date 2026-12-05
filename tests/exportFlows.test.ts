@@ -6,6 +6,9 @@ import type * as Platform from "../src/io/platform";
 
 const saved: { bytes: Uint8Array; name: string }[] = [];
 const exportPdf = vi.fn(async () => new Uint8Array([1, 2, 3]));
+const { printSheetFlow } = vi.hoisted(() => ({ printSheetFlow: vi.fn(async () => {}) }));
+
+vi.mock("../src/features/printSheet", () => ({ printSheetFlow }));
 
 vi.mock("../src/io/platform", async (importOriginal) => {
   const actual = await importOriginal<typeof Platform>();
@@ -36,6 +39,27 @@ describe("drawing export flow", () => {
     saved.length = 0;
     dialogs.length = 0;
     exportPdf.mockClear();
+    printSheetFlow.mockClear();
+  });
+
+  it("routes the print action through the print feature", async () => {
+    const project = withTestPageIds(
+      createProject({ ...defaultDocument("Print.pdf", 2), pageCount: 2 }, createDefaultLayers()),
+    );
+    const chooseDrawingExport = async () => defaultDrawingExportOptions(project, 1);
+    await exportProject("print", {
+      project,
+      projectPath: null,
+      renderer: {} as never,
+      canvas: {} as never,
+      chooseDrawingExport,
+    });
+    expect(printSheetFlow).toHaveBeenCalledWith({
+      renderer: expect.anything(),
+      chooseDrawingExport,
+    });
+    expect(exportPdf).not.toHaveBeenCalled();
+    expect(saved).toEqual([]);
   });
 
   it("uses the shared drawing builder and the shared file name", async () => {

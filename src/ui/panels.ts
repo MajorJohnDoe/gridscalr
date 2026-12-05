@@ -51,7 +51,15 @@ export interface PanelActions {
   openPackage: () => void;
   sendByEmail: () => void;
   exportAs: (
-    kind: "csv" | "json" | "png" | "drawing" | "quantity-csv" | "quantity-pdf" | "quantity-xlsx",
+    kind:
+      | "csv"
+      | "json"
+      | "png"
+      | "drawing"
+      | "print"
+      | "quantity-csv"
+      | "quantity-pdf"
+      | "quantity-xlsx",
   ) => void;
   undo: () => void;
   redo: () => void;
