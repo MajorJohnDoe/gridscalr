@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-11-28T20:40:05.517Z",
+  "generatedAt": "2026-12-05T12:37:12.886Z",
   "appVersion": "0.36.0",
-  "sourceFingerprint": "070ce8715ed587ddc5859367ceda64d482a4893e9b38f19e55c7f71d133200ac",
+  "sourceFingerprint": "529a18dde408ccf6af933f2a795fc161a1196ea27df9f79c198fcffc6e230281",
   "viewport": {
     "width": 1920,
     "height": 1080
@@ -25,6 +25,12 @@
       "title": "Light theme",
       "alt": "GridScalr with the light interface theme, a calibrated industrial floor plan and the Properties panel.",
       "description": "A cool light theme with white panels for bright rooms."
+    },
+    {
+      "file": "theme-light-grey.png",
+      "title": "Light Gray theme",
+      "alt": "GridScalr with the light gray interface theme, a calibrated industrial floor plan and the Properties panel.",
+      "description": "A neutral grey light theme with white inputs and a blue accent."
     },
     {
       "file": "theme-dark-grey.png",

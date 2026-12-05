@@ -141,10 +141,10 @@ and [macOS Gatekeeper](#macos-gatekeeper) before the first launch.
 - Switch between English and Swedish in Preferences. The interface, reports,
   XLSX/CSV headings and number formatting follow the selected language, and the
   Swedish help includes a Swedish quick start.
-- Choose the default medium gray theme, Light, Dark Gray, Dark Jade, Navy, Slate or Graphite, or
-  follow the operating system light/dark preference. Themes change interface
-  chrome and the canvas surround only; drawing content and PDF exports keep
-  their colours.
+- Choose the default medium gray theme, Light, Light Gray, Dark Gray, Dark Jade, Navy, Slate or
+  Graphite, or follow the operating system light/dark preference. Themes change
+  interface chrome and the canvas surround only; drawing content and PDF exports
+  keep their colours.
 - Open a synchronized reference pane showing the same page, a saved revision or
   a raw PDF drawing beside the primary canvas. Pan and zoom stay in step, and the
   reference page either follows the primary page or is set independently.
@@ -296,16 +296,16 @@ comparison, full-text search and the in-app workflows, are captured in
 
 ## Themes
 
-GridScalr ships with seven interface themes. Medium Gray is the default; the
+GridScalr ships with eight interface themes. Medium Gray is the default; the
 others are one click away in **Settings → Preferences → General**.
 
-| Default (medium gray) | Light | Dark Gray |
+| Default (medium gray) | Light | Light Gray |
 | --- | --- | --- |
-| ![Medium gray theme with the industrial demo plan](docs/screenshots/theme-medium-grey.png) | ![Light theme with the industrial demo plan](docs/screenshots/theme-light-green.png) | ![Dark gray theme with the industrial demo plan](docs/screenshots/theme-dark-grey.png) |
-| **Dark Jade** | **Slate** | **Graphite** |
-| ![Dark jade theme with the industrial demo plan](docs/screenshots/theme-jade.png) | ![Slate theme with the industrial demo plan](docs/screenshots/theme-slate.png) | ![Graphite theme with the industrial demo plan](docs/screenshots/theme-graphite.png) |
-| **Navy** | | |
-| ![Navy theme with the industrial demo plan](docs/screenshots/theme-navy.png) | | |
+| ![Medium gray theme with the industrial demo plan](docs/screenshots/theme-medium-grey.png) | ![Light theme with the industrial demo plan](docs/screenshots/theme-light-green.png) | ![Light gray theme with the industrial demo plan](docs/screenshots/theme-light-grey.png) |
+| **Dark Gray** | **Dark Jade** | **Navy** |
+| ![Dark gray theme with the industrial demo plan](docs/screenshots/theme-dark-grey.png) | ![Dark jade theme with the industrial demo plan](docs/screenshots/theme-jade.png) | ![Navy theme with the industrial demo plan](docs/screenshots/theme-navy.png) |
+| **Slate** | **Graphite** | |
+| ![Slate theme with the industrial demo plan](docs/screenshots/theme-slate.png) | ![Graphite theme with the industrial demo plan](docs/screenshots/theme-graphite.png) | |
 
 The theme images are regenerated with `npm run docs:capture` as part of the
 release documentation pass, so they always show the current interface.

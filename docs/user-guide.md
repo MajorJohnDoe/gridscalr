@@ -849,9 +849,9 @@ Open the **Layers** tab in the left panel. The panel always shows the layers of 
 
 ![Page-scoped measurement layers expanded with the current page's areas, lengths and counts](screenshots/layers.png)
 
-The two sections follow the active theme. In the light theme the rows and the
-action strip use the palette's own inset surface, and Medium Grey keeps the
-surface it has always had.
+The two sections follow the active theme. In the light themes, Light and Light
+Gray, the rows and the action strip use the palette's own inset surface, and
+Medium Grey keeps the surface it has always had.
 
 ![The Layers panel in the Light Green theme with the expanded measurement layer section](screenshots/layers-light-green.png)
 
@@ -1124,7 +1124,7 @@ Settings is split in two. **Preferences** are stored on this computer and never 
 
 Open **Settings → Preferences…**. The dialog groups app-level choices by category:
 
-- **General** – the interface language: **System**, **English** or **Svenska**, and the theme: **System**, **Default (medium gray)**, **Light**, **Dark Gray**, **Dark Jade**, **Navy**, **Slate** or **Graphite**. Both choices are stored on this computer and apply immediately, without restarting the app. **System** follows the OS light/dark preference. The theme changes the interface and canvas surround only; drawing content and PDF exports keep their colours. **CSV format** chooses **Locale (Excel)** for the language's delimiter and decimal mark, or **Interchange (RFC 4180)** for commas and points in scripts and other tools.
+- **General** – the interface language: **System**, **English** or **Svenska**, and the theme: **System**, **Default (medium gray)**, **Light**, **Light Gray**, **Dark Gray**, **Dark Jade**, **Navy**, **Slate** or **Graphite**. Both choices are stored on this computer and apply immediately, without restarting the app. **System** follows the OS light/dark preference. The theme changes the interface and canvas surround only; drawing content and PDF exports keep their colours. **CSV format** chooses **Locale (Excel)** for the language's delimiter and decimal mark, or **Interchange (RFC 4180)** for commas and points in scripts and other tools.
 - **Workspace** – expand both panels or reset the panel widths, collapsed state and tool-rail layout. GridScalr has a fixed three-column workspace; it does not support floating or docked panels.
 - **Layers** – default colours for new measurement and drawing layers. The measurement default is signal red (`#f70808`) and the drawing default is orange (`#f2a93b`). Existing layers keep their colour.
 - **Stamps** – the stamp presets that new projects start with. **Use the project's presets as defaults** copies the open project's list into the app defaults.

@@ -67,6 +67,7 @@ export async function captureDocumentation(page, { outputDir, base }) {
   for (const theme of [
     "medium-grey",
     "light-green",
+    "light-grey",
     "dark-grey",
     "jade",
     "navy",
