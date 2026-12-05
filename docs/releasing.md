@@ -4,10 +4,20 @@ Releases are cut manually by the maintainer. One tag builds Windows, macOS and
 Linux artifacts with checksums; no release job runs on a schedule and the GitHub
 Release is still published by hand from tested artifacts.
 
+**Windows is the supported 1.0 platform and its artifacts are mandatory. macOS
+and Linux are best-effort, unverified downloads.** A failed or lost macOS or
+Linux job is recorded and named, but it does not block the Windows artifacts or
+the merged checksum file. A failed Windows job fails the release. A partial
+release is never marked complete: the release notes name every platform that was
+actually published.
+
 ## 1. Prepare the version
 
 Create or update `docs/release-notes/<version>.md`. It is used for the GitHub
-Release notes and linked from the landing site.
+Release notes and linked from the landing site. Start from
+[`release-notes/TEMPLATE.md`](release-notes/TEMPLATE.md) and complete its
+**Published platforms** section with the platforms the release run actually
+produced; name a missing best-effort platform instead of omitting it.
 
 The app version must match in all three files:
 
@@ -108,14 +118,23 @@ git push origin "v$VERSION"
 gh run list --repo MajorJohnDoe/gridscalr --workflow "Release build"
 ```
 
-One run produces four artifacts from the same commit:
+One run produces up to four artifacts from the same commit:
 
-| Artifact | Contents |
-| --- | --- |
-| `gridscalr-windows` | `gridscalr.exe` (portable), `GridScalr_<version>_x64-setup.exe` (NSIS), `GridScalr_<version>_x64_en-US.msi` |
-| `gridscalr-macos` | `GridScalr_<version>_universal.dmg`, `GridScalr_<version>_universal.app.zip` |
-| `gridscalr-linux` | `GridScalr_<version>_amd64.AppImage`, `GridScalr_<version>_amd64.deb`, `gridscalr_<version>_amd64.tar.gz` |
-| `gridscalr-checksums` | `SHA256SUMS.txt`, merged from the three platform files |
+| Artifact | Policy | Contents |
+| --- | --- | --- |
+| `gridscalr-windows` | **mandatory** | `gridscalr.exe` (portable), `GridScalr_<version>_x64-setup.exe` (NSIS), `GridScalr_<version>_x64_en-US.msi` |
+| `gridscalr-macos` | best-effort | `GridScalr_<version>_universal.dmg`, `GridScalr_<version>_universal.app.zip` |
+| `gridscalr-linux` | best-effort | `GridScalr_<version>_amd64.AppImage`, `GridScalr_<version>_amd64.deb`, `gridscalr_<version>_amd64.tar.gz` |
+| `gridscalr-checksums` | derived | `SHA256SUMS.txt`, merged from the platform files that were produced |
+
+The Windows build job carries no `continue-on-error`, so a Windows failure fails
+the run and no release is published. macOS and Linux are best-effort
+(`continue-on-error` on their matrix entries): a lost runner or a build failure
+does not deny the Windows artifacts, and the platform's artifact is simply
+absent. The `checksums` job runs after the matrix regardless and names every
+missing best-effort platform in its log, its warning annotations and the job
+summary. The platform table is the record of a partial release; do not describe
+an absent platform as published.
 
 The macOS job builds `universal-apple-darwin`, so one DMG runs on Intel and
 Apple Silicon. Linux packages are built on Ubuntu 22.04 and the AppImage is a
@@ -168,6 +187,12 @@ The image is detached in a cleanup block even when a check fails, and every
 failure is an `::error::` annotated log line, so a thin binary, a renamed or
 missing bundle, a stale version or an incomplete checksum file stops the job
 before the artifact is uploaded. A broken bundle cannot reach a release.
+
+The check runs only when the macOS job reaches staging. If the macOS build
+fails before that, macOS is best-effort: no macOS artifact is uploaded, the
+`checksums` job names macOS as not published, and the Windows release continues.
+The failure is still visible in the run and must be named in the release notes;
+it is not turned into a passing macOS verification.
 
 The check proves the artifact on GitHub's macOS runner. It does **not** prove a
 physical install: Gatekeeper acceptance through **System Settings → Privacy &
@@ -304,21 +329,27 @@ Store yet.
 
 ## 5. Checksums
 
-Each platform job writes `SHA256SUMS-windows.txt`, `SHA256SUMS-macos.txt` or
-`SHA256SUMS-linux.txt` covering exactly its own files. The checksum job merges
-them into one `SHA256SUMS.txt` that is published with the release, so a user can
-verify any download from the same file.
+Each platform job that succeeds writes `SHA256SUMS-windows.txt`,
+`SHA256SUMS-macos.txt` or `SHA256SUMS-linux.txt` covering exactly its own files.
+The `checksums` job merges whichever files were produced into one
+`SHA256SUMS.txt` that is published with the release, so a user can verify any
+download from the same file. The merged file always covers the Windows artifacts
+because Windows is mandatory; it covers the best-effort platforms only when they
+actually produced artifacts.
 
 Before the merged file is uploaded, the `checksums` job runs
 `node scripts/verify-release-checksums.mjs --sums SHA256SUMS.txt --artifacts
 artifacts` against the downloaded artifacts. Every line must match a downloaded
-file's SHA-256, every downloaded file must have exactly one line, and the DMG
-and `.app.zip` names must be present. A merge that drops a platform, renames an
-artifact or carries a stale hash fails the run, so the published checksum file
-cannot silently miss a file.
+file's SHA-256, every downloaded file must have exactly one line, and the three
+Windows names are always required. The DMG and `.app.zip` names are required
+whenever macOS produced artifacts, so a macOS success cannot publish a renamed or
+dropped file. A missing best-effort platform is named as a warning and in the
+job summary instead of failing the merge; a missing Windows artifact fails the
+release.
 
-Download the `gridscalr-checksums` artifact and confirm that the merged file
-lists every file from the other three artifacts. To verify:
+Download the `gridscalr-checksums` artifact and compare it with the artifacts
+that were actually published. A partial release is verified against its own
+files, not against the full-platform list. To verify a download:
 
 ```powershell
 Get-FileHash .\GridScalr_<version>_x64-setup.exe -Algorithm SHA256
@@ -334,28 +365,39 @@ checksum is the only integrity check a user has; the README explains why.
 
 ## 6. Publish
 
-Set `VERSION` to the version in `package.json`, then publish from the downloaded
-artifacts:
+Set `VERSION` to the version in `package.json`. The Windows artifacts are
+mandatory; add the macOS and Linux files only when those jobs produced them, so
+a partial release can still be published without a missing asset:
 
 ```bash
 VERSION=0.18.0
-gh release create "v$VERSION" \
-  --repo MajorJohnDoe/gridscalr \
-  --title "GridScalr $VERSION" \
-  --notes-file "docs/release-notes/$VERSION.md" \
-  gridscalr.exe \
-  "GridScalr_${VERSION}_x64-setup.exe" \
-  "GridScalr_${VERSION}_x64_en-US.msi" \
+assets=(
+  gridscalr.exe
+  "GridScalr_${VERSION}_x64-setup.exe"
+  "GridScalr_${VERSION}_x64_en-US.msi"
+)
+for file in \
   "GridScalr_${VERSION}_universal.dmg" \
   "GridScalr_${VERSION}_universal.app.zip" \
   "GridScalr_${VERSION}_amd64.AppImage" \
   "GridScalr_${VERSION}_amd64.deb" \
-  "gridscalr_${VERSION}_amd64.tar.gz" \
-  SHA256SUMS.txt
+  "gridscalr_${VERSION}_amd64.tar.gz"; do
+  [ -f "$file" ] && assets+=("$file")
+done
+
+gh release create "v$VERSION" \
+  --repo MajorJohnDoe/gridscalr \
+  --title "GridScalr $VERSION" \
+  --notes-file "docs/release-notes/$VERSION.md" \
+  "${assets[@]}" SHA256SUMS.txt
 ```
 
-Mark the newest release as latest (`gh release edit "v$VERSION" --latest`) if an
-older tag was published afterwards.
+`docs/release-notes/$VERSION.md` must name the platforms in `assets` under
+**Published platforms** and name every missing best-effort platform with its
+reason. A Windows-only release is a valid release; silently omitting a missing
+platform is not. Mark the newest release as latest
+(`gh release edit "v$VERSION" --latest`) if an older tag was published
+afterwards.
 
 ## 7. Verify a clean install (Windows and Linux; macOS is unverified)
 

@@ -2,13 +2,19 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  BEST_EFFORT_PLATFORMS,
   MACOS_APP_NAME,
   MACOS_BUNDLE_IDENTIFIER,
   MACOS_EXECUTABLE_PATH,
+  MANDATORY_PLATFORM,
+  PLATFORM_LABELS,
+  classifyReleaseArtifacts,
   evaluateMacBundle,
   expectedMacArtifacts,
+  expectedWindowsArtifacts,
   parseChecksumText,
   parseLipoInfo,
+  requiredChecksumNames,
   verifyChecksumListing,
 } from "../scripts/release-artifact-rules.mjs";
 
@@ -173,6 +179,73 @@ describe("checksum listing rules", () => {
   });
 });
 
+describe("release platform policy", () => {
+  const windows = expectedWindowsArtifacts("0.28.0");
+  const mac = expectedMacArtifacts("0.28.0");
+
+  it("defines Windows as mandatory and macOS and Linux as best-effort", () => {
+    expect(MANDATORY_PLATFORM).toBe("windows");
+    expect(BEST_EFFORT_PLATFORMS).toEqual(["macos", "linux"]);
+    expect(PLATFORM_LABELS).toEqual({ windows: "Windows", macos: "macOS", linux: "Linux" });
+    expect(windows).toEqual([
+      "gridscalr.exe",
+      "GridScalr_0.28.0_x64-setup.exe",
+      "GridScalr_0.28.0_x64_en-US.msi",
+    ]);
+    expect(() => expectedWindowsArtifacts("0.28")).toThrow(/semantic version/);
+  });
+
+  it("classifies a Windows-only artifact set and names both missing platforms", () => {
+    const result = classifyReleaseArtifacts(windows);
+    expect(result.mandatoryPresent).toBe(true);
+    expect(result.present).toEqual(["windows"]);
+    expect(result.missingBestEffort).toEqual(["macos", "linux"]);
+  });
+
+  it("recognises a platform by its file family even when the version is stale", () => {
+    const result = classifyReleaseArtifacts([...windows, "GridScalr_0.27.0_universal.dmg"]);
+    expect(result.present).toEqual(["windows", "macos"]);
+    expect(result.missingBestEffort).toEqual(["linux"]);
+  });
+
+  it("fails the mandatory check when no Windows artifact arrived", () => {
+    const result = classifyReleaseArtifacts(mac);
+    expect(result.mandatoryPresent).toBe(false);
+    expect(result.missingBestEffort).toEqual(["linux"]);
+  });
+
+  it("does not require macOS names when macOS produced nothing", () => {
+    expect(requiredChecksumNames({ version: "0.28.0", present: ["windows", "linux"] })).toEqual(
+      windows,
+    );
+  });
+
+  it("requires the macOS names when macOS produced artifacts", () => {
+    expect(requiredChecksumNames({ version: "0.28.0", present: ["windows", "macos"] })).toEqual([
+      ...windows,
+      ...mac,
+    ]);
+  });
+
+  it("accepts a Windows-only merged checksum listing", () => {
+    const files: Record<string, string> = {
+      "gridscalr.exe": HASH,
+      "GridScalr_0.28.0_x64-setup.exe": "b".repeat(64),
+      "GridScalr_0.28.0_x64_en-US.msi": "c".repeat(64),
+    };
+    const text = Object.entries(files)
+      .map(([name, hash]) => `${hash}  ${name}`)
+      .join("\n");
+    const listing = verifyChecksumListing({
+      text,
+      files,
+      requiredNames: requiredChecksumNames({ version: "0.28.0", present: ["windows"] }),
+    });
+    expect(listing.ok).toBe(true);
+    expect(listing.issues).toEqual([]);
+  });
+});
+
 describe("release workflow wiring", () => {
   const workflow = readFileSync(resolve(root, ".github", "workflows", "release.yml"), "utf8");
 
@@ -190,6 +263,23 @@ describe("release workflow wiring", () => {
     expect(workflow).toContain("node scripts/verify-release-checksums.mjs");
     expect(workflow).toContain("name: gridscalr-checksums");
     expect(workflow).toContain("SHA256SUMS.txt");
+  });
+
+  it("keeps Windows mandatory while macOS and Linux are best-effort", () => {
+    expect(workflow).toContain("continue-on-error: ${{ matrix.platform != 'Windows' }}");
+  });
+
+  it("runs the checksums job after the matrix even when a best-effort entry failed", () => {
+    expect(workflow).toMatch(
+      /checksums:[\s\S]*?if: always\(\) && needs\.build\.result != 'skipped'/,
+    );
+  });
+
+  it("gives the release notes a place to name the published platforms", () => {
+    const template = readFileSync(resolve(root, "docs", "release-notes", "TEMPLATE.md"), "utf8");
+    expect(template).toContain("## Published platforms");
+    expect(template).toContain("Windows (mandatory)");
+    expect(template).toContain("not published");
   });
 
   it("never launches a release binary with the debug-only smoke flag again", () => {
