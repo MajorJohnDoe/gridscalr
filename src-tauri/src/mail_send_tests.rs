@@ -5,6 +5,7 @@ use crate::mail_launch::{
 };
 use std::fs;
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::SystemTime;
 
 static COUNTER: AtomicU64 = AtomicU64::new(0);
 
@@ -44,16 +45,6 @@ impl Drop for TestDir {
 
 fn error_code(result: Result<(), CommandError>) -> &'static str {
     result.expect_err("expected a refusal").code
-}
-
-#[test]
-fn builds_a_safe_pdf_leaf_name() {
-    assert_eq!(safe_pdf_file_name("Plan.pdf"), "Plan.pdf");
-    assert_eq!(safe_pdf_file_name("../../Plan.pdf"), "Plan.pdf");
-    assert_eq!(safe_pdf_file_name("a b?.pdf"), "a_b.pdf");
-    assert_eq!(safe_pdf_file_name("drawing.txt"), "drawing.pdf");
-    assert_eq!(safe_pdf_file_name(""), "drawing.pdf");
-    assert_eq!(safe_pdf_file_name(".."), "drawing.pdf");
 }
 
 #[test]
@@ -116,30 +107,6 @@ fn refuses_a_symlink_that_escapes_the_outbox() {
         error_code(guard_export(&outbox, &link)),
         "mailOutsideOutbox"
     );
-}
-
-#[test]
-fn prunes_the_outbox_to_the_newest_ten_pdfs() {
-    let directory = TestDir::new();
-    let outbox = directory.outbox();
-    for index in 0..12 {
-        fs::write(outbox.join(format!("mail-{index:02}.pdf")), b"pdf").expect("write attachment");
-    }
-    fs::write(outbox.join("notes.txt"), b"text").expect("write unrelated file");
-    assert_eq!(prune_outbox(&outbox, OUTBOX_KEEP), 2);
-    let remaining = fs::read_dir(&outbox)
-        .expect("read outbox")
-        .flatten()
-        .filter(|entry| {
-            entry
-                .file_name()
-                .to_string_lossy()
-                .to_ascii_lowercase()
-                .ends_with(".pdf")
-        })
-        .count();
-    assert_eq!(remaining, OUTBOX_KEEP);
-    assert!(outbox.join("notes.txt").exists());
 }
 
 #[test]

@@ -7,6 +7,8 @@ mod mail_send;
 mod package;
 mod package_limits;
 mod path_guard;
+mod pdf_outbox;
+mod print_sheet;
 mod project_backup;
 mod project_lease;
 mod project_write;
@@ -162,6 +164,7 @@ pub fn run() {
             source_cleanup::source_remove_managed_copies,
             mail_send::compose_mail,
             mail_send::reveal_export,
+            print_sheet::print_sheet,
             package::package_create,
             package::package_inspect,
             package::package_extract,
@@ -185,6 +188,7 @@ pub fn run() {
             let _ = smoke;
             LaunchPaths::push(app.handle(), paths);
             mail_send::prune_mail_outbox_at_start(&app.handle());
+            print_sheet::prune_print_outbox_at_start(&app.handle());
             Ok(())
         })
         .build(tauri::generate_context!())

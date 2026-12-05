@@ -128,10 +128,11 @@ commands are not granted because those dialogs are app-drawn.
 
 ## External process launches
 
-**File → Send & share → Send by e-mail…** is the only feature that starts a
-program outside GridScalr. It adds no CSP source and no Tauri capability: the
-frontend calls two commands in `src-tauri/src/mail_send.rs`, and the launch
-plans live in `src-tauri/src/mail_launch.rs`.
+Two features start a program outside GridScalr: **File → Send & share → Send by
+e-mail…** and **File → Export → Print…**. Neither adds a CSP source or a Tauri
+capability. The frontend calls the commands in `src-tauri/src/mail_send.rs` and
+`src-tauri/src/print_sheet.rs`; the launch plans live in
+`src-tauri/src/mail_launch.rs` and `src-tauri/src/print_sheet.rs`.
 
 - `compose_mail` writes the exported drawing PDF into the app-cache
   `mail-outbox/` folder, prunes that folder to the ten most recent PDFs and then
@@ -141,10 +142,20 @@ plans live in `src-tauri/src/mail_launch.rs`.
   proves the resolved file exists, ends in `.pdf` and lives inside the same
   `mail-outbox` folder. A source drawing, an alternate spelling and a symlink
   that escapes the folder are refused.
+- `print_sheet` writes the same exported PDF into the app-cache `print-outbox/`
+  folder, keeps the newest five copies and hands the file to the PDF reader
+  associated with `.pdf` files. It never selects a printer, never prints
+  silently and never writes a user-chosen path. A failed handoff deletes the
+  copy; the next launch prunes the rest.
 - Every launch is `std::process::Command` with a fixed program and an argument
   array. There is no `sh -c`, no shell string and no interpolation. The fixed
-  programs are `xdg-email`, `thunderbird`, `osascript`, `open`, `explorer.exe`
-  and `outlook.exe`.
+  programs are `xdg-email`, `thunderbird`, `osascript`, `open`, `explorer.exe`,
+  `outlook.exe` and `xdg-open`. The print handoff uses `explorer.exe`, `open`
+  and `xdg-open` with the PDF path as its own argument.
+- Windows checks that a `.pdf` association exists with `AssocQueryStringW`
+  before the print handoff, so "no PDF reader" becomes a localized message
+  instead of a silent nothing. The function only reads the association; the
+  launch itself is still `explorer.exe` with one literal argument.
 - Windows prefers Simple MAPI through `MAPISendMailW` in the system
   `mapi32.dll`, resolved at runtime with `LoadLibraryW` and `GetProcAddress`
   using the reviewed `windows-sys` struct definitions and
@@ -153,7 +164,7 @@ plans live in `src-tauri/src/mail_launch.rs`.
   the path, subject and body as `osascript` run arguments, never as AppleScript
   source. Thunderbird's single `-compose` argument is stripped of quotes,
   commas and line breaks so it cannot gain a second field.
-- The browser fallback shows the menu entry disabled. It never calls IPC.
+- The browser fallback shows both menu entries disabled. It never calls IPC.
 
 Changing a program, an argument shape or the outbox guard is a security change:
 update `security/policy.json`, this section and the Rust unit tests together.

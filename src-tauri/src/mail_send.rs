@@ -10,7 +10,6 @@
 //! shell string, no interpolation and no opener plugin.
 
 use std::path::{Path, PathBuf};
-use std::time::SystemTime;
 
 use base64::Engine;
 use serde::Serialize;
@@ -19,6 +18,7 @@ use tauri::Manager;
 use crate::commands::CommandError;
 use crate::mail_launch::{launch_mail, reveal_file, LaunchFailure};
 use crate::path_guard::ensure_inside_root;
+use crate::pdf_outbox::{prune_pdf_folder, safe_pdf_file_name};
 
 /// Folder inside the app cache that holds the exported mail attachments.
 pub(crate) const OUTBOX_FOLDER: &str = "mail-outbox";
@@ -50,33 +50,6 @@ pub struct ComposeOutcome {
 
 fn path_text(path: &Path) -> String {
     path.to_string_lossy().into_owned()
-}
-
-/// Keeps only a safe leaf stem, so a caller cannot choose a directory or an
-/// extension other than `.pdf`.
-pub(crate) fn safe_pdf_file_name(requested: &str) -> String {
-    let leaf = Path::new(requested)
-        .file_name()
-        .and_then(|name| name.to_str())
-        .unwrap_or("");
-    let stem = leaf.rsplit_once('.').map(|(stem, _)| stem).unwrap_or(leaf);
-    let cleaned: String = stem
-        .chars()
-        .map(|character| {
-            if character.is_ascii_alphanumeric() || matches!(character, '-' | '_' | '.') {
-                character
-            } else {
-                '_'
-            }
-        })
-        .collect();
-    let trimmed = cleaned.trim_matches(|character| matches!(character, '.' | '_' | '-'));
-    let stem = if trimmed.is_empty() {
-        "drawing"
-    } else {
-        trimmed
-    };
-    format!("{stem}.pdf")
 }
 
 /// The 20 MB warning lives in the frontend; this is the absolute memory bound.
@@ -120,49 +93,10 @@ fn mail_outbox<R: tauri::Runtime>(app: &tauri::AppHandle<R>) -> Result<PathBuf, 
     Ok(folder)
 }
 
-/// Keeps the newest `keep` PDFs and removes the rest. The folder is app-owned,
-/// so no user file ever lives there.
-pub(crate) fn prune_outbox(outbox: &Path, keep: usize) -> usize {
-    let Ok(entries) = std::fs::read_dir(outbox) else {
-        return 0;
-    };
-    let mut files: Vec<(SystemTime, PathBuf)> = entries
-        .flatten()
-        .filter(|entry| {
-            entry
-                .file_type()
-                .map(|kind| kind.is_file())
-                .unwrap_or(false)
-        })
-        .filter(|entry| {
-            entry
-                .file_name()
-                .to_string_lossy()
-                .to_ascii_lowercase()
-                .ends_with(".pdf")
-        })
-        .map(|entry| {
-            let modified = entry
-                .metadata()
-                .and_then(|metadata| metadata.modified())
-                .unwrap_or(SystemTime::UNIX_EPOCH);
-            (modified, entry.path())
-        })
-        .collect();
-    files.sort_by(|left, right| right.0.cmp(&left.0).then_with(|| right.1.cmp(&left.1)));
-    let mut removed = 0;
-    for (_, path) in files.into_iter().skip(keep) {
-        if std::fs::remove_file(path).is_ok() {
-            removed += 1;
-        }
-    }
-    removed
-}
-
 /// Prunes the outbox when the app starts, before the first new export.
 pub(crate) fn prune_mail_outbox_at_start<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
     if let Ok(cache) = app.path().app_cache_dir() {
-        prune_outbox(&cache.join(OUTBOX_FOLDER), OUTBOX_KEEP);
+        prune_pdf_folder(&cache.join(OUTBOX_FOLDER), OUTBOX_KEEP);
     }
 }
 
@@ -183,7 +117,7 @@ pub fn compose_mail(
     let outbox = mail_outbox(&app)?;
     let target = outbox.join(safe_pdf_file_name(&file_name));
     crate::commands::atomic_write(&target, &bytes)?;
-    prune_outbox(&outbox, OUTBOX_KEEP);
+    prune_pdf_folder(&outbox, OUTBOX_KEEP);
     let (status, detail) = launch_mail(&target, &subject, &body);
     Ok(ComposeOutcome {
         status,

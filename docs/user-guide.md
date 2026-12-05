@@ -1116,6 +1116,14 @@ If no client opens, GridScalr names the saved PDF and offers **Show file**, so a
 
 All export formats exclude hidden items and hidden layers. Locked items are still exported. Selection handles, hover states, and vertex markers are editing aids and are never included in an export.
 
+### Print a sheet
+
+**File → Export → Print…** opens the same drawing-export dialog as **Drawing PDF…**: page range, selected area, visible layers, labels, the calibration line, the legend, optional reader layers and review annotations. GridScalr builds that PDF, writes it into an app-owned `print-outbox/` folder in the app cache, and opens it in the PDF reader associated with `.pdf` files. The reader owns the operating system's print dialog, where you choose the printer, the paper and the copy count. GridScalr never selects a printer and never prints silently.
+
+Set the reader's page scaling to **100 %** or **Actual size**, not **Fit to page**. The app cannot control that setting: if the reader scales the sheet, the printed drawing's physical scale is the reader's, not GridScalr's. For an A3 sheet at 1:100, print at 100 % on A3 paper and measure a known dimension against a ruler; the printer's stated tolerance still applies. On Windows the app reports when no PDF reader is associated with `.pdf` files, and macOS and Linux use their own associated reader. Printing is desktop-only and disabled in the browser fallback.
+
+The temporary PDF is kept long enough for the reader to load it. It is removed when the reader cannot be opened and when the app next starts; the outbox keeps only the newest few copies.
+
 ## Settings
 
 Settings is split in two. **Preferences** are stored on this computer and never change the project file; **Project settings** are stored in the `.gridscalr` file and travel with it.
