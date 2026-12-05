@@ -15,7 +15,9 @@ import { lstat, rmdir, unlink } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
+import { commandFor } from "./command-resolution.mjs";
 import { invokedDirectly } from "./scriptEntry.mjs";
+import { nodeModulesPlan } from "./worktree-plan.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const NODE_MODULES = join(ROOT, "node_modules");
@@ -28,26 +30,6 @@ const USAGE = `Usage: node scripts/worktree-setup.mjs [--browser]
 
 A real node_modules directory is left untouched. A symbolic link is replaced
 with a real "npm ci --prefer-offline" install; a missing directory is installed.`;
-
-/** What to do with the current `node_modules` entry. Pure so it can be tested. */
-export function nodeModulesPlan(entry) {
-  if (!entry) return { action: "install", reason: "node_modules is absent" };
-  if (entry.isSymbolicLink) {
-    return { action: "replace-symlink", reason: "node_modules is a symbolic link" };
-  }
-  if (entry.isDirectory) {
-    return { action: "keep", reason: "node_modules is a real directory" };
-  }
-  return {
-    action: "refuse",
-    reason: "node_modules exists but is neither a directory nor a symbolic link",
-  };
-}
-
-function commandFor(name) {
-  if (process.platform !== "win32") return name;
-  return name === "npm" || name === "npx" ? `${name}.cmd` : name;
-}
 
 /**
  * Runs one command with inherited output. A timeout kills the child and

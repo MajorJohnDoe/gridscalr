@@ -60,9 +60,10 @@ npm run check:local
 
 It covers the guard scripts, documentation, the site build and check,
 formatting, lint, translations, themes, the TypeScript check, the full Vitest
-unit suite and the production build. Before a larger pull request or a release, run the full gate, which adds
-the dependency audit, every browser and accessibility suite, the performance
-budget and the Rust format, check and test commands:
+unit suite, the robustness suite and the production build. Before a larger pull
+request or a release, run the full gate, which adds the dependency audit, the
+coverage suite, every browser and accessibility suite, the performance budget
+and the Rust format, check and test commands:
 
 ```bash
 npm run check:full
