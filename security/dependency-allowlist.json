@@ -7,8 +7,8 @@
       "package": "chrono",
       "advisory": "RUSTSEC-2026-0543",
       "kind": "unmaintained",
-      "reason": "No longer compiled: trash 5.4.0 replaced chrono with jiff, so `cargo tree -e features -i chrono` is empty. chrono remains only as an optional lock entry of serde_with 3.24.0, reached through tauri-utils 2.10.2, and Cargo.lock is feature-independent, so cargo audit still reports RUSTSEC-2026-0543. GridScalr does not use chrono for project date handling. RUSTSEC-2026-0543 is an informational unmaintained notice with no known vulnerability and no patched release, and every chrono version is affected, so no upgrade clears it. The entry stays until upstream serde_with/tauri-utils drops the optional chrono in #390.",
-      "reviewedAt": "2026-11-27",
+      "reason": "No longer compiled: trash 5.4.0 replaced chrono with jiff, so `cargo tree -e features -i chrono` is empty. chrono remains only as an optional `chrono_0_4` lock entry of serde_with, reached through tauri-utils, and Cargo.lock is feature-independent, so cargo audit still reports RUSTSEC-2026-0543. Re-verified 2026-12-05 against the current published maxima: tauri 2.13.0, tauri-utils 2.11.0 and serde_with 3.25.0. Every published serde_with 3.x declares the optional `chrono_0_4` dependency, tauri-utils 2.11.0 (and 3.0.0-alpha.4) still depends on serde_with ^3, and a scratch `cargo update` to those versions keeps chrono 0.4.45 in Cargo.lock. No published tauri/tauri-utils/serde_with combination removes it. GridScalr does not use chrono for project date handling. RUSTSEC-2026-0543 is an informational unmaintained notice with no known vulnerability and no patched release, and every chrono version is affected, so no upgrade clears it. The entry stays until upstream serde_with/tauri-utils drops the optional chrono in #390.",
+      "reviewedAt": "2026-12-05",
       "reviewBy": "2027-08-15",
       "issue": "https://github.com/MajorJohnDoe/gridscalr/issues/390"
     },
