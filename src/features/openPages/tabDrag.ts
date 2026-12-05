@@ -1,4 +1,5 @@
-import { ListReorderController } from "../listInteraction";
+import { t } from "../../i18n";
+import { ListReorderController, LiveRegion } from "../listInteraction";
 
 /**
  * Drag reorder for the session-only open-page tabs.
@@ -17,6 +18,7 @@ export interface TabDragEntry {
 export class TabDragController {
   private entries: readonly TabDragEntry[] = [];
   private readonly drag: ListReorderController;
+  private readonly announcer = new LiveRegion("open-pages-announcer");
 
   constructor(onReorder: (pageId: string, insertionIndex: number) => void) {
     this.drag = new ListReorderController({
@@ -24,18 +26,26 @@ export class TabDragController {
       rowId: (row) => row.dataset.pageId ?? null,
       entries: () => this.entries.map((entry) => ({ id: entry.pageId })),
       canReorder: () => this.entries.length > 1,
-      onMove: (ids, insertionIndex) => {
+      onMove: (ids, insertionIndex, changesOrder) => {
         const pageId = ids[0];
-        if (pageId) onReorder(pageId, insertionIndex);
+        if (!pageId) return;
+        const fromIndex = this.entries.findIndex((entry) => entry.pageId === pageId);
+        onReorder(pageId, insertionIndex);
+        if (!changesOrder || fromIndex < 0) return;
+        const total = this.entries.length;
+        const position = Math.min(
+          total,
+          insertionIndex > fromIndex ? insertionIndex : insertionIndex + 1,
+        );
+        this.announcer.announce(t("openPages.reordered", { position, total }));
       },
       // Keyboard movement is the tab menu's Move left and Move right; the
-      // controller's Alt+Arrow route is deliberately not bound here.
+      // controller's Alt+Arrow route is deliberately not bound here. Pointer
+      // drops are announced by this wrapper's live region.
       announce: () => "",
       orientation: "horizontal",
       touchLongPressMs: 500,
       dropLineClass: "open-pages-drop-line",
-      dropLabelClass: "open-pages-drop-label",
-      announcerClass: "open-pages-announcer",
     });
   }
 
@@ -51,5 +61,6 @@ export class TabDragController {
 
   detach(): void {
     this.drag.detach();
+    this.announcer.destroy();
   }
 }

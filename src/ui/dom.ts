@@ -78,3 +78,14 @@ export function isEditableTarget(target: EventTarget | null): boolean {
     target.isContentEditable === true
   );
 }
+
+/**
+ * One rule for keyboard ownership while a modal or dialog surface is open.
+ *
+ * The app's dialog layers are non-modal by product decision, but they still
+ * capture application shortcuts; the Help image lightbox sets `aria-modal`.
+ * Checking both keeps a global shortcut from acting behind either surface.
+ */
+export function isModalSurfaceOpen(): boolean {
+  return Boolean(document.querySelector('.dialog-layer, [aria-modal="true"]'));
+}

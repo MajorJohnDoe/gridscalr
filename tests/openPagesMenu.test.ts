@@ -179,9 +179,9 @@ describe("tab context menu model", () => {
 });
 
 describe("page card tab entries", () => {
-  const closed: OpenPageTabInfo = { open: false, pinned: false, preview: false };
-  const preview: OpenPageTabInfo = { open: true, pinned: false, preview: true };
-  const pinned: OpenPageTabInfo = { open: true, pinned: true, preview: false };
+  const closed: OpenPageTabInfo = { pinned: false };
+  const preview: OpenPageTabInfo = { pinned: false };
+  const pinned: OpenPageTabInfo = { pinned: true };
   const spies = () => ({ pin: vi.fn() });
 
   it("enables Pin as tab for a page that is not open", () => {
@@ -224,7 +224,7 @@ describe("promote to pinned tab", () => {
       C,
     );
     expect(ids(opened)).toEqual([A, C]);
-    expect(pageTabInfo(opened, C)).toEqual({ open: true, pinned: true, preview: false });
+    expect(pageTabInfo(opened, C)).toEqual({ pinned: true });
     expect(opened.activePageId).toBe(C);
     expect(hasSinglePreview(opened)).toBe(true);
   });

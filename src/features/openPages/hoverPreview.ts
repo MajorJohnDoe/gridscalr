@@ -96,7 +96,7 @@ export class HoverPreview {
     this.suspended = false;
   }
 
-  /** Hides the box without clearing the target, used when a menu opens. */
+  /** Hides the box without clearing the target; callers reset state first. */
   hide(): void {
     this.box.hidden = true;
     this.image.hidden = true;

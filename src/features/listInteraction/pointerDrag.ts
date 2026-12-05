@@ -47,8 +47,8 @@ export interface PointerRowDragOptions {
    * falls back to the row-under-pointer boundary.
    */
   onMove: (clientX: number, clientY: number, row: HTMLElement) => PointerDropGuide | null | void;
-  /** Applies the drop at the released position. */
-  onDrop: (clientX: number, clientY: number, row: HTMLElement) => void;
+  /** Applies the drop at the released position, with the gesture's pointer type. */
+  onDrop: (clientX: number, clientY: number, row: HTMLElement, pointerType: string) => void;
   /** Clears the drag without applying it. */
   onCancel: () => void;
   /** Shared renderer; created here when the host renders its own lines. */
@@ -99,6 +99,7 @@ export class PointerRowDrag {
   private guardTimer: number | null = null;
   private touchTimer: number | null = null;
   private pendingTouch = false;
+  private pointerType = "mouse";
   private readonly feedback: ListDragFeedback;
   private readonly ownsFeedback: boolean;
 
@@ -137,6 +138,7 @@ export class PointerRowDrag {
     if (!this.pressAllowed(target, row)) return;
     if (!this.options.canStart()) return;
     this.releaseClickGuard();
+    this.pointerType = pointerType;
     this.pending = { row, x: event.clientX, y: event.clientY };
     this.pendingTouch = touch;
     if (touch) {
@@ -236,7 +238,9 @@ export class PointerRowDrag {
     if (!row) return;
     // The press becomes the next click unless it is swallowed first.
     if (started) this.guardClick();
-    this.options.onDrop(event.clientX, event.clientY, row);
+    const pointerType = event.pointerType || this.pointerType;
+    this.pointerType = "mouse";
+    this.options.onDrop(event.clientX, event.clientY, row, pointerType);
     this.feedback.hide();
     this.feedback.releaseHeld();
   };
@@ -308,6 +312,7 @@ export class PointerRowDrag {
     this.pendingTouch = false;
     this.row = null;
     this.startIndex = -1;
+    this.pointerType = "mouse";
     this.unlisten();
     this.feedback.hide();
     this.feedback.releaseHeld();

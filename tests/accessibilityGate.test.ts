@@ -19,6 +19,7 @@ import {
   summarizeViolation,
   touchTargetFailures,
   uiScaleViewports,
+  unexpectedIncomplete,
 } from "../scripts/accessibility-rules.mjs";
 
 const root = resolve(__dirname, "..");
@@ -75,6 +76,13 @@ describe("accessibility gate rules", () => {
       "rule [serious] rule help\n  .a\n  Fix any of the following: element is broken",
       "rule [serious] rule help\n  .b\n  Fix any of the following: element is broken",
     ]);
+  });
+
+  it("reviews gradient contrast but fails any other incomplete rule", () => {
+    expect(unexpectedIncomplete(["color-contrast"])).toEqual([]);
+    expect(unexpectedIncomplete(["color-contrast", "link-name"])).toEqual(["link-name"]);
+    expect(unexpectedIncomplete(["color-contrast", "color-contrast"])).toEqual([]);
+    expect(unexpectedIncomplete([])).toEqual([]);
   });
 
   it("keeps the covered surfaces and the fail impacts explicit", () => {

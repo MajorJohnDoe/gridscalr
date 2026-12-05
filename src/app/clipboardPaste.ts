@@ -1,7 +1,7 @@
 import { hasClipboard } from "../model/clipboard";
 import { isSupportedImageFile } from "../io/imageIngest";
 import { store } from "../state/store";
-import { isEditableTarget } from "../ui/dom";
+import { isEditableTarget, isModalSurfaceOpen } from "../ui/dom";
 import { insertImageFile, type ImageFlowHost } from "./imageFlows";
 import { pasteSelection } from "./selectionActions";
 
@@ -11,7 +11,7 @@ export async function pasteFromClipboard(
   event: ClipboardEvent,
 ): Promise<void> {
   if (!store.project) return;
-  if (document.querySelector(".dialog-layer")) return;
+  if (isModalSurfaceOpen()) return;
   if (isEditableTarget(event.target)) return;
   const clipboard = event.clipboardData;
   if (!clipboard) return;

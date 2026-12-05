@@ -3688,5 +3688,6 @@
   "openPages.menuMoveRight": "Flytta höger",
   "openPages.menuClose": "Stäng flik",
   "openPages.menuCloseOthers": "Stäng övriga flikar",
-  "openPages.pageMenuPin": "Fäst som flik"
+  "openPages.pageMenuPin": "Fäst som flik",
+  "openPages.reordered": "Flik flyttad till position {position} av {total}."
 }

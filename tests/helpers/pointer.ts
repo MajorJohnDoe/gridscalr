@@ -52,17 +52,22 @@ export function dragPointer(
   to: { x: number; y: number },
   pointerType = "mouse",
 ): void {
+  const activePointerType = from.pointerType ?? pointerType;
   from.target.dispatchEvent(
     pointerEvent("pointerdown", {
       clientX: from.x ?? 10,
       clientY: from.y ?? 10,
-      pointerType: from.pointerType ?? pointerType,
+      pointerType: activePointerType,
       button: from.button ?? 0,
       isPrimary: from.isPrimary ?? true,
     }),
   );
-  window.dispatchEvent(pointerEvent("pointermove", { clientX: to.x, clientY: to.y }));
-  window.dispatchEvent(pointerEvent("pointerup", { clientX: to.x, clientY: to.y }));
+  window.dispatchEvent(
+    pointerEvent("pointermove", { clientX: to.x, clientY: to.y, pointerType: activePointerType }),
+  );
+  window.dispatchEvent(
+    pointerEvent("pointerup", { clientX: to.x, clientY: to.y, pointerType: activePointerType }),
+  );
 }
 
 /** Starts a press and moves the pointer without releasing it. */
@@ -70,22 +75,27 @@ export function pressAndMove(
   from: PointerPress,
   to: { x: number; y: number },
 ): { release: (point?: { x: number; y: number }) => void; cancel: () => void } {
+  const pointerType = from.pointerType ?? "mouse";
   from.target.dispatchEvent(
     pointerEvent("pointerdown", {
       clientX: from.x ?? 10,
       clientY: from.y ?? 10,
-      pointerType: from.pointerType ?? "mouse",
+      pointerType,
       button: from.button ?? 0,
       isPrimary: from.isPrimary ?? true,
     }),
   );
-  window.dispatchEvent(pointerEvent("pointermove", { clientX: to.x, clientY: to.y }));
+  window.dispatchEvent(pointerEvent("pointermove", { clientX: to.x, clientY: to.y, pointerType }));
   return {
     release: (point = to) => {
-      window.dispatchEvent(pointerEvent("pointerup", { clientX: point.x, clientY: point.y }));
+      window.dispatchEvent(
+        pointerEvent("pointerup", { clientX: point.x, clientY: point.y, pointerType }),
+      );
     },
     cancel: () => {
-      window.dispatchEvent(pointerEvent("pointercancel", { clientX: to.x, clientY: to.y }));
+      window.dispatchEvent(
+        pointerEvent("pointercancel", { clientX: to.x, clientY: to.y, pointerType }),
+      );
     },
   };
 }

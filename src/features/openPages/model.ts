@@ -42,9 +42,13 @@ export interface CloseOtherPageTabsResult {
 
 /** Where one page stands in the session-only open set. */
 export interface OpenPageTabInfo {
-  open: boolean;
   pinned: boolean;
-  preview: boolean;
+}
+
+/** Where a pointer opened the tab menu, in viewport coordinates. */
+export interface OpenPagesTabMenuPoint {
+  x: number;
+  y: number;
 }
 
 /** Keyboard commands the tablist understands, mapped from one key event. */
@@ -156,8 +160,11 @@ export function reorderPageTab(
   if (index < 0) return state;
   const tabs = [...state.tabs];
   const [tab] = tabs.splice(index, 1);
-  const clamped = Math.max(0, Math.min(tabs.length + 1, Math.round(insertionIndex)));
-  const target = Math.max(0, Math.min(tabs.length, clamped > index ? clamped - 1 : clamped));
+  // The insertion index is measured before the dragged tab is removed, so it
+  // can be one past the shortened list. Clamp it there, then shift it down by
+  // one when the removed tab was before the drop point.
+  const dropIndex = Math.max(0, Math.min(tabs.length + 1, Math.round(insertionIndex)));
+  const target = Math.min(tabs.length, dropIndex > index ? dropIndex - 1 : dropIndex);
   tabs.splice(target, 0, tab);
   if (tabs.every((entry, position) => entry === state.tabs[position])) return state;
   return { tabs, activePageId: state.activePageId };
@@ -220,12 +227,7 @@ export function promotePageTab(state: OpenPagesState, pageId: PageId): OpenPages
 
 /** Session state for one page, used by the page card menu's disabled rules. */
 export function pageTabInfo(state: OpenPagesState, pageId: PageId): OpenPageTabInfo {
-  const tab = openPageTab(state, pageId);
-  return {
-    open: Boolean(tab),
-    pinned: tab?.pinned ?? false,
-    preview: Boolean(tab && !tab.pinned),
-  };
+  return { pinned: openPageTab(state, pageId)?.pinned ?? false };
 }
 
 /**

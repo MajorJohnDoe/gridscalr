@@ -2,6 +2,7 @@ import { t } from "../../i18n";
 import type { PageId } from "../../model/types";
 import { el } from "../../ui/dom";
 import { icon } from "../../ui/icons";
+import type { OpenPagesTabMenuPoint } from "./model";
 
 /**
  * The close controls of the open-page tabs.
@@ -28,7 +29,7 @@ export class OpenPageCloseLayer {
     private readonly onMenu: (
       pageId: PageId,
       anchor: HTMLElement,
-      at: { x: number; y: number },
+      at: OpenPagesTabMenuPoint,
     ) => void,
   ) {}
 

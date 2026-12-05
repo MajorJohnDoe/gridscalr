@@ -3690,6 +3690,7 @@ export type MessageKey =
   | "openPages.menuMoveRight"
   | "openPages.menuClose"
   | "openPages.menuCloseOthers"
-  | "openPages.pageMenuPin";
+  | "openPages.pageMenuPin"
+  | "openPages.reordered";
 
 export type MessageCatalog = Record<MessageKey, string>;

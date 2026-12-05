@@ -536,6 +536,41 @@ describe("shared list reorder controller", () => {
     expect(calls).toEqual([{ ids: ["a"], index: 3 }]);
   });
 
+  it("accepts a horizontal drop in the empty track after the last column", () => {
+    document.body.innerHTML = "";
+    const scroll = document.createElement("div");
+    const list = document.createElement("div");
+    // The tablist is narrower than the scroll viewport, as it is when the
+    // track is min-width: 100% and the tabs end before the right edge.
+    list.getBoundingClientRect = () => rect(0, 0, 100, 35);
+    scroll.getBoundingClientRect = () => rect(0, 0, 400, 35);
+    scroll.append(list);
+    document.body.append(scroll);
+    const calls: Array<{ ids: string[]; index: number }> = [];
+    const controller = new ListReorderController<{ id: string }>({
+      rowSelector: ".column",
+      rowId: (row) => row.dataset.id ?? null,
+      entries: () => entries.slice(0, 3),
+      canReorder: () => true,
+      orientation: "horizontal",
+      onMove: (ids, index) => calls.push({ ids: [...ids], index }),
+      announce: () => "",
+      dropLineClass: "test-drop-line",
+    });
+    const rows = entries.slice(0, 3).map((entry, index) => {
+      const row = document.createElement("div");
+      row.className = "column";
+      row.dataset.id = entry.id;
+      row.getBoundingClientRect = () => rect(0, index * 50, 46, 26);
+      list.append(row);
+      return row;
+    });
+    controller.bindList(list, scroll);
+    const press = pressAndMove({ target: rows[0], x: 20, y: 10 }, { x: 350, y: 10 });
+    press.release({ x: 350, y: 10 });
+    expect(calls).toEqual([{ ids: ["a"], index: 3 }]);
+  });
+
   it("leaves a press on a row control to that control", () => {
     const { rows, calls } = mount();
     const button = document.createElement("button");

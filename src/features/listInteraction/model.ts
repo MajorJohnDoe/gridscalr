@@ -277,6 +277,10 @@ export interface HorizontalDropLinePlacement {
  * coordinates. It is the vertical counterpart of `dropLinePlacement`, used by
  * the open-page tab row, and clamps the line into the visible part of the row
  * so a column boundary scrolled out of sight still draws at the nearest edge.
+ *
+ * Deliberately kept as a mirror instead of one axis-generic helper: the span
+ * and viewport types differ, and sharing the clamp made the geometry harder to
+ * read. Keep the two in step by hand.
  */
 export function horizontalDropLinePlacement(
   columns: readonly ColumnSpan[],

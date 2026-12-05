@@ -2,6 +2,7 @@ import { currentPageId, pageDisplayName, pageNumber } from "../../model/pages";
 import type { PageId, PageSize } from "../../model/types";
 import { store, type ChangeReason } from "../../state/store";
 import { LANGUAGE_CHANGED_EVENT, t } from "../../i18n";
+import { isModalSurfaceOpen } from "../../ui/dom";
 import { showPopover, showPopoverAt } from "../../ui/popover";
 import {
   activatePage,
@@ -18,11 +19,12 @@ import {
   tabCycleDirection,
   type OpenPageTabInfo,
   type OpenPagesState,
+  type OpenPagesTabMenuPoint,
   type TabMoveDirection,
 } from "./model";
 import { tabMenuItems } from "./menu";
 import { PinTabDrop } from "./pinDrop";
-import { OpenPagesRow, type OpenPagesTabMenuPoint, type OpenPagesTabView } from "./ui";
+import { OpenPagesRow, type OpenPagesTabView } from "./ui";
 
 /** What the controller needs from its host: one mount point and page navigation. */
 export interface OpenPagesHost {
@@ -212,7 +214,7 @@ export class OpenPagesController {
   private handleTabCycleKey(event: KeyboardEvent): void {
     const direction = tabCycleDirection(event);
     if (!direction) return;
-    if (document.activeElement?.closest(".dialog-layer")) return;
+    if (isModalSurfaceOpen()) return;
     if (this.state.tabs.length === 0) return;
     event.preventDefault();
     if (this.state.tabs.length < 2) return;

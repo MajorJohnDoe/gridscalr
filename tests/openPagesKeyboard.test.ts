@@ -2,25 +2,19 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { store } from "../src/state/store";
 import {
+  activeTabElement as activeTab,
   mountController,
   projectWithPages,
   resetOpenPages,
+  tabElements as tabs,
   type MountedOpenPages,
 } from "./helpers/openPages";
 import { pageIdFor } from "./helpers/pages";
-
-function tabs(mount: HTMLElement): HTMLButtonElement[] {
-  return [...mount.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
-}
 
 function tabFor(mount: HTMLElement, pageId: string): HTMLButtonElement {
   const tab = tabs(mount).find((entry) => entry.dataset.pageId === pageId);
   if (!tab) throw new Error(`missing tab ${pageId}`);
   return tab;
-}
-
-function activeTab(mount: HTMLElement): HTMLButtonElement | undefined {
-  return tabs(mount).find((tab) => tab.getAttribute("aria-selected") === "true");
 }
 
 function press(target: EventTarget, init: KeyboardEventInit): KeyboardEvent {
@@ -131,6 +125,16 @@ describe("open-pages Ctrl+Tab switching", () => {
     expect(store.ui.page).toBe(4);
 
     dialog.remove();
+    // The Help image lightbox is aria-modal but is not a .dialog-layer.
+    const lightbox = document.createElement("div");
+    lightbox.className = "help-lightbox";
+    lightbox.setAttribute("aria-modal", "true");
+    document.body.append(lightbox);
+    const inLightbox = pressOnWindow({ key: "Tab", ctrlKey: true });
+    expect(inLightbox.defaultPrevented).toBe(false);
+    expect(store.ui.page).toBe(4);
+    lightbox.remove();
+
     controller.stop();
     const afterStop = pressOnWindow({ key: "Tab", ctrlKey: true });
     expect(afterStop.defaultPrevented).toBe(false);
@@ -191,6 +195,22 @@ describe("open-pages keyboard and focus", () => {
     expect(backspace.defaultPrevented).toBe(true);
     expect(tabs(mount)).toHaveLength(1);
     expect(document.activeElement).toBe(tabFor(mount, pageIdFor(1)));
+  });
+
+  it("closes with Backspace on a closable tab and claims Delete on the last tab", () => {
+    const { mount } = pinnedPlusPreview();
+    const preview = tabFor(mount, pageIdFor(2));
+    preview.focus();
+    const backspace = press(preview, { key: "Backspace" });
+    expect(backspace.defaultPrevented).toBe(true);
+    expect(tabs(mount)).toHaveLength(1);
+    expect(activeTab(mount)?.dataset.pageId).toBe(pageIdFor(1));
+
+    const last = tabFor(mount, pageIdFor(1));
+    const remove = press(last, { key: "Delete" });
+    expect(remove.defaultPrevented).toBe(true);
+    expect(tabs(mount)).toHaveLength(1);
+    expect(document.activeElement).toBe(last);
   });
 
   it("opens the tab menu with Shift+F10 and the ContextMenu key", async () => {
