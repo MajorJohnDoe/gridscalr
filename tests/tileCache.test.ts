@@ -2,13 +2,15 @@ import { describe, expect, it } from "vitest";
 import {
   TILE_BYTES_PER_PIXEL,
   TILE_CSS_SIZE,
-  alignedCropForView,
   buildTilePlan,
   clampedRasterRect,
   cropRectForView,
   deviceAlignedRect,
   distanceFromViewport,
   effectiveRasterScale,
+  rasterScaleIsCapped,
+  requestedRasterScale,
+  resolveRasterCrop,
   selectEvictions,
   supportsTileCache,
   tileByteSize,
@@ -150,45 +152,93 @@ describe("device-aligned raster origin (F-150)", () => {
     }
   });
 
-  it("aligns at the effective scale, not the requested one", () => {
-    const pageSize = { width: 2400, height: 1800 };
-    const viewport = { width: 1920, height: 1080 };
+  it("resolves one scale for alignment and rendering at a cap-bound geometry", () => {
+    // The issue's recorded geometry: page 3200 × 2400, viewport 1440 × 900,
+    // zoom 1, DPR 2, pan (−2000, −1000). The 8 M pixel crop cap binds.
     const view = {
-      pageSize,
+      pageSize: { width: 3200, height: 2400 },
+      zoom: 1,
+      dpr: 2,
+      panX: -2000,
+      panY: -1000,
+      viewportWidth: 1440,
+      viewportHeight: 900,
+    };
+    const requested = requestedRasterScale(view.zoom, view.dpr);
+    const { rect, scale } = resolveRasterCrop(view, { margin: 300 });
+    expect(scale).toBeLessThan(requested);
+    // The origin is a whole device pixel at the shared scale, so the viewport
+    // PDF.js builds for this rect starts on the device grid.
+    expect(rect.x * scale).toBeCloseTo(Math.round(rect.x * scale), 9);
+    expect(rect.y * scale).toBeCloseTo(Math.round(rect.y * scale), 9);
+    // The renderer must keep that scale; it is the cap for the expanded rect.
+    expect(effectiveRasterScale(rect, requested)).toBeGreaterThanOrEqual(scale - 1e-9);
+    // Asking the renderer for the resolved scale keeps it unchanged, so its
+    // PDF.js viewport origin (rect × scale) stays a whole device pixel.
+    expect(effectiveRasterScale(rect, scale)).toBeCloseTo(scale, 9);
+
+    // The pre-expansion alignment is the old bug: it aligned at the raw rect's
+    // scale, then the renderer recomputed from the expanded rect and left the
+    // origin fractional (0.215 px in x, 0.5 px in y on this geometry).
+    const raw = clampedRasterRect(
+      cropRectForView(
+        view.pageSize,
+        view.zoom,
+        view.panX,
+        view.panY,
+        view.viewportWidth,
+        view.viewportHeight,
+        300,
+      ),
+      view.pageSize.width,
+      view.pageSize.height,
+    );
+    const pre = deviceAlignedRect(raw, effectiveRasterScale(raw, requested));
+    const rendererScale = effectiveRasterScale(pre, requested);
+    expect(pre.x * rendererScale).not.toBeCloseTo(Math.round(pre.x * rendererScale), 6);
+    expect(pre.y * rendererScale).not.toBeCloseTo(Math.round(pre.y * rendererScale), 6);
+  });
+
+  it("cannot share the lattice phase at the second recorded cap-bound geometry", () => {
+    // Page 2400 × 1800, viewport 1920 × 1080, zoom 1, DPR 2: the 8 M pixel cap
+    // binds and the tile lattice's zoom × dpr phase is fractional.
+    const view = {
+      pageSize: { width: 2400, height: 1800 },
       zoom: 1,
       dpr: 2,
       panX: -319.7,
       panY: -350.4,
-      viewportWidth: viewport.width,
-      viewportHeight: viewport.height,
+      viewportWidth: 1920,
+      viewportHeight: 1080,
     };
-    const requested = view.zoom * view.dpr;
-    const raw = clampedRasterRect(
-      cropRectForView(
-        pageSize,
-        view.zoom,
-        view.panX,
-        view.panY,
-        viewport.width,
-        viewport.height,
-        300,
-      ),
-      pageSize.width,
-      pageSize.height,
-    );
-    const effective = effectiveRasterScale(raw, requested);
-    // The 1920 × 1080 viewport at DPR 2 exceeds the 8 M pixel crop cap.
-    expect(effective).toBeLessThan(requested);
+    const requested = requestedRasterScale(view.zoom, view.dpr);
+    const { rect, scale } = resolveRasterCrop(view, { margin: 300 });
+    expect(rasterScaleIsCapped(scale, requested)).toBe(true);
+    // The capped path is aligned…
+    expect(rect.x * scale).toBeCloseTo(Math.round(rect.x * scale), 9);
+    expect(rect.y * scale).toBeCloseTo(Math.round(rect.y * scale), 9);
+    // …but the lattice at zoom × dpr starts on a fractional device pixel, so a
+    // tiled comparison against this crop cannot match. The controller therefore
+    // uses one path for this view.
+    expect(rect.x * requested).not.toBeCloseTo(Math.round(rect.x * requested), 6);
+  });
 
-    const aligned = alignedCropForView(view, { margin: 300 });
-    expect(aligned.x * effective).toBeCloseTo(Math.round(aligned.x * effective), 9);
-    expect(aligned.y * effective).toBeCloseTo(Math.round(aligned.y * effective), 9);
-    expect(aligned.x).toBeLessThanOrEqual(raw.x);
-    expect(aligned.y).toBeLessThanOrEqual(raw.y);
-    expect(aligned.x + aligned.width).toBeGreaterThanOrEqual(raw.x + raw.width);
-    expect(aligned.y + aligned.height).toBeGreaterThanOrEqual(raw.y + raw.height);
-    // Aligning at the requested scale would have left the origin fractional.
-    expect(raw.x * effective).not.toBeCloseTo(Math.round(raw.x * effective), 6);
+  it("keeps the requested scale when the caps do not bind", () => {
+    const view = {
+      pageSize: { width: 2000, height: 1500 },
+      zoom: 1.3,
+      dpr: 1,
+      panX: -499.3,
+      panY: -401.2,
+      viewportWidth: 800,
+      viewportHeight: 600,
+    };
+    const requested = requestedRasterScale(view.zoom, view.dpr);
+    const { rect, scale } = resolveRasterCrop(view, { margin: 300 });
+    expect(scale).toBeCloseTo(requested, 9);
+    expect(rasterScaleIsCapped(scale, requested)).toBe(false);
+    expect(rect.x * scale).toBeCloseTo(Math.round(rect.x * scale), 9);
+    expect(rect.y * scale).toBeCloseTo(Math.round(rect.y * scale), 9);
   });
 
   it("leaves an already aligned crop unchanged and tolerates a bad scale", () => {

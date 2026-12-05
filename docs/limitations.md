@@ -245,9 +245,9 @@ whole device pixel matched, levels with a half-pixel origin differed, and no
 integer shift explained the difference.
 
 The primary raster now expands its shared render crop outward to whole device
-pixels (`alignedCropForView()` in `src/features/tileCache/model.ts`) before
-either path renders. The page-anchored tile lattice, the 512 px tile size, the
-budget and the queue are unchanged; only the crop is aligned.
+pixels (`resolveRasterCrop()` in `src/features/tileCache/crop.ts`) before either
+path renders. The page-anchored tile lattice, the 512 px tile size, the budget
+and the queue are unchanged; only the crop is aligned.
 
 The measured Linux runs are DPR 1 and a forced DPR 1.25, both **below** the
 4096 px side and 8 M pixel caps. There the difference collapses: on the packaged
@@ -258,15 +258,19 @@ stayed at 1 689 (0.263 %, max delta 3). The forced 1.25 density run, a
 fractional scale like the Windows runner's, reported `match` at all three zooms
 with at most 0.104 % differing pixels and a maximum channel delta of 21.
 
-The alignment is not exact when a cap binds. `alignedCropForView()` computes the
-alignment scale from the pre-expansion rect, while `renderPageRaster()`
-recomputes it from the expanded rect it receives; expanding the crop can change
-which cap binds, so the two scales can still differ. The tile lattice is built
-at `zoom × dpr`, independently of the capped scale. The residual is therefore
-bounded by roughly half a device pixel rather than zero, and is tracked in
-[#450](https://github.com/MajorJohnDoe/gridscalr/issues/450). The Windows
-WebView2 row in [`testing.md`](testing.md) predates this fix and is not
-re-measured; that run must be started on its own hardware, and F-150
+The cap-bound residual is closed by using one path. `resolveRasterCrop()` expands
+the crop outward to the device grid, clamps the scale on the expanded rect and
+re-aligns until the two agree, and the raster controller hands that one scale to
+`renderPageRaster()` verbatim; the renderer no longer recomputes a second scale
+from the expanded rect. When a cap lowers the scale below `zoom × dpr`, the tile
+lattice cannot share the render's device phase, so the controller renders that
+view through the single full-page path instead of comparing two rasters that
+cannot match. Tiles are used only when the caps do not bind, so a crop that
+exceeds the 4096 px side or 8 M pixel cap is one whole-page raster rather than a
+progressive tiled one. The caps, tile size, budget and queue are unchanged.
+
+The Windows WebView2 row in [`testing.md`](testing.md) predates the fix and is
+not re-measured; that run must be started on its own hardware, and F-150
 ([#389](https://github.com/MajorJohnDoe/gridscalr/issues/389)) stays open until it
 reports. macOS has no hardware in the project: its WKWebView rows are frozen as
 historical data and are **not** a release requirement.
