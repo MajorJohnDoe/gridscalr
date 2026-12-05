@@ -78,3 +78,16 @@ export function isEditableTarget(target: EventTarget | null): boolean {
     target.isContentEditable === true
   );
 }
+
+/**
+ * One rule for keyboard ownership while a dialog or modal surface owns focus.
+ *
+ * Dialog layers are non-modal (ADR 0017): shortcuts pause only while focus is
+ * inside one, not merely because it is open. A true modal, such as the Help
+ * image lightbox, owns the keyboard regardless of where focus sits.
+ */
+export function isModalSurfaceOpen(): boolean {
+  const active = document.activeElement;
+  if (active instanceof Element && active.closest(".dialog-layer")) return true;
+  return Boolean(document.querySelector('[aria-modal="true"]'));
+}

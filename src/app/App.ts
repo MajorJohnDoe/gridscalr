@@ -97,7 +97,7 @@ import { installPageZoomGuard } from "./pageZoomGuard";
 import { describeError } from "../io/platformError";
 import { store, type ChangeReason } from "../state/store";
 import { sourceStatus } from "../source/sourceStatus";
-import { isEditableTarget } from "../ui/dom";
+import { isEditableTarget, isModalSurfaceOpen } from "../ui/dom";
 import { TOOL_KEYS } from "../ui/shortcuts";
 import { isEditingTool } from "../features/viewOnly";
 import { pageMenu } from "../features/pageMenu";
@@ -614,7 +614,7 @@ export class App {
 
   private onKeyDown = (event: KeyboardEvent): void => {
     if (this.disposed) return;
-    if (document.activeElement?.closest(".dialog-layer")) return;
+    if (isModalSurfaceOpen()) return;
     if (isEditableTarget(event.target)) return;
     if (this.canvas.isCropping && event.key !== "Escape" && event.key !== "Enter") return;
 

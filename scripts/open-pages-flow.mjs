@@ -51,8 +51,26 @@ async function settleFrames(page) {
   );
 }
 /**
- * A plain page-card click that always previews. A modifier click first breaks
- * the quick second-click pin pair, so the result never depends on elapsed time.
+ * Waits out the hover delay and asserts the preview stayed hidden. A fixed
+ * sleep would pass even if a preview appeared during it; this condition wait
+ * fails on the first visible preview instead.
+ */
+async function assertNoPreview(page, delayMs, message) {
+  const started = Date.now();
+  await page.waitForFunction(
+    ({ started, delayMs }) => {
+      if (Date.now() - started < delayMs) return false;
+      const preview = document.querySelector(".open-page-preview");
+      return !preview || preview.hidden;
+    },
+    { started, delayMs },
+    { timeout: delayMs + 3000, polling: 100 },
+  );
+  assert.equal(await page.locator(".open-page-preview:not([hidden])").count(), 0, message);
+}
+/**
+ * A Shift-click first breaks the quick second-click pin pair, then a plain
+ * click previews the page, so the result never depends on elapsed time.
  */
 async function previewCard(page, pageNumber) {
   const card = page.locator(`.page-card[data-page="${pageNumber}"]`);
@@ -330,7 +348,9 @@ try {
   await waitForTabs(page, 2);
   await waitForPage(page, 2);
   // Ctrl+Tab and Ctrl+Shift+Tab cycle the open tabs with wrap-around and leave
-  // the canvas view alone.
+  // the canvas view alone beyond the page's normal fit. The demo pages share a
+  // size and the view is already fit, so the exact comparison is a same-size
+  // smoke check, not a general no-refit guarantee.
   const viewBeforeCycle = await page.evaluate(() => ({
     zoom: window.__gridscalr.store.ui.zoom,
     panX: window.__gridscalr.store.ui.panX,
@@ -355,7 +375,7 @@ try {
       panY: window.__gridscalr.store.ui.panY,
     })),
     viewBeforeCycle,
-    "tab switching must not zoom or pan the canvas",
+    "tab switching must not zoom or pan beyond the page's normal fit",
   );
 
   const beforeRename = await tabIds(page);
@@ -452,21 +472,20 @@ try {
     () => document.querySelector(".open-pages-scroll").scrollLeft,
   );
   assert.ok(afterHorizontal > 0, "a horizontal wheel should scroll the row");
-  // Shift turns the vertical wheel horizontal too.
-  const shifted = await page.evaluate(() => {
-    const scroll = document.querySelector(".open-pages-scroll");
-    scroll.scrollLeft = 0;
-    const event = new WheelEvent("wheel", {
-      deltaY: 120,
-      shiftKey: true,
-      bubbles: true,
-      cancelable: true,
-    });
-    scroll.dispatchEvent(event);
-    return { prevented: event.defaultPrevented, scrollLeft: scroll.scrollLeft };
+  // Shift turns the vertical wheel horizontal too. This is a real Shift+wheel
+  // gesture, not a synthetic WheelEvent, so the browser's modifier and delta
+  // conversion is part of what the flow exercises.
+  await page.evaluate(() => {
+    document.querySelector(".open-pages-scroll").scrollLeft = 0;
   });
-  assert.ok(shifted.prevented, "the row should claim a Shift+wheel gesture");
-  assert.ok(shifted.scrollLeft > 0, "Shift+wheel should scroll the row sideways");
+  await page.keyboard.down("Shift");
+  await page.mouse.wheel(0, 120);
+  await page.keyboard.up("Shift");
+  await page.waitForFunction(() => document.querySelector(".open-pages-scroll").scrollLeft > 0);
+  assert.ok(
+    (await page.evaluate(() => document.querySelector(".open-pages-scroll").scrollLeft)) > 0,
+    "Shift+wheel should scroll the row sideways",
+  );
   assert.deepEqual(
     await page.evaluate(() => ({
       page: window.__gridscalr.store.ui.page,
@@ -500,12 +519,7 @@ try {
   const hoverTab = page.locator(`.open-page-tab[data-page-id="${page3}"]`);
   const hoverBox = await boxCenter(hoverTab);
   await page.mouse.move(hoverBox.x, hoverBox.y);
-  await page.waitForTimeout(150);
-  assert.equal(
-    await page.locator(".open-page-preview:not([hidden])").count(),
-    0,
-    "the hover preview must wait for the delay",
-  );
+  await assertNoPreview(page, 150, "the hover preview must wait for the delay");
   await page.locator(".open-page-preview:not([hidden])").waitFor({ timeout: 4000 });
   assert.equal(
     await page.locator(".open-page-preview img[src]").count(),
@@ -522,15 +536,12 @@ try {
   await page.mouse.move(4, 4);
   await page.waitForFunction(() => document.querySelector(".open-page-preview")?.hidden === true);
 
-  // The tab menu suppresses the preview even while the pointer sits on a tab.
+  // The tab menu suppresses the preview even when the pointer leaves and
+  // comes back to a tab while the menu is open.
   await openTabMenuByRightClick(page, page3);
+  await page.mouse.move(4, 4);
   await page.mouse.move(hoverBox.x, hoverBox.y);
-  await page.waitForTimeout(450);
-  assert.equal(
-    await page.locator(".open-page-preview:not([hidden])").count(),
-    0,
-    "an open tab menu suppresses the hover preview",
-  );
+  await assertNoPreview(page, 500, "an open tab menu suppresses the hover preview");
   await closeMenu(page);
 
   // A real pointer drag reorders the session tabs only. The preview stays off
@@ -550,12 +561,7 @@ try {
   await page.mouse.move(firstTab.x, firstTab.y);
   await page.mouse.down();
   await page.mouse.move(lastTab.x, lastTab.y, { steps: 6 });
-  await page.waitForTimeout(350);
-  assert.equal(
-    await page.locator(".open-page-preview:not([hidden])").count(),
-    0,
-    "a held tab suppresses the hover preview",
-  );
+  await assertNoPreview(page, 500, "a held tab suppresses the hover preview");
   await page.mouse.up();
   await page.waitForFunction(
     (first) => document.querySelector(".open-page-tab")?.dataset.pageId !== first,
@@ -631,22 +637,21 @@ try {
     "pinning a page from the Pages panel never changes the project pages",
   );
 
-  // A coarse pointer has no hover preview.
-  const cdp = await page.context().newCDPSession(page);
-  await cdp.send("Emulation.setEmulatedMedia", {
-    media: "screen",
-    features: [{ name: "pointer", value: "coarse" }],
+  // A coarse pointer has no hover preview, tested over a real tab and not the
+  // empty part of the row. It needs a context with `hasTouch`, because CDP
+  // media emulation does not change `(pointer: coarse)` in Chromium.
+  const touchContext = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    hasTouch: true,
+    colorScheme: "dark",
   });
-  await page.mouse.move(4, 4);
-  await page.mouse.move(rowCenter.x, rowCenter.y);
-  await page.waitForTimeout(500);
-  assert.equal(
-    await page.locator(".open-page-preview:not([hidden])").count(),
-    0,
-    "a coarse pointer suppresses the hover preview",
-  );
-  await cdp.send("Emulation.setEmulatedMedia", { media: "screen", features: [] });
-  await page.mouse.move(4, 4);
+  const touchPage = await touchContext.newPage();
+  await openDemoProject(touchPage, { base: vite.base });
+  const coarseTab = await boxCenter(touchPage.locator(".open-page-tab").first());
+  await touchPage.mouse.move(4, 4);
+  await touchPage.mouse.move(coarseTab.x, coarseTab.y);
+  await assertNoPreview(touchPage, 500, "a coarse pointer suppresses the hover preview");
+  await touchContext.close();
 
   // A zero-page project shows no row and no tabs.
   await page.getByRole("menuitem", { name: "File" }).click();

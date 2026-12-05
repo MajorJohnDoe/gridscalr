@@ -106,6 +106,27 @@ export function isFailingImpact(impact, failImpacts = A11Y_FAIL_IMPACTS) {
 }
 
 /**
+ * Axe cannot compute text contrast over a gradient or a pseudo-element
+ * background. Every dialog uses `--modal-grad`, the shell and the welcome card
+ * have their own gradients, so nearly every surface reports `color-contrast`
+ * as incomplete rather than as a violation. That one rule is reviewed: the
+ * real contrast guard is `scripts/theme-token-rules.mjs` and
+ * `tests/theme.test.ts`. Any other incomplete rule fails the gate.
+ */
+export const A11Y_REVIEWED_INCOMPLETE_RULES = ["color-contrast"];
+
+/**
+ * Returns the rule IDs that make an incomplete result a failure. The reviewed
+ * gradient contrast rule is reported with its node targets, not hidden.
+ */
+export function unexpectedIncomplete(
+  incompleteRules,
+  reviewedRules = A11Y_REVIEWED_INCOMPLETE_RULES,
+) {
+  return [...new Set(incompleteRules)].filter((rule) => !reviewedRules.includes(rule));
+}
+
+/**
  * Splits axe violations into the ones that fail the gate and the ones that are
  * only reported. There is no allowlist: a new serious or critical rule fails.
  */

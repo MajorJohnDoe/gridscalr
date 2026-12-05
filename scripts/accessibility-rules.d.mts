@@ -66,7 +66,12 @@ export interface UiScaleViewport {
   height: number;
 }
 
+export declare const A11Y_REVIEWED_INCOMPLETE_RULES: readonly string[];
 export declare function isFailingImpact(impact: string, failImpacts?: readonly string[]): boolean;
+export declare function unexpectedIncomplete(
+  incompleteRules: readonly string[],
+  reviewedRules?: readonly string[],
+): string[];
 export declare function classifyViolations(
   violations: ReadonlyArray<Record<string, unknown>>,
   failImpacts?: readonly string[],

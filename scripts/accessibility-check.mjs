@@ -7,6 +7,7 @@ import {
   a11ySurfaceChecks,
   classifyViolations,
   formatViolation,
+  unexpectedIncomplete,
 } from "./accessibility-rules.mjs";
 import {
   closeReopenedSettings,
@@ -89,6 +90,12 @@ async function analyze(page, check, selector) {
     violations: report.violations.length,
     incomplete: report.incomplete.length,
     incompleteRules: [...new Set(report.incomplete.map((entry) => entry.id))],
+    incompleteNodes: report.incomplete.flatMap((entry) =>
+      entry.nodes.map((node) => ({
+        rule: entry.id,
+        target: Array.isArray(node.target) ? node.target.join(" ") : String(node.target ?? ""),
+      })),
+    ),
     ...classifyViolations(report.violations),
   });
 }
@@ -356,17 +363,32 @@ try {
 
   let failing = 0;
   let reported = 0;
+  let incompleteFailures = 0;
   for (const check of [...checks, ...swedishChecks]) {
     const result = results.get(check.key);
     assert.ok(result, `${check.themeLabel} ${check.surfaceLabel}: the surface was not checked`);
     failing += result.failing.length;
     reported += result.reported.length;
+    const unexpected = unexpectedIncomplete(result.incompleteRules);
+    incompleteFailures += unexpected.length;
     console.log(
       `${check.themeLabel} · ${check.surfaceLabel}: ${result.violations} violation(s), ` +
         `${result.failing.length} serious/critical, ${result.reported.length} reported, ` +
-        `${result.incomplete} needing manual review` +
+        `${result.incomplete} rule(s) needing manual review across ` +
+        `${result.incompleteNodes.length} node(s)` +
         (result.incompleteRules.length ? ` (${result.incompleteRules.join(", ")}).` : "."),
     );
+    if (unexpected.length) {
+      console.error(
+        `  FAIL ${check.themeLabel} ${check.surfaceLabel}: unexpected incomplete ` +
+          `${unexpected.join(", ")}; only color-contrast (gradient backgrounds) is reviewed.`,
+      );
+      for (const node of result.incompleteNodes.filter((entry) =>
+        unexpected.includes(entry.rule),
+      )) {
+        console.error(`    ${node.rule} ${node.target}`);
+      }
+    }
     for (const violation of [...result.failing, ...result.reported]) {
       const level =
         violation.impact === "serious" || violation.impact === "critical" ? "FAIL" : "note";
@@ -375,9 +397,10 @@ try {
   }
 
   const matrix = `${A11Y_THEMES.length} palettes × ${A11Y_SURFACES.length} surfaces plus ${swedishChecks.length} Swedish checks`;
-  if (failing > 0) {
+  if (failing > 0 || incompleteFailures > 0) {
     console.error(
-      `Accessibility gate failed: ${failing} serious/critical violation(s) across ${matrix}.`,
+      `Accessibility gate failed: ${failing} serious/critical violation(s) and ` +
+        `${incompleteFailures} unexpected incomplete rule(s) across ${matrix}.`,
     );
     process.exitCode = 1;
   } else {

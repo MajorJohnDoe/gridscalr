@@ -300,9 +300,13 @@ export class ListReorderController<E extends ListEntry = ListEntry> {
   }
 
   private isInsideList(clientX: number, clientY: number): boolean {
-    const list = this.list;
-    if (!list) return false;
-    const rect = list.getBoundingClientRect();
+    // A horizontal track can be wider than its content: the tablist has no
+    // width in the empty part after the last tab, but the scroll viewport is
+    // still the drop target the user sees. Vertical lists keep the row list,
+    // so a drop in empty panel space stays outside.
+    const bounds = this.horizontal ? (this.scroll ?? this.list) : this.list;
+    if (!bounds) return false;
+    const rect = bounds.getBoundingClientRect();
     return (
       clientX >= rect.left && clientX <= rect.right && clientY >= rect.top && clientY <= rect.bottom
     );

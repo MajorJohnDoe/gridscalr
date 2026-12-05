@@ -8,16 +8,24 @@ export function projectWithPages(count: number): ReturnType<typeof createProject
   return withTestPageIds(createProject(defaultDocument("Plan.pdf", count)));
 }
 
+/** The rendered tab buttons, in tab order. */
+export function tabElements(mount: HTMLElement): HTMLButtonElement[] {
+  return [...mount.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+}
+
+/** The selected tab button, if any. */
+export function activeTabElement(mount: HTMLElement): HTMLButtonElement | undefined {
+  return tabElements(mount).find((tab) => tab.getAttribute("aria-selected") === "true");
+}
+
 /** Page IDs in rendered tab order. */
 export function tabIds(mount: HTMLElement): Array<string | undefined> {
-  return [...mount.querySelectorAll<HTMLElement>('[role="tab"]')].map((tab) => tab.dataset.pageId);
+  return tabElements(mount).map((tab) => tab.dataset.pageId);
 }
 
 /** The page ID of the selected tab, if any. */
 export function activeId(mount: HTMLElement): string | undefined {
-  return [...mount.querySelectorAll<HTMLElement>('[role="tab"]')].find(
-    (tab) => tab.getAttribute("aria-selected") === "true",
-  )?.dataset.pageId;
+  return activeTabElement(mount)?.dataset.pageId;
 }
 
 export interface MountedOpenPages {

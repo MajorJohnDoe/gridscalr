@@ -2,25 +2,19 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { store } from "../src/state/store";
 import {
+  activeTabElement as activeTab,
   mountController,
   projectWithPages,
   resetOpenPages,
+  tabElements as tabs,
   type MountedOpenPages,
 } from "./helpers/openPages";
 import { pageIdFor } from "./helpers/pages";
-
-function tabs(mount: HTMLElement): HTMLButtonElement[] {
-  return [...mount.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
-}
 
 function tabFor(mount: HTMLElement, pageId: string): HTMLButtonElement {
   const tab = tabs(mount).find((entry) => entry.dataset.pageId === pageId);
   if (!tab) throw new Error(`missing tab ${pageId}`);
   return tab;
-}
-
-function activeTab(mount: HTMLElement): HTMLButtonElement | undefined {
-  return tabs(mount).find((tab) => tab.getAttribute("aria-selected") === "true");
 }
 
 function press(target: EventTarget, init: KeyboardEventInit): KeyboardEvent {
@@ -117,25 +111,45 @@ describe("open-pages Ctrl+Tab switching", () => {
     expect(tabs(mount)).toHaveLength(1);
   });
 
-  it("ignores the chord from a modal dialog and after the controller stops", () => {
+  it("pauses the chord only while focus is inside a non-modal dialog", () => {
     const { mount, controller } = threeTabs();
     const dialog = document.createElement("div");
     dialog.className = "dialog-layer";
-    const focus = document.createElement("button");
-    dialog.append(focus);
+    const inside = document.createElement("button");
+    dialog.append(inside);
     document.body.append(dialog);
-    focus.focus();
+    const outside = document.createElement("button");
+    document.body.append(outside);
+    outside.focus();
 
+    // ADR 0017: an open non-modal dialog does not own the keyboard. With focus
+    // on the drawing, Ctrl+Tab still cycles the tabs.
+    const onCanvas = pressOnWindow({ key: "Tab", ctrlKey: true });
+    expect(onCanvas.defaultPrevented).toBe(true);
+    expect(store.ui.page).toBe(2);
+
+    inside.focus();
     const inDialog = pressOnWindow({ key: "Tab", ctrlKey: true });
     expect(inDialog.defaultPrevented).toBe(false);
-    expect(store.ui.page).toBe(4);
+    expect(store.ui.page).toBe(2);
 
     dialog.remove();
+    // The Help image lightbox is aria-modal but is not a .dialog-layer.
+    const lightbox = document.createElement("div");
+    lightbox.className = "help-lightbox";
+    lightbox.setAttribute("aria-modal", "true");
+    document.body.append(lightbox);
+    outside.focus();
+    const inLightbox = pressOnWindow({ key: "Tab", ctrlKey: true });
+    expect(inLightbox.defaultPrevented).toBe(false);
+    expect(store.ui.page).toBe(2);
+    lightbox.remove();
+
     controller.stop();
     const afterStop = pressOnWindow({ key: "Tab", ctrlKey: true });
     expect(afterStop.defaultPrevented).toBe(false);
     expect(tabs(mount)).toHaveLength(3);
-    expect(store.ui.page).toBe(4);
+    expect(store.ui.page).toBe(2);
   });
 });
 
@@ -191,6 +205,22 @@ describe("open-pages keyboard and focus", () => {
     expect(backspace.defaultPrevented).toBe(true);
     expect(tabs(mount)).toHaveLength(1);
     expect(document.activeElement).toBe(tabFor(mount, pageIdFor(1)));
+  });
+
+  it("closes with Backspace on a closable tab and claims Delete on the last tab", () => {
+    const { mount } = pinnedPlusPreview();
+    const preview = tabFor(mount, pageIdFor(2));
+    preview.focus();
+    const backspace = press(preview, { key: "Backspace" });
+    expect(backspace.defaultPrevented).toBe(true);
+    expect(tabs(mount)).toHaveLength(1);
+    expect(activeTab(mount)?.dataset.pageId).toBe(pageIdFor(1));
+
+    const last = tabFor(mount, pageIdFor(1));
+    const remove = press(last, { key: "Delete" });
+    expect(remove.defaultPrevented).toBe(true);
+    expect(tabs(mount)).toHaveLength(1);
+    expect(document.activeElement).toBe(last);
   });
 
   it("opens the tab menu with Shift+F10 and the ContextMenu key", async () => {

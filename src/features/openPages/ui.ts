@@ -4,7 +4,12 @@ import { el } from "../../ui/dom";
 import { icon } from "../../ui/icons";
 import { OpenPageCloseLayer } from "./closeLayer";
 import { HoverPreview } from "./hoverPreview";
-import { horizontalWheelScroll, tabFocusIndex, tabKeyboardCommand } from "./model";
+import {
+  horizontalWheelScroll,
+  tabFocusIndex,
+  tabKeyboardCommand,
+  type OpenPagesTabMenuPoint,
+} from "./model";
 import { TabDragController } from "./tabDrag";
 
 /** One rendered tab: display data only, resolved from the project by the controller. */
@@ -15,12 +20,6 @@ export interface OpenPagesTabView {
   name: string;
   pinned: boolean;
   active: boolean;
-}
-
-/** Where a pointer opened the tab menu. */
-export interface OpenPagesTabMenuPoint {
-  x: number;
-  y: number;
 }
 
 export interface OpenPagesRowHandlers {

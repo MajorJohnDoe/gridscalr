@@ -3,25 +3,18 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { LANGUAGE_CHANGED_EVENT } from "../src/i18n";
 import { createProject } from "../src/model/layers";
 import { store } from "../src/state/store";
-import { mountController, projectWithPages, resetOpenPages } from "./helpers/openPages";
+import {
+  activeTabElement as activeTab,
+  mountController,
+  projectWithPages,
+  resetOpenPages,
+  tabElements as tabs,
+  type MountedOpenPages as Mounted,
+} from "./helpers/openPages";
 import { pageIdFor } from "./helpers/pages";
 import { dragPointer, pointerEvent, rect } from "./helpers/pointer";
 
-interface Mounted {
-  mount: HTMLElement;
-  controller: ReturnType<typeof mountController>["controller"];
-  visited: number[];
-}
-
 const nativeMatchMedia = window.matchMedia;
-
-function tabs(mount: HTMLElement): HTMLElement[] {
-  return [...mount.querySelectorAll<HTMLElement>('[role="tab"]')];
-}
-
-function activeTab(mount: HTMLElement): HTMLElement | undefined {
-  return tabs(mount).find((tab) => tab.getAttribute("aria-selected") === "true");
-}
 
 afterEach(() => {
   resetOpenPages();
@@ -207,6 +200,39 @@ describe("open-pages row", () => {
     expect(labels).toEqual(["Pin tab", "Move left", "Move right", "Close tab", "Close other tabs"]);
   });
 
+  it("opens the same tab menu from the close control of the preview and active tabs", () => {
+    const { mount, controller } = mountController();
+    store.setProject(projectWithPages(3), null);
+    store.setPage(2);
+    controller.pinPage(pageIdFor(2));
+    store.setPage(3);
+
+    function labelsFor(pageId: string): string[] {
+      const close = mount.querySelector<HTMLElement>(`.open-page-close[data-page-id="${pageId}"]`);
+      expect(close).not.toBeNull();
+      const event = new MouseEvent("contextmenu", {
+        bubbles: true,
+        cancelable: true,
+        clientX: 120,
+        clientY: 80,
+      });
+      close!.dispatchEvent(event);
+      expect(event.defaultPrevented).toBe(true);
+      const labels = [...document.querySelectorAll(".popover .popover-item span")].map(
+        (node) => node.textContent,
+      );
+      document.querySelector(".popover")?.remove();
+      return labels;
+    }
+
+    // Page 3 is the active preview; page 2 is the pinned tab made active.
+    const expected = ["Pin tab", "Move left", "Move right", "Close tab", "Close other tabs"];
+    expect(labelsFor(pageIdFor(3))).toEqual(expected);
+    store.setPage(2);
+    expect(activeTab(mount)?.dataset.pageId).toBe(pageIdFor(2));
+    expect(labelsFor(pageIdFor(2))).toEqual(expected);
+  });
+
   it("opens the overflow list from the shared popover and activates an entry", () => {
     const { mount, controller, visited } = mountController();
     store.setProject(projectWithPages(3), null);
@@ -327,6 +353,9 @@ describe("open-pages drag and hover", () => {
     expect(store.ui.page).toBe(activePage);
     expect(store.project!.pages.map((page) => page.id)).toEqual(pageOrder);
     expect((document.activeElement as HTMLElement | null)?.dataset.pageId).toBe(pageIdFor(2));
+    expect(document.querySelector(".open-pages-announcer")?.textContent).toBe(
+      "Tab moved to position 3 of 3.",
+    );
   });
 
   it("does not reorder for a plain click on a tab", () => {
@@ -369,17 +398,32 @@ describe("open-pages drag and hover", () => {
     expect(mounted.mount.classList.contains("is-pin-target")).toBe(false);
   });
 
+  it("pins a pen drag using the gesture's real pointer type", () => {
+    const { card, mounted } = mountPinSource(2);
+    card.dispatchEvent(
+      pointerEvent("pointerdown", { clientX: 20, clientY: 300, pointerType: "pen" }),
+    );
+    window.dispatchEvent(
+      pointerEvent("pointermove", { clientX: 20, clientY: 110, pointerType: "pen" }),
+    );
+    window.dispatchEvent(
+      pointerEvent("pointerup", { clientX: 20, clientY: 110, pointerType: "pen" }),
+    );
+
+    expect(mounted.controller.tabInfo(pageIdFor(2)).pinned).toBe(true);
+  });
+
   it("does not pin on a plain click or a drag that stays in the Pages panel", () => {
     const { card, mounted } = mountPinSource(2);
     card.dispatchEvent(pointerEvent("pointerdown", { clientX: 20, clientY: 300 }));
     window.dispatchEvent(pointerEvent("pointerup", { clientX: 20, clientY: 300 }));
-    expect(mounted.controller.tabInfo(pageIdFor(2)).open).toBe(false);
+    expect(mounted.controller.tabInfo(pageIdFor(2)).pinned).toBe(false);
 
     card.dispatchEvent(pointerEvent("pointerdown", { clientX: 20, clientY: 300 }));
     window.dispatchEvent(pointerEvent("pointermove", { clientX: 20, clientY: 320 }));
     expect(mounted.mount.classList.contains("is-pin-target")).toBe(false);
     window.dispatchEvent(pointerEvent("pointerup", { clientX: 20, clientY: 320 }));
-    expect(mounted.controller.tabInfo(pageIdFor(2)).open).toBe(false);
+    expect(mounted.controller.tabInfo(pageIdFor(2)).pinned).toBe(false);
   });
 
   it("moves a tab left and right from the context menu", () => {

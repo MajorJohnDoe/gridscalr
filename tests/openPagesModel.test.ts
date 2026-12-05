@@ -436,6 +436,11 @@ describe("session tab reorder and move", () => {
     expect(openPageTab(next, A)).toEqual({ pageId: A, pinned: true });
   });
 
+  it("clamps an insertion index at both ends of the list", () => {
+    expect(ids(reorderPageTab(original, A, -5))).toEqual([A, B, C]);
+    expect(ids(reorderPageTab(original, A, 99))).toEqual([B, C, A]);
+  });
+
   it("keeps the tab's pinned state and returns the same state for a no-op", () => {
     const next = reorderPageTab(original, B, 3);
     expect(ids(next)).toEqual([A, C, B]);
