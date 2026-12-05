@@ -8,7 +8,7 @@ Persistent working instructions for agents and maintainers of GridScalr. Read th
 - Frontend: TypeScript, HTML5 Canvas, PDF.js, Vite. No UI framework.
 - Desktop shell: Rust/Tauri 2.
 - Repository: `https://github.com/MajorJohnDoe/gridscalr` (public).
-- Current app version: `0.36.0`.
+- Current app version: `0.37.0`.
 - Latest public release: `v0.36.0` (2026-11-28).
 <!-- schema-freeze: 28 -->
 - Current project-file schema: `28` (the frozen 1.0 format; 1.0 itself is still deferred).
