@@ -301,13 +301,19 @@ describe("Pages panel window", () => {
   });
 
   it("hands the pending range focus to the filter when the list empties", () => {
+    const { refs, actions, render } = mount();
+    // Start from the empty panel so no card focused by an earlier test can
+    // supply the focus target this test asserts.
+    store.setProject(createProject(), "/tmp/page-list.gridscalr", false);
+    render();
+    expect(refs.dockBody.querySelector(".page-list-empty")).not.toBeNull();
+
     const project = projectWithPages(150);
     project.documents[0].kind = "tiff";
     store.setProject(project, "/tmp/page-list.gridscalr", false);
     store.ui.leftTab = "pages";
     store.ui.page = 1;
     pageStatus.setFilter("missingOcr");
-    const { refs, actions, render } = mount();
     render();
     refs.dockBody.querySelector<HTMLInputElement>(".page-window-input")!.focus();
 
@@ -322,10 +328,78 @@ describe("Pages panel window", () => {
     expect(document.activeElement).toBe(chip);
 
     // The cleared request must not pull focus back to a range control on the
-    // next render; focus returns to the page card instead.
+    // next render. A one-shot card request names the expected target without
+    // depending on `focusedPageId` left by an earlier test; a leaked window
+    // request would focus the range control instead.
+    pageWindowState.requestFocus("page_1");
     pageStatus.setFilter("all");
     render();
     expect(document.activeElement?.getAttribute("data-page")).toBe("1");
+    expect(document.activeElement?.hasAttribute("data-page-window-action")).toBe(false);
+  });
+
+  it("clears a pending range focus when an empty project render replaces the panel", () => {
+    const project = projectWithPages(150);
+    store.setProject(project, "/tmp/page-list.gridscalr", false);
+    store.ui.leftTab = "pages";
+    store.ui.page = 1;
+    const { refs, render } = mount();
+    render();
+
+    // A jump to another page sets the pending range request but lets the host
+    // navigate, so the panel has not re-rendered and still holds the request.
+    const input = refs.dockBody.querySelector<HTMLInputElement>(".page-window-input")!;
+    input.focus();
+    input.value = "140";
+    input.dispatchEvent(new Event("change"));
+    expect(document.activeElement).toBe(input);
+
+    // Every page leaves the project before that render happens, so the empty
+    // branch owns the pending request and must clear it.
+    store.setProject(createProject(), "/tmp/page-list.gridscalr", false);
+    render();
+    expect(refs.dockBody.querySelector(".page-list-empty")).not.toBeNull();
+    expect(refs.dockBody.querySelector(".page-window-input")).toBeNull();
+
+    // Give the next render an explicit card target: a leaked request would
+    // focus the range control instead of the card.
+    store.setProject(projectWithPages(150), "/tmp/page-list.gridscalr", false);
+    store.ui.page = 1;
+    pageWindowState.requestFocus("page_1");
+    render();
+    expect(refs.dockBody.querySelector(".page-window-input")).not.toBeNull();
+    expect(document.activeElement?.getAttribute("data-page")).toBe("1");
+    expect(document.activeElement?.hasAttribute("data-page-window-action")).toBe(false);
+  });
+
+  it("keeps a moved block wider than the window when no render mounts it", () => {
+    const project = projectWithPages(300);
+    store.setProject(project, "/tmp/page-list.gridscalr", false);
+    // No panel render means no mounted window for the reveal to clamp against.
+    pageReorder.reset();
+    const reorder = vi.fn();
+    pageReorder.setActions({
+      reorder,
+      goToPage: () => undefined,
+      refresh: () => undefined,
+    });
+    const select = (pageId: string, shiftKey: boolean) =>
+      pageReorder.handleClick(new MouseEvent("click", { shiftKey }), pageId);
+    select("page_1", false);
+    select("page_150", true);
+    expect(pageReorder.selectionIds()).toHaveLength(150);
+    expect(PAGE_WINDOW_SIZE).toBeLessThan(150);
+
+    pageReorder.handleKeyDown(
+      new KeyboardEvent("keydown", { key: "End", altKey: true }),
+      "page_150",
+    );
+    expect(reorder).toHaveBeenCalledTimes(1);
+    // The `: ids` fallback keeps every moved page; without a mounted window it
+    // must not clamp the block to PAGE_WINDOW_SIZE.
+    expect(pageReorder.selectionIds()).toEqual(
+      Array.from({ length: 150 }, (_value, index) => `page_${index + 1}`),
+    );
   });
 
   it("keeps a moved block selected when a render lands before the reveal", async () => {
