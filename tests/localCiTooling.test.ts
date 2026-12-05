@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { lstatSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -12,7 +12,7 @@ import {
 } from "../scripts/ci-change-classes.mjs";
 import { commandFor } from "../scripts/command-resolution.mjs";
 import { invokedDirectly } from "../scripts/scriptEntry.mjs";
-import { nodeModulesPlan } from "../scripts/worktree-setup.mjs";
+import { nodeModulesPlan } from "../scripts/worktree-plan.mjs";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -160,10 +160,14 @@ describe("import guards", () => {
   it("does not touch the filesystem or spawn when worktree-setup is imported", async () => {
     // Mock the side effects themselves: a regression must not be able to
     // remove a symlinked node_modules or start `npm ci` before the assertion.
+    // No static import of worktree-setup exists, so the mocks are in place
+    // before its one dynamic import runs.
     const lstat = vi.fn();
     const unlink = vi.fn();
     const rmdir = vi.fn();
     const spawn = vi.fn();
+    const nodeModules = resolve("node_modules");
+    const before = lstatSync(nodeModules);
     vi.resetModules();
     vi.doMock("node:fs/promises", () => ({ lstat, rmdir, unlink }));
     vi.doMock("node:child_process", () => ({ spawn }));
@@ -175,6 +179,10 @@ describe("import guards", () => {
       expect(unlink).not.toHaveBeenCalled();
       expect(rmdir).not.toHaveBeenCalled();
       expect(spawn).not.toHaveBeenCalled();
+      // The real entry is unchanged: the mock never reached the filesystem.
+      const after = lstatSync(nodeModules);
+      expect(after.isSymbolicLink()).toBe(before.isSymbolicLink());
+      expect(after.isDirectory()).toBe(before.isDirectory());
     } finally {
       vi.doUnmock("node:fs/promises");
       vi.doUnmock("node:child_process");
