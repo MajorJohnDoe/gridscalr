@@ -9,7 +9,7 @@ Persistent working instructions for agents and maintainers of GridScalr. Read th
 - Desktop shell: Rust/Tauri 2.
 - Repository: `https://github.com/MajorJohnDoe/gridscalr` (public).
 - Current app version: `0.37.0`.
-- Latest public release: `v0.36.0` (2026-11-28).
+- Latest public release: `v0.37.0` (2026-12-05, direct-download test build; `v0.36.0` remains the latest stable release).
 <!-- schema-freeze: 28 -->
 - Current project-file schema: `28` (the frozen 1.0 format; 1.0 itself is still deferred).
 - 1.0 is deferred and remains a quality gate, not a schedule: **Windows is the supported platform** — built, verified on real hardware, and published to the Microsoft Store and as a direct download. macOS and Linux artifacts are built and checksummed as best-effort downloads, labelled unverified, and are not part of the supported 1.0 claim. Also: English and Swedish UI; portable `.gridscalr.zip` packages; tested large-project performance; production-ready save, recovery and source handling. See `docs/roadmap.md` and `docs/adr/`.
