@@ -15,6 +15,7 @@ import { lstat, rmdir, unlink } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
+import { commandFor } from "./command-resolution.mjs";
 import { invokedDirectly } from "./scriptEntry.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -42,11 +43,6 @@ export function nodeModulesPlan(entry) {
     action: "refuse",
     reason: "node_modules exists but is neither a directory nor a symbolic link",
   };
-}
-
-function commandFor(name) {
-  if (process.platform !== "win32") return name;
-  return name === "npm" || name === "npx" ? `${name}.cmd` : name;
 }
 
 /**

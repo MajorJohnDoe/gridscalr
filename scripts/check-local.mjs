@@ -14,6 +14,7 @@ import { spawn } from "node:child_process";
 import { dirname, join, resolve } from "node:path";
 import { performance } from "node:perf_hooks";
 import { fileURLToPath } from "node:url";
+import { commandFor } from "./command-resolution.mjs";
 import { invokedDirectly } from "./scriptEntry.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -71,17 +72,6 @@ const USAGE = `Usage: node scripts/check-local.mjs [--full]
 Without --full this is the pre-push gate: guards, docs, site build and check,
 format, lint, translations, themes, the type check, the unit and robustness
 suites and the production build.`;
-
-/**
- * On Windows npm and the `node_modules/.bin` entries are `.cmd` shims, while
- * `cargo` is a real `.exe` from rustup. Only the shims may gain `.cmd`.
- */
-export function commandFor(name, platform = process.platform) {
-  if (platform !== "win32" || name.endsWith(".cmd")) return name;
-  const isShim =
-    name === "npm" || name === "npx" || /(^|[\\/])node_modules[\\/]\.bin[\\/][^\\/]+$/.test(name);
-  return isShim ? `${name}.cmd` : name;
-}
 
 function runStep(name, command, args, cwd = ROOT) {
   return new Promise((resolvePromise, reject) => {

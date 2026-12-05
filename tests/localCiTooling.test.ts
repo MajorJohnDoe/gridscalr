@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -10,7 +10,7 @@ import {
   classifyChanges,
   resolveDiffRange,
 } from "../scripts/ci-change-classes.mjs";
-import { commandFor } from "../scripts/check-local.mjs";
+import { commandFor } from "../scripts/command-resolution.mjs";
 import { invokedDirectly } from "../scripts/scriptEntry.mjs";
 import { nodeModulesPlan } from "../scripts/worktree-setup.mjs";
 
@@ -157,41 +157,119 @@ describe("import guards", () => {
     expect(invokedDirectly("not-a-file-url", script)).toBe(false);
   });
 
-  it("does not run the worktree setup when the module is imported", async () => {
-    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+  it("does not touch the filesystem or spawn when worktree-setup is imported", async () => {
+    // Mock the side effects themselves: a regression must not be able to
+    // remove a symlinked node_modules or start `npm ci` before the assertion.
+    const lstat = vi.fn();
+    const unlink = vi.fn();
+    const rmdir = vi.fn();
+    const spawn = vi.fn();
     vi.resetModules();
-    await import("../scripts/worktree-setup.mjs");
-    // An unguarded main() awaits lstat before it logs; give it a turn to run.
-    await new Promise((resolveDelay) => setTimeout(resolveDelay, 50));
-    expect(log).not.toHaveBeenCalled();
+    vi.doMock("node:fs/promises", () => ({ lstat, rmdir, unlink }));
+    vi.doMock("node:child_process", () => ({ spawn }));
+    try {
+      await import("../scripts/worktree-setup.mjs");
+      // An unguarded main() awaits lstat before it logs; give it a turn to run.
+      await new Promise((resolveDelay) => setTimeout(resolveDelay, 50));
+      expect(lstat).not.toHaveBeenCalled();
+      expect(unlink).not.toHaveBeenCalled();
+      expect(rmdir).not.toHaveBeenCalled();
+      expect(spawn).not.toHaveBeenCalled();
+    } finally {
+      vi.doUnmock("node:fs/promises");
+      vi.doUnmock("node:child_process");
+      vi.resetModules();
+    }
   });
 
-  it("does not run the local gate when the module is imported", async () => {
-    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+  it("does not spawn the local gate when check-local is imported", async () => {
+    const spawn = vi.fn();
     vi.resetModules();
-    await import("../scripts/check-local.mjs");
-    expect(log).not.toHaveBeenCalled();
+    vi.doMock("node:child_process", () => ({ spawn }));
+    try {
+      await import("../scripts/check-local.mjs");
+      await new Promise((resolveDelay) => setTimeout(resolveDelay, 50));
+      expect(spawn).not.toHaveBeenCalled();
+    } finally {
+      vi.doUnmock("node:child_process");
+      vi.resetModules();
+    }
   });
 });
 
-describe("Windows command resolution", () => {
+describe("shared command resolution", () => {
   it("adds .cmd only to npm, npx and node_modules/.bin shims", () => {
     expect(commandFor("npm", "win32")).toBe("npm.cmd");
     expect(commandFor("npx", "win32")).toBe("npx.cmd");
     expect(commandFor("C:\\repo\\node_modules\\.bin\\tsc", "win32")).toBe(
       "C:\\repo\\node_modules\\.bin\\tsc.cmd",
     );
+    expect(commandFor("C:/repo/node_modules/.bin/tsc", "win32")).toBe(
+      "C:/repo/node_modules/.bin/tsc.cmd",
+    );
+    expect(commandFor("npm.cmd", "win32")).toBe("npm.cmd");
     expect(commandFor("cargo", "win32")).toBe("cargo");
   });
 
   it("leaves commands untouched on other platforms", () => {
     expect(commandFor("npm", "linux")).toBe("npm");
+    expect(commandFor("npx", "linux")).toBe("npx");
     expect(commandFor("cargo", "linux")).toBe("cargo");
     expect(commandFor("/repo/node_modules/.bin/tsc", "linux")).toBe("/repo/node_modules/.bin/tsc");
   });
 });
 
 describe("change-classification output", () => {
+  it("writes the classes to GITHUB_OUTPUT and exits 0", () => {
+    const directory = mkdtempSync(join(tmpdir(), "gridscalr-ci-output-"));
+    const output = join(directory, "output.txt");
+    try {
+      const result = spawnSync(process.execPath, [resolve("scripts/ci-change-classes.mjs")], {
+        cwd: resolve("."),
+        env: {
+          ...process.env,
+          GITHUB_EVENT_NAME: "push",
+          GITHUB_EVENT_PATH: join(directory, "missing-event.json"),
+          GITHUB_SHA: "abc",
+          GITHUB_OUTPUT: output,
+        },
+        encoding: "utf8",
+      });
+      expect(result.status).toBe(0);
+      // A missing event file falls back to every tracked file, which lives in
+      // both `src` and `src-tauri`, so both lanes run.
+      expect(readFileSync(output, "utf8")).toBe("ui=true\nrust=true\n");
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
+  it("falls back to both lanes and exits 0 when classification fails", () => {
+    const directory = mkdtempSync(join(tmpdir(), "gridscalr-ci-fallback-"));
+    const output = join(directory, "output.txt");
+    try {
+      const result = spawnSync(process.execPath, [resolve("scripts/ci-change-classes.mjs")], {
+        // Outside any repository, so `git ls-files` fails and the script must
+        // fall back instead of skipping a lane.
+        cwd: directory,
+        env: {
+          ...process.env,
+          GITHUB_EVENT_NAME: "push",
+          GITHUB_EVENT_PATH: join(directory, "missing-event.json"),
+          GITHUB_SHA: "abc",
+          GITHUB_OUTPUT: output,
+          GIT_CEILING_DIRECTORIES: tmpdir(),
+        },
+        encoding: "utf8",
+      });
+      expect(result.status).toBe(0);
+      expect(result.stderr).toContain("Could not classify changed files");
+      expect(readFileSync(output, "utf8")).toBe("ui=true\nrust=true\n");
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
   it("fails the changes job when GITHUB_OUTPUT cannot be written", () => {
     const directory = mkdtempSync(join(tmpdir(), "gridscalr-ci-output-"));
     try {
