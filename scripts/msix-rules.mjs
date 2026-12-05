@@ -126,13 +126,25 @@ export function isPlaceholderPublisher(publisher) {
 }
 
 /**
+ * True when a publisher DN already carries Microsoft's unsigned-package OID.
+ * The comparison ignores case and whitespace, so an OID supplied directly
+ * through `MSIX_PUBLISHER`/`--publisher` cannot bypass the release guard by
+ * changing its spelling.
+ */
+export function carriesUnsignedPublisherOid(publisher) {
+  if (typeof publisher !== "string") return false;
+  const normalize = (value) => value.replace(/\s+/g, "").toLowerCase();
+  return normalize(publisher).includes(normalize(MSIX_UNSIGNED_PUBLISHER_OID));
+}
+
+/**
  * Appends the Microsoft unsigned-package OID to a publisher DN, so the package
  * can be installed with `Add-AppxPackage -AllowUnsigned` on Windows 11 for
  * local testing. It is idempotent and never part of a signed or release build.
  */
 export function unsignedPublisher(publisher) {
   const dn = typeof publisher === "string" ? publisher.trim() : "";
-  if (dn.includes(MSIX_UNSIGNED_PUBLISHER_OID)) return dn;
+  if (carriesUnsignedPublisherOid(dn)) return dn;
   return `${dn}, ${MSIX_UNSIGNED_PUBLISHER_OID}`;
 }
 
@@ -165,7 +177,7 @@ export function evaluateMsixIdentity({
       "identity-name-invalid",
       "The MSIX identity name may use letters, digits, periods and dashes, and must start and end with a letter or digit.",
     );
-  } else if (release && name === MSIX_IDENTITY_PLACEHOLDER) {
+  } else if (release && name.toLowerCase() === MSIX_IDENTITY_PLACEHOLDER.toLowerCase()) {
     add(
       "identity-name-placeholder",
       `The MSIX identity name is still the placeholder "${MSIX_IDENTITY_PLACEHOLDER}". ` +
@@ -179,12 +191,21 @@ export function evaluateMsixIdentity({
       "publisher-invalid",
       'The MSIX publisher must be a distinguished name beginning with "CN=".',
     );
-  } else if (release && isPlaceholderPublisher(dn)) {
-    add(
-      "publisher-placeholder",
-      `The MSIX publisher is still the placeholder "${MSIX_PUBLISHER_PLACEHOLDER}". ` +
-        "A release build must use the Partner Center publisher identity.",
-    );
+  } else {
+    if (release && isPlaceholderPublisher(dn)) {
+      add(
+        "publisher-placeholder",
+        `The MSIX publisher is still the placeholder "${MSIX_PUBLISHER_PLACEHOLDER}". ` +
+          "A release build must use the Partner Center publisher identity.",
+      );
+    }
+    if (release && carriesUnsignedPublisherOid(dn)) {
+      add(
+        "publisher-unsigned-oid",
+        `The MSIX publisher carries Microsoft's unsigned-package OID "${MSIX_UNSIGNED_PUBLISHER_OID}". ` +
+          "That OID is for local testing only; a release build must be signed and must not carry it.",
+      );
+    }
   }
 
   const displayName = typeof publisherDisplayName === "string" ? publisherDisplayName.trim() : "";

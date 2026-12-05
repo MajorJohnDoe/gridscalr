@@ -257,9 +257,11 @@ unsigned rehearsal of the current `0.x` version is still possible.
 name `GridScalrPlaceholder`. That is allowed only for a rehearsal such as this
 workflow's pull-request build. `--release`, or a tag build detected through
 `GITHUB_REF`, refuses the placeholder identity name, publisher and publisher
-display name, and exits before `makeappx` runs. Pass `--release` only once the
-real Partner Center identity is known. A tag build must fail loudly rather than
-upload a package the Store would reject.
+display name, and exits before `makeappx` runs. The identity-name check is
+case-insensitive, so `gridscalr`, `GRIDSCALR` and mixed-case variants are
+refused as well. Pass `--release` only once the real Partner Center identity is
+known. A tag build must fail loudly rather than upload a package the Store
+would reject.
 
 The three logos under `src-tauri/msix/assets/` are copies of the Tauri-generated
 icons from `src-tauri/icons/` (`Square44x44Logo.png`, `Square150x150Logo.png`
@@ -298,7 +300,10 @@ Add-AppxPackage -Path .\GridScalr_<version>_x64_unsigned-dev.msix -AllowUnsigned
 This is a test-only path. Microsoft says not to distribute an unsigned package;
 remove the OID before signing because a signed package must carry the
 certificate subject as its publisher. `--dev-unsigned` is refused together with
-`--release`.
+`--release`. A release build also refuses a publisher that already carries the
+unsigned-package OID, whether `--dev-unsigned` added it or it was passed
+directly through `MSIX_PUBLISHER`/`--publisher`; the `publisher-unsigned-oid`
+guard exits before `makeappx` runs.
 
 **Any supported Windows, signed test package.** Build with `MSIX_PUBLISHER` set
 to the subject of a self-signed certificate, sign the package with that

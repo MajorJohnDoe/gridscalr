@@ -68,6 +68,7 @@ export declare const MSIX_PRESENCE_ONLY_FILES: readonly string[];
 
 export declare function toIdentityVersion(version: string): string;
 export declare function isPlaceholderPublisher(publisher: string): boolean;
+export declare function carriesUnsignedPublisherOid(publisher: string): boolean;
 export declare function unsignedPublisher(publisher: string): string;
 export declare function evaluateMsixIdentity(input?: MsixIdentityInput): MsixIdentityResult;
 export declare function escapeXml(value: unknown): string;
