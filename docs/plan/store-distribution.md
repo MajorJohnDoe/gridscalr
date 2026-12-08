@@ -3,10 +3,13 @@
 **Status:** plan. **Packaging exists; nothing is published.** An unsigned MSIX
 can be assembled by `scripts/build-msix.mjs` and built on `windows-latest` by
 `.github/workflows/msix.yml` (issue
-[#431](https://github.com/MajorJohnDoe/gridscalr/issues/431)), but there is no
-Partner Center identity, no Store submission and no published Store build. This
+[#431](https://github.com/MajorJohnDoe/gridscalr/issues/431)). The Partner Center
+identity is configured as GitHub Actions repository variables
+(`MSIX_IDENTITY_NAME`, `MSIX_PUBLISHER`, `MSIX_PUBLISHER_DISPLAY_NAME`) and the
+`v*` tag build consumes it with `--release`; the clean-machine install and the
+Store submission remain pending, and there is no published Store build. This
 document records the decisions and the exact user-facing copy so the
-distribution model is settled before a Partner Center identity is created.
+distribution model is settled before the first Store submission.
 When the first Store build is published, the "Copy to add at release" section
 below moves into the user guide, `README.md` and
 [`limitations.md`](../limitations.md), and this document becomes the record.
