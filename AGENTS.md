@@ -8,11 +8,11 @@ Persistent working instructions for agents and maintainers of GridScalr. Read th
 - Frontend: TypeScript, HTML5 Canvas, PDF.js, Vite. No UI framework.
 - Desktop shell: Rust/Tauri 2.
 - Repository: `https://github.com/MajorJohnDoe/gridscalr` (public).
-- Current app version: `0.37.0`.
+- Current app version: `1.0.0`.
 - Latest public release: `v0.37.0` (2026-12-05, direct-download test build; `v0.36.0` remains the latest stable release).
 <!-- schema-freeze: 28 -->
-- Current project-file schema: `28` (the frozen 1.0 format; 1.0 itself is still deferred).
-- 1.0 is deferred and remains a quality gate, not a schedule: **Windows is the supported platform** — built, verified on real hardware, and published to the Microsoft Store and as a direct download. macOS and Linux artifacts are built and checksummed as best-effort downloads, labelled unverified, and are not part of the supported 1.0 claim. Also: English and Swedish UI; portable `.gridscalr.zip` packages; tested large-project performance; production-ready save, recovery and source handling. See `docs/roadmap.md` and `docs/adr/`.
+- Current project-file schema: `28` (the frozen 1.0 format shipped by `1.0.0`).
+- 1.0 is prepared as `1.0.0` and remains a quality gate, not a schedule: **Windows is the supported platform** — built, verified on real hardware, and published to the Microsoft Store and as a direct download. macOS and Linux artifacts are built and checksummed as best-effort downloads, labelled unverified, and are not part of the supported 1.0 claim. Also: English and Swedish UI; portable `.gridscalr.zip` packages; tested large-project performance; production-ready save, recovery and source handling. See `docs/roadmap.md` and `docs/adr/`.
 - Milestones 1–5 are complete. Milestone 2A added categories, rooms, the count tool, deduction areas, the quantities panel, and measurement bulk edits. Milestone 2B added waste, rounding, order quantities, and quantity CSV/PDF reports. Milestone 3A added quick areas, manual scale, per-page scale locks, and markup snapping. Milestone 3B added the drawing export dialog with page ranges, crop areas, layer selection, labels, calibration, and a legend. Milestone 4 added embedded PNG/JPEG images, background and annotation modes, image handles, opacity, rotation, and image-aware PDF export. Milestone 5 added scanned TIF import as lossless CCITT G3/G4 pages, multiple source documents per project, append-only page numbering, and schema v6.
 - `App.ts` and `CanvasView.ts` are integration points, not implementation sites. New user-facing features live under `src/features/<feature>/`; see `docs/adr/0001-feature-modules.md`. A pull request that adds more than roughly 50–100 lines of new business logic to either integration file must justify it or extract a module.
 
@@ -397,7 +397,7 @@ The reusable prompts live in
 
 ## Versioning and releases
 
-App versions follow [Semantic Versioning](https://semver.org/). The app is still pre-1.0, so minor versions may contain planned Milestone features and patch versions are fixes.
+App versions follow [Semantic Versioning](https://semver.org/). The app is at `1.0.0`: pre-1.0 minor versions carried planned Milestone features, and from 1.0 a minor version carries planned features while patch versions are fixes.
 
 The app version must match in all three files:
 

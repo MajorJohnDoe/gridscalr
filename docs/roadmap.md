@@ -5,12 +5,13 @@ workstreams, the release quality gate and the backlog. It is not a schedule.
 Detailed planning documents live in `docs/plan/`; the historical
 implementation plans are in [`docs/plan/archive/`](plan/archive/README.md).
 
-Current version: **0.37.0** · Project-file schema: **28 (frozen 1.0 format)**
+Current version: **1.0.0** · Project-file schema: **28 (frozen 1.0 format)**
 
-1.0 is **deferred** and remains a quality gate, not a target date. Work is
-organised by foundation slices so the product can release pre-1.0 minors while
-the base becomes stable. Feature details belong in GitHub issues, not in a
-version-numbered roadmap.
+1.0 is the current release candidate, prepared as `1.0.0` and pending the
+maintainer's manual Windows pass and the explicit tag approval. It remains a
+quality gate, not a target date. Work is organised by foundation slices so the
+product can release pre-1.0 minors while the base becomes stable. Feature
+details belong in GitHub issues, not in a version-numbered roadmap.
 
 **0.29.0 is the first Drift Slice**, released on schema 28:
 [`release-notes/0.29.0.md`](release-notes/0.29.0.md). 1.0 remains a quality gate,
@@ -112,8 +113,9 @@ Drift Slice 1. The migration ladder, the compatibility promise and the
 committed `schema 1–28` corpus end at 28: a 1.0 project always loads in every
 later 1.x, and every later bump needs a deterministic migration from 28, its own
 committed fixture, round-trip and determinism tests, and the updated status
-lines, not a routine bump. 1.0 itself remains deferred until the release gate is
-met; the schema freeze does not freeze the release.
+lines, not a routine bump. 1.0 ships as `1.0.0` once the release gate and the
+maintainer's manual Windows pass are complete; the schema freeze does not freeze
+the release.
 
 **Drift Slice 1 — data foundation** is complete on schema 28. It adds typed
 custom fields and field sets ([#275](https://github.com/MajorJohnDoe/gridscalr/issues/275)),
@@ -229,11 +231,22 @@ makes eight themes with a fresh screenshot pass
 package: the first Store version is `1.0.0`. No schema field changed; schema 28
 stays the frozen 1.0 format.
 
+**1.0.0 is prepared** as the first Microsoft Store release and the same direct
+download ([`release-notes/1.0.0.md`](release-notes/1.0.0.md)): version `1.0.0`
+with schema 28, the `v*` MSIX workflow using the Partner Center identity
+([#469](https://github.com/MajorJohnDoe/gridscalr/pull/469)), the tightened MSIX
+guards ([#466](https://github.com/MajorJohnDoe/gridscalr/pull/466)) and the
+`serde_json` advisory patch ([#470](https://github.com/MajorJohnDoe/gridscalr/pull/470)).
+Nothing is tagged or published; the maintainer's manual Windows pass and the
+explicit tag approval remain
+([#432](https://github.com/MajorJohnDoe/gridscalr/issues/432),
+[#433](https://github.com/MajorJohnDoe/gridscalr/issues/433)).
+
 Schema 28 shipped in 0.29.0, not in the released 0.28.0 binary. The quality gate
 for 1.0 is unchanged: Windows, macOS and Linux artifacts, the two interface
 languages, portable packages, tested large-project performance, and
-production-ready save, recovery and source handling. 1.0 follows when that gate
-is met, not on a date.
+production-ready save, recovery and source handling. 1.0.0 ships when that gate
+and the manual pass are complete, not on a date.
 
 Schema history and migration rules are documented in
 [`project-file.md`](project-file.md).
@@ -403,9 +416,10 @@ Microsoft Store distribution, the update model and the dual-install file
 association are recorded in
 [`plan/store-distribution.md`](plan/store-distribution.md); the ordered work is
 epic [#433](https://github.com/MajorJohnDoe/gridscalr/issues/433). An unsigned
-MSIX can now be built and is verified in CI, but **nothing is published**: there
-is no Partner Center identity, no Store submission and no clean-machine install
-result yet.
+MSIX can now be built and is verified in CI, and the Partner Center identity is
+configured as GitHub Actions repository variables, but **nothing is published**:
+there is no Store submission, no clean-machine install result and no tagged
+1.0.0 yet.
 
 ## Backlog and candidates
 
