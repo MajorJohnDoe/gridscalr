@@ -209,16 +209,33 @@ Tauri 2 does not produce MSIX, so the Store package is built separately from the
 NSIS/MSI artifacts. `.github/workflows/msix.yml` builds the release executable
 with `npm run tauri build -- --no-bundle`, runs `node scripts/build-msix.mjs`,
 prints the package size, unpacks the package and verifies the payload and
-manifest identity, then uploads `gridscalr-msix-unsigned`. It runs on
-`workflow_dispatch` and on pull requests that touch the packaging files. It does
-**not** run on a tag yet: the placeholder identity below is not a Store-valid
-identity.
+manifest identity, then uploads the package. It runs on `workflow_dispatch`, on
+`v*` tags and on pull requests that touch the packaging files.
+
+**Release-tag MSIX.** On a `v*` tag the workflow passes the three **repository
+variables** `MSIX_IDENTITY_NAME`, `MSIX_PUBLISHER` and
+`MSIX_PUBLISHER_DISPLAY_NAME` to the build and adds `--release`, so the release
+guard refuses a placeholder identity, a zero major or a non-zero revision. The
+tag artifact is named `gridscalr-msix-<tag>` and is retained for 90 days; it is
+the file the maintainer uploads to Partner Center. A missing or empty variable
+fails the job before the build with an error that names the variable; it never
+falls back to the placeholder. The three values are repository variables, not
+secrets, and are never committed to the repository. Set them once under
+**GitHub → Settings → Secrets and variables → Actions → Variables**.
+
+A manual dispatch or a packaging pull request is a rehearsal: it removes the
+repository variables from the build environment, uses the placeholder identity
+without `--release`, and uploads `gridscalr-msix-unsigned` for 14 days. That
+keeps the rehearsal honest instead of producing a package that looks like a
+Store candidate.
 
 The uploaded CI artifact is **unsigned and cannot be installed**. Windows only
 deploys signed packages, so `Add-AppxPackage` refuses it with
-`TRUST_E_NOSIGNATURE`. It exists for payload inspection only: download it and
-run `makeappx unpack /p <file>.msix /d <folder>` to read the executable,
-resources and manifest.
+`TRUST_E_NOSIGNATURE`. It exists for payload inspection with
+`makeappx unpack /p <file>.msix /d <folder>`, and for a tag build it exists so
+the maintainer can upload the unchanged package to Partner Center. The Store
+re-signs the submitted package; this repository does not sign, submit or publish
+it.
 
 On Windows with the Windows 10/11 SDK (`makeappx.exe`), build locally:
 
@@ -244,8 +261,8 @@ Three identity parameters:
 - `MSIX_PUBLISHER_DISPLAY_NAME` (or `--publisher-display-name`): the publisher
   display name shown in the package properties.
 
-The version comes from `package.json`; `0.36.0` becomes the four-part
-`0.36.0.0`. A prerelease suffix is rejected because the Store refuses a
+The version comes from `package.json`; `1.0.0` becomes the four-part
+`1.0.0.0`. A prerelease suffix is rejected because the Store refuses a
 prerelease package identity version, a non-zero revision is rejected because
 the Store reserves the fourth section and requires 0, and a **release** build
 rejects a major of 0 because the Store rejects a first identity-version section
@@ -262,6 +279,20 @@ case-insensitive, so `gridscalr`, `GRIDSCALR` and mixed-case variants are
 refused as well. Pass `--release` only once the real Partner Center identity is
 known. A tag build must fail loudly rather than upload a package the Store
 would reject.
+
+**Tag flow.** Once the three repository variables are set:
+
+1. Set the app version to `1.0.0` in the three version files and run the checks
+   above.
+2. Push a `v1.0.0` tag. `.github/workflows/msix.yml` validates the variables,
+   builds with `--release` and uploads `gridscalr-msix-v1.0.0`.
+3. Download that artifact from the run and upload the `.msix` to Partner Center.
+   The Store signs it; do not sign, re-pack or otherwise modify it locally.
+4. Record the run and artifact name with the Store submission. The tag build
+   does not create a GitHub Release or publish anything.
+
+A failed tag build is a release failure: fix the variables or the package and
+cut a new tag; do not move a published tag onto a different commit.
 
 The three logos under `src-tauri/msix/assets/` are copies of the Tauri-generated
 icons from `src-tauri/icons/` (`Square44x44Logo.png`, `Square150x150Logo.png`
