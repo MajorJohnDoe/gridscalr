@@ -197,6 +197,22 @@ describe("MSIX identity evaluation", () => {
     expect(codes(empty.issues)).toEqual(["publisher-display-name-invalid"]);
   });
 
+  it("reports empty identity values on a release tag instead of accepting a placeholder", () => {
+    const result = evaluateMsixIdentity({
+      identityName: "",
+      publisher: "",
+      publisherDisplayName: "",
+      packageVersion: "1.0.0",
+      release: true,
+    });
+    expect(result.ok).toBe(false);
+    expect(codes(result.issues)).toEqual([
+      "identity-name-invalid",
+      "publisher-invalid",
+      "publisher-display-name-invalid",
+    ]);
+  });
+
   it("refuses a zero major in a release build but allows it for a rehearsal", () => {
     const release = evaluateMsixIdentity({
       identityName: "MajorJohnDoe.GridScalr",
@@ -499,6 +515,51 @@ describe("build script guard", () => {
     }
   });
 
+  it("fails an empty tag environment instead of falling back to the placeholder", () => {
+    const directory = mkdtempSync(join(tmpdir(), "gridscalr-msix-"));
+    const layout = join(directory, "layout");
+    const unpacked = join(directory, "unpacked");
+    const output = join(directory, "package.msix");
+    try {
+      const result = spawnSync(
+        process.execPath,
+        [
+          join(root, "scripts", "build-msix.mjs"),
+          "--release",
+          "--version",
+          "1.0.0",
+          "--layout",
+          layout,
+          "--unpacked",
+          unpacked,
+          "--out",
+          output,
+        ],
+        {
+          encoding: "utf8",
+          env: {
+            ...process.env,
+            GITHUB_REF: "refs/tags/v1.0.0",
+            MSIX_IDENTITY_NAME: "",
+            MSIX_PUBLISHER: "",
+            MSIX_PUBLISHER_DISPLAY_NAME: "",
+          },
+        },
+      );
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain("identity-name-invalid");
+      expect(result.stderr).toContain("publisher-invalid");
+      expect(result.stderr).toContain("publisher-display-name-invalid");
+      expect(result.stderr).not.toContain("placeholder");
+      expect(result.stderr).not.toContain("makeappx");
+      expect(existsSync(layout)).toBe(false);
+      expect(existsSync(unpacked)).toBe(false);
+      expect(existsSync(output)).toBe(false);
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
   it("refuses an OID supplied through MSIX_PUBLISHER in release mode", () => {
     const directory = mkdtempSync(join(tmpdir(), "gridscalr-msix-"));
     const layout = join(directory, "layout");
@@ -558,15 +619,43 @@ describe("MSIX workflow wiring", () => {
     expect(workflow).toContain("MSIX_PUBLISHER_DISPLAY_NAME");
   });
 
-  it("uploads the unsigned package under a stable artifact name", () => {
-    expect(workflow).toContain("actions/upload-artifact@");
-    expect(workflow).toContain("name: gridscalr-msix-unsigned");
-    expect(workflow).toContain("src-tauri/target/msix/");
+  it("starts on a v* tag, manual dispatch and packaging pull requests", () => {
+    expect(workflow).toMatch(
+      /^on:\n {2}workflow_dispatch:\n {2}push:\n {4}tags: \["v\*"\]\n {2}pull_request:/m,
+    );
+    expect(workflow).toContain(".github/workflows/msix.yml");
   });
 
-  it("has no tag trigger while the identity is a placeholder", () => {
-    expect(workflow).not.toMatch(/^\s+push:/m);
-    expect(workflow).not.toContain("refs/tags");
+  it("uses the Partner Center repository variables and --release on a tag", () => {
+    expect(workflow).toContain("MSIX_IDENTITY_NAME: ${{ vars.MSIX_IDENTITY_NAME }}");
+    expect(workflow).toContain("MSIX_PUBLISHER: ${{ vars.MSIX_PUBLISHER }}");
+    expect(workflow).toContain(
+      "MSIX_PUBLISHER_DISPLAY_NAME: ${{ vars.MSIX_PUBLISHER_DISPLAY_NAME }}",
+    );
+    expect(workflow).toContain("if: github.ref_type == 'tag'");
+    expect(workflow).toContain('$arguments += "--release"');
+    expect(workflow).not.toContain("${{ secrets.");
+  });
+
+  it("fails a tag build when a repository variable is empty", () => {
+    expect(workflow).toContain("Require the Partner Center identity on a release tag");
+    expect(workflow).toContain("IsNullOrWhiteSpace");
+    expect(workflow).toContain("never falls back to the placeholder");
+  });
+
+  it("keeps the placeholder identity and no --release for a rehearsal", () => {
+    expect(workflow).toContain("Remove-Item Env:MSIX_IDENTITY_NAME");
+    expect(workflow).toContain("Remove-Item Env:MSIX_PUBLISHER");
+    expect(workflow).toContain("Remove-Item Env:MSIX_PUBLISHER_DISPLAY_NAME");
+    expect(workflow).not.toMatch(/MSIX_IDENTITY_NAME: (GridScalr|CN=GridScalrPlaceholder)/);
+  });
+
+  it("uploads the unsigned package under a tag or rehearsal artifact name", () => {
+    expect(workflow).toContain("actions/upload-artifact@");
+    expect(workflow).toContain("format('gridscalr-msix-{0}', github.ref_name)");
+    expect(workflow).toContain("gridscalr-msix-unsigned");
+    expect(workflow).toContain("retention-days: ${{ github.ref_type == 'tag' && 90 || 14 }}");
+    expect(workflow).toContain("src-tauri/target/msix/");
   });
 
   it("requests read-only workflow permissions", () => {
@@ -595,6 +684,16 @@ describe("MSIX documentation", () => {
     expect(releasing).toContain("Add-AppxPackage");
     expect(releasing).toContain("single instance");
     expect(releasing).toContain("Explorer");
+  });
+
+  it("documents the release-tag flow and the repository variables", () => {
+    const releasing = read("docs", "releasing.md");
+    expect(releasing).toContain("repository variables");
+    expect(releasing).toMatch(/repository variables, not\s+secrets/);
+    expect(releasing).toContain("gridscalr-msix-<tag>");
+    expect(releasing).toContain("v1.0.0");
+    expect(releasing).toContain("90 days");
+    expect(releasing).toContain("Partner Center");
   });
 
   it("documents the three install paths and the unsigned artifact limit", () => {
