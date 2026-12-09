@@ -118,6 +118,16 @@ const pairUrls = {
     sv: `${baseUrl}/sv/jamfor/excel/`,
     "x-default": `${baseUrl}/compare/excel/`,
   },
+  support: {
+    en: `${baseUrl}/support/`,
+    sv: `${baseUrl}/sv/support/`,
+    "x-default": `${baseUrl}/support/`,
+  },
+  privacy: {
+    en: `${baseUrl}/privacy/`,
+    sv: `${baseUrl}/sv/integritet/`,
+    "x-default": `${baseUrl}/privacy/`,
+  },
 };
 
 const pages = [
@@ -730,6 +740,82 @@ const pages = [
     metaTerms: ["jämförelse", "kalkylark", "mängdning", "spårbarhet", "avdrag", "csv"],
     bodyTerms: ["kalkylark", "spårbar", "csv", "excel", "revision"],
   },
+  {
+    file: "support/index.html",
+    lang: "en",
+    kind: "legal",
+    pair: "support",
+    canonical: pairUrls.support.en,
+    title: "GridScalr support — help, requirements and reporting",
+    description:
+      "GridScalr has no account or support portal. Read the user guide, workflows, shortcuts and limitations, then report a bug with the version and steps on GitHub.",
+    titleTerms: ["support", "help", "requirements"],
+    h1Terms: ["support"],
+    metaTerms: ["account", "support portal", "user guide", "github"],
+    bodyTerms: [
+      "local-first",
+      "user guide",
+      "workflows",
+      "keyboard shortcuts",
+      "known limitations",
+      "github issues",
+      "system requirements",
+      "webview2",
+      "best-effort",
+    ],
+  },
+  {
+    file: "sv/support/index.html",
+    lang: "sv",
+    kind: "legal",
+    pair: "support",
+    canonical: pairUrls.support.sv,
+    title: "Support för GridScalr — hjälp, krav och felrapporter",
+    description:
+      "GridScalr har inget konto och ingen supportportal. Läs användarguiden, arbetsflödena och begränsningarna och rapportera fel med version och steg på GitHub.",
+    titleTerms: ["support", "hjälp", "krav"],
+    h1Terms: ["support"],
+    metaTerms: ["supportportal", "användarguiden", "begränsningarna", "github"],
+    bodyTerms: [
+      "lokalt först",
+      "användarguide",
+      "arbetsflöden",
+      "tangentbordsgenvägar",
+      "kända begränsningar",
+      "github-ärenden",
+      "systemkrav",
+      "webview2",
+      "mån av tid",
+    ],
+  },
+  {
+    file: "privacy/index.html",
+    lang: "en",
+    kind: "legal",
+    pair: "privacy",
+    canonical: pairUrls.privacy.en,
+    title: "GridScalr privacy policy — local-first, no telemetry",
+    description:
+      "GridScalr keeps drawings, project data and settings on your device. There is no account, no telemetry or analytics, and nothing is sent to GridScalr servers.",
+    titleTerms: ["privacy policy", "local-first", "telemetry"],
+    h1Terms: ["privacy"],
+    metaTerms: ["device", "account", "telemetry", "servers"],
+    bodyTerms: ["pdf", "autosave", "microsoft store", "diagnostics", "github issues", "children"],
+  },
+  {
+    file: "sv/integritet/index.html",
+    lang: "sv",
+    kind: "legal",
+    pair: "privacy",
+    canonical: pairUrls.privacy.sv,
+    title: "GridScalr integritetspolicy — lokalt, ingen telemetri",
+    description:
+      "GridScalr behåller ritningar, projektdata och inställningar på din enhet. Det finns inget konto, ingen telemetri eller analys och inget skickas till GridScalr.",
+    titleTerms: ["integritetspolicy", "lokalt", "telemetri"],
+    h1Terms: ["integritet"],
+    metaTerms: ["enhet", "konto", "telemetri", "gridscalr"],
+    bodyTerms: ["pdf", "autosparnings", "microsoft store", "diagnostik", "github-ärenden", "barn"],
+  },
 ];
 
 const downloadUrl = `${baseUrl}/`;
@@ -962,7 +1048,9 @@ function checkImages(document, page) {
           ? 2
           : page.kind === "tour"
             ? 6
-            : 12;
+            : page.kind === "legal"
+              ? 0
+              : 12;
   assert(images.length >= minimum, `${page.file}: expected at least ${minimum} images`);
 
   const eager = images.filter((img) => img.getAttribute("fetchpriority") === "high");
@@ -1000,7 +1088,9 @@ function checkImages(document, page) {
           ? 2
           : page.kind === "tour"
             ? 6
-            : 14;
+            : page.kind === "legal"
+              ? 0
+              : 14;
   assert(
     lightboxTriggers.length >= minimumShots,
     `${page.file}: expected at least ${minimumShots} lightbox screenshots`,
