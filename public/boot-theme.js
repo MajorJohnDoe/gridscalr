@@ -2,6 +2,8 @@
  * Pre-paint theme bootstrap. Loaded as an external script so the application
  * CSP can stay script-src 'self'. Keep the palette in sync with
  * src/styles/themes/*.css; this only colours the static boot screen.
+ * The light `colorScheme` list below must match LIGHT_THEMES in
+ * src/theme/theme.ts; tests/theme.test.ts pins the two together.
  */
 (function () {
   var palettes = {

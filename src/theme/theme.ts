@@ -30,8 +30,13 @@ export const THEME_OPTIONS: ThemeOption[] = [
 
 const LIGHT_QUERY = "(prefers-color-scheme: light)";
 
-/** Palettes that carry dark text on light surfaces inside the app. */
-const LIGHT_THEMES: ReadonlySet<ThemeId> = new Set<ThemeId>(["light-green", "light-grey"]);
+/**
+ * Palettes that carry dark text on light surfaces inside the app.
+ * `public/boot-theme.js` repeats this list as a standalone pre-paint script
+ * (it cannot import this module); `tests/theme.test.ts` pins the two sides
+ * together so a palette added on only one side fails the suite.
+ */
+export const LIGHT_THEMES: ReadonlySet<ThemeId> = new Set<ThemeId>(["light-green", "light-grey"]);
 
 export function resolveTheme(preference: ThemePreference): ThemeId {
   if (preference !== "system") return preference;

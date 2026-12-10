@@ -204,6 +204,18 @@ try {
   await openMarkupsItem(page, "item_floor_living");
   await capture("hero.png");
 
+  // The Properties panel for the selected measurement, captured on its own so
+  // the label-size spacing (the 10 px margin that replaced the label help
+  // note, #427) is pinned even though hero.png also shows it at full width.
+  await page.mouse.move(2, 2);
+  await settlePage(page);
+  await page.waitForTimeout(60);
+  await compareScreenshot(
+    page,
+    "measurement-inspector.png",
+    await page.locator("aside.inspector").screenshot(),
+  );
+
   await page.keyboard.press("Escape");
   await openMarkupsItem(page, "item_cloud_dock", "draw");
   await page.getByRole("button", { name: "Layers" }).click();
@@ -240,8 +252,8 @@ try {
   assert.equal(failed, false, "Visual regression differences were found.");
   console.log(
     update
-      ? "Visual baselines updated: 4 screens."
-      : `Visual regression passed: 4 screens, tolerance ${tolerance.maxDiffPixels} px / ${tolerance.maxChannelDelta} channel.`,
+      ? "Visual baselines updated: 5 screens."
+      : `Visual regression passed: 5 screens, tolerance ${tolerance.maxDiffPixels} px / ${tolerance.maxChannelDelta} channel.`,
   );
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);
