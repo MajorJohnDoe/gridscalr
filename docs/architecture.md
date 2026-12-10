@@ -27,6 +27,7 @@ src/
   app/projectImportSource.ts source project document loading, previews and missing-file recovery
   app/rendererDocuments.ts renderer/proxy cache that keeps import undo and redo instant
   app/rendererSync.ts    single store listener that derives renderer page order and document reconcile
+  app/flowHosts.ts       flow host factories and the renderer-sync callbacks App hands to the flow modules
   app/diagnosticsFlows.ts diagnostics text, copy and report flow
   app/recoveryHost.ts   session-recovery host wiring for autosave, leases and banners
   features/              feature modules; see docs/adr/0001-feature-modules.md

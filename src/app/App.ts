@@ -1,6 +1,5 @@
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { CanvasView, type CanvasTestApi } from "../canvas/CanvasView";
-import { loadGlobalStampPresets } from "../io/stampDefaults";
 import { updateProjectSettings } from "../model/commands/settings";
 import { documentPageMaps } from "../model/documents";
 import { documentPageOrder, pageIdAt } from "../model/pages";
@@ -22,27 +21,21 @@ import {
   loadNewPdf as loadNewPdfFlow,
   loadProjectData as loadProjectDataFlow,
   loadProjectText as loadProjectTextFlow,
-  type DocumentFlowHost,
 } from "./documentFlows";
-import { insertImageFlow as insertImageFlowModule, type ImageFlowHost } from "./imageFlows";
-import { packageHost as createPackageHost, type PackageFlowHost } from "./packageFlows";
-import { importProjectPagesFlow, type ProjectImportHost } from "./projectImportFlows";
+import { insertImageFlow as insertImageFlowModule } from "./imageFlows";
+import { packageHost as createPackageHost } from "./packageFlows";
+import { createFlowHosts, type FlowHosts } from "./flowHosts";
+import { importProjectPagesFlow } from "./projectImportFlows";
 import { installPageFileDrop } from "./pageDropSetup";
-import {
-  confirmProjectLoadReportFlow,
-  openProjectDoctorFlow,
-  type ProjectDoctorFlowHost,
-} from "./projectDoctorFlows";
-import { replaceSourceFlow, type ReplacementFlowHost } from "./replacementFlows";
+import { openProjectDoctorFlow } from "./projectDoctorFlows";
+import { replaceSourceFlow } from "./replacementFlows";
 import {
   cleanupSupersededPages,
   createEmptyProject,
   insertProjectPage,
   reorderProjectPage,
   reorderProjectPages,
-  type PageActionHost,
 } from "./pageActions";
-import { RendererStoreSync } from "./rendererSync";
 import {
   deletePageFlow,
   deletePagesFlow,
@@ -50,9 +43,7 @@ import {
   duplicatePagesFlow,
   goToPage as goToPageFlow,
   navigateToItem as navigateToItemFlow,
-  registerCreatedPageDocuments,
   resetProject as resetProjectFlow,
-  type PageFlowHost,
 } from "./pageFlows";
 import {
   clearCalibrationFlow,
@@ -65,7 +56,6 @@ import {
   addPageFlow as addPageFlowModule,
   changeSheetPaper,
   createSheetProject as createSheetProjectFlow,
-  type SheetFlowHost,
 } from "./sheetFlows";
 import { SearchController } from "./searchController";
 import { runOcrPage } from "../search/ocr";
@@ -133,7 +123,7 @@ import { installPerfPanel, refreshPerfPanel } from "../features/perfMonitor";
 import { writeProjectConditional } from "../features/saveIntegrity";
 import type { SessionRecoveryController } from "../features/sessionRecovery";
 import { openLineTypeDialog, openRailDialog, openSheetFieldsDialog } from "../features/schematics";
-import { LANGUAGE_CHANGED_EVENT, t } from "../i18n";
+import { LANGUAGE_CHANGED_EVENT } from "../i18n";
 
 interface SizeTask {
   page: number;
@@ -153,19 +143,7 @@ export class App {
   private openPages: OpenPagesController;
   private renderer: PdfRenderer | null = null;
   private thumbnails: PageThumbnailService | null = null;
-  private readonly rendererSync = new RendererStoreSync({
-    project: () => store.project,
-    renderer: () => this.renderer,
-    onPageOrderChanged: () => {
-      this.thumbnails?.clear();
-      this.resetPageSizes();
-    },
-    onDocumentsChanged: () => this.afterUndoDocumentChange(),
-    onSyncFailed: () => {
-      logEvent("error", "renderer document reconcile failed");
-      toast(t("projectImport.undoSyncFailed"), "warning");
-    },
-  });
+  private readonly hosts: FlowHosts;
   private pageSizes = new Map<number, PageSize>();
   private pageSizePromises = new Map<number, Promise<PageSize | undefined>>();
   private sizeQueue: SizeTask[] = [];
@@ -179,19 +157,36 @@ export class App {
 
   constructor(root: HTMLElement) {
     loadLayerColorDefaults();
+    this.hosts = createFlowHosts({
+      renderer: () => this.renderer,
+      thumbnails: () => this.thumbnails,
+      canvas: () => this.canvas,
+      search: () => this.search,
+      reference: () => this.reference,
+      session: () => this.session,
+      sourceStorage: () => this.sourceStorage,
+      resetPageSizes: () => this.resetPageSizes(),
+      enqueuePageSize: (page) => this.enqueuePageSize(page),
+      installDocuments: (documents, project, path, dirty) =>
+        this.installDocuments(documents, project, path, dirty),
+      renderAll: () => this.renderAll(),
+      destroyRenderer: () => this.destroyRenderer(),
+    });
     this.refs = createShell(root);
     this.session = new ProjectSession({
-      resetProject: () => resetProjectFlow(this.pageFlowHost()),
-      loadNewPdf: (bytes, name, path) => loadNewPdfFlow(this.documentFlowHost(), bytes, name, path),
-      loadProjectText: (text, path) => loadProjectTextFlow(this.documentFlowHost(), text, path),
+      resetProject: () => resetProjectFlow(this.hosts.pageFlowHost()),
+      loadNewPdf: (bytes, name, path) =>
+        loadNewPdfFlow(this.hosts.documentFlowHost(), bytes, name, path),
+      loadProjectText: (text, path) =>
+        loadProjectTextFlow(this.hosts.documentFlowHost(), text, path),
       loadProjectData: (project, path, dirty) =>
-        loadProjectDataFlow(this.documentFlowHost(), project, path, dirty),
-      createSheetProject: (choice) => createSheetProjectFlow(this.sheetFlowHost(), choice),
-      createEmptyProject: () => createEmptyProject(this.pageActionHost()),
-      openProjectDoctor: (issues) => openProjectDoctorFlow(this.projectDoctorHost(), issues),
+        loadProjectDataFlow(this.hosts.documentFlowHost(), project, path, dirty),
+      createSheetProject: (choice) => createSheetProjectFlow(this.hosts.sheetFlowHost(), choice),
+      createEmptyProject: () => createEmptyProject(this.hosts.pageActionHost()),
+      openProjectDoctor: (issues) => openProjectDoctorFlow(this.hosts.projectDoctorHost(), issues),
       pageDrop: installPageFileDrop({
         dockBody: this.refs.dockBody,
-        projectImportHost: () => this.projectImportHost(),
+        projectImportHost: () => this.hosts.projectImportHost(),
         sourceStorage: () => this.sourceStorage,
       }),
     });
@@ -204,7 +199,8 @@ export class App {
     });
     this.sourceStorage = createSourceStorageController({
       saveProject: () => this.session.saveProject(false),
-      replaceSource: (documentId) => void replaceSourceFlow(this.replacementFlowHost(), documentId),
+      replaceSource: (documentId) =>
+        void replaceSourceFlow(this.hosts.replacementFlowHost(), documentId),
       bannerHost: this.refs.canvasArea,
       notify: (message, kind) => toast(message, kind),
       renderer: () => this.renderer,
@@ -217,7 +213,7 @@ export class App {
     this.actions = {
       openPdf: () => void this.session.openPdfFlow(),
       openProject: () => void this.session.openProjectFlow(),
-      importProjectPages: () => void importProjectPagesFlow(this.projectImportHost()),
+      importProjectPages: () => void importProjectPagesFlow(this.hosts.projectImportHost()),
       newProject: () => void this.session.newProjectFlow(),
       closeProject: () => void this.session.closeProjectFlow(),
       quit: () => void this.session.quitFlow(),
@@ -227,8 +223,9 @@ export class App {
       backupProject: () => void this.session.backupNowFlow(),
       openBackupManager: () => void this.session.backupManagerFlow(),
       openConflictedCopies: () => void this.session.conflictedCopiesFlow(),
-      packageProject: () => void packageProjectFlow(createPackageHost(this.packageFlowHost())),
-      openPackage: () => void openPackageFlow(createPackageHost(this.packageFlowHost())),
+      packageProject: () =>
+        void packageProjectFlow(createPackageHost(this.hosts.packageFlowHost())),
+      openPackage: () => void openPackageFlow(createPackageHost(this.hosts.packageFlowHost())),
       sendByEmail: () => sendDrawingByEmail(this.canvas, this.renderer),
       exportAs: (kind) => void this.exportAs(kind),
       undo: () => store.undo(),
@@ -289,18 +286,22 @@ export class App {
       setSelectionLocked: (locked) => setSelectionLocked(locked),
       setSelectionColor: (color) => setSelectionColor(color),
       setSelectionStrokeWidth: (width) => setSelectionStrokeWidth(width),
-      deletePage: (pageId) => void deletePageFlow(this.pageFlowHost(), pageId),
-      duplicatePage: (pageId) => void duplicatePageFlow(this.pageFlowHost(), pageId),
-      deletePages: (pageIds) => void deletePagesFlow(this.pageFlowHost(), pageIds),
-      duplicatePages: (pageIds) => void duplicatePagesFlow(this.pageFlowHost(), pageIds),
+      deletePage: (pageId) => void deletePageFlow(this.hosts.pageFlowHost(), pageId),
+      duplicatePage: (pageId) => void duplicatePageFlow(this.hosts.pageFlowHost(), pageId),
+      deletePages: (pageIds) => void deletePagesFlow(this.hosts.pageFlowHost(), pageIds),
+      duplicatePages: (pageIds) => void duplicatePagesFlow(this.hosts.pageFlowHost(), pageIds),
       pinPage: (pageId) => this.openPages.pinPage(pageId),
       openPageTabInfo: (pageId) => this.openPages.tabInfo(pageId),
       reorderPage: (pageId, targetIndex) =>
-        void reorderProjectPage(this.pageActionHost(), pageId, targetIndex),
+        void reorderProjectPage(this.hosts.pageActionHost(), pageId, targetIndex),
       reorderPages: (pageIds, insertionIndex) =>
-        reorderProjectPages(this.pageActionHost(), pageIds, insertionIndex).then(() => undefined),
-      insertPage: (pageId, index) => void insertProjectPage(this.pageActionHost(), pageId, index),
-      replaceSource: (documentId) => void replaceSourceFlow(this.replacementFlowHost(), documentId),
+        reorderProjectPages(this.hosts.pageActionHost(), pageIds, insertionIndex).then(
+          () => undefined,
+        ),
+      insertPage: (pageId, index) =>
+        void insertProjectPage(this.hosts.pageActionHost(), pageId, index),
+      replaceSource: (documentId) =>
+        void replaceSourceFlow(this.hosts.replacementFlowHost(), documentId),
       consolidateDrawings: () => void this.sourceStorage.consolidate(),
       copyDrawingIntoProject: (documentId) => void this.sourceStorage.copyIntoProject(documentId),
       detachFromSource: (documentId) => void this.sourceStorage.detachFromSource(documentId),
@@ -308,29 +309,29 @@ export class App {
       reloadSource: (documentId) => void this.sourceStorage.reload(documentId),
       useCurrentSource: (documentId) => void this.sourceStorage.useCurrent(documentId),
       cleanupSuperseded: (documentId) =>
-        void cleanupSupersededPages(this.pageActionHost(), documentId),
+        void cleanupSupersededPages(this.hosts.pageActionHost(), documentId),
       setSelectionCategory: (categoryId) => setSelectionCategory(categoryId),
       setSelectionRoom: (room) => setSelectionRoom(room),
       setSelectionAreaMode: (mode) => setSelectionAreaMode(mode),
       setSelectionLabelSize: (size) => setSelectionLabelSize(size),
       setSelectionCountType: (type) => setSelectionCountType(type),
       setSelectionCountQuantity: (quantity) => setSelectionCountQuantity(quantity),
-      insertImage: () => void insertImageFlowModule(this.imageFlowHost()),
+      insertImage: () => void insertImageFlowModule(this.hosts.imageFlowHost()),
       setSelectionImageMode: (mode) => setSelectionImageMode(mode),
       setSelectionOpacity: (opacity) => setSelectionOpacity(opacity),
-      goToPage: (page, fit = true) => void goToPageFlow(this.pageFlowHost(), page, fit),
+      goToPage: (page, fit = true) => void goToPageFlow(this.hosts.pageFlowHost(), page, fit),
       navigateToItem: (page, layerId, itemId) =>
-        void navigateToItemFlow(this.pageFlowHost(), page, layerId, itemId),
+        void navigateToItemFlow(this.hosts.pageFlowHost(), page, layerId, itemId),
       ensurePageSize: (page) => void this.enqueuePageSize(page),
       getPageSize: (page) => this.pageSizes.get(page),
       getPageThumbnail: (page) => this.thumbnails?.get(page) ?? null,
       requestPageThumbnail: (page) => this.thumbnails?.request(page) ?? Promise.resolve(null),
-      addPages: () => void addPageFlowModule(this.sheetFlowHost()),
+      addPages: () => void addPageFlowModule(this.hosts.sheetFlowHost()),
       editSheetFields: (page) => {
         const pageId = store.project ? pageIdAt(store.project, page) : null;
         void openSheetFieldsDialog(page, {
           onChangePaper: (paper) => {
-            if (pageId) void changeSheetPaper(this.sheetFlowHost(), pageId, paper);
+            if (pageId) void changeSheetPaper(this.hosts.sheetFlowHost(), pageId, paper);
           },
         });
       },
@@ -341,7 +342,7 @@ export class App {
       openDemoProject: () => void this.session.openDemoProjectFlow(),
       copyDiagnostics: () => void copyDiagnosticsFlow(),
       reportProblem: () => reportProblemFlow(),
-      openProjectDoctor: () => void openProjectDoctorFlow(this.projectDoctorHost()),
+      openProjectDoctor: () => void openProjectDoctorFlow(this.hosts.projectDoctorHost()),
     };
     setMenuActions(this.actions);
     installPerfPanel({
@@ -380,7 +381,7 @@ export class App {
 
     this.openPages = new OpenPagesController({
       mount: this.refs.openPages,
-      goToPage: (page) => void goToPageFlow(this.pageFlowHost(), page, true),
+      goToPage: (page) => void goToPageFlow(this.hosts.pageFlowHost(), page, true),
       pinDropSource: this.refs.dockBody,
       thumbnailNow: (page) => this.thumbnails?.get(page) ?? null,
       requestThumbnail: (page) => this.thumbnails?.request(page) ?? Promise.resolve(null),
@@ -402,7 +403,7 @@ export class App {
       if (reason === "project") this.search.close();
       // The store listener is the single place that derives the renderer page
       // order and reconciles documents across undo and redo.
-      this.rendererSync.handle(reason);
+      this.hosts.rendererSync.handle(reason);
       this.reference.onStoreChange(reason);
       this.renderAll(reason);
     });
@@ -437,7 +438,7 @@ export class App {
   private async destroyRenderer(): Promise<void> {
     const renderer = this.renderer;
     const thumbnails = this.thumbnails;
-    this.rendererSync.dispose(renderer);
+    this.hosts.rendererSync.dispose(renderer);
     this.renderer = null;
     this.thumbnails = null;
     thumbnails?.destroy();
@@ -447,94 +448,6 @@ export class App {
     } catch {
       // The documents may already be closed.
     }
-  }
-
-  private pageFlowHost(): PageFlowHost {
-    return {
-      addDocumentToRenderer: (documentId, proxy, pageMap) =>
-        void this.rendererSync.addProjectDocument(documentId, proxy, pageMap),
-      resetPageSizes: () => this.resetPageSizes(),
-      enqueuePageSize: (page) => this.enqueuePageSize(page),
-      fitPage: () => this.canvas.fitPage(),
-      focusItem: (item) => this.canvas.focusItem(item),
-      invalidate: () => this.canvas.invalidate(),
-      renderAll: () => this.renderAll(),
-      closeSearch: () => this.search.close(),
-      closeReference: () => this.reference.close(false),
-      closeSplitView: () => this.reference.splitView.setOpen(false),
-      destroyRenderer: () => this.destroyRenderer(),
-    };
-  }
-
-  private documentFlowHost(): DocumentFlowHost {
-    return {
-      closeSearch: () => this.search.close(),
-      confirmReplace: (message) => this.session.confirmUnsavedChanges(message),
-      rendererBusy: () => this.renderer?.busy ?? false,
-      installDocuments: (documents, project, path, dirty) =>
-        this.installDocuments(documents, project, path, dirty),
-      addDocumentToRenderer: (documentId, document, pages) =>
-        void this.rendererSync.addProjectDocument(documentId, document, pages),
-      enqueuePageSize: (page) => this.enqueuePageSize(page),
-      fitPage: () => this.canvas.fitPage(),
-      invalidate: () => this.canvas.invalidate(),
-      recommendSourceStorage: (path, name, kind) =>
-        this.sourceStorage.recommendImport(path, name, kind),
-      applySourceStorage: (documentId) => this.sourceStorage.applyImportChoice(documentId),
-      confirmLoadReport: (report, project, projectPath) =>
-        confirmProjectLoadReportFlow(this.projectDoctorHost(), report, project, projectPath),
-    };
-  }
-
-  private projectDoctorHost(): ProjectDoctorFlowHost {
-    return {
-      saveRepairedCopy: (project) => this.session.saveProjectCopyOf(project, "-repaired"),
-      relinkSource: (documentId) => this.sourceStorage.relink(documentId),
-      copySourceIntoProject: (documentId) => this.sourceStorage.copyIntoProject(documentId),
-    };
-  }
-
-  private projectImportHost(): ProjectImportHost {
-    return {
-      renderer: () => this.renderer,
-      rendererBusy: () => this.renderer?.busy ?? false,
-      enqueuePageSize: (page) => this.enqueuePageSize(page),
-      resetPageSizes: () => this.resetPageSizes(),
-      fitPage: () => this.canvas.fitPage(),
-      invalidate: () => this.canvas.invalidate(),
-      renderAll: () => this.renderAll(),
-      addImportedDocuments: (entries) => void this.rendererSync.addImported(entries),
-      closeSearch: () => this.search.close(),
-    };
-  }
-
-  private sheetFlowHost(): SheetFlowHost {
-    return {
-      renderer: () => this.renderer,
-      thumbnails: () => this.thumbnails,
-      addDocumentToRenderer: (documentId, proxy, pageMap) =>
-        void this.rendererSync.addProjectDocument(documentId, proxy, pageMap),
-      installDocuments: (documents, project, path, dirty) =>
-        this.installDocuments(documents, project, path, dirty),
-      enqueuePageSize: (page) => this.enqueuePageSize(page),
-      resetPageSize: () => this.resetPageSizes(),
-      fitPage: () => this.canvas.fitPage(),
-      invalidate: () => this.canvas.invalidate(),
-      openPdfFlow: () => this.session.openPdfFlow(),
-    };
-  }
-
-  private imageFlowHost(): ImageFlowHost {
-    return { enqueuePageSize: (page) => this.enqueuePageSize(page) };
-  }
-
-  private packageFlowHost(): PackageFlowHost {
-    return {
-      confirmDiscard: (message) => this.session.confirmUnsavedChanges(message),
-      loadProjectData: (project, path, dirty) =>
-        loadProjectDataFlow(this.documentFlowHost(), project, path, dirty),
-      renderer: () => this.renderer,
-    };
   }
 
   private readonly onLanguageChanged = (): void => {
@@ -574,17 +487,17 @@ export class App {
 
     refs.pagePrevBtn.addEventListener(
       "click",
-      () => void goToPageFlow(this.pageFlowHost(), store.ui.page - 1, true),
+      () => void goToPageFlow(this.hosts.pageFlowHost(), store.ui.page - 1, true),
     );
     refs.pageNextBtn.addEventListener(
       "click",
-      () => void goToPageFlow(this.pageFlowHost(), store.ui.page + 1, true),
+      () => void goToPageFlow(this.hosts.pageFlowHost(), store.ui.page + 1, true),
     );
     refs.pageInput.addEventListener("keydown", (event) => {
       if (event.key === "Enter") {
         event.preventDefault();
         const page = Number(refs.pageInput.value);
-        if (Number.isFinite(page)) void goToPageFlow(this.pageFlowHost(), page, true);
+        if (Number.isFinite(page)) void goToPageFlow(this.hosts.pageFlowHost(), page, true);
         refs.pageInput.blur();
       }
       event.stopPropagation();
@@ -609,7 +522,7 @@ export class App {
 
   private onPaste = (event: ClipboardEvent): void => {
     if (this.disposed || store.readOnly) return;
-    void pasteFromClipboard(this.imageFlowHost(), event);
+    void pasteFromClipboard(this.hosts.imageFlowHost(), event);
   };
 
   private onKeyDown = (event: KeyboardEvent): void => {
@@ -817,7 +730,7 @@ export class App {
   ): Promise<void> {
     const previous = this.renderer;
     const previousThumbnails = this.thumbnails;
-    this.rendererSync.reset(project, previous);
+    this.hosts.rendererSync.reset(project, previous);
     const renderer = new PdfRenderer(
       documents,
       documentPageMaps(project.documents),
@@ -854,61 +767,6 @@ export class App {
     if (project.pages.length) await this.enqueuePageSize(1);
     this.canvas.invalidate();
     this.canvas.fitPage();
-  }
-
-  private replacementFlowHost(): ReplacementFlowHost {
-    return {
-      renderer: () => this.renderer,
-      thumbnails: () => this.thumbnails,
-      resetPageSizes: () => this.resetPageSizes(),
-      enqueuePageSize: (page) => this.enqueuePageSize(page),
-      fitPage: () => this.canvas.fitPage(),
-      invalidate: () => this.canvas.invalidate(),
-      renderAll: () => this.renderAll(),
-    };
-  }
-
-  private pageActionHost(): PageActionHost {
-    return {
-      ...this.replacementFlowHost(),
-      closeSearch: () => this.search.close(),
-      closeReference: () => this.reference.close(false),
-      afterStructuralChange: () => this.afterStructuralPageChange(),
-      registerCreatedDocuments: (known) =>
-        registerCreatedPageDocuments(
-          (documentId, proxy, pageMap) =>
-            void this.rendererSync.addProjectDocument(documentId, proxy, pageMap),
-          known,
-        ),
-      installProject: async (project) => {
-        project.settings.stampPresets = loadGlobalStampPresets();
-        await this.installDocuments([], project, null, false);
-      },
-      detachDocument: (documentId) => {
-        const project = store.project;
-        const index = project?.documents.findIndex((entry) => entry.id === documentId) ?? -1;
-        if (index >= 0) this.renderer?.removeDocument(index);
-      },
-    };
-  }
-
-  private afterStructuralPageChange(): void {
-    // The store listener already derived the order and dropped stale previews.
-    this.search.close();
-    void this.reference.close(false);
-    this.canvas.invalidate();
-    this.renderAll();
-    void this.enqueuePageSize(store.ui.page);
-  }
-
-  private afterUndoDocumentChange(): void {
-    this.search.close();
-    void this.reference.close(false);
-    this.reference.splitView.setOpen(false);
-    this.thumbnails?.clear();
-    this.resetPageSizes();
-    void this.enqueuePageSize(store.ui.page);
-    this.canvas.invalidate();
   }
 
   private enqueuePageSize(page: number): Promise<PageSize | undefined> {
@@ -1029,7 +887,7 @@ export class App {
       record("project saved", await pathExists(savePath));
 
       const text = await readFileText(savePath);
-      await loadProjectTextFlow(this.documentFlowHost(), text, savePath);
+      await loadProjectTextFlow(this.hosts.documentFlowHost(), text, savePath);
       record("project reopened", store.projectPath === savePath);
 
       store.mutate((project) => {
@@ -1086,7 +944,7 @@ export class App {
    */
 
   addPageFlow(): void {
-    void addPageFlowModule(this.sheetFlowHost());
+    void addPageFlowModule(this.hosts.sheetFlowHost());
   }
 
   /** Dev-only test bridge consumed by the Playwright suite. */
