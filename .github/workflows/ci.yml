@@ -6,6 +6,10 @@ on:
   pull_request:
     # `ready_for_review` is what turns a draft pull request into the full lane.
     types: [opened, synchronize, reopened, ready_for_review]
+  # Manual reruns, e.g. the packaged tile-path probe on the Windows WebView2
+  # and macOS WKWebView runners (#389). A dispatch has no diff range, so the
+  # changes job classifies every file and the desktop matrix runs.
+  workflow_dispatch:
 
 permissions:
   contents: read
