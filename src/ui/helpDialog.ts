@@ -1,4 +1,4 @@
-import { helpContentFor, isHelpContentLocalized } from "../i18n/help";
+import { helpContentFor, shouldShowEnglishFallbackNote } from "../i18n/help";
 import type { HelpTopic } from "../help/content";
 import { resolveHelpImage } from "../help/images";
 import { renderMarkdown } from "../help/markdown";
@@ -201,7 +201,7 @@ export function openHelp(topic: HelpTopic = "guide"): void {
       content.innerHTML = renderMarkdown(helpContentFor(next), {
         resolveImage: (src) => resolveHelpImage(src),
       });
-      if (!isHelpContentLocalized(next)) {
+      if (shouldShowEnglishFallbackNote(next)) {
         content.prepend(el("p", "help-fallback-note", t("help.englishOnly")));
       }
       const markdown = content.querySelector<HTMLElement>(".markdown");

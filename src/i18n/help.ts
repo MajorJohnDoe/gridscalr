@@ -1,5 +1,11 @@
 import { HELP_CONTENT, QUICK_START_SV, USER_GUIDE_SV, type HelpTopic } from "../help/content";
-import { SUPPORTED_LOCALES, currentLocale, type HelpBundleId, type Locale } from "./index";
+import {
+  SUPPORTED_LOCALES,
+  currentLocale,
+  localeDescriptor,
+  type HelpBundleId,
+  type Locale,
+} from "./index";
 
 type HelpBundleTopic = Exclude<HelpTopic, "about">;
 
@@ -27,4 +33,19 @@ export function isHelpContentLocalized(
   locale: Locale = currentLocale(),
 ): boolean {
   return helpContentFor(topic, locale) !== HELP_CONTENT[topic];
+}
+
+/**
+ * True when the dialog should note that this topic is English-only: the
+ * locale uses a non-English help bundle, but that bundle has no translation
+ * for the topic. English locales never get the note — their bundle IS the
+ * English content. The en-XA pseudo-locale shares the English bundle, so it
+ * never gets the note either; if it ever gains its own bundle content,
+ * `isHelpContentLocalized` above decides per topic.
+ */
+export function shouldShowEnglishFallbackNote(
+  topic: HelpBundleTopic,
+  locale: Locale = currentLocale(),
+): boolean {
+  return localeDescriptor(locale).help !== "en" && !isHelpContentLocalized(topic, locale);
 }

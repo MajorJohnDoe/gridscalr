@@ -57,7 +57,7 @@ GridScalr har en kompakt layout med ritningen i fokus.
   panelutformningen och återställs från **Inställningar → Arbetsyta**.
 - **Kontextraden** – det aktiva verktyget, en kompakt sammanfattning av den
   aktuella inställningen för mätverktyg, verktygsspecifika alternativ och
-  ritningens mållager. Mätningsammanfattningen öppnar mätutrollningen, som
+  ritningens mållager. Mätningsammanfattningen öppnar den utfällbara mätpanelen, som
   innehåller kategori, rum, typ, delar, arealäge och mållager. Med
   symbolverktyget visar kontextraden den valda symbolen, dess kategori och
   nästa inspektionsstatus.
@@ -153,8 +153,8 @@ inga inställningar, så ingenting inskrivet kan gå förlorat bakom den.
 Listorna **Sidor**, **Lager** och **Markeringar** delar en gemensam
 interaktionsmodell, så samma vanor fungerar i alla tre.
 
-- `Tab` fokuserar en rad, sedan flyttar `Pil upp` / `Pil ned`, `Home` och
-  `End` genom den. Vanlig `Vänster` / `Höger` fäller ihop eller expanderar
+- `Tab` fokuserar en rad, sedan flyttar `ArrowUp` / `ArrowDown`, `Home` och
+  `End` genom den. Vanlig `Left` / `Right` fäller ihop eller expanderar
   den fokuserade trädraden. Lagerpanelen exponerar varje avsnitt som ett
   ARIA-träd: en rad annonserar sin nivå, expanderade tillstånd och position
   bland sina syskon, och dess objektgrupp tillhör det trädobjektet. Trädet
@@ -466,7 +466,7 @@ den återuppbyggbara cachen bredvid projektet, så den erbjuder endast
   hanterad kopia kopierar GridScalr också den nya revideringen till
   projektmappen, så dokumentet förblir en hanterad kopia och dess proveniens
   pekar på det nya valet. Den föregående kopian lämnas kvar på disk och
-  visas under oanvända hanterade kopior i projektläkaren tills du tar bort
+  visas under oanvända hanterade kopior i projektdiagnostiken tills du tar bort
   den.
 
 **Arkiv → Importera → Konsolidera ritningar…** kopierar varje kvarvarande
@@ -486,7 +486,7 @@ varning som namnger ritningarna och erbjuder **Kopiera till projektet**
 eller **Länka om**. GridScalr blockerar aldrig en legitim referens, men
 behandla en projektfil som indata: den kan peka på vilken PDF som helst som
 du har rätt att läsa, så öppna endast projekt från en källa du litar på.
-Varningen visas också i **Arkiv → Underhåll → Projektläkare…**.
+Varningen visas också i **Arkiv → Underhåll → Projektdiagnostik…**.
 
 GridScalr skriver aldrig till en refererad ritning, till originalsökvägen som
 registrerats bakom en hanterad kopia, eller någonstans inuti mappen
@@ -713,7 +713,7 @@ Högerklicka på fliken **Sidor** och välj **Gruppera per källa** för att i
 stället gruppera samma ordnade lista under en dokumentrubrik; gruppering
 är en vy av ordningen och ändrar den aldrig. Ett släpp som korsar in i ett
 annat dokument namnger det dokumentet på släpplinjen.
-`Alt` + `Upp` / `Ned` flyttar markeringen en position och `Alt` + `Home` /
+`Alt` + `Up` / `Down` flyttar markeringen en position och `Alt` + `Home` /
 `End` flyttar den till ändarna; resultatet annonseras till skärmläsare.
 `ArrowUp` / `ArrowDown` / `Home` / `End` flyttar fokus mellan kort utan att
 ändra markeringen. Varje sida behåller sitt stabila ID, så objekt,
@@ -746,7 +746,7 @@ och importens förkontroll visas innan något ändras, och hela importen är
 ett ångrasteg. Om importen rekommenderar en hanterad kopia och du accepterar
 den, bildar den verifierade kopian och de importerade sidorna fortfarande
 ett ångrasteg; Ångra tar bort sidorna, medan den kopierade filen stannar kvar
-på disk för projektläkarens städning av oanvända kopior. Om du släpper ett
+på disk för projektdiagnostikens städning av oanvända kopior. Om du släpper ett
 `.gridscalr`-projekt här öppnas eller ersätts inte det aktuella projektet;
 använd i stället **Arkiv → Importera → Importera sidor från projekt…**.
 
@@ -777,7 +777,7 @@ Att ersätta en hanterad kopia behåller det hanterade läget: den nya PDF:en
 kopieras till `<projekt>.drawings/` och verifieras innan projektet ändras,
 och dokumentets originalsökväg och kontrollsumma ersätts med det nya valet.
 Den gamla hanterade filen tas inte bort. Den är nu orefererad och listas av
-projektläkarens oanvända hanterade kopior så att du kan ta bort den
+projektdiagnostikens oanvända hanterade kopior så att du kan ta bort den
 explicit. Om den nya PDF:en inte kan kopieras avbryts ersättningen och
 dokumentet behåller sin föregående källa. En TIF-ersättning förblir en
 referens eftersom dess härledda PDF är härledd data: cachen byggs om från
@@ -886,7 +886,7 @@ bladet tar den gamla positionen och de visade numren efter det flyttas ned
 ett steg. Att ta bort en sida är fortfarande ett separat strukturellt steg
 och kan inte ångras.
 
-### Projektintegritet och projektläkaren
+### Projektintegritet och projektdiagnostiken
 
 GridScalr kontrollerar ett projekts interna referenser före en vanlig
 sparning och efter att en fil öppnats. Kontrollerna täcker dubbla ID:n för
@@ -898,7 +898,7 @@ tillgångars MIME-/dataöverensstämmelse och geometri för bilder eller
 textrutor. Noll sidor och noll dokument är giltiga, inte korrupta.
 
 - **Vanlig sparning:** fel blockerar sparandet och öppnar
-  **Projektläkaren**. Varningar listas och kan godkännas. Ett rent projekt
+  **Projektdiagnostiken**. Varningar listas och kan godkännas. Ett rent projekt
   sparas normalt.
 - **Rundvandring:** efter serialisering tolkar GridScalr resultatet tillbaka
   och kontrollerar att inga dokument, sidor, lager, objekt, tillgångar,
@@ -907,8 +907,8 @@ textrutor. Noll sidor och noll dokument är giltiga, inte korrupta.
 - **Inläsningsrapport:** när ett öppnat projekt innehåller tappade,
   reparerade eller ogiltiga data namnger inläsningsrapporten det i stället
   för att filtrera det tyst.
-- **Projektläkaren:** öppna den från **Arkiv → Underhåll →
-  Projektläkare…**, eller från en blockerad sparning eller en
+- **Projektdiagnostiken:** öppna den från **Arkiv → Underhåll →
+  Projektdiagnostik…**, eller från en blockerad sparning eller en
   inläsningsrapport. Den listar problem efter allvarlighetsgrad och entitet.
   Filtrera listan efter allvarlighetsgrad, entitetstyp eller
   reparations-tillgänglighet; ett filter avgränsar bara listan – det ändrar
@@ -923,7 +923,7 @@ textrutor. Noll sidor och noll dokument är giltiga, inte korrupta.
   skriver den kopian till en ny fil. Om du avbryter skrivs ingenting och det
   öppna projektet lämnas oförändrat. Källprojektet repareras aldrig på
   plats.
-- **Källor:** läkaren kontrollerar också varje extern ritning och rapporterar
+- **Källor:** projektdiagnostiken kontrollerar också varje extern ritning och rapporterar
   den som tillgänglig, saknad eller ändrad, och skiljer referensritningar
   från hanterade kopior. En saknad eller ändrad källa är en varning, aldrig
   ett sparfel. **Länka om…** öppnar det befintliga omlänkningsflödet för den
@@ -942,7 +942,7 @@ textrutor. Noll sidor och noll dokument är giltiga, inte korrupta.
   var öppen, hoppas över. Ingenting tas bort automatiskt. En borttagen kopia
   går till operativsystemets papperskorg när det är tillgängligt; annars
   flyttas den till en tidsstämplad `.removed`-mapp bredvid projektet, och
-  läkaren rapporterar den sökvägen så att du kan återställa eller ta bort
+  projektdiagnostiken rapporterar den sökvägen så att du kan återställa eller ta bort
   filerna själv. Åtgärden är inaktiverad för ett skrivskyddat projekt och när
   mappen inte innehåller någon oanvänd kopia.
 - **Endast visning:** välj **Öppna endast visning** i en inläsningsrapport
@@ -1022,7 +1022,7 @@ mängdtotaler.
 ## Mäta
 
 Mätningar läggs till i det aktiva **mätlagret**. Välj mållagret i
-mätutrollningen eller på fliken Lager. Utrollningen listar endast de
+den utfällbara mätpanelen eller på fliken Lager. Mätpanelen listar endast de
 mätlager som kan ta emot ett objekt på den öppna sidan: dolda, låsta och
 endast-andra-sidor-lager lämnas utanför. Nya mätningar använder en
 linjetjocklek i pappersrymden på **0,75 pt**; ändra den i
@@ -1033,9 +1033,9 @@ du såg under mätningen.
 
 Radie, diameter och båge delar en knapp **Cirkel och båge** i
 verktygsfältet, och vinkel och lutning delar en knapp **Vinkel och
-lutning**. Klicka på knappen för att öppna mätutrollningen med den senast
+lutning**. Klicka på knappen för att öppna mätpanelen med den senast
 använda varianten redan aktiv, eller långtryck/högerklicka på den för samma
-utrullning. Om du väljer en annan variant aktiveras den och utrollningen
+mätpanel. Om du väljer en annan variant aktiveras den och mätpanelen
 stängs. Kortkommandona `Q`/`W`/`Z` och `E`/`J` fortsätter att fungera
 direkt.
 
@@ -1101,8 +1101,8 @@ högerklicksmeny.
 ### Area
 
 Välj **Area** (`A`) och klicka på **Polygon**, **Rektangel** eller
-**Ellips** i mätutrollningen; den aktuella formen markeras med en bock.
-Samma utrollning finns ett klick bort från verktygsfältets Area-knapp eller
+**Ellips** i den utfällbara mätpanelen; den aktuella formen markeras med en bock.
+Samma mätpanel finns ett klick bort från verktygsfältets Area-knapp eller
 från sammanfattningen i kontextraden.
 
 - **Polygon** fungerar klick för klick. Klicka runt omkretsen och klicka
@@ -1112,7 +1112,7 @@ från sammanfattningen i kontextraden.
 - Håll `Shift` medan du drar en snabbarea för att göra en kvadrat eller en
   cirkel.
 - Välj **Lägg till** eller **Dra av** under **Arealäge** i
-  mätutrollningen innan du ritar. Avdrag dras av inom samma kategori och
+  mätpanelen innan du ritar. Avdrag dras av inom samma kategori och
   rum.
 - Kontextraden visar den aktuella formen och arealäget i sin kompakta
   sammanfattning; klicka på den för att ändra dem.
@@ -1125,12 +1125,12 @@ tilldelats dess typ. Ange **Delar per objekt** i Egenskaper när en symbol
 representerar flera identiska objekt, eller tillämpa det på ett blandat
 urval i en ångningsbar åtgärd.
 
-Mätutrollningen har också ett fält **Delar** för nya räkningar och en
+Den utfällbara mätpanelen har också ett fält **Delar** för nya räkningar och en
 väljare för **Förinställning**. Välj en sparad förinställning för att
 återställa dess antalstyp, kategori, rum och delar, eller använd **Spara
 förinställning** för att behålla den aktuella kombinationen för senare. Ta
-bort en förinställning från samma utrollning när den är markerad. Öppna
-utrollningen med ett klick på verktygsfältets Räkna-knapp eller från
+bort en förinställning från samma mätpanel när den är markerad. Öppna
+mätpanelen med ett klick på verktygsfältets Räkna-knapp eller från
 sammanfattningen i kontextraden.
 
 Hantera typer i **Visa → Mängdning – inställningar… → Objekt**. Mätta objekt
@@ -1178,7 +1178,7 @@ Egenskaper.
 Projektets etikettstorlek och kompakta areaetiketter finns i
 **Inställningar → Projektinställningar… → Mätningar → Mätetiketter**.
 Kompakta areaetiketter visar `P 14,48 m` i stället för
-`Perimeter 14,48 m`; inspektören och CSV behåller den fullständiga
+`Omkrets 14,48 m`; inspektören och CSV behåller den fullständiga
 formuleringen. Befintliga projekt behåller den fullständiga formuleringen
 tills inställningen aktiveras.
 
@@ -1187,14 +1187,14 @@ tills inställningen aktiveras.
 Medan ett mätverktyg är aktivt visar kontextraden en kompakt sammanfattning
 **Ny mätning** med aktuell kategori, rum, typ, arealäge och mållager.
 Klicka på den, eller klicka på ett mätverktyg i verktygsfältet, för att
-öppna mätutrollningen. Utrollningen ändrar kategori, rum, antalstyp, delar,
+öppna den utfällbara mätpanelen. Mätpanelen ändrar kategori, rum, antalstyp, delar,
 areaform, lägg-till/dra-av-läge och mållager på ett ställe. Det senaste
 valet behålls för nästa mätning. Rumsnamn kompletteras automatiskt från rum
 som redan använts i projektet. Det finns ingen separat popup för
 mätinställningar; kontextraden är en avläsning som öppnar samma
-utrullning.
+mätpanel.
 
-![Mätutrollning med kategori, rum, areaform, arealäge och mållager](screenshots/measure-flyout.png)
+![Utfällbar mätpanel med kategori, rum, areaform, arealäge och mållager](screenshots/measure-flyout.png)
 
 Ändra en mätningens kategori, rum, arealäge, linjestil eller antalstyp
 senare i **Egenskaper**, eller för flera markerade mätningar på en gång. När
@@ -1560,7 +1560,7 @@ Tabellen är en live-vy över mängdschemats definition: en mätning, rumsarea,
 anpassat värde eller mängdschemaredigering ändrar den ritade tabellen
 omedelbart. Ingenting kopieras på objektet. Ett mängdschema som togs bort
 utanför gränssnittet ritas som en namngiven platshållare och rapporteras av
-**Arkiv → Underhåll → Projektläkare…**.
+**Arkiv → Underhåll → Projektdiagnostik…**.
 
 Radintervallet håller en lång tabell förutsägbar. När vissa rader inte får
 plats i rutan eller det valda intervallet stannar före sista raden varnar
@@ -1593,8 +1593,8 @@ Markera ett lagrat mängdschema i mängdschemaväljaren. **Exportera CSV…**
 skriver en UTF-8-fil med en BOM och avgränsaren som matchar appspråket:
 engelska använder komman och punkter, svenska använder semikolon och
 decimalkomman. Första kolumnen är **ID** och andra **Typ** (**item** eller
-**space**); varje synlig mängdschema-kolumn följer som `Etikett [nyckel]`,
-där nyckeln är det inbyggda fältnamnet eller `custom:<fält-id>`. Tal
+**space**); varje synlig mängdschema-kolumn följer som `Label [key]`,
+där nyckeln är det inbyggda fältnamnet eller `custom:<field id>`. Tal
 förblir numeriska. Text som börjar med `=`, `+`, `-`, `@`, en tabb eller en
 vagnretur prefixas med ett apostrof så Excel behandlar den som text;
 GridScalr tar bort exakt det skyddet vid import.
@@ -2036,7 +2036,7 @@ sidan öppnas.
 - Dubbelklicka var som helst på en lagerrad, eller tryck `F2` på den
   fokuserade raden, för att byta namn på den inline.
 - Dra en lagerrad inom dess grupp för att ändra ordning på den.
-`Alt` + `Upp` / `Ned` flyttar det fokuserade lagret ett steg bland sina
+`Alt` + `Up` / `Down` flyttar det fokuserade lagret ett steg bland sina
   syskon och `Alt` + `Home` / `End` flyttar det till första eller sista
   syskonet; varje flyttning annonseras och är ett ångrasteg.
 - Använd sökfältet för att filtrera efter lagernamn, objektetikett, typ
@@ -2102,11 +2102,11 @@ En grupp är ett vanligt lager som andra lager nästlas under. Det finns inget
 separat mappobjekt och ingen andra lagerlista.
 
 - Dra ett lager till mitten av en annan lagerrad för att nästla det där,
-  eller tryck `Alt` + `Höger` för att nästla det fokuserade lagret under
+  eller tryck `Alt` + `Right` för att nästla det fokuserade lagret under
   lagret ovanför. En släpplinje visar var en rad kommer att hamna och
   målgruppen markeras medan pekaren är över den. De hållna raderna tonas ned
   och ringas in, och linjen följer pekaren vid landningspositionen.
-- Tryck `Alt` + `Vänster`, eller använd **Flytta ut ur gruppen** i
+- Tryck `Alt` + `Left`, eller använd **Flytta ut ur gruppen** i
   lagermenyn, för att flytta ett lager tillbaka ut ur dess grupp.
 - Nästling stannar inom en typ: ritlager grupperas med ritlager och mätlager
   med mätlager. Om du släpper ett ritlager på ett mätlager vägras det med
@@ -2379,7 +2379,7 @@ projektfilen på disk öppnar GridScalr en konfliktdialog i stället för att
 skriva över den:
 
 - **Spara som konfliktkopia** är standarden. Den skriver
-  `<projekt> (konfliktkopia YYYY-MM-DD HHMM).gridscalr` bredvid originalet,
+  `<projekt> (conflicted copy YYYY-MM-DD HHMM).gridscalr` bredvid originalet,
   lämnar diskfilen orörd och behåller ditt projekt öppet.
 - **Jämför med versionen på disk** öppnar en skrivskyddad jämförelse av ditt
   projekt i minnet och det tolkade diskprojektet. Den listar sid- och
@@ -2464,7 +2464,7 @@ många valideringsvarningar som väntar, och om en återställningspost finns
 tillgänglig. Den visar också antalet konfliktkopior bredvid projektet när
 det finns minst en. Popopen är en sammanfattning, inte en historiklogg, och
 skriver aldrig någonting på egen hand. Den erbjuder **Säkerhetskopiera nu**,
-**Granska återställning…**, **Öppna projektläkare…** och **Hantera
+**Granska återställning…**, **Öppna projektdiagnostiken…** och **Hantera
 konfliktkopior…**, och medan autosparning är på erbjuder den också
 **Pausa autosparning för den här sessionen** eller **Återuppta
 autosparning**. En åtgärd som inte kan köras i det aktuella tillståndet,
@@ -2793,11 +2793,11 @@ nästa gång; utkorgen behåller endast de nyaste få kopiorna.
 
 ## Inställningar
 
-Inställningar är uppdelade i två delar. **Inställningar** (egna) lagras på
+Inställningar är uppdelade i två delar. **Inställningar** lagras på
 den här datorn och ändrar aldrig projektfilen; **Projektinställningar**
 lagras i `.gridscalr`-filen och följer med den.
 
-### Inställningar (egna)
+### Inställningar
 
 Öppna **Inställningar → Inställningar…**. Dialogen grupperar val på
 appnivå efter kategori:
@@ -2850,7 +2850,7 @@ appnivå efter kategori:
 Öppna **Inställningar → Projektinställningar…** (`Ctrl/Cmd+,`) eller tryck
 på knappen **Projektinställningar** i Egenskapers huvud.
 
-Dialogen använder samma kategorimeny som Inställningar (egna):
+Dialogen använder samma kategorimeny som Inställningar:
 
 - **Projekt** – projektnamnet som visas i titelraden, rapporter, exporter
   och föreslagna filnamn, plus den approximativa projektets datastorlek,
@@ -2871,7 +2871,7 @@ Dialogen använder samma kategorimeny som Inställningar (egna):
   från chippen för sidans skala i statusraden. **Smarta längdetiketter**
   visar metriska längder under 1 m i den valda enheten och längre värden i
   meter; mängdrapporter behåller den valda projektenheten. Kompakta
-  areaetiketter visar `P 14,48 m` i stället för `Perimeter 14,48 m`;
+  areaetiketter visar `P 14,48 m` i stället för `Omkrets 14,48 m`;
   enskilda mätningar kan överskrida etikettstorleken i Egenskaper.
 - **Visning** – visa rutnät, visa skallinje, fäst till geometri,
   fästavstånd och en länkrad **Mängdning – inställningar**. Popopen
@@ -2886,7 +2886,7 @@ avrundningssteget, mätta och räknade objekt, anpassade fält och
 fältuppsättningar, sparade mängdscheman och kortens synlighet/källor.
 
 Projektinställningar lagras i `.gridscalr`-filen och kan ångras medan
-projektet är öppet. Inställningar (egna), panelutformning, lagerfärger och
+projektet är öppet. Inställningar, panelutformning, lagerfärger och
 appens stämpelstandarder lagras lokalt och ingår inte i projektet.
 
 ## Hjälp
@@ -2962,7 +2962,7 @@ blir en rot, varje lager-, objekt-, sid- och dokument-ID bevaras, och ett
 projekt utan `parentId` läses in och beter sig exakt som innan. Äldre
 projekt läses in normalt och migreras när de öppnas; ett schema 24-projekt
 blir referensläge utan att någon fil flyttas. Ett lager-`parentId` som
-saknas, loopar eller länkar två olika typer rapporteras av projektläkaren,
+saknas, loopar eller länkar två olika typer rapporteras av projektdiagnostiken,
 tappas aldrig tyst eller omplaceras. Saknad eller felaktig valfri
 proveniens tappas med en inläsningsrapportspost, gissas aldrig. Schema 27
 gör en TIF-dokuments inbäddade PDF valfri: den härledda PDF:en kan i
@@ -2975,7 +2975,7 @@ skanningen när den saknas eller är inaktuell. Ett schema 26-projekt behåller
 sin inbäddade PDF byte för byte och renderas exakt som innan, och migreringen
 lägger till inget fält. En markör som inte längre matchar sin källa, en
 felaktig markör och ett TIF-dokument utan någon härledd PDF alls rapporteras
-av projektläkaren i stället för att gissas på. Schema 28 är det frysta 1.0-
+av projektdiagnostiken i stället för att gissas på. Schema 28 är det frysta 1.0-
 formatet och startar driftdatafundamentet. Det lagrar definitioner för
 anpassade fält och fältuppsättningar, ett register över byggnad/våning/rum/zon,
 live-schemadefinitioner, schemaplaceringar på en ritning och de synliga

@@ -2,8 +2,13 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { HELP_CONTENT, QUICK_START_SV, USER_GUIDE_SV } from "../src/help/content";
 import { renderMarkdown } from "../src/help/markdown";
-import { helpContentFor, isHelpContentLocalized } from "../src/i18n/help";
-import { setLanguagePreference } from "../src/i18n";
+import {
+  helpContentFor,
+  isHelpContentLocalized,
+  shouldShowEnglishFallbackNote,
+} from "../src/i18n/help";
+import { setLanguagePreference, t } from "../src/i18n";
+import { openHelp } from "../src/ui/helpDialog";
 
 afterEach(async () => {
   await setLanguagePreference("en");
@@ -41,6 +46,59 @@ describe("help content locale selection", () => {
     expect(helpContentFor("guide")).toBe(USER_GUIDE_SV);
     await setLanguagePreference("en");
     expect(helpContentFor("guide")).toBe(HELP_CONTENT.guide);
+  });
+
+  it("shows the English-only note only for unlocalized topics in a non-English bundle", () => {
+    // English (and the en-XA pseudo-locale sharing its bundle) never get the
+    // note: the content shown IS the bundle content, not a fallback.
+    for (const topic of ["guide", "quickstart", "workflows", "shortcuts"] as const) {
+      expect(shouldShowEnglishFallbackNote(topic, "en"), topic).toBe(false);
+      expect(shouldShowEnglishFallbackNote(topic, "en-XA"), topic).toBe(false);
+    }
+    // Swedish: localized topics get no note, English-fallback topics do.
+    expect(shouldShowEnglishFallbackNote("guide", "sv")).toBe(false);
+    expect(shouldShowEnglishFallbackNote("quickstart", "sv")).toBe(false);
+    expect(shouldShowEnglishFallbackNote("workflows", "sv")).toBe(true);
+    expect(shouldShowEnglishFallbackNote("shortcuts", "sv")).toBe(true);
+  });
+
+  it("follows the active locale for the fallback note", async () => {
+    await setLanguagePreference("sv");
+    expect(shouldShowEnglishFallbackNote("guide")).toBe(false);
+    expect(shouldShowEnglishFallbackNote("workflows")).toBe(true);
+    await setLanguagePreference("en");
+    expect(shouldShowEnglishFallbackNote("guide")).toBe(false);
+    expect(shouldShowEnglishFallbackNote("workflows")).toBe(false);
+  });
+
+  it("renders the fallback note in the dialog and relabels it on language change", async () => {
+    await setLanguagePreference("sv");
+    openHelp("workflows");
+    const note = (): string | null =>
+      document.querySelector(".help-fallback-note")?.textContent ?? null;
+    expect(note()).toBe(t("help.englishOnly"));
+    expect(document.body.textContent).toContain("Workflows");
+
+    await setLanguagePreference("en");
+    expect(note()).toBeNull();
+    expect(document.querySelector(".modal-help")?.textContent).toContain("Workflows");
+
+    document.querySelector(".modal-help")?.remove();
+  });
+
+  it("renders no fallback note for English or for the localized Swedish guide", async () => {
+    await setLanguagePreference("en");
+    openHelp("guide");
+    expect(document.querySelector(".help-fallback-note")).toBeNull();
+    document.querySelector(".modal-help")?.remove();
+
+    await setLanguagePreference("sv");
+    openHelp("guide");
+    expect(document.querySelector(".help-fallback-note")).toBeNull();
+    expect(document.querySelector(".modal-help")?.textContent).toContain(
+      "Användarguide för GridScalr",
+    );
+    document.querySelector(".modal-help")?.remove();
   });
 });
 
