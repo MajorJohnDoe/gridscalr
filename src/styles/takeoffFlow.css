@@ -102,6 +102,18 @@
   color: var(--text-strong);
 }
 
+/*
+ * Bottom clearance at least the sticky export bar's height (128px measured
+ * in the narrow dock, more with the warning row or coarse-pointer targets):
+ * without it the last cards end directly under the stuck bar and rows are
+ * cut mid-height at its top edge while scrolling. With the padding the
+ * panel scrolls a full bar height past the last content, so everything
+ * clears the bar at maximum scroll.
+ */
+.schedules-panel {
+  padding-bottom: 176px;
+}
+
 .takeoff-export-bar {
   position: sticky;
   bottom: 0;
@@ -206,5 +218,9 @@
   .takeoff-export-scope,
   .schedules-builder-advanced-summary {
     min-height: 44px;
+  }
+
+  .schedules-panel {
+    padding-bottom: 216px;
   }
 }
