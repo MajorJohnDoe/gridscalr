@@ -1,5 +1,6 @@
 import { t, translate, type MessageKey } from "../../i18n";
-import type { InspectionStatus, SymbolCategory } from "../types";
+import { canonicalColor } from "../color";
+import type { InspectionStatus, MarkupItem, SymbolCategory } from "../types";
 import { roundedRectPathData } from "../symbolPaths";
 import {
   INSPECTION_STATUSES,
@@ -70,6 +71,24 @@ export function symbolSearchText(symbol: SymbolDefinition): string {
 
 export function symbolCategoryColor(category: SymbolCategory | undefined): string {
   return category ? SYMBOL_CATEGORY_COLORS[category] : "#9aa8ae";
+}
+
+/**
+ * Historical schematic glyph colour. Schematic symbols rendered in this
+ * near-black before #112, and projects created before then carry no
+ * `fillColor` override on their schematic symbols.
+ */
+export const DEFAULT_SCHEMATIC_SYMBOL_COLOR = "#111111";
+
+/**
+ * Effective glyph colour for a schematic symbol: the explicit `fillColor`
+ * override when present and valid, otherwise the historical default. The
+ * shared `color` field cannot carry this override: item creation always
+ * stores the category colour there (also for schematic symbols), so it has
+ * no absent state that could mean "keep the old appearance".
+ */
+export function schematicSymbolColor(item: Pick<MarkupItem, "fillColor">): string {
+  return canonicalColor(item.fillColor) ?? DEFAULT_SCHEMATIC_SYMBOL_COLOR;
 }
 
 export function inspectionStatusLabel(status: InspectionStatus | undefined): string {

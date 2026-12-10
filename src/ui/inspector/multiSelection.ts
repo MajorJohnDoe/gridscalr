@@ -1,8 +1,14 @@
 import { countQuantityOf, countTypeLabel } from "../../model/countTypes";
-import { INSPECTION_STATUSES, inspectionStatusLabel } from "../../features/schematics";
+import {
+  INSPECTION_STATUSES,
+  inspectionStatusLabel,
+  isSchematicSymbol,
+  schematicSymbolColor,
+} from "../../features/schematics";
 import { t } from "../../i18n";
 import { allRooms, categoryForItem } from "../../model/categories";
 import { setItemsStatus } from "../../model/commands";
+import { setItemsSchematicSymbolColor } from "../../model/commands/itemSymbol";
 import { LABEL_MAX_SIZE, LABEL_MIN_SIZE, clampLabelSize } from "../../model/label";
 import {
   DEFAULT_DRAW_COLOR,
@@ -329,7 +335,36 @@ export function multiSelectionSection(
     });
     statusField.append(statusSelect);
     section.append(statusField);
-    section.append(el("div", "empty-note small", t("inspector.symbolColourBulk")));
+    const schematics = resolved.filter(
+      (entry) => entry.item.kind === "symbol" && isSchematicSymbol(entry.item.symbolId),
+    );
+    if (schematics.length > 0) {
+      const firstSchematicColor = schematicSymbolColor(schematics[0].item);
+      const schematicColor = schematics.every(
+        (entry) => schematicSymbolColor(entry.item) === firstSchematicColor,
+      )
+        ? firstSchematicColor
+        : "#111111";
+      const schematicsLocked = schematics.every((entry) => entry.locked);
+      const colorField = el("label", "field");
+      colorField.append(el("span", "field-label", t("toolFlyout.colour")));
+      const colorInput = el("input", "color-swatch");
+      colorInput.type = "color";
+      setColorInput(colorInput, schematicColor, "#111111");
+      colorInput.disabled = schematicsLocked;
+      colorInput.setAttribute("aria-label", t("toolFlyout.colour"));
+      colorInput.title = schematicsLocked ? t("inspector.unlockSelectedSymbols") : "";
+      colorInput.addEventListener("change", () => {
+        const next = colorInputValue(colorInput, "#111111");
+        store.mutate((project) => {
+          setItemsSchematicSymbolColor(project, refs, next);
+        }, "change");
+      });
+      colorField.append(colorWithEyedropper(colorInput, t("toolFlyout.colour")));
+      section.append(colorField);
+    } else {
+      section.append(el("div", "empty-note small", t("inspector.symbolColourBulk")));
+    }
   }
 
   if (!containsSymbols) {

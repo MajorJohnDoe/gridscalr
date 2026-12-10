@@ -257,6 +257,42 @@ describe("flattened PDF export", () => {
     expect(content).toContain(" c");
   });
 
+  it("exports a schematic symbol override colour instead of the historical default", async () => {
+    const project = makeProject();
+    const draw = project.layers.find((layer) => layer.kind === "draw")!;
+    draw.items.length = 0;
+    draw.items.push(
+      makeItem({
+        id: "item_symbol_coloured",
+        kind: "symbol",
+        points: [{ x: 60, y: 60 }],
+        color: "#8a4fbf",
+        fillColor: "#c0392b",
+        symbolId: "schematic.floor-heating",
+        symbolSize: 40,
+      }),
+      makeItem({
+        id: "item_symbol_default",
+        kind: "symbol",
+        points: [{ x: 160, y: 60 }],
+        color: "#8a4fbf",
+        symbolId: "schematic.floor-heating",
+        symbolSize: 40,
+      }),
+    );
+    const content = await decodePageContent(
+      await exportProjectPdf(project, await makeRenderer(), {
+        pages: [1],
+        layerIds: project.layers.map((layer) => layer.id),
+        includeLabels: false,
+        includeCalibration: false,
+        includeLegend: false,
+      }),
+    );
+    expect(content).toMatch(/0\.752941/); // #c0392b red channel, 192/255
+    expect(content).toMatch(/0\.0666/); // #111111 historical default, 17/255
+  });
+
   it("does not export editing endpoint markers", async () => {
     const bytes = await exportProjectPdf(makeProject(), await makeRenderer());
     const content = await decodePageContent(bytes);

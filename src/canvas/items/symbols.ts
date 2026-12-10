@@ -1,5 +1,6 @@
 import {
   inspectionStatusColor,
+  schematicSymbolColor,
   symbolCategoryColor,
   symbolFor,
   symbolRenderPlan,
@@ -24,7 +25,7 @@ export function drawSymbolItem(
   const definition = symbolFor(item.symbolId);
   const accent =
     definition.style === "schematic"
-      ? "#111111"
+      ? schematicSymbolColor(item)
       : definition.id === "unknown"
         ? color
         : symbolCategoryColor(definition.category);
