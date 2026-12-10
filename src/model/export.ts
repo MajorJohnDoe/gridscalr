@@ -12,7 +12,14 @@ export interface NormalizedCrop {
   height: number;
 }
 
-/** One-off drawing export choices. These are deliberately not project data. */
+/**
+ * One-off drawing export choices. These are deliberately not project data.
+ *
+ * There is deliberately no paper-size or output-scale field (#446, #478
+ * item 4): the exported page size is the source page's, and the printed
+ * physical scale is whatever the PDF reader produces at its 100 % /
+ * Actual size setting. Nothing here promises a physical scale on paper.
+ */
 export interface DrawingExportOptions {
   /** 1-based, unique and sorted page numbers. */
   pages: number[];
