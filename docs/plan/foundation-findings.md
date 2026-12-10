@@ -27,7 +27,6 @@ and `docs/limitations.md`.
 
 | Finding | Severity | Problem | Issue |
 | --- | --- | --- | --- |
-| F-150 | P3 | Tiled rasters differed from the whole-page path because the whole-page crop origin could be fractional while the tile lattice started on whole device pixels. The shared crop is device-aligned and the cap-bound residual is closed by resolving one expand-then-clamp scale, sharing it with the renderer and using a single path when the caps bind; the local Linux probe reports `match` at zooms 1, 3 and 6 at DPR 1 and a forced 1.25 density. The Windows WebView2 and macOS WKWebView reruns are still pending on their own runners. | [#389](https://github.com/MajorJohnDoe/gridscalr/issues/389) |
 
 ## History
 

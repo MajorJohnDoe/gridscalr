@@ -3872,3 +3872,43 @@ this table was written and are corrected here.
 - **Related:** #351, [`docs/limitations.md`](../../limitations.md),
   `src/features/tileCache/model.ts`.
 
+
+### F-150 — WebView2/WKWebView tiled raster difference at rest
+
+- **Status:** resolved [#389](https://github.com/MajorJohnDoe/gridscalr/issues/389) — the difference is gone on all three CI runners; the residual is antialiased-edge noise invisible at rest
+- **Problem:** The packaged tile probe (#385) forced the tiled path in debug
+  builds, and on the pre-fix CI runners the tiled base raster differed from
+  the whole-page path at rest by more than the per-tile antialiasing
+  allowance: Windows WebView2 up to 4.675 % differing pixels (max delta
+  132–156, `mismatch` at zooms 1, 3 and 6) and macOS WKWebView up to 4.008 %
+  (max delta 161). No blank grid block and no integer-pixel shift explained
+  it. The cause, measured locally on Linux, was a fractional whole-page crop
+  origin against a tile lattice anchored on whole device pixels.
+- **Evidence:** The shared render crop is now expanded outward to whole
+  device pixels before either path renders, the expand-then-clamp scale is
+  resolved once and handed to the renderer verbatim (#450), and a cap-bound
+  view uses the single full-page path. The packaged probe rerun on current
+  `main` code (CI run
+  [48626721925](https://github.com/MajorJohnDoe/gridscalr/actions/runs/48626721925),
+  triggered by adding a manual `workflow_dispatch` to `.github/workflows/ci.yml`)
+  reports strict `match` at zooms 1, 3 and 6 on every runner, every level
+  `forced: true`, `tilesUsed: true`, `blankBlocks: 0`, `offset: false`,
+  `bestShift: null`:
+  - Windows WebView2: zoom 1 700 / 252 800 (0.277 %, max delta 5, bounds
+    x 0–376, y 600–601), zoom 3 0, zoom 6 0.
+  - macOS WKWebView: zoom 1 6 / 219 596 (0.0027 %, max delta 1), zoom 3 2
+    (0.0009 %, max delta 1), zoom 6 259 (0.118 %, max delta 1).
+  - Ubuntu WebKitGTK: zoom 1 1 689 / 643 136 (0.263 %, max delta 3), zoom 3
+    24 (0.0037 %, max delta 1), zoom 6 0.
+  The macOS row is CI-runner evidence only; the project has no Mac hardware
+  and macOS is not a release requirement.
+- **Decision:** Accepted as gone at normal zoom. No whole-page fallback for
+  any platform, density or zoom, and no change to tile size, budget, queue or
+  lattice. The probe stays report-only; a cap-bound level reports `not-used`
+  by design, not as a mismatch. F-148 (operator-list sharing) remains
+  accepted and untouched.
+- **Related:** [#389](https://github.com/MajorJohnDoe/gridscalr/issues/389),
+  [`docs/limitations.md`](../../limitations.md),
+  [`docs/testing.md`](../../testing.md),
+  [`docs/performance/history.md`](../../performance/history.md),
+  `src/features/tileProbe/`, `src/features/tileCache/`.
