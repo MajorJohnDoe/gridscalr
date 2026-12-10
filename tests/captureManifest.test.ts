@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { serializeManifest } from "../scripts/capture-manifest.mjs";
@@ -38,5 +38,18 @@ describe("serializeManifest", () => {
   it("reproduces the committed manifest byte for byte", () => {
     const committed = readFileSync(resolve(root, "docs", "screenshots", "manifest.json"), "utf8");
     expect(serializeManifest(JSON.parse(committed))).toBe(committed);
+  });
+
+  it("describes a Swedish screenshot for every English screenshot", () => {
+    const manifest = JSON.parse(
+      readFileSync(resolve(root, "docs", "screenshots", "manifest.json"), "utf8"),
+    );
+    const english = manifest.screenshots.map((shot: { file: string }) => shot.file);
+    const swedish: Array<{ file: string; alt: string }> = manifest.locales.sv.screenshots;
+    expect(swedish.map((shot) => shot.file)).toEqual(english.map((file: string) => `sv/${file}`));
+    for (const shot of swedish) {
+      expect(shot.alt.trim()).not.toBe("");
+      expect(existsSync(resolve(root, "docs", "screenshots", shot.file))).toBe(true);
+    }
   });
 });

@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { shots } from "./capture-docs-shots.mjs";
 import { serializeManifest } from "./capture-manifest.mjs";
+import { captureLabels } from "./docs-capture-labels.mjs";
 import { docsSourceFingerprint } from "./docs-fingerprint.mjs";
 import { captureDocumentation } from "./docs-capture-flow.mjs";
 import { launchBrowser, repoRoot as root, startVite } from "./ui-harness.mjs";
@@ -14,13 +15,61 @@ import { launchBrowser, repoRoot as root, startVite } from "./ui-harness.mjs";
  * `npm run test:docs-capture` is the dry run: the same steps and the same
  * locators, written to a temporary folder, with no manifest and no change to
  * the committed screenshots. It fails on a broken locator between docs passes.
+ *
+ * `--locale sv` (the `docs:capture:sv` / `test:docs-capture:sv` scripts)
+ * runs the same flow with the interface language set to Swedish, writing to
+ * `docs/screenshots/sv/`. The English manifest entries stay untouched; the
+ * Swedish entries are merged into `manifest.json` under `locales.sv`, so an
+ * English capture never drops the Swedish set and vice versa. The default
+ * English path is exactly what it was before the Swedish set existed.
  */
 const dryRun = process.argv.includes("--dry-run");
+const localeIndex = process.argv.indexOf("--locale");
+const locale = localeIndex >= 0 ? process.argv[localeIndex + 1] : "en";
+captureLabels(locale); // Throws on an unsupported locale before anything is written.
 const screenshotDir = resolve(root, "docs", "screenshots");
-const outputDir = dryRun ? await mkdtemp(join(tmpdir(), "gridscalr-docs-capture-")) : screenshotDir;
+const outputDir = dryRun
+  ? await mkdtemp(join(tmpdir(), "gridscalr-docs-capture-"))
+  : locale === "en"
+    ? screenshotDir
+    : resolve(screenshotDir, locale);
 const port = Number(process.env.GRIDSCALR_DOCS_PORT ?? 1420);
 const viewport = { width: 1920, height: 1080 };
 const packageJson = JSON.parse(await readFile(resolve(root, "package.json"), "utf8"));
+const manifestPath = resolve(screenshotDir, "manifest.json");
+
+async function readCommittedManifest() {
+  try {
+    return JSON.parse(await readFile(manifestPath, "utf8"));
+  } catch {
+    return null;
+  }
+}
+
+function manifestFor(localeName, committed) {
+  const base = {
+    generatedAt: new Date().toISOString(),
+    appVersion: packageJson.version,
+    sourceFingerprint: null,
+    viewport,
+    project: "fixtures/demo-project.gridscalr",
+    screenshots: shots,
+  };
+  if (localeName === "en") {
+    return committed?.locales ? { ...base, locales: committed.locales } : base;
+  }
+  return {
+    ...(committed ?? {}),
+    ...base,
+    screenshots: committed?.screenshots?.length ? committed.screenshots : shots,
+    locales: {
+      ...(committed?.locales ?? {}),
+      [localeName]: {
+        screenshots: shots.map((shot) => ({ ...shot, file: `${localeName}/${shot.file}` })),
+      },
+    },
+  };
+}
 
 let browser;
 let vite;
@@ -37,7 +86,7 @@ try {
     console.warn(`Page error: ${error.message}`);
   });
 
-  await captureDocumentation(page, { outputDir, base: vite.base });
+  await captureDocumentation(page, { outputDir, base: vite.base, locale });
 
   if (dryRun) {
     const files = await readdir(outputDir);
@@ -48,16 +97,10 @@ try {
       `Screenshot dry run passed: ${shots.length} screenshots in ${outputDir}; docs/screenshots/ is untouched.`,
     );
   } else {
-    const manifest = {
-      generatedAt: new Date().toISOString(),
-      appVersion: packageJson.version,
-      sourceFingerprint: await docsSourceFingerprint(root),
-      viewport,
-      project: "fixtures/demo-project.gridscalr",
-      screenshots: shots,
-    };
-    await writeFile(resolve(screenshotDir, "manifest.json"), serializeManifest(manifest));
-    console.log(`Captured ${shots.length} screenshots in ${screenshotDir}`);
+    const manifest = manifestFor(locale, await readCommittedManifest());
+    manifest.sourceFingerprint = await docsSourceFingerprint(root);
+    await writeFile(manifestPath, serializeManifest(manifest));
+    console.log(`Captured ${shots.length} screenshots in ${outputDir}`);
   }
 } catch (error) {
   console.error(`Documentation screenshot ${dryRun ? "dry run" : "capture"} failed.`);

@@ -201,6 +201,27 @@ if (!(await exists(manifestPath))) {
       errors.push(`docs/screenshots/manifest.json: ${screenshot.file} has no alt text`);
     }
   }
+  for (const [localeName, bundle] of Object.entries(manifest.locales ?? {})) {
+    for (const screenshot of bundle.screenshots ?? []) {
+      if (!screenshot.file) {
+        errors.push(`docs/screenshots/manifest.json: ${localeName} screenshot without file`);
+        continue;
+      }
+      if (!(await exists(resolve(root, "docs", "screenshots", screenshot.file)))) {
+        errors.push(
+          `docs/screenshots/manifest.json: missing ${screenshot.file} (${localeName} set)`,
+        );
+      }
+      if (!referencedScreenshots.has(screenshot.file.split(/[\\/]/).pop())) {
+        errors.push(
+          `Screenshot ${screenshot.file} (${localeName} set) is not referenced by any documentation`,
+        );
+      }
+      if (!screenshot.alt?.trim()) {
+        errors.push(`docs/screenshots/manifest.json: ${screenshot.file} has no alt text`);
+      }
+    }
+  }
   for (const file of await readdir(resolve(root, "docs", "screenshots"))) {
     if (!/\.(png|webp)$/i.test(file)) continue;
     if (!manifestFiles.has(file)) {
