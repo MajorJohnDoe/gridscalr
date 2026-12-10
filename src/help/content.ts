@@ -1,6 +1,7 @@
 import quickStart from "../../docs/quick-start.md?raw";
 import quickStartSv from "../../docs/quick-start.sv.md?raw";
 import userGuide from "../../docs/user-guide.md?raw";
+import userGuideSv from "../../docs/user-guide.sv.md?raw";
 import shortcuts from "../../docs/shortcuts.md?raw";
 import workflows from "../../docs/workflows.md?raw";
 
@@ -14,3 +15,4 @@ export const HELP_CONTENT: Record<"quickstart" | "workflows" | "guide" | "shortc
 };
 
 export const QUICK_START_SV = quickStartSv;
+export const USER_GUIDE_SV = userGuideSv;

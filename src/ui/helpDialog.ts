@@ -1,12 +1,12 @@
-import { helpContentFor } from "../i18n/help";
+import { helpContentFor, shouldShowEnglishFallbackNote } from "../i18n/help";
 import type { HelpTopic } from "../help/content";
 import { resolveHelpImage } from "../help/images";
 import { renderMarkdown } from "../help/markdown";
 import { SCHEMA_VERSION } from "../model/types";
-import { showModal } from "./dialogs";
+import { setDialogTitle, showModal } from "./dialogs";
 import { el } from "./dom";
 import { brandMark, icon } from "./icons";
-import { t, currentLocale, type MessageKey } from "../i18n";
+import { LANGUAGE_CHANGED_EVENT, t, type MessageKey } from "../i18n";
 
 /**
  * The creator's LinkedIn profile. The app ships no opener plugin, so this is
@@ -32,6 +32,7 @@ const DOC_TOPICS: Record<string, Exclude<HelpTopic, "about">> = {
   "quick-start.sv.md": "quickstart",
   "workflows.md": "workflows",
   "user-guide.md": "guide",
+  "user-guide.sv.md": "guide",
   "shortcuts.md": "shortcuts",
 };
 
@@ -200,7 +201,7 @@ export function openHelp(topic: HelpTopic = "guide"): void {
       content.innerHTML = renderMarkdown(helpContentFor(next), {
         resolveImage: (src) => resolveHelpImage(src),
       });
-      if (currentLocale() !== "en" && next !== "quickstart") {
+      if (shouldShowEnglishFallbackNote(next)) {
         content.prepend(el("p", "help-fallback-note", t("help.englishOnly")));
       }
       const markdown = content.querySelector<HTMLElement>(".markdown");
@@ -259,6 +260,24 @@ export function openHelp(topic: HelpTopic = "guide"): void {
   body.append(tabs, layout);
   render(active);
 
+  let modalElement: HTMLElement | null = null;
+  const onLanguageChanged = (): void => {
+    for (const entry of TOPICS) {
+      const label = tabButtons.get(entry.id)?.querySelector<HTMLElement>("span");
+      if (label) label.textContent = t(entry.labelKey);
+    }
+    search.placeholder = t("help.searchPlaceholder");
+    search.setAttribute("aria-label", t("help.searchAria"));
+    toc.setAttribute("aria-label", t("help.tocAria"));
+    if (modalElement) {
+      setDialogTitle(modalElement, t("help.title"));
+      const subtitle = modalElement.querySelector<HTMLElement>(".modal-subtitle");
+      if (subtitle) subtitle.textContent = t("help.subtitle");
+    }
+    render(active);
+  };
+  window.addEventListener(LANGUAGE_CHANGED_EVENT, onLanguageChanged);
+
   void showModal({
     title: t("help.title"),
     subtitle: t("help.subtitle"),
@@ -266,6 +285,13 @@ export function openHelp(topic: HelpTopic = "guide"): void {
     wide: true,
     className: "modal-help",
     actions: [{ label: t("common.close"), value: "close", primary: true }],
+    onMount: (modal) => {
+      modalElement = modal;
+    },
+    onClose: () => {
+      window.removeEventListener(LANGUAGE_CHANGED_EVENT, onLanguageChanged);
+      modalElement = null;
+    },
   });
 }
 
