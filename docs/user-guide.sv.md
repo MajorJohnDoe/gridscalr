@@ -1012,8 +1012,8 @@ eller kalibreringsetikett.
   ursprungliga värden.
 
 När en mätning behåller en äldre skala än sidan visar Markeringar och
-Egenskaper en liten varning på det värdet, till exempel `Mätt vid 1:50;
-sidan är nu 1:100`. Om du kalibrerar om med **Uppdatera befintliga
+Egenskaper en liten varning på det värdet, till exempel `Uppmätt vid 1:50;
+sidan har nu 1:100`. Om du kalibrerar om med **Uppdatera befintliga
 mätningar** rensas varningen; värdet ändras aldrig tyst.
 
 Mätningar utan skala visas i PDF-punkter (`pt` / `pt²`) och utesluts från
