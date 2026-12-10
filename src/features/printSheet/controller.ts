@@ -23,6 +23,10 @@ export interface PrintSheetHost {
  * Runs the same drawing export as File -> Export -> Drawing PDF, then hands the
  * bytes to the OS PDF reader, which owns the print dialog. No printer, copy
  * count or scale is chosen here; the guide explains the reader's 100 % setting.
+ *
+ * `DrawingExportOptions` has no paper-size field, so the sheet keeps the
+ * source page size and the printed scale is the reader's at 100 % — the app
+ * never claims to guarantee a physical scale (see `src/model/export.ts`).
  */
 export async function printSheetFlow(host: PrintSheetHost): Promise<void> {
   if (!isTauri) {
