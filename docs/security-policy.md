@@ -267,7 +267,7 @@ not a clean result. Re-run the job, or supply cached reports with
 `--npm-report` and `--cargo-report`; the same threshold and allowlist rules
 apply.
 
-### Current position (2026-11-27)
+### Current position (re-verified 2026-12-05)
 
 - `minimatch` (GHSA-g3hv-75wg-m249) is fixed by a scoped `overrides` entry in
   `package.json`. It was a development-only glob denial of service through

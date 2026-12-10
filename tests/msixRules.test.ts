@@ -138,6 +138,22 @@ describe("MSIX identity evaluation", () => {
     expect(codes(result.issues)).toContain("publisher-placeholder");
   });
 
+  it("refuses an identity name containing 'placeholder' in a release build", () => {
+    // #431/#454: the publisher and display-name guards already reject any
+    // value containing the word; the identity-name guard now does the same,
+    // with a real publisher so the identity check is isolated.
+    for (const identityName of ["GridScalrPlaceholder", "MajorJohnDoe.Placeholder"]) {
+      const result = evaluateMsixIdentity({
+        identityName,
+        publisher: "CN=MajorJohnDoe",
+        publisherDisplayName: "MajorJohnDoe",
+        packageVersion: "1.2.3",
+        release: true,
+      });
+      expect(codes(result.issues), identityName).toEqual(["identity-name-placeholder"]);
+    }
+  });
+
   it("refuses the placeholder identity name in a release build", () => {
     const result = evaluateMsixIdentity({
       identityName: MSIX_IDENTITY_PLACEHOLDER,
@@ -603,6 +619,54 @@ describe("build script guard", () => {
       rmSync(directory, { recursive: true, force: true });
     }
   });
+
+  it("refuses an OID supplied through the --publisher flag in release mode", () => {
+    // #431/#454: the flag path feeds the same guard as MSIX_PUBLISHER; pin it
+    // directly (and prove the flag wins over a clean env value).
+    const directory = mkdtempSync(join(tmpdir(), "gridscalr-msix-"));
+    const layout = join(directory, "layout");
+    const unpacked = join(directory, "unpacked");
+    const output = join(directory, "package.msix");
+    try {
+      const result = spawnSync(
+        process.execPath,
+        [
+          join(root, "scripts", "build-msix.mjs"),
+          "--release",
+          "--identity",
+          "MajorJohnDoe.GridScalr",
+          "--publisher",
+          unsignedPublisher("CN=MajorJohnDoe"),
+          "--publisher-display-name",
+          "MajorJohnDoe",
+          "--version",
+          "1.2.3",
+          "--layout",
+          layout,
+          "--unpacked",
+          unpacked,
+          "--out",
+          output,
+        ],
+        {
+          encoding: "utf8",
+          env: {
+            ...process.env,
+            GITHUB_REF: "",
+            MSIX_PUBLISHER: "CN=CleanPublisher",
+          },
+        },
+      );
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain("publisher-unsigned-oid");
+      expect(result.stderr).not.toContain("makeappx");
+      expect(existsSync(layout)).toBe(false);
+      expect(existsSync(unpacked)).toBe(false);
+      expect(existsSync(output)).toBe(false);
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
 });
 
 describe("MSIX workflow wiring", () => {
@@ -619,11 +683,15 @@ describe("MSIX workflow wiring", () => {
     expect(workflow).toContain("MSIX_PUBLISHER_DISPLAY_NAME");
   });
 
-  it("starts on a v* tag, manual dispatch and packaging pull requests", () => {
-    expect(workflow).toMatch(
-      /^on:\n {2}workflow_dispatch:\n {2}push:\n {4}tags: \["v\*"\]\n {2}pull_request:/m,
-    );
-    expect(workflow).toContain(".github/workflows/msix.yml");
+  it("starts on a 1.x tag, manual dispatch and packaging pull requests", () => {
+    // Structural per-key checks (#469/#454): each trigger key is asserted on
+    // its own line so a key reorder or a comment cannot break the test.
+    const onBlock = /^on:([\s\S]*?)^permissions:/m.exec(workflow)?.[1] ?? "";
+    expect(onBlock).toMatch(/^\s{2}workflow_dispatch:/m);
+    expect(onBlock).toMatch(/^\s{2}push:/m);
+    expect(onBlock).toMatch(/tags:\s*\["v\[1-9\]\*"\]/);
+    expect(onBlock).toMatch(/^\s{2}pull_request:/m);
+    expect(onBlock).toContain(".github/workflows/msix.yml");
   });
 
   it("uses the Partner Center repository variables and --release on a tag", () => {
@@ -633,7 +701,11 @@ describe("MSIX workflow wiring", () => {
       "MSIX_PUBLISHER_DISPLAY_NAME: ${{ vars.MSIX_PUBLISHER_DISPLAY_NAME }}",
     );
     expect(workflow).toContain("if: github.ref_type == 'tag'");
-    expect(workflow).toContain('$arguments += "--release"');
+    // Structural (#469/#454): --release must be the statement inside the
+    // tag-ref branch, not merely a string elsewhere in the file.
+    expect(workflow).toMatch(
+      /if \("\$\{\{ github\.ref_type \}\}" -eq "tag"\) \{\s+\$arguments \+= "--release"\s+\}/,
+    );
     expect(workflow).not.toContain("${{ secrets.");
   });
 
@@ -641,6 +713,12 @@ describe("MSIX workflow wiring", () => {
     expect(workflow).toContain("Require the Partner Center identity on a release tag");
     expect(workflow).toContain("IsNullOrWhiteSpace");
     expect(workflow).toContain("never falls back to the placeholder");
+  });
+
+  it("validates identity shape and tag/package version before the build", () => {
+    expect(workflow).toContain("MSIX_IDENTITY_NAME '$identity' is not a valid Store identity name");
+    expect(workflow).toContain("$env:MSIX_PUBLISHER -notmatch '^CN=.+'");
+    expect(workflow).toContain('if ($env:GITHUB_REF_NAME -ne "v$($package.version)")');
   });
 
   it("keeps the placeholder identity and no --release for a rehearsal", () => {

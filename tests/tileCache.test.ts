@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  CROP_RASTER_LIMITS,
   TILE_BYTES_PER_PIXEL,
   TILE_CSS_SIZE,
   buildTilePlan,
@@ -199,7 +200,12 @@ describe("device-aligned raster origin (F-150)", () => {
     expect(pre.y * rendererScale).not.toBeCloseTo(Math.round(pre.y * rendererScale), 6);
   });
 
-  it("cannot share the lattice phase at the second recorded cap-bound geometry", () => {
+  it("documents the fractional lattice phase at the second recorded cap-bound geometry", () => {
+    // Documentation of the phase, not the regression guard for the one-path
+    // rule (that guard is the controller's zero-tile assertions in
+    // tests/rasterController.test.ts, which fail on the old path). This test
+    // passes on pre-#450 behaviour too: it records *why* a cap-bound view
+    // cannot share the lattice phase.
     // Page 2400 × 1800, viewport 1920 × 1080, zoom 1, DPR 2: the 8 M pixel cap
     // binds and the tile lattice's zoom × dpr phase is fractional.
     const view = {
@@ -221,6 +227,35 @@ describe("device-aligned raster origin (F-150)", () => {
     // tiled comparison against this crop cannot match. The controller therefore
     // uses one path for this view.
     expect(rect.x * requested).not.toBeCloseTo(Math.round(rect.x * requested), 6);
+  });
+
+  it("never returns a crop whose device pixels exceed the caps (seeded sweep, #454)", () => {
+    // Deterministic LCG so the sweep is reproducible without a fixture file.
+    let seed = 0x454_454;
+    const next = () => {
+      seed = (seed * 1_103_515_245 + 12_345) & 0x7fff_ffff;
+      return seed / 0x7fff_ffff;
+    };
+    for (let i = 0; i < 4000; i += 1) {
+      const pageWidth = 400 + next() * 5600;
+      const pageHeight = 400 + next() * 4600;
+      const zoom = 0.2 + next() * 5.8;
+      const view = {
+        pageSize: { width: pageWidth, height: pageHeight },
+        zoom,
+        dpr: 0.5 + next() * 3.5,
+        panX: -(next() * pageWidth * zoom),
+        panY: -(next() * pageHeight * zoom),
+        viewportWidth: 320 + next() * 2200,
+        viewportHeight: 240 + next() * 1600,
+      };
+      const { rect, scale } = resolveRasterCrop(view, { margin: 300 });
+      const widthPx = Math.ceil(rect.width * scale);
+      const heightPx = Math.ceil(rect.height * scale);
+      expect(widthPx, `case ${i}`).toBeLessThanOrEqual(CROP_RASTER_LIMITS.maxDimension);
+      expect(heightPx, `case ${i}`).toBeLessThanOrEqual(CROP_RASTER_LIMITS.maxDimension);
+      expect(widthPx * heightPx, `case ${i}`).toBeLessThanOrEqual(CROP_RASTER_LIMITS.maxPixels);
+    }
   });
 
   it("keeps the requested scale when the caps do not bind", () => {

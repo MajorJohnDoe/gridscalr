@@ -171,8 +171,15 @@ fallback. The macOS and Windows rows were captured with the forced tiled path as
 all three platforms' CI reports record `forced: true`. Before forcing, one
 `ubuntu-22.04` CI run left zoom 1 and zoom 3 `not-used` while zoom 6 used tiles;
 that variability is why the probe forces the path instead of pinning one run. A `not-used` level now means the
-runtime lacks `createImageBitmap`/`OffscreenCanvas` or the forced capture
-failed; a capture that never becomes ready is `unready`. Neither is a pass.
+runtime lacks `createImageBitmap`/`OffscreenCanvas`, the forced capture
+failed, **or the view is cap-bound**: when a cap lowers the render scale below
+`zoom × dpr` the tile path is inactive by design, so `tilePathActive()` is
+false and the level is `not-used`/`passed: false` even though the behaviour is
+correct. A Windows or high-DPR rerun must therefore use a below-cap geometry
+for its "match or antialias" expectation (the 1920 × 1080 DPR 2 geometry at
+zoom 6 is cap-bound and cannot meet it); a `not-used` at a cap-bound level is
+the expected outcome for that level, not a raster mismatch. A capture that
+never becomes ready is `unready`. Neither is a pass.
 
 Before the fix, the same Linux WebKitGTK window at 832 × 773 differed at zoom 3
 on 15 971 / 643 136 pixels (2.483 %, max delta 171) and at zoom 6 on
@@ -192,7 +199,8 @@ with different scales ([#450](https://github.com/MajorJohnDoe/gridscalr/issues/4
 The caps, tile lattice, 512 px tile size, budget and queue are unchanged.
 
 The Windows row above predates the fix and stays open until the packaged probe
-reports `match` or `antialias` there; the CI desktop matrix skips a
+reports `match` or `antialias` there at a below-cap geometry (a cap-bound
+level reports `not-used` by design, see above); the CI desktop matrix skips a
 frontend-only diff, so that run must be started on its own hardware. The macOS
 rows are frozen as historical data: the project has no Mac, so macOS is not a
 release requirement and no further WKWebView run is expected. The probe remains report-only, so a platform result is

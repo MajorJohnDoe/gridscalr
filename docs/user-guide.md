@@ -851,7 +851,7 @@ Open the **Layers** tab in the left panel. The panel always shows the layers of 
 
 The two sections follow the active theme. In the light themes, Light and Light
 Gray, the rows and the action strip use the palette's own inset surface, and
-Medium Grey keeps the surface it has always had.
+Medium Gray keeps the surface it has always had.
 
 ![The Layers panel in the Light Green theme with the expanded measurement layer section](screenshots/layers-light-green.png)
 
