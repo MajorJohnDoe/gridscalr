@@ -13,6 +13,7 @@ jobs:
   dependencies:
     name: Dependency advisory gate
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -58,11 +59,18 @@ jobs:
             target: ""
             bundles: appimage,deb
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 180
     # Windows is the supported 1.0 platform and its artifacts are mandatory.
     # macOS and Linux are best-effort: a lost runner or a build failure is
     # recorded by the checksums job and named in the release notes, but it must
     # not deny the Windows artifacts the Store release depends on. A Windows
     # failure still fails the run.
+    #
+    # `continue-on-error` is documented for a job that *fails*. GitHub does not
+    # state that it converts a *cancelled* job (whole-run cancel, runner loss
+    # or this job's timeout): such a leg makes `needs.build.result` 'cancelled',
+    # the checksums job below still runs and names the missing platform, but
+    # the run conclusion is not guaranteed green. See docs/releasing.md §4.
     continue-on-error: ${{ matrix.platform != 'Windows' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -308,6 +316,7 @@ jobs:
     # then let the verifier fail when the mandatory Windows artifacts are absent.
     if: always() && needs.build.result != 'skipped'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 

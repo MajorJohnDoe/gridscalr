@@ -38,7 +38,8 @@ export interface ReleasePlatforms {
 }
 
 export interface RequiredChecksumNamesInput {
-  version?: string;
+  /** Required: `requiredChecksumNames` throws on a missing or malformed version. */
+  version: string;
   present?: string[];
 }
 
@@ -75,7 +76,7 @@ export declare const PLATFORM_LABELS: Readonly<Record<string, string>>;
 export declare function expectedMacArtifacts(version: string): string[];
 export declare function expectedWindowsArtifacts(version: string): string[];
 export declare function classifyReleaseArtifacts(fileNames?: string[]): ReleasePlatforms;
-export declare function requiredChecksumNames(input?: RequiredChecksumNamesInput): string[];
+export declare function requiredChecksumNames(input: RequiredChecksumNamesInput): string[];
 export declare function parseLipoInfo(text: string | null | undefined): LipoInfo;
 export declare function parseChecksumText(text: string | null | undefined): ParsedChecksums;
 export declare function verifyChecksumListing(input?: ChecksumListingInput): ChecksumListingResult;

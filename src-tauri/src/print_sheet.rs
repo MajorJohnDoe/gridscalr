@@ -110,6 +110,12 @@ pub(crate) fn association_succeeded(result: i32, length: u32) -> bool {
 /// A launch that exits non-zero may mean the platform has no reader for a
 /// `.pdf`, not that the file is bad. These are the messages the platform
 /// launchers use; anything else stays a failure with its own detail.
+///
+/// Accepted limit (#446/#454): the phrases are English. A launcher that
+/// reports a missing handler in another locale falls through to the generic
+/// `failed` outcome with the launcher's own detail attached — a clear warning,
+/// just not the specific "no PDF reader" message, which Windows gets from
+/// `AssocQueryStringW` instead.
 #[cfg_attr(not(test), allow(dead_code))]
 pub(crate) fn looks_like_missing_handler(detail: &str) -> bool {
     let lower = detail.to_lowercase();

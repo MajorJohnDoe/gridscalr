@@ -70,6 +70,38 @@ fn prunes_a_folder_to_the_newest_pdfs() {
 }
 
 #[test]
+fn mail_outbox_keeps_ten_pdfs() {
+    // #446/#454: the mail outbox retention is ten files (`OUTBOX_KEEP`), a
+    // different window from the print outbox's five. Pin it through the shared
+    // prune helper so a silent change to either constant fails here.
+    assert_eq!(crate::mail_send::OUTBOX_KEEP, 10);
+    let directory = TestDir::new();
+    for index in 0..12 {
+        fs::write(
+            directory.path().join(format!("mail-{index:02}.pdf")),
+            b"pdf",
+        )
+        .expect("write pdf");
+    }
+    assert_eq!(
+        prune_pdf_folder(directory.path(), crate::mail_send::OUTBOX_KEEP),
+        2
+    );
+    let remaining = fs::read_dir(directory.path())
+        .expect("read folder")
+        .flatten()
+        .filter(|entry| {
+            entry
+                .file_name()
+                .to_string_lossy()
+                .to_ascii_lowercase()
+                .ends_with(".pdf")
+        })
+        .count();
+    assert_eq!(remaining, 10);
+}
+
+#[test]
 fn pruning_to_zero_removes_every_pdf_and_keeps_other_files() {
     let directory = TestDir::new();
     fs::write(directory.path().join("a.pdf"), b"pdf").expect("write pdf");

@@ -149,8 +149,12 @@ const SCALE_SETTLED = 1e-9;
  * Expanding the crop grows the pixel count, which can lower the cap below the
  * scale used to expand it. Re-aligning at the clamped scale and clamping again
  * settles in one or two passes for a real viewport; the loop is bounded so a
- * pathological rect cannot spin. Any remaining difference is at most the
- * device-pixel the expansion itself adds.
+ * pathological rect cannot spin. A final pixel-dimension clamp then guarantees
+ * the caps for the returned `{ rect, scale }` pair even when the bounded loop
+ * exhausts its passes: the last scale reduction can leave the origin a
+ * fraction of a device pixel off the grid the expansion used, which is the
+ * documented residual (#454). The renderer clamps its canvas dimensions to
+ * the same caps again, so no raster can exceed them either way.
  */
 export function resolveRasterCrop(
   input: AlignedCropInput,
@@ -169,15 +173,16 @@ export function resolveRasterCrop(
     input.pageSize.width,
     input.pageSize.height,
   );
+  const limits = options.limits ?? CROP_RASTER_LIMITS;
   const requested = requestedRasterScale(input.zoom, input.dpr);
-  let scale = effectiveRasterScale(raw, requested, options.limits);
+  let scale = effectiveRasterScale(raw, requested, limits);
   let rect = clampedRasterRect(
     deviceAlignedRect(raw, scale),
     input.pageSize.width,
     input.pageSize.height,
   );
   for (let pass = 0; pass < 8; pass += 1) {
-    const capped = effectiveRasterScale(rect, requested, options.limits);
+    const capped = effectiveRasterScale(rect, requested, limits);
     if (capped >= scale - SCALE_SETTLED) break;
     scale = capped;
     rect = clampedRasterRect(
@@ -185,6 +190,37 @@ export function resolveRasterCrop(
       input.pageSize.width,
       input.pageSize.height,
     );
+  }
+  // The bounded loop can still leave `ceil(rect × scale)` a few pixels over a
+  // cap (the expansion adds up to a device pixel per side and the page clamp
+  // can make the expanded size fractional again). Reduce the returned scale
+  // until the device-pixel dimensions themselves fit; the loop bound only
+  // guards floating-point dithering at an exact cap.
+  for (let pass = 0; pass < 8; pass += 1) {
+    const widthPx = Math.max(1, Math.ceil(rect.width * scale));
+    const heightPx = Math.max(1, Math.ceil(rect.height * scale));
+    if (
+      widthPx <= limits.maxDimension &&
+      heightPx <= limits.maxDimension &&
+      widthPx * heightPx <= limits.maxPixels
+    ) {
+      break;
+    }
+    // A ratio computed from the ceiled pixel dims can stall: shrinking the
+    // scale by a few parts per million leaves both ceilings unchanged. Solve
+    // instead for the continuous dims with one pixel of headroom per side —
+    // `ceil(a·f) ≤ a·f + 1`, so `(a·f + 1)(b·f + 1) ≤ maxPixels` (the positive
+    // root of that quadratic) guarantees the ceiled product fits, and the
+    // strict shrink below absorbs floating-point error at the exact cap.
+    const a = rect.width * scale;
+    const b = rect.height * scale;
+    const byDimension = Math.min(limits.maxDimension / a, limits.maxDimension / b);
+    const byPixels =
+      a * b > 0
+        ? (-(a + b) + Math.sqrt((a + b) * (a + b) + 4 * a * b * (limits.maxPixels - 1))) /
+          (2 * a * b)
+        : 1;
+    scale *= Math.min(byDimension, byPixels) * (1 - 1e-9);
   }
   return { rect, scale };
 }

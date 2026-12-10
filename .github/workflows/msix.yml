@@ -3,16 +3,21 @@ name: MSIX package
 # Tauri builds NSIS and MSI, not MSIX. This workflow proves the Store package
 # still builds and its identity matches package.json.
 #
-# A `v*` tag build is the Store candidate: it reads the Partner Center identity
-# from the repository variables MSIX_IDENTITY_NAME, MSIX_PUBLISHER and
-# MSIX_PUBLISHER_DISPLAY_NAME, passes --release (which refuses a placeholder, a
-# zero major or a non-zero revision) and uploads gridscalr-msix-<tag>. A missing
-# or empty variable fails before the build; it never falls back to the
-# placeholder. The variables are repository variables, not secrets.
+# A 1.x tag build (`v[1-9]*`; a pre-1.0 tag intentionally does not trigger
+# this workflow, because the release guard rejects a zero major) is the Store
+# candidate: it reads the Partner Center identity from the repository variables
+# MSIX_IDENTITY_NAME, MSIX_PUBLISHER and MSIX_PUBLISHER_DISPLAY_NAME, passes
+# --release (which refuses a placeholder, a zero major or a non-zero revision)
+# and uploads gridscalr-msix-<tag>. A missing, empty or malformed variable —
+# or a tag that does not match package.json — fails before the build; it never
+# falls back to the placeholder. The variables are repository variables, not
+# secrets.
 #
-# Manual dispatch and packaging pull requests are rehearsals: they use the
-# placeholder identity without --release and upload gridscalr-msix-unsigned,
-# because the rehearsal must not pretend a Store identity exists.
+# Manual dispatch on a branch and packaging pull requests are rehearsals: they
+# use the placeholder identity without --release and upload
+# gridscalr-msix-unsigned, because the rehearsal must not pretend a Store
+# identity exists. A manual dispatch on a *tag* ref is not a rehearsal: it
+# takes the release path above (`github.ref_type == 'tag'`).
 #
 # The uploaded package is unsigned and Windows cannot deploy it
 # (TRUST_E_NOSIGNATURE); it exists for payload inspection with `makeappx
@@ -24,7 +29,7 @@ name: MSIX package
 on:
   workflow_dispatch:
   push:
-    tags: ["v*"]
+    tags: ["v[1-9]*"]
   pull_request:
     paths:
       - ".github/workflows/msix.yml"
@@ -66,8 +71,21 @@ jobs:
         run: |
           foreach ($name in "MSIX_IDENTITY_NAME", "MSIX_PUBLISHER", "MSIX_PUBLISHER_DISPLAY_NAME") {
             if ([string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($name))) {
-              throw "The repository variable $name is empty. A v* tag build must supply the Partner Center identity and never falls back to the placeholder."
+              throw "The repository variable $name is empty. A 1.x tag build must supply the Partner Center identity and never falls back to the placeholder."
             }
+          }
+          # Shape checks run here, before the long Tauri build, so a malformed
+          # variable fails in seconds instead of after the full compile.
+          $identity = $env:MSIX_IDENTITY_NAME
+          if ($identity -notmatch '^[A-Za-z0-9][A-Za-z0-9.-]{1,48}[A-Za-z0-9]$' -or $identity -match '(?i)placeholder') {
+            throw "MSIX_IDENTITY_NAME '$identity' is not a valid Store identity name (3-50 letters, digits, periods or dashes; no 'placeholder')."
+          }
+          if ($env:MSIX_PUBLISHER -notmatch '^CN=.+' -or $env:MSIX_PUBLISHER -match '(?i)placeholder') {
+            throw "MSIX_PUBLISHER must be a distinguished name beginning with 'CN=' and must not contain 'placeholder'."
+          }
+          $package = Get-Content package.json -Raw | ConvertFrom-Json
+          if ($env:GITHUB_REF_NAME -ne "v$($package.version)") {
+            throw "Tag '$env:GITHUB_REF_NAME' does not match package.json version '$($package.version)'. Tag the release version or fix package.json before building the Store package."
           }
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
