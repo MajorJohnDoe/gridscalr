@@ -175,6 +175,10 @@ describe("Swedish workflows and shortcuts structure", () => {
     expect(codeTokens(SHORTCUTS_SV)).toEqual(codeTokens(HELP_CONTENT.shortcuts));
   });
 
+  it("keeps every workflows code token byte-identical to the English workflows", () => {
+    expect(codeTokens(WORKFLOWS_SV)).toEqual(codeTokens(HELP_CONTENT.workflows));
+  });
+
   it("resolves the Swedish workflows cross-links against the Swedish guide headings", () => {
     const links = [...WORKFLOWS_SV.matchAll(/\]\(user-guide\.sv\.md#([^)]+)\)/g)].map(
       (match) => match[1],

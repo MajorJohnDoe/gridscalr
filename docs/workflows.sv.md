@@ -29,7 +29,7 @@ En kalibrerad sida visar skalan i statusraden; hovra över chipen för att se
 referenslängden och de exakta millimetrarna per punkt.
 
 En skannad TIF i färg omvandlas en gång till en härledd PDF i den intilliggande
-mappen `<projekt>.derived/`, så att projektfilen bara bär en liten
+mappen `<project>.derived/`, så att projektfilen bara bär en liten
 cache-markering. Behåll den mappen bredvid projektet när du kopierar eller
 flyttar det: en saknad cache byggs om tyst från originalskanningen, och om
 skanningen också är borta erbjuder öppningsdialogen **Leta upp skanningen…** med
@@ -137,7 +137,7 @@ sidor i sidväljaren, eller lägg till en andra PDF eller TIF senare med
 **Sidor → Lägg till sidor…**.
 
 Om du behöver en sida bara för anteckningar eller skisser lägger du till ett
-blankt A3- eller A2-blad med **Lägg till sidor… → Tom sida** i stället för att
+blankt A3- eller A2-blad med **Lägg till sidor… → Blankt blad** i stället för att
 importera en ritning.
 
 Nya sidor läggs till efter befintliga sidor som standard. Befintliga sidnummer
@@ -145,7 +145,7 @@ och mätningar flyttar sig inte om du inte ändrar ordning på eller tar bort en
 sida.
 
 Om en ritning anländer senare släpper du PDF:en eller TIF-filen på sidkorten.
-Den vanliga sidväljaren och importförkontrollen visas, infogningslinjen visar
+Den vanliga sidväljaren och **Förhandsgranskning av import** visas, infogningslinjen visar
 var sidorna landar, och hela importen är ett ångrasteg. Dra ett kort, eller
 tryck `Alt` + piltangenter, för att lägga bladen i ritningsordning;
 **Infoga sida före…** / **Infoga sida efter…** i sidmenyn namnger målet först,
@@ -157,9 +157,9 @@ hur många sidor som matchar. Dragning och släpp är avaktiverat medan ett filt
 är aktivt, eftersom släpppositionen skulle vara tvetydig, så välj **Alla**
 först.
 
-Kontrollera märkena före en granskning. En sida med **Källa ändrad** betyder att
+Kontrollera märkena före en granskning. En sida med **Källan ändrad** betyder att
 filen på disk inte längre matchar kontrollsumman i projektet; lös det med
-**Läs om källa** eller **Använd aktuell källa**, eller mätta ett omutfärdat set
+**Läs om källan** eller **Använd aktuell källa**, eller mätta ett omutfärdat set
 med **Byt källa…**. En sida med **Ersatt källa** mappades inte till den nya
 filen och behöver fortfarande granskas eller tas bort.
 
@@ -191,7 +191,7 @@ Rumsnamn kompletteras automatiskt från namn som redan används i projektet.
 
 ![Vald våningsarea med kategori-, rums- och avdragsreglage i Egenskaper](screenshots/hero.png)
 
-Använd `Shift`-/`Ctrl`-/`Cmd`-klick eller en markering för att välja flera
+Använd **Shift**/`Ctrl`-/`Cmd`-klick eller en markering för att välja flera
 mätningar, och tillämpa sedan en kategori, ett rum, ett arealäge, en antalstyp
 eller en antalsmängd i en enda ångningsbar åtgärd. Expandera ett lager på fliken
 Lager för att kontrollera varje objekt det innehåller; klicka på ett objekt för
@@ -199,7 +199,7 @@ att hoppa till det på planen.
 
 Nästla lager i grupper när en våning eller disciplin ska döljas och låsas som en
 enhet. Dra ett lager till mitten av en annan rad av samma slag, eller tryck
-`Alt` + `Höger`; `Alt` + `Vänster` flyttar det tillbaka ut. En dold grupp döljer
+`Alt` + `Right`; `Alt` + `Left` flyttar det tillbaka ut. En dold grupp döljer
 och en låst grupp låser allt inuti den, det ärvda tillståndet skrivs på raden,
 och gruppering ändrar aldrig ritningens stapling. Att ta bort en grupp tar bort
 hela dess delträd efter en bekräftelse som namnger antalet nästlade lager och
@@ -230,7 +230,7 @@ logotyp…** bäddar in en PNG eller JPEG inuti projektfilen; logotypen visas p�
 mängd-PDF:en och i Excel-sammanställningen. Dessa fält reser med
 `.gridscalr`-filen och överlever projektpacketering.
 
-Använd **Mängder till CSV**, **Mängder till Excel** eller **Mängdrapport (PDF)**
+Använd **Beställning CSV**, **Beställning Excel** eller **Beställning PDF**
 i Beställningsdialogen, eller **Arkiv → Exportera**.
 
 - CSV är avsedd för kalkylbladsimporter och enkla upphandlingsverktyg. Den är
@@ -316,7 +316,7 @@ kontrollsumma ändras medan projektet är öppet; klicka på chipen Sparad/Ospar
 för senaste sparnings- och automatiska säkerhetskopieringstider, autosparningens
 intervall, väntande valideringsvarningar, återställningssammanställningen och
 antalet konfliktkopior, med **Säkerhetskopiera nu**, **Granska återställning…**,
-**Öppna Projektdiagnostik…**, **Hantera konfliktkopior…** och sessionens
+**Öppna projektdiagnostiken…**, **Hantera konfliktkopior…** och sessionens
 pausåtgärd. **Projektinställningar → Projekt → Projektstorlek och källor**
 listar samma källstatus och källläget före export.
 
@@ -396,7 +396,7 @@ eller flyttas av någon annan. Håll arbetsgeometrin stabil innan du börjar mä
 
 1. När GridScalr rekommenderar **Kopiera ritning till projektet** under import
    accepterar du det för en delad eller molnkälla. Spara projektet först om
-   GridScalr ber om det; den hanterade kopian ligger i `<projekt>.drawings/`
+   GridScalr ber om det; den hanterade kopian ligger i `<project>.drawings/`
    bredvid projektfilen.
 2. För ett befintligt projekt högerklickar du på sidan och väljer **Använd
    hanterad kopia**, eller kör **Arkiv → Importera → Konsolidera ritningar…**
@@ -560,7 +560,7 @@ Använd detta när samma ritningsset av misstag redigerades i två
 4. I väljaren markerar du det korrigerade bladet. En sida vars PDF har flyttats
    förblir markerbar och markeras **Filen saknas**; kontrollera dess sidnamn och
    objektsantal och importera den sedan.
-5. Granska antalet i **Importförkontrollen** och listan **Källfiler**. Länka om
+5. Granska antalet i **Förhandsgranskning av import** och listan **Källfiler**. Länka om
    en saknad PDF med **Länka om…**; ersättningens sidantal och SHA-256-kontrollsumma
    verifieras. Om du vill ha de andra sidorna ändå tar **Hoppa över sidorna**
    bort det dokumentets valda sidor explicit. Om en fil skiljer sig väljer du
@@ -597,13 +597,13 @@ sidnumren och mängderna innan du tar bort.
 En vanlig sparning validerar projektet först. Dubbla ID, saknade sid- eller
 lagerreferenser, hängande kategorier, antalstyper, linjetyper, resurser eller
 logotyper, ogiltiga sidintervall och ogiltig bildgeometri är fel: sparningen
-stannar och **Projektdiagnostiken** öppnas. Varningar såsom inaktuell OCR eller
+stannar och **Projektdiagnostik** öppnas. Varningar såsom inaktuell OCR eller
 ogiltig valfri proveniens listas och kan godkännas.
 
 Använd detta när ett projekt inte öppnas rent, en sparning blockeras, eller
 någon skickar en fil efter manuell redigering.
 
-1. Läs problemlistan i **Inläsningsrapporten** eller **Projektdiagnostiken**. Den
+1. Läs problemlistan i **Inläsningsrapport** eller **Projektdiagnostik**. Den
    namnger varje problem efter allvarlighetsgrad och entitet och döljer inte
    borttagna data.
 2. Välj **Öppna endast visning** när du bara behöver granska eller exportera
