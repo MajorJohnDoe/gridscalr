@@ -2,13 +2,21 @@ import {
   INSPECTION_STATUSES,
   inspectionStatusColor,
   inspectionStatusLabel,
+  isSchematicSymbol,
+  schematicSymbolColor,
   symbolTagPrefix,
 } from "../../features/schematics";
 import { t } from "../../i18n";
 import { setItemsStatus } from "../../model/commands";
-import { setItemSymbolTag, setItemSymbolTagOffset } from "../../model/commands/itemSymbol";
+import {
+  setItemSymbolTag,
+  setItemSymbolTagOffset,
+  setItemsSchematicSymbolColor,
+} from "../../model/commands/itemSymbol";
 import type { InspectionStatus } from "../../model/types";
 import { store } from "../../state/store";
+import { colorInputValue, setColorInput } from "../colorInput";
+import { colorWithEyedropper } from "../colorPicker";
 import { el, option } from "../dom";
 import type { InspectorContext } from "./context";
 
@@ -81,7 +89,24 @@ export function appendSymbol(section: HTMLElement, context: InspectorContext): v
       offsetRow.append(axisField);
     }
     section.append(offsetRow);
-    section.append(el("div", "empty-note small", t("inspector.symbolColourNote")));
+    if (isSchematicSymbol(item.symbolId)) {
+      const colorField = el("label", "field");
+      colorField.append(el("span", "field-label", t("toolFlyout.colour")));
+      const colorInput = el("input", "color-swatch");
+      colorInput.type = "color";
+      setColorInput(colorInput, schematicSymbolColor(item), "#111111");
+      colorInput.disabled = locked;
+      colorInput.addEventListener("change", () => {
+        const next = colorInputValue(colorInput, "#111111");
+        store.mutate((project) => {
+          setItemsSchematicSymbolColor(project, [selection], next);
+        }, "change");
+      });
+      colorField.append(colorWithEyedropper(colorInput, t("toolFlyout.colour")));
+      section.append(colorField);
+    } else {
+      section.append(el("div", "empty-note small", t("inspector.symbolColourNote")));
+    }
   }
 
   if (item.kind === "rail") {

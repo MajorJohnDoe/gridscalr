@@ -19,6 +19,7 @@ import {
 } from "pdf-lib";
 import {
   inspectionStatusColor,
+  schematicSymbolColor,
   symbolCategoryColor,
   symbolFor,
   symbolRenderPlan,
@@ -42,7 +43,7 @@ export function drawSymbolItem(context: ItemContext, item: MarkupItem, opacity: 
   const definition = symbolFor(item.symbolId);
   const accentHex =
     definition.style === "schematic"
-      ? "#111111"
+      ? schematicSymbolColor(item)
       : definition.id === "unknown"
         ? resolveItemColor(item)
         : symbolCategoryColor(definition.category);

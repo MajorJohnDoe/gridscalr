@@ -9,6 +9,8 @@ import {
   INSPECTION_STATUSES,
   inspectionStatusColor,
   inspectionStatusLabel,
+  isSchematicSymbol,
+  schematicSymbolColor,
   symbolCategoryLabel,
   symbolCategoryOf,
 } from "../../features/schematics";
@@ -147,7 +149,10 @@ export function markupRowElement(
   const nameWrap = el("div", "markups-name");
   const itemIcon = el("span", "markups-item-icon");
   itemIcon.innerHTML = icon(markupIcon(item.kind), 14);
-  itemIcon.style.color = item.color;
+  itemIcon.style.color =
+    item.kind === "symbol" && isSchematicSymbol(item.symbolId)
+      ? schematicSymbolColor(item)
+      : item.color;
   label.title = t("markups.itemTitle", { label: labelText });
   const rename = el("button", "markups-rename");
   rename.type = "button";

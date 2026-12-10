@@ -203,6 +203,12 @@ export interface MarkupItem {
   points: Point[];
   color: string;
   strokeWidth: number;
+  /**
+   * Fill colour for filled shapes, clouds and schedules. Schematic symbols
+   * only: the glyph colour override from #112. Item creation never sets it
+   * for symbols, so absent keeps the historical #111111 appearance; sign
+   * symbols ignore it and keep their category colour.
+   */
   fillColor?: string;
   opacity?: number;
   text?: string;
