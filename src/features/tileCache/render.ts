@@ -65,8 +65,27 @@ export function renderPageRaster(
       : effectiveRasterScale({ x, y, width, height }, requestedScale, limits);
 
   const canvas = document.createElement("canvas");
-  canvas.width = Math.max(1, Math.ceil(width * scale));
-  canvas.height = Math.max(1, Math.ceil(height * scale));
+  // Hard cap guarantee (#454): an explicit resolved scale is used verbatim for
+  // the viewport, but the ceiling of `rect × scale` can still land a few
+  // pixels over a cap when the bounded alignment loop exhausts its passes.
+  // Clamp the canvas dimensions themselves (never a second scale): the
+  // viewport and its device-aligned origin are unchanged, and at most the
+  // few over-cap edge pixels of the expanded margin are not painted.
+  let canvasWidth = Math.max(1, Math.ceil(width * scale));
+  let canvasHeight = Math.max(1, Math.ceil(height * scale));
+  if (canvasWidth > limits.maxDimension) canvasWidth = limits.maxDimension;
+  if (canvasHeight > limits.maxDimension) canvasHeight = limits.maxDimension;
+  if (canvasWidth * canvasHeight > limits.maxPixels) {
+    const shrink = Math.sqrt(limits.maxPixels / (canvasWidth * canvasHeight));
+    canvasWidth = Math.max(1, Math.floor(canvasWidth * shrink));
+    canvasHeight = Math.max(1, Math.floor(canvasHeight * shrink));
+    while (canvasWidth * canvasHeight > limits.maxPixels) {
+      if (canvasWidth >= canvasHeight) canvasWidth -= 1;
+      else canvasHeight -= 1;
+    }
+  }
+  canvas.width = canvasWidth;
+  canvas.height = canvasHeight;
 
   const viewport = base.clone({
     scale,

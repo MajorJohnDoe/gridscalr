@@ -135,7 +135,7 @@
 - The desktop window draws its own title row on Windows and Linux, so the Windows 11 snap-layout flyout on hover over the maximize button is not shown. Aero snap by dragging the window to a screen edge, double-click to maximize and the system menu still work. macOS keeps the native traffic lights and title bar behaviour.
 - File associations are registered by the desktop installers only. On the direct-download channel the NSIS/MSI installers claim `.gridscalr`; the portable `gridscalr.exe` and the AppImage do not, and Linux associations depend on the desktop environment reading the installed `.desktop` file. The Store channel is different: the MSIX manifest declares the `.gridscalr` file-type association itself, so a Store-installed copy registers it without an installer. GridScalr never claims `.pdf`.
 - **Windows needs the Evergreen Microsoft Edge WebView2 Runtime.** It is part of Windows 11 and installed on the vast majority of Windows 10 devices, but LTSC images, freshly imaged clients that never ran Edge Update and some managed devices can lack it. When the registry reports no runtime or one older than Microsoft's General Availability floor, 86.0.616.0, GridScalr shows a native English/Swedish message with Microsoft's download page and exits with a non-zero code before the window opens, instead of showing a blank window. It never downloads the runtime or opens the page itself. WebView2 supports Windows 10 version 1709 and later and Windows 11, and the Store MSIX declares Windows 10 1809 as its floor; Windows 7 and 8.1 are not covered.
-- **The Microsoft Store package is an unsigned build, not a published Store app.** `.github/workflows/msix.yml` builds an unsigned MSIX on `windows-latest` and verifies its payload and manifest identity. On a `v*` tag it builds with `--release` from the Partner Center identity in the repository variables `MSIX_IDENTITY_NAME`, `MSIX_PUBLISHER` and `MSIX_PUBLISHER_DISPLAY_NAME`; a missing variable fails before the build, and a release build refuses the placeholder publisher instead of producing a package the Store would reject. A manual dispatch or pull-request run is a placeholder rehearsal. Nothing is signed by this repository, submitted or installed on a clean machine yet; the manual five-check install in [`releasing.md`](releasing.md) is still open in [#431](https://github.com/MajorJohnDoe/gridscalr/issues/431).
+- **The Microsoft Store package is an unsigned build, not a published Store app.** `.github/workflows/msix.yml` builds an unsigned MSIX on `windows-latest` and verifies its payload and manifest identity. On a `v*` tag it builds with `--release` from the Partner Center identity in the repository variables `MSIX_IDENTITY_NAME`, `MSIX_PUBLISHER` and `MSIX_PUBLISHER_DISPLAY_NAME`; a missing variable fails before the build, and a release build refuses the placeholder publisher instead of producing a package the Store would reject. A manual dispatch on a branch or a pull-request run is a placeholder rehearsal; a manual dispatch on a tag ref takes the release path. Nothing is signed by this repository, submitted or installed on a clean machine yet; the manual five-check install in [`releasing.md`](releasing.md) is still open in [#431](https://github.com/MajorJohnDoe/gridscalr/issues/431).
 - The AppImage does not yet pass the opened file, because Tauri's AppImage desktop entry omits the `%f` argument ([tauri-apps/tauri#16014](https://github.com/tauri-apps/tauri/issues/16014)). The `.deb` and `.rpm` packages ship a custom desktop entry and do pass it.
 - Single instance uses a per-user channel (D-Bus on Linux). In a session without a session bus, or when the app is started from two different user accounts, a second launch starts a second window instead of focusing the first.
 - The remembered window position is only restored when it still intersects a connected monitor; otherwise the operating system places the window. Window geometry is stored per user account and is not part of the project file.
@@ -232,8 +232,14 @@ real platform runtimes. When the platform supports the tile cache the probe
 forces the tiled path for every capture, so a level is real tile verification
 rather than a decision of the live first-tile cost rule; the live app keeps that
 rule. A level the probe reports as `not-used` means the platform lacks the
-bitmap APIs or the forced capture failed; a capture that never becomes ready is
-`unready`. Neither is a pass.
+bitmap APIs, the forced capture failed, **or the view is cap-bound**: when a
+4096 px / 8 M px cap lowers the render scale below `zoom × dpr`, the tile path
+is inactive by design (`tilePathActive()` is false), so the probe reports
+`not-used`/`passed: false` even though the single-path behaviour is correct.
+A cap-bound level therefore cannot meet a "match or antialias" expectation —
+run the probe at a below-cap geometry (as the recorded Linux runs do) or read
+its `not-used` as the expected cap-bound outcome, not as a mismatch. A capture
+that never becomes ready is `unready`. Neither is a pass.
 
 On Linux, the measured platform difference was a subpixel origin mismatch — the
 dominant cause there — not a blank or misplaced tile. The tile lattice starts on
@@ -261,7 +267,11 @@ with at most 0.104 % differing pixels and a maximum channel delta of 21.
 
 The cap-bound residual is closed by using one path. `resolveRasterCrop()` expands
 the crop outward to the device grid, clamps the scale on the expanded rect and
-re-aligns until the two agree, and the raster controller hands that one scale to
+re-aligns in a bounded loop (it settles in one or two passes for a real
+viewport; a pathological rect may exhaust the passes, and a final
+pixel-dimension clamp then guarantees the caps, possibly leaving a
+sub-device-pixel alignment residual — the renderer clamps its canvas
+dimensions to the same caps again), and the raster controller hands that one scale to
 `renderPageRaster()` verbatim; the renderer no longer recomputes a second scale
 from the expanded rect. When a cap lowers the scale below `zoom × dpr`, the tile
 lattice cannot share the render's device phase, so the controller renders that

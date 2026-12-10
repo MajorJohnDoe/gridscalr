@@ -138,6 +138,20 @@ missing best-effort platform in its log, its warning annotations and the job
 summary. The platform table is the record of a partial release; do not describe
 an absent platform as published.
 
+Every job in the release workflow has a job-level `timeout-minutes`
+(`dependencies` and `checksums` 30, `build` 180), so a lost runner cannot hold
+a job to GitHub's 360-minute default. One honest caveat, from GitHub's
+workflow-syntax documentation rather than a test dispatch (no release build
+was triggered to check this): `continue-on-error` is documented for a job that
+*fails* ("Prevents a workflow run from failing when a job fails") and GitHub
+does not state that it converts a *cancelled* job. A best-effort leg that is
+cancelled — a whole-run cancel, runner loss, or the new job timeout — makes
+`needs.build.result` `cancelled`; the `checksums` job still runs (its condition
+is `always() && needs.build.result != 'skipped'`) and names the missing
+platform, and the Windows artifacts remain downloadable, but the run
+conclusion is not guaranteed green. Treat a cancelled best-effort leg as a
+cancelled run to be re-run, not as a masked success.
+
 The macOS job builds `universal-apple-darwin`, so one DMG runs on Intel and
 Apple Silicon. Linux packages are built on Ubuntu 22.04 and the AppImage is a
 portable x86_64 build. No artifact is code-signed or notarized.
@@ -210,24 +224,33 @@ NSIS/MSI artifacts. `.github/workflows/msix.yml` builds the release executable
 with `npm run tauri build -- --no-bundle`, runs `node scripts/build-msix.mjs`,
 prints the package size, unpacks the package and verifies the payload and
 manifest identity, then uploads the package. It runs on `workflow_dispatch`, on
-`v*` tags and on pull requests that touch the packaging files.
+1.x tags (`v[1-9]*` — a pre-1.0 tag deliberately does not trigger it, because
+the release guard rejects a zero major, and the release workflow still builds
+that tag's direct downloads) and on pull requests that touch the packaging
+files.
 
-**Release-tag MSIX.** On a `v*` tag the workflow passes the three **repository
+**Release-tag MSIX.** On a 1.x tag the workflow passes the three **repository
 variables** `MSIX_IDENTITY_NAME`, `MSIX_PUBLISHER` and
 `MSIX_PUBLISHER_DISPLAY_NAME` to the build and adds `--release`, so the release
 guard refuses a placeholder identity, a zero major or a non-zero revision. The
 tag artifact is named `gridscalr-msix-<tag>` and is retained for 90 days; it is
 the file the maintainer uploads to Partner Center. A missing or empty variable
 fails the job before the build with an error that names the variable; it never
-falls back to the placeholder. The three values are repository variables, not
+falls back to the placeholder. The preflight also validates the variables'
+shape (identity-name pattern and `CN=` publisher, no `placeholder` anywhere)
+and that the tag matches `package.json`, so a malformed value fails before the
+long Tauri build instead of after it. The three values are repository variables, not
 secrets, and are never committed to the repository. Set them once under
 **GitHub → Settings → Secrets and variables → Actions → Variables**.
 
-A manual dispatch or a packaging pull request is a rehearsal: it removes the
-repository variables from the build environment, uses the placeholder identity
-without `--release`, and uploads `gridscalr-msix-unsigned` for 14 days. That
-keeps the rehearsal honest instead of producing a package that looks like a
-Store candidate.
+A manual dispatch **on a branch** or a packaging pull request is a rehearsal:
+it removes the repository variables from the build environment, uses the
+placeholder identity without `--release`, and uploads `gridscalr-msix-unsigned`
+for 14 days. That keeps the rehearsal honest instead of producing a package
+that looks like a Store candidate. A manual dispatch **on a tag ref** is not a
+rehearsal: the workflow keys on `github.ref_type == 'tag'`, so it takes the
+release path (repository variables, `--release`, `gridscalr-msix-<tag>`
+artifact) exactly like a tag push, and its variables/version preflight applies.
 
 The uploaded CI artifact is **unsigned and cannot be installed**. Windows only
 deploys signed packages, so `Add-AppxPackage` refuses it with
@@ -276,7 +299,9 @@ workflow's pull-request build. `--release`, or a tag build detected through
 `GITHUB_REF`, refuses the placeholder identity name, publisher and publisher
 display name, and exits before `makeappx` runs. The identity-name check is
 case-insensitive, so `gridscalr`, `GRIDSCALR` and mixed-case variants are
-refused as well. Pass `--release` only once the real Partner Center identity is
+refused as well, and so is any identity name containing the word
+"placeholder" (for example `GridScalrPlaceholder`), matching the publisher
+and display-name checks. Pass `--release` only once the real Partner Center identity is
 known. A tag build must fail loudly rather than upload a package the Store
 would reject.
 

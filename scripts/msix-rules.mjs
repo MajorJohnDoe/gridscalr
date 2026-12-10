@@ -152,7 +152,8 @@ export function unsignedPublisher(publisher) {
  * Evaluates the complete identity before anything is written.
  *
  * `release` is true for `--release` and for a tag build. The placeholder
- * identity name, publisher and publisher display name are allowed there only
+ * identity name (matched case-insensitively, and any name containing
+ * "placeholder"), publisher and publisher display name are allowed there only
  * when `release` is false, and a release build also refuses a zero major or a
  * non-zero revision that the Store would reject. `devUnsigned` is the
  * `--dev-unsigned` test mode and can never be a release build.
@@ -177,7 +178,10 @@ export function evaluateMsixIdentity({
       "identity-name-invalid",
       "The MSIX identity name may use letters, digits, periods and dashes, and must start and end with a letter or digit.",
     );
-  } else if (release && name.toLowerCase() === MSIX_IDENTITY_PLACEHOLDER.toLowerCase()) {
+  } else if (
+    release &&
+    (name.toLowerCase() === MSIX_IDENTITY_PLACEHOLDER.toLowerCase() || /placeholder/i.test(name))
+  ) {
     add(
       "identity-name-placeholder",
       `The MSIX identity name is still the placeholder "${MSIX_IDENTITY_PLACEHOLDER}". ` +

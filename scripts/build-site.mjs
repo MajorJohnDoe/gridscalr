@@ -432,6 +432,30 @@ const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
     <xhtml:link rel="alternate" hreflang="sv" href="${baseUrl}/sv/jamfor/excel/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="${baseUrl}/compare/excel/" />
   </url>
+  <url>
+    <loc>${baseUrl}/support/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="${baseUrl}/support/" />
+    <xhtml:link rel="alternate" hreflang="sv" href="${baseUrl}/sv/support/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="${baseUrl}/support/" />
+  </url>
+  <url>
+    <loc>${baseUrl}/sv/support/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="${baseUrl}/support/" />
+    <xhtml:link rel="alternate" hreflang="sv" href="${baseUrl}/sv/support/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="${baseUrl}/support/" />
+  </url>
+  <url>
+    <loc>${baseUrl}/privacy/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="${baseUrl}/privacy/" />
+    <xhtml:link rel="alternate" hreflang="sv" href="${baseUrl}/sv/integritet/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="${baseUrl}/privacy/" />
+  </url>
+  <url>
+    <loc>${baseUrl}/sv/integritet/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="${baseUrl}/privacy/" />
+    <xhtml:link rel="alternate" hreflang="sv" href="${baseUrl}/sv/integritet/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="${baseUrl}/privacy/" />
+  </url>
 </urlset>
 `;
 
@@ -492,6 +516,10 @@ for (const page of [
   "sv/index.html",
   "features/index.html",
   "sv/funktioner/index.html",
+  "support/index.html",
+  "sv/support/index.html",
+  "privacy/index.html",
+  "sv/integritet/index.html",
   "404.html",
 ]) {
   await requireFile(resolve(outputDir, page));

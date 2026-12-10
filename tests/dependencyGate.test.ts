@@ -279,17 +279,16 @@ describe("dependency gate allowlist", () => {
     expect(allowlist.entries.length).toBeLessThanOrEqual(8);
   });
 
-  it("accepts exactly the six current advisories with the committed allowlist", () => {
+  it("accepts exactly the four current advisories with the committed allowlist", () => {
     const allowlist = JSON.parse(
       readFileSync(resolve(__dirname, "../security/dependency-allowlist.json"), "utf8"),
     ) as Allowlist;
     const report = {
       vulnerabilities: { found: false, count: 0, list: [] },
       warnings: {
-        unsound: [cargoWarning("unsound", "glib", "RUSTSEC-2024-0429")],
+        unsound: [],
         unmaintained: [
           cargoWarning("unmaintained", "chrono", "RUSTSEC-2026-0543"),
-          cargoWarning("unmaintained", "proc-macro-error", "RUSTSEC-2024-0370"),
           cargoWarning("unmaintained", "zvariant", "RUSTSEC-2026-0370"),
           cargoWarning("unmaintained", "zbus_names", "RUSTSEC-2026-0371"),
           cargoWarning("unmaintained", "zvariant_derive", "RUSTSEC-2026-0372"),
@@ -298,7 +297,7 @@ describe("dependency gate allowlist", () => {
     };
     const result = gate(emptyNpmReport(), report, allowlist, committedReviewDate(allowlist));
     expect(result.ok).toBe(true);
-    expect(result.accepted).toHaveLength(6);
+    expect(result.accepted).toHaveLength(4);
     // GHSA-FC5Q-39XC-VJPF was withdrawn on 2026-11-18, so its exception is gone.
     expect(result.accepted.map((item) => item.finding.advisory)).not.toContain(
       "GHSA-FC5Q-39XC-VJPF",

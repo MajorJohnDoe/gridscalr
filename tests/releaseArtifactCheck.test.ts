@@ -269,6 +269,13 @@ describe("release workflow wiring", () => {
     expect(workflow).toContain("continue-on-error: ${{ matrix.platform != 'Windows' }}");
   });
 
+  it("caps every release job with a timeout (#454)", () => {
+    for (const job of ["dependencies", "build", "checksums"]) {
+      const block = new RegExp(`${job}:[\\s\\S]*?timeout-minutes: \\d+`).exec(workflow);
+      expect(block, `job ${job} has no timeout-minutes`).not.toBeNull();
+    }
+  });
+
   it("runs the checksums job after the matrix even when a best-effort entry failed", () => {
     expect(workflow).toMatch(
       /checksums:[\s\S]*?if: always\(\) && needs\.build\.result != 'skipped'/,
