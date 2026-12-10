@@ -92,7 +92,8 @@
     },
     {
       "id": "cat_wall",
-      "name": "Wall"
+      "name": "Wall",
+      "summaryRole": "wall"
     },
     {
       "id": "cat_ceiling",

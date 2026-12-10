@@ -231,13 +231,13 @@ try {
     await page.keyboard.press("Escape");
     await projectSettings.waitFor({ state: "detached" });
 
-    // Quantities.
+    // Quantities: Ctrl+Alt+Q opens the Takeoff tab at the Summary section.
     await page.keyboard.press("Control+Alt+q");
-    const quantities = page.getByRole("dialog");
+    const quantities = page.locator(".schedules-panel #takeoff-summary");
     await quantities.waitFor();
-    await analyze(page, checkFor(theme, "quantities"), ".modal");
-    await page.keyboard.press("Escape");
-    await quantities.waitFor({ state: "detached" });
+    await analyze(page, checkFor(theme, "quantities"), "#takeoff-summary");
+    await page.keyboard.press("Control+Alt+s");
+    await page.locator(".schedules-panel").waitFor({ state: "detached" });
 
     // Drawing export.
     await page.getByRole("menuitem", { name: "File" }).click();

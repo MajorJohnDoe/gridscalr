@@ -109,9 +109,8 @@ import { createShell, disposeShellRender, relabelShell, type ShellRefs } from ".
 import { openHelp } from "../ui/helpDialog";
 import { isMarkupsOpen, setMarkupsOpen } from "../ui/markupsPanel";
 import { updatePageSizeLabel } from "../ui/pageList";
-import { openQuantitiesDialog } from "../ui/quantityDialog";
 import { openSpacesDialog } from "../features/spaces";
-import { importScheduleCsv, summaryShortcut, toggleSummaryFlow } from "./summaryFlow";
+import { importScheduleCsv, openSummary, summaryShortcut, toggleSummaryFlow } from "./summaryFlow";
 import { altShortcut } from "./altShortcuts";
 import { updateWindowTitle } from "./windowTitle";
 import { openSettingsDialog } from "../ui/settingsDialog";
@@ -261,7 +260,7 @@ export class App {
       openCompare: () => void this.reference.openCompare(),
       openDrawingReference: () => void this.reference.openDrawingReference(),
       openSearch: () => this.search.open(),
-      openQuantities: () => openQuantitiesDialog(this.actions),
+      openQuantities: () => openSummary(this.actions.refresh),
       toggleSummary: () => toggleSummaryFlow(this.actions.refresh),
       exportScheduleCsv: (scheduleId) => void exportScheduleCsvFlow(scheduleId),
       importScheduleCsv: (scheduleId) => importScheduleCsv(scheduleId, this.actions.refresh),

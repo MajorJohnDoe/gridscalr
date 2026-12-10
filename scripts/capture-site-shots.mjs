@@ -210,14 +210,14 @@ async function captureSet(page, locale, outDir) {
   await focusItem(page, "item_floor_living", 1);
   await shoot("hero.png");
 
-  // 3. Order dialog.
+  // 3. Order summary in the Takeoff tab (Ctrl+Alt+Q lands on it).
   await page.keyboard.press("Control+Alt+q");
-  const order = page.getByRole("dialog").first();
+  const order = page.locator(".schedules-panel #takeoff-summary");
   await order.waitFor();
   await wait(page, 500);
   await shoot("order.png");
-  await page.keyboard.press("Escape");
-  await order.waitFor({ state: "detached" });
+  await page.keyboard.press("Control+Alt+s");
+  await page.locator(".schedules-panel").waitFor({ state: "detached" });
 
   // 4. Quantity table on the mezzanine page.
   await page.keyboard.press("Control+Alt+s");

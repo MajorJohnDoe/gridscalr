@@ -1,5 +1,10 @@
 import { countTypeLabel } from "../../../model/countTypes";
-import { setCategorySummaryRole, setCountTypeSummaryRole } from "../../schedules";
+import {
+  applyStandardCardSources,
+  setCategorySummaryRole,
+  setCountTypeSummaryRole,
+  standardCardSourceIds,
+} from "../../schedules";
 import type { SummaryCardId } from "../../../model/types";
 import { store } from "../../../state/store";
 import { clear, el } from "../../../ui/dom";
@@ -96,6 +101,23 @@ function cardBlock(id: SummaryCardId, onChanged: () => void): HTMLElement {
         t(isWalls ? "takeoffSettings.cards.emptyWalls" : "takeoffSettings.cards.emptyDoors"),
       ),
     );
+    if (standardCardSourceIds(project, id as "wallLength" | "doors").length > 0) {
+      const standard = el(
+        "button",
+        "btn btn-small btn-primary takeoff-card-standard",
+        t("schedules.card.useStandard"),
+      );
+      standard.type = "button";
+      standard.disabled = store.readOnly;
+      if (store.readOnly) standard.title = t("schedules.action.readOnly");
+      standard.addEventListener("click", () => {
+        store.mutate((current) => {
+          applyStandardCardSources(current, id as "wallLength" | "doors");
+        }, "change");
+        onChanged();
+      });
+      block.append(standard);
+    }
   }
   const list = el("ul", "takeoff-card-feed-list");
   for (const object of rows) {

@@ -16,7 +16,7 @@ export const A11Y_SURFACES = [
   { id: "preferences", label: "Preferences dialog" },
   { id: "welcome", label: "Welcome screen" },
   { id: "danger-confirm", label: "Danger confirmation dialog" },
-  { id: "quantities", label: "Order dialog" },
+  { id: "quantities", label: "Takeoff summary" },
   { id: "drawing-export", label: "Drawing export dialog" },
   { id: "spaces", label: "Spaces register dialog" },
   { id: "help", label: "Help dialog" },

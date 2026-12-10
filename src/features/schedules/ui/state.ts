@@ -13,6 +13,8 @@ export interface SummaryPanelFilters {
 }
 
 let open = false;
+/** Section id the next panel render should scroll to (Ctrl+Alt+Q → Summary). */
+let pendingSectionId: string | null = null;
 let projectId: string | null = null;
 let selectedScheduleId: string | null = null;
 /** True when the picker's built-in preview was chosen explicitly. */
@@ -29,6 +31,18 @@ export function setSummaryOpen(value: boolean): void {
 
 export function toggleSummary(): void {
   open = !open;
+}
+
+/** Asks the next panel render to scroll to (and focus) one section by id. */
+export function requestSummarySection(id: string): void {
+  pendingSectionId = id;
+}
+
+/** Returns and clears the pending section, if any. */
+export function consumeSummarySection(): string | null {
+  const id = pendingSectionId;
+  pendingSectionId = null;
+  return id;
 }
 
 /** Resets the schedule picker and chips when a different project is shown. */

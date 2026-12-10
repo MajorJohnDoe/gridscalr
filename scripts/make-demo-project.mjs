@@ -20,7 +20,11 @@ if (!Number.isFinite(schemaVersion)) throw new Error("Could not read SCHEMA_VERS
 
 const categories = [
   { id: "cat_floor", name: "Floor", wastePercent: 10, roundingStep: 0.5 },
-  { id: "cat_wall", name: "Wall" },
+  // The standard Wall category is the Walls card source out of the box, so
+  // the onboarding demo shows a non-zero Walls card (explicit product
+  // default, same as a brand-new project; existing projects are never
+  // inferred silently).
+  { id: "cat_wall", name: "Wall", summaryRole: "wall" },
   { id: "cat_ceiling", name: "Ceiling" },
   { id: "cat_facade", name: "Facade" },
   { id: "cat_roof", name: "Roof" },

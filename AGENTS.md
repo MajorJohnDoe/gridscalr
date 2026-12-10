@@ -485,7 +485,7 @@ src/features/              feature modules; see docs/adr/0001-feature-modules.md
 src/features/countTypes/index.ts public surface for the counted-object rows of the Takeoff settings hub
 src/features/countTypes/ui.ts counted-object table rows: rename, glyph, usage and delete request
 src/features/fields/index.ts public surface for custom fields, typed values and field sets
-src/features/quantities/   public surface, pure filter/cache rules, one state object and the quantities panel
+src/features/quantities/   public surface, pure filter/cache rules, one state object, the quantities panel, the shared export scope and the takeoff pipeline counts
 src/features/fields/model.ts pure custom-field rules, value coercion, deletion and field-set application
 src/features/fields/ui.ts Takeoff settings Fields tab entry, the field editor and the inspector fields section
 src/features/fields/ui/ field editor, field list, field sets, applies-to and typed value control
@@ -511,6 +511,7 @@ src/features/transientOverlay/ one monotonic registry and Escape route for tool 
 src/app/summaryFlow.ts Ctrl+Alt+S and the View → Takeoff action
 src/app/altShortcuts.ts Ctrl+Alt+Q and Ctrl+Alt+R window shortcuts
 src/styles/schedules.css cards, live table and builder
+src/styles/takeoffFlow.css pipeline strip, why-missing line, summary section and export bar
 src/styles/takeoffSettings.css hub tabs, object table, table list and card feeds
 src/styles/spaces.css  space register rows, area badges and warnings
 src/styles/fields.css     custom field list, typed value and field-set styles

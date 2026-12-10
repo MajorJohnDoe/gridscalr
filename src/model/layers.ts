@@ -180,6 +180,13 @@ export function createProject(document?: DocumentRef | null, layers?: Layer[]): 
   const actualLayers = layers?.length ? layers : createDefaultLayers(homePageId);
   const measureLayer = actualLayers.find((l) => l.kind === "measure");
   const categories = createDefaultCategories();
+  // New projects only: standard Wall/Door start as card sources (existing
+  // projects never infer a role; their cards offer one-click standard sources).
+  const wall = categories.find((c) => ["wall", "vägg"].includes(c.name.trim().toLowerCase()));
+  if (wall) wall.summaryRole = "wall";
+  const countTypes = defaultCountTypes();
+  const doorType = countTypes.find((type) => type.id === "door");
+  if (doorType) doorType.summaryRole = "door";
   return {
     schemaVersion: SCHEMA_VERSION,
     id: makeId("project"),
@@ -193,7 +200,7 @@ export function createProject(document?: DocumentRef | null, layers?: Layer[]): 
       summary: defaultSummarySettings(),
     },
     categories,
-    countTypes: defaultCountTypes(),
+    countTypes,
     countPresets: [],
     lineTypes: defaultLineTypes(),
     fieldDefinitions: [],

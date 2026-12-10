@@ -1,5 +1,10 @@
 import { strToU8, zipSync } from "fflate";
-import { calculateQuantitiesByPage, type QuantityRow, type QuantityType } from "../model/quantity";
+import {
+  calculateQuantitiesByPage,
+  type QuantityFilters,
+  type QuantityRow,
+  type QuantityType,
+} from "../model/quantity";
 import type { Project } from "../model/types";
 import type { QuantityReport } from "./reportModel";
 import { markupTable, type ReportCell } from "./rows";
@@ -289,8 +294,8 @@ function byRoomSheet(report: QuantityReport): Sheet {
   return { name: t("xlsx.sheet.byRoom"), rows, widths: [26, 16, 10, 14, 14, 14, 16, 16, 10] };
 }
 
-function byPageSheet(project: Project): Sheet {
-  const summary = calculateQuantitiesByPage(project);
+function byPageSheet(project: Project, filters?: QuantityFilters): Sheet {
+  const summary = calculateQuantitiesByPage(project, filters);
   const rows: ReportCell[][] = [
     [
       text(t("report.markup.page")),
@@ -334,10 +339,10 @@ function byPageSheet(project: Project): Sheet {
   };
 }
 
-function markupsSheet(project: Project): Sheet {
+function markupsSheet(project: Project, filters?: QuantityFilters): Sheet {
   return {
     name: t("xlsx.sheet.markups"),
-    rows: markupTable(project),
+    rows: markupTable(project, filters),
     widths: [8, 16, 22, 30, 16, 10, 30, 34, 24, 22, 18, 24, 24],
   };
 }
@@ -382,15 +387,21 @@ function sourceNotesSheet(project: Project, report: QuantityReport): Sheet {
 
 /**
  * Builds a local XLSX workbook from the same derived report model as the CSV
- * and PDF exports. Nothing in the project is modified.
+ * and PDF exports. Nothing in the project is modified. The optional filters
+ * are the export scope: when given, the by-page and markups sheets narrow to
+ * the same rows as the summary sheets instead of silently listing everything.
  */
-export function exportQuantityWorkbook(project: Project, report: QuantityReport): Uint8Array {
+export function exportQuantityWorkbook(
+  project: Project,
+  report: QuantityReport,
+  filters?: QuantityFilters,
+): Uint8Array {
   const sheets = [
     summarySheet(report),
     byCategorySheet(report),
     byRoomSheet(report),
-    byPageSheet(project),
-    markupsSheet(project),
+    byPageSheet(project, filters),
+    markupsSheet(project, filters),
     sourceNotesSheet(project, report),
   ];
   const files: Record<string, Uint8Array> = {

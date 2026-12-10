@@ -152,7 +152,7 @@ describe("measurement tool flyout", () => {
     type.dispatchEvent(new Event("change", { bubbles: true }));
     expect(store.ui.measureCountType).toBe("door");
 
-    const pieces = field<HTMLInputElement>("Pieces per new count");
+    const pieces = field<HTMLInputElement>("Pieces per symbol");
     pieces.value = "3";
     pieces.dispatchEvent(new Event("change", { bubbles: true }));
     expect(store.ui.measureCountQuantity).toBe(3);

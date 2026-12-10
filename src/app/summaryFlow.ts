@@ -1,4 +1,9 @@
-import { importScheduleCsvFlow, isSummaryOpen, setSummaryOpen } from "../features/schedules";
+import {
+  importScheduleCsvFlow,
+  isSummaryOpen,
+  requestSummarySection,
+  setSummaryOpen,
+} from "../features/schedules";
 import { store } from "../state/store";
 import { setInspectorCollapsed } from "../ui/sidebar";
 
@@ -12,6 +17,21 @@ export function toggleSummaryFlow(refresh: () => void): void {
   const open = !isSummaryOpen();
   setSummaryOpen(open);
   if (open) setInspectorCollapsed(false);
+  refresh();
+}
+
+/**
+ * Ctrl+Alt+Q and View → Order quantities: open the Takeoff tab at its
+ * Summary section (the Order maths as the first table) instead of a separate
+ * dialog. The dialog remains in the code as a compatibility alias; the tab
+ * is the single entry point. The section request is consumed by the next
+ * panel render, which scrolls to and focuses it.
+ */
+export function openSummary(refresh: () => void): void {
+  if (!store.project) return;
+  setSummaryOpen(true);
+  requestSummarySection("takeoff-summary");
+  setInspectorCollapsed(false);
   refresh();
 }
 

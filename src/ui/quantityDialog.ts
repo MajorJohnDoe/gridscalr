@@ -1,9 +1,14 @@
 import { store } from "../state/store";
-import { el } from "./dom";
+import { el, option } from "./dom";
 import { icon } from "./icons";
 import { showModal } from "./dialogs";
 import type { PanelActions } from "./panels";
-import { mountQuantities, unmountQuantities } from "../features/quantities";
+import {
+  mountQuantities,
+  quantityExportScope,
+  setQuantityExportScope,
+  unmountQuantities,
+} from "../features/quantities";
 import { t } from "../i18n";
 
 export function openQuantitiesDialog(actions: PanelActions): void {
@@ -25,7 +30,20 @@ export function openQuantitiesDialog(actions: PanelActions): void {
   exportPdf.innerHTML = `${icon("file", 13)}<span>${t("quantityDialog.pdf")}</span>`;
   exportPdf.title = t("quantityDialog.pdfTitle");
   exportPdf.addEventListener("click", () => actions.exportAs("quantity-pdf"));
-  toolbar.append(exportCsv, exportExcel, exportPdf);
+  // The same shared scope state as the Takeoff tab export bar: whichever
+  // surface the user exports from, the file holds the scope shown here.
+  const scopeSelect = el("select", "select takeoff-export-scope");
+  scopeSelect.setAttribute("aria-label", t("schedules.export.scope"));
+  const scope = quantityExportScope();
+  scopeSelect.append(
+    option("shown", t("schedules.export.scopeShown"), scope === "shown"),
+    option("all", t("schedules.export.scopeAll"), scope === "all"),
+  );
+  scopeSelect.value = scope;
+  scopeSelect.addEventListener("change", () => {
+    setQuantityExportScope(scopeSelect.value === "shown" ? "shown" : "all");
+  });
+  toolbar.append(scopeSelect, exportCsv, exportExcel, exportPdf);
 
   const host = el("div", "quantity-dialog-body");
   body.append(toolbar, host);

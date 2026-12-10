@@ -63,6 +63,10 @@
   min-width: 132px;
 }
 
+.takeoff-object-add .input-row .btn {
+  min-width: 72px;
+}
+
 /*
  * The Objects table. It fills the pane while six columns fit; a window that is
  * genuinely too narrow scrolls the table horizontally instead of clipping a

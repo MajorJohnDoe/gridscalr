@@ -4,13 +4,25 @@ import type { PageId, PageSize, ScheduleFilter, SummaryCardId } from "../../../m
 import { store } from "../../../state/store";
 import { el, option } from "../../../ui/dom";
 import { icon } from "../../../ui/icons";
-import { t, type MessageKey } from "../../../i18n";
-import { cachedSchedule, findSchedule, scheduleDisplayEntries } from "../model";
+import { t } from "../../../i18n";
+import {
+  applyStandardCardSources,
+  cachedSchedule,
+  findSchedule,
+  scheduleDisplayEntries,
+} from "../model";
 import type { ScheduleResult, ScheduleRow } from "../model";
-import { cachedSummary, type SummaryTable } from "../summary";
+import { cachedSummary } from "../summary";
 import { openScheduleBuilder } from "./builder";
 import { openPlacementDialog } from "./placement";
-import { summaryCardsElement } from "./panelCards";
+import { summaryCardsElement, type SummaryCardAction } from "./panelCards";
+import { builtInTable } from "./panelPreview";
+import {
+  exportBarElement,
+  pipelineStripElement,
+  summarySectionElement,
+  type QuantityExportKind,
+} from "./panelFlow";
 import { panelTable } from "./panelTable";
 import { ACTION_REASON_ID, emptyState, explainDisabled, previewNotice } from "./panelNotice";
 import {
@@ -21,13 +33,15 @@ import {
   summaryFiltersActive,
   summaryPanelFilters,
   summarySelectedScheduleId,
+  consumeSummarySection,
   syncSummaryProject,
   type SummaryPanelFilters,
 } from "./state";
 
 /**
- * The right-dock Takeoff tab. It renders the KPI cards, a takeoff table picker,
- * the filter chips and one live table. The built-in table previews visible
+ * The right-dock Takeoff tab, in pipeline order: the status strip, the KPI
+ * cards, the Order summary, the saved takeoff tables with their filter chips
+ * and one live table, and the export bar. The built-in table previews visible
  * measurements by category; choosing a stored takeoff table shows its own
  * columns, grouping, sorting and totals. Nothing is stored by the panel.
  */
@@ -46,6 +60,8 @@ export interface SummaryPanelHost {
   exportScheduleCsv?: (scheduleId: string) => void;
   /** Opens the CSV import flow for the selected schedule. */
   importScheduleCsv?: (scheduleId: string) => void;
+  /** Exports the quantity report; the shared export scope decides its rows. */
+  exportQuantity?: (kind: QuantityExportKind) => void;
 }
 
 function extraFilter(): ScheduleFilter | undefined {
@@ -55,48 +71,6 @@ function extraFilter(): ScheduleFilter | undefined {
   if (filters.categoryId) extra.categoryIds = [filters.categoryId];
   if (filters.spaceId) extra.spaceIds = [filters.spaceId];
   return Object.keys(extra).length ? extra : undefined;
-}
-
-function builtInTable(table: SummaryTable): HTMLElement {
-  const wrap = el("div", "schedules-table-wrap");
-  const node = el("table", "schedules-table schedules-built-in");
-  const caption = el("caption", "schedules-visually-hidden", t("schedules.builtInCaption"));
-  const head = el("thead");
-  const headRow = el("tr");
-  for (const key of ["group", "count", "length", "area", "unit"] as const) {
-    const th = el("th", key === "group" || key === "unit" ? "" : "is-numeric");
-    th.scope = "col";
-    th.textContent = t(`schedules.table.${key}` as MessageKey);
-    headRow.append(th);
-  }
-  head.append(headRow);
-  const body = el("tbody");
-  for (const row of table.rows) {
-    const tr = el("tr", "schedules-row");
-    tr.append(
-      el("td", "schedules-first-cell", row.label),
-      el("td", "is-numeric", String(row.count)),
-      el("td", "is-numeric", row.lengthText),
-      el("td", "is-numeric", row.areaText),
-      el("td", "", row.unit),
-    );
-    body.append(tr);
-  }
-  const foot = el("tfoot");
-  const totalRow = el("tr", "schedules-total-row");
-  const label = el("th", "schedules-total-label", t("schedules.table.total"));
-  label.scope = "row";
-  totalRow.append(
-    label,
-    el("td", "is-numeric", String(table.totals.count)),
-    el("td", "is-numeric", table.totals.lengthText),
-    el("td", "is-numeric", table.totals.areaText),
-    el("td", "", table.totals.unit),
-  );
-  foot.append(totalRow);
-  node.append(caption, head, body, foot);
-  wrap.append(node);
-  return wrap;
 }
 
 function pageOptions(): { id: PageId; label: string }[] {
@@ -135,7 +109,14 @@ function reschedule(host: SummaryPanelHost): void {
   host.refresh?.();
 }
 
-function configure(id: SummaryCardId, host: SummaryPanelHost): void {
+function configure(id: SummaryCardId, action: SummaryCardAction, host: SummaryPanelHost): void {
+  if (action === "standard" && (id === "wallLength" || id === "doors")) {
+    store.mutate((current) => {
+      applyStandardCardSources(current, id);
+    }, "change");
+    reschedule(host);
+    return;
+  }
   if (id === "rooms" || id === "area") {
     host.openSpaces?.();
     return;
@@ -187,7 +168,11 @@ export function renderSummaryPanel(host: SummaryPanelHost, previousScroll = 0): 
   const result = schedule ? cachedSchedule(store.revision, project, schedule, { extra }) : null;
 
   const root = el("div", "schedules-panel");
-  root.append(summaryCardsElement(summary.cards, (id) => configure(id, host)));
+  const spacesWithoutArea = summary.cards.find((card) => card.id === "area")?.missingCount ?? 0;
+  root.append(pipelineStripElement(project, spacesWithoutArea));
+  root.append(summaryCardsElement(summary.cards, (id, action) => configure(id, action, host)));
+  root.append(summarySectionElement(project, spacesWithoutArea, host));
+  root.append(el("p", "takeoff-section-intro", t("schedules.tables.intro")));
 
   const hasSchedule = Boolean(schedule);
   const noScheduleReason = t("schedules.action.noSchedule");
@@ -367,6 +352,15 @@ export function renderSummaryPanel(host: SummaryPanelHost, previousScroll = 0): 
     foot.append(el("span", "schedules-foot-warning", t("schedules.mixedUnits")));
   }
   root.append(foot);
+  root.append(exportBarElement(host, summaryFiltersActive()));
+  const pendingSection = consumeSummarySection();
+  if (pendingSection) {
+    requestAnimationFrame(() => {
+      const target = root.querySelector<HTMLElement>(`#${pendingSection}`);
+      target?.scrollIntoView({ block: "start" });
+      target?.focus({ preventScroll: true });
+    });
+  }
   return root;
 }
 

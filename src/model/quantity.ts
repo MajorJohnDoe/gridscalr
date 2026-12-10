@@ -469,7 +469,7 @@ export function calculateQuantities(project: Project, filters: QuantityFilters):
  */
 export function calculateQuantitiesByPage(
   project: Project,
-  filters: QuantityPageFilters = {},
+  filters: QuantityFilters = { page: "all" },
 ): QuantityByPageSummary {
   const groups = new Map<string, GroupAccumulator>();
   const units = projectUnits(project);

@@ -9,8 +9,9 @@ import {
 } from "../features/schematics";
 import type { MarkupItem, Project } from "../model/types";
 import { pageNumber } from "../model/pages";
+import { categoryForItem, normalizeRoom } from "../model/categories";
 import type { QuantityReport } from "./reportModel";
-import type { QuantityRow } from "../model/quantity";
+import type { QuantityFilters, QuantityRow } from "../model/quantity";
 import { t, translate, type MessageKey } from "../i18n";
 
 export const QUANTITY_COLUMNS = [
@@ -157,13 +158,30 @@ function markupRow(project: Project, item: MarkupItem, layerName: string): Repor
   ];
 }
 
-/** Visible markups on visible layers, shared by the markup CSV and XLSX exports. */
-export function markupTable(project: Project): ReportTable {
+/**
+ * Visible markups on visible layers, shared by the markup CSV and XLSX
+ * exports. With filters (the quantity export scope "as shown"), the same
+ * page, layer, category, room and hidden rules as the quantity summary
+ * narrow the rows, so the XLSX markups sheet matches its summary sheets.
+ */
+export function markupTable(project: Project, filters?: QuantityFilters): ReportTable {
   const rows: ReportTable = [localizedHeader(MARKUP_COLUMN_KEYS)];
   const hierarchy = buildLayerHierarchy(project.layers);
+  const roomFilter = filters?.room ? filters.room.toLowerCase() : "";
   for (const layer of project.layers) {
+    if (filters?.layerIds && !filters.layerIds.includes(layer.id)) continue;
     for (const item of layer.items) {
-      if (!itemIsVisible(item, layer, hierarchy)) continue;
+      if (filters?.page && filters.page !== "all" && item.pageId !== filters.page) continue;
+      if (filters?.categoryId && categoryForItem(project, item)?.id !== filters.categoryId) {
+        continue;
+      }
+      if (
+        roomFilter &&
+        !(normalizeRoom(item.room ?? "") ?? "").toLowerCase().includes(roomFilter)
+      ) {
+        continue;
+      }
+      if (filters?.includeHidden !== true && !itemIsVisible(item, layer, hierarchy)) continue;
       rows.push(markupRow(project, item, layer.name));
     }
   }

@@ -423,6 +423,11 @@ describe("space schedule source", () => {
 describe("summary cards and table", () => {
   it("reports zero with a missing role, then reads the role", () => {
     const project = makeProject();
+    // A brand-new project starts with the standard Wall/Door card sources
+    // (explicit product default); strip them to model an existing project
+    // whose cards have no source yet.
+    for (const category of project.categories) delete category.summaryRole;
+    for (const type of project.countTypes) delete type.summaryRole;
     const wall = wallCategory(project);
     lengthItem(project, { meters: 3, categoryId: wall });
     countItem(project, "door", 2);

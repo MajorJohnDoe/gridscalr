@@ -52,8 +52,10 @@ export type {
   ScheduleMutationResult,
 } from "./model/definition";
 export {
+  applyStandardCardSources,
   setCategorySummaryRole,
   setCountTypeSummaryRole,
+  standardCardSourceIds,
   summaryRolesPresent,
 } from "./model/roles";
 export {

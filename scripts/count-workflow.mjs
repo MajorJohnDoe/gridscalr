@@ -29,10 +29,10 @@ try {
   await page.getByRole("menuitem", { name: "Takeoff settings…" }).click();
   const hub = page.getByRole("dialog", { name: "Takeoff settings" });
   await hub.waitFor();
-  await hub.getByLabel("New object name").waitFor();
-  await hub.getByLabel("New object name").fill("Socket");
-  await hub.getByLabel("Object type").selectOption("count");
-  const addButton = hub.getByRole("button", { name: "Add object", exact: true });
+  await hub.getByLabel("New name").waitFor();
+  await hub.getByLabel("New name").fill("Socket");
+  await hub.getByLabel("Kind").selectOption("count");
+  const addButton = hub.getByRole("button", { name: "Add", exact: true });
   await addButton.click();
   const socketInProject = () =>
     page.waitForFunction(
@@ -46,7 +46,7 @@ try {
   if (!added) {
     // A rare click can be lost on a busy CI runner. Refill and retry once;
     // the store check above tells us whether the first click landed.
-    await hub.getByLabel("New object name").fill("Socket");
+    await hub.getByLabel("New name").fill("Socket");
     await addButton.click();
   }
   await page.waitForFunction(
@@ -155,7 +155,7 @@ try {
 
   // The quantity report must sum the pieces for the dedicated room.
   await page.keyboard.press("Control+Alt+q");
-  const quantities = page.getByRole("dialog");
+  const quantities = page.locator(".schedules-panel #takeoff-summary");
   await quantities.waitFor();
   const room = quantities.locator(".quantity-room").filter({ hasText: "Count test" });
   await room.waitFor();
@@ -168,8 +168,8 @@ try {
   );
   const net = countRow.locator(".quantity-stat.is-net .quantity-stat-value");
   assert.equal((await net.textContent())?.trim(), "4", "the room should report 3 + 1 pieces");
-  await page.keyboard.press("Escape");
-  await quantities.waitFor({ state: "detached" });
+  await page.keyboard.press("Control+Alt+s");
+  await page.locator(".schedules-panel").waitFor({ state: "detached" });
 
   // Save the current count settings as a reusable preset and apply it again.
   await page.keyboard.press("c");
@@ -178,8 +178,8 @@ try {
   await presetOptions.waitFor();
   await presetOptions.getByLabel("Object type").selectOption(customType.id);
   await presetOptions.getByLabel("Room for new measurements").fill("Count test");
-  await presetOptions.getByLabel("Pieces per new count").fill("2");
-  await presetOptions.getByLabel("Pieces per new count").press("Tab");
+  await presetOptions.getByLabel("Pieces per symbol").fill("2");
+  await presetOptions.getByLabel("Pieces per symbol").press("Tab");
   await presetOptions.getByRole("button", { name: "Save preset" }).click();
   await page.waitForTimeout(150);
   const preset = await page.evaluate(() => window.__gridscalr.store.project.countPresets[0]);

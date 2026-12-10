@@ -208,12 +208,15 @@ try {
   await page.keyboard.press("Escape");
   await preferences.waitFor({ state: "detached" });
 
+  // Ctrl+Alt+Q opens the Takeoff tab at the Summary section; measure its
+  // controls as the quantities surface (the panel as a whole is the
+  // "summary" surface collected above).
   await page.keyboard.press("Control+Alt+q");
-  const quantities = page.getByRole("dialog");
+  const quantities = page.locator(".schedules-panel #takeoff-summary");
   await quantities.waitFor();
-  await collect("quantities", ".modal");
-  await page.keyboard.press("Escape");
-  await quantities.waitFor({ state: "detached" });
+  await collect("quantities", "#takeoff-summary");
+  await page.keyboard.press("Control+Alt+s");
+  await page.locator(".schedules-panel").waitFor({ state: "detached" });
 
   assert.deepEqual(pageErrors, [], "the touch-target run should not raise page errors");
 

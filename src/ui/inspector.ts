@@ -105,6 +105,7 @@ export function renderInspector(refs: ShellRefs, actions: PanelActions): void {
         pageSize: actions.getPageSize,
         refresh: actions.refresh,
         exportScheduleCsv: actions.exportScheduleCsv,
+        exportQuantity: (kind) => actions.exportAs(kind),
         importScheduleCsv: actions.importScheduleCsv,
         openTakeoffSettings: (tab, focusId) =>
           openTakeoffSettingsDialog({ tab, focusId }).then(() => actions.refresh()),

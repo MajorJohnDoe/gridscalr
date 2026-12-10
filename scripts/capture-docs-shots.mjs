@@ -109,8 +109,8 @@ export const shots = [
   },
   {
     file: "takeoff-settings-objects.png",
-    title: "Takeoff settings — Objects",
-    alt: "The GridScalr Takeoff settings Objects tab with measured categories and counted types in one list with a Type column, including a custom Socket type and its glyph picker.",
+    title: "Takeoff settings — Categories and count types",
+    alt: "The GridScalr Takeoff settings Categories and count types tab with measured categories and counted types in one list with a Type column, including a custom Socket type and its glyph picker.",
     description:
       "Measured and counted objects share one list, and each counted object chooses the vector glyph used on the plan and in exports.",
   },
@@ -241,7 +241,7 @@ export const shots = [
   {
     file: "takeoff-preview.png",
     title: "Takeoff preview without a table",
-    alt: "The GridScalr Takeoff tab with the four KPI cards and the labelled Preview – cannot be placed state, offering Create takeoff table and Create takeoff table and place….",
+    alt: "The GridScalr Takeoff tab with the four KPI cards and the live quantity list state, offering Create takeoff table and Create takeoff table and place….",
     description:
       "Opening the tab writes nothing. The standard takeoff table exists only after the explicit create action.",
   },

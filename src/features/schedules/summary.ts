@@ -3,7 +3,8 @@ import { t } from "../../i18n";
 import { areaShapeOf, areaValue } from "../../model/area";
 import { itemScale } from "../../model/calibration";
 import { defaultCategory } from "../../model/categories";
-import { countQuantityOf } from "../../model/countTypes";
+import { countQuantityOf, countTypeLabel } from "../../model/countTypes";
+import { calculateQuantities, type QuantityRow } from "../../model/quantity";
 import { itemIsVisible, isMeasurementKind } from "../../model/layers";
 import { buildLayerHierarchy } from "../../model/layerHierarchy";
 import { measurementValue, polylineLength } from "../../model/geometry";
@@ -18,6 +19,8 @@ import type {
 } from "../../model/types";
 import { spaceAreas } from "../spaces";
 import { createKeyCache } from "./model/cache";
+import { standardCardSourceIds } from "./model/roles";
+import { quantityColumnTexts } from "./summaryQuantity";
 import { filterSignature, itemMatchesFilters, scheduleFilterContext } from "./model/filters";
 
 /**
@@ -41,6 +44,10 @@ export interface SummaryCardValue {
   uncalibratedCount: number;
   /** True when the card has no source data at all (for example no rooms). */
   empty: boolean;
+  /** Display names of the categories/count types feeding a Walls/Doors card. */
+  sourceNames: string[];
+  /** Standard sources a one-click action could still assign (0 when none). */
+  standardSourceCount: number;
 }
 
 export interface SummaryTableRow {
@@ -53,6 +60,12 @@ export interface SummaryTableRow {
   lengthText: string;
   areaText: string;
   unit: string;
+  /** Net per quantity type from the shared Order engine ("12.00 m · 3.00 m²"). */
+  netText: string;
+  /** Waste percent per quantity type from the shared Order engine. */
+  wasteText: string;
+  /** Order quantity per quantity type from the shared Order engine. */
+  orderText: string;
 }
 
 export interface SummaryTable {
@@ -107,6 +120,9 @@ function toRow(
     lengthText: accumulator.hasLength ? formatNumber(accumulator.length, 2) : "",
     areaText: accumulator.hasArea ? formatNumber(accumulator.area, 2) : "",
     unit: tableUnit(accumulator, lengthUnitLabel(lengthUnit), unitLabel(areaUnit)),
+    netText: "",
+    wasteText: "",
+    orderText: "",
   };
 }
 
@@ -141,6 +157,8 @@ function card(id: SummaryCardId, value: number, text: string, unit: string): Sum
     missingCount: 0,
     uncalibratedCount: 0,
     empty: value === 0,
+    sourceNames: [],
+    standardSourceCount: 0,
   };
 }
 
@@ -223,6 +241,27 @@ function compute(project: Project, filter?: ScheduleFilter): SummaryModel {
   const rows = [...groups.values()]
     .sort((a, b) => a.order - b.order || a.label.localeCompare(b.label))
     .map((accumulator) => toRow(accumulator, lengthUnit, areaUnit));
+  // Net/waste/order columns come from the shared quantity engine, narrowed by
+  // the same single-page or single-category chip the preview itself shows.
+  // A multi-value filter has no quantity equivalent, so it falls back to all
+  // pages/categories for these three columns only.
+  const quantityRows = calculateQuantities(project, {
+    page: filter?.pageIds?.length === 1 ? filter.pageIds[0] : "all",
+    categoryId: filter?.categoryIds?.length === 1 ? filter.categoryIds[0] : null,
+    includeHidden: false,
+  }).rows;
+  const qtyByCategory = new Map<string, QuantityRow[]>();
+  for (const qtyRow of quantityRows) {
+    const group = qtyByCategory.get(qtyRow.categoryId) ?? [];
+    group.push(qtyRow);
+    qtyByCategory.set(qtyRow.categoryId, group);
+  }
+  for (const row of rows) {
+    const texts = quantityColumnTexts(qtyByCategory.get(row.key) ?? []);
+    row.netText = texts.netText;
+    row.wasteText = texts.wasteText;
+    row.orderText = texts.orderText;
+  }
   const totals = emptyAccumulator("total", t("schedules.table.total"), 0);
   for (const row of rows) {
     totals.count += row.count;
@@ -263,22 +302,32 @@ function compute(project: Project, filter?: ScheduleFilter): SummaryModel {
       roleMissing: wallCategories.size === 0,
       uncalibratedCount: wallUncalibrated,
       empty: wallCategories.size === 0,
+      sourceNames: project.categories
+        .filter((category) => wallCategories.has(category.id))
+        .map((category) => category.name),
+      standardSourceCount: standardCardSourceIds(project, "wallLength").length,
     },
     {
       ...card("doors", doors, formatNumber(doors, 0), t("unit.pcs")),
       visible: cardVisible(project, "doors"),
       roleMissing: doorTypes.size === 0,
       empty: doorTypes.size === 0,
+      sourceNames: project.countTypes
+        .filter((type) => doorTypes.has(type.id))
+        .map((type) => countTypeLabel(project, type.id)),
+      standardSourceCount: standardCardSourceIds(project, "doors").length,
     },
   ];
   // Keep catalogue order even if a future project stores cards out of order.
   cards.sort((a, b) => SUMMARY_CARD_IDS.indexOf(a.id) - SUMMARY_CARD_IDS.indexOf(b.id));
 
+  const totalRow = toRow(totals, lengthUnit, areaUnit);
+  Object.assign(totalRow, quantityColumnTexts(quantityRows));
   return {
     cards,
     table: {
       rows,
-      totals: toRow(totals, lengthUnit, areaUnit),
+      totals: totalRow,
       lengthUnit,
       areaUnit,
       uncalibratedCount: uncalibrated,

@@ -37,8 +37,10 @@ export {
   linkableSelection,
   linkMeasurement,
   linkMeasurements,
+  roomLinkStatus,
+  spacePickerOptions,
   unlinkMeasurement,
 } from "./model/links";
-export type { LinkManyResult, LinkResult } from "./model/links";
+export type { LinkManyResult, LinkResult, RoomLinkStatus, SpacePickerOption } from "./model/links";
 export { createRoomsFromText, roomTextCandidates } from "./model/roomText";
 export type { CreateRoomsResult, RoomTextCandidate } from "./model/roomText";

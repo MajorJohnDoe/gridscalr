@@ -1500,15 +1500,17 @@ try {
   await page.keyboard.press("Escape");
   await layerMenu.waitFor({ state: "detached" });
 
+  // Ctrl+Alt+Q now opens the Takeoff tab at its Summary section (the Order
+  // maths in the tab); the Order dialog remains a compatibility alias.
   await page.keyboard.press("Control+Alt+q");
-  const quantities = page.getByRole("dialog");
+  const quantities = page.locator(".schedules-panel #takeoff-summary");
   await quantities.waitFor();
   assert.ok(
     (await quantities.locator(".quantity-category").count()) >= 1,
     "expected at least one quantity category",
   );
-  await page.keyboard.press("Escape");
-  await quantities.waitFor({ state: "detached" });
+  await page.keyboard.press("Control+Alt+s");
+  await page.locator(".schedules-panel").waitFor({ state: "detached" });
 
   await page.keyboard.press("F1");
   const help = page.getByRole("dialog");

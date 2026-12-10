@@ -44,6 +44,7 @@
     "test:visual": "node scripts/visual-regression.mjs",
     "test:canvas": "node scripts/canvas-regression.mjs",
     "test:count": "node scripts/count-workflow.mjs",
+    "test:takeoff-flow": "node scripts/takeoff-flow-ui.mjs",
     "test:touch": "node scripts/touch-regression.mjs",
     "test:csp": "node scripts/csp-regression.mjs",
     "test:site": "npm run site:build && node scripts/site-demo-check.mjs",

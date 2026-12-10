@@ -1,0 +1,210 @@
+/* One-takeoff-flow sections of the Takeoff tab: pipeline strip, the
+ * "why is a number missing" line, the Summary section, the export bar, card
+ * source copy and the inspector room-link status. Shared tokens only. */
+
+.takeoff-pipeline {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.takeoff-step-item {
+  min-width: 0;
+}
+
+.takeoff-step {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  min-height: 24px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-raised);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.takeoff-step:hover {
+  border-color: var(--border-strong, var(--border));
+}
+
+.takeoff-step:focus-visible {
+  outline: 2px solid var(--focus, var(--text));
+  outline-offset: 1px;
+}
+
+.takeoff-step-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: var(--text-strong);
+}
+
+.takeoff-step-detail {
+  font-size: 10.5px;
+  line-height: 1.35;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.takeoff-section-title {
+  margin: 4px 0 2px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-strong);
+}
+
+.takeoff-section-intro {
+  margin: 0 0 8px;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.takeoff-summary-section {
+  min-width: 0;
+  scroll-margin-top: 8px;
+}
+
+.takeoff-summary-section:focus-visible {
+  outline: 2px solid var(--focus, var(--text));
+  outline-offset: 2px;
+}
+
+.takeoff-summary-host {
+  min-width: 0;
+}
+
+.takeoff-why {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 4px;
+  margin-bottom: 8px;
+  padding: 7px 9px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-raised);
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.takeoff-why-title {
+  font-weight: 700;
+  color: var(--text-strong);
+}
+
+.takeoff-export-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 6px 8px;
+  padding: 9px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-raised);
+  box-shadow: 0 -4px 12px rgb(0 0 0 / 0.25);
+  scroll-margin-top: 8px;
+}
+
+.takeoff-export-scope-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.takeoff-export-scope-label {
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.takeoff-export-scope {
+  min-height: 24px;
+}
+
+.takeoff-export-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.takeoff-export-warning {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--warning-text, var(--text-strong));
+}
+
+/* The order stat's tinted dock background needs the stronger text token for
+ * its small label to meet contrast in the panel (the dialog surface passes
+ * with the muted token; the dock surface does not). */
+.takeoff-summary-section .quantity-stat.is-order .quantity-stat-label {
+  color: var(--text);
+}
+
+.schedules-card-source {
+  margin: 2px 0 0;
+  font-size: 10.5px;
+  line-height: 1.45;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.schedules-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 5px;
+}
+
+.inspector-room-status {
+  margin-top: 4px;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.inspector-room-status:empty {
+  display: none;
+}
+
+.schedules-builder-advanced {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 6px 9px 9px;
+}
+
+.schedules-builder-advanced-summary {
+  min-height: 24px;
+  display: flex;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--text-strong);
+  cursor: pointer;
+}
+
+@media (pointer: coarse) {
+  .takeoff-step,
+  .takeoff-export-scope,
+  .schedules-builder-advanced-summary {
+    min-height: 44px;
+  }
+}

@@ -128,21 +128,21 @@ export async function captureDocumentation(page, { outputDir, base }) {
   await page.keyboard.press("v");
 
   await page.keyboard.press("Control+Alt+q");
-  await page.getByRole("dialog").waitFor();
+  await page.locator(".schedules-panel #takeoff-summary").waitFor();
   await page.getByLabel("Filter quantities by page").selectOption("all");
   await page.waitForTimeout(150);
   await capture("quantities.png");
-  await page.keyboard.press("Escape");
-  await page.getByRole("dialog").waitFor({ state: "detached" });
+  await page.keyboard.press("Control+Alt+s");
+  await page.locator(".schedules-panel").waitFor({ state: "detached" });
 
   await page.getByRole("menuitem", { name: "View" }).click();
   await page.getByRole("menuitem", { name: "Takeoff settings…" }).click();
   const hub = page.getByRole("dialog", { name: "Takeoff settings" });
   await hub.waitFor();
-  await hub.getByLabel("New object name").waitFor();
-  await hub.getByLabel("New object name").fill("Socket");
-  await hub.getByLabel("Object type").selectOption("count");
-  await hub.getByRole("button", { name: "Add object", exact: true }).click();
+  await hub.getByLabel("New name").waitFor();
+  await hub.getByLabel("New name").fill("Socket");
+  await hub.getByLabel("Kind").selectOption("count");
+  await hub.getByRole("button", { name: "Add", exact: true }).click();
   await hub.getByLabel("Count type name: Socket").waitFor();
   await hub.getByLabel("Count type name: Socket").scrollIntoViewIfNeeded();
   await page.waitForTimeout(300);

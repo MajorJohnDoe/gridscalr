@@ -17,6 +17,12 @@ import type { AreaMode, CountType } from "../../model/types";
 import { formatNumber } from "../../model/units";
 import { store } from "../../state/store";
 import { openTakeoffSettingsDialog } from "../../features/takeoffSettings";
+import {
+  linkMeasurement,
+  roomLinkStatus,
+  spacePickerOptions,
+  unlinkMeasurement,
+} from "../../features/spaces";
 import { el, option } from "../dom";
 import { toast } from "../toast";
 import type { InspectorContext } from "./context";
@@ -231,9 +237,20 @@ export function appendMeasurement(section: HTMLElement, context: InspectorContex
     roomInput.placeholder = t("common.optional");
     roomInput.disabled = locked;
     roomInput.title = locked ? t("inspector.unlockLayerEdit") : t("inspector.roomHelp");
+    roomInput.setAttribute("aria-describedby", "inspector-room-status");
     const roomList = el("datalist");
     roomList.id = "selection-room-options";
-    for (const room of allRooms(project)) roomList.append(option(room, room));
+    // Register spaces are offered next to free-text rooms; picking a label
+    // only fills the free-text field, it never creates a link by itself.
+    const seenRooms = new Set<string>();
+    for (const room of [
+      ...spacePickerOptions(project).map((entry) => entry.label),
+      ...allRooms(project),
+    ]) {
+      if (seenRooms.has(room)) continue;
+      seenRooms.add(room);
+      roomList.append(option(room, room));
+    }
     roomInput.setAttribute("list", roomList.id);
     roomInput.addEventListener("change", () => {
       const room = normalizeRoom(roomInput.value);
@@ -244,5 +261,57 @@ export function appendMeasurement(section: HTMLElement, context: InspectorContex
     });
     roomField.append(roomInput, roomList);
     section.append(roomField);
+
+    // Linked vs free-text status, in words. A link exists only on area
+    // measurements (the register's rule); every other room stays free text,
+    // valid for Order, and is never migrated silently.
+    const linkStatus = roomLinkStatus(project, item);
+    const statusText =
+      linkStatus.kind === "linked"
+        ? t("inspector.roomLinked", { name: linkStatus.option.label })
+        : linkStatus.kind === "missingLink"
+          ? t("inspector.roomMissingLink")
+          : linkStatus.kind === "freeText"
+            ? t("inspector.roomFreeText")
+            : null;
+    if (statusText) {
+      const status = el("div", "inspector-room-status", statusText);
+      status.id = "inspector-room-status";
+      status.setAttribute("role", "status");
+      section.append(status);
+    } else {
+      const status = el("div", "inspector-room-status");
+      status.id = "inspector-room-status";
+      section.append(status);
+    }
+
+    if (item.kind === "area" && project.spaces.length) {
+      const spaceField = el("label", "field");
+      spaceField.append(el("span", "field-label", t("inspector.roomRegisterSpace")));
+      const spaceSelect = el("select", "select");
+      spaceSelect.setAttribute("aria-label", t("inspector.roomRegisterSpace"));
+      const linkedId = linkStatus.kind === "linked" ? linkStatus.option.id : "";
+      spaceSelect.append(option("", t("inspector.roomNoSpace"), !linkedId));
+      for (const entry of spacePickerOptions(project)) {
+        spaceSelect.append(option(entry.id, entry.label, entry.id === linkedId));
+      }
+      spaceSelect.value = linkedId;
+      spaceSelect.disabled = locked;
+      spaceSelect.title = locked ? t("inspector.unlockLayerEdit") : t("inspector.roomHelp");
+      spaceSelect.addEventListener("change", () => {
+        const targetId = spaceSelect.value;
+        const ref = selection;
+        store.mutate((current) => {
+          if (!targetId) {
+            unlinkMeasurement(current, ref);
+            return;
+          }
+          const result = linkMeasurement(current, targetId, ref);
+          if (!result.linked) toast(t("inspector.roomLinkFailed"), "warning");
+        }, "change");
+      });
+      spaceField.append(spaceSelect);
+      section.append(spaceField);
+    }
   }
 }

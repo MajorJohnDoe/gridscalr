@@ -155,7 +155,7 @@ describe("standard takeoff table factory", () => {
       "value",
     ]);
     expect(draft.columns.map((column) => column.label)).toEqual([
-      "Object",
+      "Category",
       "Count",
       "Unit",
       "Value",
@@ -212,10 +212,10 @@ describe("no table preview", () => {
     const { container } = mountPanel();
     const preview = container.querySelector<HTMLElement>(".schedules-preview")!;
     expect(preview.querySelector(".schedules-preview-title")?.textContent).toBe(
-      "Preview – cannot be placed",
+      "Live quantity list",
     );
     expect(preview.querySelector(".schedules-preview-hint")?.textContent).toContain(
-      "Create a takeoff table",
+      "Create a saved takeoff table",
     );
     const create = preview.querySelector<HTMLButtonElement>(
       '[data-summary-focus="preview-create"]',

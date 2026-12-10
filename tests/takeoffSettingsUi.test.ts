@@ -178,10 +178,12 @@ describe("takeoff settings hub", () => {
     expect(TAKEOFF_SETTINGS_TABS).toEqual(["objects", "fields", "tables", "cards"]);
     expect(modal().classList.contains("modal-extra-wide")).toBe(true);
     expect(modal().classList.contains("modal-wide")).toBe(false);
-    expect(modal().querySelector(".dialog-nav")?.textContent).toContain("Objects");
+    expect(modal().querySelector(".dialog-nav")?.textContent).toContain(
+      "Categories and count types",
+    );
     expect(modal().querySelector(".takeoff-objects")).toBeTruthy();
-    expect(modal().textContent).toContain("Measured objects group lengths and areas");
-    expect(modal().textContent).toContain("Counted objects are the symbols you place");
+    expect(modal().textContent).toContain("Categories group lengths and areas");
+    expect(modal().textContent).toContain("Count types are the symbols you place");
     expect(modal().querySelectorAll(".takeoff-object-row").length).toBe(
       project.categories.length + project.countTypes.length,
     );
@@ -189,10 +191,10 @@ describe("takeoff settings hub", () => {
       (node) => node.textContent,
     );
     expect(heads).toEqual([
-      "Object",
+      "Category / count type",
       "Type",
       "Unit or symbol",
-      "Waste, rounding or pieces",
+      "Waste, rounding or pieces per symbol",
       "Applies to",
       "Actions",
     ]);
@@ -215,7 +217,7 @@ describe("takeoff settings hub", () => {
 
     tab("Cards").click();
     expect(modal().querySelectorAll(".takeoff-card").length).toBe(4);
-    expect(modal().textContent).toContain("Fed by");
+    expect(modal().textContent).toContain("Counts toward this card");
     expect(modal().textContent).toContain("Rooms reads the room spaces");
   });
 
@@ -246,18 +248,18 @@ describe("takeoff settings hub", () => {
     store.setProject(project, null);
     void openTakeoffSettingsDialog();
 
-    const name = labelled<HTMLInputElement>("New object name");
-    const kind = labelled<HTMLSelectElement>("Object type");
+    const name = labelled<HTMLInputElement>("New name");
+    const kind = labelled<HTMLSelectElement>("Kind");
     name.value = "Balcony";
     setValue(kind, "measure");
-    button("Add object").click();
+    button("Add").click();
     expect(store.project!.categories.some((entry) => entry.name === "Balcony")).toBe(true);
     store.undo();
     expect(store.project!.categories.some((entry) => entry.name === "Balcony")).toBe(false);
 
     name.value = "Socket";
     setValue(kind, "count");
-    button("Add object").click();
+    button("Add").click();
     const socket = store.project!.countTypes.find((entry) => entry.label === "Socket")!;
     expect(socket).toBeTruthy();
     expect(socket.glyph).toBe("other");
@@ -270,9 +272,9 @@ describe("takeoff settings hub", () => {
     store.setProject(project, null);
     void openTakeoffSettingsDialog();
 
-    const name = labelled<HTMLInputElement>("New object name");
+    const name = labelled<HTMLInputElement>("New name");
     name.value = "Temp";
-    button("Add object").click();
+    button("Add").click();
     const temp = store.project!.categories.find((entry) => entry.name === "Temp")!;
     button("Delete Temp").click();
     expect(store.project!.categories.some((entry) => entry.id === temp.id)).toBe(false);
@@ -323,9 +325,9 @@ describe("takeoff settings hub", () => {
     store.setProject(project, null);
     void openTakeoffSettingsDialog();
 
-    const name = labelled<HTMLInputElement>("New object name");
+    const name = labelled<HTMLInputElement>("New name");
     name.value = "Temp";
-    button("Add object").click();
+    button("Add").click();
     const temp = store.project!.categories.find((entry) => entry.name === "Temp")!;
     const item: MarkupItem = {
       id: "item_temp_wall",
@@ -364,11 +366,11 @@ describe("takeoff settings hub", () => {
     store.setProject(project, null);
     void openTakeoffSettingsDialog();
 
-    const addName = labelled<HTMLInputElement>("New object name");
-    const kind = labelled<HTMLSelectElement>("Object type");
+    const addName = labelled<HTMLInputElement>("New name");
+    const kind = labelled<HTMLSelectElement>("Kind");
     addName.value = "Socket";
     setValue(kind, "count");
-    button("Add object").click();
+    button("Add").click();
     const socket = store.project!.countTypes.find((entry) => entry.label === "Socket")!;
 
     const name = labelled<HTMLInputElement>("Count type name: Socket");
@@ -478,20 +480,27 @@ describe("takeoff settings cards", () => {
     ).toBe(true);
 
     const wall = store.project!.categories.find((entry) => entry.name === "Wall")!;
-    const wallFeed = labelled<HTMLInputElement>("Feed the Walls card from Wall");
-    expect(wallFeed.checked).toBe(false);
-    wallFeed.checked = true;
+    const wallFeed = labelled<HTMLInputElement>("Count Wall toward the Walls card");
+    // A brand-new project starts with the standard Wall/Door card sources.
+    expect(wallFeed.checked).toBe(true);
+    wallFeed.checked = false;
     wallFeed.dispatchEvent(new Event("change"));
-    expect(store.project!.categories.find((entry) => entry.id === wall.id)?.summaryRole).toBe(
-      "wall",
-    );
-    store.undo();
     expect(
       store.project!.categories.find((entry) => entry.id === wall.id)?.summaryRole,
     ).toBeUndefined();
+    store.undo();
+    expect(store.project!.categories.find((entry) => entry.id === wall.id)?.summaryRole).toBe(
+      "wall",
+    );
 
     const door = store.project!.countTypes.find((entry) => entry.id === "door")!;
-    const doorFeed = labelled<HTMLInputElement>("Feed the Doors card from Door");
+    const doorFeed = labelled<HTMLInputElement>("Count Door toward the Doors card");
+    expect(doorFeed.checked).toBe(true);
+    doorFeed.checked = false;
+    doorFeed.dispatchEvent(new Event("change"));
+    expect(
+      store.project!.countTypes.find((entry) => entry.id === door.id)?.summaryRole,
+    ).toBeUndefined();
     doorFeed.checked = true;
     doorFeed.dispatchEvent(new Event("change"));
     expect(store.project!.countTypes.find((entry) => entry.id === door.id)?.summaryRole).toBe(
@@ -508,7 +517,7 @@ describe("takeoff settings cards", () => {
     store.setProject(project, null);
     void openTakeoffSettingsDialog({ tab: "cards" });
 
-    const roofFeed = labelled<HTMLInputElement>("Feed the Walls card from Roof");
+    const roofFeed = labelled<HTMLInputElement>("Count Roof toward the Walls card");
     expect(roofFeed.checked).toBe(false);
     expect(modal().querySelector(".schedules-role-select")).toBeNull();
     expect(modal().textContent).not.toContain("No source");
@@ -525,7 +534,7 @@ describe("takeoff settings cards", () => {
 
 /** Unchecks and rechecks the wall source so the list repaints. */
 function wallFeedCheck(): void {
-  const wallFeed = labelled<HTMLInputElement>("Feed the Walls card from Wall");
+  const wallFeed = labelled<HTMLInputElement>("Count Wall toward the Walls card");
   wallFeed.checked = false;
   wallFeed.dispatchEvent(new Event("change"));
 }
@@ -583,11 +592,11 @@ describe("takeoff settings deep links", () => {
       section,
     });
     const edit = [...section.querySelectorAll<HTMLButtonElement>("button")].find((entry) =>
-      entry.textContent?.includes("Edit object"),
+      entry.textContent?.includes("Edit \u201c"),
     )!;
     edit.click();
     await nextFrame();
-    expect(tab("Objects").getAttribute("aria-current")).toBe("true");
+    expect(tab("Categories and count types").getAttribute("aria-current")).toBe("true");
     expect(document.activeElement?.getAttribute("aria-label")).toBe("Category name: Wall");
   });
 });
@@ -655,7 +664,7 @@ describe("takeoff settings read-only", () => {
         section,
       });
       const edit = [...section.querySelectorAll<HTMLButtonElement>("button")].find((entry) =>
-        entry.textContent?.includes("Edit object"),
+        entry.textContent?.includes("Edit \u201c"),
       )!;
       expect(edit.disabled).toBe(true);
       expect(edit.title).toBe("Editing disabled (view-only)");

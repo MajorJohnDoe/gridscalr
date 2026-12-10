@@ -271,7 +271,12 @@ try {
     );
     // The Takeoff settings hub in both locales; the tab is selected by index so
     // the check does not depend on a translated label.
-    for (const [index, name] of ["Objects", "Fields", "Tables", "Cards"].entries()) {
+    for (const [index, name] of [
+      "Categories and count types",
+      "Fields",
+      "Tables",
+      "Cards",
+    ].entries()) {
       await assertDialogFits(page, `${viewport.label} Takeoff settings ${name}`, () =>
         openTakeoffSettings(page, index),
       );

@@ -573,7 +573,7 @@ they are part of the release checklist in [`releasing.md`](releasing.md).
 | Preferences dialog | **Settings → Preferences…** |
 | Welcome screen | The startup screen before a project opens, with seeded recent rows |
 | Danger confirmation dialog | **Clear recent files** in Preferences, whose confirm action is a `.btn-danger` button |
-| Order dialog | `Ctrl/Cmd+Alt+Q` |
+| Takeoff summary | `Ctrl/Cmd+Alt+Q` (opens the Takeoff tab at its Summary section) |
 | Drawing export dialog | **File → Export → Drawing PDF…** |
 | Spaces register dialog | **View → Spaces…** |
 | Help dialog | `F1` |
@@ -619,7 +619,7 @@ the documented surface list and the theme × surface matrix.
 the layout the real CSS produces instead of overriding `matchMedia`.
 
 Every visible control on the shell, the measurement flyout, the expanded Layers
-panel, the Markups panel, the Project settings, Preferences and Order dialogs, and
+panel, the Markups panel, the Project settings and Preferences dialogs, the Takeoff summary section, and
 the Custom fields, Spaces register and Custom fields inspector sections must
 measure at least **24 × 24 CSS px**, the WCAG 2.2 AA Success Criterion 2.5.8
 minimum:
@@ -816,7 +816,7 @@ Check each row in both English and Swedish, and at 100 % and 200 % UI scale.
 
 - the main shell with a selected markup (`hero.png`);
 - the Markups and Layers panels (`markups.png`);
-- the Order dialog (`quantities.png`);
+- the Takeoff summary section in the Takeoff tab (`quantities.png`);
 - the Takeoff settings Objects tab with a custom counted object (`takeoff-settings-objects.png`).
 
 The baselines live in `tests/visual/`. The script loads the bundled Liberation

@@ -16,7 +16,9 @@ export type { PlacementHost, PlacementOptions } from "./ui/placement";
 export { SCHEDULE_ROW_HEIGHT, tableWindow } from "./ui/panelTable";
 export {
   clearSummaryFilters,
+  consumeSummarySection,
   isSummaryOpen,
+  requestSummarySection,
   setSummaryFilter,
   setSummaryOpen,
   setSummarySelectedScheduleId,

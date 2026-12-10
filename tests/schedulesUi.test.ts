@@ -204,8 +204,12 @@ describe("summary panel", () => {
     expect(container.querySelectorAll(".schedules-table tbody tr").length).toBeGreaterThan(0);
   });
 
-  it("offers Configure when a role is missing", () => {
+  it("offers Configure and standard sources when a role is missing", () => {
     const project = makeProject();
+    // Model an existing project without card sources (a brand-new project
+    // receives the standard Wall/Door roles at creation time).
+    for (const category of project.categories) delete category.summaryRole;
+    for (const type of project.countTypes) delete type.summaryRole;
     lengthItem(project, { label: "Wall A" });
     store.setProject(project, null);
     const calls: Array<[string, string | undefined]> = [];
@@ -216,7 +220,13 @@ describe("summary panel", () => {
     });
     const wallCard = container.querySelector(".schedules-card-wallLength")!;
     expect(wallCard.querySelector(".schedules-card-value")?.textContent).toBe("0");
-    expect(wallCard.textContent).toContain("No category is set as a wall");
+    expect(wallCard.textContent).toContain("No category counts as walls yet.");
+    const standard = wallCard.querySelector<HTMLButtonElement>(".schedules-card-standard");
+    expect(standard?.textContent).toBe("Use standard sources");
+    standard!.click();
+    expect(project.categories.find((category) => category.name === "Wall")?.summaryRole).toBe(
+      "wall",
+    );
     const configure = wallCard.querySelector<HTMLButtonElement>(".schedules-card-configure");
     expect(configure).toBeTruthy();
     configure!.click();
@@ -337,9 +347,9 @@ describe("summary panel", () => {
     store.setProject(project, null);
     const { container } = mountPanel();
     const picker = container.querySelector<HTMLSelectElement>(".schedules-schedule-select")!;
-    expect(picker.selectedOptions[0].textContent).toBe("Preview – cannot be placed");
+    expect(picker.selectedOptions[0].textContent).toBe("Live quantity list");
     expect(container.querySelector(".schedules-preview-title")?.textContent).toBe(
-      "Preview – cannot be placed",
+      "Live quantity list",
     );
     const create = container.querySelector<HTMLButtonElement>(
       '[data-summary-focus="preview-create"]',

@@ -76,6 +76,13 @@ export function sanitizeFilters(
   return { ...filters, categoryId, layerIds };
 }
 
+/**
+ * What a quantity export contains. "all" is the complete report every export
+ * produced before the explicit scope control existed; "shown" honours the
+ * summary filters exactly as they are on screen.
+ */
+export type QuantityExportScope = "shown" | "all";
+
 /** Translate the panel state into the domain filter object. */
 export function quantityFiltersFor(
   currentPage: PageId | null,
@@ -88,6 +95,33 @@ export function quantityFiltersFor(
     room: filters.room,
     includeHidden: filters.includeHidden,
   };
+}
+
+/**
+ * The filters an export must use for the chosen scope. "all" keeps the
+ * complete-report behaviour (every page, hidden excluded); "shown" is the
+ * panel state unchanged, so the file matches what is on screen.
+ */
+export function quantityExportFiltersFor(
+  currentPage: PageId | null,
+  filters: QuantityFilterState,
+  scope: QuantityExportScope,
+): QuantityFilters {
+  if (scope === "all") {
+    return { page: "all", layerIds: null, categoryId: null, room: "", includeHidden: false };
+  }
+  return quantityFiltersFor(currentPage, filters);
+}
+
+/**
+ * True when a summary filter narrows the rows beyond the default view. The
+ * page mode alone does not count: showing the current page is the panel's
+ * starting view, and the scope selector itself states what an export holds.
+ */
+export function quantitySummaryFiltersActive(filters: QuantityFilterState): boolean {
+  return Boolean(
+    filters.categoryId || filters.room || filters.layerIds !== null || filters.includeHidden,
+  );
 }
 
 /**

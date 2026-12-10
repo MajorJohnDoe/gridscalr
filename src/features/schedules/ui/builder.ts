@@ -134,12 +134,15 @@ export function openScheduleBuilder(scheduleId?: string): Promise<void> {
 
   function rebuild(): void {
     ctx.project = liveProject();
-    sections.replaceChildren(
-      columnsSection(ctx),
+    // Columns stay visible; grouping, sorting, totals and filters are the
+    // advanced options behind a collapsed disclosure (presentation only).
+    const advanced = el("details", "schedules-builder-advanced");
+    advanced.append(
+      el("summary", "schedules-builder-advanced-summary", t("schedules.builder.advanced")),
       rulesSection(ctx),
       filtersSection(ctx),
-      preview.element,
     );
+    sections.replaceChildren(columnsSection(ctx), advanced, preview.element);
     updateProblems();
     preview.update(draft);
   }
