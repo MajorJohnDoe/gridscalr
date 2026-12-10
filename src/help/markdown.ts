@@ -69,13 +69,16 @@ function renderInline(raw: string, options: MarkdownRenderOptions): string {
 }
 
 function slugify(value: string, used: Set<string>): string {
+  // Keep Unicode letters (å, ä, ö) like the documentation check, so Swedish
+  // heading anchors resolve identically in the help dialog and on disk.
   const base =
     value
       .replace(/`([^`]*)`/g, "$1")
-      .replace(/[*_~]/g, "")
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
       .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "") || "section";
+      .replace(/[^\p{L}\p{N}\s-]/gu, "")
+      .trim()
+      .replace(/\s+/g, "-") || "section";
   let slug = base;
   let index = 2;
   while (used.has(slug)) {

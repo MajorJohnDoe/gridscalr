@@ -2634,7 +2634,7 @@
   "help.aboutNote": "Inget konto, molntjänst, telemetri eller nätverksåtkomst krävs. Ritningar läses från din disk och laddas aldrig upp.",
   "help.creator": "Utvecklare",
   "help.creatorName": "John Pålsson",
-  "help.englishOnly": "Den fullständiga guiden finns för närvarande endast på engelska.",
+  "help.englishOnly": "Det här avsnittet finns för närvarande endast på engelska.",
   "toolFlyout.area": "Area",
   "toolFlyout.shape": "Form",
   "toolFlyout.polygon": "Polygon",
