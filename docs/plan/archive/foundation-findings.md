@@ -3912,3 +3912,36 @@ this table was written and are corrected here.
   [`docs/testing.md`](../../testing.md),
   [`docs/performance/history.md`](../../performance/history.md),
   `src/features/tileProbe/`, `src/features/tileCache/`.
+
+### F-151 — Swedish screenshots are not captured
+
+- **Status:** resolved [#57](https://github.com/MajorJohnDoe/gridscalr/issues/57)
+  (slice C) — the Swedish screenshot set is captured and the help dialog
+  resolves it per locale
+- **Problem:** The docs capture flow and its harness helpers located controls
+  by English accessible names, and help images resolved by basename only with
+  no per-locale manifest, so no Swedish screenshots could be captured or
+  shown (recorded by slice B of #57).
+- **Evidence:** `scripts/docs-capture-labels.mjs` resolves every capture
+  accessible name from the locale catalogs (`en` values are byte-identical to
+  the strings the flow used before), the flow switches language through the
+  harness `setLanguage(page, "sv")` before opening the demo, and
+  `npm run docs:capture:sv` captured all 43 screens into
+  `docs/screenshots/sv/`, merged into `manifest.json` under `locales.sv`
+  with the English entries and images untouched. `src/help/images.ts`
+  resolves the Swedish image when the UI locale is `sv` (English fallback per
+  image); `tests/helpImages.test.ts`, `tests/docsCaptureLabels.test.ts` and
+  `tests/captureManifest.test.ts` pin the resolution, the label-to-catalog
+  mapping and the manifest completeness. Both `test:docs-capture` (English)
+  and `test:docs-capture:sv` dry runs pass; the weekly docs-capture workflow
+  runs both.
+- **Decision:** Capture the full set in Swedish rather than reusing English
+  images for canvas-led screens: every captured screen shows shell chrome
+  (menus, panels, status bar) whose text differs by locale, so no screen is
+  language-independent enough to reuse. Demo-project data (layer and saved
+  view names, PDF text) stays untranslated in both sets because it is fixture
+  data, not UI text.
+- **Related:** [#57](https://github.com/MajorJohnDoe/gridscalr/issues/57),
+  `scripts/capture-docs.mjs`, `scripts/docs-capture-flow.mjs`,
+  `scripts/docs-capture-labels.mjs`, `src/help/images.ts`,
+  `docs/screenshots/sv/`.

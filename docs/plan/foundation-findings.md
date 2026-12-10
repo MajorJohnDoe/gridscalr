@@ -27,7 +27,6 @@ and `docs/limitations.md`.
 
 | Finding   | Severity | Problem                                                                                                                                                                                                                         | Issue |
 | --------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
-| F-151     | medium   | Swedish screenshots are not captured: the docs capture flow and its harness helpers locate controls by English accessible names, and help images resolve by basename only with no per-locale manifest, so a Swedish set needs a locale-parameterised flow plus per-locale image wiring (slice C). | #57   |
 
 ## History
 

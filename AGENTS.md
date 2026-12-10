@@ -789,9 +789,10 @@ scripts/accessibility-check.mjs axe gate for the shell, six dialogs and the cust
 scripts/touch-target-check.mjs coarse-pointer 24 × 24 control gate
 scripts/ui-scale-check.mjs 100/150/200 % shell, menu and dialog layout gate
 scripts/symbol-catalog.mjs generated standalone schematic symbol review catalogue
-scripts/capture-docs.mjs   capture runner: docs/screenshots, or a temp folder for the dry run
+scripts/capture-docs.mjs   capture runner: docs/screenshots, or a temp folder for the dry run; `--locale sv` captures docs/screenshots/sv and merges manifest.locales.sv
 scripts/capture-docs-shots.mjs screenshot title, alt text and description catalogue
 scripts/docs-capture-flow.mjs the ordered screenshot steps and every UI locator they need
+scripts/docs-capture-labels.mjs per-locale capture accessible names resolved from the i18n catalogs (en default, sv for the Swedish set)
 scripts/docs-capture-photo.mjs synthetic inspection photo for the embedded-image screenshot
 scripts/check-docs.mjs     documentation link, image, anchor, schema and shortcut-table checks
 scripts/shortcut-catalogue.mjs documented shortcut rows and the codes a table may quote
@@ -880,7 +881,7 @@ When adding a layer or item operation, put lock and visibility semantics in `src
 - `npm run check:docs` validates documentation links, anchors, images, tool coverage, schema references, screenshot freshness, and the shortcut tables. It compares the `tools` and `actions` maps in `src/ui/shortcuts.json` with `docs/shortcuts.md` and both README shortcut tables through `scripts/shortcut-catalogue.mjs`, so a renamed binding, a changed row or a stale documented code fails. `tests/shortcutDocs.test.ts` proves each failure. Set `GRIDSCALR_DOCS_STRICT=1` to turn stale screenshots into an error.
 - `npm run docs:demo` regenerates `fixtures/demo-project.gridscalr`.
 - `npx playwright install chromium` installs the browser once for `test:ui` and `docs:capture`.
-- `npm run docs:capture` regenerates `docs/screenshots/` and its manifest with Playwright. Run it after a visible UI change. `npm run test:docs-capture` runs the same steps into a temporary folder and fails on a broken locator without touching the committed screenshots; CI runs it weekly, on demand and on a `docs-capture` label.
+- `npm run docs:capture` regenerates `docs/screenshots/` and its manifest with Playwright; `npm run docs:capture:sv` does the same for the Swedish set in `docs/screenshots/sv/` (merged into `manifest.json` under `locales.sv`, English entries untouched). Run them after a visible UI change. `npm run test:docs-capture` (and `:sv`) runs the same steps into a temporary folder and fails on a broken locator without touching the committed screenshots; CI runs both weekly, on demand and on a `docs-capture` label.
 - `npm run site:build` copies `site/`, the app icon, all selected screenshots and `docs/social-preview.png` into `site-dist/`, injects `site/release.json`, and generates `sitemap.xml` and `robots.txt`; `npm run site:check` validates every page, release metadata, links and structured data. Preview it with `python3 -m http.server -d site-dist 8080`.
 - `npm run site:capture` regenerates the marketing screenshots under `docs/screenshots/site/<locale>/` from the demo project with Playwright, in both languages, and writes WebP. They are separate from the in-app help screenshots and are never touched by `docs:capture`. Run it after a visible UI change that the website shows.
 - `npm run fixture` regenerates `fixtures/industrial-plan.pdf` from `scripts/make-industrial-fixture.mjs`.
