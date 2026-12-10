@@ -820,9 +820,10 @@ Check each row in both English and Swedish, and at 100 % and 200 % UI scale.
 
 ## Visual regression
 
-`npm run test:visual` captures four stable screens from the demo project:
+`npm run test:visual` captures five stable screens from the demo project:
 
 - the main shell with a selected markup (`hero.png`);
+- the Properties panel for the selected measurement (`measurement-inspector.png`), pinning the label-size spacing;
 - the Markups and Layers panels (`markups.png`);
 - the Order dialog (`quantities.png`);
 - the Takeoff settings Objects tab with a custom counted object (`takeoff-settings-objects.png`).

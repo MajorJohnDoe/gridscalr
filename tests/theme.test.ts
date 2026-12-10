@@ -4,7 +4,13 @@ import { resolve } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { canvasAccent, resetCanvasAccent } from "../src/canvas/themeAccent";
 import { loadAppPreferences } from "../src/io/appPreferences";
-import { THEME_OPTIONS, applyTheme, resolveTheme, setThemePreference } from "../src/theme/theme";
+import {
+  LIGHT_THEMES,
+  THEME_OPTIONS,
+  applyTheme,
+  resolveTheme,
+  setThemePreference,
+} from "../src/theme/theme";
 import { THEMES, checkThemeTokens, parseTokens } from "../scripts/theme-token-rules.mjs";
 
 const root = resolve(__dirname, "..");
@@ -18,6 +24,16 @@ function declarationBlock(css: string, selector: string): string {
   const match = new RegExp(`\\n${escaped}\\s*\\{([^}]*)\\}`).exec(css);
   if (!match) throw new Error(`Missing CSS rule for ${selector}`);
   return match[1];
+}
+
+/**
+ * Extracts the ids the standalone boot script treats as light from its
+ * `colorScheme` ternary, e.g. `theme === "light-green" || theme === "light-grey" ? "light" : …`.
+ */
+function bootLightThemes(source: string): string[] {
+  const match = /colorScheme\s*=\s*([\s\S]*?)\?\s*"light"\s*:/.exec(source);
+  if (!match) throw new Error("boot-theme.js: no light colorScheme decision found");
+  return [...match[1].matchAll(/"([^"]+)"/g)].map((entry) => entry[1]).sort();
 }
 
 function mockSystem(light: boolean) {
@@ -140,6 +156,21 @@ describe("layers inset surfaces", () => {
     expect(css).not.toMatch(/rgb\(255 255 255 \/ 10%\)/i);
   });
 
+  it("drives the selection section from the wash token, not a colour literal (#427)", () => {
+    // A literal here would silently bypass --selection-section-wash and stop
+    // the light grey palette from overriding the wash, exactly like the
+    // Layers inset surfaces pinned above.
+    const css = readCss("src/styles/panels.css");
+    const block = declarationBlock(css, ".inspector-section.selection-section");
+    expect(block).toContain("background: var(--selection-section-wash);");
+    expect(block).not.toMatch(/#[0-9a-f]{3,8}\b|\brgba?\(|\bhsla?\(|color-mix\(/i);
+    // The token has a default in tokens.css and an override in Light Gray.
+    expect(readCss("src/styles/tokens.css")).toContain("--selection-section-wash:");
+    expect(
+      parseTokens(readCss("src/styles/themes/light-grey.css")).has("--selection-section-wash"),
+    ).toBe(true);
+  });
+
   it("reports a palette that forgets an inset surface token", () => {
     const css = readCss("src/styles/themes/light-green.css").replace(
       /\n\s*--surface-inset-foot:[^;]+;/,
@@ -236,5 +267,29 @@ describe("layers inset surfaces", () => {
     expect(parseTokens(readCss("src/styles/themes/medium-grey.css")).get("--on-accent")).toBe(
       "#071512",
     );
+  });
+});
+
+describe("boot theme sync (#427)", () => {
+  it("keeps the boot script's light list in step with LIGHT_THEMES", () => {
+    // boot-theme.js is a standalone pre-paint script and cannot import
+    // LIGHT_THEMES, so the pin is textual: editing only one side fails here
+    // instead of shipping a boot screen in the wrong colour scheme.
+    const boot = readCss("public/boot-theme.js");
+    const light = [...LIGHT_THEMES].sort();
+    expect(bootLightThemes(boot)).toEqual(light);
+    // Prove the extraction notices drift in either direction: swapping a
+    // light id for a dark one, and dropping a light id, must both differ.
+    expect(bootLightThemes(boot.replace('theme === "light-grey"', 'theme === "navy"'))).not.toEqual(
+      light,
+    );
+    expect(bootLightThemes(boot.replace(' || theme === "light-grey"', ""))).not.toEqual(light);
+  });
+
+  it("gives every shipped palette a boot palette", () => {
+    const boot = readCss("public/boot-theme.js");
+    for (const theme of THEMES) {
+      expect(boot, theme).toMatch(new RegExp(`(?:^|\\s)(?:"${theme}"|${theme})\\s*:\\s*\\{`));
+    }
   });
 });
