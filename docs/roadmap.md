@@ -195,9 +195,10 @@ the windowed Pages list with bulk page actions and Layers tree roles
 changed; schema 28 stays the frozen 1.0 format. The tiled-raster
 difference was traced to a fractional whole-page crop origin and fixed by
 device-aligning the shared crop; the local Linux probe now reports `match` at
-every zoom, at DPR 1 and a forced 1.25 density. F-150
-([#389](https://github.com/MajorJohnDoe/gridscalr/issues/389)) stays open only
-for the WebView2/WKWebView reruns on their own hardware.
+every zoom, at DPR 1 and a forced 1.25 density. The WebView2/WKWebView reruns
+(run 48626721925) also report strict `match` at zooms 1, 3 and 6 on all three
+runners, closing F-150
+([#389](https://github.com/MajorJohnDoe/gridscalr/issues/389)).
 
 **Tab strip and light-theme fixes** shipped as **0.36.0** on 2026-11-28
 ([`release-notes/0.36.0.md`](release-notes/0.36.0.md)): a readable welcome card

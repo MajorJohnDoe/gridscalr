@@ -145,10 +145,12 @@ reviewed decision, not an assumption.
 Observed results (the same numbers are in
 [`performance/history.md`](performance/history.md) under the renderer follow-up
 entry). The Linux rows are the forced tiled path produced locally on this head
-after the F-150 crop-origin fix. The macOS and Windows rows are the packaged CI
-smoke results from before that fix, kept as the reproduction record; the probe
-forces the tiled path, so the numbers do not depend on which run's first-tile
-rule fired:
+after the F-150 crop-origin fix. The pre-fix macOS and Windows rows are the
+packaged CI smoke results from before that fix, kept as the reproduction
+record. The probe forces the tiled path, so the numbers do not depend on
+which run's first-tile rule fired. The rerun rows are CI run
+[48626721925](https://github.com/MajorJohnDoe/gridscalr/actions/runs/48626721925)
+(`main` code plus the manual-dispatch trigger, at below-cap geometries):
 
 | Platform and run | Capture | Zoom | Tiles used | Differing pixels | Max delta | Verdict |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -164,6 +166,15 @@ rule fired:
 | CI Windows WebView2 (before fix) | forced tiled path | 1 | yes | 12 474 / 266 800 (4.675 %) | 132 | mismatch |
 | | | 3 | yes | 6 658 / 266 800 (2.496 %) | 145 | mismatch |
 | | | 6 | yes | 6 216 / 266 800 (2.330 %) | 156 | mismatch |
+| CI Windows WebView2 (run 48626721925, after fix) | forced tiled path | 1 | yes | 700 / 252 800 (0.277 %) | 5 | match |
+| | | 3 | yes | 0 | 0 | match |
+| | | 6 | yes | 0 | 0 | match |
+| CI macOS WKWebView (run 48626721925, after fix) | forced tiled path | 1 | yes | 6 / 219 596 (0.0027 %) | 1 | match |
+| | | 3 | yes | 2 / 219 596 (0.0009 %) | 1 | match |
+| | | 6 | yes | 259 / 219 596 (0.118 %) | 1 | match |
+| CI Ubuntu WebKitGTK (run 48626721925, after fix) | forced tiled path | 1 | yes | 1 689 / 643 136 (0.263 %) | 3 | match |
+| | | 3 | yes | 24 / 643 136 (0.0037 %) | 1 | match |
+| | | 6 | yes | 0 | 0 | match |
 
 Every Linux level above recorded `forced: true` and `tilesUsed: true`, so
 `tilePathExercised` is true and each level is tile verification rather than a
@@ -198,13 +209,16 @@ full-page path for that view; it never renders the same view through both paths
 with different scales ([#450](https://github.com/MajorJohnDoe/gridscalr/issues/450)).
 The caps, tile lattice, 512 px tile size, budget and queue are unchanged.
 
-The Windows row above predates the fix and stays open until the packaged probe
-reports `match` or `antialias` there at a below-cap geometry (a cap-bound
-level reports `not-used` by design, see above); the CI desktop matrix skips a
-frontend-only diff, so that run must be started on its own hardware. The macOS
-rows are frozen as historical data: the project has no Mac, so macOS is not a
-release requirement and no further WKWebView run is expected. The probe remains report-only, so a platform result is
-evidence rather than a pipeline gate.
+The rerun above closes F-150: every level on all three runners is a strict
+`match` (`forced: true`, `tilesUsed: true`, `blankBlocks: 0`, `offset: false`,
+`bestShift: null`; the residual is at most 0.277 % of pixels at a maximum
+channel delta of 5, i.e. antialiased-edge noise invisible at rest, against
+pre-fix deltas of 119–161). A cap-bound level still reports `not-used` by
+design (see above) and is not a mismatch. The macOS row is CI-runner evidence:
+the project has no Mac, so macOS is not a release requirement. The probe
+remains report-only, so a platform result is evidence rather than a pipeline
+gate; the CI workflow now also accepts a manual dispatch, which reruns the
+desktop matrix on demand.
 
 ## Module boundaries and the Rust command cap
 

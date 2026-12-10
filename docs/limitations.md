@@ -280,11 +280,16 @@ cannot match. Tiles are used only when the caps do not bind, so a crop that
 exceeds the 4096 px side or 8 M pixel cap is one whole-page raster rather than a
 progressive tiled one. The caps, tile size, budget and queue are unchanged.
 
-The Windows WebView2 row in [`testing.md`](testing.md) predates the fix and is
-not re-measured; that run must be started on its own hardware, and F-150
-([#389](https://github.com/MajorJohnDoe/gridscalr/issues/389)) stays open until it
-reports. macOS has no hardware in the project: its WKWebView rows are frozen as
-historical data and are **not** a release requirement.
+The packaged probe rerun on the CI runners (run
+[48626721925](https://github.com/MajorJohnDoe/gridscalr/actions/runs/48626721925),
+`main` code plus the manual-dispatch trigger) reports `match` at zooms 1, 3 and
+6 on Windows WebView2, macOS WKWebView and Ubuntu WebKitGTK alike: at most
+0.277 % differing pixels with a maximum channel delta of 5, no blank block and
+no offset, against the pre-fix 4.675 % / delta 132–161 mismatches. F-150
+([#389](https://github.com/MajorJohnDoe/gridscalr/issues/389)) is closed on that
+evidence; the probe stays report-only. macOS has no hardware in the project and
+is **not** a release requirement — its row is CI-runner evidence, not a hardware
+claim.
 
 Tiles are abandoned for the rest of the session once the first tile costs more
 than 30 ms, because PDF.js re-walks the page operator list per tile and on a dense
@@ -296,7 +301,8 @@ raster work during a zoom stream (30–38 % in the phase 4 probe) and the bounde
 transient cache, not a lower first-tile latency (F-148). The composed tile raster
 is not bit-identical to one crop: after the device-aligned crop a small number
 of antialiased edge pixels still differ (≤ 0.26 %, max channel delta 21 across
-the verified Linux runs), with no seam or pixel shift. `npm run test:visual`
+the verified Linux runs; ≤ 0.277 %, max delta 5 on the three-platform CI rerun
+above), with no seam or pixel shift. `npm run test:visual`
 passes with no baseline change.
 
 ### Display levels (scanned drawings)

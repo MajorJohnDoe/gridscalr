@@ -1040,10 +1040,21 @@ roughly half a device pixel and was tracked in
 [#450](https://github.com/MajorJohnDoe/gridscalr/issues/450). That follow-up
 closed it by resolving the expand-then-clamp scale once, handing it to the
 renderer verbatim, and using only the full-page path for a view whose capped
-scale cannot match the lattice. The Windows WebView2 row above predates the fix
-and is not re-measured; that run must be started on its own hardware, and the
-probe stays report-only. The macOS WKWebView rows are frozen as historical data;
-there is no Mac in the project, so they are not a release requirement.
+scale cannot match the lattice. The probe stays report-only. The macOS
+WKWebView rows are not a release requirement (there is no Mac in the project).
+
+**Follow-up (2026-12-10, #389):** the packaged probe rerun on current `main`
+code (CI run
+[48626721925](https://github.com/MajorJohnDoe/gridscalr/actions/runs/48626721925),
+desktop matrix on Ubuntu, Windows and macOS runners) reports strict `match`
+at zooms 1, 3 and 6 on every platform: Windows WebView2 700/252 800 (0.277 %,
+max delta 5) at zoom 1 and zero differing pixels at zooms 3 and 6; macOS
+WKWebView 6, 2 and 259 differing pixels (max delta 1); Ubuntu WebKitGTK
+1 689, 24 and 0 (max delta 3). Every level recorded `forced: true`,
+`tilesUsed: true`, `blankBlocks: 0` and `offset: false`. The pre-fix
+difference is gone; the residual is antialiased-edge noise invisible at rest.
+F-150 is closed on this evidence, with no tile design, budget or queue change
+and no whole-page fallback.
 
 ### What this says
 
@@ -1059,8 +1070,9 @@ there is no Mac in the project, so they are not a release requirement.
   0.0037 % and zoom 6 from 0.896 % to zero, and the forced 1.25 run matched at
   every zoom. That conclusion does not extend to a cap-bound view, where the
   alignment and render scales can still differ by up to about half a device
-  pixel ([#450](https://github.com/MajorJohnDoe/gridscalr/issues/450)). Windows
-  WebView2 and macOS WKWebView are not re-measured, so F-150 stays open for
-  those runtimes; the probe records them instead of claiming a clean result.
+  pixel ([#450](https://github.com/MajorJohnDoe/gridscalr/issues/450)), where
+  the single full-page path is used instead. The 2026-12-10 rerun (above)
+  re-measured Windows WebView2 and macOS WKWebView on their CI runners and
+  closed F-150.
 - The safe full-page path remains the fallback when either bitmap API is
   missing or a tile render fails.
