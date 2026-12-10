@@ -1,4 +1,11 @@
-import { HELP_CONTENT, QUICK_START_SV, USER_GUIDE_SV, type HelpTopic } from "../help/content";
+import {
+  HELP_CONTENT,
+  QUICK_START_SV,
+  SHORTCUTS_SV,
+  USER_GUIDE_SV,
+  WORKFLOWS_SV,
+  type HelpTopic,
+} from "../help/content";
 import {
   SUPPORTED_LOCALES,
   currentLocale,
@@ -16,7 +23,13 @@ type HelpBundleTopic = Exclude<HelpTopic, "about">;
  */
 const HELP_BUNDLES: Record<HelpBundleId, Record<HelpBundleTopic, string>> = {
   en: HELP_CONTENT,
-  sv: { ...HELP_CONTENT, quickstart: QUICK_START_SV, guide: USER_GUIDE_SV },
+  sv: {
+    ...HELP_CONTENT,
+    quickstart: QUICK_START_SV,
+    guide: USER_GUIDE_SV,
+    workflows: WORKFLOWS_SV,
+    shortcuts: SHORTCUTS_SV,
+  },
 };
 
 const helpBundles = Object.fromEntries(

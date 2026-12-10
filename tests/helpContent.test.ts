@@ -1,13 +1,19 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest";
-import { HELP_CONTENT, QUICK_START_SV, USER_GUIDE_SV } from "../src/help/content";
+import {
+  HELP_CONTENT,
+  QUICK_START_SV,
+  SHORTCUTS_SV,
+  USER_GUIDE_SV,
+  WORKFLOWS_SV,
+} from "../src/help/content";
 import { renderMarkdown } from "../src/help/markdown";
 import {
   helpContentFor,
   isHelpContentLocalized,
   shouldShowEnglishFallbackNote,
 } from "../src/i18n/help";
-import { setLanguagePreference, t } from "../src/i18n";
+import { setLanguagePreference } from "../src/i18n";
 import { openHelp } from "../src/ui/helpDialog";
 
 afterEach(async () => {
@@ -22,9 +28,13 @@ describe("help content locale selection", () => {
     expect(helpContentFor("guide", "en")).toContain("# GridScalr User Guide");
   });
 
-  it("falls back to English for topics without a Swedish translation", () => {
-    expect(helpContentFor("workflows", "sv")).toBe(HELP_CONTENT.workflows);
-    expect(helpContentFor("shortcuts", "sv")).toBe(HELP_CONTENT.shortcuts);
+  it("serves the Swedish workflows and shortcuts for Swedish", () => {
+    expect(helpContentFor("workflows", "sv")).toBe(WORKFLOWS_SV);
+    expect(WORKFLOWS_SV).toContain("# Arbetsflöden");
+    expect(helpContentFor("shortcuts", "sv")).toBe(SHORTCUTS_SV);
+    expect(SHORTCUTS_SV).toContain("# Kortkommandon");
+    expect(helpContentFor("workflows", "en")).toBe(HELP_CONTENT.workflows);
+    expect(helpContentFor("shortcuts", "en")).toBe(HELP_CONTENT.shortcuts);
     expect(helpContentFor("quickstart", "sv")).toBe(QUICK_START_SV);
   });
 
@@ -36,8 +46,8 @@ describe("help content locale selection", () => {
   it("reports which topics are localized per locale", () => {
     expect(isHelpContentLocalized("guide", "sv")).toBe(true);
     expect(isHelpContentLocalized("quickstart", "sv")).toBe(true);
-    expect(isHelpContentLocalized("workflows", "sv")).toBe(false);
-    expect(isHelpContentLocalized("shortcuts", "sv")).toBe(false);
+    expect(isHelpContentLocalized("workflows", "sv")).toBe(true);
+    expect(isHelpContentLocalized("shortcuts", "sv")).toBe(true);
     expect(isHelpContentLocalized("guide", "en")).toBe(false);
   });
 
@@ -55,34 +65,49 @@ describe("help content locale selection", () => {
       expect(shouldShowEnglishFallbackNote(topic, "en"), topic).toBe(false);
       expect(shouldShowEnglishFallbackNote(topic, "en-XA"), topic).toBe(false);
     }
-    // Swedish: localized topics get no note, English-fallback topics do.
-    expect(shouldShowEnglishFallbackNote("guide", "sv")).toBe(false);
-    expect(shouldShowEnglishFallbackNote("quickstart", "sv")).toBe(false);
-    expect(shouldShowEnglishFallbackNote("workflows", "sv")).toBe(true);
-    expect(shouldShowEnglishFallbackNote("shortcuts", "sv")).toBe(true);
+    // Swedish: every topic is localized, so no topic gets the note.
+    for (const topic of ["guide", "quickstart", "workflows", "shortcuts"] as const) {
+      expect(shouldShowEnglishFallbackNote(topic, "sv"), topic).toBe(false);
+    }
   });
 
   it("follows the active locale for the fallback note", async () => {
     await setLanguagePreference("sv");
     expect(shouldShowEnglishFallbackNote("guide")).toBe(false);
-    expect(shouldShowEnglishFallbackNote("workflows")).toBe(true);
+    expect(shouldShowEnglishFallbackNote("workflows")).toBe(false);
+    expect(shouldShowEnglishFallbackNote("shortcuts")).toBe(false);
+    expect(helpContentFor("workflows")).toBe(WORKFLOWS_SV);
+    expect(helpContentFor("shortcuts")).toBe(SHORTCUTS_SV);
     await setLanguagePreference("en");
     expect(shouldShowEnglishFallbackNote("guide")).toBe(false);
     expect(shouldShowEnglishFallbackNote("workflows")).toBe(false);
   });
 
-  it("renders the fallback note in the dialog and relabels it on language change", async () => {
+  it("renders the Swedish workflows without a fallback note and relabels on language change", async () => {
     await setLanguagePreference("sv");
     openHelp("workflows");
-    const note = (): string | null =>
-      document.querySelector(".help-fallback-note")?.textContent ?? null;
-    expect(note()).toBe(t("help.englishOnly"));
-    expect(document.body.textContent).toContain("Workflows");
+    expect(document.querySelector(".help-fallback-note")).toBeNull();
+    expect(document.querySelector(".modal-help")?.textContent).toContain("Arbetsflöden");
+    expect(document.querySelector(".modal-help")?.textContent).toContain("Drifttekniker");
 
     await setLanguagePreference("en");
-    expect(note()).toBeNull();
+    expect(document.querySelector(".help-fallback-note")).toBeNull();
     expect(document.querySelector(".modal-help")?.textContent).toContain("Workflows");
 
+    document.querySelector(".modal-help")?.remove();
+  });
+
+  it("renders the Swedish shortcuts without a fallback note", async () => {
+    await setLanguagePreference("sv");
+    openHelp("shortcuts");
+    expect(document.querySelector(".help-fallback-note")).toBeNull();
+    expect(document.querySelector(".modal-help")?.textContent).toContain("Kortkommandon");
+    document.querySelector(".modal-help")?.remove();
+
+    await setLanguagePreference("en");
+    openHelp("shortcuts");
+    expect(document.querySelector(".help-fallback-note")).toBeNull();
+    expect(document.querySelector(".modal-help")?.textContent).toContain("Keyboard shortcuts");
     document.querySelector(".modal-help")?.remove();
   });
 
@@ -127,5 +152,36 @@ describe("Swedish user guide structure", () => {
   it("slugifies Swedish headings with Unicode letters intact", () => {
     const html = renderMarkdown("## Mät och räkna\n\nText.\n");
     expect(html).toContain('<h2 id="mät-och-räkna">Mät och räkna</h2>');
+  });
+});
+
+describe("Swedish workflows and shortcuts structure", () => {
+  const headingLevels = (markdown: string): number[] =>
+    [...markdown.matchAll(/^(#{1,6})\s+/gm)].map((match) => match[1].length);
+
+  const imageSources = (markdown: string): string[] =>
+    [...markdown.matchAll(/!\[[^\]]*\]\(([^)\s]+)\)/g)].map((match) => match[1]);
+
+  const codeTokens = (markdown: string): string[] =>
+    [...markdown.matchAll(/`[^`]*`/g)].map((match) => match[0]);
+
+  it("keeps the English workflows heading structure and screenshot order", () => {
+    expect(headingLevels(WORKFLOWS_SV)).toEqual(headingLevels(HELP_CONTENT.workflows));
+    expect(imageSources(WORKFLOWS_SV)).toEqual(imageSources(HELP_CONTENT.workflows));
+  });
+
+  it("keeps every shortcut code token byte-identical to the English table", () => {
+    expect(headingLevels(SHORTCUTS_SV)).toEqual(headingLevels(HELP_CONTENT.shortcuts));
+    expect(codeTokens(SHORTCUTS_SV)).toEqual(codeTokens(HELP_CONTENT.shortcuts));
+  });
+
+  it("resolves the Swedish workflows cross-links against the Swedish guide headings", () => {
+    const links = [...WORKFLOWS_SV.matchAll(/\]\(user-guide\.sv\.md#([^)]+)\)/g)].map(
+      (match) => match[1],
+    );
+    expect(links.length).toBeGreaterThan(0);
+    const html = renderMarkdown(USER_GUIDE_SV);
+    const ids = new Set([...html.matchAll(/ id="([^"]+)"/g)].map((match) => match[1]));
+    for (const anchor of links) expect(ids.has(anchor), anchor).toBe(true);
   });
 });

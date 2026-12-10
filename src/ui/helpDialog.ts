@@ -31,9 +31,11 @@ const DOC_TOPICS: Record<string, Exclude<HelpTopic, "about">> = {
   "quick-start.md": "quickstart",
   "quick-start.sv.md": "quickstart",
   "workflows.md": "workflows",
+  "workflows.sv.md": "workflows",
   "user-guide.md": "guide",
   "user-guide.sv.md": "guide",
   "shortcuts.md": "shortcuts",
+  "shortcuts.sv.md": "shortcuts",
 };
 
 interface HelpSection {
