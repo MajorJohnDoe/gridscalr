@@ -105,7 +105,7 @@ export function appendSymbol(section: HTMLElement, context: InspectorContext): v
       colorField.append(colorWithEyedropper(colorInput, t("toolFlyout.colour")));
       section.append(colorField);
     } else {
-      section.append(el("div", "empty-note small", t("inspector.symbolColourNote")));
+      section.append(el("div", "inspector-hint", t("inspector.symbolColourNote")));
     }
   }
 

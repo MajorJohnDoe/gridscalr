@@ -414,7 +414,7 @@ export function multiSelectionSection(
   const toggles = el("div", "field-row");
   const anyVisible = resolved.some((entry) => itemIsVisible(entry.item, entry.layer));
   const canShow = resolved.some((entry) => layerVisibleOnPage(entry.layer, entry.item.pageId));
-  const visible = el("button", `toggle${anyVisible ? " is-on" : ""}`);
+  const visible = el("button", `toggle inspector-text-toggle${anyVisible ? " is-on" : ""}`);
   visible.type = "button";
   visible.disabled = !anyVisible && !canShow;
   visible.title = visible.disabled ? t("inspector.layersHidden") : "";
@@ -422,7 +422,7 @@ export function multiSelectionSection(
   visible.addEventListener("click", () => actions.setSelectionVisible(!anyVisible));
   const anyUnlocked = resolved.some((entry) => !entry.locked);
   const canUnlock = resolved.some((entry) => !layerLockedOnPage(entry.layer, entry.item.pageId));
-  const lock = el("button", `toggle${!anyUnlocked ? " is-on" : ""}`);
+  const lock = el("button", `toggle inspector-text-toggle${!anyUnlocked ? " is-on" : ""}`);
   lock.type = "button";
   lock.disabled = !anyUnlocked && !canUnlock;
   lock.title = lock.disabled ? t("inspector.layersLocked") : "";

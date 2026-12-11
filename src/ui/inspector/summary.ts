@@ -11,81 +11,146 @@ import {
   imageAssetForItem,
   imageModeOf,
 } from "../../model/images";
-import { layerLockedOnPage } from "../../model/layers";
+import { layerLockedOnPage, layerVisibleOnPage } from "../../model/layers";
 import { buildLayerHierarchy } from "../../model/layerHierarchy";
 import { itemKindLabel, itemNeedsPageScale, itemScaleWarning } from "../../model/measure";
+import { pageNumber } from "../../model/pages";
 import { el } from "../dom";
 import { icon } from "../icons";
 import type { InspectorContext } from "./context";
-import { pageNumber } from "../../model/pages";
+import { iconToggle } from "./toggles";
 
-export function appendSummary(section: HTMLElement, context: InspectorContext): void {
-  const { project, item, layer, locked, hidden, metrics } = context;
+function itemDisplayName(context: InspectorContext): string {
+  const { project, item } = context;
+  if (item.label?.trim()) return item.label.trim();
+  if (item.kind === "image") {
+    const asset = imageAssetForItem(project, item);
+    if (asset?.name) return asset.name;
+  }
+  return itemKindLabel(item.kind);
+}
+
+/**
+ * Sticky selection header (issue #503): colour dot, item name, its own
+ * eye/lock toggles, value and meta. The toggles carry item-specific labels
+ * and titles so they cannot be confused with the layer strip's.
+ */
+export function appendSelectionHeader(parent: HTMLElement, context: InspectorContext): void {
+  const { project, item, layer, hidden, locked, metrics, actions } = context;
   const hierarchy = buildLayerHierarchy(project.layers);
-  const card = el("div", "selection-card");
-  const type = el("div", "selection-type");
-  const swatch = el("span", "swatch");
+  const header = el("div", "inspector-selection-header");
+  header.dataset.selectionHeader = item.id;
+
+  const top = el("div", "inspector-selection-top");
+  const swatch = el("span", "inspector-selection-swatch");
+  // Invalid colours must never render as black; the summary historically used
+  // the raw item colour, which normalisation already guards on load.
   swatch.style.background = item.color;
-  type.append(swatch, el("span", "", itemKindLabel(item.kind)));
-  card.append(type);
+  const name = el("span", "inspector-selection-name", itemDisplayName(context));
+  name.title = name.textContent ?? "";
+
+  const layerShown = layerVisibleOnPage(layer, item.pageId, hierarchy);
+  const layerLocked = layerLockedOnPage(layer, item.pageId, hierarchy);
+  const toggles = el("span", "inspector-icon-toggles");
+  toggles.append(
+    iconToggle({
+      pressed: !hidden,
+      iconPressed: "eye",
+      iconReleased: "eyeOff",
+      label: t("inspector.itemVisibility"),
+      title: layerShown
+        ? hidden
+          ? t("inspector.showItem")
+          : t("inspector.hideItem")
+        : t("inspector.showLayerFirst"),
+      disabled: !layerShown,
+      testId: "item-visible",
+      onClick: () => actions.setSelectionVisible(hidden),
+    }),
+    iconToggle({
+      pressed: locked,
+      iconPressed: "lock",
+      iconReleased: "unlock",
+      label: t("inspector.itemLock"),
+      title: layerLocked
+        ? t("inspector.unlockLayerFirst")
+        : locked
+          ? t("inspector.unlockItem")
+          : t("inspector.lockItem"),
+      disabled: layerLocked,
+      testId: "item-locked",
+      onClick: () => actions.setSelectionLocked(!item.locked),
+    }),
+  );
+  top.append(swatch, name, toggles);
+  header.append(top);
+
   if (metrics) {
-    card.append(el("div", "selection-value", metrics.primary));
-    if (metrics.secondary) card.append(el("div", "selection-secondary", metrics.secondary));
+    header.append(el("div", "inspector-selection-value selection-value", metrics.primary));
+    if (metrics.secondary) {
+      header.append(el("div", "inspector-selection-meta", metrics.secondary));
+    }
   } else if (item.kind === "symbol") {
-    card.append(
+    header.append(
       el(
         "div",
-        "selection-secondary",
+        "inspector-selection-meta",
         `${symbolCategoryLabel(symbolCategoryOf(item.symbolId))} · ${inspectionStatusLabel(item.status)}`,
       ),
     );
   } else if (item.kind === "text" || item.kind === "textbox") {
-    card.append(el("div", "selection-secondary", t("inspector.textAnnotation")));
+    header.append(el("div", "inspector-selection-meta", t("inspector.textAnnotation")));
   } else if (item.kind === "image") {
     const asset = imageAssetForItem(project, item);
-    card.append(
+    header.append(
       el(
         "div",
-        "selection-secondary",
+        "inspector-selection-meta",
         `${IMAGE_MODE_LABELS[imageModeOf(item)]} image${asset ? ` · ${formatImageDimensions(asset)}` : ""}`,
       ),
     );
     if (asset) {
-      card.append(
+      header.append(
         el(
           "div",
-          "selection-secondary",
+          "inspector-selection-meta",
           t("selection.embedded", { size: formatBytes(asset.byteSize) }),
         ),
       );
     }
   }
-  card.append(
+  header.append(
     el(
       "div",
-      "selection-secondary",
-      t("selection.pageSummary", {
+      "inspector-selection-meta",
+      `${itemKindLabel(item.kind)} · ${t("selection.pageSummary", {
         page: pageNumber(project, item.pageId),
         layer: layer.name,
         count: item.points.length,
-      }),
+      })}`,
     ),
   );
-  section.append(card);
+  parent.append(header);
+}
+
+/** Scale warning and locked/hidden/no-scale banners under the sticky header. */
+export function appendSelectionBanners(parent: HTMLElement, context: InspectorContext): void {
+  const { project, item, layer, locked, hidden, metrics } = context;
+  const hierarchy = buildLayerHierarchy(project.layers);
 
   const scaleWarning = itemScaleWarning(item, project);
   if (scaleWarning) {
     const warning = el("div", "scale-warning-note");
     warning.innerHTML = icon("warning", 13);
     warning.append(el("span", "", scaleWarning));
-    section.append(warning);
+    parent.append(warning);
   }
 
   if (locked) {
-    section.append(
+    parent.append(
       el(
         "div",
-        "empty-note small",
+        "empty-note small inspector-state-banner",
         layerLockedOnPage(layer, item.pageId, hierarchy)
           ? t("inspector.lockedOnPageMessage", {
               name: layer.name,
@@ -96,10 +161,16 @@ export function appendSummary(section: HTMLElement, context: InspectorContext): 
     );
   }
   if (hidden) {
-    section.append(el("div", "empty-note small", t("inspector.hidden")));
+    parent.append(el("div", "empty-note small inspector-state-banner", t("inspector.hidden")));
   }
 
   if (metrics && !metrics.scale && itemNeedsPageScale(item)) {
-    section.append(el("div", "empty-note small", t("inspector.noScale")));
+    parent.append(el("div", "empty-note small inspector-state-banner", t("inspector.noScale")));
   }
+}
+
+/** Compatibility wrapper: header plus banners appended to one element. */
+export function appendSummary(section: HTMLElement, context: InspectorContext): void {
+  appendSelectionHeader(section, context);
+  appendSelectionBanners(section, context);
 }

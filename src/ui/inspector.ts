@@ -1,28 +1,23 @@
 import {
-  defaultColorForLayer,
+  findItem,
   layerLockedOnPage,
   layerVisibleOnPage,
-  removeLayer,
-  resolveLayerColor,
   setLayerLockedOnPage,
   setLayerVisibleOnPage,
 } from "../model/layers";
 import { buildLayerHierarchy } from "../model/layerHierarchy";
-import { renameLayer, setLayerColor, setLayerOpacity } from "../model/commands/layers";
-import { layerSubtreeSize } from "../features/layerTree";
 import { store } from "../state/store";
 import { pageIdAt } from "../model/pages";
-import { pageProvenanceSection } from "../features/importProvenance";
+import { pageProvenanceSection, pageProvenanceSummary } from "../features/importProvenance";
 import { isSummaryOpen, renderSummaryPanel, setSummaryOpen } from "../features/schedules";
 import { openTakeoffSettingsDialog } from "../features/takeoffSettings";
-import { colorInputValue, setColorInput } from "./colorInput";
-import { colorWithEyedropper } from "./colorPicker";
-import { confirmDialog } from "./dialogs";
 import { clear, el } from "./dom";
 import { icon } from "./icons";
 import type { PanelActions } from "./panels";
 import type { ShellRefs } from "./shell";
 import { selectionSection } from "./selectionInspector";
+import { inspectorGroup } from "./inspector/sections";
+import { appendLayerDetailFields, deleteLayerButton } from "./inspector/layerStrip";
 import { openSettingsDialog } from "./settingsDialog";
 import { setInspectorCollapsed } from "./sidebar";
 import { t } from "../i18n";
@@ -121,34 +116,59 @@ export function renderInspector(refs: ShellRefs, actions: PanelActions): void {
   }
   refs.inspector.setAttribute("aria-label", t("shell.properties"));
 
-  const layerSection = activeLayerSection(project, actions);
-  layerSection.classList.add("active-layer-section");
   const selection = selectionSection(project, actions);
-  selection.classList.add("selection-section");
+  // With a selection, the compact layer strip in the sticky region replaces
+  // the full Active-layer section (which returns when nothing is selected).
+  const layerSection = store.ui.selection.length ? null : activeLayerSection(project, actions);
   const currentPageId = pageIdAt(project, store.ui.page);
   const provenance = currentPageId ? pageProvenanceSection(project, currentPageId) : null;
   if (store.readOnly) {
     refs.inspector.append(viewOnlyPanelNote());
-    disableEditingControls(layerSection, true);
     disableEditingControls(selection, true);
+    // Disclosure controls (group expand/collapse heads, the layer overflow
+    // button) only reveal already-rendered, read-only content, so they stay
+    // operable in view-only — the provenance group below was never disabled,
+    // and collapsed sections must be inspectable too. Scoped to the
+    // inspector via the marker attribute; the shared helper is unchanged
+    // for its other callers.
+    for (const disclosure of selection.querySelectorAll<HTMLButtonElement>(
+      "[data-inspector-disclosure]",
+    )) {
+      disclosure.disabled = false;
+    }
+    if (layerSection) disableEditingControls(layerSection, true);
   }
-  // A selected markup is the task at hand. Put it above the layer-wide
-  // settings so the two colour controls are harder to confuse.
-  if (store.ui.selection.length) {
-    refs.inspector.append(selection, layerSection);
-  } else {
-    refs.inspector.append(layerSection, selection);
-  }
+  refs.inspector.append(selection);
+  if (layerSection) refs.inspector.append(layerSection);
   // Imported pages carry a read-only source record; normal pages render no
-  // section and no empty heading.
-  if (provenance) refs.inspector.append(provenance);
+  // section and no empty heading. For a selected symbol it is a collapsed
+  // group by default (issue #503); with a selection it joins the grouped
+  // skeleton, and with no selection it keeps its place at the bottom.
+  if (provenance) {
+    if (store.ui.selection.length && currentPageId) {
+      const first = store.ui.selection[0];
+      const found = first ? findItem(project, first.itemId) : undefined;
+      const summary = pageProvenanceSummary(project, currentPageId);
+      const body = inspectorGroup(refs.inspector, {
+        id: "provenance",
+        title: t("provenance.title"),
+        summary: summary
+          ? `${t("inspector.provenanceSummarySource")}: ${summary.sourceProjectShort}`
+          : undefined,
+        defaultOpen: found?.item.kind !== "symbol",
+      });
+      body.append(provenance);
+    } else {
+      refs.inspector.append(provenance);
+    }
+  }
 }
 
 function activeLayerSection(
   project: NonNullable<typeof store.project>,
   actions: PanelActions,
 ): HTMLElement {
-  const section = el("section", "inspector-section");
+  const section = el("section", "inspector-section active-layer-section");
   const head = el("div", "section-head");
   head.append(el("h2", "", t("inspector.activeLayer")));
   const active = project.layers.find((l) => l.id === project.activeLayerId);
@@ -165,56 +185,7 @@ function activeLayerSection(
     ),
   );
 
-  const nameField = el("label", "field");
-  nameField.append(el("span", "field-label", t("inspector.name")));
-  const nameInput = el("input", "input");
-  nameInput.value = active.name;
-  nameInput.addEventListener("change", () => {
-    if (!nameInput.value.trim()) return;
-    store.mutate((project) => {
-      renameLayer(project, active.id, nameInput.value);
-    }, "layers");
-  });
-  nameField.append(nameInput);
-  section.append(nameField);
-
-  const colorField = el("label", "field");
-  colorField.append(el("span", "field-label", t("inspector.layerColour")));
-  const color = el("input", "color-swatch");
-  color.type = "color";
-  const fallbackColor = defaultColorForLayer(active.kind);
-  setColorInput(color, resolveLayerColor(active), fallbackColor);
-  color.addEventListener("change", () => {
-    const next = colorInputValue(color, fallbackColor);
-    store.mutate((project) => {
-      setLayerColor(project, active.id, next);
-    }, "layers");
-  });
-  colorField.append(colorWithEyedropper(color, t("inspector.layerColour")));
-  section.append(colorField);
-
-  const opacityField = el("label", "field");
-  const opacityHead = el("div", "section-head");
-  opacityHead.style.marginBottom = "4px";
-  opacityHead.append(el("span", "field-label", t("inspector.opacity")));
-  const opacityValue = el("span", "range-value", `${Math.round(active.opacity * 100)}%`);
-  opacityHead.append(opacityValue);
-  const range = el("input");
-  range.type = "range";
-  range.min = "10";
-  range.max = "100";
-  range.step = "1";
-  range.value = String(Math.round(active.opacity * 100));
-  range.addEventListener("input", () => {
-    opacityValue.textContent = `${range.value}%`;
-  });
-  range.addEventListener("change", () => {
-    store.mutate((project) => {
-      setLayerOpacity(project, active.id, Number(range.value) / 100);
-    }, "layers");
-  });
-  opacityField.append(opacityHead, range);
-  section.append(opacityField);
+  appendLayerDetailFields(section, active);
 
   const toggles = el("div", "field-row");
   const page = store.ui.page;
@@ -222,7 +193,7 @@ function activeLayerSection(
   const hierarchy = buildLayerHierarchy(project.layers);
   const activeVisible = layerVisibleOnPage(active, pageId, hierarchy);
   const activeLocked = layerLockedOnPage(active, pageId, hierarchy);
-  const visible = el("button", `toggle${activeVisible ? " is-on" : ""}`);
+  const visible = el("button", `toggle inspector-text-toggle${activeVisible ? " is-on" : ""}`);
   visible.type = "button";
   visible.title = t("inspector.visibilityOnPage", { page });
   visible.innerHTML = `${icon(activeVisible ? "eye" : "eyeOff", 13)}<span>${activeVisible ? t("inspector.visibleOnPage", { page }) : t("inspector.hiddenOnPage", { page })}</span>`;
@@ -232,7 +203,7 @@ function activeLayerSection(
       if (layer) setLayerVisibleOnPage(layer, pageId, !layerVisibleOnPage(layer, pageId));
     }, "layers");
   });
-  const locked = el("button", `toggle${activeLocked ? " is-on" : ""}`);
+  const locked = el("button", `toggle inspector-text-toggle${activeLocked ? " is-on" : ""}`);
   locked.type = "button";
   locked.title = t("inspector.lockStateOnPage", { page });
   locked.innerHTML = `${icon(activeLocked ? "lock" : "unlock", 13)}<span>${activeLocked ? t("inspector.lockedOnPage", { page }) : t("inspector.unlockedOnPage", { page })}</span>`;
@@ -245,44 +216,10 @@ function activeLayerSection(
   toggles.append(visible, locked);
   section.append(toggles);
 
-  // A group deletes its whole subtree, so the button and the confirmation name
-  // everything that will be removed, not only the layer's own items.
-  const subtree = layerSubtreeSize(project, active.id);
-  const deleteLayerBtn = el(
-    "button",
-    "btn btn-small btn-ghost",
-    t("inspector.deleteLayerCount", { count: subtree.items }),
-  );
-  deleteLayerBtn.type = "button";
+  // A group deletes its whole subtree, so the button and the confirmation
+  // name everything that will be removed, not only the layer's own items.
+  const deleteLayerBtn = deleteLayerButton(project, active, actions);
   deleteLayerBtn.style.marginTop = "8px";
-  deleteLayerBtn.addEventListener("click", () => {
-    const message =
-      subtree.layers > 1
-        ? t("layer.deleteSubtree", {
-            name: active.name,
-            children: subtree.layers - 1,
-            items: subtree.items,
-          })
-        : subtree.items
-          ? t("inspector.deleteLayerWithItems", {
-              name: active.name,
-              count: subtree.items,
-            })
-          : t("inspector.deleteLayerEmpty", { name: active.name });
-    void confirmDialog(t("inspector.deleteLayerTitle"), message, t("common.delete"), {
-      danger: true,
-      target: {
-        kind: "layer",
-        id: active.id,
-        name: active.name,
-        resolve: () =>
-          store.project?.layers.some((layer) => layer.id === active.id) ? active.id : null,
-      },
-    }).then((confirmed) => {
-      if (confirmed) store.mutate((project) => removeLayer(project, active.id), "layers");
-      actions.refresh();
-    });
-  });
   section.append(deleteLayerBtn);
   return section;
 }
