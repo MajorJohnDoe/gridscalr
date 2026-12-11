@@ -11,10 +11,13 @@ export type { AutosaveState, AutosaveStatus } from "./autosavePreference";
 export type { SessionRecoveryHost, OpenDecision, OpenProjectInfo } from "./ports";
 export { recordStructuralCheckpoint } from "./checkpoint";
 export { openRecoveryCenter, setRecoveryCenterHandler } from "./chooser";
+export type { RecoveryCenterOpenOptions } from "./chooser";
 export {
   baseVersionLabelKey,
   centerIsEmpty,
   defaultCenterSelection,
+  defaultCenterTab,
+  entriesForKind,
   findCenterEntry,
   groupRecoveryEntries,
   needsRestoreConfirmation,
@@ -30,12 +33,14 @@ export {
   RECOVERY_BUDGET,
   planRecoveryPrune,
   protectedRecordIds,
+  recoveryBudgetBar,
   recoveryUsage,
   serializedBytes,
   textBytes,
 } from "./budget";
 export type {
   RecoveryBudget,
+  RecoveryBudgetBar,
   RecoveryProjectUsage,
   RecoveryPruneOptions,
   RecoveryUsage,

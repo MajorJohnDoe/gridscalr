@@ -8,12 +8,12 @@ import { openBackupManagerDialog } from "../../features/saveIntegrity";
 import { t } from "../../i18n";
 import { store } from "../../state/store";
 import { el } from "../dom";
-import { field, section } from "../settingsControls";
+import { section, settingRow } from "../settingsControls";
 import { toast } from "../toast";
 
 /** Preferences → Data controls for rolling backups and their retention. */
 export function backupSection(): HTMLElement {
-  const wrap = section(t("preferences.data.backupTitle"), t("preferences.data.backupNote"));
+  const wrap = section(t("preferences.data.backupTitle"));
 
   const select = el("select", "select");
   select.setAttribute("aria-label", t("preferences.data.backupRetention"));
@@ -32,8 +32,13 @@ export function backupSection(): HTMLElement {
     saveAppPreferences({ backups: { retention } });
     toast(t("preferences.data.backupRetentionSaved", { count: retention }), "success");
   });
-  wrap.append(field(t("preferences.data.backupRetention"), select));
-  wrap.append(el("p", "settings-note", t("preferences.data.backupRetentionNote")));
+  wrap.append(
+    settingRow(
+      t("preferences.data.backupRetention"),
+      t("preferences.data.backupRetentionNote"),
+      select,
+    ),
+  );
 
   const actions = el("div", "settings-actions");
   const manage = el("button", "btn btn-small", t("preferences.data.openBackups"));

@@ -102,6 +102,7 @@ async function openProject(page, base, locale) {
     const dialog = page.getByRole("dialog", { name: "Recovery center" });
     await dialog.waitFor();
     const chooserPromise = page.waitForEvent("filechooser");
+    await dialog.locator('.recovery-row input[type="radio"]').first().check();
     await dialog.getByRole("button", { name: "Restore selected" }).click();
     const chooser = await chooserPromise;
     await chooser.setFiles(resolve(root, "fixtures", "industrial-plan.pdf"));

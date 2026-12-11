@@ -1589,10 +1589,17 @@ try {
   await page.keyboard.press("Control+Alt+q");
   const quantities = page.getByRole("dialog");
   await quantities.waitFor();
-  assert.ok(
-    (await quantities.locator(".quantity-category").count()) >= 1,
-    "expected at least one quantity category",
+  assert.equal(
+    await quantities.locator(".quantity-kpi").count(),
+    4,
+    "expected the four order KPIs",
   );
+  assert.ok(
+    (await quantities.locator(".quantity-table tbody tr").count()) >= 1,
+    "expected at least one quantity table row",
+  );
+  await quantities.getByRole("switch", { name: "Include hidden items and layers" }).waitFor();
+  await quantities.getByRole("button", { name: "Order PDF" }).waitFor();
   await page.keyboard.press("Escape");
   await quantities.waitFor({ state: "detached" });
 

@@ -1,0 +1,167 @@
+import { t } from "../../i18n";
+import type { QuantitySummary, QuantityType, QuantityTypeTotal } from "../../model/quantity";
+import { formatNumber } from "../../model/units";
+import { el } from "../../ui/dom";
+import { icon } from "../../ui/icons";
+
+/**
+ * Presentation of one quantity summary for the Order dialog: the headline
+ * totals first, then the aligned table with a totals row. The arithmetic
+ * stays in `src/model/quantity`; this module only formats its result.
+ */
+
+function formatValue(value: number, type: QuantityType): string {
+  return formatNumber(value, type === "count" ? 0 : type === "angle" || type === "slope" ? 1 : 2);
+}
+
+function typeLabel(type: QuantityType): string {
+  if (type === "length") return t("quantity.type.length");
+  if (type === "area") return t("quantity.type.area");
+  if (type === "angle") return t("quantity.type.angle");
+  if (type === "slope") return t("quantity.type.slope");
+  if (type === "volume") return t("quantity.type.volume");
+  return t("quantity.type.count");
+}
+
+function totalFor(summary: QuantitySummary, type: QuantityType): QuantityTypeTotal | undefined {
+  return summary.totals.find((total) => total.type === type);
+}
+
+function kpi(label: string, value: string, unit = "", accent = false): HTMLElement {
+  const card = el("div", `quantity-kpi${accent ? " is-accent" : ""}`);
+  const valueEl = el("div", "quantity-kpi-value");
+  valueEl.append(el("span", "", value));
+  if (unit) valueEl.append(el("span", "quantity-kpi-unit", unit));
+  card.append(el("span", "quantity-kpi-label", label), valueEl);
+  return card;
+}
+
+/** Net area, order area, row count and order length — readable without scrolling. */
+export function renderQuantityKpis(summary: QuantitySummary): HTMLElement {
+  const area = totalFor(summary, "area");
+  const length = totalFor(summary, "length");
+  const wrap = el("div", "quantity-kpis");
+  wrap.append(
+    kpi(t("quantity.kpi.netArea"), area ? formatValue(area.net, "area") : "0", area?.unit ?? ""),
+    kpi(
+      t("quantity.kpi.orderArea"),
+      area ? formatValue(area.orderQuantity, "area") : "0",
+      area?.unit ?? "",
+      true,
+    ),
+    kpi(t("quantity.kpi.rows"), formatNumber(summary.rows.length, 0)),
+    kpi(
+      t("quantity.kpi.orderLength"),
+      length ? formatValue(length.orderQuantity, "length") : "0",
+      length?.unit ?? "",
+      true,
+    ),
+  );
+  return wrap;
+}
+
+function headerRow(): HTMLElement {
+  const head = el("tr");
+  for (const label of [
+    t("quantity.table.categoryRoom"),
+    t("quantity.table.type"),
+    t("quantity.gross"),
+    t("quantity.deduct"),
+    t("quantity.net"),
+    t("quantity.waste"),
+    t("quantity.order"),
+    t("quantity.table.items"),
+  ]) {
+    head.append(el("th", "", label));
+  }
+  return head;
+}
+
+function numericCell(value: string, className = ""): HTMLElement {
+  return el("td", className || undefined, value);
+}
+
+/** One aligned row per category/room/type, with a totals row per type. */
+export function renderQuantityTable(summary: QuantitySummary): HTMLElement {
+  if (!summary.rows.length) {
+    const empty = el("div", "empty-note quantity-empty");
+    empty.setAttribute("role", "status");
+    empty.innerHTML = `${icon("quantities", 24)}<div>${t("quantity.empty")}</div>`;
+    return empty;
+  }
+
+  const table = el("table", "quantity-table");
+  const thead = el("thead");
+  thead.append(headerRow());
+  table.append(thead);
+
+  const body = el("tbody");
+  for (const row of summary.rows) {
+    const tr = el("tr");
+    tr.classList.toggle("is-clamped", row.clamped);
+    const category = el("td", "quantity-table-category");
+    category.append(
+      el("span", "quantity-table-name", row.categoryName),
+      el("span", "quantity-table-room", row.room || t("quantity.noRoom")),
+    );
+    if (row.clamped) {
+      const warning = el("span", "quantity-table-warning");
+      warning.innerHTML = `${icon("warning", 12)}<span>${t("quantity.clamped")}</span>`;
+      category.append(warning);
+    }
+    const type = el("td");
+    type.append(
+      el(
+        "span",
+        "",
+        row.countTypeLabel ? `${typeLabel(row.type)} · ${row.countTypeLabel}` : typeLabel(row.type),
+      ),
+    );
+    const order = numericCell(
+      `${formatValue(row.orderQuantity, row.type)} ${row.unit}`,
+      "quantity-table-order",
+    );
+    order.title =
+      row.roundingStep > 0
+        ? t("quantity.roundedUp", { step: formatNumber(row.roundingStep, 2), unit: row.unit })
+        : t("quantity.noRounding");
+    const waste = numericCell(`${formatNumber(row.wastePercent, 1)} %`);
+    waste.title = t("quantity.wasteTitle", { percent: formatNumber(row.wastePercent, 2) });
+    tr.append(
+      category,
+      type,
+      numericCell(formatValue(row.gross, row.type)),
+      numericCell(formatValue(row.deduction, row.type), "is-deduction"),
+      numericCell(formatValue(row.net, row.type), "is-net"),
+      waste,
+      order,
+      numericCell(formatNumber(row.items, 0)),
+    );
+    body.append(tr);
+  }
+  table.append(body);
+
+  const foot = el("tfoot");
+  for (const total of summary.totals) {
+    const tr = el("tr", "quantity-table-total");
+    tr.classList.toggle("is-clamped", total.clamped);
+    const label = el("td");
+    label.append(el("span", "", `${t("quantity.totalOrder")} · ${typeLabel(total.type)}`));
+    tr.append(
+      label,
+      el("td"),
+      numericCell(formatValue(total.gross, total.type)),
+      numericCell(formatValue(total.deduction, total.type)),
+      numericCell(formatValue(total.net, total.type)),
+      numericCell(formatValue(total.wasteQuantity, total.type)),
+      numericCell(
+        `${formatValue(total.orderQuantity, total.type)} ${total.unit}`,
+        "quantity-table-order",
+      ),
+      numericCell(formatNumber(total.items, 0)),
+    );
+    foot.append(tr);
+  }
+  table.append(foot);
+  return table;
+}

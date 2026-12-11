@@ -3,10 +3,12 @@ import { formatDate, formatNumber } from "../../i18n/format";
 import { showModal } from "../../ui/dialogs";
 import { el } from "../../ui/dom";
 import type { RecoverableEntry } from "./recovery";
-import { RECOVERY_BUDGET, recoveryUsage, serializedBytes } from "./budget";
+import type { RecoveryKind } from "./record";
+import { RECOVERY_BUDGET, recoveryBudgetBar, serializedBytes } from "./budget";
 import {
   baseVersionLabelKey,
-  defaultCenterSelection,
+  defaultCenterTab,
+  entriesForKind,
   findCenterEntry,
   groupRecoveryEntries,
   needsRestoreConfirmation,
@@ -100,40 +102,59 @@ function projectSection(group: RecoveryProjectGroup, selected: string | null): H
   return section;
 }
 
-/**
- * Lists every autosave record and structural checkpoint per project and app
- * instance. Restore and delete return the selected record; the caller performs
- * the confirmed action so storage stays outside the DOM layer.
- */
-export async function openRecoveryCenter(
-  entries: readonly RecoverableEntry[],
-  options: { selectedId?: string | null } = {},
-): Promise<RecoveryCenterChoice> {
-  const groups = groupRecoveryEntries(entries);
-  let selected = defaultCenterSelection(groups, options.selectedId ?? null);
-  const usage = recoveryUsage(entries.map((entry) => entry.record));
-  const body = el("div", "form-stack recovery-center");
-  body.append(el("p", "modal-message", t("recoveryCenter.intro")));
-  body.append(
+function budgetBar(entries: readonly RecoverableEntry[]): HTMLElement {
+  const bar = recoveryBudgetBar(entries.map((entry) => entry.record));
+  const wrap = el("div", "recovery-budget");
+  const track = el("div", "recovery-budget-bar");
+  track.setAttribute("role", "progressbar");
+  track.setAttribute("aria-label", t("recoveryCenter.budgetBarLabel"));
+  track.setAttribute("aria-valuemin", "0");
+  track.setAttribute("aria-valuemax", "100");
+  track.setAttribute("aria-valuenow", String(Math.round(bar.usedPercent)));
+  const autosave = el("span", "recovery-budget-autosave");
+  autosave.style.width = `${bar.autosavePercent}%`;
+  autosave.title = `${t("recoveryCenter.autosaveLabel")}: ${formatBytes(bar.autosaveBytes)}`;
+  const checkpoint = el("span", "recovery-budget-checkpoint");
+  checkpoint.style.width = `${bar.checkpointPercent}%`;
+  checkpoint.title = `${t("recoveryCenter.checkpointLabel")}: ${formatBytes(bar.checkpointBytes)}`;
+  track.append(autosave, checkpoint);
+  wrap.append(
     el(
       "p",
       "recovery-storage",
       t("recoveryCenter.storageUsage", {
-        used: formatBytes(usage.totalBytes),
+        used: formatBytes(bar.totalBytes),
         budget: formatBytes(RECOVERY_BUDGET.totalBytes),
       }),
     ),
+    track,
   );
+  return wrap;
+}
 
-  const legend = el("div", "recovery-legend");
-  legend.append(
-    el("p", "settings-note", t("recoveryCenter.autosaveExplanation")),
-    el("p", "settings-note", t("recoveryCenter.checkpointExplanation")),
-    el("p", "settings-note", t("recoveryCenter.budgetNote")),
-  );
-  body.append(legend);
+/**
+ * Lists every autosave record and structural checkpoint per project and app
+ * instance. Restore and delete return the selected record; the caller performs
+ * the confirmed action so storage stays outside the DOM layer. Nothing is
+ * selected on a fresh open, so the actions stay inert until the user picks a
+ * record. Opened from Preferences it shows no second footer Close button: the
+ * Preferences window behind it owns that affordance.
+ */
+export async function openRecoveryCenter(
+  entries: readonly RecoverableEntry[],
+  options: { selectedId?: string | null; fromPreferences?: boolean } = {},
+): Promise<RecoveryCenterChoice> {
+  const allGroups = groupRecoveryEntries(entries);
+  let tab: RecoveryKind = defaultCenterTab(entries, options.selectedId ?? null);
+  let selected: string | null =
+    options.selectedId && findCenterEntry(allGroups, options.selectedId)
+      ? options.selectedId
+      : null;
+  const body = el("div", "form-stack recovery-center");
+  body.append(el("p", "modal-message", t("recoveryCenter.intro")));
+  body.append(budgetBar(entries));
 
-  if (!groups.length) {
+  if (!entries.length) {
     const empty = el("div", "recovery-empty");
     empty.append(
       el("strong", "", t("recoveryCenter.emptyTitle")),
@@ -146,11 +167,42 @@ export async function openRecoveryCenter(
       body,
       wide: true,
       className: "modal-recovery-center",
-      actions: [{ label: t("common.close"), value: "close", primary: true }],
+      actions: options.fromPreferences
+        ? []
+        : [{ label: t("common.close"), value: "close", primary: true }],
     });
     return { action: "cancel", record: null };
   }
 
+  const how = el("details", "recovery-how");
+  const howBody = el("div", "recovery-how-body");
+  howBody.append(
+    el("p", "settings-note", t("recoveryCenter.autosaveExplanation")),
+    el("p", "settings-note", t("recoveryCenter.checkpointExplanation")),
+    el("p", "settings-note", t("recoveryCenter.budgetNote")),
+  );
+  how.append(el("summary", "", t("recoveryCenter.howItWorks")), howBody);
+  body.append(how);
+
+  const tabs = el("div", "recovery-tabs");
+  tabs.setAttribute("role", "tablist");
+  tabs.setAttribute("aria-label", t("recoveryCenter.title"));
+  const tabButtons = new Map<RecoveryKind, HTMLButtonElement>();
+  for (const kind of ["autosave", "checkpoint"] as const) {
+    const button = el(
+      "button",
+      "recovery-tab",
+      t(kind === "autosave" ? "recoveryCenter.tabAutosaves" : "recoveryCenter.tabCheckpoints"),
+    );
+    button.type = "button";
+    button.setAttribute("role", "tab");
+    button.dataset.kind = kind;
+    tabButtons.set(kind, button);
+    tabs.append(button);
+  }
+  body.append(tabs);
+
+  const list = el("div", "recovery-groups");
   const warning = el("p", "recovery-warning hidden");
   const showWarning = (state: RecoverableEntry["state"]): void => {
     const needed = needsRestoreConfirmation(state);
@@ -159,31 +211,80 @@ export async function openRecoveryCenter(
       ? t("recoveryCenter.olderWarning", { state: t(baseVersionLabelKey(state)) })
       : "";
   };
-  showWarning(findCenterEntry(groups, selected)?.state ?? "current");
 
-  const list = el("div", "recovery-groups");
-  for (const group of groups) list.append(projectSection(group, selected));
+  let restoreButton: HTMLButtonElement | null = null;
+  let deleteButton: HTMLButtonElement | null = null;
+  const syncActions = () => {
+    const enabled = selected !== null;
+    for (const button of [restoreButton, deleteButton]) {
+      if (!button) continue;
+      button.disabled = !enabled;
+      button.title = enabled ? "" : t("recoveryCenter.selectRecordFirst");
+    }
+  };
+
+  const renderList = () => {
+    list.replaceChildren();
+    const visible = entriesForKind(entries, tab);
+    if (!visible.length) {
+      const empty = el("p", "recovery-empty-tab");
+      empty.textContent = t(
+        tab === "autosave" ? "recoveryCenter.emptyAutosaves" : "recoveryCenter.emptyCheckpoints",
+      );
+      list.append(empty);
+    } else {
+      for (const group of groupRecoveryEntries(visible)) {
+        list.append(projectSection(group, selected));
+      }
+    }
+    for (const [kind, button] of tabButtons) {
+      const active = kind === tab;
+      button.classList.toggle("is-active", active);
+      button.setAttribute("aria-selected", String(active));
+    }
+    showWarning(selected ? (findCenterEntry(allGroups, selected)?.state ?? "current") : "current");
+    syncActions();
+  };
+
   list.addEventListener("change", (event) => {
     const target = event.target;
     if (!(target instanceof HTMLInputElement)) return;
     selected = target.value;
-    showWarning(findCenterEntry(groups, selected)?.state ?? "current");
+    showWarning(findCenterEntry(allGroups, selected)?.state ?? "current");
+    syncActions();
   });
+  for (const [kind, button] of tabButtons) {
+    button.addEventListener("click", () => {
+      tab = kind;
+      selected = null;
+      renderList();
+    });
+  }
+  renderList();
   body.append(list, warning);
 
+  const actions = [
+    ...(options.fromPreferences ? [] : [{ label: t("common.close"), value: "close" }]),
+    { label: t("recoveryCenter.deleteSelected"), value: "delete", danger: true },
+    { label: t("recoveryCenter.restoreSelected"), value: "restore", primary: true },
+  ];
   const value = await showModal({
     title: t("recoveryCenter.title"),
     subtitle: t("recoveryCenter.subtitle"),
     body,
     wide: true,
     className: "modal-recovery-center",
-    actions: [
-      { label: t("common.close"), value: "close" },
-      { label: t("recoveryCenter.deleteSelected"), value: "delete", danger: true },
-      { label: t("recoveryCenter.restoreSelected"), value: "restore", primary: true },
-    ],
+    actions,
+    onMount: (modal) => {
+      const footer = modal.querySelectorAll<HTMLButtonElement>(".modal-footer button");
+      for (const button of footer) {
+        if (button.textContent === t("recoveryCenter.restoreSelected")) restoreButton = button;
+        if (button.textContent === t("recoveryCenter.deleteSelected")) deleteButton = button;
+      }
+      syncActions();
+    },
   });
-  const record = findCenterEntry(groups, selected)?.record ?? null;
+  const record = findCenterEntry(allGroups, selected)?.record ?? null;
   if (!record) return { action: "cancel", record: null };
   if (value === "restore" || value === "delete") return { action: value, record };
   return { action: "cancel", record: null };

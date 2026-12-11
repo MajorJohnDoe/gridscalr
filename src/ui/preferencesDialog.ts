@@ -32,7 +32,14 @@ import { confirmDialog, showModal } from "./dialogs";
 import { el } from "./dom";
 import { loadPanelPreferences } from "./preferences";
 import { resetPanelLayout, setInspectorCollapsed, setSidebarCollapsed } from "./sidebar";
-import { categoryLayout, field, presetEditor, section } from "./settingsControls";
+import {
+  categoryLayout,
+  field,
+  filterSettingRows,
+  markSearchable,
+  presetEditor,
+  section,
+} from "./settingsControls";
 import { autosaveSection } from "./settings/autosave";
 import { backupSection } from "./settings/backups";
 import { diagnosticsSection } from "./settings/diagnostics";
@@ -221,7 +228,15 @@ function stampsSection(): HTMLElement {
 }
 
 function recoveryCard(): HTMLElement {
-  const wrap = section(t("preferences.data.recoveryTitle"));
+  const wrap = markSearchable(
+    section(t("preferences.data.recoveryTitle")),
+    [
+      t("preferences.data.recoveryTitle"),
+      t("preferences.data.reviewRecovery"),
+      t("preferences.data.clearRecovery"),
+      t("recoveryCenter.title"),
+    ].join(" "),
+  );
   const summary = getRecoverySummary();
   const hasRecovery = summary.count + summary.checkpoints > 0;
   if (hasRecovery) {
@@ -261,7 +276,7 @@ function recoveryCard(): HTMLElement {
   reviewRecovery.type = "button";
   reviewRecovery.addEventListener("click", () => {
     void (async () => {
-      await openRecoveryCenter();
+      await openRecoveryCenter({ fromPreferences: true });
       await refreshRecoverySummary();
       refreshPreferencesDialog();
     })();
@@ -295,7 +310,10 @@ function recoveryCard(): HTMLElement {
 }
 
 function recentCard(): HTMLElement {
-  const wrap = section(t("preferences.data.recentTitle"));
+  const wrap = markSearchable(
+    section(t("preferences.data.recentTitle")),
+    [t("preferences.data.recentTitle"), t("preferences.data.clearRecent")].join(" "),
+  );
   const recent = getRecent();
   if (!recent.length) {
     wrap.append(el("p", "settings-note", t("preferences.data.recentEmpty")));
@@ -358,7 +376,41 @@ function dataSection(): HTMLElement[] {
     el("h3", "", t("preferences.data.title")),
     el("p", "settings-note", t("preferences.data.note")),
   );
-  return [intro, autosaveSection(), backupSection(), recoveryCard(), recentCard()];
+
+  const cards = el("div", "settings-data-cards");
+  cards.append(autosaveSection(), backupSection(), recoveryCard(), recentCard());
+
+  const noMatches = el("p", "settings-no-matches");
+  noMatches.hidden = true;
+  const clearSearch = el("button", "btn btn-small btn-ghost", t("preferences.data.clearSearch"));
+  clearSearch.type = "button";
+
+  const searchInput = el("input", "input");
+  searchInput.type = "search";
+  searchInput.placeholder = t("preferences.data.searchPlaceholder");
+  searchInput.setAttribute("aria-label", t("preferences.data.searchLabel"));
+  const applySearch = () => {
+    const visible = filterSettingRows(cards, searchInput.value);
+    const showNone = searchInput.value.trim().length > 0 && visible === 0;
+    noMatches.hidden = !showNone;
+    if (showNone) {
+      noMatches.replaceChildren(
+        el("span", "", t("preferences.data.noMatches", { query: searchInput.value.trim() })),
+        clearSearch,
+      );
+    }
+  };
+  searchInput.addEventListener("input", applySearch);
+  clearSearch.addEventListener("click", () => {
+    searchInput.value = "";
+    applySearch();
+    searchInput.focus();
+  });
+  const searchField = field(t("preferences.data.searchLabel"), searchInput);
+  searchField.classList.add("settings-data-search");
+
+  const footer = el("p", "settings-data-footer", t("preferences.data.footer"));
+  return [intro, searchField, cards, noMatches, footer];
 }
 
 export function openPreferencesDialog(): void {

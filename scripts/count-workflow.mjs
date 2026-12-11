@@ -157,16 +157,17 @@ try {
   await page.keyboard.press("Control+Alt+q");
   const quantities = page.getByRole("dialog");
   await quantities.waitFor();
-  const room = quantities.locator(".quantity-room").filter({ hasText: "Count test" });
-  await room.waitFor();
-  const countRow = room.locator(".quantity-row").filter({ hasText: /Count/ });
+  const countRow = quantities
+    .locator(".quantity-table tbody tr")
+    .filter({ hasText: "Count test" })
+    .filter({ hasText: /Count/ });
   await countRow.waitFor();
   assert.match(
-    (await countRow.locator(".quantity-type-name").textContent()) ?? "",
+    (await countRow.locator("td").nth(1).textContent()) ?? "",
     /Count · Power socket/,
     "the quantity row should name the count type",
   );
-  const net = countRow.locator(".quantity-stat.is-net .quantity-stat-value");
+  const net = countRow.locator("td.is-net");
   assert.equal((await net.textContent())?.trim(), "4", "the room should report 3 + 1 pieces");
   await page.keyboard.press("Escape");
   await quantities.waitFor({ state: "detached" });

@@ -29,6 +29,8 @@ export interface DrawingExportDialogOptions {
   initialAreaMode?: "whole" | "crop";
   /** Page used when the crop was drawn, shown to make the relative area clear. */
   cropReferencePage: number;
+  /** The name the exported file will be offered under, shown in the summary. */
+  fileName?: string;
 }
 
 export interface DrawingExportDialogResult {
@@ -67,6 +69,12 @@ export function drawingExportDialog(
   let primary: HTMLButtonElement | null = null;
 
   const body = el("div", "form-stack export-form");
+  const layout = el("div", "export-layout");
+  const main = el("div", "export-main");
+  const summaryAside = el("aside", "export-summary");
+  summaryAside.setAttribute("aria-label", t("dialogs.export.summary"));
+  layout.append(main, summaryAside);
+  body.append(layout);
 
   const areaSection = el("section", "export-section");
   areaSection.append(el("h3", "export-section-title", t("dialogs.export.area")));
@@ -86,7 +94,7 @@ export function drawingExportDialog(
   clearAreaButton.type = "button";
   cropButtons.append(drawAreaButton, clearAreaButton);
   areaSection.append(cropDetail, cropButtons);
-  body.append(areaSection);
+  main.append(areaSection);
 
   const pagesSection = el("section", "export-section");
   pagesSection.append(el("h3", "export-section-title", t("dialogs.export.pages")));
@@ -119,7 +127,7 @@ export function drawingExportDialog(
   const rangeError = el("p", "form-error");
   rangeField.append(rangeError);
   pagesSection.append(rangeField);
-  body.append(pagesSection);
+  main.append(pagesSection);
 
   const layerSection = el("section", "export-section");
   const layerHead = el("div", "export-section-head");
@@ -160,8 +168,7 @@ export function drawingExportDialog(
     includeOcg = ocgCheck.input.checked;
     update();
   });
-  layerSection.append(ocgCheck.row);
-  body.append(layerSection);
+  main.append(layerSection);
 
   const optionsSection = el("section", "export-section");
   optionsSection.append(el("h3", "export-section-title", t("dialogs.export.content")));
@@ -202,13 +209,69 @@ export function drawingExportDialog(
     includeAnnotations = annotationsCheck.input.checked;
     update();
   });
-  optionsSection.append(
-    labelsCheck.row,
-    calibrationCheck.row,
-    legendCheck.row,
+  optionsSection.append(labelsCheck.row, calibrationCheck.row, legendCheck.row);
+  main.append(optionsSection);
+
+  const advanced = el("details", "export-advanced");
+  advanced.append(
+    el("summary", "export-advanced-summary", t("dialogs.export.advanced")),
+    ocgCheck.row,
     annotationsCheck.row,
   );
-  body.append(optionsSection);
+  main.append(advanced);
+
+  const summaryRows = new Map<string, HTMLElement>();
+  const summaryRow = (keyName: string, label: string): HTMLElement => {
+    const row = el("div", "export-summary-row");
+    const value = el("b", "export-summary-value");
+    row.append(el("span", "", label), value);
+    summaryRows.set(keyName, value);
+    return row;
+  };
+  const summaryFile = el("div", "export-summary-file");
+  const summaryWarning = el("p", "export-summary-warning");
+  summaryWarning.setAttribute("role", "status");
+  const visibleLayerCount = layers.filter((layer) => layer.visible).length;
+  summaryAside.append(
+    el("h3", "export-summary-title", t("dialogs.export.summary")),
+    summaryRow("pages", t("dialogs.export.summaryPages")),
+    summaryRow("layers", t("dialogs.export.summaryLayers")),
+    summaryRow("labels", t("dialogs.export.labels")),
+    summaryRow("calibration", t("dialogs.export.calibration")),
+    summaryRow("legend", t("dialogs.export.legend")),
+    summaryRow("ocg", t("dialogs.export.ocg")),
+    summaryRow("annotations", t("dialogs.export.annotations")),
+  );
+  if (options.fileName) {
+    summaryAside.append(el("span", "export-summary-file-label", t("dialogs.export.fileName")));
+    summaryFile.title = options.fileName;
+    summaryAside.append(summaryFile);
+  }
+  summaryAside.append(summaryWarning);
+
+  const onOff = (on: boolean): string => t(on ? "dialogs.export.on" : "dialogs.export.off");
+  const updateSummary = () => {
+    const selected = collect().layerIds.length;
+    summaryRows.get("pages")!.textContent = t("dialogs.export.summaryPagesCount", {
+      count: selectedPageNumbers().length,
+    });
+    summaryRows.get("layers")!.textContent = t("dialogs.export.layersSelected", {
+      selected,
+      total: visibleLayerCount,
+    });
+    summaryRows.get("labels")!.textContent = onOff(includeLabels);
+    summaryRows.get("calibration")!.textContent = onOff(includeCalibration);
+    summaryRows.get("legend")!.textContent = includeLegend
+      ? t("dialogs.export.legendPage")
+      : onOff(false);
+    summaryRows.get("ocg")!.textContent = t(
+      includeOcg ? "dialogs.export.ocgOn" : "dialogs.export.ocgOff",
+    );
+    summaryRows.get("annotations")!.textContent = onOff(includeAnnotations);
+    if (options.fileName) summaryFile.textContent = options.fileName;
+    summaryWarning.hidden = selected > 0;
+    summaryWarning.textContent = selected > 0 ? "" : t("dialogs.export.noLayersWarning");
+  };
 
   const syncAreaRadios = () => {
     wholeRadio.input.checked = areaMode === "whole";
@@ -289,6 +352,7 @@ export function drawingExportDialog(
         ? t("dialogs.export.legendWithPages", { count: selectedPageNumbers().length })
         : t("dialogs.export.legendNote");
     }
+    updateSummary();
   };
 
   wholeRadio.input.addEventListener("change", () => {

@@ -74,7 +74,7 @@ export class SessionRecoveryController {
     this.unsubscribeAutosave = subscribeAutosaveState((state) =>
       this.onAutosavePreferenceChange(state),
     );
-    setRecoveryCenterHandler(() => this.openCenter());
+    setRecoveryCenterHandler((options) => this.openCenter(options));
     void refreshRecoverySummary();
     this.scheduleAutosave();
   }
@@ -161,7 +161,7 @@ export class SessionRecoveryController {
     void refreshRecoverySummary();
   }
 
-  async openCenter(): Promise<void> {
+  async openCenter(options?: { fromPreferences?: boolean }): Promise<void> {
     let selectedId: string | null = null;
     for (;;) {
       const records = await listRecoveryRecords().catch((error) => {
@@ -173,7 +173,7 @@ export class SessionRecoveryController {
         readStamp: this.host.readStamp,
         pathExists: this.host.pathExists,
       });
-      const choice = await openRecoveryCenter(entries, { selectedId });
+      const choice = await openRecoveryCenter(entries, { ...options, selectedId });
       if (!choice.record || choice.action === "cancel") return;
       const record = choice.record;
       if (choice.action === "delete") {
