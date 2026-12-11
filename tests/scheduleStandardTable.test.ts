@@ -84,6 +84,17 @@ function button(label: string, root: ParentNode = document): HTMLButtonElement |
   );
 }
 
+/** Opens the overflow menu; its items live in the body-level popover. */
+function openMoreMenu(container: HTMLElement): void {
+  container.querySelector<HTMLButtonElement>('[data-summary-focus="more"]')!.click();
+}
+
+function menuButton(label: string): HTMLButtonElement | undefined {
+  return [...document.querySelectorAll<HTMLButtonElement>(".popover-item")].find(
+    (node) => node.textContent?.trim() === label,
+  );
+}
+
 function labelled<T extends HTMLElement>(label: string): T | null {
   const byAria = document.querySelector<T>(`[aria-label="${label}"]`);
   if (byAria) return byAria;
@@ -270,11 +281,14 @@ describe("no table preview", () => {
     expect(container.querySelector(".schedules-built-in")).toBeNull();
     expect(container.querySelectorAll(".schedules-row-link")).toHaveLength(1);
     expect(container.querySelector(".schedules-action-reason")).toBeNull();
-    for (const focus of ["place", "edit", "export", "import"]) {
-      expect(
-        container.querySelector<HTMLButtonElement>(`[data-summary-focus="${focus}"]`)?.disabled,
-      ).toBe(false);
+    expect(
+      container.querySelector<HTMLButtonElement>('[data-summary-focus="place"]')?.disabled,
+    ).toBe(false);
+    openMoreMenu(container);
+    for (const label of ["Edit takeoff table…", "Export CSV…", "Import CSV…"]) {
+      expect(menuButton(label)?.disabled).toBe(false);
     }
+    menuButton("Export CSV…")?.click();
     // Session selection only: the project is byte-identical and not dirty.
     expect(JSON.stringify(store.project)).toBe(before);
     expect(store.revision).toBe(revision);
@@ -345,15 +359,11 @@ describe("no table preview", () => {
     expect(
       container.querySelector<HTMLButtonElement>('[data-summary-focus="place"]')?.disabled,
     ).toBe(false);
-    expect(
-      container.querySelector<HTMLButtonElement>('[data-summary-focus="edit"]')?.disabled,
-    ).toBe(false);
-    expect(
-      container.querySelector<HTMLButtonElement>('[data-summary-focus="export"]')?.disabled,
-    ).toBe(false);
-    expect(
-      container.querySelector<HTMLButtonElement>('[data-summary-focus="import"]')?.disabled,
-    ).toBe(false);
+    openMoreMenu(container);
+    expect(menuButton("Edit takeoff table…")?.disabled).toBe(false);
+    expect(menuButton("Export CSV…")?.disabled).toBe(false);
+    expect(menuButton("Import CSV…")?.disabled).toBe(false);
+    menuButton("Import CSV…")?.click();
 
     store.undo();
     expect(store.project!.schedules).toHaveLength(0);
@@ -367,15 +377,16 @@ describe("no table preview", () => {
     const { container, paint } = mountPanel({ importScheduleCsv: () => undefined });
     container.querySelector<HTMLButtonElement>('[data-summary-focus="preview-create"]')!.click();
     const schedule = store.project!.schedules[0] as ScheduleDefinition;
-    expect(
-      container.querySelector<HTMLButtonElement>('[data-summary-focus="import"]')?.disabled,
-    ).toBe(false);
+    openMoreMenu(container);
+    expect(menuButton("Import CSV…")?.disabled).toBe(false);
+    menuButton("Import CSV…")?.click();
 
     store.mutate((current) => {
       current.schedules[0].rowMode = "grouped";
     }, "change");
     paint();
-    const importCsv = container.querySelector<HTMLButtonElement>('[data-summary-focus="import"]')!;
+    openMoreMenu(container);
+    const importCsv = menuButton("Import CSV…")!;
     expect(store.project!.schedules[0].id).toBe(schedule.id);
     expect(importCsv.disabled).toBe(true);
     expect(importCsv.title).toBe("Grouped takeoff tables export read-only and cannot be imported.");

@@ -15,6 +15,7 @@ import {
   scheduleRowElement,
   scheduleTotalRow,
 } from "./tableParts";
+import { panelTotalRows } from "./panelTotals";
 
 /**
  * The live takeoff table. It is virtualised: a 1 000-row takeoff table renders only
@@ -54,6 +55,13 @@ export interface PanelTableOptions {
   previousScroll?: number;
   /** Empty-state text when the entries are empty. */
   emptyText?: string;
+  /** Every result row, for the per-unit footer split; entries are a fallback. */
+  rows?: readonly ScheduleRow[];
+  /** Hide the Category column (the dock omits it for category grouping). */
+  omitCategoryColumn?: boolean;
+  /** Session collapse state for group headers, keyed by schedule group key. */
+  collapsedGroups?: (groupKey: string) => boolean;
+  onToggleGroup?: (groupKey: string) => void;
 }
 
 function spacer(columnCount: number, height: number): HTMLTableRowElement {
@@ -66,7 +74,20 @@ function spacer(columnCount: number, height: number): HTMLTableRowElement {
 }
 
 export function panelTable(options: PanelTableOptions): HTMLElement {
-  const { columns, entries, totals, onNavigate } = options;
+  const { entries, totals, onNavigate } = options;
+  // The dock omits the Category column when the table is grouped by category:
+  // the group header already names it on every row. Cells are remapped by
+  // original column index so row values stay aligned with their headers.
+  const visibleIndexes = options.columns
+    .map((_column, index) => index)
+    .filter(
+      (index) => !(options.omitCategoryColumn && options.columns[index].field === "category"),
+    );
+  const columns = visibleIndexes.map((index) => options.columns[index]);
+  const displayRow = (row: ScheduleRow): ScheduleRow =>
+    visibleIndexes.length === options.columns.length
+      ? row
+      : { ...row, cells: visibleIndexes.map((index) => row.cells[index]) };
   const wrap = el("div", "schedules-table-wrap");
   wrap.tabIndex = 0;
   wrap.setAttribute("role", "region");
@@ -85,10 +106,15 @@ export function panelTable(options: PanelTableOptions): HTMLElement {
   const tbody = el("tbody");
   table.append(colgroup, thead, tbody);
   if (totals.length) {
+    const allRows =
+      options.rows ??
+      entries.flatMap((entry) => (entry.type === "group" ? entry.group.rows : [entry.row]));
     const tfoot = el("tfoot");
-    tfoot.append(scheduleTotalRow(totals, columns));
-    const foot = scheduleFootRow(totals, columns);
-    if (foot) tfoot.append(foot);
+    for (const totalRow of panelTotalRows(allRows, totals).rows) {
+      tfoot.append(scheduleTotalRow(totalRow.totals, columns, totalRow.label ?? undefined));
+      const foot = scheduleFootRow(totalRow.totals, columns);
+      if (foot) tfoot.append(foot);
+    }
     table.append(tfoot);
   }
   wrap.append(table);
@@ -115,8 +141,14 @@ export function panelTable(options: PanelTableOptions): HTMLElement {
     for (const entry of entries.slice(start, end)) {
       tbody.append(
         entry.type === "group"
-          ? scheduleGroupRowElement(entry.group, columnCount)
-          : scheduleRowElement(entry.row, columns, onNavigate),
+          ? scheduleGroupRowElement(entry.group, columnCount, {
+              collapsed: options.collapsedGroups?.(entry.group.key) ?? false,
+              onToggle: options.onToggleGroup
+                ? () => options.onToggleGroup?.(entry.group.key)
+                : undefined,
+              expandSubtotals: true,
+            })
+          : scheduleRowElement(displayRow(entry.row), columns, onNavigate),
       );
     }
     if (end < entries.length) {

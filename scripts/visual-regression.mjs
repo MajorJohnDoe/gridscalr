@@ -239,6 +239,7 @@ try {
   await page.getByRole("dialog").waitFor({ state: "detached" });
 
   await page.keyboard.press("Control+Alt+s");
+  await page.locator(".schedules-more").click();
   await page.locator(".schedules-settings").click();
   const hub = page.getByRole("dialog", { name: "Takeoff settings" });
   await hub.waitFor();

@@ -8,6 +8,7 @@ import {
   type ScheduleRow,
   type ScheduleTotalValue,
 } from "../model";
+import { expandedDisplayTotals } from "./panelTotals";
 
 /**
  * Table pieces shared by the live panel and the builder preview, so the two
@@ -75,18 +76,46 @@ export function scheduleRowElement(
   return element;
 }
 
+export interface ScheduleGroupRowOptions {
+  /** Render the label as a collapse toggle (dock panel only). */
+  collapsed?: boolean;
+  onToggle?: () => void;
+  /** Show subtotals split per unit, with the unit beside each value. */
+  expandSubtotals?: boolean;
+}
+
 export function scheduleGroupRowElement(
   group: ScheduleGroup,
   columnCount: number,
+  options: ScheduleGroupRowOptions = {},
 ): HTMLTableRowElement {
   const row = el("tr", "schedules-group-row");
   const cell = el("td");
   cell.colSpan = Math.max(1, columnCount);
-  cell.append(
-    el("span", "schedules-group-label", group.label),
-    el("span", "schedules-group-count", String(group.rows.length)),
-  );
-  for (const subtotal of group.subtotals) {
+  if (options.onToggle) {
+    const toggle = el("button", "schedules-group-toggle");
+    toggle.type = "button";
+    toggle.setAttribute("aria-expanded", String(!options.collapsed));
+    toggle.setAttribute(
+      "aria-label",
+      t(options.collapsed ? "schedules.table.groupExpand" : "schedules.table.groupCollapse", {
+        group: group.label,
+      }),
+    );
+    const caret = el("span", "schedules-group-caret");
+    caret.setAttribute("aria-hidden", "true");
+    caret.textContent = options.collapsed ? "▸" : "▾";
+    toggle.append(caret, el("span", "schedules-group-label", group.label));
+    toggle.addEventListener("click", () => options.onToggle?.());
+    cell.append(toggle);
+  } else {
+    cell.append(el("span", "schedules-group-label", group.label));
+  }
+  cell.append(el("span", "schedules-group-count", String(group.rows.length)));
+  const subtotals = options.expandSubtotals
+    ? expandedDisplayTotals(group.rows, group.subtotals)
+    : group.subtotals;
+  for (const subtotal of subtotals) {
     cell.append(el("span", "schedules-group-total", `${subtotal.label}: ${subtotal.text}`));
   }
   row.append(cell);
@@ -96,9 +125,10 @@ export function scheduleGroupRowElement(
 export function scheduleTotalRow(
   totals: readonly ScheduleTotalValue[],
   columns: readonly ScheduleColumnView[],
+  labelText?: string,
 ): HTMLTableRowElement {
   const row = el("tr", "schedules-total-row");
-  const label = el("th", "schedules-total-label", t("schedules.table.total"));
+  const label = el("th", "schedules-total-label", labelText ?? t("schedules.table.total"));
   label.scope = "row";
   row.append(label);
   const placement = placeTotals(columns, totals);

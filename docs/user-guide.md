@@ -30,7 +30,7 @@ GridScalr uses a compact, drawing-first layout.
 - **Canvas** – the drawing, markups, selection handles, and inline editors.
 - **Markups panel** – optional docked table below the canvas for every measurement, drawing and symbol, with configurable columns, saved views, grouping, filters, inline rename, layer changes, visibility, locking, symbol status, and CSV export. Selecting a row zooms to that markup, capped at four times Fit page so a small symbol keeps its drawing context.
 - **Properties** – the active layer and the selected item, with **Properties**, **Takeoff** and **Project settings** tabs in the header. Collapse it with the header chevron, `Ctrl/Cmd+Shift+\`, or **View → Properties**; a tab on the right edge reopens it.
-- **Takeoff tab** – **View → Takeoff** (`Ctrl+Alt+S`) shows four KPI cards and a live table in the right dock. Choose the labelled preview or a saved takeoff table, narrow it with the page, category and space chips, open **New takeoff table…** to build one, and place a takeoff table on the drawing with **Place on drawing…**. The gear opens **Takeoff settings**, where objects, fields, tables and cards are managed. See [Takeoff and takeoff tables](#takeoff-and-takeoff-tables).
+- **Takeoff tab** – **View → Takeoff** (`Ctrl+Alt+S`) shows four KPI cards and a live table in the right dock. Choose the labelled preview or a saved takeoff table, narrow it with the page, category and space chips, open **+ Ny** to build one, and place a takeoff table on the drawing with the **Place on drawing…** button beside the picker. The **•••** overflow menu beside the picker holds **Edit takeoff table…**, **Export CSV…**, **Import CSV…** and **Takeoff settings**, where objects, fields, tables and cards are managed. See [Takeoff and takeoff tables](#takeoff-and-takeoff-tables).
 - **Status bar** – the clickable page scale, the project status chip that opens the save, backup, autosave, validation and recovery summary, cursor position with its unit, source-drawing warnings, zoom controls, page navigation, and the active layer.
 
 Panels remember their width, height and collapsed state between sessions. The window remembers its size, position and maximised state per user account and restores them when it is on a known monitor.
@@ -491,7 +491,7 @@ In **Properties**, the **Fields** section lists the fields that apply to the sel
 
 A field's type can change only while it has no stored values, and an enum option that is in use cannot be removed. Create a new field when existing data must keep its type.
 
-Field values are not shown in the Markups table or in the quantity CSV/XLSX reports. They appear as columns in takeoff tables (**View → Takeoff**, then **New takeoff table…**) and in the takeoff table CSV round-trip. See [Known limitations](limitations.md).
+Field values are not shown in the Markups table or in the quantity CSV/XLSX reports. They appear as columns in takeoff tables (**View → Takeoff**, then **+ Ny**) and in the takeoff table CSV round-trip. See [Known limitations](limitations.md).
 
 ### Snapping
 
@@ -545,7 +545,7 @@ Fields created with the **Space** scope in **View → Takeoff settings… → Fi
 
 ## Takeoff settings
 
-Every takeoff setting lives in one hub: **View → Takeoff settings…**, the gear in the Takeoff tab header, or the single **Takeoff settings** link row in **Project settings → Display**. The hub edits project data, so it is refused in a view-only session. Opening it writes nothing.
+Every takeoff setting lives in one hub: **View → Takeoff settings…**, **Takeoff settings…** in the Takeoff tab's **•••** menu, or the single **Takeoff settings** link row in **Project settings → Display**. The hub edits project data, so it is refused in a view-only session. Opening it writes nothing.
 
 The hub has four tabs, and each concept has one home:
 
@@ -584,7 +584,7 @@ The four cards are **Rooms**, **Area**, **Walls** and **Doors**.
 
 Below the cards, the picker chooses **Preview – cannot be placed**, a built-in preview of the visible measurements, or one of the project's takeoff tables. When the project has saved takeoff tables, the tab opens on the first one; choosing the preview from the picker shows the built-in table without offering another standard table.
 
-- **Preview – cannot be placed** shows one row per measurement category: the item count, the length in the project length unit, the net area (additions minus deductions), and the unit of the row. The table totals the length and area. The preview cannot be placed, edited or exported as CSV. In a project with no takeoff table it offers **Create takeoff table**, which adds the standard takeoff table, and **Create takeoff table and place…**, which adds it and opens the placement dialog in the same undo step. **New takeoff table…** still opens the builder for your own table.
+- **Preview – cannot be placed** shows one row per measurement category: the item count, the length in the project length unit, the net area (additions minus deductions), and the unit of the row. The table totals the length and area. The preview cannot be placed, edited or exported as CSV. In a project with no takeoff table it offers **Create takeoff table**, which adds the standard takeoff table, and **Create takeoff table and place…**, which adds it and opens the placement dialog in the same undo step. **+ Ny** still opens the builder for your own table.
 - A stored takeoff table shows its own columns, grouping, sorting and totals.
 - The **Page**, **Category** and **Space** chips narrow the table on top of the takeoff table's own filters. **Clear filters** restores the full table.
 - Selecting a row reveals the measurement on the drawing. A space row opens the first visible linked measurement, or the space's page when nothing is linked.
@@ -600,7 +600,7 @@ When a project has no takeoff table, **Create takeoff table** in the preview add
 
 **Create takeoff table and place…** creates the same table, selects it and opens the placement dialog. Confirming writes the table and the placement in one undo step, and **Cancel** writes nothing.
 
-**New takeoff table…** opens the builder:
+**+ Ny** opens the builder:
 
 1. **Name** the takeoff table and choose the **Source**: measurements or spaces.
 2. **Rows** is **One row per item** or **Grouped**. Grouped shows one row per group with subtotals and is read-only for CSV; items mode is the round-trip mode.

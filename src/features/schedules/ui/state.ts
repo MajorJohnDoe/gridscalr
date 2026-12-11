@@ -18,6 +18,8 @@ let selectedScheduleId: string | null = null;
 /** True when the picker's built-in preview was chosen explicitly. */
 let builtInSelected = false;
 let filters: SummaryPanelFilters = { pageId: null, categoryId: null, spaceId: null };
+/** Session-only collapsed group keys, scoped by schedule id so tables differ. */
+let collapsedGroups = new Set<string>();
 
 export function isSummaryOpen(): boolean {
   return open;
@@ -38,6 +40,7 @@ export function syncSummaryProject(id: string | null): void {
   selectedScheduleId = null;
   builtInSelected = false;
   filters = { pageId: null, categoryId: null, spaceId: null };
+  collapsedGroups = new Set<string>();
 }
 
 export function summarySelectedScheduleId(): string | null {
@@ -75,6 +78,22 @@ export function setSummaryFilter<K extends keyof SummaryPanelFilters>(
 
 export function clearSummaryFilters(): void {
   filters = { pageId: null, categoryId: null, spaceId: null };
+}
+
+/** True when the group header was collapsed in this session. */
+export function summaryGroupCollapsed(scheduleId: string, groupKey: string): boolean {
+  return collapsedGroups.has(`${scheduleId}:${groupKey}`);
+}
+
+/** Toggles one group header; returns the new collapsed state. */
+export function toggleSummaryGroup(scheduleId: string, groupKey: string): boolean {
+  const key = `${scheduleId}:${groupKey}`;
+  if (collapsedGroups.has(key)) {
+    collapsedGroups.delete(key);
+    return false;
+  }
+  collapsedGroups.add(key);
+  return true;
 }
 
 /** True when at least one chip narrows the table. */

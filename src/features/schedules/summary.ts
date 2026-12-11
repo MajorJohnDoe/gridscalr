@@ -248,7 +248,7 @@ function compute(project: Project, filter?: ScheduleFilter): SummaryModel {
 
   const cards: SummaryCardValue[] = [
     {
-      ...card("rooms", rooms.length, formatNumber(rooms.length, 0), t("schedules.card.roomsUnit")),
+      ...card("rooms", rooms.length, formatNumber(rooms.length, 0), t("unit.pcs")),
       visible: cardVisible(project, "rooms"),
     },
     {
@@ -258,7 +258,7 @@ function compute(project: Project, filter?: ScheduleFilter): SummaryModel {
       empty: rooms.length === 0,
     },
     {
-      ...card("wallLength", wallLength, formatNumber(wallLength, 2), lengthUnitLabel(lengthUnit)),
+      ...card("wallLength", wallLength, formatNumber(wallLength, 2), lengthUnit),
       visible: cardVisible(project, "wallLength"),
       roleMissing: wallCategories.size === 0,
       uncalibratedCount: wallUncalibrated,

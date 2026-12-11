@@ -271,7 +271,7 @@ table with **Object**, **Count**, **Unit** and **Value** columns and one row per
 item, and **Create takeoff table and place…** adds it and opens the placement
 dialog in one undo step. Opening the tab never creates a table by itself.
 
-To build your own table, choose **New takeoff table…**, name it, choose the
+To build your own table, choose **+ Ny**, name it, choose the
 **Source** (measurements or spaces) and the row mode, then choose columns
 from the built-in fields and the custom fields. Add grouping, sorting, totals and
 filters; the preview uses the real engine over the filtered rows. **Save** writes

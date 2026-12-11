@@ -100,6 +100,11 @@ function button(label: string, root: ParentNode = document): HTMLButtonElement |
   );
 }
 
+/** Opens the overflow menu; its items live in the body-level popover. */
+function openMoreMenu(container: HTMLElement): void {
+  container.querySelector<HTMLButtonElement>('[data-summary-focus="more"]')!.click();
+}
+
 function mountPanel(hostOverrides: Partial<SummaryPanelHost> = {}) {
   const container = document.createElement("div");
   document.body.append(container);
@@ -137,8 +142,10 @@ describe("schedule CSV panel actions", () => {
     });
     setSummarySelectedScheduleId("sched_csv");
     paint();
-    button("Export CSV…", container)?.click();
-    button("Import CSV…", container)?.click();
+    openMoreMenu(container);
+    button("Export CSV…")?.click();
+    openMoreMenu(container);
+    button("Import CSV…")?.click();
     expect(exported).toEqual(["sched_csv"]);
     expect(imported).toEqual(["sched_csv"]);
   });
@@ -158,8 +165,9 @@ describe("schedule CSV panel actions", () => {
     });
     setSummarySelectedScheduleId("sched_grouped");
     paint();
-    const exportButton = button("Export CSV…", container);
-    const importButton = button("Import CSV…", container);
+    openMoreMenu(container);
+    const exportButton = button("Export CSV…");
+    const importButton = button("Import CSV…");
     expect(exportButton?.disabled).toBe(false);
     expect(importButton?.disabled).toBe(true);
     expect(importButton?.title).toContain("read-only");
@@ -175,8 +183,9 @@ describe("schedule CSV panel actions", () => {
     });
     setSummarySelectedScheduleId("sched_csv");
     paint();
-    expect(button("Import CSV…", container)?.disabled).toBe(true);
-    expect(button("Export CSV…", container)?.disabled).toBe(false);
+    openMoreMenu(container);
+    expect(button("Import CSV…")?.disabled).toBe(true);
+    expect(button("Export CSV…")?.disabled).toBe(false);
     store.setReadOnly(false);
   });
 });

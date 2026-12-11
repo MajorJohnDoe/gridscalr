@@ -449,7 +449,9 @@ export async function captureDocumentation(page, { outputDir, base, locale = "en
 
   await summary.locator(".schedules-schedule-select").selectOption(DEMO_MEASURE_SCHEDULE_ID);
   await page.waitForTimeout(250);
-  await summary.getByRole("button", { name: labels.editTakeoffTableButton }).click();
+  await summary.locator(".schedules-more").click();
+  // The Edit item lives in the body-level overflow popover, not the panel.
+  await page.getByRole("button", { name: labels.editTakeoffTableButton }).click();
   const builder = page.getByRole("dialog", { name: labels.editTakeoffTableDialog });
   await builder.waitFor();
   await page.waitForTimeout(300);

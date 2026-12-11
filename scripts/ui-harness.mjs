@@ -499,7 +499,8 @@ export async function openScheduleCsvImport(page, labels = captureLabels("en")) 
   if (!itemId) throw new Error("the demo project has no measurement for the CSV import");
   const csv = `ID;Typ;Label [label]\r\n${itemId};item;Imported label\r\n`;
   const chooserPromise = page.waitForEvent("filechooser");
-  await summary.getByRole("button", { name: labels.importCsvButton }).click();
+  await summary.locator(".schedules-more").click();
+  await page.getByRole("button", { name: labels.importCsvButton }).click();
   const chooser = await chooserPromise;
   await chooser.setFiles({
     name: "schedule.csv",
@@ -544,7 +545,9 @@ export async function openScheduleBuilder(page) {
     await page.keyboard.press("Control+Alt+s");
     await summary.waitFor({ state: "visible" });
   }
-  await summary.getByRole("button", { name: "New takeoff table…" }).click();
+  // The head button's visible label is the short "+ Ny"; its accessible name
+  // is the full "New takeoff table".
+  await summary.getByRole("button", { name: "New takeoff table" }).click();
   const dialog = page.getByRole("dialog", { name: "New takeoff table" });
   await dialog.waitFor();
   return dialog;
@@ -588,7 +591,8 @@ export const closeReopenedSettings = closeReopenedTakeoffSettings;
  */
 export async function openTakeoffSettings(page, tabIndex = 0) {
   const summary = await openSummaryTab(page);
-  await summary.locator(".schedules-settings").click();
+  await summary.locator(".schedules-more").click();
+  await page.locator(".schedules-settings").click();
   const dialog = page.locator(".takeoff-settings-modal");
   await dialog.waitFor();
   if (tabIndex > 0) {
