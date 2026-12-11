@@ -74,6 +74,8 @@ export interface ListReorderOptions<E extends ListEntry> {
   orientation?: "vertical" | "horizontal";
   /** Touch long-press before a drag starts; omitted keeps native touch scrolling. */
   touchLongPressMs?: number;
+  /** Descendants that keep their own press behaviour instead of starting a drag. */
+  ignoreSelector?: string;
   dropLineClass?: string;
   dropLabelClass?: string;
   announcerClass?: string;
@@ -112,6 +114,7 @@ export class ListReorderController<E extends ListEntry = ListEntry> {
       feedback: this.feedback,
       heldRows: () => this.movedRows(),
       touchLongPressMs: options.touchLongPressMs,
+      ignoreSelector: options.ignoreSelector,
     });
   }
 

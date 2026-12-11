@@ -45,13 +45,16 @@ interface PendingThumbnail {
 
 let thumbnailObserver: IntersectionObserver | null = null;
 
-const pageNavigator = new RowNavigator(".page-card");
+const pageNavigator = new RowNavigator(".page-card-main");
 
 /** One window control keeps focus across the panel render it triggers. */
 let pendingWindowFocus: PageWindowAction | null = null;
 
 /** Page card that last held focus; restored when a render replaces the list. */
 let focusedPageId: string | null = null;
+
+/** Page whose pin toggle held focus, so a pin resync returns focus to it. */
+let focusedPinPageId: string | null = null;
 
 /** Stops observing page cards when the Pages tab is no longer mounted. */
 export function disconnectPageThumbnails(): void {
@@ -60,9 +63,11 @@ export function disconnectPageThumbnails(): void {
 }
 
 function thumbWidth(size: PageSize | undefined): number {
-  if (!size || size.height <= 0) return 60;
+  if (!size || size.height <= 0) return 51;
   const ratio = Math.max(0.55, Math.min(1.65, size.width / size.height));
-  return Math.round(Math.max(58, Math.min(132, 82 * ratio)));
+  // ~15% narrower than the former 82-based column, aspect ratio kept via the
+  // matching height in `.page-thumb`, so the saved width funds the pill row.
+  return Math.round(Math.max(49, Math.min(112, 70 * ratio)));
 }
 
 function applyThumbShape(thumb: HTMLElement, size: PageSize | undefined): void {
@@ -146,6 +151,7 @@ function renderEmptyPages(refs: ShellRefs, actions: PanelActions): void {
   pageReorder.detach();
   pageWindowState.reset();
   focusedPageId = null;
+  focusedPinPageId = null;
   pendingWindowFocus = null;
   const empty = el("div", "page-list page-list-empty");
   empty.append(el("p", "empty-note", t("page.emptyProject")));
@@ -235,9 +241,10 @@ export function renderPages(refs: ShellRefs, actions: PanelActions): void {
   const window = pageWindowState.window(visibleIds, currentAnchor);
   const list = el("div", "page-list");
   list.addEventListener("focusin", (event) => {
-    const id = (event.target as HTMLElement | null)?.closest<HTMLElement>(".page-card")?.dataset
-      .pageId;
+    const target = event.target as HTMLElement | null;
+    const id = target?.closest<HTMLElement>(".page-card")?.dataset.pageId;
     if (id) focusedPageId = id;
+    focusedPinPageId = target?.closest(".page-card-pin") ? (id ?? null) : null;
   });
   list.addEventListener("focusout", (event) => {
     const next = (event as FocusEvent).relatedTarget as Node | null;
@@ -250,6 +257,7 @@ export function renderPages(refs: ShellRefs, actions: PanelActions): void {
       const active = document.activeElement;
       if (active && list.contains(active)) return;
       focusedPageId = null;
+      focusedPinPageId = null;
     });
   });
   // Reordering maps a drop position in the rendered list, so it stays off while
@@ -307,18 +315,21 @@ export function renderPages(refs: ShellRefs, actions: PanelActions): void {
       const document = project.documents.find((entry) => entry.id === run.documentId);
       list.append(documentRunHeader(document?.name ?? "", run.count));
     }
-    const card = el("button", "page-card");
-    card.type = "button";
+    // The card is a plain container: the main button and the pin toggle are
+    // siblings, so no interactive element nests inside another.
+    const card = el("div", "page-card");
     card.dataset.page = String(page);
     card.dataset.pageId = pageId;
     card.classList.toggle("is-active", page === store.ui.page);
-    card.setAttribute(
+    const main = el("button", "page-card-main");
+    main.type = "button";
+    main.setAttribute(
       "aria-keyshortcuts",
       reorderEnabled
         ? `${PAGE_MENU_KEYSHORTCUTS} ${PAGE_REORDER_KEYSHORTCUTS}`
         : PAGE_MENU_KEYSHORTCUTS,
     );
-    card.setAttribute(
+    main.setAttribute(
       "aria-describedby",
       reorderEnabled
         ? `${PAGE_MENU_HINT_ID} ${PAGE_REORDER_HINT_ID} ${PAGE_SELECT_HINT_ID}`
@@ -391,11 +402,40 @@ export function renderPages(refs: ShellRefs, actions: PanelActions): void {
       pageCardLabel(badges, pageId, "status");
       info.append(badges, document.createTextNode(" "));
     }
-    card.append(thumb, info);
+    main.append(thumb, info);
+    card.append(main);
+    // Visible pin toggle in the card's top-right corner. The pinned state is
+    // the open-pages controller's own tab state (the same source the tab strip
+    // renders), read through `openPageTabInfo`; filled means pinned, outline
+    // means not pinned, in one neutral colour either way. Activating it never
+    // selects the page and never starts a card drag: every gesture that could
+    // reach the card or the list drag surface stops here.
+    const pinned = actions.openPageTabInfo?.(pageId).pinned ?? false;
+    const pinName = pageName ?? t("page.titleFallback", { page });
+    const pinLabel = pinned
+      ? t("openPages.unpinCard", { name: pinName })
+      : t("openPages.pinCard", { name: pinName });
+    const pin = el("button", `page-card-pin${pinned ? " is-pinned" : ""}`);
+    pin.type = "button";
+    pin.setAttribute("aria-pressed", String(pinned));
+    pin.setAttribute("aria-label", pinLabel);
+    pin.title = pinLabel;
+    pin.innerHTML = icon(pinned ? "pinFilled" : "pin", 14);
+    pin.addEventListener("pointerdown", (event) => event.stopPropagation());
+    pin.addEventListener("click", (event) => {
+      event.stopPropagation();
+      actions.togglePinPage(pageId);
+    });
+    pin.addEventListener("dblclick", (event) => event.stopPropagation());
+    pin.addEventListener("keydown", (event) => {
+      if (event.key === " " || event.key === "Enter") event.stopPropagation();
+    });
+    card.append(pin);
     if (reorderEnabled) card.append(dragHandle(t("page.dragHandle")));
     pendingThumbnails.set(card, { page, image });
-    refreshPageCardName(card);
+    refreshPageCardName(main);
     card.addEventListener("click", (event) => {
+      if ((event.target as HTMLElement | null)?.closest(".page-card-pin")) return;
       const project = store.project;
       const onTitle = Boolean((event.target as HTMLElement | null)?.closest(".page-title"));
       const plain = !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey;
@@ -457,10 +497,18 @@ export function renderPages(refs: ShellRefs, actions: PanelActions): void {
     const requested = pageWindowState.takeFocusRequest();
     const restoreId = requested ?? focusedPageId;
     if (restoreId) {
+      const cardEl = refs.dockBody.querySelector<HTMLElement>(
+        `.page-card[data-page-id="${CSS.escape(restoreId)}"]`,
+      );
+      const activeCard = refs.dockBody.querySelector<HTMLElement>(".page-card.is-active");
+      const pinTarget =
+        !requested && focusedPinPageId === restoreId
+          ? cardEl?.querySelector<HTMLElement>(".page-card-pin")
+          : undefined;
       const target =
-        refs.dockBody.querySelector<HTMLElement>(
-          `.page-card[data-page-id="${CSS.escape(restoreId)}"]`,
-        ) ?? refs.dockBody.querySelector<HTMLElement>(".page-card.is-active");
+        pinTarget ??
+        cardEl?.querySelector<HTMLElement>(".page-card-main") ??
+        activeCard?.querySelector<HTMLElement>(".page-card-main");
       target?.focus({ preventScroll: true });
     }
   }
@@ -528,7 +576,7 @@ export function refreshPageStatusBadges(refs: ShellRefs, actions: PanelActions):
     } else {
       existing?.remove();
     }
-    refreshPageCardName(card);
+    refreshPageCardName(card.querySelector<HTMLElement>(".page-card-main") ?? card);
   }
 }
 

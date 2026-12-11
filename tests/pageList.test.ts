@@ -44,6 +44,8 @@ function mount(): Mounted {
     deletePages: vi.fn(),
     insertPage: vi.fn(),
     pinPage: vi.fn(),
+    togglePinPage: vi.fn(),
+    openPageTabInfo: vi.fn((pageId: string) => ({ pinned: pageId === "page_2" })),
   } as unknown as PanelActions;
   const render = () => renderPages(refs, actions);
   renderRef.current = render;
@@ -158,6 +160,78 @@ describe("Pages panel window", () => {
     expect(actions.pinPage).toHaveBeenCalledWith("page_2");
   });
 
+  it("shows a pin toggle on every card, pressed only where the page is pinned", () => {
+    store.setProject(projectWithPages(3), "/tmp/page-list.gridscalr", false);
+    store.ui.leftTab = "pages";
+    store.ui.page = 1;
+    const { refs, render } = mount();
+    render();
+
+    const pins = refs.dockBody.querySelectorAll<HTMLButtonElement>(".page-card-pin");
+    expect(pins).toHaveLength(3);
+    expect(card(refs, 1).querySelector(".page-card-pin")?.getAttribute("aria-pressed")).toBe(
+      "false",
+    );
+    expect(card(refs, 2).querySelector(".page-card-pin")?.getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+    expect(card(refs, 2).querySelector(".page-card-pin")?.getAttribute("aria-label")).toBe(
+      "Unpin page: Page 2",
+    );
+    expect(card(refs, 3).querySelector(".page-card-pin")?.getAttribute("aria-label")).toBe(
+      "Pin page: Page 3",
+    );
+    const pin = card(refs, 3).querySelector<HTMLButtonElement>(".page-card-pin")!;
+    expect(pin.tabIndex).toBe(0);
+    pin.focus();
+    expect(document.activeElement).toBe(pin);
+  });
+
+  it("toggles the pin from the icon without selecting the page or pinning by gesture", () => {
+    store.setProject(projectWithPages(3), "/tmp/page-list.gridscalr", false);
+    store.ui.leftTab = "pages";
+    store.ui.page = 1;
+    const { refs, actions, render } = mount();
+    render();
+
+    const pin = card(refs, 3).querySelector<HTMLElement>(".page-card-pin")!;
+    click(pin);
+    expect(actions.togglePinPage).toHaveBeenCalledWith("page_3");
+    expect(actions.pinPage).not.toHaveBeenCalled();
+    expect(store.ui.page).toBe(1);
+    expect(pageReorder.selectionIds()).toEqual([]);
+
+    // A double-click on the icon itself is not the card pin gesture either.
+    dblclick(pin);
+    expect(actions.togglePinPage).toHaveBeenCalledTimes(1);
+    expect(actions.pinPage).not.toHaveBeenCalled();
+    expect(store.ui.page).toBe(1);
+  });
+
+  it("reflects a gesture pin on the icon after the panel resyncs", () => {
+    const pinned = new Set<string>();
+    store.setProject(projectWithPages(3), "/tmp/page-list.gridscalr", false);
+    store.ui.leftTab = "pages";
+    store.ui.page = 1;
+    const { refs, actions, render } = mount();
+    vi.mocked(actions.pinPage).mockImplementation((pageId: string) => {
+      pinned.add(pageId);
+    });
+    actions.openPageTabInfo = (pageId) => ({ pinned: pinned.has(pageId) });
+    render();
+    expect(card(refs, 2).querySelector(".page-card-pin")?.getAttribute("aria-pressed")).toBe(
+      "false",
+    );
+
+    click(card(refs, 2));
+    click(card(refs, 2));
+    expect(actions.pinPage).toHaveBeenCalledWith("page_2");
+    render();
+    expect(card(refs, 2).querySelector(".page-card-pin")?.getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+  });
+
   it("pins on a native double-click on the card body", () => {
     store.setProject(projectWithPages(3), "/tmp/page-list.gridscalr", false);
     store.ui.leftTab = "pages";
@@ -221,12 +295,15 @@ describe("Pages panel window", () => {
     store.ui.page = 1;
     const { refs, render } = mount();
     render();
-    card(refs, 1).focus();
-    expect(document.activeElement).toBe(card(refs, 1));
+    card(refs, 1).querySelector<HTMLElement>(".page-card-main")!.focus();
+    expect(document.activeElement).toBe(card(refs, 1).querySelector(".page-card-main"));
 
     store.setPage(140);
     render();
-    expect(document.activeElement?.getAttribute("data-page")).toBe("140");
+    expect(
+      (document.activeElement as HTMLElement | null)?.closest<HTMLElement>(".page-card")?.dataset
+        .page,
+    ).toBe("140");
   });
 
   it("keeps one range bar when a filtered status refresh rebuilds the panel", () => {
@@ -334,7 +411,10 @@ describe("Pages panel window", () => {
     pageWindowState.requestFocus("page_1");
     pageStatus.setFilter("all");
     render();
-    expect(document.activeElement?.getAttribute("data-page")).toBe("1");
+    expect(
+      (document.activeElement as HTMLElement | null)?.closest<HTMLElement>(".page-card")?.dataset
+        .page,
+    ).toBe("1");
     expect(document.activeElement?.hasAttribute("data-page-window-action")).toBe(false);
   });
 
@@ -368,7 +448,10 @@ describe("Pages panel window", () => {
     pageWindowState.requestFocus("page_1");
     render();
     expect(refs.dockBody.querySelector(".page-window-input")).not.toBeNull();
-    expect(document.activeElement?.getAttribute("data-page")).toBe("1");
+    expect(
+      (document.activeElement as HTMLElement | null)?.closest<HTMLElement>(".page-card")?.dataset
+        .page,
+    ).toBe("1");
     expect(document.activeElement?.hasAttribute("data-page-window-action")).toBe(false);
   });
 

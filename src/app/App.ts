@@ -291,6 +291,7 @@ export class App {
       deletePages: (pageIds) => void deletePagesFlow(this.hosts.pageFlowHost(), pageIds),
       duplicatePages: (pageIds) => void duplicatePagesFlow(this.hosts.pageFlowHost(), pageIds),
       pinPage: (pageId) => this.openPages.pinPage(pageId),
+      togglePinPage: (pageId) => this.openPages.togglePin(pageId),
       openPageTabInfo: (pageId) => this.openPages.tabInfo(pageId),
       reorderPage: (pageId, targetIndex) =>
         void reorderProjectPage(this.hosts.pageActionHost(), pageId, targetIndex),
@@ -386,6 +387,7 @@ export class App {
       thumbnailNow: (page) => this.thumbnails?.get(page) ?? null,
       requestThumbnail: (page) => this.thumbnails?.request(page) ?? Promise.resolve(null),
       pageSize: (page) => this.pageSizes.get(page),
+      onPinStateChange: () => this.renderAll(),
     });
 
     this.unsubscribe = store.subscribe((reason) => {

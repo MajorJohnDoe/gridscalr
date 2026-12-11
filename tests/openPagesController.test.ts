@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createProject } from "../src/model/layers";
 import { store } from "../src/state/store";
 import {
@@ -44,6 +44,29 @@ describe("open-pages controller lifecycle", () => {
     expect(store.projectLoadId).toBe(before + 1);
     store.closeProject();
     expect(store.projectLoadId).toBe(before + 2);
+  });
+
+  it("toggles a card pin without navigating, and unpins it again", () => {
+    const onPinStateChange = vi.fn();
+    const { mount, controller, visited } = mountController({ onPinStateChange });
+    store.setProject(projectWithPages(4), null);
+    expect(store.ui.page).toBe(1);
+    visited.length = 0;
+
+    controller.togglePin(pageIdFor(3));
+    expect(controller.tabInfo(pageIdFor(3))).toEqual({ pinned: true });
+    expect(tabIds(mount)).toContain(pageIdFor(3));
+    expect(activeId(mount)).toBe(pageIdFor(1));
+    expect(store.ui.page).toBe(1);
+    expect(visited).toEqual([]);
+    expect(onPinStateChange).toHaveBeenCalledTimes(1);
+
+    controller.togglePin(pageIdFor(3));
+    expect(controller.tabInfo(pageIdFor(3))).toEqual({ pinned: false });
+    expect(activeId(mount)).toBe(pageIdFor(1));
+    expect(store.ui.page).toBe(1);
+    expect(visited).toEqual([]);
+    expect(onPinStateChange).toHaveBeenCalledTimes(2);
   });
 
   it("keeps pinned tabs when a no-move gesture cancel replaces the project object", () => {
