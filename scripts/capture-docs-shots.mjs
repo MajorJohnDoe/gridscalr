@@ -255,9 +255,9 @@ export const shots = [
   {
     file: "schedule-builder.png",
     title: "Takeoff table builder",
-    alt: "The GridScalr takeoff table builder with Save, Duplicate and Delete in the dialog header, plus name, measurement source, columns, grouping, sorting, totals and filters.",
+    alt: "The GridScalr takeoff table builder with a text-only Save in the dialog header, Duplicate and Delete in the More actions menu, plus name, measurement source, columns, grouping, sorting, totals, filters and a live preview beside the controls.",
     description:
-      "Save, Duplicate and Delete sit in the header beside Close while the columns, grouping, sorting, filters and totals use the real takeoff table engine.",
+      "Save is the only primary header action beside Close, with Duplicate and Delete behind the More actions menu, while the columns, grouping, sorting, filters and totals use the real takeoff table engine and the preview stays visible beside them.",
   },
   {
     file: "takeoff-settings-cards.png",

@@ -331,177 +331,6 @@
   border: 0;
 }
 
-/* ---------- Builder ---------- */
-
-.schedules-builder {
-  gap: 14px;
-}
-
-.schedules-builder-top {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
-  gap: 10px;
-}
-
-.schedules-builder-sections {
-  display: grid;
-  gap: 12px;
-}
-
-.schedules-builder-section {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface-panel);
-}
-
-.schedules-builder-section-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-.schedules-builder-title {
-  margin: 0;
-  font-size: 12px;
-  font-weight: 650;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
-  color: var(--muted-2);
-}
-
-.schedules-builder-subtitle {
-  margin: 4px 0 0;
-  font-size: 11px;
-  color: var(--muted);
-}
-
-.schedules-builder-count {
-  margin-left: auto;
-  font-size: 11px;
-  color: var(--muted);
-}
-
-.schedules-builder-add {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-left: auto;
-}
-
-.schedules-builder-columns {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.schedules-builder-column {
-  display: grid;
-  grid-template-columns: auto minmax(70px, 1fr) minmax(70px, 1.2fr) auto auto;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 6px;
-  border: 1px solid var(--border-soft);
-  border-radius: 6px;
-}
-
-.schedules-builder-column.is-drop-target {
-  border-color: var(--accent);
-}
-
-.schedules-builder-column-field {
-  font-size: 11px;
-  color: var(--muted-2);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.schedules-builder-column-field.is-invalid {
-  color: var(--danger);
-}
-
-.schedules-builder-column-label {
-  height: 24px;
-  font-size: 11px;
-}
-
-.schedules-builder-handle {
-  cursor: grab;
-}
-
-.schedules-builder-row-actions {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-}
-
-.schedules-builder-rule {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-}
-
-.schedules-builder-rule .select {
-  max-width: 220px;
-}
-
-.schedules-builder-multifield {
-  min-width: 0;
-}
-
-.schedules-builder-multiselect {
-  height: auto;
-  min-height: 56px;
-  font-size: 11px;
-}
-
-.schedules-builder-filters {
-  gap: 10px;
-}
-
-.schedules-builder-custom-filter {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 6px;
-  padding: 6px;
-  border: 1px solid var(--border-soft);
-  border-radius: 6px;
-}
-
-.schedules-builder-problems {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-/*
- * The delete confirmation is mounted under the dialog header instead of inside
- * the scrolling body, so it is visible without scrolling when the header
- * Delete action is used.
- */
-.schedules-builder-confirm {
-  flex: 0 0 auto;
-  margin: 10px 16px 0;
-}
-
-.schedules-preview-body {
-  overflow: auto;
-  max-height: 300px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-}
-
-.schedules-preview-table {
-  font-size: 11px;
-}
-
 /* ---------- Card sources ---------- */
 
 .schedules-roles {
@@ -531,6 +360,19 @@
 
 .schedules-role-select {
   max-width: 220px;
+}
+
+/* Narrow window: the rail stacks above the controls and keeps its own scroll. */
+@media (max-width: 900px) {
+  .schedules-builder-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .schedules-builder-rail {
+    position: static;
+    order: -1;
+    max-height: 320px;
+  }
 }
 
 @media (max-width: 1100px) {

@@ -69,7 +69,140 @@ function pageOptions(ctx: BuilderContext): { value: string; label: string }[] {
   }));
 }
 
-function standardFilters(ctx: BuilderContext, section: HTMLElement): void {
+/**
+ * Active filters as removable chips at the top of the section. The editors
+ * below stay the source of truth; a chip only summarises and clears one
+ * filter, so a value set in the editor is visible without opening anything.
+ */
+interface FilterChip {
+  name: string;
+  summary: string;
+  clear: () => void;
+}
+
+function activeFilterChips(ctx: BuilderContext): FilterChip[] {
+  const { project, draft } = ctx;
+  const filters = draft.filters;
+  const isSpace = draft.source === "spaces";
+  const chips: FilterChip[] = [];
+  const summarise = (values: readonly string[], labels: Map<string, string>): string =>
+    values.map((value) => labels.get(value) ?? value).join(", ");
+
+  const pageIds = filters.pageIds ?? [];
+  if (pageIds.length) {
+    chips.push({
+      name: t("schedules.filter.page"),
+      summary: summarise(
+        pageIds,
+        new Map(pageOptions(ctx).map((entry) => [entry.value, entry.label])),
+      ),
+      clear: () => setList(filters, "pageIds", []),
+    });
+  }
+  if (!isSpace) {
+    const categoryIds = filters.categoryIds ?? [];
+    if (categoryIds.length) {
+      chips.push({
+        name: t("schedules.filter.category"),
+        summary: summarise(
+          categoryIds,
+          new Map(project.categories.map((entry) => [entry.id, entry.name])),
+        ),
+        clear: () => setList(filters, "categoryIds", []),
+      });
+    }
+    const countTypes = filters.countTypes ?? [];
+    if (countTypes.length) {
+      chips.push({
+        name: t("schedules.filter.countType"),
+        summary: summarise(
+          countTypes,
+          new Map(project.countTypes.map((entry) => [entry.id, countTypeLabel(project, entry.id)])),
+        ),
+        clear: () => setList(filters, "countTypes", []),
+      });
+    }
+    const itemKinds = filters.itemKinds ?? [];
+    if (itemKinds.length) {
+      chips.push({
+        name: t("schedules.filter.itemKind"),
+        summary: summarise(
+          itemKinds,
+          new Map(MEASUREMENT_ITEM_KINDS.map((kind) => [kind, t(`kind.${kind}` as MessageKey)])),
+        ),
+        clear: () => setList(filters, "itemKinds", []),
+      });
+    }
+  }
+  const spaceIds = filters.spaceIds ?? [];
+  if (spaceIds.length) {
+    chips.push({
+      name: t("schedules.filter.space"),
+      summary: summarise(
+        spaceIds,
+        new Map(
+          project.spaces.map((space) => [
+            space.id,
+            space.number ? `${space.number} ${space.name}` : space.name,
+          ]),
+        ),
+      ),
+      clear: () => setList(filters, "spaceIds", []),
+    });
+  }
+  for (const filter of filters.custom ?? []) {
+    const field =
+      project.fieldDefinitions.find((entry) => entry.id === filter.fieldId)?.label ??
+      filter.fieldId;
+    chips.push({
+      name: field,
+      summary:
+        filter.value === undefined
+          ? t(`schedules.customOp.${filter.op}` as MessageKey)
+          : String(filter.value),
+      clear: () => {
+        draft.filters.custom = (draft.filters.custom ?? []).filter((entry) => entry !== filter);
+        if (!draft.filters.custom.length) delete draft.filters.custom;
+      },
+    });
+  }
+  return chips;
+}
+
+/**
+ * Renders the chip row and returns a sync that re-renders it in place, so a
+ * filter edit (which refreshes without rebuilding, to keep focus in the
+ * multi-select) still updates the chips immediately.
+ */
+function filterChips(ctx: BuilderContext, section: HTMLElement): () => void {
+  const row = el("div", "schedules-builder-chips");
+  section.append(row);
+  const sync = (): void => {
+    row.replaceChildren();
+    for (const chip of activeFilterChips(ctx)) {
+      const element = el("span", "schedules-builder-chip");
+      const remove = el("button", "icon-btn schedules-builder-chip-remove");
+      remove.type = "button";
+      const label = t("schedules.builder.removeFilterChip", { filter: chip.name });
+      remove.setAttribute("aria-label", label);
+      remove.title = label;
+      remove.innerHTML = icon("close", 12);
+      remove.addEventListener("click", () => {
+        chip.clear();
+        ctx.rebuild();
+      });
+      element.append(
+        el("span", "schedules-builder-chip-text", `${chip.name}: ${chip.summary}`),
+        remove,
+      );
+      row.append(element);
+    }
+  };
+  sync();
+  return sync;
+}
+
+function standardFilters(ctx: BuilderContext, section: HTMLElement, syncChips: () => void): void {
   const { project, draft } = ctx;
   const filters = draft.filters;
   const isSpace = draft.source === "spaces";
@@ -77,6 +210,7 @@ function standardFilters(ctx: BuilderContext, section: HTMLElement): void {
     multiSelect(t("schedules.filter.page"), pageOptions(ctx), filters.pageIds ?? [], (values) => {
       setList(filters, "pageIds", values);
       ctx.refresh();
+      syncChips();
     }),
   );
   if (!isSpace) {
@@ -88,6 +222,7 @@ function standardFilters(ctx: BuilderContext, section: HTMLElement): void {
         (values) => {
           setList(filters, "categoryIds", values);
           ctx.refresh();
+          syncChips();
         },
       ),
       multiSelect(
@@ -100,6 +235,7 @@ function standardFilters(ctx: BuilderContext, section: HTMLElement): void {
         (values) => {
           setList(filters, "countTypes", values);
           ctx.refresh();
+          syncChips();
         },
       ),
       multiSelect(
@@ -112,6 +248,7 @@ function standardFilters(ctx: BuilderContext, section: HTMLElement): void {
         (values) => {
           setList(filters, "itemKinds", values);
           ctx.refresh();
+          syncChips();
         },
       ),
     );
@@ -127,12 +264,13 @@ function standardFilters(ctx: BuilderContext, section: HTMLElement): void {
       (values) => {
         setList(filters, "spaceIds", values);
         ctx.refresh();
+        syncChips();
       },
     ),
   );
 }
 
-function customFilters(ctx: BuilderContext, section: HTMLElement): void {
+function customFilters(ctx: BuilderContext, section: HTMLElement, syncChips: () => void): void {
   const { project, draft } = ctx;
   const fields = scheduleFieldsForSource(project, draft.source).filter((field) => field.fieldId);
   const title = el("h4", "schedules-builder-subtitle", t("schedules.builder.customFilters"));
@@ -190,6 +328,7 @@ function customFilters(ctx: BuilderContext, section: HTMLElement): void {
             if (value === undefined) delete filter.value;
             else filter.value = value;
             ctx.refresh();
+            syncChips();
           },
         }),
       );
@@ -205,6 +344,7 @@ function customFilters(ctx: BuilderContext, section: HTMLElement): void {
         if (input.value) filter.value = input.value;
         else delete filter.value;
         ctx.refresh();
+        syncChips();
       });
       row.append(input);
     }
@@ -232,11 +372,13 @@ function customFilters(ctx: BuilderContext, section: HTMLElement): void {
 
 export function filtersSection(ctx: BuilderContext): HTMLElement {
   const section = el("section", "schedules-builder-section schedules-builder-filters");
+  section.dataset.section = "filters";
   const head = el("div", "schedules-builder-section-head");
   head.append(el("h3", "schedules-builder-title", t("schedules.builder.filters")));
   section.append(head);
-  standardFilters(ctx, section);
-  customFilters(ctx, section);
+  const syncChips = filterChips(ctx, section);
+  standardFilters(ctx, section, syncChips);
+  customFilters(ctx, section, syncChips);
   const problems = scheduleDraftProblems(ctx.project, ctx.draft).filter(
     (problem) =>
       problem.code === "invalidFilter" ||

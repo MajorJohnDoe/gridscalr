@@ -1,0 +1,369 @@
+/*
+ * Takeoff table builder (#502): split controls/preview layout, calm column
+ * rows, filter chips, save-state pill and the problems strip. Split out of
+ * schedules.css so the builder surface keeps its own file budget.
+ */
+
+/* ---------- Builder ---------- */
+
+.schedules-builder {
+  gap: 14px;
+}
+
+/* Split layout: controls scroll on the left, the preview rail sticks. */
+.schedules-builder-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(300px, 0.95fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.schedules-builder-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.schedules-builder-rail {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(min(90vh, 900px) - 150px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-panel);
+  overflow: hidden;
+}
+
+.schedules-builder-rail .schedules-builder-preview {
+  flex: 1;
+  min-height: 0;
+  border: 0;
+  background: transparent;
+}
+
+.schedules-builder-rail .schedules-preview-body {
+  flex: 1;
+  min-height: 120px;
+  max-height: none;
+}
+
+.schedules-builder-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(120px, 1fr) minmax(150px, 1.1fr);
+  gap: 10px;
+}
+
+/* The row-mode segmented control fills its field instead of overflowing. */
+.schedules-builder .segmented {
+  display: flex;
+  width: 100%;
+}
+
+.schedules-builder .segmented-btn {
+  flex: 1;
+  min-width: 0;
+}
+
+.schedules-builder-rowmode-note {
+  margin: 0;
+}
+
+.schedules-builder-sections {
+  display: grid;
+  gap: 12px;
+}
+
+/*
+ * The saved/unsaved pill sits in the dialog titles. The window stays open
+ * after a save by design, so this is the only persistent save-state signal.
+ */
+.schedules-builder-save-state {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 1px 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 10.5px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.schedules-builder-save-state.is-unsaved {
+  color: var(--warning, var(--accent));
+  border-color: var(--warning, var(--border));
+}
+
+.schedules-builder-save-state.is-saved {
+  color: var(--jade-bright, var(--accent));
+}
+
+/* Text-only Save: keep the label visible even when the header goes icon-only. */
+@media (max-width: 1100px) {
+  .modal-header-action.schedules-builder-save {
+    width: auto;
+    padding: 0 10px;
+  }
+
+  .modal-header-action.schedules-builder-save .modal-header-action-label {
+    display: inline;
+  }
+}
+
+/*
+ * Validation problems render under the dialog header, outside the scrolling
+ * body, so they are visible without scrolling the controls.
+ */
+.schedules-builder-problems {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 0 0 auto;
+  margin: 10px 16px 0;
+}
+
+.schedules-builder-problems:empty {
+  display: none;
+}
+
+.schedules-builder-problem-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.schedules-builder-problem-row .form-warning {
+  margin: 0;
+  flex: 1;
+}
+
+.schedules-builder-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-panel);
+}
+
+.schedules-builder-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.schedules-builder-title {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--muted-2);
+}
+
+.schedules-builder-subtitle {
+  margin: 4px 0 0;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.schedules-builder-count {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.schedules-builder-add {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.schedules-builder-columns {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.schedules-builder-column {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+}
+
+.schedules-builder-column:hover,
+.schedules-builder-column:focus-within {
+  background: var(--surface-panel-2, var(--panel-hover));
+  border-color: var(--border-soft);
+}
+
+.schedules-builder-column.is-drop-target {
+  border-color: var(--accent);
+}
+
+.schedules-builder-column-field {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.schedules-builder-column-fieldname {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--muted-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.schedules-builder-column-field.is-invalid {
+  color: var(--danger);
+}
+
+.schedules-builder-column.is-hidden-column .schedules-builder-column-field {
+  color: var(--muted-2);
+}
+
+.schedules-builder-visible-count {
+  font-size: 11px;
+  color: var(--muted-2);
+}
+
+.schedules-builder-column-label {
+  height: 24px;
+  font-size: 11px;
+  min-width: 0;
+}
+
+.schedules-builder-handle {
+  cursor: grab;
+}
+
+.schedules-builder-eye[aria-pressed="false"] {
+  color: var(--muted-2);
+}
+
+/*
+ * Move/remove/heading affordances appear on hover or keyboard focus within
+ * the row; on touch (no hover) they stay visible.
+ */
+.schedules-builder-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  opacity: 0;
+}
+
+.schedules-builder-column:hover .schedules-builder-row-actions,
+.schedules-builder-column:focus-within .schedules-builder-row-actions {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .schedules-builder-row-actions {
+    opacity: 1;
+  }
+}
+
+.schedules-builder-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.schedules-builder-chips:empty {
+  display: none;
+}
+
+.schedules-builder-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 4px 2px 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-deep);
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.schedules-builder-chip-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 260px;
+}
+
+.schedules-builder-chip-remove {
+  flex: 0 0 auto;
+}
+
+.schedules-builder-rule {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.schedules-builder-rule .select {
+  max-width: 220px;
+}
+
+.schedules-builder-multifield {
+  min-width: 0;
+}
+
+.schedules-builder-multiselect {
+  height: auto;
+  min-height: 56px;
+  font-size: 11px;
+}
+
+.schedules-builder-filters {
+  gap: 10px;
+}
+
+.schedules-builder-custom-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 6px;
+  border: 1px solid var(--border-soft);
+  border-radius: 6px;
+}
+
+/*
+ * The delete confirmation is mounted under the dialog header instead of inside
+ * the scrolling body, so it is visible without scrolling when the header
+ * Delete action is used.
+ */
+.schedules-builder-confirm {
+  flex: 0 0 auto;
+  margin: 10px 16px 0;
+}
+
+.schedules-preview-body {
+  overflow: auto;
+  max-height: 300px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.schedules-preview-table {
+  font-size: 11px;
+}

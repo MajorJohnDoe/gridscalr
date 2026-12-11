@@ -1,5 +1,6 @@
-import { el, option } from "../../../ui/dom";
+import { el } from "../../../ui/dom";
 import { icon } from "../../../ui/icons";
+import { showPopover } from "../../../ui/popover";
 import { t } from "../../../i18n";
 import { makeColumn, scheduleFieldInfo, scheduleFieldsForSource } from "../model";
 import type { ScheduleDraft } from "../model";
@@ -11,6 +12,12 @@ import type { BuilderContext } from "./builderContext";
  * up/down buttons write the same array order, and a hidden column keeps its
  * place so showing it again does not move it. The drag is pointer-based, so a
  * desktop shell that owns OS drag-and-drop cannot swallow it.
+ *
+ * The field name is shown once per row. A custom heading is edited inline on
+ * demand (the pencil swaps the name for an input, Enter/Escape closes it) and
+ * updates the preview live through `refresh`, which never rebuilds the focused
+ * control. Visibility is an eye toggle (`aria-pressed`); the move, remove and
+ * heading affordances are revealed on hover/focus so a calm row stays calm.
  */
 
 function iconButton(markup: string, label: string, onClick: () => void): HTMLButtonElement {
@@ -32,26 +39,54 @@ function moveColumn(draft: ScheduleDraft, from: number, to: number): boolean {
 
 export function columnsSection(ctx: BuilderContext): HTMLElement {
   const { project, draft } = ctx;
-  const section = el("section", "schedules-builder-section");
+  const section = el("section", "schedules-builder-section schedules-builder-columns-section");
+  section.dataset.section = "columns";
   const head = el("div", "schedules-builder-section-head");
   head.append(el("h3", "schedules-builder-title", t("schedules.builder.columns")));
+  const visibleCount = el(
+    "span",
+    "schedules-builder-visible-count",
+    t("schedules.builder.columnsVisibleCount", {
+      visible: draft.columns.filter((column) => column.visible !== false).length,
+      total: draft.columns.length,
+    }),
+  );
+  head.append(visibleCount);
 
   const fields = scheduleFieldsForSource(project, draft.source);
-  const addField = el("select", "select schedules-builder-field-picker");
-  addField.setAttribute("aria-label", t("schedules.builder.addColumnField"));
-  for (const field of fields) {
-    addField.append(option(field.ref, field.invalid ? field.ref : field.label));
-  }
-  const add = el("button", "btn btn-small", t("schedules.builder.addColumn"));
+  const add = el(
+    "button",
+    "btn btn-small btn-ghost schedules-builder-add-column",
+    t("schedules.builder.addColumn"),
+  );
   add.type = "button";
+  add.setAttribute("aria-haspopup", "menu");
   add.addEventListener("click", () => {
-    if (!addField.value) return;
-    const info = scheduleFieldInfo(project, draft.source, addField.value);
-    draft.columns.push(makeColumn(addField.value, draft.columns, info));
-    ctx.rebuild();
+    showPopover(
+      add,
+      fields.map((field) => {
+        const inUse = draft.columns.some((column) => column.field === field.ref);
+        return {
+          label: inUse
+            ? t("schedules.builder.columnAlreadyAdded", { field: field.label })
+            : field.label,
+          checked: inUse,
+          disabled: inUse,
+          action: () => {
+            const info = scheduleFieldInfo(project, draft.source, field.ref);
+            draft.columns.push(makeColumn(field.ref, draft.columns, info));
+            ctx.editingColumn = null;
+            ctx.rebuild();
+            document
+              .querySelector<HTMLButtonElement>(".schedules-builder-add-column")
+              ?.focus({ preventScroll: true });
+          },
+        };
+      }),
+    );
   });
   const addRow = el("div", "schedules-builder-add");
-  addRow.append(addField, add);
+  addRow.append(add);
   head.append(addRow);
   section.append(head);
 
@@ -105,6 +140,7 @@ export function columnsSection(ctx: BuilderContext): HTMLElement {
       dragIndex = null;
       clearDropTarget();
       if (from === null || to < 0) return;
+      ctx.editingColumn = null;
       if (moveColumn(draft, from, to)) ctx.rebuild();
     },
     onCancel: () => {
@@ -115,9 +151,12 @@ export function columnsSection(ctx: BuilderContext): HTMLElement {
 
   draft.columns.forEach((column, index) => {
     const info = scheduleFieldInfo(project, draft.source, column.field);
+    const visible = column.visible !== false;
     const row = el("div", "schedules-builder-column");
     row.setAttribute("role", "listitem");
     row.dataset.index = String(index);
+    row.dataset.field = column.field;
+    if (!visible) row.classList.add("is-hidden-column");
 
     const handle = el("button", "icon-btn schedules-builder-handle");
     handle.type = "button";
@@ -125,44 +164,100 @@ export function columnsSection(ctx: BuilderContext): HTMLElement {
     handle.setAttribute("aria-label", t("schedules.builder.dragColumnAria", { field: info.label }));
     handle.innerHTML = icon("grip", 14);
 
-    const label = el("input", "input schedules-builder-column-label");
-    label.type = "text";
-    label.value = column.label ?? "";
-    label.placeholder = info.label;
-    label.setAttribute("aria-label", t("schedules.builder.columnLabelAria", { field: info.label }));
-    label.addEventListener("input", () => {
-      if (label.value.trim()) column.label = label.value;
-      else delete column.label;
-      ctx.refresh();
-    });
-
-    const fieldName = el("span", "schedules-builder-column-field");
-    if (info.invalid) {
-      fieldName.classList.add("is-invalid");
-      fieldName.textContent = t("schedules.invalidField", { field: column.field });
+    // The name area: the field name once, or an inline heading input while the
+    // pencil edit is open. A custom heading keeps the field name as a small
+    // suffix so the row still says which field it is.
+    let nameArea: HTMLElement;
+    if (ctx.editingColumn === index) {
+      const input = el("input", "input schedules-builder-column-label");
+      input.type = "text";
+      input.value = column.label ?? "";
+      input.placeholder = info.label;
+      input.setAttribute(
+        "aria-label",
+        t("schedules.builder.columnLabelAria", { field: info.label }),
+      );
+      input.addEventListener("input", () => {
+        if (input.value.trim()) column.label = input.value;
+        else delete column.label;
+        ctx.refresh();
+      });
+      const finishEditing = () => {
+        ctx.editingColumn = null;
+        ctx.rebuild();
+        document
+          .querySelector<HTMLButtonElement>(
+            `.schedules-builder-column[data-index="${index}"] .schedules-builder-column-edit`,
+          )
+          ?.focus({ preventScroll: true });
+      };
+      input.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === "Escape") {
+          event.preventDefault();
+          finishEditing();
+        }
+      });
+      nameArea = input;
+      // Focus the input the rebuild just mounted.
+      queueMicrotask(() => {
+        input.focus();
+        input.select();
+      });
     } else {
-      fieldName.textContent = info.label;
+      const name = el("span", "schedules-builder-column-field");
+      if (info.invalid) {
+        name.classList.add("is-invalid");
+        name.textContent = t("schedules.invalidField", { field: column.field });
+      } else if (column.label) {
+        name.append(
+          el("span", "schedules-builder-column-heading", column.label),
+          el("span", "schedules-builder-column-fieldname", info.label),
+        );
+      } else {
+        name.textContent = info.label;
+      }
+      nameArea = name;
     }
 
-    const visibleLabel = el("label", "check-row schedules-builder-visible");
-    const visible = el("input");
-    visible.type = "checkbox";
-    visible.checked = column.visible !== false;
-    visible.setAttribute(
-      "aria-label",
-      t("schedules.builder.columnVisibleAria", { field: info.label }),
-    );
-    visible.addEventListener("change", () => {
-      column.visible = visible.checked;
+    const eye = el("button", "icon-btn schedules-builder-visible schedules-builder-eye");
+    eye.type = "button";
+    const paintEye = (shown: boolean) => {
+      eye.innerHTML = icon(shown ? "eye" : "eyeOff", 14);
+      eye.setAttribute("aria-pressed", String(shown));
+      const label = shown
+        ? t("schedules.builder.hideColumnAria", { field: info.label })
+        : t("schedules.builder.columnVisibleAria", { field: info.label });
+      eye.setAttribute("aria-label", label);
+      eye.title = label;
+    };
+    paintEye(visible);
+    eye.addEventListener("click", () => {
+      column.visible = eye.getAttribute("aria-pressed") !== "true";
+      const shown = column.visible !== false;
+      paintEye(shown);
+      row.classList.toggle("is-hidden-column", !shown);
+      visibleCount.textContent = t("schedules.builder.columnsVisibleCount", {
+        visible: draft.columns.filter((entry) => entry.visible !== false).length,
+        total: draft.columns.length,
+      });
       ctx.refresh();
     });
-    visibleLabel.append(visible, el("span", "", t("schedules.builder.visible")));
 
     const actions = el("div", "schedules-builder-row-actions");
+    const edit = iconButton(
+      icon("pen", 14),
+      t("schedules.builder.editHeadingAria", { field: info.label }),
+      () => {
+        ctx.editingColumn = ctx.editingColumn === index ? null : index;
+        ctx.rebuild();
+      },
+    );
+    edit.classList.add("schedules-builder-column-edit");
     const up = iconButton(
       icon("up", 14),
       t("schedules.builder.moveUpAria", { field: info.label }),
       () => {
+        ctx.editingColumn = null;
         if (moveColumn(draft, index, index - 1)) ctx.rebuild();
       },
     );
@@ -171,6 +266,7 @@ export function columnsSection(ctx: BuilderContext): HTMLElement {
       icon("down", 14),
       t("schedules.builder.moveDownAria", { field: info.label }),
       () => {
+        ctx.editingColumn = null;
         if (moveColumn(draft, index, index + 1)) ctx.rebuild();
       },
     );
@@ -179,13 +275,14 @@ export function columnsSection(ctx: BuilderContext): HTMLElement {
       icon("trash", 14),
       t("schedules.builder.removeColumnAria", { field: info.label }),
       () => {
+        ctx.editingColumn = null;
         draft.columns = draft.columns.filter((entry) => entry !== column);
         ctx.rebuild();
       },
     );
-    actions.append(up, down, remove);
+    actions.append(edit, up, down, remove);
 
-    row.append(handle, fieldName, label, visibleLabel, actions);
+    row.append(handle, nameArea, eye, actions);
     list.append(row);
   });
 

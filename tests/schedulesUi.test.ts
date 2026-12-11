@@ -462,20 +462,163 @@ describe("schedule builder", () => {
     store.setProject(project, null);
     const done = openScheduleBuilder();
     expect(document.querySelector(".schedules-preview-table")).toBeTruthy();
-    const picker = labelled<HTMLSelectElement>("Field to add")!;
-    setValue(picker, "room");
+    const fieldNames = (): string[] =>
+      [...document.querySelectorAll<HTMLElement>(".schedules-builder-column-field")].map(
+        (node) => node.textContent?.trim() ?? "",
+      );
+    const before = fieldNames();
     button("Add column")!.click();
+    const roomItem = [...document.querySelectorAll<HTMLButtonElement>(".popover-item")].find(
+      (entry) => entry.textContent?.trim() === "Room",
+    );
+    expect(roomItem).toBeTruthy();
+    roomItem!.click();
     const rows = document.querySelectorAll(".schedules-builder-column");
-    expect(rows.length).toBe(5);
+    expect(rows.length).toBe(before.length + 1);
+    expect(fieldNames()).toContain("Room");
     const moveUp = document.querySelector<HTMLButtonElement>(
-      '.schedules-builder-column:nth-child(5) [aria-label="Move Room up"]',
+      '.schedules-builder-column:last-child [aria-label="Move Room up"]',
     );
     expect(moveUp).toBeTruthy();
     moveUp!.click();
-    const labels = [
-      ...document.querySelectorAll<HTMLInputElement>(".schedules-builder-column-label"),
-    ];
-    expect(labels.map((input) => input.placeholder)).toContain("Room");
+    expect(fieldNames()).toContain("Room");
+    expect(fieldNames().indexOf("Room")).toBe(fieldNames().length - 2);
+    button("Close", document.querySelector(".modal")!)?.click();
+    void done;
+  });
+
+  it("marks columns already in the table in the add-column popover", () => {
+    const project = makeProject();
+    store.setProject(project, null);
+    const done = openScheduleBuilder();
+    button("Add column")!.click();
+    const items = [...document.querySelectorAll<HTMLButtonElement>(".popover-item")];
+    const firstField = document
+      .querySelector<HTMLElement>(".schedules-builder-column-field")
+      ?.textContent?.trim();
+    const inUse = items.find((entry) => entry.textContent?.includes(firstField ?? "\0"));
+    expect(inUse).toBeTruthy();
+    expect(inUse!.disabled).toBe(true);
+    expect(inUse!.textContent).toContain("(already in the table)");
+    button("Close", document.querySelector(".modal")!)?.click();
+    void done;
+  });
+
+  it("keeps the preview in a sticky rail with a focusable region", () => {
+    const project = makeProject();
+    lengthItem(project, { label: "Wall A" });
+    store.setProject(project, null);
+    const done = openScheduleBuilder();
+    const rail = document.querySelector(".schedules-builder-rail");
+    expect(rail).toBeTruthy();
+    expect(rail!.querySelector(".schedules-preview-table")).toBeTruthy();
+    const region = rail!.querySelector<HTMLElement>(".schedules-preview-body");
+    expect(region?.tabIndex).toBe(0);
+    expect(region?.getAttribute("role")).toBe("region");
+    expect(region?.getAttribute("aria-label")).toBe("Preview");
+    button("Close", document.querySelector(".modal")!)?.click();
+    void done;
+  });
+
+  it("toggles a column with the eye without losing its order slot", () => {
+    const project = makeProject();
+    lengthItem(project, { label: "Wall A" });
+    store.setProject(project, null);
+    const done = openScheduleBuilder();
+    const heads = (): string[] =>
+      [...document.querySelectorAll(".schedules-preview-table thead th")].map(
+        (node) => node.textContent?.trim() ?? "",
+      );
+    const before = heads();
+    const secondRow = document.querySelectorAll(".schedules-builder-column")[1];
+    const eye = secondRow.querySelector<HTMLButtonElement>(".schedules-builder-eye")!;
+    expect(eye.getAttribute("aria-pressed")).toBe("true");
+    eye.click();
+    expect(secondRow.classList.contains("is-hidden-column")).toBe(true);
+    expect(eye.getAttribute("aria-pressed")).toBe("false");
+    expect(heads()).toHaveLength(before.length - 1);
+    expect(heads()).not.toContain(before[1]);
+    // Showing it again restores it in the same position.
+    eye.click();
+    expect(heads()).toEqual(before);
+    button("Close", document.querySelector(".modal")!)?.click();
+    void done;
+  });
+
+  it("edits a custom heading inline and updates the preview header live", () => {
+    const project = makeProject();
+    lengthItem(project, { label: "Wall A" });
+    store.setProject(project, null);
+    const done = openScheduleBuilder();
+    const row = document.querySelectorAll(".schedules-builder-column")[0];
+    const fieldName = row.querySelector(".schedules-builder-column-field")?.textContent?.trim();
+    row.querySelector<HTMLButtonElement>(`[aria-label="Custom heading for ${fieldName}"]`)!.click();
+    const input = document.querySelector<HTMLInputElement>(".schedules-builder-column-label");
+    expect(input).toBeTruthy();
+    input!.value = "My heading";
+    input!.dispatchEvent(new Event("input", { bubbles: true }));
+    const head = document.querySelector(".schedules-preview-table thead")?.textContent;
+    expect(head).toContain("My heading");
+    input!.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    expect(document.querySelector(".schedules-builder-column-label")).toBeNull();
+    expect(
+      document
+        .querySelectorAll(".schedules-builder-column")[0]
+        .querySelector(".schedules-builder-column-field")?.textContent,
+    ).toContain("My heading");
+    button("Close", document.querySelector(".modal")!)?.click();
+    void done;
+  });
+
+  it("switches row mode with the segmented control and its note", () => {
+    const project = makeProject();
+    store.setProject(project, null);
+    const done = openScheduleBuilder();
+    const note = document.querySelector(".schedules-builder-rowmode-note");
+    expect(note?.textContent).toContain("round-trips");
+    const grouped = [...document.querySelectorAll<HTMLButtonElement>(".segmented-btn")].find(
+      (entry) => entry.textContent?.trim() === "Grouped",
+    )!;
+    expect(grouped.getAttribute("aria-pressed")).toBe("false");
+    grouped.click();
+    expect(grouped.getAttribute("aria-pressed")).toBe("true");
+    expect(note?.textContent).toContain("read-only for CSV");
+    button("Close", document.querySelector(".modal")!)?.click();
+    void done;
+  });
+
+  it("shows active filters as chips that clear individually", () => {
+    const project = makeProject();
+    store.setProject(project, null);
+    const done = openScheduleBuilder();
+    const select = document.querySelector<HTMLSelectElement>('[aria-label="Category"]')!;
+    const firstCategory = project.categories[0];
+    expect(firstCategory).toBeTruthy();
+    [...select.options].find((entry) => entry.value === firstCategory.id)!.selected = true;
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+    const chip = document.querySelector(".schedules-builder-chip");
+    expect(chip?.textContent).toContain(firstCategory.name);
+    document.querySelector<HTMLButtonElement>('[aria-label="Clear the Category filter"]')!.click();
+    expect(document.querySelector(".schedules-builder-chip")).toBeNull();
+    button("Close", document.querySelector(".modal")!)?.click();
+    void done;
+  });
+
+  it("puts problems in a strip under the header with a section focus action", () => {
+    const project = makeProject();
+    store.setProject(project, null);
+    const done = openScheduleBuilder();
+    const name = labelled<HTMLInputElement>("Name")!;
+    setValue(name, "", "input");
+    const strip = document.querySelector(".schedules-builder-problems");
+    expect(strip).toBeTruthy();
+    expect(strip?.textContent).toContain("name");
+    // The strip is mounted under the header, outside the scrolling body.
+    expect(document.querySelector(".modal-body")?.contains(strip)).toBe(false);
+    const show = strip!.querySelector<HTMLButtonElement>(".schedules-builder-problem-show");
+    expect(show).toBeTruthy();
+    show!.click();
+    expect(document.activeElement).toBe(name);
     button("Close", document.querySelector(".modal")!)?.click();
     void done;
   });
@@ -486,9 +629,9 @@ describe("schedule builder", () => {
     const done = openScheduleBuilder();
     const rows = [...document.querySelectorAll<HTMLElement>(".schedules-builder-column")];
     expect(rows.length).toBeGreaterThan(2);
-    const labels = (): (string | null)[] =>
-      [...document.querySelectorAll<HTMLInputElement>(".schedules-builder-column-label")].map(
-        (input) => input.placeholder,
+    const labels = (): string[] =>
+      [...document.querySelectorAll<HTMLElement>(".schedules-builder-column-field")].map(
+        (node) => node.textContent?.trim() ?? "",
       );
     const before = labels();
     rows.forEach((row, index) => {
@@ -510,6 +653,7 @@ describe("schedule builder", () => {
     schedule(project);
     store.setProject(project, null);
     const duplicateDone = openScheduleBuilder("sched_ui");
+    button("More actions")!.click();
     button("Duplicate")!.click();
     expect(project.schedules).toHaveLength(2);
     expect(project.schedules[1].name).toContain("Walls");
@@ -519,6 +663,7 @@ describe("schedule builder", () => {
     await duplicateDone;
 
     const deleteDone = openScheduleBuilder("sched_ui");
+    button("More actions")!.click();
     button("Delete")!.click();
     const confirm = document.querySelector<HTMLElement>(".inline-confirm");
     expect(confirm?.hidden).toBe(false);
@@ -538,9 +683,8 @@ describe("schedule builder", () => {
 
     const totalField = labelled<HTMLSelectElement>("Total field")!;
     const fieldLabel = totalField.selectedOptions[0].textContent!.trim();
-    const visible = labelled<HTMLInputElement>(`Show the ${fieldLabel} column`)!;
-    visible.checked = false;
-    visible.dispatchEvent(new Event("change", { bubbles: true }));
+    const visible = labelled<HTMLButtonElement>(`Hide the ${fieldLabel} column`)!;
+    visible.click();
 
     expect(document.querySelector(".form-warning")?.textContent ?? "").not.toContain(
       "no visible column",
@@ -559,11 +703,8 @@ describe("schedule builder", () => {
     const project = makeProject();
     store.setProject(project, null);
     const done = openScheduleBuilder();
-    for (const checkbox of document.querySelectorAll<HTMLInputElement>(
-      ".schedules-builder-visible input",
-    )) {
-      checkbox.checked = false;
-      checkbox.dispatchEvent(new Event("change", { bubbles: true }));
+    for (const eye of document.querySelectorAll<HTMLButtonElement>(".schedules-builder-eye")) {
+      if (eye.getAttribute("aria-pressed") === "true") eye.click();
     }
     button("Save")!.click();
     expect(project.schedules).toHaveLength(0);

@@ -2,6 +2,7 @@ import { clear, el } from "../../../ui/dom";
 import { icon } from "../../../ui/icons";
 import { toast } from "../../../ui/toast";
 import { revalidateTargetNow } from "../../../ui/dialogs";
+import { showPopover } from "../../../ui/popover";
 import { t } from "../../../i18n";
 import { store } from "../../../state/store";
 import {
@@ -15,8 +16,9 @@ import type { ScheduleDraft, ScheduleMutationResult, ScheduleProblem } from "../
 import { deletePlacementsForSchedule, placementCount } from "../placement";
 
 /**
- * The takeoff table builder's header actions: Save, Duplicate and Delete, shown
- * beside the dialog close control so saving never needs a scroll. The rules are
+ * The takeoff table builder's header actions. Save is the only primary action
+ * and carries text only (no disk icon); Duplicate and Delete live behind an
+ * overflow menu so the destructive action is never beside Save. The rules are
  * the builder's own: one store mutation per action, so each is one undo step,
  * the same duplicate naming, and a delete that revalidates its table first.
  *
@@ -38,32 +40,12 @@ export interface BuilderActionHost {
 }
 
 export interface BuilderActions {
-  /** Header controls in the documented order: Save, Duplicate, Delete. */
+  /** Header controls: the text-only Save button and the overflow menu button. */
   actions: HTMLButtonElement[];
   /** The delete confirmation strip; the dialog mounts it under its header. */
   confirm: HTMLElement;
   /** Re-applies the enabled rules after the draft gained an identity. */
   sync: () => void;
-}
-
-function headerAction(options: {
-  label: string;
-  iconName: string;
-  primary?: boolean;
-  danger?: boolean;
-}): HTMLButtonElement {
-  const classes = ["btn", "btn-small", "modal-header-action"];
-  if (options.primary) classes.push("btn-primary");
-  if (options.danger) classes.push("btn-danger");
-  const button = el("button", classes.join(" "));
-  button.type = "button";
-  // The label is the accessible name and the tooltip; the visible text is
-  // hidden on a narrow header, so the button never depends on it.
-  button.setAttribute("aria-label", options.label);
-  button.title = options.label;
-  button.innerHTML = icon(options.iconName, 15);
-  button.append(el("span", "modal-header-action-label", options.label));
-  return button;
 }
 
 /**
@@ -82,30 +64,30 @@ function deleteProblem(id: string, name: string): string | null {
 export function createBuilderActions(host: BuilderActionHost): BuilderActions {
   const { draft } = host;
 
-  const save = headerAction({
-    label: t("schedules.builder.save"),
-    iconName: "save",
-    primary: true,
-  });
+  // Text only by maintainer decision: no floppy-disk icon on Save.
+  const save = el("button", "btn btn-small btn-primary modal-header-action schedules-builder-save");
+  save.type = "button";
+  save.textContent = t("schedules.builder.save");
+  save.setAttribute("aria-label", t("schedules.builder.save"));
+  save.title = t("schedules.builder.save");
   save.disabled = store.readOnly;
-  const duplicate = headerAction({
-    label: t("schedules.builder.duplicate"),
-    iconName: "copy",
-  });
-  duplicate.disabled = store.readOnly;
-  const remove = headerAction({
-    label: t("schedules.builder.delete"),
-    iconName: "trash",
-    danger: true,
-  });
-  remove.disabled = store.readOnly || !draft.id;
+
+  const more = el("button", "icon-btn modal-header-action schedules-builder-more");
+  more.type = "button";
+  more.innerHTML = icon("moreHorizontal", 15);
+  more.setAttribute("aria-label", t("schedules.builder.moreActions"));
+  more.title = t("schedules.builder.moreActions");
+  more.setAttribute("aria-haspopup", "menu");
+
+  const duplicateDisabled = (): boolean => store.readOnly;
+  const deleteDisabled = (): boolean => store.readOnly || !draft.id;
 
   /** The enabled rules depend on the draft's identity, which a save creates. */
   const sync = (): void => {
     save.disabled = store.readOnly;
-    duplicate.disabled = store.readOnly;
-    remove.disabled = store.readOnly || !draft.id;
+    more.disabled = duplicateDisabled() && deleteDisabled();
   };
+  sync();
 
   const confirm = el("div", "inline-confirm schedules-builder-confirm");
   confirm.hidden = true;
@@ -149,7 +131,7 @@ export function createBuilderActions(host: BuilderActionHost): BuilderActions {
     host.onSaved();
   });
 
-  duplicate.addEventListener("click", () => {
+  const duplicate = (): void => {
     if (store.readOnly) return;
     let copyName = "";
     store.mutate((current) => {
@@ -174,9 +156,9 @@ export function createBuilderActions(host: BuilderActionHost): BuilderActions {
     // that copy without leaving the open editor pointing at a table that is
     // gone.
     toast(t("schedules.builder.created", { name: copyName }), "success");
-  });
+  };
 
-  remove.addEventListener("click", () => {
+  const requestDelete = (): void => {
     const id = draft.id;
     if (store.readOnly || !id) return;
     const name = draft.name;
@@ -226,7 +208,25 @@ export function createBuilderActions(host: BuilderActionHost): BuilderActions {
     confirm.append(actions);
     confirm.hidden = false;
     destroy.focus();
+  };
+
+  more.addEventListener("click", () => {
+    showPopover(more, [
+      {
+        label: t("schedules.builder.duplicate"),
+        icon: "copy",
+        disabled: duplicateDisabled(),
+        action: duplicate,
+      },
+      {
+        label: t("schedules.builder.delete"),
+        icon: "trash",
+        danger: true,
+        disabled: deleteDisabled(),
+        action: requestDelete,
+      },
+    ]);
   });
 
-  return { actions: [save, duplicate, remove], confirm, sync };
+  return { actions: [save, more], confirm, sync };
 }

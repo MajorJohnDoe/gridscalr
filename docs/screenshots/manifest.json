@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-11T15:24:51.935Z",
+  "generatedAt": "2026-12-11T18:52:42.017Z",
   "appVersion": "1.0.0",
-  "sourceFingerprint": "4344eccd42818f504e82dcd8bb48fedc8950a5a1e75fe1ac33a1d95598d30754",
+  "sourceFingerprint": "1b20c2bdd599e893a2fe4c42ed4ba7d01c3f20545fa1a5d1971a69c6e36cd67c",
   "viewport": {
     "width": 1920,
     "height": 1080
@@ -239,8 +239,8 @@
     {
       "file": "schedule-builder.png",
       "title": "Takeoff table builder",
-      "alt": "The GridScalr takeoff table builder with Save, Duplicate and Delete in the dialog header, plus name, measurement source, columns, grouping, sorting, totals and filters.",
-      "description": "Save, Duplicate and Delete sit in the header beside Close while the columns, grouping, sorting, filters and totals use the real takeoff table engine."
+      "alt": "The GridScalr takeoff table builder with a text-only Save in the dialog header, Duplicate and Delete in the More actions menu, plus name, measurement source, columns, grouping, sorting, totals, filters and a live preview beside the controls.",
+      "description": "Save is the only primary header action beside Close, with Duplicate and Delete behind the More actions menu, while the columns, grouping, sorting, filters and totals use the real takeoff table engine and the preview stays visible beside them."
     },
     {
       "file": "takeoff-settings-cards.png",
@@ -501,8 +501,8 @@
         {
           "file": "sv/schedule-builder.png",
           "title": "Takeoff table builder",
-          "alt": "The GridScalr takeoff table builder with Save, Duplicate and Delete in the dialog header, plus name, measurement source, columns, grouping, sorting, totals and filters.",
-          "description": "Save, Duplicate and Delete sit in the header beside Close while the columns, grouping, sorting, filters and totals use the real takeoff table engine."
+          "alt": "The GridScalr takeoff table builder with a text-only Save in the dialog header, Duplicate and Delete in the More actions menu, plus name, measurement source, columns, grouping, sorting, totals, filters and a live preview beside the controls.",
+          "description": "Save is the only primary header action beside Close, with Duplicate and Delete behind the More actions menu, while the columns, grouping, sorting, filters and totals use the real takeoff table engine and the preview stays visible beside them."
         },
         {
           "file": "sv/takeoff-settings-cards.png",

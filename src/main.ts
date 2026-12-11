@@ -17,6 +17,7 @@ import "./styles/dialogs.css";
 import "./styles/fields.css";
 import "./styles/spaces.css";
 import "./styles/schedules.css";
+import "./styles/scheduleBuilder.css";
 import "./styles/takeoffSettings.css";
 import "./styles/settings.css";
 import "./styles/doctor.css";
