@@ -1,0 +1,241 @@
+/* Properties inspector: sticky header, layer strip and grouped sections (issue #503). */
+/* Sticky selection header, layer strip and grouped sections (issue #503). */
+.inspector-sticky-region {
+  position: sticky;
+  top: 38px;
+  z-index: 3;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border-soft);
+  box-shadow: 0 6px 12px -8px rgba(0, 0, 0, 0.45);
+}
+
+.inspector-selection-header {
+  padding: 10px 12px 8px;
+}
+
+.inspector-selection-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.inspector-selection-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  flex: none;
+}
+
+.inspector-selection-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 650;
+  color: var(--text-strong);
+}
+
+.inspector-selection-value {
+  margin-top: 4px;
+}
+
+.inspector-selection-meta {
+  color: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  margin-top: 1px;
+}
+
+.inspector-icon-toggles {
+  display: inline-flex;
+  gap: 4px;
+  flex: none;
+}
+
+.inspector-icon-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+}
+
+.inspector-icon-toggle:hover {
+  background: var(--panel-hover);
+}
+
+.inspector-icon-toggle.is-on {
+  background: var(--panel-hover);
+  border-color: var(--border);
+  color: var(--text);
+}
+
+.inspector-icon-toggle:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.inspector-layer-strip {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 12px;
+  border-top: 1px solid var(--border-soft);
+  min-width: 0;
+}
+
+.inspector-layer-strip-label {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.55px;
+  color: var(--muted-2);
+  font-weight: 600;
+  flex: none;
+}
+
+.inspector-layer-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex: none;
+}
+
+.inspector-layer-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 650;
+  color: var(--text-strong);
+}
+
+.inspector-layer-panel {
+  padding: 10px 12px 12px;
+  border-top: 1px solid var(--border-soft);
+}
+
+.inspector-action-row {
+  display: flex;
+  gap: 6px;
+  align-items: flex-end;
+  padding: 9px 12px;
+  border-top: 1px solid var(--border-soft);
+}
+
+.inspector-action-row .btn {
+  flex: none;
+}
+
+.inspector-action-move-field {
+  flex: 1;
+  min-width: 0;
+  margin-bottom: 0;
+}
+
+.inspector-group {
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.inspector-group-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 32px;
+  padding: 8px 12px;
+  border: 0;
+  background: transparent;
+  color: var(--text-strong);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.55px;
+  text-transform: uppercase;
+  text-align: left;
+  cursor: pointer;
+}
+
+.inspector-group-head:hover {
+  background: var(--panel-hover);
+}
+
+.inspector-group-summary {
+  color: var(--muted-2);
+  font-weight: 400;
+  font-size: 11px;
+  text-transform: none;
+  letter-spacing: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.inspector-group-chevron {
+  margin-left: auto;
+  color: var(--muted);
+  display: inline-flex;
+  flex: none;
+}
+
+.inspector-group-body {
+  padding: 2px 12px 12px;
+}
+
+.inspector-hint {
+  color: var(--muted-2);
+  font-size: 11px;
+  line-height: 1.45;
+  margin: 2px 0 9px;
+}
+
+.inspector-danger-zone {
+  padding: 12px;
+}
+
+.inspector-danger-zone .btn {
+  width: 100%;
+  justify-content: center;
+}
+
+.inspector-state-banner {
+  margin: 4px 12px 0;
+  padding: 8px 10px;
+}
+
+.selection-card.multi {
+  position: sticky;
+  top: 38px;
+  z-index: 2;
+  background: var(--panel);
+}
+
+.inspector-group-body h2,
+.inspector-group-body h3 {
+  margin: 6px 0 9px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.75px;
+  color: var(--muted-2);
+  font-weight: 650;
+}
+
+.inspector-action-move-field .field-label {
+  display: none;
+}
+
+/* Text eye/lock toggles in the bulk section and full Active-layer section:
+   same monochrome rule as the icon toggles — raised background, no hue. */
+.toggle.inspector-text-toggle.is-on {
+  color: var(--text);
+  border-color: var(--border);
+  background: var(--panel-hover);
+}

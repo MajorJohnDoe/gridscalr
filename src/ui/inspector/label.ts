@@ -47,7 +47,7 @@ export function appendLabel(section: HTMLElement, context: InspectorContext): vo
     section.append(
       el(
         "div",
-        "empty-note small",
+        "inspector-hint",
         item.kind === "delta"
           ? t("inspector.dateBelowTriangle")
           : item.kind === "symbol"

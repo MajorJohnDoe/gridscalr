@@ -1321,15 +1321,22 @@ try {
     "item_floor_living",
     "clicking a layer item should select it",
   );
-  const inspectorOrder = await page.evaluate(() =>
-    [...document.querySelectorAll(".inspector-section")].map((section) =>
-      section.classList.contains("selection-section") ? "selection" : "layer",
-    ),
-  );
+  const inspectorLayout = await page.evaluate(() => {
+    const header = document.querySelector("[data-selection-header]");
+    const strip = document.querySelector("[data-layer-strip]");
+    return {
+      header: Boolean(header),
+      strip: Boolean(strip),
+      activeLayerSection: Boolean(document.querySelector(".active-layer-section")),
+      headerBeforeStrip: Boolean(
+        header && strip && header.compareDocumentPosition(strip) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ),
+    };
+  });
   assert.deepEqual(
-    inspectorOrder,
-    ["selection", "layer"],
-    "a selected markup should sit above the active-layer settings",
+    inspectorLayout,
+    { header: true, strip: true, activeLayerSection: false, headerBeforeStrip: true },
+    "a selected markup should show its sticky header above the compact layer strip",
   );
   assert.equal(
     await page.locator(".inspector-section").filter({ hasText: "Measurement units" }).count(),

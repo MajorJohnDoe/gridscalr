@@ -12,6 +12,7 @@ import "./styles/shell.css";
 import "./styles/welcome.css";
 import "./styles/rail.css";
 import "./styles/panels.css";
+import "./styles/inspector.css";
 import "./styles/reference.css";
 import "./styles/dialogs.css";
 import "./styles/fields.css";

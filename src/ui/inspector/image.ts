@@ -57,12 +57,12 @@ export function appendImage(section: HTMLElement, context: InspectorContext): vo
       section.append(
         el(
           "div",
-          "empty-note small",
+          "inspector-hint",
           `${asset.name} · ${formatImageDimensions(asset)} · ${formatBytes(asset.byteSize)} embedded`,
         ),
       );
     } else if (image) {
-      section.append(el("div", "empty-note small", t("inspector.imageMissing")));
+      section.append(el("div", "inspector-hint", t("inspector.imageMissing")));
     }
   }
 }

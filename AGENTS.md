@@ -667,6 +667,7 @@ src/styles/base.css        reset, typography and shared utilities
 src/styles/shell.css       top bar, docks, symbol library, canvas and welcome
 src/styles/rail.css        expandable tool rail and its two-column layout
 src/styles/panels.css      inspector, layers, pages, status bar and popover menu
+src/styles/inspector.css   Properties inspector: sticky selection header, layer strip, grouped sections and danger zone
 src/styles/listDrag.css    shared row-drag insertion line and held-row state
 src/styles/dialogs.css     dialogs, menus, forms, quantities and preferences
 src/styles/projectImport.css project page import picker and source-document groups

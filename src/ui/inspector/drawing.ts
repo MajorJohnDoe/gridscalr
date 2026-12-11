@@ -15,15 +15,22 @@ import { colorWithEyedropper } from "../colorPicker";
 import { el, option } from "../dom";
 import type { InspectorContext } from "./context";
 
-export function appendDrawing(section: HTMLElement, context: InspectorContext): void {
+export type DrawingPart = "text" | "box" | "cloud" | "highlight";
+
+export function appendDrawing(
+  section: HTMLElement,
+  context: InspectorContext,
+  part?: DrawingPart,
+): void {
   const { item, actions, locked, selection } = context;
   if (
-    item.kind === "text" ||
-    item.kind === "textbox" ||
-    item.kind === "cloud" ||
-    item.kind === "callout" ||
-    item.kind === "stamp" ||
-    item.kind === "delta"
+    (part === undefined || part === "text") &&
+    (item.kind === "text" ||
+      item.kind === "textbox" ||
+      item.kind === "cloud" ||
+      item.kind === "callout" ||
+      item.kind === "stamp" ||
+      item.kind === "delta")
   ) {
     const textField = el("label", "field");
     textField.append(
@@ -45,7 +52,7 @@ export function appendDrawing(section: HTMLElement, context: InspectorContext): 
     section.append(textField);
   }
 
-  if (item.kind === "textbox") {
+  if ((part === undefined || part === "text") && item.kind === "textbox") {
     const backgroundRow = el("label", "check-row");
     const background = el("input");
     background.type = "checkbox";
@@ -60,7 +67,10 @@ export function appendDrawing(section: HTMLElement, context: InspectorContext): 
     section.append(backgroundRow);
   }
 
-  if (item.kind === "callout" || item.kind === "cloud") {
+  if (
+    (part === undefined || part === "box") &&
+    (item.kind === "callout" || item.kind === "cloud")
+  ) {
     const boxRow = el("div", "field-row");
     const widthField = el("label", "field");
     widthField.append(el("span", "field-label", t("inspector.textBoxWidth")));
@@ -99,10 +109,10 @@ export function appendDrawing(section: HTMLElement, context: InspectorContext): 
     heightField.append(heightInput);
     boxRow.append(widthField, heightField);
     section.append(boxRow);
-    section.append(el("div", "empty-note small", t("inspector.sizeHelp")));
+    section.append(el("div", "inspector-hint", t("inspector.sizeHelp")));
   }
 
-  if (item.kind === "cloud") {
+  if ((part === undefined || part === "cloud") && item.kind === "cloud") {
     const radiusField = el("label", "field");
     radiusField.append(el("span", "field-label", t("inspector.scallopSize")));
     const radius = el("input", "input");
@@ -121,10 +131,10 @@ export function appendDrawing(section: HTMLElement, context: InspectorContext): 
     });
     radiusField.append(radius);
     section.append(radiusField);
-    section.append(el("div", "empty-note small", t("inspector.scallopNote")));
+    section.append(el("div", "inspector-hint", t("inspector.scallopNote")));
   }
 
-  if (item.kind === "cloud") {
+  if ((part === undefined || part === "cloud") && item.kind === "cloud") {
     const fillRow = el("label", "check-row");
     const fillToggle = el("input");
     fillToggle.type = "checkbox";
@@ -139,7 +149,7 @@ export function appendDrawing(section: HTMLElement, context: InspectorContext): 
     section.append(fillRow);
 
     const fillColorField = el("label", "field");
-    fillColorField.append(el("span", "field-label", t("inspector.fillColour")));
+    fillColorField.append(el("span", "field-label", t("inspector.cloudFillColour")));
     const fillColor = el("input", "color-swatch");
     fillColor.type = "color";
     const itemColor = resolveItemColor(item);
@@ -151,7 +161,7 @@ export function appendDrawing(section: HTMLElement, context: InspectorContext): 
         setItemFillColor(project, [selection], next, 0.22);
       }, "change");
     });
-    fillColorField.append(colorWithEyedropper(fillColor, t("inspector.fillColour")));
+    fillColorField.append(colorWithEyedropper(fillColor, t("inspector.cloudFillColour")));
     section.append(fillColorField);
 
     const opacityField = el("label", "field");
@@ -178,10 +188,10 @@ export function appendDrawing(section: HTMLElement, context: InspectorContext): 
     });
     opacityField.append(opacityHead, opacityRange);
     section.append(opacityField);
-    section.append(el("div", "empty-note small", t("inspector.fillNote")));
+    section.append(el("div", "inspector-hint", t("inspector.fillNote")));
   }
 
-  if (item.kind === "highlight") {
+  if ((part === undefined || part === "highlight") && item.kind === "highlight") {
     const modeField = el("label", "field");
     modeField.append(el("span", "field-label", t("inspector.highlightMode")));
     const mode = el("select", "select");
