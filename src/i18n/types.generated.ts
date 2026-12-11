@@ -1614,6 +1614,7 @@ export type MessageKey =
   | "quantity.table.type"
   | "quantity.table.categoryRoom"
   | "quantity.table.items"
+  | "quantity.tableRegionLabel"
   | "quantity.totalOrder"
   | "quantity.hiddenIncludedWarning"
   | "quantity.layersSummary"

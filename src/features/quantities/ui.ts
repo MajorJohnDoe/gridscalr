@@ -184,6 +184,10 @@ function renderQuantitiesBody(body: HTMLElement): void {
   panel.append(renderQuantityKpis(summary));
   panel.append(renderFilters(renderNotice(summary)));
   const tableWrap = el("div", "quantity-table-wrap");
+  // The table body is the dialog's one scroll region: keep it keyboard-operable.
+  tableWrap.tabIndex = 0;
+  tableWrap.setAttribute("role", "region");
+  tableWrap.setAttribute("aria-label", t("quantity.tableRegionLabel"));
   tableWrap.append(renderQuantityTable(summary));
   panel.append(tableWrap);
   body.append(panel);

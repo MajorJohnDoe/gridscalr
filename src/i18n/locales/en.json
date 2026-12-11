@@ -1612,6 +1612,7 @@
   "quantity.table.type": "Type",
   "quantity.table.categoryRoom": "Category · room",
   "quantity.table.items": "Items",
+  "quantity.tableRegionLabel": "Order table",
   "quantity.totalOrder": "Total to order",
   "quantity.hiddenIncludedWarning": "Hidden items and layers are counted in this summary. They do not appear in the drawing export.",
   "quantity.layersSummary": "{count, plural, one {# layer} other {# layers}}",

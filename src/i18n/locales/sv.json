@@ -1612,6 +1612,7 @@
   "quantity.table.type": "Typ",
   "quantity.table.categoryRoom": "Kategori · rum",
   "quantity.table.items": "Antal",
+  "quantity.tableRegionLabel": "Beställningstabell",
   "quantity.totalOrder": "Totalt att beställa",
   "quantity.hiddenIncludedWarning": "Dolda poster och lager räknas med i den här sammanställningen. De syns inte i ritningsexporten.",
   "quantity.layersSummary": "{count, plural, one {# lager} other {# lager}}",

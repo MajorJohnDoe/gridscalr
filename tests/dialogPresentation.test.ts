@@ -140,6 +140,11 @@ describe("order summary presentation", () => {
     expect(rule(".quantity-dialog-body")).not.toContain("overflow-y: auto");
     expect(rule(".quantity-table th")).toContain("position: sticky");
     expect(rule(".quantity-table th")).toContain("top: 0");
+    // The scroll region itself must stay keyboard-operable (axe scrollable-region-focusable).
+    const ui = await readFile(join(process.cwd(), "src/features/quantities/ui.ts"), "utf8");
+    expect(ui).toContain("tableWrap.tabIndex = 0");
+    expect(ui).toContain('setAttribute("role", "region")');
+    expect(ui).toContain('t("quantity.tableRegionLabel")');
   });
 });
 
