@@ -294,6 +294,9 @@ describe("inspector grouped sections (#503)", () => {
     const second = mount(imageProject, [image]);
     const imageBody = groupBody(second.host, "image");
     expect(imageBody.textContent).toContain("Image mode");
+    // The list-label field every other branch renders (review P2, #503).
+    expect(imageBody.textContent).toContain("List label (optional)");
+    expect(imageBody.querySelector("#selection-label-input")).not.toBeNull();
     expect(imageBody.querySelector('input[type="range"]')).not.toBeNull();
     expect(imageBody.querySelector('[aria-label="Rotation in degrees"]')).not.toBeNull();
   });
@@ -406,5 +409,47 @@ describe("inspector provenance and empty state (#503)", () => {
     );
     expect(category?.disabled).toBe(true);
     expect(inspector.textContent).toContain("View-only");
+
+    // Disclosure controls stay operable in view-only (review P2, #503):
+    // group heads expand/collapse and the layer overflow opens, while the
+    // editing controls revealed inside them remain disabled.
+    const labelToggle = inspector.querySelector<HTMLButtonElement>('[data-group-toggle="label"]')!;
+    expect(labelToggle.disabled).toBe(false);
+    const labelBody = inspector.querySelector<HTMLElement>(
+      '[data-group="label"] .inspector-group-body',
+    )!;
+    // Group open state is session state shared across renders, so assert the
+    // click flips it rather than assuming a starting state.
+    const labelWasHidden = labelBody.hasAttribute("hidden");
+    labelToggle.click();
+    expect(labelBody.hasAttribute("hidden")).toBe(!labelWasHidden);
+    expect(
+      inspector.querySelector<HTMLInputElement>('[aria-label="Measurement label size in points"]')
+        ?.disabled,
+    ).toBe(true);
+
+    const measurementToggle = inspector.querySelector<HTMLButtonElement>(
+      '[data-group-toggle="measurement"]',
+    )!;
+    expect(measurementToggle.disabled).toBe(false);
+    const measurementBody = inspector.querySelector<HTMLElement>(
+      '[data-group="measurement"] .inspector-group-body',
+    )!;
+    const measurementWasHidden = measurementBody.hasAttribute("hidden");
+    measurementToggle.click();
+    expect(measurementBody.hasAttribute("hidden")).toBe(!measurementWasHidden);
+
+    const more = inspector.querySelector<HTMLButtonElement>('[data-toggle="layer-more"]')!;
+    expect(more.disabled).toBe(false);
+    const panel = inspector.querySelector<HTMLElement>(".inspector-layer-panel")!;
+    expect(panel.hasAttribute("hidden")).toBe(true);
+    more.click();
+    expect(panel.hasAttribute("hidden")).toBe(false);
+    expect(inspector.querySelector<HTMLButtonElement>(".inspector-delete-layer")?.disabled).toBe(
+      true,
+    );
+    expect(
+      inspector.querySelector<HTMLButtonElement>(".inspector-action-duplicate")?.disabled,
+    ).toBe(true);
   });
 });

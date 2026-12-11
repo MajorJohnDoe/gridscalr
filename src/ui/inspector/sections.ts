@@ -26,6 +26,9 @@ export function inspectorGroup(parent: HTMLElement, options: InspectorGroupOptio
   head.setAttribute("aria-expanded", String(open));
   head.setAttribute("aria-controls", bodyId);
   head.dataset.groupToggle = options.id;
+  // Disclosure controls stay operable in a view-only session (issue #503
+  // review): inspector.ts exempts marked buttons from its blanket disable.
+  head.setAttribute("data-inspector-disclosure", "");
   const chevron = el("span", "inspector-group-chevron");
   chevron.innerHTML = icon(open ? "chevronDown" : "chevronRight", 13);
   head.append(el("span", "inspector-group-title", options.title));

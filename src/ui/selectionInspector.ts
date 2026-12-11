@@ -163,6 +163,7 @@ function appendGroupedSections(content: HTMLElement, context: InspectorContext):
       summary: imageSummary(context),
       defaultOpen: true,
     });
+    appendLabel(imageBody, context);
     appendImage(imageBody, context);
     appendStyle(imageBody, context, "rotation");
     return;

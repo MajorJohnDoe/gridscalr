@@ -125,6 +125,17 @@ export function renderInspector(refs: ShellRefs, actions: PanelActions): void {
   if (store.readOnly) {
     refs.inspector.append(viewOnlyPanelNote());
     disableEditingControls(selection, true);
+    // Disclosure controls (group expand/collapse heads, the layer overflow
+    // button) only reveal already-rendered, read-only content, so they stay
+    // operable in view-only — the provenance group below was never disabled,
+    // and collapsed sections must be inspectable too. Scoped to the
+    // inspector via the marker attribute; the shared helper is unchanged
+    // for its other callers.
+    for (const disclosure of selection.querySelectorAll<HTMLButtonElement>(
+      "[data-inspector-disclosure]",
+    )) {
+      disclosure.disabled = false;
+    }
     if (layerSection) disableEditingControls(layerSection, true);
   }
   refs.inspector.append(selection);

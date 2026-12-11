@@ -196,6 +196,8 @@ export function appendLayerStrip(parent: HTMLElement, options: LayerStripOptions
   more.setAttribute("aria-expanded", "false");
   more.title = t("inspector.layerMore");
   more.dataset.toggle = "layer-more";
+  // Disclosure control: stays operable in view-only (see sections.ts).
+  more.setAttribute("data-inspector-disclosure", "");
   more.innerHTML = icon("moreHorizontal", 16);
 
   const panel = el("div", "inspector-layer-panel");
