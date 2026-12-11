@@ -745,8 +745,8 @@ html[data-platform="macos"] .topbar {
   background: transparent;
   position: relative;
   z-index: 6;
-  margin-left: -2px;
-  margin-right: -2px;
+  /* No negative margins: the old overlap let this resizer cover the Markups scrollbar (#496). */
+  margin: 0;
 }
 
 .resizer:hover,

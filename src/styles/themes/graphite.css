@@ -70,8 +70,9 @@
   --canvas-grid: rgba(200, 208, 220, 0.03);
   --canvas-glow: rgba(157, 176, 201, 0.05);
 
-  --scrollbar: #444952;
-  --scrollbar-hover: #6e7178;
+  --scrollbar: #71757c;
+  --scrollbar-hover: #82858b;
+  --scrollbar-active: #919499;
   --border-hover: #6e7178;
 
   --shadow-pop: 0 18px 48px rgba(0, 0, 0, 0.55);

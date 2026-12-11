@@ -48,8 +48,9 @@
     color-mix(in srgb, var(--jade) 7.5%, transparent),
     transparent 72%
   );
-  --scrollbar: #384148;
-  --scrollbar-hover: #4c585f;
+  --scrollbar: #686f74;
+  --scrollbar-hover: #757e84;
+  --scrollbar-active: #868b8f;
 
   /*
    * Placed takeoff table contract. A placed table is drawing content on the PDF
