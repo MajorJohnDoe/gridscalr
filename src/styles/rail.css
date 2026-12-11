@@ -69,3 +69,11 @@
 .tool-rail.is-expanded .tool-markups {
   width: 100%;
 }
+
+/* Collapsed rail: icon-only, like every other tool button. The visible
+   label ("Markeringar" in Swedish) is wider than the 40px button and would
+   overflow it; the button's aria-label and title tooltip still name it.
+   The expanded rail keeps the label, fully inside the wider button. */
+.tool-rail:not(.is-expanded) .tool-markups span {
+  display: none;
+}
