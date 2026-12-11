@@ -227,6 +227,7 @@ try {
   await page.getByRole("button", { name: "Recovery center" }).click();
   const recoveryDialog = page.getByRole("dialog", { name: "Recovery center" });
   await recoveryDialog.waitFor();
+  await recoveryDialog.locator('.recovery-row input[type="radio"]').first().check();
   await recoveryDialog.getByRole("button", { name: "Restore selected" }).click();
   await page.getByText("Destination page").first().waitFor();
   await waitForApp(page);

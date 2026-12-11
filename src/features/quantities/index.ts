@@ -3,6 +3,7 @@
  * panel; the pure filter, cache and summary rules are exported for its tests.
  */
 export { mountQuantities, unmountQuantities } from "./ui";
+export { renderQuantityKpis, renderQuantityTable } from "./summary";
 export {
   createQuantityFilterState,
   emptyQuantitySummaryCache,

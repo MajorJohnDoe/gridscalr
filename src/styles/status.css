@@ -225,6 +225,80 @@
   color: var(--warning);
 }
 
+.recovery-budget {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.recovery-budget-bar {
+  display: flex;
+  height: 10px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--bg-deep);
+  overflow: hidden;
+}
+
+.recovery-budget-autosave {
+  display: block;
+  height: 100%;
+  background: var(--jade);
+}
+
+.recovery-budget-checkpoint {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.recovery-how summary {
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.recovery-how-body {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 7px;
+  background: var(--surface-sunken);
+}
+
+.recovery-tabs {
+  display: flex;
+  gap: 2px;
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.recovery-tab {
+  min-height: 28px;
+  padding: 5px 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.recovery-tab.is-active {
+  border-bottom-color: var(--jade);
+  color: var(--jade-bright);
+  font-weight: 600;
+}
+
+.recovery-empty-tab {
+  margin: 0;
+  padding: 12px;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+}
+
 .recovery-warning {
   margin: 0;
   padding: 8px 10px;

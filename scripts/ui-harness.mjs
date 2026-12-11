@@ -173,6 +173,8 @@ export async function openDemoProject(page, { base, labels = captureLabels("en")
   await page.getByRole("button", { name: labels.recoveryCenterButton }).click();
   const recoveryDialog = page.getByRole("dialog", { name: labels.recoveryCenterDialog });
   await recoveryDialog.waitFor();
+  // Restore acts on the selected record only, so pick the autosave first.
+  await recoveryDialog.locator('.recovery-row input[type="radio"]').first().check();
   const chooserPromise = page.waitForEvent("filechooser");
   await recoveryDialog.getByRole("button", { name: labels.restoreSelected }).click();
   const chooser = await chooserPromise;

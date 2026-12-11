@@ -1,6 +1,6 @@
 import type { MessageKey } from "../../i18n";
 import type { RecoverableEntry } from "./recovery";
-import type { RecoveryRecord } from "./record";
+import type { RecoveryKind, RecoveryRecord } from "./record";
 
 /** One app instance that wrote records for the same project. */
 export interface RecoveryInstanceGroup {
@@ -138,4 +138,27 @@ export function needsRestoreConfirmation(state: RecoverableEntry["state"]): bool
 
 export function centerIsEmpty(groups: readonly RecoveryProjectGroup[]): boolean {
   return groups.every((group) => group.count === 0);
+}
+
+/** The entries of one tab kind, in the order the groups keep. */
+export function entriesForKind(
+  entries: readonly RecoverableEntry[],
+  kind: RecoveryKind,
+): RecoverableEntry[] {
+  return entries.filter((entry) => entry.record.kind === kind);
+}
+
+/**
+ * The tab the center opens on: the preferred record's kind when it exists,
+ * otherwise Autosaves while any exist, otherwise Checkpoints.
+ */
+export function defaultCenterTab(
+  entries: readonly RecoverableEntry[],
+  preferredId: string | null = null,
+): RecoveryKind {
+  if (preferredId) {
+    const preferred = entries.find((entry) => entry.record.id === preferredId);
+    if (preferred) return preferred.record.kind;
+  }
+  return entries.some((entry) => entry.record.kind === "autosave") ? "autosave" : "checkpoint";
 }

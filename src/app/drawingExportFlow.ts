@@ -1,5 +1,9 @@
 import type { CanvasView } from "../canvas/CanvasView";
-import { defaultDrawingExportOptions, type DrawingExportOptions } from "../model/export";
+import {
+  defaultDrawingExportOptions,
+  drawingPdfFileName,
+  type DrawingExportOptions,
+} from "../model/export";
 import { layerVisibleOnPage } from "../model/layers";
 import { buildLayerHierarchy } from "../model/layerHierarchy";
 import { pageIdAt } from "../model/pages";
@@ -35,6 +39,7 @@ export async function chooseDrawingExport(
       initial: options,
       initialAreaMode,
       cropReferencePage,
+      fileName: drawingPdfFileName(project.name),
     });
     if (!result) return null;
     options = result.options;

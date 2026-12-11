@@ -5,10 +5,14 @@ import {
   clearAllRecovery,
   collectRecoverableEntries,
   defaultCenterSelection,
+  defaultCenterTab,
   deleteRecoveryRecord,
+  entriesForKind,
   groupRecoveryEntries,
   listRecoveryRecords,
   needsRestoreConfirmation,
+  RECOVERY_BUDGET,
+  recoveryBudgetBar,
   serializedBytes,
   showRecoveryCenter,
   writeAutosaveRecord,
@@ -122,6 +126,35 @@ describe("recovery center model", () => {
     expect(defaultCenterSelection([], "a")).toBeNull();
   });
 
+  it("opens on the preferred record's tab, else Autosaves, else Checkpoints", () => {
+    const entries = [
+      entry({ id: "a", kind: "autosave" }),
+      entry({ id: "c", kind: "checkpoint", savedAt: "2026-10-02T10:00:00.000Z" }),
+    ];
+    expect(defaultCenterTab(entries, "c")).toBe("checkpoint");
+    expect(defaultCenterTab(entries, "missing")).toBe("autosave");
+    expect(defaultCenterTab([entries[1]], "a")).toBe("checkpoint");
+    expect(entriesForKind(entries, "checkpoint").map((item) => item.record.id)).toEqual(["c"]);
+    expect(entriesForKind(entries, "autosave").map((item) => item.record.id)).toEqual(["a"]);
+  });
+
+  it("measures the budget bar as autosave and checkpoint shares of the budget", () => {
+    const bar = recoveryBudgetBar(
+      [
+        record({ id: "a", kind: "autosave", serialized: "a".repeat(1024) }),
+        record({ id: "c", kind: "checkpoint", serialized: "c".repeat(2048) }),
+      ],
+      { totalBytes: 10240, projectBytes: 1024 },
+    );
+    expect(bar.autosaveBytes).toBe(1024);
+    expect(bar.checkpointBytes).toBe(2048);
+    expect(bar.totalBytes).toBe(3072);
+    expect(bar.autosavePercent).toBeCloseTo(10);
+    expect(bar.checkpointPercent).toBeCloseTo(20);
+    expect(bar.usedPercent).toBeCloseTo(30);
+    expect(RECOVERY_BUDGET.totalBytes).toBe(256 * 1024 * 1024);
+  });
+
   it("requires a warning for a record that is not based on the current file", () => {
     expect(needsRestoreConfirmation("older")).toBe(true);
     expect(needsRestoreConfirmation("unknown")).toBe(true);
@@ -231,12 +264,63 @@ describe("recovery center dialog", () => {
       ...document.querySelectorAll<HTMLInputElement>('input[name="recovery-center-choice"]'),
     ];
     expect(radios).toHaveLength(2);
-    expect(radios[0].checked).toBe(true);
+    // Nothing is selected on a fresh open, so the actions stay inert.
+    expect(radios[0].checked).toBe(false);
+    expect(footerButton(t("recoveryCenter.restoreSelected"))?.disabled).toBe(true);
+    expect(footerButton(t("recoveryCenter.restoreSelected"))?.title).toBe(
+      t("recoveryCenter.selectRecordFirst"),
+    );
+    expect(footerButton(t("recoveryCenter.deleteSelected"))?.disabled).toBe(true);
 
     radios[1].checked = true;
     radios[1].dispatchEvent(new Event("change", { bubbles: true }));
+    expect(footerButton(t("recoveryCenter.restoreSelected"))?.disabled).toBe(false);
     footerButton(t("recoveryCenter.restoreSelected"))?.click();
     await expect(result).resolves.toMatchObject({ action: "restore", record: { id: "second" } });
+  });
+
+  it("shows a budget bar, kind tabs and a collapsed explanation", async () => {
+    const entries = [
+      entry({ id: "a", kind: "autosave", serialized: "abc" }),
+      entry({ id: "c", kind: "checkpoint", label: "Before page deletion", serialized: "abcd" }),
+    ];
+    const result = showRecoveryCenter(entries);
+    await nextFrame();
+
+    const bar = document.querySelector(".recovery-budget-bar");
+    expect(bar?.getAttribute("role")).toBe("progressbar");
+    expect(bar?.querySelector(".recovery-budget-autosave")).not.toBeNull();
+    expect(bar?.querySelector(".recovery-budget-checkpoint")).not.toBeNull();
+    const how = document.querySelector<HTMLDetailsElement>("details.recovery-how");
+    expect(how?.open).toBe(false);
+    expect(how?.querySelector("summary")?.textContent).toBe(t("recoveryCenter.howItWorks"));
+
+    // The Autosaves tab is open first and lists only autosaves.
+    let rows = [...document.querySelectorAll<HTMLElement>(".recovery-row")];
+    expect(rows.map((row) => row.dataset.recordId)).toEqual(["a"]);
+    const checkpointsTab = document.querySelector<HTMLButtonElement>(
+      '.recovery-tab[data-kind="checkpoint"]',
+    );
+    checkpointsTab?.click();
+    rows = [...document.querySelectorAll<HTMLElement>(".recovery-row")];
+    expect(rows.map((row) => row.dataset.recordId)).toEqual(["c"]);
+    // Switching tabs clears the selection again.
+    expect(footerButton(t("recoveryCenter.restoreSelected"))?.disabled).toBe(true);
+
+    footerButton(t("common.close"))?.click();
+    await expect(result).resolves.toMatchObject({ action: "cancel" });
+  });
+
+  it("shows no second footer Close button when opened from Preferences", async () => {
+    const entries = [entry({ id: "first" })];
+    const result = showRecoveryCenter(entries, { fromPreferences: true });
+    await nextFrame();
+    expect(footerButton(t("common.close"))).toBeUndefined();
+    expect(footerButton(t("recoveryCenter.restoreSelected"))).not.toBeUndefined();
+
+    document.querySelector<HTMLInputElement>('input[name="recovery-center-choice"]')?.click();
+    footerButton(t("recoveryCenter.restoreSelected"))?.click();
+    await expect(result).resolves.toMatchObject({ action: "restore", record: { id: "first" } });
   });
 
   it("returns the selected record for delete without touching the other one", async () => {

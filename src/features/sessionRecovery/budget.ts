@@ -66,6 +66,45 @@ export interface RecoveryUsage {
 
 export const EMPTY_RECOVERY_USAGE: RecoveryUsage = { totalBytes: 0, records: 0, projects: [] };
 
+export interface RecoveryBudgetBar {
+  autosaveBytes: number;
+  checkpointBytes: number;
+  totalBytes: number;
+  budgetBytes: number;
+  /** Each share of the budget as a width percent, clamped to the bar. */
+  autosavePercent: number;
+  checkpointPercent: number;
+  usedPercent: number;
+}
+
+function barPercent(bytes: number, budgetBytes: number): number {
+  if (budgetBytes <= 0) return 0;
+  return Math.min(100, Math.max(0, (bytes / budgetBytes) * 100));
+}
+
+/** The budget-bar segments: autosaves and checkpoints as shares of the budget. */
+export function recoveryBudgetBar(
+  records: readonly RecoveryRecord[],
+  budget: RecoveryBudget = RECOVERY_BUDGET,
+): RecoveryBudgetBar {
+  let autosaveBytes = 0;
+  let checkpointBytes = 0;
+  for (const record of records) {
+    if (record.kind === "autosave") autosaveBytes += serializedBytes(record);
+    else checkpointBytes += serializedBytes(record);
+  }
+  const totalBytes = autosaveBytes + checkpointBytes;
+  return {
+    autosaveBytes,
+    checkpointBytes,
+    totalBytes,
+    budgetBytes: budget.totalBytes,
+    autosavePercent: barPercent(autosaveBytes, budget.totalBytes),
+    checkpointPercent: barPercent(checkpointBytes, budget.totalBytes),
+    usedPercent: barPercent(totalBytes, budget.totalBytes),
+  };
+}
+
 /** Storage footprint per project plus the store total. */
 export function recoveryUsage(records: readonly RecoveryRecord[]): RecoveryUsage {
   const projects = new Map<string, RecoveryProjectUsage>();

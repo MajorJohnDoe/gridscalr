@@ -136,6 +136,137 @@ export function field(label: string, control: HTMLElement): HTMLElement {
   return wrap;
 }
 
+export interface SwitchControl {
+  element: HTMLButtonElement;
+  setChecked: (checked: boolean) => void;
+  setDisabled: (disabled: boolean) => void;
+}
+
+/** A labelled on/off switch; the pressed state is exposed as `role="switch"`. */
+export function switchButton(
+  label: string,
+  checked: boolean,
+  onChange: (checked: boolean) => void,
+): SwitchControl {
+  const button = el("button", "switch");
+  button.type = "button";
+  button.setAttribute("role", "switch");
+  button.setAttribute("aria-label", label);
+  const track = el("span", "switch-track");
+  button.append(track);
+  let current = checked;
+  const setChecked = (next: boolean) => {
+    current = next;
+    button.setAttribute("aria-checked", String(next));
+  };
+  setChecked(checked);
+  button.addEventListener("click", () => {
+    if (button.disabled) return;
+    setChecked(!current);
+    onChange(current);
+  });
+  return {
+    element: button,
+    setChecked,
+    setDisabled: (disabled) => {
+      button.disabled = disabled;
+    },
+  };
+}
+
+export interface SegmentedOption<T extends string> {
+  value: T;
+  label: string;
+}
+
+export interface SegmentedControl<T extends string> {
+  element: HTMLElement;
+  setSelected: (value: T) => void;
+  setDisabled: (disabled: boolean) => void;
+}
+
+/** A row of mutually exclusive choices for the few values a dropdown would hide. */
+export function segmentedControl<T extends string>(
+  ariaLabel: string,
+  options: readonly SegmentedOption<T>[],
+  selected: T,
+  onChange: (value: T) => void,
+): SegmentedControl<T> {
+  const wrap = el("div", "segmented");
+  wrap.setAttribute("role", "group");
+  wrap.setAttribute("aria-label", ariaLabel);
+  const buttons = new Map<T, HTMLButtonElement>();
+  for (const option of options) {
+    const button = el("button", "segmented-btn", option.label);
+    button.type = "button";
+    button.dataset.value = option.value;
+    button.setAttribute("aria-pressed", String(option.value === selected));
+    button.addEventListener("click", () => {
+      if (button.disabled) return;
+      setSelected(option.value);
+      onChange(option.value);
+    });
+    buttons.set(option.value, button);
+    wrap.append(button);
+  }
+  const setSelected = (value: T) => {
+    for (const [optionValue, button] of buttons) {
+      button.setAttribute("aria-pressed", String(optionValue === value));
+    }
+  };
+  setSelected(selected);
+  return {
+    element: wrap,
+    setSelected,
+    setDisabled: (disabled) => {
+      for (const button of buttons.values()) button.disabled = disabled;
+    },
+  };
+}
+
+/** One searchable setting row: a title, one short help line and its control. */
+export function settingRow(title: string, help: string, control: HTMLElement): HTMLElement {
+  const row = el("div", "settings-row");
+  row.dataset.settingRow = "";
+  row.dataset.searchText = `${title} ${help}`.toLowerCase();
+  const text = el("span", "settings-row-text");
+  text.append(el("span", "settings-row-title", title), el("span", "settings-row-help", help));
+  const controlWrap = el("span", "settings-row-control");
+  controlWrap.append(control);
+  row.append(text, controlWrap);
+  return row;
+}
+
+/** Marks a whole card searchable by its visible text. */
+export function markSearchable(element: HTMLElement, text: string): HTMLElement {
+  element.dataset.settingRow = "";
+  element.dataset.searchText = text.toLowerCase();
+  return element;
+}
+
+/**
+ * Shows only the setting rows whose text matches the query. A section that
+ * holds rows disappears when none of them match; a card marked searchable as
+ * a whole is itself the row. Returns how many rows stay visible.
+ */
+export function filterSettingRows(container: HTMLElement, query: string): number {
+  const needle = query.trim().toLowerCase();
+  const rows = [...container.querySelectorAll<HTMLElement>("[data-setting-row]")];
+  let visible = 0;
+  for (const row of rows) {
+    const match = !needle || (row.dataset.searchText ?? "").includes(needle);
+    row.hidden = !match;
+    if (match) visible += 1;
+  }
+  for (const section of container.querySelectorAll<HTMLElement>(".settings-section")) {
+    const inner = [...section.querySelectorAll<HTMLElement>("[data-setting-row]")].filter(
+      (row) => row !== section,
+    );
+    if (inner.length) section.hidden = !inner.some((row) => !row.hidden);
+  }
+  return visible;
+}
+
 /** Editable list used for project and app stamp presets. */
 export function presetEditor(
   values: readonly string[],
