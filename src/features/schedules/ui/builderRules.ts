@@ -145,7 +145,8 @@ function totalsSection(ctx: BuilderContext, wrap: HTMLElement): void {
 }
 
 export function rulesSection(ctx: BuilderContext): HTMLElement {
-  const section = el("section", "schedules-builder-section");
+  const section = el("section", "schedules-builder-section schedules-builder-rules-section");
+  section.dataset.section = "rules";
   const head = el("div", "schedules-builder-section-head");
   head.append(el("h3", "schedules-builder-title", t("schedules.builder.rules")));
   section.append(head);

@@ -263,7 +263,9 @@ describe("placement actions", () => {
     placement(project);
     store.setProject(project, null);
     const done = openScheduleBuilder("sched_ui");
-    button("Delete", document.querySelector(".modal")!)!.click();
+    // Delete now lives behind the header overflow menu.
+    button("More actions", document.querySelector(".modal")!)!.click();
+    button("Delete")!.click();
     const confirm = document.querySelector<HTMLElement>(".inline-confirm")!;
     expect(confirm.textContent).toContain("1 placed table");
     confirm.querySelector<HTMLButtonElement>(".btn-danger")!.click();

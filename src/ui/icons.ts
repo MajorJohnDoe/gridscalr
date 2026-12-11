@@ -38,6 +38,8 @@ const paths: Record<string, string> = {
   up: '<path d="m6 14 6-6 6 6"/>',
   down: '<path d="m6 10 6 6 6-6"/>',
   chevronRight: '<path d="m9 5 7 7-7 7"/>',
+  moreHorizontal:
+    '<circle cx="5" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1" fill="currentColor" stroke="none"/>',
   chevronDown: '<path d="m6 9 6 6 6-6"/>',
   chevronLeft: '<path d="m15 5-7 7 7 7"/>',
   chevronsUp: '<path d="m6 12 6-6 6 6M6 18l6-6 6 6"/>',

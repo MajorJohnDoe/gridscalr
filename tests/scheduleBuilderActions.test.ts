@@ -53,6 +53,25 @@ function headerAction(label: string): HTMLButtonElement {
   return node;
 }
 
+/** Opens the header overflow menu that now owns Duplicate and Delete. */
+function openMoreMenu(): void {
+  headerAction("More actions").click();
+}
+
+function menuItem(label: string): HTMLButtonElement {
+  const node = [...document.querySelectorAll<HTMLButtonElement>(".popover-item")].find(
+    (entry) => entry.textContent?.trim() === label,
+  );
+  if (!node) throw new Error(`missing overflow menu item ${label}`);
+  return node;
+}
+
+function saveStatePill(): HTMLElement {
+  const node = document.querySelector<HTMLElement>(".schedules-builder-save-state");
+  if (!node) throw new Error("missing save-state pill");
+  return node;
+}
+
 function nameInput(): HTMLInputElement {
   const node = modal().querySelector<HTMLInputElement>(".schedules-builder-name");
   if (!node) throw new Error("missing name field");
@@ -87,7 +106,7 @@ beforeEach(() => {
 });
 
 describe("takeoff table editor header actions", () => {
-  it("shows Save, Duplicate and Delete beside Close in the header order", () => {
+  it("shows text-only Save and an overflow menu beside Close, with no Delete next to Save", () => {
     const project = makeProject();
     schedule(project);
     store.setProject(project, null);
@@ -97,22 +116,26 @@ describe("takeoff table editor header actions", () => {
     const labels = [...header.querySelectorAll<HTMLButtonElement>("button")].map((entry) =>
       entry.getAttribute("aria-label"),
     );
-    expect(labels).toEqual(["Save", "Duplicate", "Delete", "Close"]);
+    expect(labels).toEqual(["Save", "More actions", "Close"]);
 
     const actions = header.querySelector<HTMLElement>(".modal-header-actions")!;
-    expect(actions.children).toHaveLength(3);
+    expect(actions.children).toHaveLength(2);
     expect((actions.children[0] as HTMLElement).getAttribute("aria-label")).toBe("Save");
-    expect((actions.children[1] as HTMLElement).getAttribute("aria-label")).toBe("Duplicate");
-    expect((actions.children[2] as HTMLElement).getAttribute("aria-label")).toBe("Delete");
+    expect((actions.children[1] as HTMLElement).getAttribute("aria-label")).toBe("More actions");
     expect(header.lastElementChild?.classList.contains("modal-close")).toBe(true);
+    // Delete and Duplicate are not header buttons any more.
+    expect(header.querySelector('[aria-label="Delete"]')).toBeNull();
+    expect(header.querySelector('[aria-label="Duplicate"]')).toBeNull();
 
-    for (const label of ["Save", "Duplicate", "Delete"]) {
-      const action = headerAction(label);
-      // The tooltip repeats the accessible name, which is what a narrow header
-      // shows once the visible label is hidden.
-      expect(action.title).toBe(label);
-      expect(action.textContent?.trim()).toBe(label);
-    }
+    // Save is text only: its visible label is the accessible name, with no icon.
+    const save = headerAction("Save");
+    expect(save.title).toBe("Save");
+    expect(save.textContent?.trim()).toBe("Save");
+    expect(save.querySelector("svg")).toBeNull();
+
+    openMoreMenu();
+    expect(menuItem("Duplicate")).toBeTruthy();
+    expect(menuItem("Delete")).toBeTruthy();
   });
 
   it("leaves no second action row in the dialog body", () => {
@@ -142,7 +165,7 @@ describe("takeoff table editor header actions", () => {
     void openScheduleBuilder("sched_ui");
     await nextFrame();
 
-    for (const label of ["Save", "Duplicate", "Delete"]) {
+    for (const label of ["Save", "More actions"]) {
       const action = headerAction(label);
       expect(action.disabled).toBe(false);
       expect(action.tabIndex).toBe(0);
@@ -181,7 +204,9 @@ describe("takeoff table editor header actions", () => {
     store.setProject(project, null);
     void openScheduleBuilder();
 
-    expect(headerAction("Delete").disabled).toBe(true);
+    openMoreMenu();
+    expect(menuItem("Delete").disabled).toBe(true);
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     nameInput().value = "First table";
     nameInput().dispatchEvent(new Event("input", { bubbles: true }));
     headerAction("Save").click();
@@ -190,7 +215,9 @@ describe("takeoff table editor header actions", () => {
     expect(document.querySelector(".modal")).toBeTruthy();
     // The header now names the saved window and Delete has an identity.
     expect(modal().querySelector(".modal-titles h2")?.textContent).toBe("Edit takeoff table");
-    expect(headerAction("Delete").disabled).toBe(false);
+    openMoreMenu();
+    expect(menuItem("Delete").disabled).toBe(false);
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
 
     nameInput().value = "Second name";
     nameInput().dispatchEvent(new Event("input", { bubbles: true }));
@@ -268,7 +295,8 @@ describe("takeoff table editor header actions", () => {
     store.setProject(project, null);
     void openScheduleBuilder("sched_ui");
 
-    headerAction("Duplicate").click();
+    openMoreMenu();
+    menuItem("Duplicate").click();
 
     expect(store.project!.schedules.map((entry) => entry.name)).toEqual(["Walls", "Walls copy"]);
     // The editor keeps editing the original, so one undo removes exactly the
@@ -276,7 +304,8 @@ describe("takeoff table editor header actions", () => {
     expect(document.querySelector(".modal")).toBeTruthy();
     expect(nameInput().value).toBe("Walls");
 
-    headerAction("Duplicate").click();
+    openMoreMenu();
+    menuItem("Duplicate").click();
     expect(store.project!.schedules.map((entry) => entry.name)).toEqual([
       "Walls",
       "Walls copy",
@@ -295,12 +324,16 @@ describe("takeoff table editor header actions", () => {
     store.setProject(project, null);
     void openScheduleBuilder("sched_ui");
 
-    headerAction("Delete").click();
+    openMoreMenu();
+    menuItem("Delete").click();
     const confirm = modal().querySelector<HTMLElement>(".inline-confirm")!;
     expect(confirm.hidden).toBe(false);
     // The confirmation must not scroll away with the body.
     expect(modal().querySelector(".modal-body")!.contains(confirm)).toBe(false);
-    expect(confirm.previousElementSibling?.classList.contains("modal-header")).toBe(true);
+    // The problems strip sits between the header and the confirmation strip.
+    expect(confirm.previousElementSibling?.classList.contains("schedules-builder-problems")).toBe(
+      true,
+    );
     expect(confirm.textContent).toContain("Walls");
 
     confirm.querySelector<HTMLButtonElement>(".btn-danger")!.click();
@@ -317,25 +350,61 @@ describe("takeoff table editor header actions", () => {
     store.setReadOnly(true);
     void openScheduleBuilder("sched_ui");
 
-    for (const label of ["Save", "Duplicate", "Delete"]) {
+    for (const label of ["Save", "More actions"]) {
       expect(headerAction(label).disabled).toBe(true);
     }
     headerAction("Save").click();
-    headerAction("Duplicate").click();
     expect(store.project!.schedules).toHaveLength(1);
     expect(store.canUndo).toBe(false);
     expect(document.querySelector(".modal")).toBeTruthy();
   });
 
-  it("disables Delete while a new table has no identity yet", () => {
+  it("disables Delete in the overflow menu while a new table has no identity yet", () => {
     const project = makeProject();
     store.setProject(project, null);
     store.setReadOnly(false);
     void openScheduleBuilder();
 
     expect(headerAction("Save").disabled).toBe(false);
-    expect(headerAction("Duplicate").disabled).toBe(false);
-    expect(headerAction("Delete").disabled).toBe(true);
+    expect(headerAction("More actions").disabled).toBe(false);
+    openMoreMenu();
+    expect(menuItem("Duplicate").disabled).toBe(false);
+    expect(menuItem("Delete").disabled).toBe(true);
+  });
+
+  it("shows saved state for an unchanged table and unsaved after an edit", () => {
+    const project = makeProject();
+    schedule(project);
+    store.setProject(project, null);
+    void openScheduleBuilder("sched_ui");
+
+    expect(saveStatePill().dataset.state).toBe("saved");
+    expect(saveStatePill().textContent).toBe("Saved");
+
+    nameInput().value = "Walls and doors";
+    nameInput().dispatchEvent(new Event("input", { bubbles: true }));
+    expect(saveStatePill().dataset.state).toBe("unsaved");
+    expect(saveStatePill().textContent).toBe("Unsaved changes");
+
+    headerAction("Save").click();
+    expect(saveStatePill().dataset.state).toBe("saved");
+    // The window stays open on the saved draft.
+    expect(document.querySelector(".modal")).toBeTruthy();
+  });
+
+  it("shows unsaved state at first for a new table and saved after its first save", () => {
+    const project = makeProject();
+    store.setProject(project, null);
+    void openScheduleBuilder();
+
+    expect(saveStatePill().dataset.state).toBe("unsaved");
+
+    nameInput().value = "First table";
+    nameInput().dispatchEvent(new Event("input", { bubbles: true }));
+    headerAction("Save").click();
+
+    expect(saveStatePill().dataset.state).toBe("saved");
+    expect(document.querySelector(".modal")).toBeTruthy();
   });
 
   it("refuses the delete when the table is removed behind the confirmation", () => {
@@ -345,7 +414,8 @@ describe("takeoff table editor header actions", () => {
     store.setProject(project, null);
     void openScheduleBuilder("sched_ui");
 
-    headerAction("Delete").click();
+    openMoreMenu();
+    menuItem("Delete").click();
     store.mutate((current) => {
       current.schedules = current.schedules.filter((entry) => entry.id !== "sched_ui");
     }, "change");

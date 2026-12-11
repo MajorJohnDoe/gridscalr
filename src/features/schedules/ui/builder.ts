@@ -1,5 +1,6 @@
 import { el, option } from "../../../ui/dom";
 import { setDialogTitle, showModal } from "../../../ui/dialogs";
+import { segmentedControl } from "../../../ui/settingsControls";
 import { t } from "../../../i18n";
 import { store } from "../../../state/store";
 import {
@@ -27,6 +28,13 @@ import { scheduleProblemText } from "./messages";
  * The window is a movable, non-modal dialog (ADR 0017), so a save repaints the
  * builder in place instead of closing it: the drawing behind the window is what
  * the user saves to inspect, and the draft stays editable.
+ *
+ * The body is a split layout: the controls scroll on the left and the live
+ * preview is a sticky rail on the right, visible while any control changes.
+ * Validation problems render in a strip under the header (mounted outside the
+ * scrolling body, like the delete confirmation) with an action that focuses
+ * the offending section, and the title area carries a saved/unsaved pill so
+ * the draft state is visible while the window stays open after a save.
  */
 
 function field(labelText: string, control: HTMLElement): HTMLLabelElement {
@@ -50,10 +58,30 @@ export function openScheduleBuilder(scheduleId?: string): Promise<void> {
   const liveProject = (): Project => store.project ?? openedWith;
 
   const body = el("div", "form-stack schedules-builder");
+  const split = el("div", "schedules-builder-split");
+  const controls = el("div", "schedules-builder-controls");
+  const rail = el("aside", "schedules-builder-rail");
   const top = el("div", "schedules-builder-top");
   const sections = el("div", "schedules-builder-sections");
   const problems = el("div", "schedules-builder-problems");
   problems.setAttribute("role", "status");
+
+  // Saved/unsaved pill by the title. The snapshot is the draft as loaded or as
+  // last saved; any later edit (through refresh/rebuild, which every section
+  // calls after mutating the draft) makes the pill show the unsaved state.
+  let savedSnapshot: string | null = existing ? JSON.stringify(draft) : null;
+  const saveState = el("span", "schedules-builder-save-state");
+  saveState.setAttribute("role", "status");
+  saveState.setAttribute("aria-live", "polite");
+  function updateSaveState(): void {
+    const saved = savedSnapshot !== null && JSON.stringify(draft) === savedSnapshot;
+    saveState.dataset.state = saved ? "saved" : "unsaved";
+    saveState.classList.toggle("is-saved", saved);
+    saveState.classList.toggle("is-unsaved", !saved);
+    saveState.textContent = saved
+      ? t("schedules.builder.saveStateSaved")
+      : t("schedules.builder.saveStateUnsaved");
+  }
 
   const name = el("input", "input schedules-builder-name");
   name.type = "text";
@@ -63,6 +91,7 @@ export function openScheduleBuilder(scheduleId?: string): Promise<void> {
     draft.name = name.value;
     updateProblems();
     preview.update(draft);
+    updateSaveState();
   });
 
   const source = el("select", "select schedules-builder-source");
@@ -86,28 +115,86 @@ export function openScheduleBuilder(scheduleId?: string): Promise<void> {
     delete draft.groupBy;
     draft.sort = [];
     draft.totals = [];
+    ctx.editingColumn = null;
     rebuild();
   });
 
-  const rowMode = el("select", "select schedules-builder-row-mode");
-  rowMode.setAttribute("aria-label", t("schedules.builder.rowMode"));
-  rowMode.append(
-    option("items", t("schedules.builder.rowMode.items"), draft.rowMode === "items"),
-    option("grouped", t("schedules.builder.rowMode.grouped"), draft.rowMode === "grouped"),
+  const rowModeNote = el(
+    "p",
+    "settings-note schedules-builder-rowmode-note",
+    draft.rowMode === "grouped"
+      ? t("schedules.builder.rowModeNoteGrouped")
+      : t("schedules.builder.rowModeNoteItems"),
   );
-  rowMode.addEventListener("change", () => {
-    draft.rowMode = rowMode.value as ScheduleRowMode;
-    rebuild();
-  });
+  const rowMode = segmentedControl<ScheduleRowMode>(
+    t("schedules.builder.rowMode"),
+    [
+      { value: "items", label: t("schedules.builder.rowMode.items") },
+      { value: "grouped", label: t("schedules.builder.rowMode.grouped") },
+    ],
+    draft.rowMode,
+    (value) => {
+      draft.rowMode = value;
+      rowModeNote.textContent =
+        value === "grouped"
+          ? t("schedules.builder.rowModeNoteGrouped")
+          : t("schedules.builder.rowModeNoteItems");
+      rebuild();
+    },
+  );
+  const rowModeField = el("div", "field");
+  rowModeField.append(el("span", "field-label", t("schedules.builder.rowMode")), rowMode.element);
 
   top.append(
     field(t("schedules.builder.name"), name),
     field(t("schedules.builder.source"), source),
-    field(t("schedules.builder.rowMode"), rowMode),
+    rowModeField,
   );
-  body.append(top, el("p", "settings-note", t("schedules.builder.rowModeNote")));
+  controls.append(top, rowModeNote, sections);
+  split.append(controls, rail);
+  body.append(split);
 
   const preview = createPreview(liveProject);
+  rail.append(preview.element);
+
+  /** The builder section a problem belongs to, for the strip's focus action. */
+  function problemSection(problem: ScheduleProblem): string | null {
+    switch (problem.code) {
+      case "missingName":
+        return "name";
+      case "noColumns":
+      case "invalidField":
+        return "columns";
+      case "invalidFilter":
+      case "inapplicableFilter":
+      case "invalidCustomValue":
+        return "filters";
+      case "inUse":
+      case "unknownSchedule":
+        return null;
+    }
+  }
+
+  function focusProblem(problem: ScheduleProblem): void {
+    const sectionName = problemSection(problem);
+    if (!sectionName) return;
+    if (sectionName === "name") {
+      name.focus();
+      name.select?.();
+      return;
+    }
+    const section = sections.querySelector<HTMLElement>(`[data-section="${sectionName}"]`);
+    if (!section) return;
+    let target: HTMLElement = section;
+    if (sectionName === "columns" && problem.ref) {
+      target = section.querySelector<HTMLElement>(`[data-field="${problem.ref}"]`) ?? section;
+    }
+    target.scrollIntoView?.({ block: "start" });
+    const focusable = target.querySelector<HTMLElement>(
+      "button:not(:disabled), input:not(:disabled), select:not(:disabled)",
+    );
+    focusable?.focus({ preventScroll: true });
+  }
 
   function updateProblems(extra: readonly ScheduleProblem[] = []): void {
     const list = scheduleDraftProblems(liveProject(), draft);
@@ -128,37 +215,53 @@ export function openScheduleBuilder(scheduleId?: string): Promise<void> {
       const fieldLabel = problem.ref
         ? draft.columns.find((column) => column.field === problem.ref)?.label
         : undefined;
-      problems.append(el("p", "form-warning", scheduleProblemText(problem, { field: fieldLabel })));
+      const row = el("div", "schedules-builder-problem-row");
+      row.append(el("p", "form-warning", scheduleProblemText(problem, { field: fieldLabel })));
+      if (problemSection(problem)) {
+        const show = el(
+          "button",
+          "btn btn-small btn-ghost schedules-builder-problem-show",
+          t("schedules.builder.problemSection"),
+        );
+        show.type = "button";
+        show.addEventListener("click", () => focusProblem(problem));
+        row.append(show);
+      }
+      problems.append(row);
     }
   }
 
   function rebuild(): void {
     ctx.project = liveProject();
-    sections.replaceChildren(
-      columnsSection(ctx),
-      rulesSection(ctx),
-      filtersSection(ctx),
-      preview.element,
-    );
+    sections.replaceChildren(columnsSection(ctx), rulesSection(ctx), filtersSection(ctx));
     updateProblems();
     preview.update(draft);
+    updateSaveState();
   }
 
   function refresh(): void {
     ctx.project = liveProject();
     updateProblems();
     preview.update(draft);
+    updateSaveState();
   }
 
-  const ctx: BuilderContext = { project: liveProject(), draft, rebuild, refresh };
+  const ctx: BuilderContext = {
+    project: liveProject(),
+    draft,
+    editingColumn: null,
+    rebuild,
+    refresh,
+  };
 
   let closeModal: (() => void) | null = null;
   let modalElement: HTMLElement | null = null;
   let scrollBody: HTMLElement | null = null;
 
-  // Save, Duplicate and Delete live in the dialog header beside Close, so the
-  // long scrolling body never hides them. The confirmation strip is mounted
-  // under the header, outside that body, for the same reason.
+  // Save is the only primary header action (Duplicate/Delete are behind the
+  // overflow menu), so saving never needs a scroll. The confirmation strip and
+  // the problem strip are mounted under the header, outside that body, for
+  // the same reason.
   const builderActions = createBuilderActions({
     draft,
     nameInput: name,
@@ -166,6 +269,7 @@ export function openScheduleBuilder(scheduleId?: string): Promise<void> {
     onSaved: () => {
       // Repaint in place and keep the reader where they were: a save must not
       // move the window, the scroll position or the focus.
+      savedSnapshot = JSON.stringify(draft);
       const scrollTop = scrollBody?.scrollTop ?? 0;
       rebuild();
       builderActions.sync();
@@ -175,20 +279,24 @@ export function openScheduleBuilder(scheduleId?: string): Promise<void> {
     close: () => closeModal?.(),
   });
 
-  body.append(sections, problems);
+  updateSaveState();
   rebuild();
 
   return showModal({
     title: existing ? t("schedules.builder.titleEdit") : t("schedules.builder.titleNew"),
     subtitle: t("schedules.builder.subtitle"),
     body,
-    wide: true,
+    extraWide: true,
     actions: [{ label: t("common.close"), value: "close" }],
     headerActions: builderActions.actions,
     onMount: (modal, close) => {
       closeModal = close;
       modalElement = modal;
       scrollBody = modal.querySelector<HTMLElement>(".modal-body");
+      modal.querySelector(".modal-titles")?.append(saveState);
+      // Problems strip first, then the delete confirmation, both between the
+      // header and the scrolling body.
+      modal.insertBefore(problems, scrollBody);
       modal.insertBefore(builderActions.confirm, scrollBody);
     },
   }).then(() => undefined);
