@@ -121,6 +121,8 @@ export interface PanelActions {
   deletePages: (pageIds: readonly PageId[]) => void;
   duplicatePages: (pageIds: readonly PageId[]) => void;
   pinPage: (pageId: PageId) => void;
+  /** Card pin icon: toggles the pin without selecting the page. */
+  togglePinPage: (pageId: PageId) => void;
   /** Session-only tab actions for the page card menu. */
   openPageTabInfo?: (pageId: PageId) => OpenPageTabInfo;
   reorderPage: (pageId: PageId, targetIndex: number) => void;

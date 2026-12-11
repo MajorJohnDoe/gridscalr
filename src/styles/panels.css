@@ -386,7 +386,7 @@
 .layer-row:hover .list-drag-handle,
 .layer-row:focus-within .list-drag-handle,
 .page-card:hover > .list-drag-handle,
-.page-card:focus-visible > .list-drag-handle {
+.page-card:focus-within > .list-drag-handle {
   opacity: 1;
 }
 
@@ -653,9 +653,6 @@
 }
 
 .page-card {
-  display: flex;
-  align-items: center;
-  gap: 11px;
   padding: 7px;
   border: 1px solid var(--border-soft);
   background: var(--bg-deep);
@@ -676,11 +673,11 @@
 }
 
 .page-thumb {
-  width: 60px;
-  height: 82px;
+  width: 51px;
+  height: 70px;
   flex: 0 0 auto;
-  min-width: 58px;
-  max-width: 132px;
+  min-width: 49px;
+  max-width: 112px;
   border-radius: 3px;
   background: #eef2f4;
   display: flex;
@@ -763,6 +760,7 @@
   border-radius: 7px;
   background: var(--hover-soft);
   color: color-mix(in srgb, var(--text) 65%, var(--muted));
+  white-space: nowrap;
 }
 
 .page-badge.is-calibrated {

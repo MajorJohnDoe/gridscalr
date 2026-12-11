@@ -3779,5 +3779,7 @@
   "openPages.menuClose": "Stäng flik",
   "openPages.menuCloseOthers": "Stäng övriga flikar",
   "openPages.pageMenuPin": "Fäst som flik",
+  "openPages.pinCard": "Fäst sida: {name}",
+  "openPages.unpinCard": "Lossa sida: {name}",
   "openPages.reordered": "Flik flyttad till position {position} av {total}."
 }

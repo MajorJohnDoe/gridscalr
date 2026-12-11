@@ -23,6 +23,7 @@ export {
   tabFocusIndex,
   tabKeyboardCommand,
 } from "./model";
+export { togglePageTabPin } from "./togglePin";
 export type {
   CloseOtherPageTabsResult,
   ClosePageTabResult,

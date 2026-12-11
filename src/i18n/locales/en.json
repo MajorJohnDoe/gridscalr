@@ -3779,5 +3779,7 @@
   "openPages.menuClose": "Close tab",
   "openPages.menuCloseOthers": "Close other tabs",
   "openPages.pageMenuPin": "Pin as tab",
+  "openPages.pinCard": "Pin page: {name}",
+  "openPages.unpinCard": "Unpin page: {name}",
   "openPages.reordered": "Tab moved to position {position} of {total}."
 }

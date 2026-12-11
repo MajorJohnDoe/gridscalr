@@ -65,8 +65,9 @@
 
 /* ---------- Page status badges and filters ---------- */
 
+/* Status and item-count pills share one line; the narrower thumbnail funds it. */
 .page-badges {
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
 }
 
 .page-badge.is-source-changed,
@@ -145,10 +146,58 @@
 .page-card > .list-drag-handle {
   position: absolute;
   top: 4px;
-  right: 4px;
+  right: 30px;
   padding: 2px;
   border-radius: 4px;
   background: color-mix(in srgb, var(--bg-deep) 78%, transparent);
+}
+
+/* The card body is one button; the pin toggle is its sibling, never a child. */
+.page-card-main {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  padding: 0 24px 0 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  text-align: left;
+}
+
+.page-card-main:focus-visible {
+  outline: none;
+}
+
+.page-card:has(> .page-card-main:focus-visible) {
+  outline: 2px solid var(--jade-bright);
+  outline-offset: 1px;
+}
+
+/* One neutral colour in both states: pinned is the filled glyph on a raised
+   surface, unpinned is the outline glyph on a flat one. */
+.page-card-pin {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--muted);
+}
+
+.page-card-pin:hover {
+  background: var(--hover-soft);
+}
+
+.page-card-pin.is-pinned {
+  background: var(--hover-soft);
 }
 
 .page-card:focus-visible {

@@ -53,6 +53,9 @@ export class PageReorderController {
   private mountedIds: ReadonlySet<PageId> | null = null;
   private readonly drag = new ListReorderController<PageReorderEntry>({
     rowSelector: ".page-card",
+    // The card body is a button inside the row; only the pin toggle (and real
+    // form controls such as the rename field) keep their own press.
+    ignoreSelector: ".page-card-pin, input, select, textarea, a, [contenteditable='true']",
     rowId: (row) => row.dataset.pageId ?? null,
     entries: projectEntries,
     // The whole selection stays inside the mounted window, so a bulk action

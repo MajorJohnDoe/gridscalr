@@ -23,6 +23,7 @@ import {
   type TabMoveDirection,
 } from "./model";
 import { tabMenuItems } from "./menu";
+import { togglePageTabPin } from "./togglePin";
 import { PinTabDrop } from "./pinDrop";
 import { OpenPagesRow, type OpenPagesTabView } from "./ui";
 
@@ -39,6 +40,8 @@ export interface OpenPagesHost {
   requestThumbnail?: (page: number) => Promise<string | null>;
   /** Page size for the hover preview's aspect ratio. */
   pageSize?: (page: number) => PageSize | undefined;
+  /** Tells the host a pin changed outside a page navigation, so card icons resync. */
+  onPinStateChange?: () => void;
 }
 
 /** Store changes that can move the open set or rename a tab. */
@@ -139,7 +142,21 @@ export class OpenPagesController {
     this.state = next;
     this.navigateTo(pageId);
     this.render();
+    this.host.onPinStateChange?.();
     if (focusTab) this.row.focusActive();
+  }
+
+  /**
+   * Toggles one page's pin from its card icon. Unlike `pinPage` this never
+   * navigates: pinning a background page keeps the current page selected.
+   */
+  togglePin(pageId: PageId): void {
+    if (!this.pageExists(pageId)) return;
+    const next = togglePageTabPin(this.state, pageId);
+    if (next === this.state) return;
+    this.state = next;
+    this.render();
+    this.host.onPinStateChange?.();
   }
 
   /** Closes a tab only; the active page follows the nearest neighbour. */
@@ -150,6 +167,7 @@ export class OpenPagesController {
     const next = result.state.activePageId;
     if (next) this.navigateTo(next);
     this.render();
+    this.host.onPinStateChange?.();
     if (focusTab) this.row.focusActive();
   }
 
@@ -160,6 +178,7 @@ export class OpenPagesController {
     this.state = result.state;
     if (result.activatePageId) this.navigateTo(result.activatePageId);
     this.render();
+    this.host.onPinStateChange?.();
     if (focusTab) this.row.focusActive();
   }
 

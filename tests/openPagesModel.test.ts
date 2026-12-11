@@ -18,6 +18,7 @@ import {
   reorderPageTab,
   seedOpenPages,
   tabCycleDirection,
+  togglePageTabPin,
   type OpenPagesState,
 } from "../src/features/openPages";
 
@@ -120,6 +121,57 @@ describe("open-pages model", () => {
     );
     expect(pinPageTab(original, A)).toBe(original);
     expect(pinPageTab(original, C)).toBe(original);
+  });
+
+  it("toggles a background page pin without moving the active page", () => {
+    const original = state(
+      [
+        [A, true],
+        [B, false],
+      ],
+      B,
+    );
+    // A page with no tab is appended pinned; the preview and active stay put.
+    const pinned = togglePageTabPin(original, C);
+    expect(ids(pinned)).toEqual([A, B, C]);
+    expect(openPageTab(pinned, C)).toEqual({ pageId: C, pinned: true });
+    expect(pinned.activePageId).toBe(B);
+    expect(hasSinglePreview(pinned)).toBe(true);
+
+    // Unpinning that background tab drops it while a preview exists.
+    const unpinned = togglePageTabPin(pinned, C);
+    expect(ids(unpinned)).toEqual([A, B]);
+    expect(unpinned.activePageId).toBe(B);
+
+    // The preview itself pins in place and unpins back to a preview.
+    const previewPinned = togglePageTabPin(original, B);
+    expect(openPageTab(previewPinned, B)).toEqual({ pageId: B, pinned: true });
+    expect(previewPinned.activePageId).toBe(B);
+    const previewUnpinned = togglePageTabPin(previewPinned, B);
+    expect(openPageTab(previewUnpinned, B)).toEqual({ pageId: B, pinned: false });
+    expect(hasSinglePreview(previewUnpinned)).toBe(true);
+  });
+
+  it("unpins the active tab to a preview instead of closing the last tab", () => {
+    const only = togglePageTabPin(state([[A, true]], A), A);
+    expect(only.tabs).toEqual([{ pageId: A, pinned: false }]);
+    expect(only.activePageId).toBe(A);
+
+    const demoted = togglePageTabPin(
+      state(
+        [
+          [A, true],
+          [B, false],
+          [C, true],
+        ],
+        A,
+      ),
+      A,
+    );
+    expect(ids(demoted)).toEqual([A, C]);
+    expect(openPageTab(demoted, A)).toEqual({ pageId: A, pinned: false });
+    expect(demoted.activePageId).toBe(A);
+    expect(hasSinglePreview(demoted)).toBe(true);
   });
 
   it("activates an existing preview without changing the tab list", () => {

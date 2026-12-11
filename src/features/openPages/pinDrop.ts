@@ -32,6 +32,7 @@ export class PinTabDrop {
   constructor(private readonly options: PinTabDropOptions) {
     this.drag = new PointerRowDrag({
       rowSelector: ".page-card",
+      ignoreSelector: ".page-card-pin, input, select, textarea, a, [contenteditable='true']",
       canStart: () => Boolean(this.options.row()),
       onStart: (row) => {
         this.pageId = (row.dataset.pageId as PageId | undefined) ?? null;

@@ -3781,6 +3781,8 @@ export type MessageKey =
   | "openPages.menuClose"
   | "openPages.menuCloseOthers"
   | "openPages.pageMenuPin"
+  | "openPages.pinCard"
+  | "openPages.unpinCard"
   | "openPages.reordered";
 
 export type MessageCatalog = Record<MessageKey, string>;
