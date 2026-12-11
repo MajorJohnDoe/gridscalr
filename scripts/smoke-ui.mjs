@@ -1034,6 +1034,7 @@ try {
   await page.waitForTimeout(200);
   await page.locator(".schedules-schedule-select").selectOption({ index: 1 });
   await page.waitForTimeout(200);
+  await page.locator(".schedules-panel .schedules-more").click();
   await page.getByRole("button", { name: "Edit takeoff table…" }).click();
   const builderDialog = page.getByRole("dialog", { name: "Edit takeoff table" });
   await builderDialog.waitFor();

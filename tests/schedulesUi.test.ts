@@ -64,7 +64,7 @@ function lengthItem(
   return item;
 }
 
-function areaItem(project: Project, spaceId?: string): MarkupItem {
+function areaItem(project: Project, spaceId?: string, categoryId?: string): MarkupItem {
   const item: MarkupItem = {
     id: `item_area_${Math.random().toString(36).slice(2)}`,
     pageId: pageIdFor(1),
@@ -81,6 +81,7 @@ function areaItem(project: Project, spaceId?: string): MarkupItem {
     createdAt: NOW,
     updatedAt: NOW,
     ...(spaceId ? { spaceId } : {}),
+    ...(categoryId ? { categoryId } : {}),
   };
   addItem(project, measureLayer(project).id, item);
   return item;
@@ -133,6 +134,17 @@ function labelled<T extends HTMLElement>(label: string): T | null {
 function button(label: string, root: ParentNode = document): HTMLButtonElement | undefined {
   return [...root.querySelectorAll<HTMLButtonElement>("button")].find(
     (node) => node.textContent?.trim() === label || node.getAttribute("aria-label") === label,
+  );
+}
+
+/** Opens the overflow menu; its items live in the body-level popover. */
+function openMoreMenu(container: HTMLElement): void {
+  container.querySelector<HTMLButtonElement>('[data-summary-focus="more"]')!.click();
+}
+
+function menuButton(label: string): HTMLButtonElement | undefined {
+  return [...document.querySelectorAll<HTMLButtonElement>(".popover-item")].find(
+    (node) => node.textContent?.trim() === label,
   );
 }
 
@@ -371,16 +383,18 @@ describe("summary panel", () => {
     const reason = container.querySelector(".schedules-action-reason")!;
     const noTable = "Select a saved takeoff table to edit, place, export or import it.";
     expect(reason.textContent).toBe(noTable);
-    const edit = container.querySelector<HTMLButtonElement>('[data-summary-focus="edit"]')!;
+    openMoreMenu(container);
+    const edit = menuButton("Edit takeoff table…")!;
     expect(edit.disabled).toBe(true);
     expect(edit.title).toBe(noTable);
-    expect(edit.getAttribute("aria-describedby")).toBe(reason.id);
+    menuButton("Export CSV…")?.click();
 
     setValue(picker, "sched_ui");
     expect(container.querySelector(".schedules-action-reason")).toBeNull();
-    const enabledEdit = container.querySelector<HTMLButtonElement>('[data-summary-focus="edit"]')!;
+    openMoreMenu(container);
+    const enabledEdit = menuButton("Edit takeoff table…")!;
     expect(enabledEdit.disabled).toBe(false);
-    expect(enabledEdit.hasAttribute("aria-describedby")).toBe(false);
+    menuButton("Export CSV…")?.click();
 
     store.setReadOnly(true);
     paint();
@@ -394,10 +408,231 @@ describe("summary panel", () => {
     expect(container.querySelector<HTMLButtonElement>('[data-summary-focus="new"]')?.disabled).toBe(
       true,
     );
-    expect(
-      container.querySelector<HTMLButtonElement>('[data-summary-focus="export"]')?.disabled,
-    ).toBe(false);
+    openMoreMenu(container);
+    expect(menuButton("Export CSV…")?.disabled).toBe(false);
     store.setReadOnly(false);
+  });
+
+  it("splits mixed-unit totals per unit with the warning above the table", () => {
+    const project = makeProject();
+    const wall = project.categories.find((category) => category.name === "Wall")!;
+    const floor = project.categories.find((category) => category.name === "Floor")!;
+    lengthItem(project, { label: "Wall A", meters: 2, categoryId: wall.id });
+    areaItem(project, undefined, floor.id);
+    schedule(project, { totals: [{ field: "value", op: "sum" }] });
+    store.setProject(project, null);
+    const { container } = mountPanel();
+
+    const warning = container.querySelector(".schedules-mixed-warning")!;
+    expect(warning.textContent).toContain("Totals mix units");
+    const tableWrap = container.querySelector(".schedules-table-wrap")!;
+    expect(
+      warning.compareDocumentPosition(tableWrap) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(container.querySelector(".schedules-foot")?.textContent).not.toContain(
+      "Totals mix units",
+    );
+
+    const totalRows = [
+      ...container.querySelectorAll(".schedules-table tfoot .schedules-total-row"),
+    ];
+    expect(totalRows).toHaveLength(2);
+    const texts = totalRows.map((row) => row.textContent ?? "");
+    expect(texts.join(" ")).toContain("Total · m");
+    expect(texts.join(" ")).toContain("Total · m2");
+    expect(texts.join(" ")).toContain("2 m");
+    expect(texts.join(" ")).toContain("1 m2");
+    // No mixed sum of the two quantities is shown anywhere in the footer.
+    expect(texts.join(" ")).not.toContain("3");
+    expect(container.querySelector(".schedules-table .is-mixed")).toBeNull();
+  });
+
+  it("filters totals with the Category chip to a single unit", () => {
+    const project = makeProject();
+    const wall = project.categories.find((category) => category.name === "Wall")!;
+    const floor = project.categories.find((category) => category.name === "Floor")!;
+    lengthItem(project, { label: "Wall A", meters: 2, categoryId: wall.id });
+    areaItem(project, undefined, floor.id);
+    schedule(project, { totals: [{ field: "value", op: "sum" }] });
+    store.setProject(project, null);
+    const { container } = mountPanel();
+
+    expect(
+      [...container.querySelectorAll(".schedules-chip-label")].map((node) => node.textContent),
+    ).toEqual(["Page", "Category", "Space"]);
+    expect(container.querySelector(".schedules-mixed-warning")).toBeTruthy();
+
+    const categoryChip = [
+      ...container.querySelectorAll<HTMLSelectElement>(".schedules-chip-select"),
+    ][1];
+    setValue(categoryChip, wall.id);
+    expect(
+      [...container.querySelectorAll(".schedules-row-link")].map((node) => node.textContent),
+    ).toEqual(["Wall A"]);
+    expect(container.querySelector(".schedules-mixed-warning")).toBeNull();
+    const totalRows = [
+      ...container.querySelectorAll(".schedules-table tfoot .schedules-total-row"),
+    ];
+    expect(totalRows).toHaveLength(1);
+    expect(totalRows[0].textContent).toContain("2 m");
+  });
+
+  it("shows + Ny beside the picker with the full name and opens the builder", () => {
+    const project = makeProject();
+    lengthItem(project, { label: "Wall A" });
+    schedule(project);
+    store.setProject(project, null);
+    const { container } = mountPanel();
+
+    const add = container.querySelector<HTMLButtonElement>('[data-summary-focus="new"]')!;
+    expect(add.textContent).toBe("+ Ny");
+    expect(add.getAttribute("aria-label")).toBe("+ Ny – New takeoff table");
+    expect(add.title).toBe("New takeoff table");
+    expect(add.classList.contains("btn-primary")).toBe(false);
+    const picker = container.querySelector(".schedules-schedule-select")!;
+    expect(picker.compareDocumentPosition(add) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    add.click();
+    const dialog = document.querySelector(".modal")!;
+    expect(dialog.querySelector(".modal-titles h2")?.textContent).toBe("New takeoff table");
+    button("Close", dialog)?.click();
+  });
+
+  it("groups every table action in the overflow menu with today's handlers", () => {
+    const project = makeProject();
+    lengthItem(project, { label: "Wall A" });
+    schedule(project);
+    store.setProject(project, null);
+    const exported: string[] = [];
+    const imported: string[] = [];
+    const settingsCalls: Array<[string, string | undefined]> = [];
+    const { container } = mountPanel({
+      exportScheduleCsv: (id) => exported.push(id),
+      importScheduleCsv: (id) => imported.push(id),
+      openTakeoffSettings: (tab, focusId) => {
+        settingsCalls.push([tab, focusId]);
+      },
+    });
+
+    const place = container.querySelector<HTMLButtonElement>('[data-summary-focus="place"]')!;
+    expect(place.getAttribute("aria-label")).toBe("Place on drawing…");
+    expect(place.textContent?.trim()).toBe("");
+
+    openMoreMenu(container);
+    const labels = [...document.querySelectorAll(".popover-item")].map(
+      (node) => node.textContent?.trim() ?? "",
+    );
+    for (const label of [
+      "Edit takeoff table…",
+      "Place on drawing…",
+      "Export CSV…",
+      "Import CSV…",
+      "Takeoff settings…",
+    ]) {
+      expect(labels).toContain(label);
+    }
+    menuButton("Export CSV…")!.click();
+    expect(exported).toEqual(["sched_ui"]);
+
+    openMoreMenu(container);
+    menuButton("Import CSV…")!.click();
+    expect(imported).toEqual(["sched_ui"]);
+
+    openMoreMenu(container);
+    menuButton("Takeoff settings…")!.click();
+    expect(settingsCalls).toEqual([["objects", undefined]]);
+
+    openMoreMenu(container);
+    menuButton("Edit takeoff table…")!.click();
+    const dialog = document.querySelector(".modal")!;
+    expect(dialog.querySelector(".modal-titles h2")?.textContent).toBe("Edit takeoff table");
+    button("Close", dialog)?.click();
+  });
+
+  it("omits the Category column when grouped by category and collapses groups", () => {
+    const project = makeProject();
+    const wall = project.categories.find((category) => category.name === "Wall")!;
+    const floor = project.categories.find((category) => category.name === "Floor")!;
+    lengthItem(project, { label: "Wall A", meters: 2, categoryId: wall.id });
+    areaItem(project, undefined, floor.id);
+    schedule(project, {
+      groupBy: "category",
+      totals: [{ field: "value", op: "sum" }],
+      columns: [
+        { id: "c1", field: "label", visible: true },
+        { id: "c2", field: "category", visible: true },
+        { id: "c3", field: "value", visible: true, format: "unit" },
+        { id: "c4", field: "unit", visible: true },
+      ],
+    });
+    store.setProject(project, null);
+    const { container } = mountPanel();
+
+    const heads = [...container.querySelectorAll(".schedules-table thead th")].map(
+      (node) => node.textContent?.trim() ?? "",
+    );
+    expect(heads).not.toContain("Category");
+    expect(container.querySelectorAll(".schedules-group-row")).toHaveLength(2);
+    expect(container.querySelectorAll(".schedules-table tbody .schedules-row")).toHaveLength(2);
+    const groupText = container.querySelector(".schedules-group-row")?.textContent ?? "";
+    expect(groupText).toMatch(/2 m|1 m2/);
+
+    const toggle = container.querySelector<HTMLButtonElement>(".schedules-group-toggle")!;
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    toggle.click();
+    expect(container.querySelectorAll(".schedules-table tbody .schedules-row")).toHaveLength(1);
+    expect(
+      container
+        .querySelector<HTMLButtonElement>(".schedules-group-toggle")
+        ?.getAttribute("aria-expanded"),
+    ).toBe("false");
+
+    container.querySelector<HTMLButtonElement>(".schedules-group-toggle")!.click();
+    expect(container.querySelectorAll(".schedules-table tbody .schedules-row")).toHaveLength(2);
+  });
+
+  it("keeps the Category column in items mode without category grouping", () => {
+    const project = makeProject();
+    const wall = project.categories.find((category) => category.name === "Wall")!;
+    lengthItem(project, { label: "Wall A", categoryId: wall.id });
+    schedule(project, {
+      columns: [
+        { id: "c1", field: "label", visible: true },
+        { id: "c2", field: "category", visible: true },
+        { id: "c3", field: "value", visible: true, format: "unit" },
+        { id: "c4", field: "unit", visible: true },
+      ],
+    });
+    store.setProject(project, null);
+    const { container } = mountPanel();
+
+    const heads = [...container.querySelectorAll(".schedules-table thead th")].map(
+      (node) => node.textContent?.trim() ?? "",
+    );
+    expect(heads).toContain("Category");
+    expect(container.querySelector(".schedules-table tbody")?.textContent).toContain("Wall");
+  });
+
+  it("shows short consistent KPI units beside each value", () => {
+    const project = makeProject();
+    const room = space(project, "Kitchen");
+    areaItem(project, room.id);
+    space(project, "Store");
+    const wall = project.categories.find((category) => category.name === "Wall")!;
+    setCategorySummaryRole(project, wall.id, "wall");
+    lengthItem(project, { label: "Wall A", meters: 34, categoryId: wall.id });
+    const door = project.countTypes.find((type) => type.id === "door")!;
+    setCountTypeSummaryRole(project, door.id, "door");
+    store.setProject(project, null);
+    const { container } = mountPanel();
+
+    const units = [...container.querySelectorAll(".schedules-card-unit")].map(
+      (node) => node.textContent?.trim() ?? "",
+    );
+    expect(units).toEqual(["pcs", "m²", "m", "pcs"]);
+    const row = container.querySelector(".schedules-card-wallLength .schedules-card-value-row")!;
+    expect(row.querySelector(".schedules-card-value")?.textContent).toBe("34");
+    expect(row.querySelector(".schedules-card-unit")?.textContent).toBe("m");
   });
 
   it("excludes hidden items from a schedule table", () => {
@@ -716,8 +951,8 @@ describe("schedule builder", () => {
   });
 });
 
-describe("takeoff settings gear", () => {
-  it("opens the hub from the panel toolbar", () => {
+describe("takeoff settings in the overflow menu", () => {
+  it("opens the hub from the overflow menu", () => {
     const project = makeProject();
     store.setProject(project, null);
     const calls: Array<[string, string | undefined]> = [];
@@ -726,19 +961,21 @@ describe("takeoff settings gear", () => {
         calls.push([tab, focusId]);
       },
     });
-    const settings = container.querySelector<HTMLButtonElement>(".schedules-settings")!;
+    openMoreMenu(container);
+    const settings = document.querySelector<HTMLButtonElement>(".schedules-settings")!;
     expect(settings).toBeTruthy();
     settings.click();
     expect(calls).toEqual([["objects", undefined]]);
   });
 
-  it("disables the gear in a view-only session", () => {
+  it("disables the settings item in a view-only session", () => {
     const project = makeProject();
     store.setProject(project, null);
     store.setReadOnly(true);
     try {
       const { container } = mountPanel();
-      const settings = container.querySelector<HTMLButtonElement>(".schedules-settings")!;
+      openMoreMenu(container);
+      const settings = document.querySelector<HTMLButtonElement>(".schedules-settings")!;
       expect(settings.disabled).toBe(true);
       expect(settings.title).toBe("Editing disabled (view-only)");
     } finally {

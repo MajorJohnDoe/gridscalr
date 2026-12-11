@@ -16,6 +16,10 @@ export interface PopoverItem {
   checked?: boolean;
   /** Nested menu opened to the side of the parent item. */
   children?: PopoverItem[];
+  /** Extra class on the item button, for feature-scoped styling and tests. */
+  className?: string;
+  /** Native tooltip on the item button. */
+  title?: string;
 }
 
 function buildPopover(items: PopoverItem[]): HTMLElement {
@@ -25,9 +29,13 @@ function buildPopover(items: PopoverItem[]): HTMLElement {
       popover.append(el("div", "popover-separator"));
       continue;
     }
-    const btn = el("button", `popover-item${item.danger ? " is-danger" : ""}`);
+    const btn = el(
+      "button",
+      `popover-item${item.danger ? " is-danger" : ""}${item.className ? ` ${item.className}` : ""}`,
+    );
     btn.type = "button";
     btn.disabled = item.disabled ?? false;
+    if (item.title) btn.title = item.title;
     if (item.checked !== undefined) btn.setAttribute("aria-pressed", String(item.checked));
     if (item.icon) btn.innerHTML = icon(item.icon, 14);
     btn.append(el("span", "", item.label ?? ""));

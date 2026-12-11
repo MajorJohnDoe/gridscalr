@@ -31,7 +31,7 @@
   flex-direction: column;
   gap: 2px;
   min-width: 0;
-  padding: 8px 10px;
+  padding: 6px 9px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface-raised);
@@ -53,7 +53,7 @@
 }
 
 .schedules-card-value {
-  font-size: 19px;
+  font-size: 16px;
   font-weight: 650;
   color: var(--text-strong);
   font-variant-numeric: tabular-nums;
@@ -87,16 +87,43 @@
 
 .schedules-head {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 6px;
   align-items: center;
 }
 
 .schedules-schedule-select {
-  flex: 1 1 130px;
+  flex: 1 1 auto;
   min-width: 0;
   height: 26px;
   font-size: 11px;
+}
+
+.schedules-new-schedule {
+  flex: none;
+  white-space: nowrap;
+}
+
+.schedules-place,
+.schedules-more {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 3px 6px;
+}
+
+.schedules-mixed-warning {
+  margin: 0;
+  padding: 7px 10px;
+  border: 1px solid color-mix(in srgb, var(--warning) 45%, transparent);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--warning) 12%, transparent);
+  color: var(--warning);
+  font-size: 11px;
+  line-height: 1.35;
 }
 
 .schedules-action-reason {
@@ -237,6 +264,31 @@
 .schedules-group-row td {
   background: var(--surface-panel);
   font-weight: 650;
+}
+
+.schedules-group-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  margin-block: -4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.schedules-group-toggle:hover {
+  text-decoration: underline;
+}
+
+.schedules-group-caret {
+  flex: none;
+  font-size: 9px;
+  color: var(--muted);
 }
 
 .schedules-group-count {

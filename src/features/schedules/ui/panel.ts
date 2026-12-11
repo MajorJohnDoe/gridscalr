@@ -3,25 +3,25 @@ import { spaceMeasurements } from "../../spaces";
 import type { PageId, PageSize, ScheduleFilter, SummaryCardId } from "../../../model/types";
 import { store } from "../../../state/store";
 import { el, option } from "../../../ui/dom";
-import { icon } from "../../../ui/icons";
 import { t, type MessageKey } from "../../../i18n";
 import { cachedSchedule, findSchedule, scheduleDisplayEntries } from "../model";
 import type { ScheduleResult, ScheduleRow } from "../model";
 import { cachedSummary, type SummaryTable } from "../summary";
-import { openScheduleBuilder } from "./builder";
-import { openPlacementDialog } from "./placement";
 import { summaryCardsElement } from "./panelCards";
+import { scheduleActionsHead } from "./panelActions";
 import { panelTable } from "./panelTable";
-import { ACTION_REASON_ID, emptyState, explainDisabled, previewNotice } from "./panelNotice";
+import { ACTION_REASON_ID, emptyState, previewNotice } from "./panelNotice";
 import {
   selectSummaryBuiltIn,
   setSummaryFilter,
   setSummarySelectedScheduleId,
   summaryBuiltInSelected,
   summaryFiltersActive,
+  summaryGroupCollapsed,
   summaryPanelFilters,
   summarySelectedScheduleId,
   syncSummaryProject,
+  toggleSummaryGroup,
   type SummaryPanelFilters,
 } from "./state";
 
@@ -196,81 +196,20 @@ export function renderSummaryPanel(host: SummaryPanelHost, previousScroll = 0): 
   if (!hasSchedule) reasons.push(noScheduleReason);
   if (store.readOnly) reasons.push(readOnlyReason);
 
-  const head = el("div", "schedules-head");
-  const picker = el("select", "select schedules-schedule-select");
-  picker.setAttribute("aria-label", t("schedules.pickerAria"));
-  picker.dataset.summaryFocus = "picker";
-  picker.append(option("", t("schedules.builtInTable"), !selectedId));
-  for (const entry of project.schedules) {
-    picker.append(option(entry.id, entry.name, entry.id === selectedId));
-  }
-  picker.value = schedule?.id ?? "";
-  picker.addEventListener("change", () => {
-    if (picker.value) setSummarySelectedScheduleId(picker.value);
-    else selectSummaryBuiltIn();
-    reschedule(host);
-  });
-  const add = el("button", "btn btn-small", t("schedules.newSchedule"));
-  add.type = "button";
-  add.dataset.summaryFocus = "new";
-  if (store.readOnly) explainDisabled(add, readOnlyReason);
-  add.addEventListener("click", () => void openScheduleBuilder().then(() => reschedule(host)));
-  const edit = el("button", "btn btn-small btn-ghost", t("schedules.editSchedule"));
-  edit.type = "button";
-  edit.dataset.summaryFocus = "edit";
-  if (!hasSchedule || store.readOnly) {
-    explainDisabled(edit, hasSchedule ? readOnlyReason : noScheduleReason);
-  }
-  edit.addEventListener("click", () => {
-    if (schedule) void openScheduleBuilder(schedule.id).then(() => reschedule(host));
-  });
-  const place = el("button", "btn btn-small btn-ghost", t("schedules.placement.action"));
-  place.type = "button";
-  place.dataset.summaryFocus = "place";
-  place.title = t("schedules.placement.actionHint");
-  if (!hasSchedule || store.readOnly) {
-    explainDisabled(place, hasSchedule ? readOnlyReason : noScheduleReason);
-  }
-  place.addEventListener("click", () => {
-    if (schedule) void openPlacementDialog(schedule.id, host).then(() => reschedule(host));
-  });
-  const settings = el("button", "btn btn-small btn-ghost schedules-settings");
-  settings.type = "button";
-  settings.dataset.summaryFocus = "settings";
-  settings.title = t("takeoffSettings.openTitle");
-  settings.innerHTML = `${icon("settings", 13)}<span>${t("takeoffSettings.open")}</span>`;
-  const openSettings = () =>
-    void Promise.resolve(host.openTakeoffSettings?.("objects")).then(() => reschedule(host));
-  settings.addEventListener("click", openSettings);
-  if (store.readOnly) explainDisabled(settings, t("viewOnly.disabled"));
-  const exportCsv = el("button", "btn btn-small btn-ghost", t("schedulesCsv.export"));
-  exportCsv.type = "button";
-  exportCsv.dataset.summaryFocus = "export";
-  exportCsv.title = t("schedulesCsv.exportHint");
-  if (!hasSchedule) explainDisabled(exportCsv, noScheduleReason);
-  else if (!host.exportScheduleCsv) exportCsv.disabled = true;
-  exportCsv.addEventListener("click", () => {
-    if (schedule) host.exportScheduleCsv?.(schedule.id);
-  });
-  const importCsv = el("button", "btn btn-small btn-ghost", t("schedulesCsv.import"));
-  importCsv.type = "button";
-  importCsv.dataset.summaryFocus = "import";
-  const importReason = !hasSchedule
-    ? noScheduleReason
-    : store.readOnly
-      ? readOnlyReason
-      : schedule && schedule.rowMode !== "items"
-        ? t("schedulesCsv.importReadOnly")
-        : !host.importScheduleCsv
-          ? t("schedulesCsv.importHint")
-          : null;
-  importCsv.title = importReason ?? t("schedulesCsv.importHint");
-  if (importReason) explainDisabled(importCsv, importReason);
-  importCsv.addEventListener("click", () => {
-    if (schedule) host.importScheduleCsv?.(schedule.id);
-  });
-  head.append(picker, add, edit, place, settings, exportCsv, importCsv);
-  root.append(head);
+  root.append(
+    scheduleActionsHead({
+      host,
+      schedule,
+      selectedId,
+      schedules: project.schedules,
+      onSelectSchedule: (value) => {
+        if (value) setSummarySelectedScheduleId(value);
+        else selectSummaryBuiltIn();
+        reschedule(host);
+      },
+      refresh: () => reschedule(host),
+    }),
+  );
   if (reasons.length) {
     const reason = el("p", "schedules-action-reason", reasons.join(" "));
     reason.id = ACTION_REASON_ID;
@@ -327,11 +266,32 @@ export function renderSummaryPanel(host: SummaryPanelHost, previousScroll = 0): 
   } else if (!rowCount) {
     root.append(emptyState(host));
   } else {
+    // The mixed-units warning sits above the table, before any total can be
+    // read; the footer then splits those totals per unit (#504).
+    if (result.totals.some((total) => total.mixedUnits)) {
+      root.append(el("p", "schedules-mixed-warning", t("schedules.mixedUnits")));
+    }
+    const scheduleId = schedule?.id ?? "";
+    let hidingGroup = false;
+    const entries = scheduleDisplayEntries(result).filter((entry) => {
+      if (entry.type === "group") {
+        hidingGroup = summaryGroupCollapsed(scheduleId, entry.group.key);
+        return true;
+      }
+      return !hidingGroup;
+    });
     root.append(
       panelTable({
         columns: result.columns,
-        entries: scheduleDisplayEntries(result),
+        entries,
         totals: result.totals,
+        rows: result.rows,
+        omitCategoryColumn: schedule?.groupBy === "category",
+        collapsedGroups: (groupKey) => summaryGroupCollapsed(scheduleId, groupKey),
+        onToggleGroup: (groupKey) => {
+          toggleSummaryGroup(scheduleId, groupKey);
+          reschedule(host);
+        },
         caption: schedule?.name ?? t("schedules.builtInCaption"),
         previousScroll,
         onNavigate: (row) => navigateRow(row, result.source, host),
@@ -362,9 +322,6 @@ export function renderSummaryPanel(host: SummaryPanelHost, previousScroll = 0): 
   foot.append(el("span", "schedules-foot-hint", t("schedules.hiddenExcluded")));
   if (result && result.problems.some((problem) => problem.code !== "missingName")) {
     foot.append(el("span", "schedules-foot-warning", t("schedules.invalidWarning")));
-  }
-  if (result?.totals.some((total) => total.mixedUnits)) {
-    foot.append(el("span", "schedules-foot-warning", t("schedules.mixedUnits")));
   }
   root.append(foot);
   return root;
