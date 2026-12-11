@@ -1,11 +1,15 @@
 /* Shared chrome rules. Fallbacks keep the default jade theme pixel-identical. */
 
 ::-webkit-scrollbar-thumb {
-  background: var(--scrollbar, #384148);
+  background: var(--scrollbar, #686f74);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--scrollbar-hover, #4c585f);
+  background: var(--scrollbar-hover, #757e84);
+}
+
+::-webkit-scrollbar-thumb:active {
+  background: var(--scrollbar-active, #868b8f);
 }
 
 .topbar {

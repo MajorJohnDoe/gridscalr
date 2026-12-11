@@ -53,22 +53,32 @@ textarea:disabled {
 }
 
 ::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+  width: 12px;
+  height: 12px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
+/* The thumb is painted inside a 2 px transparent border, so a 12 px track
+   shows an 8 px thumb (#496: at 10 px track / 3 px border only ~4 px of a
+   near-surface colour painted, which read as no control at all). The
+   minimum height keeps the thumb grabbable in long virtualised lists. */
 ::-webkit-scrollbar-thumb {
-  background: #384148;
-  border: 3px solid transparent;
+  background: var(--scrollbar, #686f74);
+  border: 2px solid transparent;
   border-radius: 8px;
   background-clip: content-box;
+  min-height: 28px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #4c585f;
+  background: var(--scrollbar-hover, #757e84);
   background-clip: content-box;
-  border: 3px solid transparent;
+  border: 2px solid transparent;
+}
+::-webkit-scrollbar-thumb:active {
+  background: var(--scrollbar-active, #868b8f);
+  background-clip: content-box;
+  border: 2px solid transparent;
 }
 
 .app-shell {

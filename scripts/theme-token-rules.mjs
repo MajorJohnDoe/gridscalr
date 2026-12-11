@@ -34,6 +34,11 @@ export const REQUIRED = [
   "--danger",
   "--warning",
   "--border",
+  /* Scrollbar thumb roles: every palette defines all three states so the
+     thumb stays a visible, grabbable control on its panels (#496). */
+  "--scrollbar",
+  "--scrollbar-hover",
+  "--scrollbar-active",
   "--markups-bg",
   "--markups-head",
   "--markups-toolbar",
@@ -91,6 +96,18 @@ const PAIRS = [
   ["--jade-bright", "--panel", 3],
   ["--on-accent", "--jade", 4.5],
   ["--on-accent", "--jade-bright", 4.5],
+  /* Scrollbar thumbs are UI-component affordances drawn over the panel and
+     Markups surfaces (the track is transparent), so each state must clear
+     the WCAG non-text 3:1 bar there; hover and active only get stronger. */
+  ["--scrollbar", "--panel", 3],
+  ["--scrollbar", "--markups-bg", 3],
+  ["--scrollbar", "--bg-deep", 3],
+  ["--scrollbar-hover", "--panel", 3],
+  ["--scrollbar-hover", "--markups-bg", 3],
+  ["--scrollbar-hover", "--bg-deep", 3],
+  ["--scrollbar-active", "--panel", 3],
+  ["--scrollbar-active", "--markups-bg", 3],
+  ["--scrollbar-active", "--bg-deep", 3],
   ["--cyan", "--statusbar-bg", 4.5],
   ["--amber", "--panel", 4.5],
   ["--warning", "--bg", 3],

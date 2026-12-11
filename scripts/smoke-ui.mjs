@@ -66,6 +66,91 @@ function readDropFeedback(page, rowSelector) {
 }
 
 /**
+ * The Markups scrollbar thumb must be grabbable and visible (#496). The
+ * inspector resizer's negative margin used to overlap the right edge of the
+ * main area, so the rightmost part of the thumb track hit the resizer's
+ * drag instead of the native scrollbar. The painted thumb was also only
+ * ~4 px of a colour close to the panel, so it barely read as a control.
+ * The pointer drag runs only where Chromium reserves a classic scrollbar
+ * lane (headed); the hit-test and contrast asserts run in every launch.
+ */
+async function assertMarkupsScrollbarDrag(page) {
+  const wrap = page.locator(".markups-table-wrap");
+  await wrap.waitFor();
+  const geo = await page.evaluate(() => {
+    const node = document.querySelector(".markups-table-wrap");
+    const rect = node.getBoundingClientRect();
+    return {
+      top: rect.top,
+      right: rect.right,
+      sbw: node.offsetWidth - node.clientWidth,
+      clientHeight: node.clientHeight,
+      scrollHeight: node.scrollHeight,
+    };
+  });
+  assert.ok(
+    geo.scrollHeight > geo.clientHeight + 100,
+    `the Markups table should be scrollable (${geo.scrollHeight}px of content in ${geo.clientHeight}px)`,
+  );
+  const topmost = await page.evaluate(
+    ({ top, right }) => document.elementsFromPoint(right - 1, top + 20)[0]?.className ?? "",
+    geo,
+  );
+  assert.ok(
+    !String(topmost).includes("resizer"),
+    `the inspector resizer covers the Markups scrollbar track (topmost: ${topmost})`,
+  );
+  const thumbContrast = await page.evaluate(() => {
+    const wrapNode = document.querySelector(".markups-table-wrap");
+    const panelNode = document.querySelector(".markups-panel");
+    return {
+      thumb: getComputedStyle(wrapNode, "::-webkit-scrollbar-thumb").backgroundColor,
+      surface: getComputedStyle(panelNode).backgroundColor,
+    };
+  });
+  const ratio = contrastRatio(thumbContrast.thumb, thumbContrast.surface);
+  assert.ok(
+    ratio >= 2.5,
+    `the Markups scrollbar thumb should stand out from the panel (contrast ${ratio.toFixed(2)}:1)`,
+  );
+  if (geo.sbw > 0) {
+    const thumbH = Math.max(28, (geo.clientHeight * geo.clientHeight) / geo.scrollHeight);
+    const x = geo.right - geo.sbw / 2;
+    const y = geo.top + thumbH / 2;
+    const firstBefore = await page.evaluate(
+      () => document.querySelector(".markups-table-wrap tr.markups-row")?.dataset.itemId ?? "",
+    );
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    for (let step = 1; step <= 5; step += 1) {
+      await page.mouse.move(x, y + step * 24);
+      await page.waitForTimeout(80);
+    }
+    const scrolled = await page.evaluate(
+      () => document.querySelector(".markups-table-wrap")?.scrollTop ?? 0,
+    );
+    await page.mouse.up();
+    assert.ok(
+      scrolled > 100,
+      `dragging the Markups scrollbar thumb should scroll the table (scrollTop ${scrolled})`,
+    );
+    const firstAfter = await page.evaluate(
+      () => document.querySelector(".markups-table-wrap tr.markups-row")?.dataset.itemId ?? "",
+    );
+    assert.notEqual(
+      firstAfter,
+      firstBefore,
+      "dragging the Markups scrollbar thumb should move the first visible row",
+    );
+    await page.evaluate(() => {
+      const node = document.querySelector(".markups-table-wrap");
+      if (node) node.scrollTop = 0;
+    });
+    await page.waitForTimeout(150);
+  }
+}
+
+/**
  * The open-pages row is hidden with no project and with a zero-page project.
  * The shell grid must still give the status bar its normal height and leave the
  * workspace the free space; otherwise the status bar is squeezed to 1 px.
@@ -542,6 +627,7 @@ try {
   await page.keyboard.press("Control+l");
   const markupsPanel = page.locator(".markups-panel");
   await markupsPanel.waitFor({ state: "visible" });
+  await assertMarkupsScrollbarDrag(page);
   await markupsPanel.getByLabel("Filter markups by page").selectOption("current");
   await markupsPanel.getByLabel("Filter markups by type").selectOption("measure");
   const rows = await markupsPanel.locator("tbody tr[data-item-id]").count();

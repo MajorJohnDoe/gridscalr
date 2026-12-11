@@ -31,8 +31,9 @@
   --markups-border: #2b3442;
   --markups-row-border: #252c38;
   --shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
-  --scrollbar: #384148;
-  --scrollbar-hover: #4c585f;
+  --scrollbar: #686f74;
+  --scrollbar-hover: #757e84;
+  --scrollbar-active: #868b8f;
 
   --chrome-topbar: linear-gradient(180deg, #1d2428 0%, #181e22 100%);
   --chrome-rail: linear-gradient(180deg, #1b2125 0%, #171c20 100%);
