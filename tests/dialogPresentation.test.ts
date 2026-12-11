@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { renderQuantityKpis, renderQuantityTable } from "../src/features/quantities";
 import { autosaveState } from "../src/features/sessionRecovery";
 import type { QuantitySummary } from "../src/model/quantity";
+import { formatNumber } from "../src/model/units";
 import { t } from "../src/i18n";
 import { drawingExportDialog } from "../src/ui/drawingExportDialog";
 import { autosaveSection } from "../src/ui/settings/autosave";
@@ -106,6 +107,39 @@ describe("order summary presentation", () => {
     expect(foot?.textContent).toContain(t("quantity.totalOrder"));
     expect(foot?.textContent).toContain("99 m²");
     expect(foot?.textContent).toContain("40 m");
+  });
+
+  it("shows the waste column as an absolute quantity with unit in body and totals rows", () => {
+    const host = document.createElement("div");
+    host.append(renderQuantityTable(summary));
+    const wasteCell = (row: Element) => row.querySelectorAll("td")[5]?.textContent?.trim();
+    const bodyRows = host.querySelectorAll("tbody tr");
+    const footRows = host.querySelectorAll("tfoot tr");
+    // Area: net 90 × 10% waste = 9 m². Length: no waste.
+    expect(wasteCell(bodyRows[0])).toBe("9 m²");
+    expect(wasteCell(bodyRows[1])).toBe("0 m");
+    expect(wasteCell(footRows[0])).toBe("9 m²");
+    expect(wasteCell(footRows[1])).toBe("0 m");
+    // The percent stays available as the cell explanation, not as the value.
+    expect(bodyRows[0].querySelectorAll("td")[5]?.getAttribute("title")).toBe(
+      t("quantity.wasteTitle", { percent: formatNumber(10, 2) }),
+    );
+  });
+
+  it("keeps the KPI row and filters outside the table scroll region", async () => {
+    const { readFile } = await import("node:fs/promises");
+    const { join } = await import("node:path");
+    const css = await readFile(join(process.cwd(), "src/styles/dialogs.css"), "utf8");
+    const rule = (selector: string): string =>
+      css.match(
+        new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*\\{([^}]*)\\}`),
+      )?.[1] ?? "";
+    // Only the table wrap scrolls; the panel around it does not.
+    expect(rule(".quantity-table-wrap")).toContain("overflow: auto");
+    expect(rule(".quantity-table-wrap")).toContain("flex: 1");
+    expect(rule(".quantity-dialog-body")).not.toContain("overflow-y: auto");
+    expect(rule(".quantity-table th")).toContain("position: sticky");
+    expect(rule(".quantity-table th")).toContain("top: 0");
   });
 });
 

@@ -834,9 +834,7 @@
 }
 
 .quantity-filters {
-  position: sticky;
-  top: 0;
-  z-index: 2;
+  flex: 0 0 auto;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 8px 7px;
@@ -1136,6 +1134,7 @@
 }
 
 .quantity-kpis {
+  flex: 0 0 auto;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
@@ -1187,8 +1186,10 @@
 }
 
 .quantity-table-wrap {
+  flex: 1 1 auto;
+  min-height: 0;
   padding: 9px;
-  overflow-x: auto;
+  overflow: auto;
 }
 
 .quantity-table {
@@ -1197,12 +1198,15 @@
   border-spacing: 0;
   border: 1px solid var(--border-soft);
   border-radius: 7px;
-  overflow: hidden;
   background: rgba(255, 255, 255, 0.012);
   font-size: 12px;
 }
 
 .quantity-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--panel);
   padding: 7px 10px;
   border-bottom: 1px solid var(--border);
   color: var(--muted-2);
@@ -1781,11 +1785,13 @@
 .quantity-dialog-body {
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
   padding-top: 8px;
 }
 
 .quantity-dialog-body .quantity-panel {
+  flex: 1;
   border: 0;
   padding: 0;
 }

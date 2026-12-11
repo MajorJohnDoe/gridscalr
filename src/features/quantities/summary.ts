@@ -125,7 +125,7 @@ export function renderQuantityTable(summary: QuantitySummary): HTMLElement {
       row.roundingStep > 0
         ? t("quantity.roundedUp", { step: formatNumber(row.roundingStep, 2), unit: row.unit })
         : t("quantity.noRounding");
-    const waste = numericCell(`${formatNumber(row.wastePercent, 1)} %`);
+    const waste = numericCell(`${formatValue(row.wasteQuantity, row.type)} ${row.unit}`);
     waste.title = t("quantity.wasteTitle", { percent: formatNumber(row.wastePercent, 2) });
     tr.append(
       category,
@@ -153,7 +153,7 @@ export function renderQuantityTable(summary: QuantitySummary): HTMLElement {
       numericCell(formatValue(total.gross, total.type)),
       numericCell(formatValue(total.deduction, total.type)),
       numericCell(formatValue(total.net, total.type)),
-      numericCell(formatValue(total.wasteQuantity, total.type)),
+      numericCell(`${formatValue(total.wasteQuantity, total.type)} ${total.unit}`),
       numericCell(
         `${formatValue(total.orderQuantity, total.type)} ${total.unit}`,
         "quantity-table-order",
