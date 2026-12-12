@@ -225,6 +225,60 @@ describe("measurement tool flyout", () => {
   });
 });
 
+describe("measurement flyout template order (#513)", () => {
+  function precedes(earlier: HTMLElement, later: HTMLElement): void {
+    // DOCUMENT_POSITION_FOLLOWING (4): `later` follows `earlier` in the panel.
+    expect(earlier.compareDocumentPosition(later) & 4).not.toBe(0);
+  }
+
+  it("puts the shape form first, then category and room, then area mode and target layer", () => {
+    measureButton("area").click();
+
+    const shape = shapeGroup();
+    const category = field<HTMLElement>("Category");
+    const room = field<HTMLElement>("Room for new measurements");
+    const mode = field<HTMLElement>("Area mode");
+    const layer = field<HTMLElement>("Target layer");
+
+    precedes(shape, category);
+    precedes(category, room);
+    precedes(room, mode);
+    precedes(mode, layer);
+    // The visible zone heading leads the shape rows.
+    const panel = dialog();
+    if (!panel) throw new Error("Expected the measurement flyout.");
+    expect(panel.textContent?.indexOf("Shape")).toBeLessThan(
+      panel.textContent?.indexOf("Polygon") ?? -1,
+    );
+    // No colour zone: the target layer governs new measurements.
+    expect(panel.querySelector(".tool-fill-swatches")).toBeNull();
+  });
+
+  it("focuses the selected shape first, and the choice stays sticky across a rerender", () => {
+    measureButton("area").click();
+    expect(document.activeElement).toBe(shapeOption("Polygon"));
+
+    shapeOption("Ellipse").click();
+    expect(store.ui.measureAreaShape).toBe("ellipse");
+
+    // Changing the category rerenders the whole panel; the sticky shape and
+    // its check survive, and the flyout stays open.
+    const project = store.project;
+    if (!project) throw new Error("Expected a project.");
+    const category = field<HTMLSelectElement>("Category");
+    category.value = project.categories[1].id;
+    category.dispatchEvent(new Event("change", { bubbles: true }));
+
+    expect(store.ui.measureAreaShape).toBe("ellipse");
+    expect(shapeOption("Ellipse").getAttribute("aria-checked")).toBe("true");
+    expect(shapeOption("Ellipse").querySelector(".tool-variant-check svg")).not.toBeNull();
+    expect(shapeOption("Ellipse").lastElementChild?.classList.contains("tool-variant-check")).toBe(
+      true,
+    );
+    expect(dialog()).not.toBeNull();
+  });
+});
+
 describe("measurement flyout area shape", () => {
   it("renders three icon rows in a named radio group instead of a dropdown", () => {
     measureButton("area").click();

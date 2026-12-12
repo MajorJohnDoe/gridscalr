@@ -1,5 +1,8 @@
 // @vitest-environment jsdom
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createProject, defaultDocument } from "../src/model/layers";
 import { store, type ToolId } from "../src/state/store";
 import {
   attachToolFamilyFlyout,
@@ -85,7 +88,8 @@ describe("family tool flyout", () => {
 
     const menu = open(button);
     expect(menu.getAttribute("aria-label")).toBe("Shapes");
-    expect(menu.querySelectorAll('[role="menuitemradio"]')).toHaveLength(4);
+    // Four form rows plus the shared solid/dashed rows (#513).
+    expect(menu.querySelectorAll('[role="menuitemradio"]')).toHaveLength(6);
     for (const label of [
       "Rectangle, filled",
       "Rectangle, outline only",
@@ -207,5 +211,124 @@ describe("variant tool flyout", () => {
     const menu = openedMenu();
     expect(menu.getAttribute("aria-label")).toBe("Pipe & duct options");
     expect(menu.textContent).toContain("Stroke width");
+  });
+});
+
+function closeMenu(): void {
+  document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+}
+
+/** Asserts each needle appears in the menu text after the previous one. */
+function expectOrder(menu: HTMLElement, needles: string[]): void {
+  const text = menu.textContent ?? "";
+  let from = 0;
+  for (const needle of needles) {
+    const at = text.indexOf(needle, from);
+    expect(at, `expected "${needle}" after ${from} in "${text}"`).toBeGreaterThanOrEqual(0);
+    from = at + needle.length;
+  }
+}
+
+describe("uniform flyout template (#513)", () => {
+  const variantTools = TOOLS.filter((tool) => hasToolVariants(tool.id)).map((tool) => tool.id);
+
+  it("puts the reserved check slot last on every row of every variant flyout", () => {
+    for (const toolId of variantTools) {
+      const button = variantButton(toolId);
+      button.click();
+      const menu = openedMenu();
+      const rows = [...menu.querySelectorAll<HTMLElement>(".tool-variant-row")];
+      // The callout owns only its leader colour and has no variant rows.
+      if (toolId !== "callout") {
+        expect(rows.length, `${toolId} should render variant rows`).toBeGreaterThan(0);
+      }
+      for (const row of rows) {
+        const last = row.lastElementChild;
+        expect(last?.classList.contains("tool-variant-check"), toolId).toBe(true);
+        if (row.classList.contains("is-selected")) {
+          expect(last?.querySelector("svg"), `${toolId} selected row`).not.toBeNull();
+        }
+      }
+      closeMenu();
+    }
+  });
+
+  it("orders arrow, highlight, line, pipe and cloud as form, colour, other", () => {
+    variantButton("arrow").click();
+    expectOrder(openedMenu(), ["Single", "Double", "Colour"]);
+    closeMenu();
+
+    variantButton("highlight").click();
+    expectOrder(openedMenu(), ["Form", "Pen", "Colour"]);
+    closeMenu();
+
+    variantButton("line").click();
+    expectOrder(openedMenu(), ["Line style", "Solid", "Colour", "Stroke width"]);
+    closeMenu();
+
+    variantButton("cloud").click();
+    expectOrder(openedMenu(), ["Cloud + text", "Fill"]);
+    closeMenu();
+  });
+
+  it("orders the pipe flyout form, colour, width, then the line type in Other", () => {
+    store.setProject(createProject(defaultDocument("Plan.pdf", 1)), null);
+    try {
+      variantButton("polyline").click();
+      expectOrder(openedMenu(), ["Line style", "Colour", "Stroke width", "Line type"]);
+    } finally {
+      store.project = null;
+    }
+  });
+
+  it("gives the shape flyout the line flyout's solid/dashed rows in Other", () => {
+    const button = document.createElement("button");
+    button.type = "button";
+    document.body.append(button);
+    const family = familyForTool("rect");
+    if (!family) throw new Error("Expected the shape family.");
+    attachToolFamilyFlyout(button, family);
+
+    const menu = open(button);
+    expectOrder(menu, ["Rectangle, filled", "Colour", "Stroke width", "Line style", "Dashed"]);
+
+    menuItem(menu, "Dashed").click();
+    expect(store.ui.style.dashed).toBe(true);
+    menuItem(menu, "Solid").click();
+    expect(store.ui.style.dashed).toBe(false);
+  });
+
+  it("renders stamp presets through the shared row, dot first and check last", () => {
+    store.setProject(createProject(defaultDocument("Plan.pdf", 1)), null);
+    try {
+      const presets = store.project?.settings.stampPresets ?? [];
+      expect(presets.length).toBeGreaterThan(1);
+      variantButton("stamp").click();
+      const menu = openedMenu();
+      const row = [...menu.querySelectorAll<HTMLElement>(".tool-variant-row")].find((entry) =>
+        entry.textContent?.includes(presets[0]),
+      );
+      if (!row) throw new Error("Expected a preset row.");
+      expect(row.firstElementChild?.classList.contains("tool-status-dot")).toBe(true);
+      expect(row.lastElementChild?.classList.contains("tool-variant-check")).toBe(true);
+
+      const other = presets.find((preset) => preset !== presets[0]) ?? "";
+      [...menu.querySelectorAll<HTMLElement>(".tool-variant-row")]
+        .find((entry) => entry.textContent?.includes(other))
+        ?.click();
+      expect(store.ui.stampText).toBe(other);
+    } finally {
+      store.project = null;
+    }
+  });
+
+  it("pins one 272 px width, 44 px rows, a right check and the unchanged tint in CSS", () => {
+    const css = readFileSync(resolve(__dirname, "..", "src/styles/popovers.css"), "utf8");
+    expect(css).toMatch(/\.tool-flyout\s*\{[^}]*width:\s*272px/);
+    expect(css).not.toMatch(/\.tool-flyout\.is-measurement\s*\{[^}]*width:/);
+    expect(css).toMatch(/\.tool-variant-row\s*\{[^}]*min-height:\s*44px/);
+    expect(css).toMatch(/\.tool-variant-check\s*\{[^}]*margin-left:\s*auto/);
+    // The selected-row tint is pre-existing and unchanged (#513).
+    expect(css).toMatch(/\.tool-variant-row\.is-selected\s*\{[^}]*background:\s*var\(--jade-dim\)/);
   });
 });

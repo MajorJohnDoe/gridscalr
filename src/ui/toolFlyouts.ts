@@ -13,7 +13,6 @@ import {
   mountFlyout,
 } from "./flyoutHost";
 import type { MessageKey } from "../i18n";
-import { icon } from "./icons";
 import {
   familyForTool,
   familyToolForDisplay,
@@ -35,6 +34,13 @@ interface VariantFlyout {
  * are asserted against the tool metadata in `tests/toolFlyouts.test.ts`, so a
  * tool that declares `variantFlyout` without a panel fails instead of silently
  * opening nothing.
+ *
+ * All tool-settings flyouts share one template (#513), top to bottom: ① the
+ * form/variant choices as uniform rows, ② the named colour swatches where the
+ * tool owns a colour, ③ the remaining tool-specific controls. A zone the tool
+ * does not have is omitted rather than left empty: measurements and stamps
+ * take their colour from the layer or the status, and the callout only owns
+ * its leader colour.
  */
 const VARIANT_FLYOUTS: Record<string, VariantFlyout> = {
   cloud: {
@@ -186,6 +192,43 @@ function renderLineOptions(panel: HTMLElement, render: () => void, toolId: strin
   const isPipe = toolId === "polyline";
   panel.append(el("div", "tool-flyout-title", t(isPipe ? "toolFlyout.pipe" : "toolFlyout.line")));
 
+  // ① Form: the solid/dashed choice leads, as in every other flyout.
+  panel.append(el("div", "tool-flyout-section", t("toolFlyout.lineStyle")));
+  for (const [dashed, label] of [
+    [false, t("toolFlyout.solid")],
+    [true, t("toolFlyout.dashed")],
+  ] as const) {
+    variantRow(panel, {
+      label,
+      description: dashed ? t("toolFlyout.dashedHint") : t("toolFlyout.solidHint"),
+      iconName: "line",
+      selected: store.ui.lineStyle.dashed === dashed,
+      onSelect: () => {
+        store.setLineStyle({ dashed });
+        render();
+      },
+    });
+  }
+
+  // ② Colour.
+  panel.append(el("div", "tool-flyout-section", t("toolFlyout.colour")));
+  renderLineColourSwatches(panel, render);
+
+  // ③ Other: stroke width, and for pipe & duct the media line type.
+  panel.append(el("div", "tool-flyout-section", t("toolFlyout.strokeWidth")));
+  const widths = el("div", "tool-width-options");
+  for (const value of STROKE_WIDTH_OPTIONS) {
+    const button = el("button", "tool-width-option", `${value} pt`);
+    button.type = "button";
+    button.classList.toggle("is-selected", Math.abs(store.ui.lineStyle.widthPt - value) < 0.01);
+    button.addEventListener("click", () => {
+      store.setLineStyle({ widthPt: value });
+      render();
+    });
+    widths.append(button);
+  }
+  panel.append(widths);
+
   if (isPipe && store.project) {
     panel.append(el("div", "tool-flyout-section", t("toolFlyout.lineType")));
     const lineTypeSelect = el("select", "select tool-flyout-select");
@@ -211,40 +254,6 @@ function renderLineOptions(panel: HTMLElement, render: () => void, toolId: strin
       void import("../features/schematics").then((module) => module.openLineTypeDialog());
     });
     panel.append(edit);
-  }
-
-  panel.append(el("div", "tool-flyout-section", t("toolFlyout.colour")));
-  renderLineColourSwatches(panel, render);
-
-  panel.append(el("div", "tool-flyout-section", t("toolFlyout.strokeWidth")));
-  const widths = el("div", "tool-width-options");
-  for (const value of STROKE_WIDTH_OPTIONS) {
-    const button = el("button", "tool-width-option", `${value} pt`);
-    button.type = "button";
-    button.classList.toggle("is-selected", Math.abs(store.ui.lineStyle.widthPt - value) < 0.01);
-    button.addEventListener("click", () => {
-      store.setLineStyle({ widthPt: value });
-      render();
-    });
-    widths.append(button);
-  }
-  panel.append(widths);
-
-  panel.append(el("div", "tool-flyout-section", t("toolFlyout.lineStyle")));
-  for (const [dashed, label] of [
-    [false, t("toolFlyout.solid")],
-    [true, t("toolFlyout.dashed")],
-  ] as const) {
-    variantRow(panel, {
-      label,
-      description: dashed ? t("toolFlyout.dashedHint") : t("toolFlyout.solidHint"),
-      iconName: "line",
-      selected: store.ui.lineStyle.dashed === dashed,
-      onSelect: () => {
-        store.setLineStyle({ dashed });
-        render();
-      },
-    });
   }
 }
 
@@ -388,27 +397,30 @@ function renderShapeOptions(panel: HTMLElement, render: () => void): void {
   }
   panel.append(widths);
 
+  // The same solid/dashed choice as the line flyout, as the same uniform
+  // rows, in the Other zone under the stroke controls (#513).
   panel.append(el("div", "tool-flyout-section", t("toolFlyout.lineStyle")));
-  const lineStyles = el("div", "tool-width-options");
   for (const [dashed, label] of [
     [false, t("toolFlyout.solid")],
     [true, t("toolFlyout.dashed")],
   ] as const) {
-    const button = el("button", "tool-width-option", label);
-    button.type = "button";
-    button.classList.toggle("is-selected", store.ui.style.dashed === dashed);
-    button.addEventListener("click", () => {
-      store.setStyle({ dashed });
-      render();
+    variantRow(panel, {
+      label,
+      description: dashed ? t("toolFlyout.dashedHint") : t("toolFlyout.solidHint"),
+      iconName: "line",
+      selected: store.ui.style.dashed === dashed,
+      onSelect: () => {
+        store.setStyle({ dashed });
+        render();
+      },
     });
-    lineStyles.append(button);
   }
-  panel.append(lineStyles);
 }
 
 function renderCloud(panel: HTMLElement, render: () => void): void {
   panel.append(el("div", "tool-flyout-title", t("toolFlyout.revisionCloud")));
 
+  // ① Form, then ② the fill colours.
   panel.append(el("div", "tool-flyout-section", t("toolFlyout.form")));
   variantRow(panel, {
     label: t("toolFlyout.cloud"),
@@ -462,6 +474,7 @@ function renderCloud(panel: HTMLElement, render: () => void): void {
 
 function renderHighlight(panel: HTMLElement, render: () => void): void {
   panel.append(el("div", "tool-flyout-title", t("toolFlyout.highlight")));
+  panel.append(el("div", "tool-flyout-section", t("toolFlyout.form")));
   const entries: Array<{
     id: HighlightShape;
     label: string;
@@ -505,6 +518,7 @@ function renderHighlight(panel: HTMLElement, render: () => void): void {
 
 function renderCallout(panel: HTMLElement, render: () => void): void {
   panel.append(el("div", "tool-flyout-title", t("toolFlyout.callout")));
+  // Colour only: the callout has no form variants, so ① is omitted.
   panel.append(el("div", "tool-flyout-section", t("toolFlyout.leaderColour")));
   renderColorSwatches(panel, render);
   panel.append(el("div", "tool-flyout-note", t("toolFlyout.calloutNote")));
@@ -512,6 +526,7 @@ function renderCallout(panel: HTMLElement, render: () => void): void {
 
 function renderArrow(panel: HTMLElement, render: () => void): void {
   panel.append(el("div", "tool-flyout-title", t("toolFlyout.arrow")));
+  // ① Form (the heads), then ② colour: the order the template follows.
   panel.append(el("div", "tool-flyout-section", t("toolFlyout.heads")));
   variantRow(panel, {
     label: t("toolFlyout.single"),
@@ -539,53 +554,43 @@ function renderArrow(panel: HTMLElement, render: () => void): void {
 
 function renderStamp(panel: HTMLElement, render: () => void): void {
   panel.append(el("div", "tool-flyout-title", t("toolFlyout.stamp")));
+  // ① Form: the status presets. There is no colour zone: each status carries
+  // its own colour, as the note below says.
   panel.append(el("div", "tool-flyout-section", t("toolFlyout.status")));
   const presets = store.project?.settings.stampPresets ?? [];
   if (!presets.length) {
     panel.append(el("div", "tool-flyout-note", t("toolFlyout.noPresets")));
   }
   for (const preset of presets) {
-    const selected = store.ui.stampText === preset;
-    const row = el("button", `tool-variant-row${selected ? " is-selected" : ""}`);
-    row.type = "button";
-    row.setAttribute("role", "menuitemradio");
-    row.setAttribute("aria-checked", String(selected));
-    const mark = el("span", "tool-variant-check");
-    if (selected) mark.innerHTML = icon("check", 11);
     const dot = el("span", "tool-status-dot");
     dot.style.background = stampStatusColor(preset, store.ui.style.color);
-    const text = el("span", "tool-variant-text");
-    text.append(el("span", "tool-variant-label", preset));
-    row.append(mark, dot, text);
-    row.addEventListener("click", () => {
-      store.setStampText(preset);
-      render();
+    variantRow(panel, {
+      label: preset,
+      leading: dot,
+      selected: store.ui.stampText === preset,
+      onSelect: () => {
+        store.setStampText(preset);
+        render();
+      },
     });
-    panel.append(row);
   }
-  const custom = el("button", "tool-variant-row");
-  custom.type = "button";
-  const customMark = el("span", "tool-variant-check");
-  const customIcon = el("span", "tool-variant-icon");
-  customIcon.innerHTML = icon("text", 14);
-  const customText = el("span", "tool-variant-text");
-  customText.append(
-    el("span", "tool-variant-label", t("toolFlyout.custom")),
-    el("span", "tool-variant-description", t("toolFlyout.oneOff")),
-  );
-  custom.append(customMark, customIcon, customText);
-  custom.addEventListener("click", () => {
-    closeToolFlyout();
-    void textDialog(
-      t("context.customStampTitle"),
-      t("context.customStampSubtitle"),
-      store.ui.stampText,
-      t("context.statusPlaceholder"),
-    ).then((value) => {
-      if (value !== null && value.trim()) store.setStampText(value.trim());
-    });
+  variantRow(panel, {
+    label: t("toolFlyout.custom"),
+    description: t("toolFlyout.oneOff"),
+    iconName: "text",
+    selected: false,
+    onSelect: () => {
+      closeToolFlyout();
+      void textDialog(
+        t("context.customStampTitle"),
+        t("context.customStampSubtitle"),
+        store.ui.stampText,
+        t("context.statusPlaceholder"),
+      ).then((value) => {
+        if (value !== null && value.trim()) store.setStampText(value.trim());
+      });
+    },
   });
-  panel.append(custom);
   panel.append(el("div", "tool-flyout-note", t("toolFlyout.stampNote")));
 }
 
