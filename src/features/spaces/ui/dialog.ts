@@ -66,6 +66,7 @@ export function openSpacesDialog(options: SpacesDialogOptions = {}): Promise<voi
   const addButton = el("button", "btn btn-small", t("spaces.newSpace"));
   addButton.type = "button";
   addButton.addEventListener("click", () => {
+    if (editing) return;
     const project = store.project;
     if (!project) return;
     editing = emptySpaceDraft(project.spaces);
@@ -75,6 +76,7 @@ export function openSpacesDialog(options: SpacesDialogOptions = {}): Promise<voi
   const fromText = el("button", "btn btn-small", t("spaces.roomTextAction"));
   fromText.type = "button";
   fromText.addEventListener("click", () => {
+    if (editing) return;
     const project = store.project;
     if (!project) return;
     const pending = roomTextCandidates(project).filter((candidate) => !candidate.existing);
@@ -129,9 +131,9 @@ export function openSpacesDialog(options: SpacesDialogOptions = {}): Promise<voi
   const renderChrome = () => {
     const project = store.project;
     if (!project) return;
-    addButton.disabled = store.readOnly;
+    addButton.disabled = store.readOnly || editing !== null;
     const pending = roomTextCandidates(project).filter((candidate) => !candidate.existing);
-    fromText.disabled = store.readOnly || pending.length === 0;
+    fromText.disabled = store.readOnly || editing !== null || pending.length === 0;
 
     clear(chips);
     const areas = spaceAreas(project);

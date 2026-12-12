@@ -488,6 +488,38 @@ describe("space register", () => {
     await done;
   });
 
+  it("disables the toolbar actions while a space edit is open", async () => {
+    const project = makeProject();
+    // A pending room-text candidate keeps "Create rooms…" otherwise enabled.
+    areaItem(project, { room: "Hall" });
+    addSpace(project, "Kitchen", "building");
+    store.setProject(project, null);
+    const done = openSpacesDialog();
+
+    expect(button("New space")?.disabled).toBe(false);
+    expect(button("Create rooms from the room text")?.disabled).toBe(false);
+
+    button("Edit Kitchen")?.click();
+    const name = labelled<HTMLInputElement>("Name")!;
+    setValue(name, "Kitchen edited");
+
+    const add = button("New space");
+    const fromText = button("Create rooms from the room text");
+    expect(add?.disabled).toBe(true);
+    expect(fromText?.disabled).toBe(true);
+    // Activating them must not discard or rebuild the draft being typed.
+    add?.click();
+    fromText?.click();
+    expect(labelled<HTMLInputElement>("Name")?.value).toBe("Kitchen edited");
+    expect(project.spaces.map((space) => space.name)).toEqual(["Kitchen"]);
+
+    button("Cancel")?.click();
+    expect(button("New space")?.disabled).toBe(false);
+    expect(button("Create rooms from the room text")?.disabled).toBe(false);
+    button("Close")?.click();
+    await done;
+  });
+
   it("lands a deep link on the target space", async () => {
     const project = makeProject();
     const kitchen = addSpace(project, "Kitchen", "room", "", "101");
