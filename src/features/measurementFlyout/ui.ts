@@ -38,10 +38,13 @@ function heading(panel: HTMLElement): void {
 }
 
 /**
- * The one measurement settings surface: category, room, tool-specific options
- * and the page-scoped target layer. Every value is read from the store and
- * written through the existing store actions, so the panel adds no rule of its
- * own and each user action keeps its existing undo behaviour.
+ * The one measurement settings surface, laid out on the uniform tool-flyout
+ * template (#513): the form choice first (the area shape), then category and
+ * room, then the remaining tool-specific controls and the page-scoped target
+ * layer. There is no colour zone: the target layer's colour governs new
+ * measurements. Every value is read from the store and written through the
+ * existing store actions, so the panel adds no rule of its own and each user
+ * action keeps its existing undo behaviour.
  */
 export function renderMeasurementPanel(panel: HTMLElement, options: MeasurementPanelOptions): void {
   heading(panel);
@@ -57,6 +60,9 @@ export function renderMeasurementPanel(panel: HTMLElement, options: MeasurementP
     options.onChange?.();
     if (rerender) options.rerender();
   };
+
+  // ① Form: the area shape leads, ahead of category and room.
+  if (capabilities.area) renderAreaShape(panel, changed);
 
   const category = el("select", "select tool-flyout-select");
   category.setAttribute("aria-label", t("measureOptions.category"));
@@ -98,8 +104,9 @@ export function renderMeasurementPanel(panel: HTMLElement, options: MeasurementP
   roomWrap.append(room, clear, roomList);
   panel.append(field(t("measureOptions.room"), roomWrap));
 
-  if (capabilities.area) renderAreaOptions(panel, changed);
+  // ③ Other: the count settings, the area mode and the target layer.
   if (capabilities.count) renderCountOptions(panel, changed);
+  if (capabilities.area) renderAreaMode(panel, changed);
 
   renderLayerTarget(panel, pageIdAt(project, store.ui.page), changed);
 }
@@ -121,13 +128,11 @@ const AREA_SHAPE_OPTIONS: ReadonlyArray<{
  * apply it. Every change still goes through `store.setMeasureAreaShape`.
  */
 function renderAreaShape(panel: HTMLElement, changed: (rerender?: boolean) => void): void {
-  const wrap = el("div", "tool-flyout-field");
-  wrap.append(el("span", "tool-flyout-field-label", t("measureOptions.shape")));
+  panel.append(el("div", "tool-flyout-section", t("measureOptions.shape")));
   const group = el("div", "tool-flyout-choices");
   group.setAttribute("role", "radiogroup");
   group.setAttribute("aria-label", t("measureOptions.areaShape"));
-  wrap.append(group);
-  panel.append(wrap);
+  panel.append(group);
 
   function paint(focusShape: AreaShape | null): void {
     const current = store.ui.measureAreaShape;
@@ -183,11 +188,7 @@ function renderAreaShape(panel: HTMLElement, changed: (rerender?: boolean) => vo
   paint(null);
 }
 
-function renderAreaOptions(panel: HTMLElement, changed: (rerender?: boolean) => void): void {
-  panel.append(el("div", "tool-flyout-section", t("toolFlyout.area")));
-
-  renderAreaShape(panel, changed);
-
+function renderAreaMode(panel: HTMLElement, changed: (rerender?: boolean) => void): void {
   const mode = el("select", "select tool-flyout-select");
   mode.setAttribute("aria-label", t("measureOptions.areaMode"));
   mode.append(

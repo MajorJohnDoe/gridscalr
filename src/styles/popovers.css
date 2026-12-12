@@ -14,9 +14,8 @@
 
 /* ---------- Measurement flyout ---------- */
 
-.tool-flyout.is-measurement {
-  width: 300px;
-}
+/* The measurement flyout shares the one 272 px flyout width (#513); the
+   is-measurement class remains only as a hook for tests and scripts. */
 
 .tool-flyout-heading {
   display: flex;
@@ -99,7 +98,7 @@
 
 .tool-flyout {
   position: fixed;
-  width: 250px;
+  width: 272px;
   padding: 7px;
   background: var(--panel-raised);
   border: 1px solid var(--border);
@@ -143,7 +142,8 @@
   align-items: center;
   gap: 8px;
   width: 100%;
-  padding: 5px 6px;
+  min-height: 44px;
+  padding: 6px 8px;
   border: 1px solid transparent;
   border-radius: 5px;
   background: transparent;
@@ -163,6 +163,7 @@
 .tool-variant-check {
   width: 15px;
   flex: 0 0 15px;
+  margin-left: auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -184,6 +185,7 @@
 
 .tool-variant-text {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   gap: 1px;
   min-width: 0;
@@ -293,6 +295,8 @@
   width: 14px;
   height: 14px;
   flex: 0 0 14px;
+  /* Centre the dot in the 20 px leading column the tool icons occupy. */
+  margin: 0 3px;
   border-radius: 50%;
   border: 1px solid rgba(255, 255, 255, 0.25);
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25);
