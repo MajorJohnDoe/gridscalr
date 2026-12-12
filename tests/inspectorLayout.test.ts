@@ -70,6 +70,11 @@ function mount(project: Project, items: MarkupItem[], actions = actionsStub()) {
   const host = document.createElement("div");
   host.append(selectionSection(project, actions));
   document.body.append(host);
+  // Section-tab session state is shared across mounts in this file (like the
+  // #503 accordion state), so start each mount on its data tab; tests that
+  // need the Appearance tab click it explicitly. The untouched default is
+  // covered by a dedicated manual mount below.
+  host.querySelector<HTMLButtonElement>('[data-section-tab="data"]')?.click();
   return { host, actions };
 }
 
@@ -83,12 +88,16 @@ function toggle(host: HTMLElement, name: string): HTMLButtonElement {
   return host.querySelector<HTMLButtonElement>(`[data-toggle="${name}"]`)!;
 }
 
-function groupToggle(host: HTMLElement, id: string): HTMLButtonElement {
-  return host.querySelector<HTMLButtonElement>(`[data-group-toggle="${id}"]`)!;
-}
-
 function groupBody(host: HTMLElement, id: string): HTMLElement {
   return host.querySelector<HTMLElement>(`[data-group="${id}"] .inspector-group-body`)!;
+}
+
+function sectionTab(host: HTMLElement, tab: "data" | "appearance"): HTMLButtonElement {
+  return host.querySelector<HTMLButtonElement>(`[data-section-tab="${tab}"]`)!;
+}
+
+function tabPanel(host: HTMLElement, tab: "data" | "appearance"): HTMLElement {
+  return host.querySelector<HTMLElement>(`[data-section-panel="${tab}"]`)!;
 }
 
 beforeEach(() => {
@@ -119,7 +128,14 @@ describe("inspector sticky header and layer strip (#503)", () => {
     expect(
       headerEl.compareDocumentPosition(strip!) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
-    expect(host.querySelector(".inspector-group[data-group='measurement']")).not.toBeNull();
+    // The section tab bar sits in the sticky region under the layer strip.
+    const tabBar = sticky!.querySelector("[data-section-tabs]");
+    expect(tabBar).not.toBeNull();
+    expect(strip!.compareDocumentPosition(tabBar!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(sectionTab(host, "data").textContent).toContain("Measurement & quantities");
+    expect(sectionTab(host, "appearance").textContent).toContain("Appearance");
+    expect(tabPanel(host, "data").hasAttribute("hidden")).toBe(false);
+    expect(tabPanel(host, "appearance").hasAttribute("hidden")).toBe(true);
   });
 
   it("distinguishes item and layer toggles and keeps them independent", () => {
@@ -158,9 +174,7 @@ describe("inspector sticky header and layer strip (#503)", () => {
     expect(toggle(host, "item-locked").getAttribute("aria-pressed")).toBe("true");
     expect(host.querySelector(".inspector-delete-item")).toBeTruthy();
     expect((host.querySelector(".inspector-delete-item") as HTMLButtonElement).disabled).toBe(true);
-    const category = host.querySelector<HTMLSelectElement>(
-      ".inspector-group[data-group='measurement'] select",
-    );
+    const category = host.querySelector<HTMLSelectElement>('[data-section-panel="data"] select');
     expect(category?.disabled).toBe(true);
   });
 
@@ -191,8 +205,36 @@ describe("inspector sticky header and layer strip (#503)", () => {
   });
 });
 
-describe("inspector grouped sections (#503)", () => {
-  it("opens Measurement & quantities by default with a state summary and collapses the rest", () => {
+describe("inspector section tabs (#512)", () => {
+  it("defaults a fresh item kind to the data tab with only its panel shown", () => {
+    // Manual mount (no helper click): the schedule groupId has never been
+    // activated in this file, so this observes the untouched default.
+    const project = makeProject();
+    const item = add(project, "draw", {
+      id: "sched_1",
+      kind: "schedule",
+      scheduleId: "missing_schedule",
+      points: [{ x: 0, y: 0 }],
+      scale: undefined,
+    });
+    store.setProject(project, null);
+    store.ui.page = 1;
+    const layer = project.layers.find((entry) => entry.items.includes(item))!;
+    store.setSelection([{ layerId: layer.id, itemId: item.id }]);
+    const host = document.createElement("div");
+    host.append(selectionSection(project, actionsStub()));
+    document.body.append(host);
+
+    expect(sectionTab(host, "data").getAttribute("aria-selected")).toBe("true");
+    expect(sectionTab(host, "appearance").getAttribute("aria-selected")).toBe("false");
+    expect(tabPanel(host, "data").hasAttribute("hidden")).toBe(false);
+    expect(tabPanel(host, "appearance").hasAttribute("hidden")).toBe(true);
+    sectionTab(host, "appearance").click();
+    expect(tabPanel(host, "appearance").hasAttribute("hidden")).toBe(false);
+    expect(tabPanel(host, "data").hasAttribute("hidden")).toBe(true);
+  });
+
+  it("regroups measurement controls: data tab, Area then Fält below it, label block in Appearance", () => {
     const project = makeProject();
     const item = add(project, "measure", {
       id: "area_1",
@@ -201,38 +243,162 @@ describe("inspector grouped sections (#503)", () => {
       labelSize: 8,
     });
     const { host } = mount(project, [item]);
+    const data = tabPanel(host, "data");
+    const appearance = tabPanel(host, "appearance");
 
-    expect(groupBody(host, "measurement").hasAttribute("hidden")).toBe(false);
-    expect(groupToggle(host, "measurement").getAttribute("aria-expanded")).toBe("true");
-    expect(groupBody(host, "label").hasAttribute("hidden")).toBe(true);
-    expect(groupBody(host, "appearance").hasAttribute("hidden")).toBe(true);
-    expect(
-      groupToggle(host, "label").querySelector(".inspector-group-summary")?.textContent,
-    ).toContain("pt");
-    // Collapsing is a toggle that reveals the label-size controls.
-    groupToggle(host, "label").click();
-    expect(groupBody(host, "label").hasAttribute("hidden")).toBe(false);
-    expect(groupBody(host, "label").textContent).toContain("Label size");
-    expect(groupBody(host, "label").textContent).toContain("Reset label size");
+    // The standalone "Label on drawing" accordion group is gone (#512).
+    expect(host.querySelector(".inspector-group[data-group='label']")).toBeNull();
+    expect(data.textContent).toContain("Category");
+    // Area sub-block sits in the data tab, Fält right below it.
+    const areaIndex = data.textContent!.indexOf("Area mode");
+    const fieldsIndex = data.textContent!.indexOf("Fields");
+    expect(areaIndex).toBeGreaterThan(-1);
+    expect(fieldsIndex).toBeGreaterThan(areaIndex);
+    // Exactly today's Fields empty state, with the manage entry, in data only.
+    expect(data.textContent).toContain("No custom fields apply to this measurement.");
+    expect(data.textContent).toContain("Manage fields");
+    expect(appearance.textContent).not.toContain("No custom fields apply");
+    expect(appearance.textContent).not.toContain("Manage fields");
+
+    // Appearance holds the style controls and the accentuated label block.
+    sectionTab(host, "appearance").click();
+    expect(appearance.textContent).toContain("Colour — this item");
+    const block = appearance.querySelector<HTMLElement>("[data-inspector-label-block]")!;
+    expect(block).not.toBeNull();
+    expect(block.textContent).toContain("Label");
+    expect(block.textContent).toContain("Label size");
+    expect(block.textContent).toContain("Reset label size");
+    expect(block.querySelector('[aria-label="Measurement label size in points"]')).not.toBeNull();
+    expect(data.querySelector("[data-inspector-label-block]")).toBeNull();
   });
 
-  it("keeps count controls and the volume depth field reachable", () => {
+  it("keeps count controls in the data tab and the volume depth in Appearance", () => {
     const countProject = makeProject();
     const count = add(countProject, "measure", { id: "cnt_1", kind: "count", countType: "other" });
     const { host } = mount(countProject, [count]);
-    expect(groupBody(host, "measurement").textContent).toContain("Object type");
-    expect(groupBody(host, "measurement").textContent).toContain("Pieces per object");
+    expect(tabPanel(host, "data").textContent).toContain("Object type");
+    expect(tabPanel(host, "data").textContent).toContain("Pieces per object");
 
     document.body.replaceChildren();
     const volumeProject = makeProject();
     const volume = add(volumeProject, "measure", { id: "vol_1", kind: "volume", depth: 2 });
     const second = mount(volumeProject, [volume]);
-    const depth = second.host.querySelector<HTMLInputElement>('[aria-label="Volume depth"]');
+    const depth = tabPanel(second.host, "appearance").querySelector<HTMLInputElement>(
+      '[aria-label="Volume depth"]',
+    );
     expect(depth).not.toBeNull();
     expect(depth!.value).toBe("2");
+    expect(tabPanel(second.host, "data").querySelector('[aria-label="Volume depth"]')).toBeNull();
   });
 
-  it("labels cloud fill colour and cloud text colour distinctly", () => {
+  it("preserves field values and DOM nodes when switching tabs", () => {
+    const project = makeProject();
+    const item = add(project, "measure", { id: "len_1", label: "Wall" });
+    const { host } = mount(project, [item]);
+    const labelInput = host.querySelector<HTMLInputElement>("#selection-label-input")!;
+    labelInput.value = "Edited but unsaved";
+    const roomInput = tabPanel(host, "data").querySelector<HTMLInputElement>("input[type='text']");
+
+    sectionTab(host, "appearance").click();
+    expect(tabPanel(host, "appearance").hasAttribute("hidden")).toBe(false);
+    sectionTab(host, "data").click();
+
+    expect(host.querySelector<HTMLInputElement>("#selection-label-input")).toBe(labelInput);
+    expect(labelInput.value).toBe("Edited but unsaved");
+    expect(roomInput).not.toBeNull();
+  });
+
+  it("shows the Edit button beside the category and count-type dropdowns with the full name in title/aria-label", () => {
+    const project = makeProject();
+    const wallId = project.categories.find((entry) => entry.name === "Wall")!.id;
+    const item = add(project, "measure", { id: "len_1", categoryId: wallId });
+    const { host } = mount(project, [item]);
+    const edit = host.querySelector<HTMLButtonElement>(".takeoff-edit-object")!;
+    expect(edit.textContent?.trim()).toBe("Edit");
+    expect(edit.title).toBe("Edit object “Wall”…");
+    expect(edit.getAttribute("aria-label")).toBe("Edit object “Wall”…");
+    expect(edit.parentElement?.classList.contains("inspector-select-edit-row")).toBe(true);
+    expect(edit.parentElement?.querySelector("select")).not.toBeNull();
+
+    document.body.replaceChildren();
+    const countProject = makeProject();
+    const count = add(countProject, "measure", { id: "cnt_1", kind: "count", countType: "other" });
+    const second = mount(countProject, [count]);
+    const edits = [...second.host.querySelectorAll<HTMLButtonElement>(".takeoff-edit-object")];
+    // Object-type row first, then the category row; both use the short label.
+    expect(edits.map((entry) => entry.textContent?.trim())).toEqual(["Edit", "Edit"]);
+    expect(edits[0].getAttribute("aria-label")).toContain("Edit object");
+    expect(edits[0].parentElement?.querySelector("select")).not.toBeNull();
+  });
+
+  it("jumps from the label-state chip to the label block and resets the position in two clicks", () => {
+    const project = makeProject();
+    const item = add(project, "measure", {
+      id: "len_lock",
+      kind: "length",
+      labelFit: "center",
+      points: [
+        { x: 0, y: 0 },
+        { x: 100, y: 0 },
+      ],
+    });
+    const { host } = mount(project, [item]);
+
+    const chip = host.querySelector<HTMLButtonElement>("[data-inspector-label-chip]")!;
+    expect(chip).not.toBeNull();
+    expect(chip.textContent).toBe("Label: locked in Center");
+    expect(chip.title).toBe("Show the label controls in Appearance");
+    // Dot on the Appearance tab reflects the same locked state.
+    const appearanceTab = sectionTab(host, "appearance");
+    expect(appearanceTab.querySelector(".inspector-section-tab-dot")).not.toBeNull();
+    expect(appearanceTab.dataset.labelState).toBe("Label: locked in Center");
+    expect(appearanceTab.getAttribute("aria-label")).toContain("Label: locked in Center");
+    // No explanatory prose paragraph remains anywhere in the inspector.
+    expect(host.textContent).not.toContain("adapts to the available space");
+    expect(host.textContent).not.toContain("Drag the label to release it");
+
+    expect(tabPanel(host, "data").hasAttribute("hidden")).toBe(false);
+    chip.click();
+    expect(tabPanel(host, "appearance").hasAttribute("hidden")).toBe(false);
+    expect(tabPanel(host, "data").hasAttribute("hidden")).toBe(true);
+    const block = host.querySelector<HTMLElement>("[data-inspector-label-block]")!;
+    expect(block.classList.contains("is-flashing")).toBe(true);
+    expect(block.textContent).toContain("Label: locked in Center");
+
+    const reset = [...block.querySelectorAll<HTMLButtonElement>("button")].find(
+      (entry) => entry.textContent === "Reset label position",
+    )!;
+    const release = [...block.querySelectorAll<HTMLButtonElement>("button")].find(
+      (entry) => entry.textContent === "Release inside area",
+    )!;
+    expect(release).toBeTruthy();
+    reset.click();
+    expect(item.labelFit).toBeUndefined();
+  });
+
+  it("shows no chip or dot for a default label, and a moved chip for a manual offset", () => {
+    const project = makeProject();
+    const item = add(project, "measure", { id: "len_1" });
+    const { host } = mount(project, [item]);
+    expect(host.querySelector("[data-inspector-label-chip]")).toBeNull();
+    expect(sectionTab(host, "appearance").querySelector(".inspector-section-tab-dot")).toBeNull();
+
+    document.body.replaceChildren();
+    const movedProject = makeProject();
+    const moved = add(movedProject, "measure", {
+      id: "len_moved",
+      labelOffset: { x: 12, y: 4 },
+    });
+    const second = mount(movedProject, [moved]);
+    expect(second.host.querySelector("[data-inspector-label-chip]")?.textContent).toBe(
+      "Label: moved",
+    );
+    expect(
+      sectionTab(second.host, "appearance").querySelector(".inspector-section-tab-dot"),
+    ).not.toBeNull();
+  });
+
+  it("labels cloud fill colour and cloud text colour distinctly across the tabs", () => {
     const project = makeProject();
     const cloud = add(project, "draw", {
       id: "cloud_1",
@@ -247,17 +413,15 @@ describe("inspector grouped sections (#503)", () => {
     });
     const { host } = mount(project, [cloud]);
 
-    expect(groupBody(host, "cloud-fill").textContent).toContain("Cloud fill colour");
-    expect(groupBody(host, "cloud-fill").textContent).toContain("Fill opacity");
-    const fontBody = groupBody(host, "cloud-font");
-    expect(fontBody.hasAttribute("hidden")).toBe(true);
-    groupToggle(host, "cloud-font").click();
-    expect(fontBody.textContent).toContain("Cloud text colour");
-    expect(fontBody.textContent).not.toContain("Cloud fill colour");
-    expect(groupBody(host, "cloud-text").textContent).toContain("Edit text");
+    expect(tabPanel(host, "data").textContent).toContain("Cloud fill colour");
+    expect(tabPanel(host, "data").textContent).toContain("Fill opacity");
+    expect(tabPanel(host, "data").textContent).toContain("Edit text");
+    const appearance = tabPanel(host, "appearance");
+    expect(appearance.textContent).toContain("Cloud text colour");
+    expect(appearance.textContent).not.toContain("Cloud fill colour");
   });
 
-  it("shows symbol status and rotation in its open group, and image mode controls", () => {
+  it("shows symbol status in its data tab and rotation in Appearance, and image mode controls in data", () => {
     const project = makeProject();
     const symbol = add(project, "draw", {
       id: "sym_1",
@@ -267,10 +431,12 @@ describe("inspector grouped sections (#503)", () => {
       scale: undefined,
     });
     const { host } = mount(project, [symbol]);
-    const body = groupBody(host, "symbol");
-    expect(body.hasAttribute("hidden")).toBe(false);
-    expect(body.textContent).toContain("Status");
-    expect(body.querySelector('[aria-label="Rotation in degrees"]')).not.toBeNull();
+    expect(sectionTab(host, "data").textContent).toContain("Symbol");
+    expect(tabPanel(host, "data").textContent).toContain("Status");
+    expect(tabPanel(host, "data").querySelector('[aria-label="Rotation in degrees"]')).toBeNull();
+    expect(
+      tabPanel(host, "appearance").querySelector('[aria-label="Rotation in degrees"]'),
+    ).not.toBeNull();
 
     document.body.replaceChildren();
     const imageProject = makeProject();
@@ -292,13 +458,57 @@ describe("inspector grouped sections (#503)", () => {
       } as MarkupItem["image"],
     });
     const second = mount(imageProject, [image]);
-    const imageBody = groupBody(second.host, "image");
-    expect(imageBody.textContent).toContain("Image mode");
-    // The list-label field every other branch renders (review P2, #503).
-    expect(imageBody.textContent).toContain("List label (optional)");
-    expect(imageBody.querySelector("#selection-label-input")).not.toBeNull();
-    expect(imageBody.querySelector('input[type="range"]')).not.toBeNull();
-    expect(imageBody.querySelector('[aria-label="Rotation in degrees"]')).not.toBeNull();
+    expect(sectionTab(second.host, "data").textContent).toContain("Image");
+    const data = tabPanel(second.host, "data");
+    expect(data.textContent).toContain("Image mode");
+    expect(data.textContent).toContain("List label (optional)");
+    expect(data.querySelector("#selection-label-input")).not.toBeNull();
+    expect(data.querySelector('input[type="range"]')).not.toBeNull();
+    expect(data.querySelector('[aria-label="Rotation in degrees"]')).toBeNull();
+    expect(
+      tabPanel(second.host, "appearance").querySelector('[aria-label="Rotation in degrees"]'),
+    ).not.toBeNull();
+  });
+
+  it("keeps text and drawing-shape controls split across the same two tabs", () => {
+    const project = makeProject();
+    const text = add(project, "draw", {
+      id: "txt_1",
+      kind: "text",
+      text: "Note",
+      points: [{ x: 10, y: 10 }],
+      scale: undefined,
+    });
+    const { host } = mount(project, [text]);
+    expect(sectionTab(host, "data").textContent).toContain("Text");
+    expect(tabPanel(host, "data").textContent).toContain("Edit text");
+    expect(tabPanel(host, "appearance").textContent).toContain("Text colour");
+    expect(
+      tabPanel(host, "appearance").querySelector('[aria-label="Rotation in degrees"]'),
+    ).not.toBeNull();
+    expect(tabPanel(host, "data").querySelector('[aria-label="Rotation in degrees"]')).toBeNull();
+
+    document.body.replaceChildren();
+    const rectProject = makeProject();
+    const rect = add(rectProject, "draw", {
+      id: "rect_1",
+      kind: "rect",
+      points: [
+        { x: 0, y: 0 },
+        { x: 100, y: 0 },
+        { x: 100, y: 80 },
+        { x: 0, y: 80 },
+      ],
+      scale: undefined,
+    });
+    const second = mount(rectProject, [rect]);
+    expect(sectionTab(second.host, "data").textContent).toContain("Rectangle");
+    expect(tabPanel(second.host, "data").textContent).toContain("List label (optional)");
+    expect(tabPanel(second.host, "appearance").textContent).toContain("Fill");
+    expect(tabPanel(second.host, "appearance").textContent).toContain("Line style");
+    expect(
+      tabPanel(second.host, "appearance").querySelector('[aria-label="Rotation in degrees"]'),
+    ).not.toBeNull();
   });
 
   it("keeps multi-selection bulk controls in the grouped skeleton", () => {
@@ -313,6 +523,7 @@ describe("inspector grouped sections (#503)", () => {
     expect(bulk.textContent).toContain("Duplicate");
     expect(bulk.querySelector("select")).not.toBeNull();
     expect(host.querySelector(".selection-card.multi")).not.toBeNull();
+    expect(host.querySelector("[data-section-tabs]")).toBeNull();
   });
 
   it("renders an empty sticky header and no selection body when nothing is selected", () => {
@@ -324,6 +535,7 @@ describe("inspector grouped sections (#503)", () => {
     document.body.append(host);
     expect(host.querySelector(".inspector-empty-header")?.textContent).toContain("No selection");
     expect(host.querySelector(".inspector-group")).toBeNull();
+    expect(host.querySelector("[data-section-tabs]")).toBeNull();
   });
 });
 
@@ -341,7 +553,7 @@ function provenance(patch: Partial<PageProvenance> = {}): PageProvenance {
 }
 
 describe("inspector provenance and empty state (#503)", () => {
-  it("collapses imported-page provenance by default for a selected symbol", () => {
+  it("collapses imported-page provenance below the tab content by default", () => {
     const project = makeProject();
     project.pages[0].provenance = provenance();
     const symbol = add(project, "draw", {
@@ -367,6 +579,13 @@ describe("inspector provenance and empty state (#503)", () => {
       '[data-group="provenance"] .inspector-group-body',
     )!;
     expect(body.hasAttribute("hidden")).toBe(true);
+    // The provenance group sits below the section tabs (#512), reachable
+    // without switching the active tab.
+    const tabBar = inspector.querySelector("[data-section-tabs]")!;
+    expect(tabBar).not.toBeNull();
+    expect(
+      tabBar.compareDocumentPosition(toggleEl!) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     toggleEl!.click();
     expect(body.hasAttribute("hidden")).toBe(false);
     expect(body.textContent).toContain("Imported page");
@@ -405,39 +624,30 @@ describe("inspector provenance and empty state (#503)", () => {
     renderInspector({ inspector } as unknown as ShellRefs, actionsStub());
 
     const category = inspector.querySelector<HTMLSelectElement>(
-      ".inspector-group[data-group='measurement'] select",
+      '[data-section-panel="data"] select',
     );
     expect(category?.disabled).toBe(true);
     expect(inspector.textContent).toContain("View-only");
 
-    // Disclosure controls stay operable in view-only (review P2, #503):
-    // group heads expand/collapse and the layer overflow opens, while the
+    // Disclosure controls stay operable in view-only (review P2, #503;
+    // section tabs and the label chip since #512): tab switches and the
+    // layer overflow reveal already-rendered, read-only content, while the
     // editing controls revealed inside them remain disabled.
-    const labelToggle = inspector.querySelector<HTMLButtonElement>('[data-group-toggle="label"]')!;
-    expect(labelToggle.disabled).toBe(false);
-    const labelBody = inspector.querySelector<HTMLElement>(
-      '[data-group="label"] .inspector-group-body',
-    )!;
-    // Group open state is session state shared across renders, so assert the
-    // click flips it rather than assuming a starting state.
-    const labelWasHidden = labelBody.hasAttribute("hidden");
-    labelToggle.click();
-    expect(labelBody.hasAttribute("hidden")).toBe(!labelWasHidden);
+    const appearanceTab = sectionTab(inspector, "appearance");
+    expect(appearanceTab.disabled).toBe(false);
+    const appearanceWasHidden = tabPanel(inspector, "appearance").hasAttribute("hidden");
+    appearanceTab.click();
+    expect(tabPanel(inspector, "appearance").hasAttribute("hidden")).toBe(!appearanceWasHidden);
     expect(
       inspector.querySelector<HTMLInputElement>('[aria-label="Measurement label size in points"]')
         ?.disabled,
     ).toBe(true);
 
-    const measurementToggle = inspector.querySelector<HTMLButtonElement>(
-      '[data-group-toggle="measurement"]',
-    )!;
-    expect(measurementToggle.disabled).toBe(false);
-    const measurementBody = inspector.querySelector<HTMLElement>(
-      '[data-group="measurement"] .inspector-group-body',
-    )!;
-    const measurementWasHidden = measurementBody.hasAttribute("hidden");
-    measurementToggle.click();
-    expect(measurementBody.hasAttribute("hidden")).toBe(!measurementWasHidden);
+    const dataTab = sectionTab(inspector, "data");
+    expect(dataTab.disabled).toBe(false);
+    const dataWasHidden = tabPanel(inspector, "data").hasAttribute("hidden");
+    dataTab.click();
+    expect(tabPanel(inspector, "data").hasAttribute("hidden")).toBe(!dataWasHidden);
 
     const more = inspector.querySelector<HTMLButtonElement>('[data-toggle="layer-more"]')!;
     expect(more.disabled).toBe(false);
