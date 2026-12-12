@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-11T21:29:06.531Z",
+  "generatedAt": "2026-12-12T12:20:04.806Z",
   "appVersion": "1.0.0",
-  "sourceFingerprint": "c2f43b851d9fd20de9d0c30f20473b8006932f07e6c1fa11a346bc6df3c04e99",
+  "sourceFingerprint": "9315c744b264c89c7c636b20958e998ee5923fb273346d78f5cb4e977baf8eaa",
   "viewport": {
     "width": 1920,
     "height": 1080
@@ -113,7 +113,7 @@
     {
       "file": "takeoff-settings-objects.png",
       "title": "Takeoff settings \u2014 Objects",
-      "alt": "The GridScalr Takeoff settings Objects tab with measured categories and counted types in one list with a Type column, including a custom Socket type and its glyph picker.",
+      "alt": "The GridScalr Takeoff settings Objects tab with measured categories and counted types grouped under Measured objects and Counted objects subheads, including a custom Socket type and its glyph picker.",
       "description": "Measured and counted objects share one list, and each counted object chooses the vector glyph used on the plan and in exports."
     },
     {
@@ -375,7 +375,7 @@
         {
           "file": "sv/takeoff-settings-objects.png",
           "title": "Takeoff settings \u2014 Objects",
-          "alt": "The GridScalr Takeoff settings Objects tab with measured categories and counted types in one list with a Type column, including a custom Socket type and its glyph picker.",
+          "alt": "The GridScalr Takeoff settings Objects tab with measured categories and counted types grouped under Measured objects and Counted objects subheads, including a custom Socket type and its glyph picker.",
           "description": "Measured and counted objects share one list, and each counted object chooses the vector glyph used on the plan and in exports."
         },
         {

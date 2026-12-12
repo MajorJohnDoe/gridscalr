@@ -9,19 +9,27 @@ import {
 import type { Category } from "../../../model/types";
 import { store } from "../../../state/store";
 import { clear, el, option } from "../../../ui/dom";
-import { field } from "../../../ui/settingsControls";
+import { segmentedControl } from "../../../ui/settingsControls";
 import { toast } from "../../../ui/toast";
 import { revalidateTargetNow } from "../../../ui/dialogs";
 import { t } from "../../../i18n";
 import { countTypeObjectRows, deleteCountType } from "../../countTypes";
 import { categoryObjectRows } from "./categoryRows";
-import { categoryFieldLabels, countTypeFieldLabels } from "../model";
+import { objectDefaultsStrip } from "./objectDefaults";
+import {
+  categoryFieldLabels,
+  countTypeFieldLabels,
+  objectKindCounts,
+  objectNameMatches,
+  type ObjectKindFilter,
+} from "../model";
 
 /**
- * Objects tab: one list for measured objects (categories) and counted objects
- * (count types), with the project waste, rounding and default-category controls
- * on top. Every row action calls the existing store or model method, so a
- * rename, reorder, override or delete remains one undo step.
+ * Objects tab: one grouped list for measured objects (categories) and counted
+ * objects (count types). The search, type filter, add controls and the
+ * project-defaults strip stay pinned while the list scrolls; every row action
+ * calls the existing store or model method, so a rename, reorder, override or
+ * delete remains one undo step.
  */
 
 export function objectsSection(focusId?: string): HTMLElement {
@@ -29,33 +37,57 @@ export function objectsSection(focusId?: string): HTMLElement {
   root.append(el("h3", "", t("takeoffSettings.objects.title")));
   root.append(el("p", "settings-note", t("takeoffSettings.objects.intro")));
 
-  const kinds = el("div", "takeoff-object-kinds");
-  const measuredNote = el("p", "takeoff-object-kind");
-  measuredNote.append(
-    el("span", "status-chip", t("takeoffSettings.objects.measured")),
-    el("span", "", t("takeoffSettings.objects.measuredNote")),
-  );
-  const countedNote = el("p", "takeoff-object-kind");
-  countedNote.append(
-    el("span", "status-chip", t("takeoffSettings.objects.counted")),
-    el("span", "", t("takeoffSettings.objects.countedNote")),
-  );
-  kinds.append(measuredNote, countedNote);
-  root.append(kinds);
+  // Built once and never rebuilt, so search typing keeps focus and caret.
+  const sticky = el("div", "takeoff-object-sticky");
+  const toolbar = el("div", "takeoff-object-toolbar");
+  const defaults = el("div", "takeoff-object-defaults-slot");
 
-  const defaults = el("div", "takeoff-object-defaults");
+  let kindFilter: ObjectKindFilter = "all";
+  let searchQuery = "";
+  const matchesSearch = (name: string) => objectNameMatches(name, searchQuery);
+
+  const search = el("input", "input takeoff-object-search");
+  search.type = "text";
+  search.placeholder = t("takeoffSettings.objects.searchPlaceholder");
+  search.setAttribute("aria-label", t("takeoffSettings.objects.searchAria"));
+  search.addEventListener("input", () => {
+    searchQuery = search.value;
+    renderList();
+  });
+
+  const segment = segmentedControl<ObjectKindFilter>(
+    t("takeoffSettings.objects.filterAria"),
+    [
+      { value: "all", label: t("takeoffSettings.objects.filterAll", { count: 0 }) },
+      { value: "measured", label: t("takeoffSettings.objects.filterMeasured", { count: 0 }) },
+      { value: "counted", label: t("takeoffSettings.objects.filterCounted", { count: 0 }) },
+    ],
+    "all",
+    (value) => {
+      kindFilter = value;
+      renderList();
+    },
+  );
+  segment.element.classList.add("takeoff-object-segment");
+  const updateSegmentCounts = (project: NonNullable<typeof store.project>) => {
+    const counts = objectKindCounts(project);
+    for (const button of segment.element.querySelectorAll<HTMLButtonElement>("button")) {
+      const value = button.dataset.value as ObjectKindFilter | undefined;
+      if (value === undefined) continue;
+      button.textContent =
+        value === "all"
+          ? t("takeoffSettings.objects.filterAll", { count: counts.all })
+          : value === "measured"
+            ? t("takeoffSettings.objects.filterMeasured", { count: counts.measured })
+            : t("takeoffSettings.objects.filterCounted", { count: counts.counted });
+    }
+  };
+  toolbar.append(search, segment.element);
   const tableWrap = el("div", "takeoff-object-table-wrap");
   const table = el("table", "takeoff-object-table");
   const head = el("thead");
   const headRow = el("tr");
-  for (const key of [
-    "nameColumn",
-    "typeColumn",
-    "unitColumn",
-    "quantityColumn",
-    "appliesColumn",
-    "actionsColumn",
-  ] as const) {
+  for (const key of ["nameColumn", "detailsColumn", "appliesColumn", "actionsColumn"] as const) {
     const th = el("th");
     th.scope = "col";
     th.textContent = t(`takeoffSettings.objects.${key}`);
@@ -74,88 +106,69 @@ export function objectsSection(focusId?: string): HTMLElement {
   };
 
   const focusRow = (id: string) => {
-    body.querySelector<HTMLInputElement>(`tr[data-object-id="${id}"] input`)?.focus();
+    const findInput = () =>
+      body.querySelector<HTMLInputElement>(`tr[data-object-id="${id}"] input`);
+    let input = findInput();
+    // A deep link must land even when the filter hides the row: clear it first.
+    if (!input && (searchQuery.trim() !== "" || kindFilter !== "all")) {
+      searchQuery = "";
+      search.value = "";
+      kindFilter = "all";
+      segment.setSelected("all");
+      renderList();
+      input = findInput();
+    }
+    input?.focus();
+  };
+
+  const renderList = () => {
+    const project = store.project;
+    if (!project) return;
+    hideConfirm();
+    clear(body);
+    let visible = 0;
+    if (kindFilter !== "counted") {
+      const rows = categoryObjectRows({
+        onChanged: render,
+        onDelete: requestCategoryDelete,
+        appliesTo: (cid) => categoryFieldLabels(project, cid),
+        nameMatches: matchesSearch,
+      });
+      if (rows.length) {
+        body.append(groupRow(t("takeoffSettings.objects.groupMeasured")), ...rows);
+        visible += rows.length;
+      }
+    }
+    if (kindFilter !== "measured") {
+      const rows = countTypeObjectRows({
+        onChanged: render,
+        onDelete: requestCountTypeDelete,
+        appliesTo: (cid) => countTypeFieldLabels(project, cid),
+        nameMatches: matchesSearch,
+      });
+      if (rows.length) {
+        body.append(groupRow(t("takeoffSettings.objects.groupCounted")), ...rows);
+        visible += rows.length;
+      }
+    }
+    if (!visible) {
+      body.append(
+        emptyRow(
+          searchQuery.trim() !== "" || kindFilter !== "all"
+            ? t("takeoffSettings.objects.noResults")
+            : t("takeoffSettings.objects.empty"),
+        ),
+      );
+    }
+    updateSegmentCounts(project);
   };
 
   const render = () => {
     const project = store.project;
     if (!project) return;
-    hideConfirm();
-    clear(body);
-    body.append(
-      ...categoryObjectRows({
-        onChanged: render,
-        onDelete: requestCategoryDelete,
-        appliesTo: (id) => categoryFieldLabels(project, id),
-      }),
-      ...countTypeObjectRows({
-        onChanged: render,
-        onDelete: requestCountTypeDelete,
-        appliesTo: (id) => countTypeFieldLabels(project, id),
-      }),
-    );
-    if (!body.children.length) body.append(emptyRow());
-    renderDefaults(project);
-  };
-
-  const renderDefaults = (project: NonNullable<typeof store.project>) => {
+    renderList();
     clear(defaults);
-    defaults.append(
-      el("h4", "", t("takeoffSettings.objects.defaultsTitle")),
-      el("p", "settings-note", t("takeoffSettings.objects.defaultsNote")),
-    );
-
-    const defaultCategory = el("select", "select");
-    defaultCategory.setAttribute("aria-label", t("settings.defaultCategoryLabel"));
-    for (const category of project.categories) {
-      defaultCategory.append(
-        option(
-          category.id,
-          category.name,
-          category.id === project.settings.quantity.defaultCategoryId,
-        ),
-      );
-    }
-    defaultCategory.addEventListener("change", () => {
-      store.setDefaultCategory(defaultCategory.value);
-    });
-
-    const waste = el("input", "input");
-    waste.type = "number";
-    waste.min = "0";
-    waste.max = "100";
-    waste.step = "0.5";
-    waste.value = String(project.settings.quantity.wastePercent);
-    waste.setAttribute("aria-label", t("settings.wasteAria"));
-    waste.addEventListener("change", () => {
-      const value = Number(waste.value);
-      if (waste.value.trim() === "" || !Number.isFinite(value) || value < 0 || value > 100) {
-        waste.value = String(project.settings.quantity.wastePercent);
-        toast(t("settings.wasteInvalid"), "warning");
-        return;
-      }
-      store.setQuantityDefaults({ wastePercent: value });
-    });
-
-    const rounding = el("input", "input");
-    rounding.type = "number";
-    rounding.min = "0";
-    rounding.step = "0.01";
-    rounding.value = String(project.settings.quantity.roundingStep);
-    rounding.setAttribute("aria-label", t("settings.roundingAria"));
-    rounding.addEventListener("change", () => {
-      const value = Number(rounding.value);
-      if (rounding.value.trim() === "" || !Number.isFinite(value) || value < 0) {
-        rounding.value = String(project.settings.quantity.roundingStep);
-        toast(t("settings.roundingInvalid"), "warning");
-        return;
-      }
-      store.setQuantityDefaults({ roundingStep: value });
-    });
-
-    const row = el("div", "field-row");
-    row.append(field(t("settings.wastePercent"), waste), field(t("settings.roundUp"), rounding));
-    defaults.append(field(t("settings.defaultCategoryLabel"), defaultCategory), row);
+    defaults.append(objectDefaultsStrip(project));
   };
 
   const requestCategoryDelete = (category: Category) => {
@@ -292,7 +305,6 @@ export function objectsSection(focusId?: string): HTMLElement {
   };
 
   const add = el("div", "takeoff-object-add");
-  add.append(el("h4", "", t("takeoffSettings.objects.addTitle")));
   const addRow = el("div", "input-row");
   const addName = el("input", "input");
   addName.type = "text";
@@ -335,6 +347,11 @@ export function objectsSection(focusId?: string): HTMLElement {
       }
     }
     addName.value = "";
+    // Reveal the new object instead of leaving it hidden behind the filter.
+    searchQuery = "";
+    search.value = "";
+    kindFilter = "all";
+    segment.setSelected("all");
     render();
     addName.focus();
   };
@@ -348,7 +365,9 @@ export function objectsSection(focusId?: string): HTMLElement {
   addRow.append(addName, addKind, addButton);
   add.append(addRow);
 
-  root.append(defaults, add, tableWrap, confirm);
+  toolbar.append(add);
+  sticky.append(toolbar, defaults);
+  root.append(sticky, tableWrap, confirm);
   render();
 
   // A deep link from the inspector lands on the matching row.
@@ -358,11 +377,20 @@ export function objectsSection(focusId?: string): HTMLElement {
   return root;
 }
 
-function emptyRow(): HTMLTableRowElement {
+function groupRow(label: string): HTMLTableRowElement {
+  const row = el("tr", "takeoff-object-group");
+  const cell = el("td", "takeoff-object-group-cell");
+  cell.colSpan = 4;
+  cell.textContent = label;
+  row.append(cell);
+  return row;
+}
+
+function emptyRow(message: string): HTMLTableRowElement {
   const row = el("tr", "takeoff-object-empty");
   const cell = el("td");
-  cell.colSpan = 6;
-  cell.textContent = t("takeoffSettings.objects.empty");
+  cell.colSpan = 4;
+  cell.textContent = message;
   row.append(cell);
   return row;
 }

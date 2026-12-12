@@ -1,47 +1,78 @@
 /* ---------- Takeoff settings hub ---------- */
 
+/*
+ * Scoped dialog chrome for this hub only: the panel-grey title row, a 3 px
+ * radius and a denser shadow. The ghost close control keeps its shared
+ * mono-SVG rendering; only its corner radius and focus outline follow.
+ */
+.takeoff-settings-modal {
+  border-radius: 3px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+.takeoff-settings-modal .modal-header {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border-soft);
+  background: var(--panel);
+}
+
+.takeoff-settings-modal .modal-close {
+  border-radius: 3px;
+}
+
+.takeoff-settings-modal .modal-close:focus-visible {
+  outline: 1px solid var(--accent-strong);
+  outline-offset: 1px;
+}
+
 .takeoff-settings-modal .dialog-scroll {
   max-height: min(72vh, 760px);
 }
 
-.takeoff-object-kinds {
+/*
+ * The shared settings section clips with overflow:hidden, which would make
+ * it a scroll box and defeat the sticky Objects toolbar below. This
+ * section opts out; its sticky strip needs the pane to be the scrollport.
+ */
+.settings-section.takeoff-objects {
+  overflow: visible;
+}
+
+/*
+ * The sticky region pins the search, type segment, add controls and the
+ * project-defaults strip above the scrolling list. It carries its own
+ * opaque surface so rows passing underneath never show through.
+ */
+.takeoff-object-sticky {
+  position: sticky;
+  top: 0;
+  z-index: 6;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  margin: 6px 0 10px;
-}
-
-.takeoff-object-kind {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  margin: 0;
-  color: var(--muted);
-  font-size: 11px;
-}
-
-.takeoff-object-defaults {
-  padding: 8px 10px;
+  gap: 6px;
+  margin: 8px 0 6px;
+  padding: 8px;
   border: 1px solid var(--border-soft);
-  border-radius: 6px;
-  background: var(--surface-inset);
+  border-radius: 3px;
+  background: var(--surface-tab);
 }
 
-.takeoff-object-defaults h4,
-.takeoff-object-add h4 {
-  margin: 0 0 2px;
-  color: var(--text);
-  font-size: 12px;
-  font-weight: 650;
+.takeoff-object-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
 }
 
-.takeoff-object-defaults .field,
-.takeoff-object-defaults .field-row {
-  margin-top: 6px;
+.takeoff-object-search {
+  flex: 1 1 150px;
+  min-width: 120px;
 }
 
 .takeoff-object-add {
-  margin: 12px 0 6px;
+  /* Own toolbar line, so name, kind and button never split across lines. */
+  flex: 1 1 100%;
+  min-width: 0;
 }
 
 /*
@@ -51,22 +82,63 @@
 .takeoff-object-add .input-row {
   flex-wrap: wrap;
   align-items: center;
-  margin-top: 6px;
 }
 
 .takeoff-object-add .input-row .input {
-  flex: 1 1 220px;
+  flex: 1 1 110px;
+  min-width: 96px;
 }
 
 .takeoff-object-add .input-row .select {
-  flex: 0 1 180px;
-  min-width: 132px;
+  flex: 0 1 140px;
+  min-width: 108px;
+}
+
+.takeoff-object-add .input-row .btn {
+  flex: 0 0 auto;
+}
+
+.takeoff-object-defaults {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 6px 8px;
+  border: 1px solid var(--border-soft);
+  border-radius: 3px;
+  background: var(--surface-inset);
+}
+
+.takeoff-object-defaults .field {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+
+.takeoff-object-defaults .field-label {
+  white-space: nowrap;
+}
+
+.takeoff-object-default-category {
+  width: 180px;
+  max-width: 100%;
+}
+
+.takeoff-object-default-number {
+  width: 92px;
+}
+
+.takeoff-object-units {
+  flex: 1 1 200px;
+  color: var(--muted);
+  font-size: 11px;
 }
 
 /*
- * The Objects table. It fills the pane while six columns fit; a window that is
- * genuinely too narrow scrolls the table horizontally instead of clipping a
- * column. See the pinned Actions column below.
+ * The Objects table. It fills the pane while four columns fit; a window that
+ * is genuinely too narrow scrolls the table horizontally instead of clipping
+ * a column. See the pinned Actions column below.
  */
 .takeoff-object-table-wrap {
   overflow-x: auto;
@@ -124,8 +196,25 @@
   font-weight: 400;
 }
 
+/*
+ * Calm name cells: the name input is transparent until hover or focus, so
+ * the list reads as text first and editable controls second. A read-only
+ * built-in name never gains the editable chrome on hover.
+ */
 .takeoff-object-name .category-name {
   width: 100%;
+  background: transparent;
+  border-color: transparent;
+}
+
+.takeoff-object-name .category-name:not(:read-only):hover {
+  background: var(--bg-deep);
+  border-color: var(--border);
+}
+
+.takeoff-object-name .category-name:focus {
+  background: var(--bg-deep);
+  border-color: color-mix(in srgb, var(--jade) 60%, transparent);
 }
 
 .takeoff-object-meta {
@@ -139,15 +228,26 @@
   color: var(--accent-strong);
 }
 
-.takeoff-object-unit,
+/*
+ * Applies-to is plain muted text by maintainer decision: no border,
+ * background or chip styling that would read as an editable value.
+ */
 .takeoff-object-applies {
+  max-width: 180px;
+  border: 0;
+  background: transparent;
   color: var(--muted);
-  white-space: nowrap;
 }
 
-.takeoff-object-applies {
-  max-width: 160px;
-  white-space: normal;
+.takeoff-object-table td.takeoff-object-group-cell {
+  position: static;
+  box-shadow: none;
+  background: var(--surface-inset);
+  color: var(--muted-2);
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .takeoff-object-glyph {
@@ -160,17 +260,27 @@
   color: var(--muted);
 }
 
-.takeoff-object-pieces .takeoff-object-hint {
+.takeoff-object-glyph .takeoff-object-hint {
   display: block;
   margin-top: 2px;
   color: var(--muted-2);
   font-size: 10px;
 }
 
+/*
+ * Waste and rounding overrides sit side by side with inputs wide enough
+ * that the inherited "Std …" placeholder reads in full. Blank still means
+ * inherit; only the presentation changed.
+ */
 .takeoff-object-quantity .category-overrides {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.takeoff-object-quantity .category-override-input {
+  width: 104px;
 }
 
 .takeoff-object-actions {

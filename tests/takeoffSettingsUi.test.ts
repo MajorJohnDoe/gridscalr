@@ -2,7 +2,12 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { TAKEOFF_SETTINGS_TABS, openTakeoffSettingsDialog } from "../src/features/takeoffSettings";
+import {
+  TAKEOFF_SETTINGS_TABS,
+  objectKindCounts,
+  objectNameMatches,
+  openTakeoffSettingsDialog,
+} from "../src/features/takeoffSettings";
 import { renderSummaryPanel } from "../src/features/schedules";
 import type { SummaryPanelHost } from "../src/features/schedules";
 import { appendMeasurement } from "../src/ui/inspector/measurement";
@@ -181,24 +186,45 @@ describe("takeoff settings hub", () => {
     expect(modal().querySelector(".dialog-nav")?.textContent).toContain("Objects");
     expect(modal().querySelector(".takeoff-objects")).toBeTruthy();
     expect(modal().textContent).toContain("Measured objects group lengths and areas");
-    expect(modal().textContent).toContain("Counted objects are the symbols you place");
     expect(modal().querySelectorAll(".takeoff-object-row").length).toBe(
       project.categories.length + project.countTypes.length,
     );
     const heads = [...modal().querySelectorAll(".takeoff-object-table thead th")].map(
       (node) => node.textContent,
     );
-    expect(heads).toEqual([
-      "Object",
-      "Type",
-      "Unit or symbol",
-      "Waste, rounding or pieces",
-      "Applies to",
-      "Actions",
+    expect(heads).toEqual(["Object", "Waste, rounding or symbol", "Applies to", "Actions"]);
+    // One grouped list: measured first, then counted, each under a subhead.
+    expect(
+      [...modal().querySelectorAll(".takeoff-object-group-cell")].map((node) => node.textContent),
+    ).toEqual(["Measured objects", "Counted objects"]);
+    expect(modal().querySelector(".takeoff-object-counted .status-chip")).toBeNull();
+    expect(modal().querySelectorAll(".takeoff-object-unit")).toHaveLength(0);
+    // Project units are stated once in the defaults strip, never per row.
+    expect(modal().textContent?.match(/Units:/g)).toHaveLength(1);
+    expect(modal().textContent).toContain("Units: Metres (m) · m² for all measured objects");
+    // The type segment carries the live counts.
+    const segment = [
+      ...modal().querySelectorAll<HTMLButtonElement>(".takeoff-object-segment button"),
+    ];
+    expect(segment.map((node) => node.textContent)).toEqual([
+      `All (${project.categories.length + project.countTypes.length})`,
+      `Measured (${project.categories.length})`,
+      `Counted (${project.countTypes.length})`,
     ]);
-    expect(modal().querySelector(".takeoff-object-counted .status-chip")?.textContent).toBe(
-      "Counted",
+    // Applies-to is plain text: the field label itself, with no chip child.
+    const wall = project.categories.find((entry) => entry.name === "Wall")!;
+    const wallRow = modal().querySelector<HTMLElement>(`tr[data-object-id="${wall.id}"]`)!;
+    const applies = wallRow.querySelector(".takeoff-object-applies")!;
+    expect(applies.textContent).toBe("Fire class");
+    expect(applies.querySelector(".status-chip")).toBeNull();
+    // A built-in count type says so in place and explains its disabled delete.
+    const doorRow = modal().querySelector<HTMLElement>('tr[data-object-id="door"]')!;
+    expect(doorRow.querySelector(".takeoff-object-name .takeoff-object-meta")?.textContent).toBe(
+      "Built-in",
     );
+    const doorDelete = doorRow.querySelector<HTMLButtonElement>(".takeoff-object-actions button")!;
+    expect(doorDelete.disabled).toBe(true);
+    expect(doorDelete.title).toBe("Built-in count types cannot be deleted.");
 
     tab("Fields").click();
     expect(modal().querySelector(".takeoff-fields")).toBeTruthy();
@@ -263,6 +289,64 @@ describe("takeoff settings hub", () => {
     expect(socket.glyph).toBe("other");
     store.undo();
     expect(store.project!.countTypes.some((entry) => entry.label === "Socket")).toBe(false);
+  });
+
+  it("filters by search and type segment without losing search focus", () => {
+    const project = makeProject();
+    store.setProject(project, null);
+    void openTakeoffSettingsDialog();
+
+    const search = labelled<HTMLInputElement>("Search objects by name");
+    const rows = () =>
+      [...modal().querySelectorAll<HTMLElement>(".takeoff-object-row")].map(
+        (row) => row.dataset.objectId,
+      );
+    const wall = project.categories.find((entry) => entry.name === "Wall")!;
+
+    search.focus();
+    search.value = "wal";
+    search.dispatchEvent(new Event("input"));
+    expect(document.activeElement).toBe(search);
+    expect(rows()).toEqual([wall.id]);
+    expect(modal().querySelectorAll(".takeoff-object-group-cell")).toHaveLength(1);
+
+    search.value = "zzzz";
+    search.dispatchEvent(new Event("input"));
+    expect(rows()).toEqual([]);
+    expect(modal().textContent).toContain("No objects match the current filter.");
+
+    search.value = "";
+    search.dispatchEvent(new Event("input"));
+    expect(rows()).toHaveLength(project.categories.length + project.countTypes.length);
+
+    const segmentButton = (value: string) =>
+      modal().querySelector<HTMLButtonElement>(
+        `.takeoff-object-segment button[data-value="${value}"]`,
+      )!;
+    segmentButton("measured").click();
+    expect(rows()).toHaveLength(project.categories.length);
+    expect(modal().querySelector(".takeoff-object-counted")).toBeNull();
+
+    segmentButton("counted").click();
+    expect(rows()).toHaveLength(project.countTypes.length);
+    expect(modal().querySelector(".takeoff-object-measured")).toBeNull();
+
+    segmentButton("all").click();
+    expect(rows()).toHaveLength(project.categories.length + project.countTypes.length);
+  });
+
+  it("shows short inherited placeholders that read in full", () => {
+    const project = makeProject();
+    project.settings.quantity.wastePercent = 12.5;
+    project.settings.quantity.roundingStep = 0.25;
+    store.setProject(project, null);
+    void openTakeoffSettingsDialog();
+
+    const waste = labelled<HTMLInputElement>("Waste percentage override for Wall");
+    const rounding = labelled<HTMLInputElement>("Rounding step override for Wall");
+    expect(waste.placeholder).toBe("Std 12.5 %");
+    expect(rounding.placeholder).toBe("Std 0.25");
+    expect(waste.placeholder).not.toContain("Standard");
   });
 
   it("deletes an empty measured object immediately and a used one with its move confirmation", () => {
@@ -424,8 +508,8 @@ describe("takeoff settings Objects layout", () => {
       "width: min(1080px, calc(100vw - 16px))",
     );
     const hub = readCss("src/styles/takeoffSettings.css");
-    // The pinned column is what keeps the controls visible when the six-column
-    // table scrolls in a narrow window.
+    // The pinned column is what keeps the controls visible when the
+    // four-column table scrolls in a narrow window.
     const pinned = declarationBlock(
       hub,
       ".takeoff-object-table th:last-child,\n.takeoff-object-table td:last-child",
@@ -435,6 +519,41 @@ describe("takeoff settings Objects layout", () => {
     expect(declarationBlock(hub, ".takeoff-object-table-wrap")).toContain("overflow-x: auto");
     // The add row wraps rather than squeezing the table above it.
     expect(declarationBlock(hub, ".takeoff-object-add .input-row")).toContain("flex-wrap: wrap");
+    // The toolbar and defaults strip stay pinned while the list scrolls.
+    const sticky = declarationBlock(hub, ".takeoff-object-sticky");
+    expect(sticky).toContain("position: sticky");
+    expect(sticky).toContain("top: 0");
+    // The shared section's overflow:hidden would defeat the pinning.
+    expect(declarationBlock(hub, ".settings-section.takeoff-objects")).toContain(
+      "overflow: visible",
+    );
+    // Name inputs are calm transparent text until hover or focus.
+    expect(declarationBlock(hub, ".takeoff-object-name .category-name")).toContain(
+      "background: transparent",
+    );
+    expect(
+      declarationBlock(hub, ".takeoff-object-name .category-name:not(:read-only):hover"),
+    ).toContain("background: var(--bg-deep)");
+    // Override inputs are wide enough for the inherited placeholder.
+    expect(declarationBlock(hub, ".takeoff-object-quantity .category-override-input")).toContain(
+      "width: 104px",
+    );
+    // Applies-to is plain muted text, never a pill or chip.
+    const appliesBlock = declarationBlock(hub, ".takeoff-object-applies");
+    expect(appliesBlock).toContain("background: transparent");
+    expect(appliesBlock).toContain("border: 0");
+  });
+
+  it("derives segment counts and search matching from the stored lists", () => {
+    const project = makeProject();
+    expect(objectKindCounts(project)).toEqual({
+      all: project.categories.length + project.countTypes.length,
+      measured: project.categories.length,
+      counted: project.countTypes.length,
+    });
+    expect(objectNameMatches("Wall", " wal ")).toBe(true);
+    expect(objectNameMatches("Wall", "")).toBe(true);
+    expect(objectNameMatches("Wall", "door")).toBe(false);
   });
 });
 
