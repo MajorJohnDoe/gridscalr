@@ -277,6 +277,34 @@ describe("measurement flyout template order (#513)", () => {
     );
     expect(dialog()).not.toBeNull();
   });
+
+  it("focuses the sticky shape on open, so Enter/Space keep it rather than applying Polygon (#513)", () => {
+    // Regression: the first shape row (Polygon) used to take initial focus
+    // even when Rectangle/Ellipse was the sticky choice, so Enter/Space
+    // silently overrode the sticky shape.
+    for (const entry of [
+      { shape: "rectangle", label: "Rectangle" },
+      { shape: "ellipse", label: "Ellipse" },
+    ] as const) {
+      store.setMeasureAreaShape(entry.shape);
+      measureButton("area").click();
+
+      expect(document.activeElement).toBe(shapeOption(entry.label));
+      expect(shapeOption(entry.label).getAttribute("aria-checked")).toBe("true");
+      expect(shapeOption(entry.label).tabIndex).toBe(0);
+
+      shapeGroup().dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+      expect(store.ui.measureAreaShape).toBe(entry.shape);
+      expect(document.activeElement).toBe(shapeOption(entry.label));
+
+      shapeGroup().dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true }));
+      expect(store.ui.measureAreaShape).toBe(entry.shape);
+      expect(document.activeElement).toBe(shapeOption(entry.label));
+
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+      expect(dialog()).toBeNull();
+    }
+  });
 });
 
 describe("measurement flyout area shape", () => {

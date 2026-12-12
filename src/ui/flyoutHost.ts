@@ -123,7 +123,14 @@ export function mountFlyout(
     panel.scrollTop = scrollTop;
     const next = controls();
     if (initial) {
-      if (options.focus) next[0]?.focus({ preventScroll: true });
+      // Focus the first tabbable control, mirroring where Tab would land.
+      // A radiogroup with a roving tabindex puts `0` on its selected row and
+      // `-1` on the others (the measurement area shapes), so initial focus
+      // must skip the `-1` rows instead of always taking the first control;
+      // panels without a roving group keep the old first-control behaviour.
+      if (options.focus) {
+        (next.find((control) => control.tabIndex >= 0) ?? next[0])?.focus({ preventScroll: true });
+      }
     } else if (focusedIndex >= 0) {
       next[focusedIndex]?.focus({ preventScroll: true });
     }
