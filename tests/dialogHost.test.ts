@@ -303,6 +303,35 @@ describe("non-modal dialog window", () => {
     ).toBeTruthy();
   });
 
+  it("renders a ghost footer action beside a primary with unchanged handlers (#523)", async () => {
+    const result = showModal({
+      title: "Prompt",
+      body: simpleBody(),
+      actions: [
+        { label: "Cancel", value: "__cancel__", ghost: true },
+        { label: "Apply", value: "apply", primary: true },
+      ],
+    });
+    await nextFrame();
+    const cancel = footerButton("Cancel")!;
+    const apply = footerButton("Apply")!;
+    expect(cancel.classList.contains("btn-ghost")).toBe(true);
+    expect(cancel.classList.contains("btn-primary")).toBe(false);
+    expect(apply.classList.contains("btn-primary")).toBe(true);
+    expect(apply.classList.contains("btn-ghost")).toBe(false);
+    cancel.click();
+    await expect(result).resolves.toBeNull();
+  });
+
+  it("gives the shared confirm prompt a ghost cancel (#523)", async () => {
+    const result = confirmDialog("Delete layer", "Delete it?", "Delete");
+    await nextFrame();
+    expect(footerButton("Cancel")!.classList.contains("btn-ghost")).toBe(true);
+    expect(footerButton("Delete")!.classList.contains("btn-primary")).toBe(true);
+    footerButton("Cancel")!.click();
+    await expect(result).resolves.toBe(false);
+  });
+
   it("retitles an open window in place", async () => {
     void showModal({ title: "New takeoff table", body: simpleBody(), actions: [] });
     await nextFrame();

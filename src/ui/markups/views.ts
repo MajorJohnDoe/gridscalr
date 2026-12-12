@@ -209,7 +209,7 @@ export function openColumnsDialog(actions: PanelActions): void {
     subtitle: t("markups.columnsIntro"),
     body,
     actions: [
-      { label: t("common.cancel"), value: "__cancel__" },
+      { label: t("common.cancel"), value: "__cancel__", ghost: true },
       { label: t("common.apply"), value: "apply", primary: true },
     ],
   }).then((value) => {
@@ -260,7 +260,7 @@ export function openManageViews(project: Project, actions: PanelActions): void {
     body,
     wide: true,
     actions: [
-      { label: t("common.cancel"), value: "__cancel__" },
+      { label: t("common.cancel"), value: "__cancel__", ghost: true },
       { label: t("common.apply"), value: "apply", primary: true },
     ],
     onValidate: () => {

@@ -326,17 +326,31 @@
   max-width: 96vw;
   max-height: 92vh;
   border: 1px solid var(--border);
-  border-radius: 8px;
-  box-shadow: var(--shadow);
+  border-radius: 4px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
   background: var(--bg-deep);
 }
 
+/*
+ * A transparent ghost close over the dark backdrop (#523). The backdrop is
+ * dark in every palette (--overlay-lightbox), so the resting icon uses the
+ * constant overlay ink; on hover the button becomes the raised panel box
+ * and swaps to the token pair that is AA on --panel-hover in every palette.
+ */
 .help-lightbox-close {
   position: absolute;
   top: 18px;
   right: 22px;
-  background: var(--panel-raised);
-  border-color: var(--border);
+  background: transparent;
+  border-color: transparent;
+  border-radius: 3px;
+  color: #f8fafc;
+}
+
+.help-lightbox-close:hover {
+  background: var(--panel-hover);
+  border-color: var(--border-hover);
+  color: var(--text);
 }
 
 .help-about {

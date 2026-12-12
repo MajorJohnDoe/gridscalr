@@ -14,7 +14,7 @@ export function largeAttachmentDialog(bytes: number): Promise<AttachmentChoice |
     title: t("shareByEmail.largeTitle"),
     body,
     actions: [
-      { label: t("common.cancel"), value: "__cancel__" },
+      { label: t("common.cancel"), value: "__cancel__", ghost: true },
       { label: t("shareByEmail.exportInstead"), value: "export" },
       { label: t("shareByEmail.continue"), value: "continue", primary: true },
     ],
@@ -45,7 +45,7 @@ export async function showOutcomeDialog(
         : t("shareByEmail.failedTitle"),
     body,
     actions: [
-      { label: t("common.close"), value: "close" },
+      { label: t("common.close"), value: "close", ghost: true },
       { label: t("shareByEmail.reveal"), value: "reveal", primary: true },
     ],
   });

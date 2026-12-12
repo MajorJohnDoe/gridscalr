@@ -71,7 +71,7 @@ export function duplicatePageDialog(
     subtitle: t("duplicate.subtitle", { page: input.page, newPage: input.newPage }),
     body,
     actions: [
-      { label: t("common.cancel"), value: "cancel" },
+      { label: t("common.cancel"), value: "cancel", ghost: true },
       { label: t("duplicate.title"), value: "duplicate", primary: true },
     ],
     onMount: () => {
@@ -142,7 +142,7 @@ export function bulkDuplicatePageDialog(
     subtitle: t("duplicate.bulkSubtitle", { count: input.count }),
     body,
     actions: [
-      { label: t("common.cancel"), value: "cancel" },
+      { label: t("common.cancel"), value: "cancel", ghost: true },
       { label: t("duplicate.title"), value: "duplicate", primary: true },
     ],
   }).then((value) => {

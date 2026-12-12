@@ -358,5 +358,57 @@ export function checkThemeTokens(theme, css) {
       );
     }
   }
+
+  // #523 dialog chrome: the title row lays --text-strong on every
+  // --modal-grad stop, and a dialog primary lays a 15 % --jade mix of
+  // --text-strong on a translucent --jade tint over the flat --panel body
+  // (22 % resting, 30 % hovered, 10 % disabled; see .modal .btn-primary in
+  // dialogs.css). The ghost pair is already pinned above (--text and
+  // --text-strong on --panel-hover, plus --text on --panel).
+  if (dangerTextStrong) {
+    for (const [index, stop] of colorsIn(tokens.get("--modal-grad") ?? "").entries()) {
+      const ratio = contrastOf(dangerTextStrong, stop);
+      if (ratio + 0.005 < 4.5) {
+        issues.push(
+          `${theme}: --text-strong on the dialog title row (--modal-grad stop ${index + 1}) is ${ratio.toFixed(2)}:1 (needs 4.5:1)`,
+        );
+      }
+    }
+  }
+  // Inside a dialog the subtle role steps up to --muted (see .modal in
+  // dialogs.css), and dialog sections lay a 2 % white wash over --panel
+  // (the settings-section card). Pin --muted on that composite and on the
+  // plain panel at AA, since axe now measures the flat dialog body.
+  const muted = parseColor(tokens.get("--muted"));
+  if (muted && panel) {
+    const wash = composite({ r: 1, g: 1, b: 1, a: 0.02 }, panel);
+    for (const [label, surface] of [
+      ["--panel", panel],
+      ["the dialog section wash", wash],
+    ]) {
+      const ratio = contrastOf(muted, surface);
+      if (ratio + 0.005 < 4.5) {
+        issues.push(
+          `${theme}: dialog subtle text (--muted) on ${label} is ${ratio.toFixed(2)}:1 (needs 4.5:1)`,
+        );
+      }
+    }
+  }
+  if (jade && panel && dangerTextStrong) {
+    const primaryText = mixOpaque(jade, dangerTextStrong, 0.15);
+    for (const [state, alpha] of [
+      ["default", 0.22],
+      ["hover", 0.3],
+      ["disabled", 0.1],
+    ]) {
+      const surface = composite({ ...jade, a: alpha }, panel);
+      const ratio = contrastOf(primaryText, surface);
+      if (ratio + 0.005 < 4.5) {
+        issues.push(
+          `${theme}: dialog primary text on the ${state} tint is ${ratio.toFixed(2)}:1 (needs 4.5:1)`,
+        );
+      }
+    }
+  }
   return issues;
 }

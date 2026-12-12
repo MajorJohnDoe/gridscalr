@@ -141,7 +141,7 @@ export async function openRailDialog(itemId: string): Promise<void> {
     body,
     wide: true,
     actions: [
-      { label: t("common.cancel"), value: "__cancel__" },
+      { label: t("common.cancel"), value: "__cancel__", ghost: true },
       { label: t("common.apply"), value: "apply", primary: true },
     ],
     onValidate: () => (rows.some((row) => !row.label.trim()) ? t("rail.dialog.emptyLabel") : null),

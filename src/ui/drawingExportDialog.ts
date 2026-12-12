@@ -421,7 +421,7 @@ export function drawingExportDialog(
     body,
     wide: true,
     actions: [
-      { label: t("common.cancel"), value: "__cancel__" },
+      { label: t("common.cancel"), value: "__cancel__", ghost: true },
       { label: t("common.export"), value: "export", primary: true },
     ],
     onMount: (modal) => {

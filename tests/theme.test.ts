@@ -364,6 +364,146 @@ describe("layers inset surfaces", () => {
   });
 });
 
+describe("shared dialog chrome (#523)", () => {
+  it("promotes the desktop chrome into the shared dialog window", () => {
+    const dialogs = readCss("src/styles/dialogs.css");
+    const modal = declarationBlock(dialogs, ".modal");
+    expect(modal).toContain("border-radius: 4px;");
+    expect(modal).toContain("box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);");
+    expect(modal).toContain("background: var(--panel);");
+    // Subtle dialog text steps up a role so it stays AA on the section washes
+    // over the flat body; the shell's --muted-2 is untouched.
+    expect(modal).toContain("--muted-2: var(--muted);");
+    expect(modal).not.toContain("var(--shadow)");
+    expect(modal).not.toContain("border-radius: 11px");
+
+    const header = declarationBlock(dialogs, ".modal-header");
+    expect(header).toContain("padding: 10px 14px;");
+    expect(header).toContain("background: var(--modal-grad, var(--panel-raised));");
+    expect(header).toContain("border-bottom: 1px solid var(--border-soft);");
+    expect(declarationBlock(dialogs, ".modal-header h2")).toContain("color: var(--text-strong);");
+    // `.modal-footer` also appears in the combined flex rule above its own
+    // block, so match the block that carries the divider directly.
+    expect(dialogs).toMatch(/\.modal-footer \{[^}]*border-top: 1px solid var\(--border-soft\);/s);
+
+    expect(declarationBlock(dialogs, ".modal-close")).toContain("border-radius: 3px;");
+    expect(declarationBlock(dialogs, ".modal-close:hover")).toContain(
+      "background: var(--panel-hover);",
+    );
+    expect(declarationBlock(dialogs, ".modal-close:hover")).toContain(
+      "border-color: var(--border-hover);",
+    );
+    expect(declarationBlock(dialogs, ".modal-close:focus-visible")).toContain(
+      "outline: 1px solid var(--accent-strong);",
+    );
+    expect(declarationBlock(dialogs, ".modal-close:focus-visible")).toContain(
+      "outline-offset: 1px;",
+    );
+
+    // The flat body comes from the panel token in every palette; the 1px
+    // edge still comes from the modal border token.
+    const chrome = readCss("src/styles/themes/chrome.css");
+    expect(declarationBlock(chrome, ".modal")).toContain("background: var(--panel);");
+    expect(declarationBlock(chrome, ".modal")).toContain(
+      "border-color: var(--modal-border, #3a444a);",
+    );
+    expect(chrome).not.toContain("background: var(--modal-grad");
+
+    // Footer buttons: ghost is the raised outlined look inside a dialog, and
+    // the primary is tinted (never the solid global fill). Danger keeps its
+    // own pattern because the tinted rule excludes it.
+    const ghost = declarationBlock(dialogs, ".modal .btn-ghost");
+    expect(ghost).toContain("background: var(--panel-raised);");
+    expect(ghost).toContain("border-color: var(--border);");
+    expect(ghost).toContain("color: var(--text);");
+    const primary = declarationBlock(dialogs, ".modal .btn-primary:not(.btn-danger)");
+    expect(primary).toContain("background: color-mix(in srgb, var(--jade) 22%, transparent);");
+    expect(primary).toContain("border-color: var(--jade);");
+    expect(primary).toContain("color: color-mix(in srgb, var(--jade) 15%, var(--text-strong));");
+    expect(
+      declarationBlock(dialogs, ".modal .btn-primary:not(.btn-danger):hover:not(:disabled)"),
+    ).toContain("background: color-mix(in srgb, var(--jade) 30%, transparent);");
+    expect(declarationBlock(dialogs, ".modal .btn-primary:not(.btn-danger):disabled")).toContain(
+      "opacity: 1;",
+    );
+
+    // Blast radius: the global primary stays solid and the global ghost
+    // stays transparent outside dialogs, and the inspector (#522) is untouched.
+    const shell = readCss("src/styles/shell.css");
+    expect(declarationBlock(shell, ".btn-primary")).toContain("background: var(--jade);");
+    expect(declarationBlock(shell, ".btn-ghost")).toContain("background: transparent;");
+    expect(shell).not.toContain(".modal .btn-primary");
+    expect(readCss("src/styles/inspector.css")).toContain(".inspector .btn-ghost");
+  });
+
+  it("keeps the takeoff hub look through the shared rules, not a scoped copy (#523)", () => {
+    const takeoff = readCss("src/styles/takeoffSettings.css");
+    expect(takeoff).not.toContain(".takeoff-settings-modal .modal-header");
+    expect(takeoff).not.toContain(".takeoff-settings-modal .modal-close");
+    expect(takeoff).not.toMatch(/\.takeoff-settings-modal\s*\{[^}]*border-radius: 3px/);
+    // The hub keeps its scroll layout rule; only the chrome pilot is gone.
+    expect(takeoff).toContain(".takeoff-settings-modal .dialog-scroll");
+  });
+
+  it("aligns the help lightbox and the perf panel with the shared chrome (#523)", () => {
+    const help = readCss("src/styles/help.css");
+    const image = declarationBlock(help, ".help-lightbox img");
+    expect(image).toContain("border-radius: 4px;");
+    expect(image).toContain("box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);");
+    const lightboxClose = declarationBlock(help, ".help-lightbox-close");
+    expect(lightboxClose).toContain("background: transparent;");
+    expect(lightboxClose).toContain("border-color: transparent;");
+    expect(lightboxClose).toContain("border-radius: 3px;");
+    expect(declarationBlock(help, ".help-lightbox-close:hover")).toContain(
+      "background: var(--panel-hover);",
+    );
+    expect(declarationBlock(help, ".help-lightbox-close:hover")).toContain("color: var(--text);");
+
+    const perfCss = readCss("src/styles/perfMonitor.css");
+    const panelCss = declarationBlock(perfCss, ".perf-panel");
+    expect(panelCss).toContain("border-radius: 4px;");
+    expect(panelCss).toContain("box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);");
+    expect(declarationBlock(perfCss, ".perf-button-close")).toContain("border-radius: 3px;");
+    // The close control is the shared mono-SVG icon, never a text glyph.
+    const perfPanel = readCss("src/features/perfMonitor/panel.ts");
+    expect(perfPanel).toContain('icon("close"');
+    expect(perfPanel).not.toContain('"×"');
+  });
+
+  it("fails a palette whose title row or tinted primary cannot carry its text (#523)", () => {
+    const titleCss = readCss("src/styles/themes/steel.css").replace(
+      /(--text-strong:\s*)#[0-9a-f]{6};/i,
+      "$1#8a8a8a;",
+    );
+    const titleIssues = checkThemeTokens("steel", titleCss);
+    expect(
+      titleIssues.some((issue) => issue.includes("dialog title row") && issue.includes("4.5:1")),
+    ).toBe(true);
+    expect(
+      titleIssues.some((issue) => issue.includes("dialog primary text") && issue.includes("4.5:1")),
+    ).toBe(true);
+
+    const tintCss = readCss("src/styles/themes/steel.css").replace(
+      /(--jade:\s*)#[0-9a-f]{6};/i,
+      "$1#d8d8d8;",
+    );
+    const tintIssues = checkThemeTokens("steel", tintCss);
+    expect(
+      tintIssues.some((issue) => issue.includes("dialog primary text") && issue.includes("4.5:1")),
+    ).toBe(true);
+
+    const mutedCss = readCss("src/styles/themes/steel.css").replace(
+      /(--muted:\s*)#[0-9a-f]{6};/i,
+      "$1#8a8a8a;",
+    );
+    const mutedIssues = checkThemeTokens("steel", mutedCss);
+    expect(
+      mutedIssues.some((issue) => issue.includes("dialog subtle text") && issue.includes("4.5:1")),
+    ).toBe(true);
+    expect(mutedIssues.some((issue) => issue.includes("dialog section wash"))).toBe(true);
+  });
+});
+
 describe("boot theme sync (#427)", () => {
   it("keeps the boot script's light list in step with LIGHT_THEMES", () => {
     // boot-theme.js is a standalone pre-paint script and cannot import

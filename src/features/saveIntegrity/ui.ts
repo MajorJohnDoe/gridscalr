@@ -95,7 +95,7 @@ export function conflictDialog(info: ConflictDialogInfo): Promise<ConflictAction
       { label: t("saveIntegrity.compare"), value: "compare" },
       { label: t("saveIntegrity.reload"), value: "reload" },
       { label: t("saveIntegrity.overwrite"), value: "overwrite", danger: true },
-      { label: t("common.cancel"), value: "__cancel__" },
+      { label: t("common.cancel"), value: "__cancel__", ghost: true },
     ],
   }).then((value) => (value as ConflictAction | null) ?? "cancel");
 }

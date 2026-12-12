@@ -54,7 +54,7 @@ export function openScheduleCsvImport(
     wide: true,
     className: "schedules-csv-modal",
     actions: [
-      { label: t("common.cancel"), value: "cancel" },
+      { label: t("common.cancel"), value: "cancel", ghost: true },
       { label: applyLabel(plan.changed.length), value: "apply", primary: true },
     ],
     onMount: (modal) => {

@@ -125,7 +125,7 @@ export async function projectDoctorDialog(
   });
 
   const actions = [
-    { label: t("common.cancel"), value: "cancel" },
+    { label: t("common.cancel"), value: "cancel", ghost: true },
     { label: t("projectIntegrity.doctor.exportDiagnostics"), value: "export" },
     { label: t("projectIntegrity.doctor.saveRepaired"), value: "save" },
     ...(options.canOpen

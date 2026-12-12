@@ -132,7 +132,7 @@ export async function pageImportDialog(options: PageImportDialogOptions): Promis
       body,
       wide: true,
       actions: [
-        { label: t("common.cancel"), value: "__cancel__" },
+        { label: t("common.cancel"), value: "__cancel__", ghost: true },
         { label: t("importDialog.addPages"), value: "import", primary: true },
       ],
       onValidate: () => (selected.size === 0 ? t("importDialog.validation") : null),

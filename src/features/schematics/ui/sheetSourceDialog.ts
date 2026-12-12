@@ -139,7 +139,7 @@ export async function chooseProjectSource(
     body,
     wide: true,
     actions: [
-      { label: t("common.cancel"), value: "__cancel__" },
+      { label: t("common.cancel"), value: "__cancel__", ghost: true },
       { label: t("sheet.source.continue"), value: "continue", primary: true },
     ],
     onValidate: () => {
