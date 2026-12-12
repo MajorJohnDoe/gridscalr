@@ -290,6 +290,64 @@ describe("layers inset surfaces", () => {
     ).toBe(true);
   });
 
+  it("boxes the inspector ghost buttons by default without touching the global ghost (#522)", () => {
+    const inspectorCss = readCss("src/styles/inspector.css");
+    expect(declarationBlock(inspectorCss, ".inspector .btn-ghost")).toContain(
+      "background: var(--panel-hover);",
+    );
+    expect(declarationBlock(inspectorCss, ".inspector .btn-ghost")).toContain(
+      "border-color: var(--border-hover);",
+    );
+    expect(declarationBlock(inspectorCss, ".inspector .btn-ghost")).toContain(
+      "color: var(--text);",
+    );
+    expect(declarationBlock(inspectorCss, ".inspector .btn-ghost:hover:not(:disabled)")).toContain(
+      "color: var(--text-strong);",
+    );
+    // Only the panel's two named icon actions are boxed; a generic panel
+    // .icon-btn rule could flatten an active toggle state.
+    expect(inspectorCss).toContain(".inspector .icon-btn.inspector-settings");
+    expect(inspectorCss).toContain(".inspector .icon-btn.field-value-clear");
+    expect(inspectorCss).not.toContain(".inspector .icon-btn {");
+    // The global ghost stays transparent outside the panel (dialogs, flyouts,
+    // context bar, Markups, Layers): the change is panel-scoped.
+    const shellCss = readCss("src/styles/shell.css");
+    expect(declarationBlock(shellCss, ".btn-ghost")).toContain("background: transparent;");
+    expect(shellCss).not.toContain(".inspector .btn-ghost");
+    // Active section tab: tint in addition to the underline, inactive rules
+    // untouched (no background on the resting tab).
+    const activeTab = declarationBlock(inspectorCss, ".inspector-section-tab.is-active");
+    expect(activeTab).toContain("background: color-mix(in srgb, var(--jade) 12%, transparent);");
+    expect(activeTab).toContain("border-bottom-color: var(--jade);");
+    expect(declarationBlock(inspectorCss, ".inspector-section-tab")).toContain(
+      "background: transparent;",
+    );
+    // Label actions row under the slider.
+    expect(declarationBlock(inspectorCss, ".inspector-label-actions")).toContain("display: flex;");
+    expect(declarationBlock(inspectorCss, ".inspector-label-actions .btn")).toContain(
+      "flex: 1 1 110px;",
+    );
+  });
+
+  it("fails a palette whose panel-hover surface cannot carry the inspector button text (#522)", () => {
+    const css = readCss("src/styles/themes/steel.css").replace(
+      /(--panel-hover:\s*)#[0-9a-f]{6};/i,
+      "$1#d8d8d8;",
+    );
+    const issues = checkThemeTokens("steel", css);
+    expect(issues.some((issue) => issue.includes("--text on --panel-hover"))).toBe(true);
+  });
+
+  it("fails a palette whose active tab tint cannot carry the tab label (#522)", () => {
+    const css = readCss("src/styles/themes/steel.css").replace(
+      /(--text-strong:\s*)#[0-9a-f]{6};/i,
+      "$1#8a8a8a;",
+    );
+    const issues = checkThemeTokens("steel", css);
+    expect(issues.some((issue) => issue.includes("active inspector section tab tint"))).toBe(true);
+    expect(issues.some((issue) => issue.includes("hovered inspector ghost button"))).toBe(true);
+  });
+
   it("defines a readable accent text colour in every palette", () => {
     for (const theme of THEMES) {
       const tokens = parseTokens(readCss(`src/styles/themes/${theme}.css`));

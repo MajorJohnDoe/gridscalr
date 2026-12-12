@@ -90,32 +90,36 @@ export function appendMeasurementLabel(section: HTMLElement, context: InspectorC
     blockHead.append(el("span", "inspector-label-block-state", state.text));
   }
   block.append(blockHead);
-  if (item.labelOffset || item.labelAnchor || item.labelFit) {
-    const resetLabel = el("button", "btn btn-small btn-ghost", t("inspector.resetLabelPosition"));
-    resetLabel.type = "button";
-    resetLabel.disabled = locked;
-    resetLabel.title = locked
-      ? t("inspector.unlockLayerMove")
-      : t("inspector.resetLabelPositionTitle");
-    resetLabel.addEventListener("click", () => {
+  // #522: the reset/release actions sit together under the size slider
+  // instead of above it, as one wrapping row of equal buttons. Handlers,
+  // titles, disabled state and the visibility conditions below are exactly
+  // as before; only their place in the block moved.
+  const resetLabel = (() => {
+    if (!(item.labelOffset || item.labelAnchor || item.labelFit)) return undefined;
+    const button = el("button", "btn btn-small btn-ghost", t("inspector.resetLabelPosition"));
+    button.type = "button";
+    button.disabled = locked;
+    button.title = locked ? t("inspector.unlockLayerMove") : t("inspector.resetLabelPositionTitle");
+    button.addEventListener("click", () => {
       store.mutate((project) => {
         resetItemLabelPlacement(project, item.id);
       }, "change");
     });
-    block.append(resetLabel);
-  }
+    return button;
+  })();
 
-  if (item.labelFit) {
-    const release = el("button", "btn btn-small btn-ghost", t("inspector.releaseInsideArea"));
-    release.type = "button";
-    release.disabled = locked;
-    release.addEventListener("click", () => {
+  const release = (() => {
+    if (!item.labelFit) return undefined;
+    const button = el("button", "btn btn-small btn-ghost", t("inspector.releaseInsideArea"));
+    button.type = "button";
+    button.disabled = locked;
+    button.addEventListener("click", () => {
       store.mutate((project) => {
         releaseItemLabelFit(project, [selection]);
       }, "change");
     });
-    block.append(release);
-  }
+    return button;
+  })();
 
   const projectLabelSize = clampLabelSize(project.settings.labelSize);
   const currentLabelSize = clampLabelSize(item.labelSize ?? projectLabelSize);
@@ -147,19 +151,30 @@ export function appendMeasurementLabel(section: HTMLElement, context: InspectorC
   sizeField.append(sizeHead, sizeRange);
   block.append(sizeField);
 
-  if (item.labelSize !== undefined) {
-    const resetSize = el("button", "btn btn-small btn-ghost", t("inspector.resetLabelSize"));
-    resetSize.type = "button";
-    resetSize.disabled = locked;
-    resetSize.title = locked
+  const resetSize = (() => {
+    if (item.labelSize === undefined) return undefined;
+    const button = el("button", "btn btn-small btn-ghost", t("inspector.resetLabelSize"));
+    button.type = "button";
+    button.disabled = locked;
+    button.title = locked
       ? t("inspector.unlockLayerResetLabel")
       : t("inspector.followProjectDefault", { size: formatNumber(projectLabelSize, 1) });
-    resetSize.addEventListener("click", () => {
+    button.addEventListener("click", () => {
       store.mutate((project) => {
         setItemLabelSize(project, [selection], undefined);
       }, "change");
     });
-    block.append(resetSize);
+    return button;
+  })();
+
+  const labelActions = [resetLabel, release, resetSize].filter(
+    (button): button is HTMLButtonElement => Boolean(button),
+  );
+  if (labelActions.length) {
+    const row = el("div", "inspector-label-actions");
+    row.setAttribute("data-inspector-label-actions", "");
+    row.append(...labelActions);
+    block.append(row);
   }
   section.append(block);
 }
