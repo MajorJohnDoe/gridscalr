@@ -376,6 +376,57 @@ describe("inspector section tabs (#512)", () => {
     expect(item.labelFit).toBeUndefined();
   });
 
+  it("puts the label reset/release actions in one row under the size slider (#522)", () => {
+    const project = makeProject();
+    const item = add(project, "measure", {
+      id: "len_row",
+      labelOffset: { x: 12, y: 4 },
+      labelSize: 8,
+    });
+    const { host } = mount(project, [item]);
+    sectionTab(host, "appearance").click();
+    const block = host.querySelector<HTMLElement>("[data-inspector-label-block]")!;
+    const row = block.querySelector<HTMLElement>("[data-inspector-label-actions]")!;
+    expect(row).not.toBeNull();
+    const buttons = [...row.querySelectorAll<HTMLButtonElement>("button")];
+    expect(buttons.map((entry) => entry.textContent)).toEqual([
+      "Reset label position",
+      "Reset label size",
+    ]);
+    // The row sits under the size slider, not above it.
+    const slider = block.querySelector<HTMLInputElement>('input[type="range"]')!;
+    expect(slider.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // Handlers are unchanged: each reset clears only its own state.
+    buttons[1].click();
+    expect(item.labelSize).toBeUndefined();
+    expect(item.labelOffset).toEqual({ x: 12, y: 4 });
+    buttons[0].click();
+    expect(item.labelOffset).toBeUndefined();
+
+    // A default label has no actions row at all, and a locked-in label with
+    // an explicit size shows all three actions in the same row, in order.
+    document.body.replaceChildren();
+    const lockedProject = makeProject();
+    const locked = add(lockedProject, "measure", {
+      id: "len_locked_row",
+      labelFit: "center",
+      labelSize: 9,
+    });
+    const second = mount(lockedProject, [locked]);
+    const secondRow = second.host.querySelector<HTMLElement>("[data-inspector-label-actions]")!;
+    expect([...secondRow.querySelectorAll("button")].map((entry) => entry.textContent)).toEqual([
+      "Reset label position",
+      "Release inside area",
+      "Reset label size",
+    ]);
+
+    document.body.replaceChildren();
+    const plainProject = makeProject();
+    const plain = add(plainProject, "measure", { id: "len_plain" });
+    const third = mount(plainProject, [plain]);
+    expect(third.host.querySelector("[data-inspector-label-actions]")).toBeNull();
+  });
+
   it("shows no chip or dot for a default label, and a moved chip for a manual offset", () => {
     const project = makeProject();
     const item = add(project, "measure", { id: "len_1" });

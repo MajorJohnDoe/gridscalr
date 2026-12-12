@@ -86,6 +86,11 @@ const PAIRS = [
   ["--text", "--bg", 4.5],
   ["--text-strong", "--bg", 4.5],
   ["--text", "--panel", 4.5],
+  /* #522: the inspector's ghost buttons now rest on --panel-hover (the old
+     hover surface) with --text, and strengthen to --text-strong on hover, so
+     both resting pairs are AA contracts, not just the panel pair above. */
+  ["--text", "--panel-hover", 4.5],
+  ["--text-strong", "--panel-hover", 4.5],
   ["--muted", "--bg", 4.5],
   ["--muted", "--bg-deep", 4.5],
   ["--muted-2", "--panel", 4.5],
@@ -324,6 +329,33 @@ export function checkThemeTokens(theme, css) {
           );
         }
       }
+    }
+  }
+
+  // #522 inspector mixes: the active section tab lays a 12 % --jade tint over
+  // --panel under --text-strong, and a hovered panel ghost button mixes
+  // --text into --panel-hover under --text-strong. Neither surface is a solid
+  // PAIRS entry, so composite/mix them here like the danger button above.
+  const jade = parseColor(tokens.get("--jade"));
+  const panel = parseColor(tokens.get("--panel"));
+  const panelHover = parseColor(tokens.get("--panel-hover"));
+  const text = parseColor(tokens.get("--text"));
+  if (jade && panel && dangerTextStrong) {
+    const tint = composite({ ...jade, a: 0.12 }, panel);
+    const ratio = contrastOf(dangerTextStrong, tint);
+    if (ratio + 0.005 < 4.5) {
+      issues.push(
+        `${theme}: --text-strong on the active inspector section tab tint is ${ratio.toFixed(2)}:1 (needs 4.5:1)`,
+      );
+    }
+  }
+  if (panelHover && text && dangerTextStrong) {
+    const hoverSurface = mixOpaque(panelHover, text, 0.92);
+    const ratio = contrastOf(dangerTextStrong, hoverSurface);
+    if (ratio + 0.005 < 4.5) {
+      issues.push(
+        `${theme}: --text-strong on the hovered inspector ghost button is ${ratio.toFixed(2)}:1 (needs 4.5:1)`,
+      );
     }
   }
   return issues;
