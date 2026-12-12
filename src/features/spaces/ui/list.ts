@@ -4,6 +4,7 @@ import type { Project, Space, SpaceKind } from "../../../model/types";
 import { store } from "../../../state/store";
 import { clear, el, iconButton } from "../../../ui/dom";
 import { icon } from "../../../ui/icons";
+import { showPopover } from "../../../ui/popover";
 import { toast } from "../../../ui/toast";
 import { revalidateTargetNow } from "../../../ui/dialogs";
 import type { SpaceArea, SpaceMeasurement } from "../model";
@@ -12,7 +13,9 @@ import { areaWarningText } from "./messages";
 
 /**
  * The space register: a tree of buildings, floors, rooms and zones with the
- * derived area per row. Every mutation is one undo step, and a delete only
+ * derived area per row. Link, unlink and edit are named text actions on the
+ * row; reveal on the drawing, sibling moves and delete sit behind the
+ * per-row overflow menu. Every mutation is one undo step, and a delete only
  * clears measurement links after an inline confirmation.
  */
 
@@ -22,6 +25,8 @@ export interface SpaceListOptions {
   duplicates: Set<string>;
   /** Area measurements currently selected on the drawing. */
   selectedAreaCount: number;
+  /** Search text; matching rows keep their ancestor rows for context. */
+  query: string;
   onEdit: (space: Space) => void;
   onReveal: (space: Space, link: SpaceMeasurement) => void;
   onChanged: () => void;
@@ -41,6 +46,33 @@ const KIND_LABELS: Record<SpaceKind, MessageKey> = {
 function areaText(area: SpaceArea | undefined): string {
   if (!area || area.areaM2 === null) return t("spaces.areaMissing");
   return t("spaces.areaValue", { area: formatNumber(area.areaM2, 2) });
+}
+
+function matchesQuery(space: Space, query: string): boolean {
+  const haystacks = [space.name, space.number ?? "", t(KIND_LABELS[space.kind])];
+  return haystacks.some((value) => value.toLowerCase().includes(query));
+}
+
+/**
+ * The tree rows to show for a search: every match plus its ancestors, so a
+ * room found by name still reads inside its building and floor. An empty
+ * query shows the whole tree.
+ */
+function visibleNodes(project: Project, query: string) {
+  const nodes = spaceTree(project.spaces);
+  const needle = query.trim().toLowerCase();
+  if (!needle) return nodes;
+  const byId = new Map(project.spaces.map((space) => [space.id, space]));
+  const keep = new Set<string>();
+  for (const node of nodes) {
+    if (!matchesQuery(node.space, needle)) continue;
+    let current: Space | undefined = node.space;
+    while (current && !keep.has(current.id)) {
+      keep.add(current.id);
+      current = current.parentId ? byId.get(current.parentId) : undefined;
+    }
+  }
+  return nodes.filter((node) => keep.has(node.space.id));
 }
 
 export function spaceList(options: SpaceListOptions): HTMLElement {
@@ -132,9 +164,10 @@ export function spaceList(options: SpaceListOptions): HTMLElement {
     if (moved) options.onChanged();
   };
 
-  const nodes = spaceTree(project.spaces);
+  const nodes = visibleNodes(project, options.query);
   if (!nodes.length) {
-    wrap.append(el("p", "empty-note small", t("spaces.empty")));
+    const message = project.spaces.length ? t("spaces.searchEmpty") : t("spaces.empty");
+    wrap.append(el("p", "empty-note small", message));
     return wrap;
   }
 
@@ -160,93 +193,112 @@ export function spaceList(options: SpaceListOptions): HTMLElement {
     head.append(badge, measure);
     row.append(head);
 
-    if (area && area.measurementCount > 0) {
+    if (space.floor || space.usage) {
+      row.append(el("p", "space-meta", [space.floor, space.usage].filter(Boolean).join(" · ")));
+    }
+    // One short status line per row. The generic "no measurement is linked"
+    // reason is carried once by the summary chips, not repeated on every row.
+    const warning = area?.warning && area.warning !== "noMeasurement" ? area.warning : null;
+    if (warning) {
+      row.append(el("p", "space-warning", areaWarningText(warning)));
+    } else if (area?.manualUnused) {
+      row.append(el("p", "space-warning", t("spaces.manualUnused")));
+    } else if (duplicates.has(space.id) && space.number) {
+      row.append(el("p", "space-warning", t("spaces.duplicateNumber", { number: space.number })));
+    } else if (area && area.measurementCount > 0) {
       row.append(
         el("p", "space-meta", t("spaces.measurementCount", { count: area.measurementCount })),
       );
     }
-    if (space.floor || space.usage) {
-      row.append(el("p", "space-meta", [space.floor, space.usage].filter(Boolean).join(" · ")));
-    }
-    if (area?.warning) {
-      row.append(el("p", "space-warning", areaWarningText(area.warning)));
-    }
-    if (area?.manualUnused) {
-      row.append(el("p", "space-warning", t("spaces.manualUnused")));
-    }
-    if (duplicates.has(space.id) && space.number) {
-      row.append(el("p", "space-warning", t("spaces.duplicateNumber", { number: space.number })));
-    }
 
     const actions = el("div", "space-row-actions");
-    const visibleLink = area?.links.find((link) => link.visible);
-    const reveal = iconButton(
-      icon("search", 12),
-      t("spaces.revealAria", { name: space.name }),
-      () => {
-        if (!visibleLink) {
-          toast(t("spaces.revealNone"), "info");
-          return;
-        }
-        options.onReveal(space, visibleLink);
-      },
-      "icon-btn category-action",
-    );
-    reveal.disabled = !visibleLink;
+    const visibleLink = area?.links.find((entry) => entry.visible);
+    const hasLinks = (area?.links.length ?? 0) > 0;
 
-    const link = iconButton(
-      icon("plus", 12),
-      t("spaces.linkAria", { name: space.name }),
-      () => {
-        if (!options.selectedAreaCount) {
-          toast(t("spaces.linkNone"), "info");
-          return;
-        }
-        options.onLink(space);
-      },
-      "icon-btn category-action",
+    const link = el(
+      "button",
+      `btn btn-small space-link-action${options.selectedAreaCount ? " is-prominent" : ""}`,
+      t("spaces.linkSelected"),
     );
+    link.type = "button";
+    link.setAttribute("aria-label", t("spaces.linkAria", { name: space.name }));
     link.disabled = store.readOnly;
+    link.addEventListener("click", () => {
+      if (!options.selectedAreaCount) {
+        toast(t("spaces.linkNone"), "info");
+        return;
+      }
+      options.onLink(space);
+    });
+    actions.append(link);
 
-    const unlink = iconButton(
-      icon("minus", 12),
-      t("spaces.unlinkAria", { name: space.name }),
-      () => {
+    if (hasLinks) {
+      const unlink = el(
+        "button",
+        "btn btn-small btn-ghost space-unlink-action",
+        t("spaces.unlinkSelected"),
+      );
+      unlink.type = "button";
+      unlink.setAttribute("aria-label", t("spaces.unlinkAria", { name: space.name }));
+      unlink.disabled = store.readOnly;
+      unlink.addEventListener("click", () => {
         if (!options.selectedAreaCount) {
           toast(t("spaces.linkNone"), "info");
           return;
         }
         options.onUnlink(space);
-      },
-      "icon-btn category-action",
-    );
-    unlink.disabled = store.readOnly || !area?.links.length;
+      });
+      actions.append(unlink);
+    }
 
-    const edit = el("button", "btn btn-small btn-ghost", t("spaces.edit"));
+    const edit = el("button", "btn btn-small btn-ghost space-edit-btn", t("spaces.edit"));
     edit.type = "button";
     edit.setAttribute("aria-label", t("spaces.editAria", { name: space.name }));
     edit.addEventListener("click", () => options.onEdit(space));
+    actions.append(edit);
 
-    const moveUp = iconButton(
-      icon("up", 12),
-      t("spaces.moveUpAria", { name: space.name }),
-      () => move(space, -1),
-      "icon-btn category-action",
+    const more = iconButton(
+      icon("moreHorizontal", 14),
+      t("spaces.moreActions", { name: space.name }),
+      () => {
+        showPopover(more, [
+          {
+            label: t("spaces.revealAction"),
+            icon: "search",
+            disabled: !visibleLink,
+            action: () => {
+              if (!visibleLink) {
+                toast(t("spaces.revealNone"), "info");
+                return;
+              }
+              options.onReveal(space, visibleLink);
+            },
+          },
+          {
+            label: t("spaces.moveUp"),
+            icon: "up",
+            disabled: store.readOnly,
+            action: () => move(space, -1),
+          },
+          {
+            label: t("spaces.moveDown"),
+            icon: "down",
+            disabled: store.readOnly,
+            action: () => move(space, 1),
+          },
+          { separator: true },
+          {
+            label: t("common.delete"),
+            icon: "trash",
+            danger: true,
+            disabled: store.readOnly,
+            action: () => requestDelete(space),
+          },
+        ]);
+      },
+      "icon-btn space-more-btn",
     );
-    const moveDown = iconButton(
-      icon("down", 12),
-      t("spaces.moveDownAria", { name: space.name }),
-      () => move(space, 1),
-      "icon-btn category-action",
-    );
-    const remove = iconButton(
-      icon("trash", 12),
-      t("spaces.deleteAria", { name: space.name }),
-      () => requestDelete(space),
-      "icon-btn category-action",
-    );
-    remove.disabled = store.readOnly;
-    actions.append(reveal, link, unlink, edit, moveUp, moveDown, remove);
+    actions.append(more);
     row.append(actions);
     wrap.append(row);
   });
