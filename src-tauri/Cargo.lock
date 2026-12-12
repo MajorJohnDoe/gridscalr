@@ -1345,7 +1345,7 @@ dependencies = [
 
 [[package]]
 name = "gridscalr"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "base64 0.23.1",
  "libc",

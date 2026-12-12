@@ -24,12 +24,12 @@ The demo requires the desktop app. The browser fallback offers open, restore and
 GridScalr uses a compact, drawing-first layout.
 
 - **Title row** – the app mark, the menu bar (File, Edit, View, Settings, Help), undo/redo, the project name with the drawing and page, the unsaved-changes dot, and the window buttons. On macOS the system traffic lights sit at the left of the same row.
-- **Tool rail** – Select, pan, calibrate, measurement, drawing and symbol tools, plus a **Markups** button at the bottom. A normal click on a family or variant button opens its flyout and also activates the tool, so the previous one-click selection path still works; long-press or right-click opens the same flyout for touch, pen and discoverability. The chevron at the top expands the rail to two tool columns; the wider state is remembered with the panel layout and resets from **Preferences → Workspace**.
+- **Tool rail** – Select, pan, calibrate, measurement, drawing and symbol tools, plus a **Markups** button at the bottom. A normal click on a family or variant button opens its flyout and also activates the tool, so the previous one-click selection path still works; long-press or right-click opens the same flyout for touch, pen and discoverability. The chevron at the top expands the rail to two tool columns; the wider state is remembered with the panel layout and resets from **Preferences → Workspace**. Every tool flyout follows the same layout — the form choice first, then colour where the tool has one, then the remaining settings — with the tick at the right of the chosen row.
 - **Context bar** – the active tool, a compact current-setting summary for measurement tools, tool-specific options, and the drawing target layer. The measurement summary opens the measurement flyout, which holds the category, room, type, pieces, area mode and target layer. With the Symbol tool the context bar shows the chosen symbol, its category and the next inspection status.
 - **Left panel** – Pages and Layers. Page cards can be renamed, given a building/floor location, inserted, duplicated, dragged to reorder and deleted, a status filter bar narrows the list to problem sheets, and a PDF or TIF dropped on the cards adds its pages. The Layers tab shows the open page's layers in separate drawing and measurement sections, with a search field and expand/collapse-all controls. It opens on Pages, and choosing a measurement or drawing tool switches it to Layers so the target layer is visible. The Symbol tool swaps the panel to the symbol library; selecting Pages or Layers returns to the lists. Select and Pan leave the current tab alone. Collapse it with the chevron in the panel header, `Ctrl/Cmd+\`, or **View → Sidebar**.
 - **Canvas** – the drawing, markups, selection handles, and inline editors.
 - **Markups panel** – optional docked table below the canvas for every measurement, drawing and symbol, with configurable columns, saved views, grouping, filters, inline rename, layer changes, visibility, locking, symbol status, and CSV export. Selecting a row zooms to that markup, capped at four times Fit page so a small symbol keeps its drawing context.
-- **Properties** – the active layer and the selected item, with **Properties**, **Takeoff** and **Project settings** tabs in the header. Collapse it with the header chevron, `Ctrl/Cmd+Shift+\`, or **View → Properties**; a tab on the right edge reopens it.
+- **Properties** – the active layer and the selected item, with **Properties**, **Takeoff** and **Project settings** tabs in the header. For a selected item, a header naming the item and its layer stays pinned at the top, and the item's settings sit on two tabs: the item's own tab (for example **Measurement & quantities**) and **Appearance**. Collapse it with the header chevron, `Ctrl/Cmd+Shift+\`, or **View → Properties**; a tab on the right edge reopens it.
 - **Takeoff tab** – **View → Takeoff** (`Ctrl+Alt+S`) shows four KPI cards and a live table in the right dock. Choose the labelled preview or a saved takeoff table, narrow it with the page, category and space chips, open **+ Ny** to build one, and place a takeoff table on the drawing with the **Place on drawing…** button beside the picker. The **•••** overflow menu beside the picker holds **Edit takeoff table…**, **Export CSV…**, **Import CSV…** and **Takeoff settings**, where objects, fields, tables and cards are managed. See [Takeoff and takeoff tables](#takeoff-and-takeoff-tables).
 - **Status bar** – the clickable page scale, the project status chip that opens the save, backup, autosave, validation and recovery summary, cursor position with its unit, source-drawing warnings, zoom controls, page navigation, and the active layer.
 
@@ -41,6 +41,7 @@ On a touch screen or laptop touchpad, use **two fingers** to pan and pinch to zo
 
 Every dialog with a close (X) behaves like a normal desktop window, so you can read and change the drawing while it is open.
 
+- Every dialog has the same desktop-style title row — a header band with the title and the close button — and the same footer buttons, so the windows all read alike.
 - Drag the dialog's header to move it out of the way. The window stays inside the viewport, and its close button, header controls and fields stay clickable. The window's position is not remembered between sessions.
 - Nothing is dimmed and the drawing stays interactive: pan, zoom, select and measure behind the dialog. The dialog never blocks clicks outside its own rectangle.
 - Close it with X, its **Cancel**/**Close** action or `Escape`. A click on the drawing does not close it, so typed settings are not lost by accident.
@@ -467,7 +468,7 @@ While a measurement tool is active, the context bar shows a compact **New measur
 
 ![Measurement flyout with category, room, area shape, area mode and target layer](screenshots/measure-flyout.png)
 
-Change a measurement's category, room, area mode, line style, or count type later in **Properties**, or for several selected measurements at once. When a markup is selected, the **Selection** section is shown above **Active layer** so it is clear whether a change applies to one markup or the whole layer.
+Change a measurement's category, room, area mode, line style, or count type later in **Properties**, or for several selected measurements at once. When a markup is selected, the header naming the markup and its layer stays pinned at the top of Properties, so it is clear whether a change applies to the selected markup or the whole layer. The settings are split between the item's own tab (**Measurement & quantities** for a measurement), which holds the category, room, area mode and count type, and the **Appearance** tab, which holds the line style, colour and label settings; use `←` and `→` on the focused tab to switch.
 
 ### Custom fields
 
@@ -483,7 +484,7 @@ Custom fields record your own property data, such as fire class, component type 
 - Reorder fields with the arrow buttons. **Delete** asks first when the field holds values, names the count and removes those values in the same undo step.
 - A **field set** groups fields you often fill together. In Properties, choose the set and click **Apply field set** to fill each member's default value. Existing values are never overwritten, and the measurement is not attached to the set.
 
-In **Properties**, the **Fields** section lists the fields that apply to the selected measurement. Each typed input validates when you leave it: an invalid number, date or option shows a message and is not stored, while the other fields keep saving normally. A stored value that no longer matches its field is reported with a clear action; GridScalr never reinterprets it as another type.
+In **Properties**, the **Fields** section on the item's own tab lists the fields that apply to the selected measurement. Each typed input validates when you leave it: an invalid number, date or option shows a message and is not stored, while the other fields keep saving normally. A stored value that no longer matches its field is reported with a clear action; GridScalr never reinterprets it as another type.
 
 ![Custom fields editor with a text field, a choice field and a field set](screenshots/fields.png)
 
@@ -585,7 +586,7 @@ The four cards are **Rooms**, **Area**, **Walls** and **Doors**.
 Below the cards, the picker chooses **Preview – cannot be placed**, a built-in preview of the visible measurements, or one of the project's takeoff tables. When the project has saved takeoff tables, the tab opens on the first one; choosing the preview from the picker shows the built-in table without offering another standard table.
 
 - **Preview – cannot be placed** shows one row per measurement category: the item count, the length in the project length unit, the net area (additions minus deductions), and the unit of the row. The table totals the length and area. The preview cannot be placed, edited or exported as CSV. In a project with no takeoff table it offers **Create takeoff table**, which adds the standard takeoff table, and **Create takeoff table and place…**, which adds it and opens the placement dialog in the same undo step. **+ Ny** still opens the builder for your own table.
-- A stored takeoff table shows its own columns, grouping, sorting and totals.
+- A stored takeoff table shows its own columns, grouping, sorting and totals. A total that would mix units is shown separately for each unit, so a length and an area are never added into one misleading number.
 - The **Page**, **Category** and **Space** chips narrow the table on top of the takeoff table's own filters. **Clear filters** restores the full table.
 - Selecting a row reveals the measurement on the drawing. A space row opens the first visible linked measurement, or the space's page when nothing is linked.
 - The table is virtualised: a takeoff table with thousands of rows scrolls without rendering every row.
@@ -797,7 +798,7 @@ Press `B` or choose the **Symbol** tool in the tool rail; the left panel switche
 **Schematic** contains 156 stroke-only equipment symbols for operation cards:
 
 - Categories: **Instruments**, **Valves**, **Pumps**, **Heat exchangers**, **Ventilation**, **Heating**, **District heating**, **Cooling**, **Domestic water**, **Control & electrical**, and **General**.
-- Symbols are flat black line art with a fixed 0.7 pt stroke at every size, placed at 40 pt by default. The thick flow arrow uses a 1.2 pt stroke. They are exported as vectors in the drawing PDF.
+- Symbols are stroke-only line art with a fixed 0.7 pt stroke at every size, placed at 40 pt by default, in near-black unless you give the symbol its own colour: select a schematic symbol and set **Colour** in Properties to recolour that one symbol, on screen and in the drawing PDF. The thick flow arrow uses a 1.2 pt stroke. They are exported as vectors in the drawing PDF.
 - Each symbol has a suggested tag prefix such as `FF`, `VVX` or `GT`. Enter any free text in **Tag** in Properties; the tag follows the symbol and its offset can be adjusted. Nothing is numbered automatically.
 - Ports mark pipe, duct and cable connection points for snapping and review. Schematic symbols do not draw their own pipe or duct connection stubs; draw the pipe or duct line yourself and snap it to a port on the symbol body.
 - Ventilation includes **Silencer**, **Drain silencer** with two full dividers and **Exhaust silencer** with two broken dividers that meet the top and bottom walls.
@@ -1161,7 +1162,7 @@ Project settings are stored in the `.gridscalr` file and are undoable while the 
 
 ## Help
 
-- The **Quick start** tab in **Help** opens a short workflow. Swedish users get the Swedish quick start; the full guide and workflows remain English with an explicit fallback note.
+- The **Quick start** tab in **Help** opens a short workflow. Swedish users get the Swedish quick start, user guide, workflows and keyboard shortcuts, with the same structure as the English help.
 - **Help → Workflows** opens task-oriented guides for operations technicians and technical property managers.
 - **Help → User guide** (`F1`) opens this guide inside the app.
 - **Help → Keyboard shortcuts** (`?`) opens the shortcut reference.

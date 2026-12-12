@@ -27,6 +27,7 @@ and `docs/limitations.md`.
 
 | Finding   | Severity | Problem                                                                                                                                                                                                                         | Issue |
 | --------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| F-152     | P3       | The accessibility gate reports one moderate `heading-order` finding (an `h3` skipping a level) on the placed takeoff table inspector section in every palette; recorded at the 1.1.0 release baseline, 0 serious/critical. | [#529](https://github.com/MajorJohnDoe/gridscalr/issues/529) |
 
 ## History
 

@@ -83,7 +83,7 @@ result in the release pull request using
 The release pull request and the release notes record the baseline the gates
 produced, so a number is never claimed without a run behind it:
 
-- the 21 accessibility surfaces across the eight palettes, and the count of
+- the 21 accessibility surfaces across the seven palettes, and the count of
   serious/critical and lower-impact findings;
 - the number of controls measured by the touch-target check;
 - the three UI scales and the smallest canvas width;

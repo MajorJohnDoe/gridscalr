@@ -1198,8 +1198,13 @@ mätpanel.
 
 Ändra en mätningens kategori, rum, arealäge, linjestil eller antalstyp
 senare i **Egenskaper**, eller för flera markerade mätningar på en gång. När
-en markering är markerad visas avsnittet **Urval** ovanför **Aktivt lager**
-så det är tydligt om en ändring gäller en markering eller hela lagret.
+en markering är markerad ligger en rubrik som namnger markeringen och dess
+lager överst i Egenskaper, så det är tydligt om en ändring gäller den
+markerade markeringen eller hela lagret. Inställningarna är uppdelade mellan
+objektets egen flik (**Mätning & mängd** för en mätning), som håller kategori,
+rum, arealäge och antalstyp, och fliken **Utseende**, som håller linjestil,
+färg och etikettinställningar; använd `←` och `→` på den fokuserade fliken
+för att växla.
 
 ### Anpassade fält
 
@@ -1232,8 +1237,8 @@ Mängdning – inställningar… → Fält → Hantera fält…**.
   att fylla i varje medlems standardvärde. Befintliga värden skrivs aldrig
   över, och mätningen kopplas inte till uppsättningen.
 
-I **Egenskaper** listar avsnittet **Fält** de fält som gäller för den
-markerade mätningen. Varje typad inmatning valideras när du lämnar den: ett
+I **Egenskaper** listar avsnittet **Fält** på objektets egen flik de fält
+som gäller för den markerade mätningen. Varje typad inmatning valideras när du lämnar den: ett
 ogiltigt tal, datum eller alternativ visar ett meddelande och lagras inte,
 medan övriga fält fortsätter att spara normalt. Ett lagrat värde som inte
 längre matchar sitt fält rapporteras med en tydlig åtgärd; GridScalr
@@ -1940,8 +1945,10 @@ driftkort:
 - Kategorier: **Instrument**, **Ventiler**, **Pumpar**, **Värmeväxlare**,
   **Ventilation**, **Värme**, **Fjärrvärme**, **Kyla**, **Tappvatten**,
   **Styr och el** och **Allmänt**.
-- Symboler är platt svart linjeteckning med en fast 0,7 pt-linje vid varje
-  storlek, placerade vid 40 pt som standard. Den tjocka flödespilen använder
+- Symboler är streckteckning med en fast 0,7 pt-linje vid varje storlek,
+  placerade vid 40 pt som standard, i nära svart om du inte ger symbolen en
+  egen färg: markera en driftkortssymbol och ange **Färg** i Egenskaper för
+  att färga just den symbolen, på skärmen och i ritnings-PDF:en. Den tjocka flödespilen använder
   en 1,2 pt-linje. De exporteras som vektorer i ritnings-PDF:en.
 - Varje symbol har ett föreslaget taggprefix såsom `FF`, `VVX` eller `GT`.
   Ange valfri fri text i **Beteckning** i Egenskaper; beteckningen följer
@@ -2892,9 +2899,8 @@ appens stämpelstandarder lagras lokalt och ingår inte i projektet.
 ## Hjälp
 
 - Fliken **Snabbstart** i **Hjälp** öppnar ett kort arbetsflöde. Svenska
-  användare får den svenska snabbstarten och den svenska användarguiden;
-  arbetsflödena och kortkommandoreferensen visas för närvarande på engelska
-  med en explicit reservnot.
+  användare får den svenska snabbstarten, användarguiden, arbetsflödena och
+  kortkommandoreferensen, med samma struktur som den engelska hjälpen.
 - **Hjälp → Arbetsflöden** öppnar uppgiftsinriktade guider för drifttekniker
   och tekniska fastighetsförvaltare.
 - **Hjälp → Användarguide** (`F1`) öppnar den här guiden inuti appen.
