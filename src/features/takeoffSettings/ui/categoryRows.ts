@@ -1,5 +1,5 @@
 import { categoryNameError, normalizeCategoryName } from "../../../model/categories";
-import { formatNumber, lengthUnitLabel, unitLabel } from "../../../model/units";
+import { formatNumber } from "../../../model/units";
 import type { Category } from "../../../model/types";
 import { store } from "../../../state/store";
 import { el } from "../../../ui/dom";
@@ -21,6 +21,8 @@ export interface CategoryRowOptions {
   onDelete: (category: Category) => void;
   /** Field labels whose applies-to rule names this category. */
   appliesTo: (id: string) => string[];
+  /** Keeps a row when the name passes the Objects-tab search, when given. */
+  nameMatches?: (name: string) => boolean;
 }
 
 function iconButton(markup: string, label: string, onClick: () => void): HTMLButtonElement {
@@ -104,7 +106,8 @@ function numericOverride(
 export function categoryObjectRows(options: CategoryRowOptions): HTMLTableRowElement[] {
   const project = store.project;
   if (!project) return [];
-  return project.categories.map((category, index) => {
+  return project.categories.flatMap((category, index) => {
+    if (options.nameMatches && !options.nameMatches(category.name)) return [];
     const row = el("tr", "takeoff-object-row takeoff-object-measured");
     row.dataset.objectId = category.id;
     row.dataset.objectKind = "measured";
@@ -134,12 +137,6 @@ export function categoryObjectRows(options: CategoryRowOptions): HTMLTableRowEle
         usage > 0 ? t("category.defaultWithCount", { count: usage }) : t("category.defaultLabel");
     }
     nameCell.append(name, meta);
-
-    const typeCell = el("td");
-    typeCell.append(el("span", "status-chip", t("takeoffSettings.objects.measured")));
-
-    const unitCell = el("td", "takeoff-object-unit");
-    unitCell.textContent = `${lengthUnitLabel(project.settings.lengthUnit)} · ${unitLabel(project.settings.areaUnit)}`;
 
     const quantityCell = el("td", "takeoff-object-quantity");
     const overrides = el("div", "category-overrides");
@@ -207,7 +204,7 @@ export function categoryObjectRows(options: CategoryRowOptions): HTMLTableRowEle
     remove.disabled = project.categories.length <= 1;
     actions.append(up, down, remove);
 
-    row.append(nameCell, typeCell, unitCell, quantityCell, appliesCell, actions);
+    row.append(nameCell, quantityCell, appliesCell, actions);
     return row;
   });
 }

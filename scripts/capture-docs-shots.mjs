@@ -110,7 +110,7 @@ export const shots = [
   {
     file: "takeoff-settings-objects.png",
     title: "Takeoff settings — Objects",
-    alt: "The GridScalr Takeoff settings Objects tab with measured categories and counted types in one list with a Type column, including a custom Socket type and its glyph picker.",
+    alt: "The GridScalr Takeoff settings Objects tab with measured categories and counted types grouped under Measured objects and Counted objects subheads, including a custom Socket type and its glyph picker.",
     description:
       "Measured and counted objects share one list, and each counted object chooses the vector glyph used on the plan and in exports.",
   },

@@ -111,6 +111,32 @@ export function setSummaryCardVisible(
   return true;
 }
 
+/** The Objects-tab type filter: every object, measured only, or counted only. */
+export type ObjectKindFilter = "all" | "measured" | "counted";
+
+export interface ObjectKindCounts {
+  all: number;
+  measured: number;
+  counted: number;
+}
+
+/** Segment counts for the Objects-tab filter, derived from the stored lists. */
+export function objectKindCounts(
+  project: Pick<Project, "categories" | "countTypes">,
+): ObjectKindCounts {
+  return {
+    all: project.categories.length + project.countTypes.length,
+    measured: project.categories.length,
+    counted: project.countTypes.length,
+  };
+}
+
+/** True when an object name contains the search text, ignoring case and padding. */
+export function objectNameMatches(name: string, query: string): boolean {
+  const needle = query.trim().toLowerCase();
+  return needle === "" || name.toLowerCase().includes(needle);
+}
+
 /** A category override falls back to the project default when it is unset. */
 export function effectiveWaste(category: Category, quantity: QuantitySettings): number {
   return category.wastePercent ?? quantity.wastePercent;

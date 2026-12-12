@@ -29,6 +29,8 @@ export interface CountTypeRowOptions {
   onDelete: (id: string, label: string) => void;
   /** Field labels whose applies-to rule names this count type. */
   appliesTo: (id: string) => string[];
+  /** Keeps a row when the name passes the Objects-tab search, when given. */
+  nameMatches?: (name: string) => boolean;
 }
 
 function glyphSelect(
@@ -73,8 +75,9 @@ function commitRename(
 export function countTypeObjectRows(options: CountTypeRowOptions): HTMLTableRowElement[] {
   const project = store.project;
   if (!project) return [];
-  return project.countTypes.map((type) => {
+  return project.countTypes.flatMap((type) => {
     const label = countTypeLabel(project, type.id);
+    if (options.nameMatches && !options.nameMatches(label)) return [];
     const builtIn = isBuiltInCountType(type.id);
     const usage = countTypeItemCount(project, type.id);
 
@@ -98,10 +101,21 @@ export function countTypeObjectRows(options: CountTypeRowOptions): HTMLTableRowE
         name.blur();
       }
     });
-    nameCell.append(name);
-
-    const typeCell = el("td");
-    typeCell.append(el("span", "status-chip", t("takeoffSettings.objects.counted")));
+    // Usage and the built-in state sit in the name cell as plain muted text,
+    // so a built-in type explains itself in place instead of only carrying a
+    // disabled delete control.
+    const meta = el(
+      "span",
+      "takeoff-object-meta",
+      builtIn
+        ? usage > 0
+          ? t("countTypeUi.builtInUsage", { count: usage })
+          : t("countTypeUi.builtIn")
+        : usage > 0
+          ? t("countTypeUi.usage", { count: usage })
+          : t("countTypeUi.unused"),
+    );
+    nameCell.append(name, meta);
 
     const glyphCell = el("td", "takeoff-object-glyph");
     glyphCell.append(
@@ -112,21 +126,6 @@ export function countTypeObjectRows(options: CountTypeRowOptions): HTMLTableRowE
         }, "change");
         options.onChanged();
       }),
-    );
-
-    const piecesCell = el("td", "takeoff-object-pieces");
-    piecesCell.append(
-      el(
-        "span",
-        "takeoff-object-meta",
-        builtIn
-          ? usage > 0
-            ? t("countTypeUi.builtInUsage", { count: usage })
-            : t("countTypeUi.builtIn")
-          : usage > 0
-            ? t("countTypeUi.usage", { count: usage })
-            : t("countTypeUi.unused"),
-      ),
       el("span", "takeoff-object-hint", t("takeoffSettings.objects.piecesHint")),
     );
 
@@ -139,14 +138,16 @@ export function countTypeObjectRows(options: CountTypeRowOptions): HTMLTableRowE
     const actions = el("td", "takeoff-object-actions");
     const remove = el("button", "icon-btn category-action");
     remove.type = "button";
-    remove.title = t("countTypeUi.deleteAria", { name: label });
+    remove.title = builtIn
+      ? t("countTypeUi.builtInCannotDelete")
+      : t("countTypeUi.deleteAria", { name: label });
     remove.setAttribute("aria-label", t("countTypeUi.deleteAria", { name: label }));
     remove.innerHTML = icon("trash", 14);
     remove.disabled = builtIn;
     remove.addEventListener("click", () => options.onDelete(type.id, label));
     actions.append(remove);
 
-    row.append(nameCell, typeCell, glyphCell, piecesCell, appliesCell, actions);
+    row.append(nameCell, glyphCell, appliesCell, actions);
     return row;
   });
 }
