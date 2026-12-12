@@ -248,9 +248,10 @@ the area is reported as missing instead of showing a partial sum.
 ### 3. Link the area measurements
 
 Select one or more area measurements on the drawing, open **View → Spaces…**,
-and use the link action on the room row. The hint under the buttons names how
-many area measurements are selected. Use the search action on a room to select
-and zoom to its first visible linked measurement. Linking the same measurement
+and use **Link selected measurement** on the room row (**Unlink** removes the
+selected linked measurements again). The hint under the buttons names how
+many area measurements are selected. **Show on drawing** in a room's **•••**
+menu selects and zooms to its first visible linked measurement. Linking the same measurement
 to another room moves it. Deleting a room asks first, unlinks its measurements
 but never deletes them, and a room with child spaces is kept until the children
 are moved or deleted.

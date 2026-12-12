@@ -140,7 +140,8 @@ and [macOS Gatekeeper](#macos-gatekeeper) before the first launch.
   revision, author and notes plus a report logo in Project settings.
 - Switch between English and Swedish in Preferences. The interface, reports,
   XLSX/CSV headings and number formatting follow the selected language, and the
-  Swedish help includes a Swedish quick start.
+  full in-app help — quick start, user guide, workflows and keyboard shortcuts —
+  is available in both languages.
 - Choose the default steel theme, Medium Gray, Light, Light Gray, Dark Gray, Navy or Slate,
   or follow the operating system light/dark preference. Themes change
   interface chrome and the canvas surround only; drawing content and PDF exports

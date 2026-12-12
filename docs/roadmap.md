@@ -1,14 +1,13 @@
 # Roadmap
 
-GridScalr is pre-1.0. This page records the current status, the foundation
+GridScalr `1.0.0` is published and `1.1.0` is prepared. This page records the current status, the foundation
 workstreams, the release quality gate and the backlog. It is not a schedule.
 Detailed planning documents live in `docs/plan/`; the historical
 implementation plans are in [`docs/plan/archive/`](plan/archive/README.md).
 
-Current version: **1.0.0** · Project-file schema: **28 (frozen 1.0 format)**
+Current version: **1.1.0 (prepared; pending the release run)** · Latest published: **1.0.0** · Project-file schema: **28 (frozen 1.0 format)**
 
-1.0 is the current release candidate, prepared as `1.0.0` and pending the
-maintainer's manual Windows pass and the explicit tag approval. It remains a
+`1.1.0` is prepared and pending the release run: the tag, the GitHub Release, the Store submission and the landing-site update follow after this preparation merges, and `1.0.0` remains the latest published release until then. The maintainer's manual Windows pass items remain pending and are not claimed. It remains a
 quality gate, not a target date. Work is organised by foundation slices so the
 product can release pre-1.0 minors while the base becomes stable. Feature
 details belong in GitHub issues, not in a version-numbered roadmap.
@@ -113,9 +112,9 @@ Drift Slice 1. The migration ladder, the compatibility promise and the
 committed `schema 1–28` corpus end at 28: a 1.0 project always loads in every
 later 1.x, and every later bump needs a deterministic migration from 28, its own
 committed fixture, round-trip and determinism tests, and the updated status
-lines, not a routine bump. 1.0 ships as `1.0.0` once the release gate and the
-maintainer's manual Windows pass are complete; the schema freeze does not freeze
-the release.
+lines, not a routine bump. `1.0.0` shipped on this schema, and `1.1.0`
+keeps schema 28 unchanged, so a `1.0.0` project opens in `1.1.0` with no
+migration; the schema freeze does not freeze the release.
 
 **Drift Slice 1 — data foundation** is complete on schema 28. It adds typed
 custom fields and field sets ([#275](https://github.com/MajorJohnDoe/gridscalr/issues/275)),
@@ -232,22 +231,29 @@ makes eight themes with a fresh screenshot pass
 package: the first Store version is `1.0.0`. No schema field changed; schema 28
 stays the frozen 1.0 format.
 
-**1.0.0 is prepared** as the first Microsoft Store release and the same direct
+**1.0.0 was published** as the first Microsoft Store release and the same direct
 download ([`release-notes/1.0.0.md`](release-notes/1.0.0.md)): version `1.0.0`
 with schema 28, the `v*` MSIX workflow using the Partner Center identity
 ([#469](https://github.com/MajorJohnDoe/gridscalr/pull/469)), the tightened MSIX
 guards ([#466](https://github.com/MajorJohnDoe/gridscalr/pull/466)) and the
 `serde_json` advisory patch ([#470](https://github.com/MajorJohnDoe/gridscalr/pull/470)).
-Nothing is tagged or published; the maintainer's manual Windows pass and the
-explicit tag approval remain
+It was tagged and published in December 2026 (GitHub Release live; Store
+submission certified and publishing); the maintainer's manual Windows pass
+items that remain open are recorded in the release checklist
 ([#432](https://github.com/MajorJohnDoe/gridscalr/issues/432),
 [#433](https://github.com/MajorJohnDoe/gridscalr/issues/433)).
+
+**1.1.0 is prepared** ([`release-notes/1.1.0.md`](release-notes/1.1.0.md)):
+version `1.1.0` with schema 28 unchanged and no migration. The tag, GitHub
+Release, Store submission and landing-site update follow after this
+preparation merges; until then `1.0.0` remains the latest published release.
 
 Schema 28 shipped in 0.29.0, not in the released 0.28.0 binary. The quality gate
 for 1.0 is unchanged: Windows, macOS and Linux artifacts, the two interface
 languages, portable packages, tested large-project performance, and
-production-ready save, recovery and source handling. 1.0.0 ships when that gate
-and the manual pass are complete, not on a date.
+production-ready save, recovery and source handling. `1.1.0` is prepared
+against the same gate, not on a date; its manual Windows items remain
+maintainer-pending and are not claimed.
 
 Schema history and migration rules are documented in
 [`project-file.md`](project-file.md).
@@ -468,8 +474,10 @@ full list.
   rating fields.
 - Rectangle and ellipse quick areas cannot be rotated.
 - Text notes do not wrap in a fixed box; `Shift+Enter` inserts a line break.
-- The full user guide and workflows are English-only. The Swedish UI includes a
-  Swedish quick start and an explicit English fallback.
+- The in-app help is complete in English and Swedish (quick start, user guide,
+  workflows and keyboard shortcuts, with matching screenshots); the Swedish
+  help shipped after `1.0.0`, so a `1.0.0` install falls back to the English
+  full guides.
 
 ## Open decisions
 
@@ -483,8 +491,8 @@ full list.
 | Windows code signing | Deferred. Unsigned installers, checksums and SmartScreen instructions. Revisit in [#56](https://github.com/MajorJohnDoe/gridscalr/issues/56). |
 | macOS signing and notarization | Deferred. Document the Gatekeeper path. Revisit in [#56](https://github.com/MajorJohnDoe/gridscalr/issues/56). |
 | Windows and Linux ARM64 | Deferred until there is demand. |
-| Linux GTK advisory | Accepted, not fixed. `glib 0.18.5` (`RUSTSEC-2024-0429`) is Linux-only and pinned by `tauri 2.12.5`'s `gtk 0.18`; it is not on the Windows or macOS code path. The allowlist expiry is 2027-02-15 and the clearing path is the Tauri 3 / GTK4 migration in [#270](https://github.com/MajorJohnDoe/gridscalr/issues/270); [#21](https://github.com/MajorJohnDoe/gridscalr/issues/21) stays open until it lands. |
-| Full Swedish help | UI is complete; the full guide/workflows translation is not scheduled. |
+| Linux GTK advisory | Cleared by the December 2026 dependency updates: `tauri` 2.13 / `gtk` 0.19 resolves `glib` 0.22.11, past the 0.20 fix for `RUSTSEC-2024-0429`, so no allowlist entry remains for it. The Linux-only `zbus` unmaintained notices stay accepted until 2027-02-15 ([#21](https://github.com/MajorJohnDoe/gridscalr/issues/21)); the Tauri 3 / GTK4 migration ([#270](https://github.com/MajorJohnDoe/gridscalr/issues/270)) is no longer needed to clear `glib`. |
+| Full Swedish help | Complete: quick start, user guide, workflows and keyboard shortcuts in Swedish, with Swedish screenshots ([#490](https://github.com/MajorJohnDoe/gridscalr/pull/490), [#492](https://github.com/MajorJohnDoe/gridscalr/pull/492), [#493](https://github.com/MajorJohnDoe/gridscalr/pull/493)). |
 | External image assets | Deferred until embedded project files become too large in practice. |
 | TIF codecs beyond CCITT G3/G4 | Shipped in 0.25.0: no compression, PackBits, LZW and Deflate with predictor 2, JPEG-in-TIFF and stripped or tiled layouts. Palette colour, JPEG 2000, tiled JPEG, tiled CCITT, per-strip old-style JPEG without a complete stream and YCCK stay rejected with a reason. [#58](https://github.com/MajorJohnDoe/gridscalr/issues/58) is complete. |
 | Revision comparison scope | Shipped with visual overlay, side-by-side and a markup diff. Semantic PDF vector diff is a separate spike. |
@@ -516,7 +524,7 @@ The next planned splits are sequenced in
 - Lazy-load the PDF.js renderer so the welcome screen and project shell do not parse the PDF runtime before a drawing is opened.
 - Replace full-snapshot history for large projects.
 - Audit Tauri capabilities, CSP and dependency surface — [#62](https://github.com/MajorJohnDoe/gridscalr/issues/62).
-- Clear the Linux `glib 0.18.5` advisory (`RUSTSEC-2024-0429`) with the Tauri 3 / GTK4 migration — [#270](https://github.com/MajorJohnDoe/gridscalr/issues/270). The 0.28.0 position is recorded: no Tauri 2.x release moves off `gtk 0.18`, `cargo update -p glib` cannot reach 0.20, the advisory is Linux-only, and the dependency gate accepts it until 2027-02-15; [#21](https://github.com/MajorJohnDoe/gridscalr/issues/21) stays open until the upgrade lands.
+- Close out the Linux `glib` advisory tracking ([#21](https://github.com/MajorJohnDoe/gridscalr/issues/21)): the December 2026 dependency updates moved `tauri` to 2.13 / `gtk` 0.19 / `glib` 0.22.11, clearing `RUSTSEC-2024-0429` without the Tauri 3 migration ([#270](https://github.com/MajorJohnDoe/gridscalr/issues/270)); the accepted Linux-only `zbus` unmaintained notices remain until 2027-02-15.
 - Further splits of `CanvasView.ts`, `labelLayout.ts`, `sheetTemplate.ts` or the symbol libraries are opportunistic only if those files grow again.
 
 ## Project operations

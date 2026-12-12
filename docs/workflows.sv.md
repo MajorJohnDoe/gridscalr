@@ -475,9 +475,10 @@ arean som saknad i stället för att visa en delsumma.
 ### 3. Koppla areamätningarna
 
 Markera en eller flera areamätningar på ritningen, öppna **Visa → Utrymmen…**,
-och använd kopplingsåtgärden på rumsraden. Ledtråden under knapparna namnger
-hur många areamätningar som är markerade. Använd sökåtgärden på ett rum för att
-markera och zooma till dess första synliga kopplade mätning. Att koppla samma
+och använd **Länka vald mätning** på rumsraden (**Avlänka** tar bort de
+markerade kopplade mätningarna igen). Ledtråden under knapparna namnger hur
+många areamätningar som är markerade. **Visa på ritningen** i ett rums
+**•••**-meny markerar och zoomar till dess första synliga kopplade mätning. Att koppla samma
 mätning till ett annat rum flyttar den. Att ta bort ett rum frågar först,
 kopplar bort dess mätningar men tar aldrig bort dem, och ett rum med
 underordnade utrymmen behålls tills barnen har flyttats eller tagits bort.
