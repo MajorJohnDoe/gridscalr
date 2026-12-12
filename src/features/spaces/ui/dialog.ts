@@ -29,11 +29,18 @@ import { spaceProblemText } from "./messages";
  * The space register dialog. It owns the edit state and every mutation, so one
  * click is one undo step. It reads the current drawing selection to offer the
  * link action, and asks the host to reveal a linked measurement after closing.
+ *
+ * The toolbar (search, new space, create rooms from the room text) and the
+ * summary chips are built once and only updated, so typing in the search
+ * keeps focus and caret while the list below rebuilds. Status that used to
+ * repeat as prose on every row is summarised once in the chips.
  */
 
 export interface SpacesDialogOptions {
   /** Reveals one measurement on the drawing after the dialog has closed. */
   revealItem?: (pageId: PageId, layerId: string, itemId: string) => void;
+  /** Deep link: lands on this space, clearing any search that would hide it. */
+  revealSpaceId?: string;
 }
 
 export function openSpacesDialog(options: SpacesDialogOptions = {}): Promise<void> {
@@ -42,134 +49,239 @@ export function openSpacesDialog(options: SpacesDialogOptions = {}): Promise<voi
   let editing: SpaceDraft | null = null;
   let close: (() => void) | null = null;
   let unsubscribe: (() => void) | null = null;
+  let searchQuery = "";
+  let revealSpaceId = options.revealSpaceId;
 
-  const render = () => {
+  body.append(el("p", "modal-message", t("spaces.intro")));
+
+  const search = el("input", "input spaces-search");
+  search.type = "text";
+  search.placeholder = t("spaces.searchPlaceholder");
+  search.setAttribute("aria-label", t("spaces.searchAria"));
+  search.addEventListener("input", () => {
+    searchQuery = search.value;
+    renderList();
+  });
+
+  const addButton = el("button", "btn btn-small", t("spaces.newSpace"));
+  addButton.type = "button";
+  addButton.addEventListener("click", () => {
+    if (editing) return;
     const project = store.project;
     if (!project) return;
-    clear(body);
-    body.append(el("p", "modal-message", t("spaces.intro")));
+    editing = emptySpaceDraft(project.spaces);
+    render();
+  });
 
-    const actions = el("div", "input-row spaces-actions");
-    const addButton = el("button", "btn btn-small", t("spaces.newSpace"));
-    addButton.type = "button";
-    addButton.disabled = store.readOnly;
-    addButton.addEventListener("click", () => {
-      editing = emptySpaceDraft(project.spaces);
-      render();
-    });
-
+  const fromText = el("button", "btn btn-small", t("spaces.roomTextAction"));
+  fromText.type = "button";
+  fromText.addEventListener("click", () => {
+    if (editing) return;
+    const project = store.project;
+    if (!project) return;
     const pending = roomTextCandidates(project).filter((candidate) => !candidate.existing);
-    const fromText = el("button", "btn btn-small", t("spaces.roomTextAction"));
-    fromText.type = "button";
-    fromText.disabled = store.readOnly || pending.length === 0;
-    fromText.addEventListener("click", () => {
-      if (!pending.length) {
-        toast(t("spaces.roomTextNone"), "info");
-        return;
-      }
-      let created = 0;
-      let skipped = 0;
-      store.mutate((current) => {
-        const result = createRoomsFromText(
-          current,
-          pending.map((candidate) => candidate.room),
-        );
-        created = result.created.length;
-        skipped = result.skipped.length;
-      }, "change");
-      if (!created) {
-        toast(t("spaces.roomTextNone"), "info");
-        return;
-      }
-      toast(t("spaces.roomTextCreated", { count: created }), "success");
-      if (skipped) toast(t("spaces.roomTextSkipped", { count: skipped }), "info");
-      render();
-    });
-    actions.append(addButton, fromText);
-    body.append(actions);
-    body.append(el("p", "settings-note", t("spaces.roomTextNote", { count: pending.length })));
+    if (!pending.length) {
+      toast(t("spaces.roomTextNone"), "info");
+      return;
+    }
+    let created = 0;
+    let skipped = 0;
+    store.mutate((current) => {
+      const result = createRoomsFromText(
+        current,
+        pending.map((candidate) => candidate.room),
+      );
+      created = result.created.length;
+      skipped = result.skipped.length;
+    }, "change");
+    if (!created) {
+      toast(t("spaces.roomTextNone"), "info");
+      return;
+    }
+    toast(t("spaces.roomTextCreated", { count: created }), "success");
+    if (skipped) toast(t("spaces.roomTextSkipped", { count: skipped }), "info");
+    // The new rooms must not stay hidden behind an active search.
+    searchQuery = "";
+    search.value = "";
+    render();
+  });
 
+  const toolbar = el("div", "input-row spaces-toolbar");
+  toolbar.append(search, addButton, fromText);
+  body.append(toolbar);
+
+  const chips = el("div", "spaces-chips");
+  chips.hidden = true;
+  body.append(chips);
+
+  const listSection = el("div", "spaces-list-section");
+  listSection.append(el("h3", "field-form-title", t("spaces.registerTitle")));
+  const listSlot = el("div");
+  listSection.append(listSlot);
+  const formSlot = el("div");
+  formSlot.hidden = true;
+  body.append(listSection, formSlot);
+
+  const clearSearch = () => {
+    searchQuery = "";
+    search.value = "";
+  };
+
+  /** Updates the toolbar buttons and the summary chips without rebuilding them. */
+  const renderChrome = () => {
+    const project = store.project;
+    if (!project) return;
+    addButton.disabled = store.readOnly || editing !== null;
+    const pending = roomTextCandidates(project).filter((candidate) => !candidate.existing);
+    fromText.disabled = store.readOnly || editing !== null || pending.length === 0;
+
+    clear(chips);
+    const areas = spaceAreas(project);
+    const missing = project.spaces.filter(
+      (space) => areas.get(space.id)?.source === "missing",
+    ).length;
+    if (missing > 0) {
+      chips.append(
+        el("span", "status-chip is-warning", t("spaces.chipMissingArea", { count: missing })),
+      );
+    }
     const selection = linkableSelection(project, store.ui.selection);
-    body.append(
-      el(
-        "p",
-        "settings-note",
-        selection.length
-          ? t("spaces.linkHint", { count: selection.length })
-          : t("spaces.linkHintNone"),
-      ),
+    if (selection.length) {
+      chips.append(
+        el(
+          "span",
+          "status-chip is-calibrated",
+          t("spaces.chipSelected", { count: selection.length }),
+        ),
+      );
+    }
+    if (pending.length) {
+      chips.append(el("span", "status-chip", t("spaces.roomTextNote", { count: pending.length })));
+    }
+    chips.hidden = chips.children.length === 0;
+  };
+
+  /** Lands a deep link on its row, clearing a search that would hide the row. */
+  const applyReveal = () => {
+    if (!revealSpaceId) return;
+    const id = revealSpaceId;
+    revealSpaceId = undefined;
+    if (searchQuery.trim() !== "") {
+      clearSearch();
+      renderList();
+    }
+    const row = [...listSlot.querySelectorAll<HTMLElement>("[data-space-id]")].find(
+      (entry) => entry.dataset.spaceId === id,
     );
+    row?.scrollIntoView?.({ block: "nearest" });
+    row?.querySelector<HTMLButtonElement>(".space-edit-btn")?.focus({ preventScroll: true });
+  };
 
-    const link = (space: Space) => {
-      const current = store.project;
-      if (!current) return;
-      const refs = linkableSelection(current, store.ui.selection);
-      if (!refs.length) {
-        toast(t("spaces.linkNone"), "info");
-        return;
-      }
-      const problems: SpaceProblemCode[] = [];
-      const ready = refs.filter((ref) => {
-        const problem = linkProblem(current, space.id, ref);
-        if (problem && !problems.includes(problem)) problems.push(problem);
-        return !problem;
-      });
-      // A refused selection must not add an empty undo step.
-      if (!ready.length) {
-        for (const code of problems) toast(spaceProblemText(code), "warning");
-        return;
-      }
-      let linked = 0;
-      store.mutate((project) => {
-        linked = linkMeasurements(project, space.id, ready).linked;
-      }, "change");
-      toast(t("spaces.linkDone", { count: linked }), "success");
+  function renderList() {
+    const project = store.project;
+    if (!project || editing) return;
+    clear(listSlot);
+    const selection = linkableSelection(project, store.ui.selection);
+    listSlot.append(
+      spaceList({
+        project,
+        areas: spaceAreas(project),
+        duplicates: duplicateNumberSpaceIds(project.spaces),
+        selectedAreaCount: selection.length,
+        query: searchQuery,
+        onEdit: (space: Space) => {
+          editing = spaceDraftFor(space);
+          render();
+        },
+        onReveal: (_space: Space, measurement: SpaceMeasurement) => {
+          options.revealItem?.(measurement.pageId, measurement.layerId, measurement.itemId);
+          close?.();
+        },
+        onChanged: render,
+        onLink: link,
+        onUnlink: unlink,
+      }),
+    );
+  }
+
+  const link = (space: Space) => {
+    const current = store.project;
+    if (!current) return;
+    const refs = linkableSelection(current, store.ui.selection);
+    if (!refs.length) {
+      toast(t("spaces.linkNone"), "info");
+      return;
+    }
+    const problems: SpaceProblemCode[] = [];
+    const ready = refs.filter((ref) => {
+      const problem = linkProblem(current, space.id, ref);
+      if (problem && !problems.includes(problem)) problems.push(problem);
+      return !problem;
+    });
+    // A refused selection must not add an empty undo step.
+    if (!ready.length) {
       for (const code of problems) toast(spaceProblemText(code), "warning");
-      render();
-    };
+      return;
+    }
+    let linked = 0;
+    store.mutate((project) => {
+      linked = linkMeasurements(project, space.id, ready).linked;
+    }, "change");
+    toast(t("spaces.linkDone", { count: linked }), "success");
+    for (const code of problems) toast(spaceProblemText(code), "warning");
+    render();
+  };
 
-    const unlink = (space: Space) => {
-      const current = store.project;
-      if (!current) return;
-      const linkedIds = new Set(
-        (spaceMeasurements(current).get(space.id) ?? []).map((link) => link.itemId),
-      );
-      const refs = linkableSelection(current, store.ui.selection).filter((ref) =>
-        linkedIds.has(ref.itemId),
-      );
-      if (!refs.length) {
-        toast(t("spaces.unlinkNone"), "info");
-        return;
-      }
-      let unlinked = 0;
-      store.mutate((project) => {
-        for (const ref of refs) if (unlinkMeasurement(project, ref)) unlinked += 1;
-      }, "change");
-      if (!unlinked) {
-        toast(t("spaces.unlinkNone"), "info");
-        return;
-      }
-      toast(t("spaces.unlinkDone", { count: unlinked }), "success");
-      render();
-    };
+  const unlink = (space: Space) => {
+    const current = store.project;
+    if (!current) return;
+    const linkedIds = new Set(
+      (spaceMeasurements(current).get(space.id) ?? []).map((entry) => entry.itemId),
+    );
+    const refs = linkableSelection(current, store.ui.selection).filter((ref) =>
+      linkedIds.has(ref.itemId),
+    );
+    if (!refs.length) {
+      toast(t("spaces.unlinkNone"), "info");
+      return;
+    }
+    let unlinked = 0;
+    store.mutate((project) => {
+      for (const ref of refs) if (unlinkMeasurement(project, ref)) unlinked += 1;
+    }, "change");
+    if (!unlinked) {
+      toast(t("spaces.unlinkNone"), "info");
+      return;
+    }
+    toast(t("spaces.unlinkDone", { count: unlinked }), "success");
+    render();
+  };
 
-    const onSave = (draft: SpaceDraft): SpaceProblem[] => {
-      const current = store.project;
-      if (!current) return [{ code: "spaceNotFound" }];
-      // A rejected save must not create an undo step or mark the project dirty.
-      const problems = validateSpaceDraft(current, draft);
-      if (problems.length) return problems;
-      let applied: SpaceProblem[] = [];
-      store.mutate((project) => {
-        applied = draft.id
-          ? updateSpace(project, draft).problems
-          : createSpace(project, draft).problems;
-      }, "change");
-      return applied;
-    };
+  const onSave = (draft: SpaceDraft): SpaceProblem[] => {
+    const current = store.project;
+    if (!current) return [{ code: "spaceNotFound" }];
+    // A rejected save must not create an undo step or mark the project dirty.
+    const problems = validateSpaceDraft(current, draft);
+    if (problems.length) return problems;
+    let applied: SpaceProblem[] = [];
+    store.mutate((project) => {
+      applied = draft.id
+        ? updateSpace(project, draft).problems
+        : createSpace(project, draft).problems;
+    }, "change");
+    return applied;
+  };
 
+  function render() {
+    const project = store.project;
+    if (!project) return;
+    renderChrome();
+    search.disabled = editing !== null;
     if (editing) {
-      body.append(
+      listSection.hidden = true;
+      formSlot.hidden = false;
+      clear(formSlot);
+      formSlot.append(
         spaceForm({
           project,
           draft: editing,
@@ -186,33 +298,18 @@ export function openSpacesDialog(options: SpacesDialogOptions = {}): Promise<voi
               created ? t("spaces.created", { name }) : t("spaces.updated", { name }),
               "success",
             );
+            // A just-saved space must not stay hidden behind the search.
+            clearSearch();
             render();
           },
         }),
       );
     } else {
-      body.append(el("h3", "field-form-title", t("spaces.registerTitle")));
-      body.append(
-        spaceList({
-          project,
-          areas: spaceAreas(project),
-          duplicates: duplicateNumberSpaceIds(project.spaces),
-          selectedAreaCount: selection.length,
-          onEdit: (space: Space) => {
-            editing = spaceDraftFor(space);
-            render();
-          },
-          onReveal: (_space: Space, measurement: SpaceMeasurement) => {
-            options.revealItem?.(measurement.pageId, measurement.layerId, measurement.itemId);
-            close?.();
-          },
-          onChanged: render,
-          onLink: link,
-          onUnlink: unlink,
-        }),
-      );
+      formSlot.hidden = true;
+      listSection.hidden = false;
+      renderList();
     }
-  };
+  }
 
   render();
   return showModal({
@@ -243,6 +340,7 @@ export function openSpacesDialog(options: SpacesDialogOptions = {}): Promise<voi
         }
         render();
       });
+      requestAnimationFrame(() => applyReveal());
     },
     onClose: () => {
       unsubscribe?.();

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from "vitest";
-import { openSpacesDialog } from "../src/features/spaces";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { createSpace, emptySpaceDraft, openSpacesDialog } from "../src/features/spaces";
 import { createField as createCustomField, emptyFieldDraft } from "../src/features/fields";
 import {
   addItem,
@@ -73,6 +73,34 @@ function rowFor(name: string): HTMLElement | undefined {
   );
 }
 
+function searchInput(): HTMLInputElement {
+  return document.querySelector<HTMLInputElement>(".spaces-search")!;
+}
+
+function typeSearch(value: string): void {
+  const input = searchInput();
+  input.value = value;
+  input.dispatchEvent(new Event("input"));
+}
+
+function addSpace(
+  project: Project,
+  name: string,
+  kind: "building" | "floor" | "room" | "zone",
+  parentId = "",
+  number = "",
+) {
+  const result = createSpace(project, {
+    ...emptySpaceDraft(project.spaces),
+    name,
+    kind,
+    parentId,
+    number,
+  });
+  expect(result.problems).toEqual([]);
+  return result.space!;
+}
+
 afterEach(() => {
   document.querySelectorAll(".dialog-layer").forEach((node) => node.remove());
   document.body.replaceChildren();
@@ -93,17 +121,17 @@ describe("space register", () => {
     await done;
   });
 
-  it("rebuilds the selection hint while the register stays open", async () => {
+  it("summarises the selected measurement as a chip while the register stays open", async () => {
     const project = makeProject();
     const item = areaItem(project);
     store.setProject(project, null);
     const done = openSpacesDialog();
 
-    expect(document.body.textContent).toContain(
-      "Select an area measurement on the drawing to link it from a space.",
-    );
+    expect(document.querySelector<HTMLElement>(".spaces-chips")?.hidden).toBe(true);
     store.setSelection({ layerId: measureLayer(project).id, itemId: item.id });
-    expect(document.body.textContent).toContain("1 area measurement is selected.");
+    expect(document.querySelector(".spaces-chips")?.textContent).toContain(
+      "1 area measurement selected",
+    );
 
     button("Close")?.click();
     await done;
@@ -129,7 +157,12 @@ describe("space register", () => {
     const row = rowFor("Kitchen");
     expect(row).toBeDefined();
     expect(row?.textContent).toContain("Missing");
-    expect(row?.textContent).toContain("No area measurement is linked");
+    // The missing-area reason is summarised once in the chips, not repeated
+    // as prose on every unlinked row.
+    expect(row?.textContent).not.toContain("No area measurement is linked");
+    expect(document.querySelector(".spaces-chips")?.textContent).toContain(
+      "1 space without an area",
+    );
     button("Close")?.click();
     await done;
   });
@@ -185,8 +218,10 @@ describe("space register", () => {
     button("Edit Kitchen")?.click();
     button("Cancel")?.click();
 
-    const link = button("Link the selected measurements to Kitchen");
+    const link = button("Link selected measurement to Kitchen");
     expect(link?.disabled).toBe(false);
+    expect(link?.textContent?.trim()).toBe("Link selected measurement");
+    expect(link?.classList.contains("is-prominent")).toBe(true);
     link?.click();
 
     const linked = store.project?.layers.flatMap((layer) => layer.items)[0];
@@ -213,7 +248,7 @@ describe("space register", () => {
     store.setSelection({ layerId: hidden.id, itemId: item.id });
     button("Edit Kitchen")?.click();
     button("Cancel")?.click();
-    button("Link the selected measurements to Kitchen")?.click();
+    button("Link selected measurement to Kitchen")?.click();
 
     // Linking is allowed; the hidden measurement is simply not part of the area.
     expect(store.project?.spaces[0].id).toBeDefined();
@@ -239,7 +274,7 @@ describe("space register", () => {
     store.setSelection({ layerId: measureLayer(project).id, itemId: item.id });
     button("Edit Kitchen")?.click();
     button("Cancel")?.click();
-    button("Link the selected measurements to Kitchen")?.click();
+    button("Link selected measurement to Kitchen")?.click();
     expect(store.project?.layers.flatMap((layer) => layer.items)[0].spaceId).toBeDefined();
 
     button("Unlink the selected measurements from Kitchen")?.click();
@@ -262,9 +297,12 @@ describe("space register", () => {
     store.setSelection({ layerId: measureLayer(project).id, itemId: item.id });
     button("Edit Kitchen")?.click();
     button("Cancel")?.click();
-    button("Link the selected measurements to Kitchen")?.click();
+    button("Link selected measurement to Kitchen")?.click();
 
-    button("Delete Kitchen")?.click();
+    // Delete lives behind the row overflow menu and still asks first.
+    button("More actions for Kitchen")?.click();
+    button("Delete")?.click();
+    expect(project.spaces).toHaveLength(1);
     expect(document.querySelector(".inline-confirm-text")?.textContent).toContain(
       "1 linked measurement is unlinked",
     );
@@ -297,7 +335,8 @@ describe("space register", () => {
     button("Save space")?.click();
     expect(project.spaces).toHaveLength(2);
 
-    button("Delete House")?.click();
+    button("More actions for House")?.click();
+    button("Delete")?.click();
     expect(document.querySelector(".inline-confirm-text")?.textContent).toContain("child spaces");
     expect(document.querySelector(".inline-confirm .btn-danger")).toBeNull();
     document.querySelector<HTMLButtonElement>(".inline-confirm .btn-ghost")?.click();
@@ -343,6 +382,154 @@ describe("space register", () => {
 
     expect(project.spaces).toHaveLength(2);
     expect(rowFor("Kitchen")?.textContent).toContain("Room number 101 is also used");
+    button("Close")?.click();
+    await done;
+  });
+
+  it("shows the link action unprominent without a selection and no unlink", async () => {
+    const project = makeProject();
+    addSpace(project, "Kitchen", "building");
+    store.setProject(project, null);
+    const done = openSpacesDialog();
+
+    const link = button("Link selected measurement to Kitchen");
+    expect(link?.textContent?.trim()).toBe("Link selected measurement");
+    expect(link?.classList.contains("is-prominent")).toBe(false);
+    expect(rowFor("Kitchen")?.querySelector(".space-unlink-action")).toBeNull();
+    button("Close")?.click();
+    await done;
+  });
+
+  it("filters the tree by search text and keeps ancestor rows", async () => {
+    const project = makeProject();
+    const building = addSpace(project, "House", "building");
+    const floor = addSpace(project, "Ground", "floor", building.id);
+    addSpace(project, "Kitchen", "room", floor.id, "101");
+    addSpace(project, "Hall", "room", floor.id, "102");
+    store.setProject(project, null);
+    const done = openSpacesDialog();
+
+    typeSearch("kitchen");
+    expect(rowFor("Kitchen")).toBeDefined();
+    // Ancestors stay so the match still reads inside its building and floor.
+    expect(rowFor("Ground")).toBeDefined();
+    expect(rowFor("House")).toBeDefined();
+    expect(rowFor("Hall")).toBeUndefined();
+
+    typeSearch("101");
+    expect(rowFor("Kitchen")).toBeDefined();
+    expect(rowFor("Hall")).toBeUndefined();
+
+    typeSearch("room");
+    expect(rowFor("Kitchen")).toBeDefined();
+    expect(rowFor("Hall")).toBeDefined();
+
+    typeSearch("zzz");
+    expect(document.querySelectorAll(".space-row")).toHaveLength(0);
+    expect(document.body.textContent).toContain("No spaces match your search.");
+
+    typeSearch("");
+    expect(rowFor("Hall")).toBeDefined();
+    button("Close")?.click();
+    await done;
+  });
+
+  it("keeps search focus while a selection change rebuilds the list", async () => {
+    const project = makeProject();
+    const item = areaItem(project);
+    addSpace(project, "Kitchen", "building");
+    store.setProject(project, null);
+    const done = openSpacesDialog();
+
+    const input = searchInput();
+    input.focus();
+    typeSearch("kit");
+    expect(document.activeElement).toBe(input);
+
+    store.setSelection({ layerId: measureLayer(project).id, itemId: item.id });
+    expect(document.activeElement).toBe(input);
+    expect(input.value).toBe("kit");
+    expect(rowFor("Kitchen")).toBeDefined();
+
+    button("Close")?.click();
+    await done;
+  });
+
+  it("moves a space from the overflow menu in one mutation", async () => {
+    const project = makeProject();
+    addSpace(project, "Alpha", "building");
+    addSpace(project, "Beta", "building");
+    store.setProject(project, null);
+    const done = openSpacesDialog();
+
+    button("More actions for Beta")?.click();
+    button("Move up")?.click();
+    expect(project.spaces.map((space) => space.name)).toEqual(["Beta", "Alpha"]);
+    button("Close")?.click();
+    await done;
+  });
+
+  it("reveals the linked measurement from the overflow menu", async () => {
+    const project = makeProject();
+    const item = areaItem(project);
+    const space = addSpace(project, "Kitchen", "building");
+    item.spaceId = space.id;
+    store.setProject(project, null);
+    const revealItem = vi.fn();
+    const done = openSpacesDialog({ revealItem });
+
+    expect(rowFor("Kitchen")?.querySelector(".space-unlink-action")?.textContent?.trim()).toBe(
+      "Unlink",
+    );
+    button("More actions for Kitchen")?.click();
+    button("Show on drawing")?.click();
+
+    expect(revealItem).toHaveBeenCalledWith(item.pageId, measureLayer(project).id, item.id);
+    await done;
+  });
+
+  it("disables the toolbar actions while a space edit is open", async () => {
+    const project = makeProject();
+    // A pending room-text candidate keeps "Create rooms…" otherwise enabled.
+    areaItem(project, { room: "Hall" });
+    addSpace(project, "Kitchen", "building");
+    store.setProject(project, null);
+    const done = openSpacesDialog();
+
+    expect(button("New space")?.disabled).toBe(false);
+    expect(button("Create rooms from the room text")?.disabled).toBe(false);
+
+    button("Edit Kitchen")?.click();
+    const name = labelled<HTMLInputElement>("Name")!;
+    setValue(name, "Kitchen edited");
+
+    const add = button("New space");
+    const fromText = button("Create rooms from the room text");
+    expect(add?.disabled).toBe(true);
+    expect(fromText?.disabled).toBe(true);
+    // Activating them must not discard or rebuild the draft being typed.
+    add?.click();
+    fromText?.click();
+    expect(labelled<HTMLInputElement>("Name")?.value).toBe("Kitchen edited");
+    expect(project.spaces.map((space) => space.name)).toEqual(["Kitchen"]);
+
+    button("Cancel")?.click();
+    expect(button("New space")?.disabled).toBe(false);
+    expect(button("Create rooms from the room text")?.disabled).toBe(false);
+    button("Close")?.click();
+    await done;
+  });
+
+  it("lands a deep link on the target space", async () => {
+    const project = makeProject();
+    const kitchen = addSpace(project, "Kitchen", "room", "", "101");
+    store.setProject(project, null);
+    const done = openSpacesDialog({ revealSpaceId: kitchen.id });
+
+    await vi.waitFor(() => {
+      expect(document.activeElement?.getAttribute("aria-label")).toBe("Edit Kitchen");
+    });
+    expect(rowFor("Kitchen")).toBeDefined();
     button("Close")?.click();
     await done;
   });

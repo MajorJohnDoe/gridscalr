@@ -505,19 +505,19 @@ With a drawing tool active, the marker appears as soon as the pointer is over a 
 
 ## Rooms and spaces
 
-Open **View → Spaces…** (`Ctrl+Alt+R`) to keep a register of buildings, floors, rooms and zones next to the drawing. The register is a tree: a building contains floors, and a floor contains rooms or zones. Each row shows the type, the room number, the name and the area.
+Open **View → Spaces…** (`Ctrl+Alt+R`) to keep a register of buildings, floors, rooms and zones next to the drawing. The register is a tree: a building contains floors, and a floor contains rooms or zones. Each row shows the type, the room number, the name and the area. The search box above the list filters by name, room number or type and keeps the building and floor of a match visible; the chips above the list summarise how many spaces have no area yet, how many area measurements are selected, and how many room names have no space.
 
 ![Space register with a building, a floor and two rooms, with measured and manual area badges](screenshots/spaces.png)
 
 - **New space** adds a space. Choose the **Type**, the **Parent**, and then the room number, name, floor, usage and status that apply. **Page** links the space to one drawing page; the link is optional.
 - **Edit** changes any of those values, including the parent. A space cannot become its own parent or sit under one of its own children.
-- Use the arrow buttons to reorder a space among its siblings.
+- Use the **•••** menu on a row to move a space up or down among its siblings, show its linked measurement on the drawing, or delete it.
 
 ### Area source
 
 **Area source** decides where the area comes from; the area is never stored twice.
 
-- **Measured from linked area measurements** sums the visible area measurements linked to the space: additions minus deductions, converted to m². If no measurement is linked, the row shows **Missing** and a warning; GridScalr never falls back to a manual value on its own.
+- **Measured from linked area measurements** sums the visible area measurements linked to the space: additions minus deductions, converted to m². If no measurement is linked, the row shows the **Missing** tag; GridScalr never falls back to a manual value on its own.
 - **Manual area** stores the value you type. As soon as an area measurement is linked, the measured value wins and the row reports that the manual value is not used.
 - Hidden measurements and hidden layers are excluded from the area. Locked measurements are included.
 - If a linked measurement has no page scale, the area is reported as missing instead of presenting a partial sum.
@@ -525,9 +525,9 @@ Open **View → Spaces…** (`Ctrl+Alt+R`) to keep a register of buildings, floo
 ### Link a measurement
 
 1. Select one or more area measurements on the drawing.
-2. Open **View → Spaces…** and use the link action on the space row. The hint under the buttons names how many area measurements are selected.
+2. Open **View → Spaces…** and use **Link selected measurement** on the space row. Once a space has a linked measurement, the row also offers **Unlink** for the selected linked measurements.
 
-A link moves the measurement into the space; linking it to another space moves it again. Locked measurements cannot be linked, and only area measurements can be linked. The search action on a space row selects the first visible linked measurement and zooms to it.
+A link moves the measurement into the space; linking it to another space moves it again. Locked measurements cannot be linked, and only area measurements can be linked. **Show on drawing** in a row's **•••** menu selects the first visible linked measurement and zooms to it.
 
 ### Create rooms from the room text
 
