@@ -9,7 +9,7 @@ import { resolveScheduleTableStyle, type ScheduleTableStyle } from "../../featur
  * frame or per table, so panning a page with several placements stays cheap.
  */
 
-const DEFAULT_THEME = "medium-grey";
+const DEFAULT_THEME = "steel";
 
 let cached: { key: string; style: ScheduleTableStyle } | null = null;
 

@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { canvasAccent, resetCanvasAccent } from "../src/canvas/themeAccent";
-import { loadAppPreferences } from "../src/io/appPreferences";
+import { loadAppPreferences, normalizeThemePreference } from "../src/io/appPreferences";
 import {
   LIGHT_THEMES,
   THEME_OPTIONS,
@@ -60,11 +60,36 @@ describe("themes", () => {
     expect(document.documentElement.style.colorScheme).toBe("light");
   });
 
-  it("maps System to medium grey in dark mode and light-green in light mode", () => {
+  it("maps System to steel in dark mode and light-green in light mode", () => {
     mockSystem(false);
-    expect(resolveTheme("system")).toBe("medium-grey");
+    expect(resolveTheme("system")).toBe("steel");
     mockSystem(true);
     expect(resolveTheme("system")).toBe("light-green");
+  });
+
+  it("migrates disabled Jade and Graphite preferences to Steel (#516)", () => {
+    // Stored preferences from before Jade/Graphite were disabled must never
+    // land on a palette-less data-theme, on either the load or resolve path.
+    expect(normalizeThemePreference("jade")).toBe("steel");
+    expect(normalizeThemePreference("graphite")).toBe("steel");
+    expect(normalizeThemePreference("default")).toBe("steel");
+    expect(resolveTheme("jade" as never)).toBe("steel");
+    expect(applyTheme("graphite" as never)).toBe("steel");
+    expect(document.documentElement.dataset.theme).toBe("steel");
+    // Kept palettes resolve to themselves; only graphite/jade migrate.
+    for (const kept of [
+      "steel",
+      "medium-grey",
+      "light-green",
+      "light-grey",
+      "dark-grey",
+      "navy",
+      "slate",
+    ] as const) {
+      expect(resolveTheme(kept), kept).toBe(kept);
+      expect(normalizeThemePreference(kept), kept).toBe(kept);
+    }
+    expect(normalizeThemePreference("system")).toBe("system");
   });
 
   it("applies the medium grey palette as a dark theme", () => {
@@ -79,11 +104,22 @@ describe("themes", () => {
     expect(document.documentElement.dataset.theme).toBe("navy");
   });
 
-  it("offers every shipped palette in the theme picker", () => {
+  it("offers every selectable palette in the theme picker", () => {
     const offered = THEME_OPTIONS.filter((option) => option.value !== "system")
       .map((option) => option.value)
       .sort();
     expect(offered).toEqual([...THEMES].sort());
+    // The #516 lineup: Steel is the default, Jade and Graphite are disabled.
+    expect(THEME_OPTIONS.map((option) => option.value)).toEqual([
+      "system",
+      "steel",
+      "medium-grey",
+      "light-green",
+      "light-grey",
+      "dark-grey",
+      "navy",
+      "slate",
+    ]);
   });
 
   it("scopes every palette to its own data-theme attribute", () => {
@@ -94,17 +130,17 @@ describe("themes", () => {
   });
 
   it("reads the canvas chrome accent from the active palette", () => {
-    document.documentElement.dataset.theme = "graphite";
+    document.documentElement.dataset.theme = "steel";
     const values = new Map([
-      ["--jade", " #9db0c9"],
-      ["--on-accent", " #1a1f26"],
+      ["--jade", " #92c6ee"],
+      ["--on-accent", " #0c1a26"],
     ]);
     const spy = vi.spyOn(window, "getComputedStyle").mockReturnValue({
       getPropertyValue: (token: string) => values.get(token) ?? "",
     } as unknown as CSSStyleDeclaration);
     resetCanvasAccent();
     const { accent, onAccent } = canvasAccent();
-    expect({ accent, onAccent }).toEqual({ accent: "#9db0c9", onAccent: "#1a1f26" });
+    expect({ accent, onAccent }).toEqual({ accent: "#92c6ee", onAccent: "#0c1a26" });
     spy.mockRestore();
     resetCanvasAccent();
   });
@@ -200,9 +236,9 @@ describe("layers inset surfaces", () => {
     expect(parseTokens(readCss("src/styles/themes/light-green.css")).get("--glass-welcome")).toBe(
       "#ffffff",
     );
-    // The dark palettes keep the shipped dark gradient, not a light card.
-    expect(parseTokens(readCss("src/styles/themes/jade.css")).get("--glass-welcome")).toContain(
-      "rgba(34, 42, 47, 0.97)",
+    // The dark palettes keep a dark gradient, not a light card.
+    expect(parseTokens(readCss("src/styles/themes/steel.css")).get("--glass-welcome")).toContain(
+      "rgba(56, 56, 56, 0.97)",
     );
   });
 
@@ -286,10 +322,43 @@ describe("boot theme sync (#427)", () => {
     expect(bootLightThemes(boot.replace(' || theme === "light-grey"', ""))).not.toEqual(light);
   });
 
-  it("gives every shipped palette a boot palette", () => {
+  it("gives every selectable palette a boot palette", () => {
     const boot = readCss("public/boot-theme.js");
     for (const theme of THEMES) {
       expect(boot, theme).toMatch(new RegExp(`(?:^|\\s)(?:"${theme}"|${theme})\\s*:\\s*\\{`));
     }
+    expect(boot).not.toMatch(/^\s*(?:"jade"|jade|graphite)\s*:/m);
+  });
+
+  // The boot script is an IIFE over localStorage/window/document, so it can
+  // be executed directly in jsdom: this pins the pre-paint migration path,
+  // not just the text of the file.
+  function runBootTheme(storedTheme: string | null, systemLight?: boolean) {
+    const rootEl = document.documentElement;
+    rootEl.removeAttribute("data-theme");
+    rootEl.style.cssText = "";
+    if (storedTheme === null) localStorage.removeItem("gridscalr.preferences.v1");
+    else localStorage.setItem("gridscalr.preferences.v1", JSON.stringify({ theme: storedTheme }));
+    if (systemLight !== undefined) mockSystem(systemLight);
+    new Function(readCss("public/boot-theme.js"))();
+    return {
+      theme: rootEl.dataset.theme,
+      bg: rootEl.style.getPropertyValue("--boot-bg"),
+    };
+  }
+
+  it("paints Steel by default and migrates Jade/Graphite before first paint (#516)", () => {
+    expect(runBootTheme(null)).toEqual({ theme: "steel", bg: "#535353" });
+    for (const disabled of ["jade", "graphite", "default"]) {
+      expect(runBootTheme(disabled), disabled).toEqual({ theme: "steel", bg: "#535353" });
+    }
+  });
+
+  it("keeps kept palettes and the System mapping in the boot script (#516)", () => {
+    expect(runBootTheme("slate")).toEqual({ theme: "slate", bg: "#2f343b" });
+    expect(runBootTheme("medium-grey").theme).toBe("medium-grey");
+    expect(runBootTheme("system", false).theme).toBe("steel");
+    expect(runBootTheme("system", true).theme).toBe("light-green");
+    expect(runBootTheme("unknown-theme")).toEqual({ theme: "steel", bg: "#535353" });
   });
 });

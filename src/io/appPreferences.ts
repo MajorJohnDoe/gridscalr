@@ -7,17 +7,16 @@ export type { LanguagePreference };
 /** Locale-aware CSV for Excel, or RFC 4180 interchange for scripts. */
 export type CsvFormat = "locale" | "interchange";
 
-/** Stored theme choice. `system` maps dark to medium grey and light to light green. */
+/** Stored theme choice. `system` maps dark to steel and light to light green. */
 export type ThemePreference =
   | "system"
+  | "steel"
   | "medium-grey"
   | "light-green"
   | "light-grey"
   | "dark-grey"
-  | "jade"
   | "navy"
-  | "slate"
-  | "graphite";
+  | "slate";
 
 /** Allowed maximum gaps between periodic recovery snapshots. */
 export type AutosaveIntervalSeconds = 15 | 30 | 60;
@@ -66,7 +65,7 @@ const PREFERENCES_KEY = "gridscalr.preferences.v1";
 export const DEFAULT_APP_PREFERENCES: AppPreferences = {
   language: "system",
   csvFormat: "locale",
-  theme: "medium-grey",
+  theme: "steel",
   autosave: { enabled: true, intervalSeconds: 15 },
   backups: { retention: DEFAULT_BACKUP_RETENTION },
   performance: { recording: false },
@@ -83,21 +82,27 @@ function isCsvFormat(value: unknown): value is CsvFormat {
 function isTheme(value: unknown): value is ThemePreference {
   return (
     value === "system" ||
+    value === "steel" ||
     value === "medium-grey" ||
     value === "light-green" ||
     value === "light-grey" ||
     value === "dark-grey" ||
-    value === "jade" ||
     value === "navy" ||
-    value === "slate" ||
-    value === "graphite"
+    value === "slate"
   );
 }
 
-/** Older releases stored the jade palette as `default` and grey as `grey`. */
-function normalizeTheme(value: unknown): ThemePreference {
+/**
+ * Stored-preference migration for themes a release no longer offers. Older
+ * releases stored the jade palette as `default` and grey as `grey`; Jade and
+ * Graphite were disabled in favour of Steel, so any stored preference
+ * naming them (or the old `default`) resolves to Steel. Kept palettes keep
+ * their meaning, and an unknown value falls back to the Steel default.
+ * `public/boot-theme.js` repeats this table for the pre-paint boot screen.
+ */
+export function normalizeThemePreference(value: unknown): ThemePreference {
   if (value === "grey") return "dark-grey";
-  if (value === "default") return "jade";
+  if (value === "default" || value === "jade" || value === "graphite") return "steel";
   return isTheme(value) ? value : DEFAULT_APP_PREFERENCES.theme;
 }
 
@@ -159,7 +164,7 @@ export function loadAppPreferences(): AppPreferences {
       csvFormat: isCsvFormat(parsed.csvFormat)
         ? parsed.csvFormat
         : DEFAULT_APP_PREFERENCES.csvFormat,
-      theme: normalizeTheme(parsed.theme),
+      theme: normalizeThemePreference(parsed.theme),
       autosave: normalizeAutosavePreference(parsed.autosave),
       backups: normalizeBackupPreference(parsed.backups),
       performance: normalizePerformancePreference(parsed.performance),

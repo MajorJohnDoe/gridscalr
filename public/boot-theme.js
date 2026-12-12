@@ -7,16 +7,16 @@
  */
 (function () {
   var palettes = {
-    jade: {
-      bg: "#14181b",
-      text: "#e8eef1",
-      panel: "#1e2428",
-      border: "#30383d",
-      brand: "#35c2a1",
-      muted: "#9aa8ae",
-      errorBg: "#241b1b",
-      errorBorder: "#4a3030",
-      errorText: "#ffb4b4",
+    steel: {
+      bg: "#535353",
+      text: "#e6e6e6",
+      panel: "#4d4d4d",
+      border: "#3f3f3f",
+      brand: "#b9def9",
+      muted: "#d8d8d8",
+      errorBg: "#382626",
+      errorBorder: "#6b4444",
+      errorText: "#ffc4c4",
     },
     "light-green": {
       bg: "#f4f6f8",
@@ -84,32 +84,23 @@
       errorBorder: "#6b4444",
       errorText: "#ffc4c4",
     },
-    graphite: {
-      bg: "#26272a",
-      text: "#ffffff",
-      panel: "#2c2c2e",
-      border: "#444952",
-      brand: "#9db0c9",
-      muted: "#b0b6bf",
-      errorBg: "#332222",
-      errorBorder: "#5c3a3a",
-      errorText: "#ffc4c4",
-    },
   };
 
   try {
     var stored = JSON.parse(localStorage.getItem("gridscalr.preferences.v1") || "{}");
-    var preference = stored.theme || "medium-grey";
+    var preference = stored.theme || "steel";
     var theme = preference;
     if (preference === "system") {
       theme =
         window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches
           ? "light-green"
-          : "medium-grey";
+          : "steel";
     }
+    /* Disabled Jade/Graphite (and the old `default` alias) migrate to Steel;
+       this table mirrors normalizeThemePreference in src/io/appPreferences.ts. */
     if (theme === "grey") theme = "dark-grey";
-    if (theme === "default") theme = "jade";
-    if (!palettes[theme]) theme = "medium-grey";
+    if (theme === "default" || theme === "jade" || theme === "graphite") theme = "steel";
+    if (!palettes[theme]) theme = "steel";
     var palette = palettes[theme];
     var root = document.documentElement;
     root.dataset.theme = theme;

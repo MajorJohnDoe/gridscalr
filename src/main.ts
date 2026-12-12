@@ -1,5 +1,6 @@
 import "./styles/tokens.css";
 import "./styles/themes/medium-grey.css";
+import "./styles/themes/steel.css";
 import "./styles/themes/jade.css";
 import "./styles/themes/light-green.css";
 import "./styles/themes/light-grey.css";

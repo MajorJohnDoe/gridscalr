@@ -8,10 +8,16 @@ export const shots = [
       "A calibrated industrial takeoff with rectangle areas, counts, a deduction and drawing annotations.",
   },
   {
+    file: "theme-steel.png",
+    title: "Default (steel) theme",
+    alt: "GridScalr with the steel interface theme, a calibrated industrial floor plan and the Properties panel.",
+    description: "The default flat mid-grey theme with a steel-blue accent.",
+  },
+  {
     file: "theme-medium-grey.png",
-    title: "Default (medium gray) theme",
+    title: "Medium Gray theme",
     alt: "GridScalr with the medium gray interface theme, a calibrated industrial floor plan and the Properties panel.",
-    description: "The default neutral mid-gray theme with the jade accent.",
+    description: "The neutral mid-gray theme with the jade accent.",
   },
   {
     file: "theme-light-green.png",
@@ -32,12 +38,6 @@ export const shots = [
     description: "Low-chroma dark chrome with the jade accent.",
   },
   {
-    file: "theme-jade.png",
-    title: "Dark Jade theme",
-    alt: "GridScalr with the original dark jade interface theme, a calibrated industrial floor plan and the Properties panel.",
-    description: "The original dark palette with the jade accent.",
-  },
-  {
     file: "theme-navy.png",
     title: "Navy theme",
     alt: "GridScalr with the navy interface theme, a calibrated industrial floor plan and the Properties panel.",
@@ -48,12 +48,6 @@ export const shots = [
     title: "Slate theme",
     alt: "GridScalr with the slate interface theme, a calibrated industrial floor plan and the Properties panel.",
     description: "Blue-grey chrome with white text and a muted steel accent.",
-  },
-  {
-    file: "theme-graphite.png",
-    title: "Graphite theme",
-    alt: "GridScalr with the graphite interface theme, a calibrated industrial floor plan and the Properties panel.",
-    description: "Near-black neutral chrome with a muted steel accent.",
   },
   {
     file: "measure.png",

@@ -7,16 +7,20 @@
  * component-level token usage without importing the checking script itself.
  */
 
-/** Every shipped palette, including the default that `:root` carries. */
+/**
+ * Every selectable palette, including the Steel default. The Jade and
+ * Graphite palette files stay in `src/styles/themes/` dormant (no longer
+ * selectable or offered); they are not registered here, so the token gate
+ * and the picker cover exactly the palettes a user can choose.
+ */
 export const THEMES = [
+  "steel",
   "medium-grey",
   "light-green",
   "light-grey",
   "dark-grey",
-  "jade",
   "navy",
   "slate",
-  "graphite",
 ];
 
 /** Tokens every palette must define. */

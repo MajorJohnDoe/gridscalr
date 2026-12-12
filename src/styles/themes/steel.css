@@ -1,0 +1,100 @@
+/* Steel theme: the default flat mid-grey chrome with a steel-blue accent.
+   Panels sit on the flat #535353 family and the accent redefines the jade
+   roles, so no new theme variables are needed. A few mockup values were
+   adjusted to keep every text pair at WCAG AA on the mid-grey surfaces:
+   muted and primary text and the warning role lightened, the bright accent
+   lightened, the accent dim wash softened (0.22 -> 0.1) and the panel a
+   step below the app background so the steel-blue accent keeps its
+   saturation; see scripts/theme-token-rules.mjs and the axe gate. */
+
+:root[data-theme="steel"] {
+  color-scheme: dark;
+
+  --bg: #535353;
+  --bg-deep: #2e2e2e;
+  --panel: #4d4d4d;
+  --panel-raised: #575757;
+  --panel-hover: #636363;
+  --border: #3f3f3f;
+  --border-soft: #484848;
+  --text: #e6e6e6;
+  --text-strong: #ffffff;
+  --muted: #d8d8d8;
+  --muted-2: #bfbfbf;
+  --jade: #92c6ee;
+  --jade-bright: #b9def9;
+  --on-accent: #0c1a26;
+  --jade-dim: rgba(94, 169, 221, 0.1);
+  --cyan: #6fd3ee;
+  --amber: #f2b15c;
+  --violet: #b29af5;
+  --danger: #f49696;
+  --warning: #fad48f;
+  --shadow: 0 18px 50px rgba(0, 0, 0, 0.4);
+  --markups-bg: #454545;
+  --markups-head: #4d4d4d;
+  --markups-toolbar: #3a3a3a;
+  --markups-header: #515151;
+  --markups-hover: #595959;
+  --markups-border: #3f3f3f;
+  --markups-row-border: #3c3c3c;
+  --chrome-topbar: linear-gradient(180deg, #4a4a4a 0%, #434343 100%);
+  --chrome-rail: linear-gradient(180deg, #4d4d4d 0%, #3f3f3f 100%);
+  --surface-tab: #4d4d4d;
+  --surface-sunken: #2e2e2e;
+  --surface-inset: #404040;
+  --surface-inset-foot: rgb(255 255 255 / 10%);
+  --statusbar-bg: #2e2e2e;
+  --glass-panel: rgba(77, 77, 77, 0.96);
+  --glass-cropbar: rgba(58, 58, 58, 0.94);
+  --glass-strip: rgba(66, 66, 66, 0.97);
+  --glass-editor: rgba(38, 38, 38, 0.97);
+  --glass-editor-strong: rgba(38, 38, 38, 0.95);
+  --glass-editor-input: rgba(32, 32, 32, 0.6);
+  --glass-loading: rgba(46, 46, 46, 0.85);
+  --glass-controls: rgba(77, 77, 77, 0.94);
+  --glass-welcome: linear-gradient(180deg, rgba(56, 56, 56, 0.97), rgba(38, 38, 38, 0.98));
+  --modal-grad: linear-gradient(180deg, #575757, #454545);
+  --modal-border: #6a6a6a;
+  --toast-bg: #555555;
+  --input-sunken: #3a3a3a;
+  --overlay-lightbox: rgba(10, 10, 10, 0.9);
+  --hover-soft: rgba(255, 255, 255, 0.08);
+  --hover-softer: rgba(255, 255, 255, 0.05);
+  --hover-strong: rgba(255, 255, 255, 0.22);
+  --canvas-grid: rgba(220, 220, 220, 0.03);
+  --canvas-glow: rgba(94, 169, 221, 0.05);
+  --scrollbar: #a6a6a6;
+  --scrollbar-hover: #b5b5b5;
+  --scrollbar-active: #c4c4c4;
+  --border-hover: #6a6a6a;
+  --shadow-pop: 0 18px 48px rgba(0, 0, 0, 0.5);
+  --shadow-pop-sm: 0 12px 36px rgba(0, 0, 0, 0.45);
+  --shadow-toast: 0 8px 28px rgba(0, 0, 0, 0.4);
+  --shadow-soft: 0 2px 10px rgba(0, 0, 0, 0.3);
+  --shadow-strip: 0 8px 26px rgba(0, 0, 0, 0.4);
+  --shadow-label: 0 6px 22px rgba(0, 0, 0, 0.42);
+  --markups-inset: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  --hover-row: rgba(255, 255, 255, 0.016);
+  --placeholder: rgba(220, 220, 220, 0.44);
+  --hint: #c4c4c4;
+  --mark: rgba(242, 177, 92, 0.32);
+  --tool-dot-ring: rgba(255, 255, 255, 0.23);
+  --help-row: rgba(255, 255, 255, 0.035);
+  --help-figure-shadow: rgba(0, 0, 0, 0.45);
+  --export-list: rgba(0, 0, 0, 0.18);
+
+  /* Placed takeoff table: printed-document roles, neutral here. */
+  --table-paper: #ffffff;
+  --table-band-head: #e8edf2;
+  --table-band-row-alt: #eef2f6;
+  --table-band-group: #dde5ec;
+  --table-band-subtotal: #e9eef3;
+  --table-band-total: #232b33;
+  --table-ink: #1b232b;
+  --table-ink-strong: #0c1218;
+  --table-ink-inverse: #f8fafc;
+  --table-ink-muted: #5b6672;
+  --table-rule: #d2dae2;
+  --table-rule-strong: #9aa7b3;
+}

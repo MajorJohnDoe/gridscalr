@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-12T13:05:11.626Z",
+  "generatedAt": "2026-12-12T14:18:17.831Z",
   "appVersion": "1.0.0",
-  "sourceFingerprint": "171b6b0083544d78e80bd13e9cd86d102ee41cc8f51b353e1b49bdde9a945200",
+  "sourceFingerprint": "b070e011611a8ee1b462cb9ad7ac18de7ef13d400536d0028daea99d8272f2bd",
   "viewport": {
     "width": 1920,
     "height": 1080
@@ -15,10 +15,16 @@
       "description": "A calibrated industrial takeoff with rectangle areas, counts, a deduction and drawing annotations."
     },
     {
+      "file": "theme-steel.png",
+      "title": "Default (steel) theme",
+      "alt": "GridScalr with the steel interface theme, a calibrated industrial floor plan and the Properties panel.",
+      "description": "The default flat mid-grey theme with a steel-blue accent."
+    },
+    {
       "file": "theme-medium-grey.png",
-      "title": "Default (medium gray) theme",
+      "title": "Medium Gray theme",
       "alt": "GridScalr with the medium gray interface theme, a calibrated industrial floor plan and the Properties panel.",
-      "description": "The default neutral mid-gray theme with the jade accent."
+      "description": "The neutral mid-gray theme with the jade accent."
     },
     {
       "file": "theme-light-green.png",
@@ -39,12 +45,6 @@
       "description": "Low-chroma dark chrome with the jade accent."
     },
     {
-      "file": "theme-jade.png",
-      "title": "Dark Jade theme",
-      "alt": "GridScalr with the original dark jade interface theme, a calibrated industrial floor plan and the Properties panel.",
-      "description": "The original dark palette with the jade accent."
-    },
-    {
       "file": "theme-navy.png",
       "title": "Navy theme",
       "alt": "GridScalr with the navy interface theme, a calibrated industrial floor plan and the Properties panel.",
@@ -55,12 +55,6 @@
       "title": "Slate theme",
       "alt": "GridScalr with the slate interface theme, a calibrated industrial floor plan and the Properties panel.",
       "description": "Blue-grey chrome with white text and a muted steel accent."
-    },
-    {
-      "file": "theme-graphite.png",
-      "title": "Graphite theme",
-      "alt": "GridScalr with the graphite interface theme, a calibrated industrial floor plan and the Properties panel.",
-      "description": "Near-black neutral chrome with a muted steel accent."
     },
     {
       "file": "measure.png",
@@ -277,10 +271,16 @@
           "description": "A calibrated industrial takeoff with rectangle areas, counts, a deduction and drawing annotations."
         },
         {
+          "file": "sv/theme-steel.png",
+          "title": "Default (steel) theme",
+          "alt": "GridScalr with the steel interface theme, a calibrated industrial floor plan and the Properties panel.",
+          "description": "The default flat mid-grey theme with a steel-blue accent."
+        },
+        {
           "file": "sv/theme-medium-grey.png",
-          "title": "Default (medium gray) theme",
+          "title": "Medium Gray theme",
           "alt": "GridScalr with the medium gray interface theme, a calibrated industrial floor plan and the Properties panel.",
-          "description": "The default neutral mid-gray theme with the jade accent."
+          "description": "The neutral mid-gray theme with the jade accent."
         },
         {
           "file": "sv/theme-light-green.png",
@@ -301,12 +301,6 @@
           "description": "Low-chroma dark chrome with the jade accent."
         },
         {
-          "file": "sv/theme-jade.png",
-          "title": "Dark Jade theme",
-          "alt": "GridScalr with the original dark jade interface theme, a calibrated industrial floor plan and the Properties panel.",
-          "description": "The original dark palette with the jade accent."
-        },
-        {
           "file": "sv/theme-navy.png",
           "title": "Navy theme",
           "alt": "GridScalr with the navy interface theme, a calibrated industrial floor plan and the Properties panel.",
@@ -317,12 +311,6 @@
           "title": "Slate theme",
           "alt": "GridScalr with the slate interface theme, a calibrated industrial floor plan and the Properties panel.",
           "description": "Blue-grey chrome with white text and a muted steel accent."
-        },
-        {
-          "file": "sv/theme-graphite.png",
-          "title": "Graphite theme",
-          "alt": "GridScalr with the graphite interface theme, a calibrated industrial floor plan and the Properties panel.",
-          "description": "Near-black neutral chrome with a muted steel accent."
         },
         {
           "file": "sv/measure.png",
