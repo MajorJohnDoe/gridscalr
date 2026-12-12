@@ -242,37 +242,28 @@
   background: var(--panel-hover);
 }
 
-/* Inspector text actions as real buttons by default (#522). The panel's
-   ghost buttons (label resets/release, select Edit, Manage fields, Delete
-   layer, Takeoff place/more/configure/clear) used to be transparent until
-   hover, so they read as plain text. The old hover look is now the resting
-   look, at the same 26 px metrics from .btn/.btn-small; hover nudges the
-   background toward the text colour and strengthens the label. Scoping to
-   .inspector keeps every other screen's .btn-ghost unchanged: dialogs,
-   flyouts, the context bar, Markups, quantities and the Layers panel are
-   outside this subtree, and popovers are mounted on <body>. Toggles,
-   inspector icon toggles, status chips and both tab bars use other classes
-   and are not boxed by these rules. Disabled buttons keep the shared
-   .btn:disabled opacity (and its hover reset), so they stay distinct. */
-.inspector .btn-ghost {
-  background: var(--panel-hover);
-  border-color: var(--border-hover);
-  color: var(--text);
-}
+/* Inspector text actions are plain standard buttons by default (#526).
+   The panel's text actions (label resets/release, select Edit, Manage
+   fields, Delete layer, Takeoff place/more/configure/clear) are created
+   as `btn btn-small` with no ghost class, so they rest on the standard
+   raised button look by construction and need no panel-scoped ghost
+   override. The ghost class keeps its transparent look on every other
+   screen: dialogs, flyouts, the context bar, Markups, quantities and
+   the Layers panel are unchanged. Toggles, inspector icon toggles,
+   status chips and both tab bars use other classes and are not boxed
+   by these rules. Disabled buttons keep the shared .btn:disabled
+   opacity (and its hover reset), so they stay distinct.
 
-.inspector .btn-ghost:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--panel-hover) 92%, var(--text) 8%);
-  border-color: var(--border-hover);
-  color: var(--text-strong);
-}
-
-/* The panel's two icon-only actions: the collapse chevron in the panel
-   header and the custom-field clear ×. Named classes only, so an active
-   icon-toggle state elsewhere in the panel can never be flattened. */
+   The panel's two icon-only actions stay boxed by default: the
+   collapse chevron in the panel header and the custom-field clear ×.
+   Named classes only, so an active icon-toggle state elsewhere in the
+   panel can never be flattened. Their resting look is the standard
+   button look; hover keeps the #522 lift (a panel-hover mix nudged
+   toward the text colour, a stronger border and label). */
 .inspector .icon-btn.inspector-settings,
 .inspector .icon-btn.field-value-clear {
-  background: var(--panel-hover);
-  border-color: var(--border-hover);
+  background: var(--panel-raised);
+  border-color: var(--border);
   color: var(--text);
 }
 

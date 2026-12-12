@@ -40,7 +40,7 @@ export function appendFieldsSection(section: HTMLElement, options: FieldsSection
   section.append(head);
 
   const disabled = locked || store.readOnly;
-  const manage = el("button", "btn btn-small btn-ghost", t("fields.manage"));
+  const manage = el("button", "btn btn-small", t("fields.manage"));
   manage.type = "button";
   manage.disabled = store.readOnly;
   manage.addEventListener("click", () => {

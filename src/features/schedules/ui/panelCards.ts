@@ -50,7 +50,7 @@ export function summaryCardsElement(
       article.append(el("p", "schedules-card-note", note));
     }
     if (card.roleMissing || card.empty || card.missingCount > 0 || card.uncalibratedCount > 0) {
-      const configure = el("button", "btn btn-small btn-ghost schedules-card-configure");
+      const configure = el("button", "btn btn-small schedules-card-configure");
       configure.type = "button";
       configure.textContent = t("schedules.card.configure");
       configure.setAttribute(

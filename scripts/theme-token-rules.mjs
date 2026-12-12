@@ -86,9 +86,12 @@ const PAIRS = [
   ["--text", "--bg", 4.5],
   ["--text-strong", "--bg", 4.5],
   ["--text", "--panel", 4.5],
-  /* #522: the inspector's ghost buttons now rest on --panel-hover (the old
-     hover surface) with --text, and strengthen to --text-strong on hover, so
-     both resting pairs are AA contracts, not just the panel pair above. */
+  /* #526: the inspector's text actions are plain `btn btn-small`, so they
+     rest on --panel-raised with --text like every standard button, and the
+     panel's boxed icon buttons use the same resting pair. The hover pairs
+     stay AA contracts for the standard button hover, the dialog ghost
+     hover and the panel icon hover below. */
+  ["--text", "--panel-raised", 4.5],
   ["--text", "--panel-hover", 4.5],
   ["--text-strong", "--panel-hover", 4.5],
   ["--muted", "--bg", 4.5],
@@ -332,10 +335,11 @@ export function checkThemeTokens(theme, css) {
     }
   }
 
-  // #522 inspector mixes: the active section tab lays a 12 % --jade tint over
-  // --panel under --text-strong, and a hovered panel ghost button mixes
-  // --text into --panel-hover under --text-strong. Neither surface is a solid
-  // PAIRS entry, so composite/mix them here like the danger button above.
+  // Inspector mixes: the active section tab lays a 12 % --jade tint over
+  // --panel under --text-strong, and a hovered panel icon button mixes
+  // --text into --panel-hover under --text-strong (#522 hover, kept by
+  // #526). Neither surface is a solid PAIRS entry, so composite/mix them
+  // here like the danger button above.
   const jade = parseColor(tokens.get("--jade"));
   const panel = parseColor(tokens.get("--panel"));
   const panelHover = parseColor(tokens.get("--panel-hover"));
@@ -354,7 +358,7 @@ export function checkThemeTokens(theme, css) {
     const ratio = contrastOf(dangerTextStrong, hoverSurface);
     if (ratio + 0.005 < 4.5) {
       issues.push(
-        `${theme}: --text-strong on the hovered inspector ghost button is ${ratio.toFixed(2)}:1 (needs 4.5:1)`,
+        `${theme}: --text-strong on the hovered inspector icon button is ${ratio.toFixed(2)}:1 (needs 4.5:1)`,
       );
     }
   }
@@ -363,8 +367,9 @@ export function checkThemeTokens(theme, css) {
   // --modal-grad stop, and a dialog primary lays a 15 % --jade mix of
   // --text-strong on a translucent --jade tint over the flat --panel body
   // (22 % resting, 30 % hovered, 10 % disabled; see .modal .btn-primary in
-  // dialogs.css). The ghost pair is already pinned above (--text and
-  // --text-strong on --panel-hover, plus --text on --panel).
+  // dialogs.css). The ghost pairs are already pinned above (--text on
+  // --panel-raised resting and on --panel-hover hovered, plus --text-strong
+  // on --panel-hover hovered, and --text on --panel).
   if (dangerTextStrong) {
     for (const [index, stop] of colorsIn(tokens.get("--modal-grad") ?? "").entries()) {
       const ratio = contrastOf(dangerTextStrong, stop);

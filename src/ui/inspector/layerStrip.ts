@@ -132,7 +132,7 @@ export function deleteLayerButton(
   const subtree = layerSubtreeSize(project, layer.id);
   const button = el(
     "button",
-    "btn btn-small btn-ghost inspector-delete-layer",
+    "btn btn-small inspector-delete-layer",
     t("inspector.deleteLayerCount", { count: subtree.items }),
   );
   button.type = "button";
