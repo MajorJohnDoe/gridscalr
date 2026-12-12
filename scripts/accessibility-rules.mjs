@@ -39,14 +39,13 @@ export const A11Y_SURFACES = [
  * regression in one palette fails the gate instead of becoming a note (F-116).
  */
 export const A11Y_THEMES = [
+  { id: "steel", label: "Steel" },
   { id: "medium-grey", label: "Medium Gray" },
   { id: "light-green", label: "Light Green" },
   { id: "light-grey", label: "Light Gray" },
   { id: "dark-grey", label: "Dark Gray" },
-  { id: "jade", label: "Jade" },
   { id: "navy", label: "Navy" },
   { id: "slate", label: "Slate" },
-  { id: "graphite", label: "Graphite" },
 ];
 
 /**

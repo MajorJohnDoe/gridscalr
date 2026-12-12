@@ -1429,24 +1429,34 @@ try {
   );
 
   await page.emulateMedia({ colorScheme: "dark" });
-  await page.waitForFunction(() => document.documentElement.dataset.theme === "medium-grey");
+  await page.waitForFunction(() => document.documentElement.dataset.theme === "steel");
   const darkSurfaces = await readLayerSurfaces(page);
-  assert.equal(
-    darkSurfaces.rows,
-    "rgba(46, 48, 49, 0.68)",
-    "Medium Grey layer rows must keep the 0.26.0 surface",
-  );
+  assert.equal(darkSurfaces.rows, "rgb(64, 64, 64)", "Steel layer rows must use the steel inset");
   assert.equal(
     darkSurfaces.foot,
     "rgba(255, 255, 255, 0.1)",
-    "Medium Grey footer must keep the 0.26.0 surface",
+    "Steel footer must keep its own strip",
   );
   assert.notEqual(darkSurfaces.rows, darkSurfaces.panel, "the rows should read as an inset");
   assert.notEqual(darkSurfaces.foot, darkSurfaces.panel, "the footer should leave the panel");
 
+  // Medium Grey keeps the 0.26.0 surfaces it has always had.
+  await themeSelect.selectOption("medium-grey");
+  const mediumSurfaces = await readLayerSurfaces(page);
+  assert.equal(
+    mediumSurfaces.rows,
+    "rgba(46, 48, 49, 0.68)",
+    "Medium Grey layer rows must keep the 0.26.0 surface",
+  );
+  assert.equal(
+    mediumSurfaces.foot,
+    "rgba(255, 255, 255, 0.1)",
+    "Medium Grey footer must keep the 0.26.0 surface",
+  );
+
   // Every other palette keeps a readable row surface and a footer strip that
   // stays distinct from both the rows and the panel behind them.
-  for (const theme of ["dark-grey", "jade", "navy", "slate", "graphite"]) {
+  for (const theme of ["dark-grey", "navy", "slate"]) {
     await themeSelect.selectOption(theme);
     const surfaces = await readLayerSurfaces(page);
     assert.ok(surfaces, `${theme}: the Layers sections should render their inset surfaces`);

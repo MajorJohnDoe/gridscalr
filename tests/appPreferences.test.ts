@@ -37,7 +37,7 @@ describe("app preferences", () => {
     expect(DEFAULT_APP_PREFERENCES).toEqual({
       language: "system",
       csvFormat: "locale",
-      theme: "medium-grey",
+      theme: "steel",
       autosave: { enabled: true, intervalSeconds: 15 },
       backups: { retention: 3 },
       performance: { recording: false },
@@ -72,7 +72,7 @@ describe("app preferences", () => {
     expect(loadAppPreferences()).toEqual({
       language: "sv",
       csvFormat: "locale",
-      theme: "medium-grey",
+      theme: "steel",
       autosave: { enabled: true, intervalSeconds: 15 },
       backups: { retention: 3 },
       performance: { recording: false },
@@ -82,7 +82,7 @@ describe("app preferences", () => {
     expect(loadAppPreferences()).toEqual({
       language: "system",
       csvFormat: "interchange",
-      theme: "medium-grey",
+      theme: "steel",
       autosave: { enabled: true, intervalSeconds: 15 },
       backups: { retention: 3 },
       performance: { recording: false },
@@ -143,7 +143,28 @@ describe("app preferences", () => {
     expect(loadAppPreferences().theme).toBe("dark-grey");
 
     localStorage.setItem("gridscalr.preferences.v1", JSON.stringify({ theme: "default" }));
-    expect(loadAppPreferences().theme).toBe("jade");
+    expect(loadAppPreferences().theme).toBe("steel");
+  });
+
+  it("migrates stored Jade and Graphite preferences to Steel (#516)", () => {
+    for (const disabled of ["jade", "graphite"]) {
+      localStorage.setItem("gridscalr.preferences.v1", JSON.stringify({ theme: disabled }));
+      expect(loadAppPreferences().theme, disabled).toBe("steel");
+    }
+    // Kept palettes (and System) keep their stored meaning unchanged.
+    for (const kept of [
+      "system",
+      "steel",
+      "medium-grey",
+      "light-green",
+      "light-grey",
+      "dark-grey",
+      "navy",
+      "slate",
+    ]) {
+      localStorage.setItem("gridscalr.preferences.v1", JSON.stringify({ theme: kept }));
+      expect(loadAppPreferences().theme, kept).toBe(kept);
+    }
   });
 
   it("merges patches and persists them", () => {
@@ -151,7 +172,7 @@ describe("app preferences", () => {
     expect(saved).toEqual({
       language: "en",
       csvFormat: "locale",
-      theme: "medium-grey",
+      theme: "steel",
       autosave: { enabled: true, intervalSeconds: 15 },
       backups: { retention: 3 },
       performance: { recording: false },
@@ -162,7 +183,7 @@ describe("app preferences", () => {
     expect(next).toEqual({
       language: "en",
       csvFormat: "interchange",
-      theme: "medium-grey",
+      theme: "steel",
       autosave: { enabled: true, intervalSeconds: 15 },
       backups: { retention: 3 },
       performance: { recording: false },
@@ -182,7 +203,7 @@ describe("app preferences", () => {
     expect(enabled).toEqual({
       language: "sv",
       csvFormat: "locale",
-      theme: "medium-grey",
+      theme: "steel",
       autosave: { enabled: true, intervalSeconds: 30 },
       backups: { retention: 3 },
       performance: { recording: false },
@@ -195,7 +216,7 @@ describe("app preferences", () => {
     expect(saved).toEqual({
       language: "system",
       csvFormat: "locale",
-      theme: "medium-grey",
+      theme: "steel",
       autosave: { enabled: true, intervalSeconds: 15 },
       backups: { retention: 6 },
       performance: { recording: false },

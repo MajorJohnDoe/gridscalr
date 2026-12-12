@@ -112,16 +112,15 @@ describe("accessibility gate rules", () => {
     ]);
   });
 
-  it("runs the shell and dialogs in every shipped palette", () => {
+  it("runs the shell and dialogs in every selectable palette", () => {
     expect(A11Y_THEMES.map((theme) => theme.id)).toEqual([
+      "steel",
       "medium-grey",
       "light-green",
       "light-grey",
       "dark-grey",
-      "jade",
       "navy",
       "slate",
-      "graphite",
     ]);
     expect(A11Y_THEMES.find((theme) => theme.id === "light-green")?.label).toBe("Light Green");
   });
@@ -131,13 +130,13 @@ describe("accessibility gate rules", () => {
     expect(checks).toHaveLength(A11Y_THEMES.length * A11Y_SURFACES.length);
     expect(new Set(checks.map((check) => check.key)).size).toBe(checks.length);
     expect(checks[0]).toEqual({
-      key: "medium-grey:shell",
-      theme: "medium-grey",
-      themeLabel: "Medium Gray",
+      key: "steel:shell",
+      theme: "steel",
+      themeLabel: "Steel",
       surface: "shell",
       surfaceLabel: "Main shell",
     });
-    expect(checks.at(-1)?.key).toBe("graphite:takeoff-cards");
+    expect(checks.at(-1)?.key).toBe("slate:takeoff-cards");
   });
 
   it("lets a test narrow the theme list without changing the surfaces", () => {

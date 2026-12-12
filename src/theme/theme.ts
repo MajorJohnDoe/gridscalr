@@ -1,15 +1,13 @@
-import { loadAppPreferences, saveAppPreferences, type ThemePreference } from "../io/appPreferences";
+import {
+  loadAppPreferences,
+  normalizeThemePreference,
+  saveAppPreferences,
+  type ThemePreference,
+} from "../io/appPreferences";
 import type { MessageKey } from "../i18n/types.generated";
 
 export type ThemeId =
-  | "medium-grey"
-  | "light-green"
-  | "light-grey"
-  | "dark-grey"
-  | "jade"
-  | "navy"
-  | "slate"
-  | "graphite";
+  "steel" | "medium-grey" | "light-green" | "light-grey" | "dark-grey" | "navy" | "slate";
 
 export interface ThemeOption {
   value: ThemePreference;
@@ -18,14 +16,13 @@ export interface ThemeOption {
 
 export const THEME_OPTIONS: ThemeOption[] = [
   { value: "system", labelKey: "theme.system" },
+  { value: "steel", labelKey: "theme.steel" },
   { value: "medium-grey", labelKey: "theme.mediumGrey" },
   { value: "light-green", labelKey: "theme.lightGreen" },
   { value: "light-grey", labelKey: "theme.lightGrey" },
   { value: "dark-grey", labelKey: "theme.darkGrey" },
-  { value: "jade", labelKey: "theme.jade" },
   { value: "navy", labelKey: "theme.navy" },
   { value: "slate", labelKey: "theme.slate" },
-  { value: "graphite", labelKey: "theme.graphite" },
 ];
 
 const LIGHT_QUERY = "(prefers-color-scheme: light)";
@@ -39,9 +36,13 @@ const LIGHT_QUERY = "(prefers-color-scheme: light)";
 export const LIGHT_THEMES: ReadonlySet<ThemeId> = new Set<ThemeId>(["light-green", "light-grey"]);
 
 export function resolveTheme(preference: ThemePreference): ThemeId {
-  if (preference !== "system") return preference;
-  if (typeof window === "undefined" || !window.matchMedia) return "medium-grey";
-  return window.matchMedia(LIGHT_QUERY).matches ? "light-green" : "medium-grey";
+  // Normalizing here too (not only in loadAppPreferences) means a stored
+  // Jade/Graphite preference handed straight to applyTheme still resolves
+  // to Steel instead of a palette-less data-theme.
+  const normalized = normalizeThemePreference(preference);
+  if (normalized !== "system") return normalized;
+  if (typeof window === "undefined" || !window.matchMedia) return "steel";
+  return window.matchMedia(LIGHT_QUERY).matches ? "light-green" : "steel";
 }
 
 export function applyTheme(preference: ThemePreference): ThemeId {
@@ -53,7 +54,7 @@ export function applyTheme(preference: ThemePreference): ThemeId {
 }
 
 export function setThemePreference(preference: ThemePreference): ThemeId {
-  saveAppPreferences({ theme: preference });
+  saveAppPreferences({ theme: normalizeThemePreference(preference) });
   const theme = applyTheme(preference);
   window.dispatchEvent(new CustomEvent("gridscalr:theme-changed", { detail: theme }));
   return theme;

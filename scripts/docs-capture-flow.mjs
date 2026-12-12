@@ -80,14 +80,13 @@ export async function captureDocumentation(page, { outputDir, base, locale = "en
   await capture("hero.png");
 
   for (const theme of [
+    "steel",
     "medium-grey",
     "light-green",
     "light-grey",
     "dark-grey",
-    "jade",
     "navy",
     "slate",
-    "graphite",
   ]) {
     await selectTheme(theme);
     await capture(`theme-${theme}.png`);
@@ -104,7 +103,7 @@ export async function captureDocumentation(page, { outputDir, base, locale = "en
   await capture("layers-light-green.png");
   await lightMeasureLayer.getByRole("button", { name: labels.collapseMeasurementsPattern }).click();
   await page.getByRole("button", { name: labels.pagesButton, exact: true }).click();
-  await selectTheme("medium-grey");
+  await selectTheme("steel");
 
   await page.locator('.page-card[data-page="4"]').click();
   await page.getByRole("button", { name: labels.layersButton, exact: true }).click();
