@@ -408,7 +408,7 @@ try {
     resizedLabel.labelSize > sizeBeforeDrag,
     "dragging the label corner should increase its paper-space size",
   );
-  await page.getByRole("button", { name: /Label on drawing/ }).click();
+  await page.getByRole("tab", { name: /Appearance/ }).click();
   await page.getByRole("button", { name: "Reset label size" }).click();
   assert.equal(
     (await itemById("item_floor_living")).labelSize,
@@ -466,7 +466,7 @@ try {
   // 7b. Length line style: dashed measurement lines.
   await page.keyboard.press("v");
   await selectItem("item_wall_partition");
-  await page.getByRole("button", { name: /Appearance/ }).click();
+  await page.getByRole("tab", { name: /Appearance/ }).click();
   await page.getByLabel("Measurement line style").selectOption("dashed");
   assert.equal(
     (await itemById("item_wall_partition")).lineStyle,
@@ -826,6 +826,7 @@ try {
 
   // 13. The 30 s source check must not interrupt an edit in Properties.
   await selectItem(volumeId);
+  await page.getByRole("tab", { name: /Measurement & quantities/ }).click();
   const labelInput = page.locator("#selection-label-input");
   await labelInput.waitFor();
   await labelInput.click();

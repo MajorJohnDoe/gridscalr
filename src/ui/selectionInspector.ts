@@ -1,14 +1,7 @@
-import { inspectionStatusLabel } from "../features/schematics";
-import { findSchedule } from "../features/schedules";
 import { t } from "../i18n";
-import { countTypeLabel } from "../model/countTypes";
-import { categoryForItem } from "../model/categories";
 import { findItem, isMeasurementKind, itemIsLocked, itemIsVisible } from "../model/layers";
-import { itemMetrics } from "../model/measure";
+import { itemKindLabel, itemMetrics } from "../model/measure";
 import { pageNumber } from "../model/pages";
-import { clampLabelSize } from "../model/label";
-import { formatNumber } from "../model/units";
-import { imageModeOf, imageOpacity } from "../model/images";
 import { store } from "../state/store";
 import { el } from "./dom";
 import type { PanelActions } from "./panels";
@@ -17,6 +10,7 @@ import {
   appendAreaMode,
   appendMeasurementLabel,
   appendMeasurementQuantities,
+  measurementLabelState,
 } from "./inspector/measurement";
 import { appendDrawing } from "./inspector/drawing";
 import { appendImage } from "./inspector/image";
@@ -29,162 +23,100 @@ import { appendStyle } from "./inspector/style";
 import { appendSelectionBanners, appendSelectionHeader } from "./inspector/summary";
 import { appendSchedule } from "./inspector/schedule";
 import { appendSymbol } from "./inspector/symbol";
+import { appendInspectorSectionTabs, appendInspectorTabPanel } from "./inspector/tabs";
 import { appendFieldsSection } from "../features/fields";
 
-function measurementSummary(context: InspectorContext): string {
-  const { project, item } = context;
-  if (item.kind === "count") return countTypeLabel(project, item.countType);
-  return categoryForItem(project, item)?.name ?? "";
-}
-
-function labelSizeSummary(context: InspectorContext): string {
-  const size = clampLabelSize(context.item.labelSize ?? context.project.settings.labelSize);
-  return `${formatNumber(size, 1)} pt`;
-}
-
-function cloudFillSummary(context: InspectorContext): string {
+/**
+ * Two section tabs per item type (issue #512): a data tab holding the item's
+ * data groups from #503, and an Appearance tab holding its style groups plus
+ * (for measurements) the label sub-block. Content is regrouped only — every
+ * former accordion control appears exactly once, in the same order.
+ */
+function sectionTabs(context: InspectorContext): { groupId: string; dataLabel: string } {
   const { item } = context;
-  if (!item.fillColor) return t("inspector.fillOff");
-  return `${Math.round((item.opacity ?? 0.22) * 100)}%`;
+  if (isMeasurementKind(item.kind)) {
+    return { groupId: "measurement", dataLabel: t("inspector.groupMeasurement") };
+  }
+  if (item.kind === "symbol") {
+    return { groupId: "symbol", dataLabel: t("inspector.groupSymbol") };
+  }
+  if (item.kind === "image") {
+    return { groupId: "image", dataLabel: t("inspector.groupImage") };
+  }
+  if (item.kind === "schedule") {
+    return { groupId: "schedule", dataLabel: t("inspector.groupSchedule") };
+  }
+  return { groupId: item.kind, dataLabel: itemKindLabel(item.kind) };
 }
 
-function fontSizeSummary(context: InspectorContext): string {
-  return `${context.item.fontSize ?? 12} pt`;
+/**
+ * Custom fields are item metadata, so their section belongs in the data tab
+ * for every kind, never in Appearance. `appendFieldsSection` is
+ * measurement-scoped today and renders nothing for other kinds; calling it
+ * uniformly keeps the placement explicit and preserves #503 parity.
+ */
+function appendDataTabFields(panel: HTMLElement, context: InspectorContext): void {
+  appendFieldsSection(panel, {
+    project: context.project,
+    item: context.item,
+    locked: context.locked,
+  });
 }
 
-function symbolSummary(context: InspectorContext): string {
-  return context.item.status
-    ? inspectionStatusLabel(context.item.status)
-    : t("inspector.notAssessed");
-}
-
-function imageSummary(context: InspectorContext): string {
-  const mode =
-    imageModeOf(context.item) === "background"
-      ? t("inspector.backgroundMode")
-      : t("inspector.annotationMode");
-  return `${mode} · ${Math.round(imageOpacity(context.item) * 100)}%`;
-}
-
-function appendGroupedSections(content: HTMLElement, context: InspectorContext): void {
+function appendTabbedSections(
+  dataPanel: HTMLElement,
+  appearancePanel: HTMLElement,
+  context: InspectorContext,
+): void {
   const { item } = context;
 
   if (isMeasurementKind(item.kind)) {
-    const measureBody = inspectorGroup(content, {
-      id: "measurement",
-      title: t("inspector.groupMeasurement"),
-      summary: measurementSummary(context),
-      defaultOpen: true,
-    });
-    appendMeasurementQuantities(measureBody, context, { areaMode: false });
-    appendLabel(measureBody, context);
-    appendFieldsSection(measureBody, {
-      project: context.project,
-      item,
-      locked: context.locked,
-    });
-
-    const labelBody = inspectorGroup(content, {
-      id: "label",
-      title: t("inspector.groupLabel"),
-      summary: labelSizeSummary(context),
-      defaultOpen: false,
-    });
-    appendMeasurementLabel(labelBody, context);
-
-    const appearanceBody = inspectorGroup(content, {
-      id: "appearance",
-      title: t("inspector.groupAppearance"),
-      summary: t("inspector.groupAppearanceSummary"),
-      defaultOpen: false,
-    });
-    appendStyle(appearanceBody, context, "appearance");
-
+    appendMeasurementQuantities(dataPanel, context, { areaMode: false });
+    appendLabel(dataPanel, context);
     if (item.kind === "area") {
-      const areaBody = inspectorGroup(content, {
-        id: "area",
-        title: t("inspector.groupArea"),
-        summary:
-          (item.areaMode ?? "add") === "add"
-            ? t("inspector.addToArea")
-            : t("inspector.deductFromArea"),
-        defaultOpen: false,
-      });
-      appendAreaMode(areaBody, context);
+      const areaBlock = el("div", "inspector-sub-block");
+      areaBlock.append(el("div", "inspector-sub-block-head", t("inspector.groupArea")));
+      appendAreaMode(areaBlock, context);
+      dataPanel.append(areaBlock);
     }
+    appendDataTabFields(dataPanel, context);
+
+    appendStyle(appearancePanel, context, "appearance");
+    appendMeasurementLabel(appearancePanel, context);
     return;
   }
 
   if (item.kind === "cloud") {
-    const textBody = inspectorGroup(content, {
-      id: "cloud-text",
-      title: t("inspector.groupTextLabel"),
-      defaultOpen: true,
-    });
-    appendLabel(textBody, context);
-    appendDrawing(textBody, context, "text");
-
-    const fillBody = inspectorGroup(content, {
-      id: "cloud-fill",
-      title: t("inspector.groupCloudFill"),
-      summary: cloudFillSummary(context),
-      defaultOpen: true,
-    });
-    appendDrawing(fillBody, context, "box");
-    appendDrawing(fillBody, context, "cloud");
-
-    const drawingTextBody = inspectorGroup(content, {
-      id: "cloud-font",
-      title: t("inspector.groupDrawingText"),
-      summary: fontSizeSummary(context),
-      defaultOpen: false,
-    });
-    appendStyle(drawingTextBody, context, "text");
+    appendLabel(dataPanel, context);
+    appendDrawing(dataPanel, context, "text");
+    appendDrawing(dataPanel, context, "box");
+    appendDrawing(dataPanel, context, "cloud");
+    appendDataTabFields(dataPanel, context);
+    appendStyle(appearancePanel, context, "text");
     return;
   }
 
   if (item.kind === "symbol") {
-    const symbolBody = inspectorGroup(content, {
-      id: "symbol",
-      title: t("inspector.groupSymbol"),
-      summary: symbolSummary(context),
-      defaultOpen: true,
-    });
-    appendLabel(symbolBody, context);
-    appendSymbol(symbolBody, context);
-    appendStyle(symbolBody, context, "rotation");
+    appendLabel(dataPanel, context);
+    appendSymbol(dataPanel, context);
+    appendDataTabFields(dataPanel, context);
+    appendStyle(appearancePanel, context, "rotation");
     return;
   }
 
   if (item.kind === "image") {
-    const imageBody = inspectorGroup(content, {
-      id: "image",
-      title: t("inspector.groupImage"),
-      summary: imageSummary(context),
-      defaultOpen: true,
-    });
-    appendLabel(imageBody, context);
-    appendImage(imageBody, context);
-    appendStyle(imageBody, context, "rotation");
+    appendLabel(dataPanel, context);
+    appendImage(dataPanel, context);
+    appendDataTabFields(dataPanel, context);
+    appendStyle(appearancePanel, context, "rotation");
     return;
   }
 
   if (item.kind === "schedule") {
-    const scheduleBody = inspectorGroup(content, {
-      id: "schedule",
-      title: t("inspector.groupSchedule"),
-      summary: findSchedule(context.project, context.item.scheduleId)?.name ?? "",
-      defaultOpen: true,
-    });
-    appendLabel(scheduleBody, context);
-    appendSchedule(scheduleBody, context);
-    const appearanceBody = inspectorGroup(content, {
-      id: "appearance",
-      title: t("inspector.groupAppearance"),
-      summary: t("inspector.groupAppearanceSummary"),
-      defaultOpen: false,
-    });
-    appendStyle(appearanceBody, context, "appearance");
+    appendLabel(dataPanel, context);
+    appendSchedule(dataPanel, context);
+    appendDataTabFields(dataPanel, context);
+    appendStyle(appearancePanel, context, "appearance");
     return;
   }
 
@@ -195,38 +127,23 @@ function appendGroupedSections(content: HTMLElement, context: InspectorContext):
     item.kind === "stamp" ||
     item.kind === "delta"
   ) {
-    const textBody = inspectorGroup(content, {
-      id: "text-label",
-      title: t("inspector.groupTextLabel"),
-      defaultOpen: true,
-    });
-    appendLabel(textBody, context);
-    appendDrawing(textBody, context, "text");
-    appendDrawing(textBody, context, "box");
-    appendStyle(textBody, context, "rotation");
-
-    const drawingTextBody = inspectorGroup(content, {
-      id: "drawing-text",
-      title: t("inspector.groupDrawingText"),
-      summary: fontSizeSummary(context),
-      defaultOpen: false,
-    });
-    appendStyle(drawingTextBody, context, "text");
+    appendLabel(dataPanel, context);
+    appendDrawing(dataPanel, context, "text");
+    appendDrawing(dataPanel, context, "box");
+    appendDataTabFields(dataPanel, context);
+    appendStyle(appearancePanel, context, "rotation");
+    appendStyle(appearancePanel, context, "text");
     return;
   }
 
-  // Drawing shapes, rails and any remaining kinds: one open first group
-  // holding their existing controls, regrouped but never dropped.
-  const drawingBody = inspectorGroup(content, {
-    id: "drawing",
-    title: t("inspector.groupDrawing"),
-    defaultOpen: true,
-  });
-  appendLabel(drawingBody, context);
-  appendSymbol(drawingBody, context);
-  appendDrawing(drawingBody, context, "highlight");
-  appendStyle(drawingBody, context, "appearance");
-  appendStyle(drawingBody, context, "rotation");
+  // Drawing shapes, rails and any remaining kinds: data controls in the data
+  // tab, style controls in Appearance, regrouped but never dropped.
+  appendLabel(dataPanel, context);
+  appendSymbol(dataPanel, context);
+  appendDrawing(dataPanel, context, "highlight");
+  appendDataTabFields(dataPanel, context);
+  appendStyle(appearancePanel, context, "appearance");
+  appendStyle(appearancePanel, context, "rotation");
 }
 
 export function selectionSection(
@@ -272,6 +189,9 @@ export function selectionSection(
     section: container,
   };
 
+  const tabs = sectionTabs(context);
+  container.dataset.inspectorTabGroup = tabs.groupId;
+
   const sticky = el("div", "inspector-sticky-region");
   sticky.dataset.stickyRegion = item.id;
   appendSelectionHeader(sticky, context);
@@ -283,12 +203,22 @@ export function selectionSection(
     pageId: item.pageId,
     page: pageNumber(project, item.pageId),
   });
+  appendInspectorSectionTabs(sticky, tabs.groupId, [
+    { tab: "data", label: tabs.dataLabel },
+    {
+      tab: "appearance",
+      label: t("inspector.groupAppearance"),
+      stateText: measurementLabelState(item)?.text,
+    },
+  ]);
   appendActionRow(sticky, context);
   container.append(sticky);
 
   const content = el("div", "inspector-properties-content");
   container.append(content);
-  appendGroupedSections(content, context);
+  const dataPanel = appendInspectorTabPanel(content, tabs.groupId, "data");
+  const appearancePanel = appendInspectorTabPanel(content, tabs.groupId, "appearance");
+  appendTabbedSections(dataPanel, appearancePanel, context);
   appendDangerZone(content, context);
   return container;
 }

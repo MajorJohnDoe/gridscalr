@@ -583,7 +583,7 @@ describe("takeoff settings deep links", () => {
       section,
     });
     const edit = [...section.querySelectorAll<HTMLButtonElement>("button")].find((entry) =>
-      entry.textContent?.includes("Edit object"),
+      entry.getAttribute("aria-label")?.includes("Edit object"),
     )!;
     edit.click();
     await nextFrame();
@@ -655,7 +655,7 @@ describe("takeoff settings read-only", () => {
         section,
       });
       const edit = [...section.querySelectorAll<HTMLButtonElement>("button")].find((entry) =>
-        entry.textContent?.includes("Edit object"),
+        entry.getAttribute("aria-label")?.includes("Edit object"),
       )!;
       expect(edit.disabled).toBe(true);
       expect(edit.title).toBe("Editing disabled (view-only)");

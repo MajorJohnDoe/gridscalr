@@ -1,5 +1,4 @@
 import {
-  findItem,
   layerLockedOnPage,
   layerVisibleOnPage,
   setLayerLockedOnPage,
@@ -125,8 +124,9 @@ export function renderInspector(refs: ShellRefs, actions: PanelActions): void {
   if (store.readOnly) {
     refs.inspector.append(viewOnlyPanelNote());
     disableEditingControls(selection, true);
-    // Disclosure controls (group expand/collapse heads, the layer overflow
-    // button) only reveal already-rendered, read-only content, so they stay
+    // Disclosure controls (group expand/collapse heads, section tabs, the
+    // label-state chip and the layer overflow button) only reveal
+    // already-rendered, read-only content, so they stay
     // operable in view-only — the provenance group below was never disabled,
     // and collapsed sections must be inspectable too. Scoped to the
     // inspector via the marker attribute; the shared helper is unchanged
@@ -141,13 +141,11 @@ export function renderInspector(refs: ShellRefs, actions: PanelActions): void {
   refs.inspector.append(selection);
   if (layerSection) refs.inspector.append(layerSection);
   // Imported pages carry a read-only source record; normal pages render no
-  // section and no empty heading. For a selected symbol it is a collapsed
-  // group by default (issue #503); with a selection it joins the grouped
-  // skeleton, and with no selection it keeps its place at the bottom.
+  // section and no empty heading. With a selection it is a collapsed group
+  // below the section-tab content (issue #512), independent of item type and
+  // active tab; with no selection it keeps its place at the bottom.
   if (provenance) {
     if (store.ui.selection.length && currentPageId) {
-      const first = store.ui.selection[0];
-      const found = first ? findItem(project, first.itemId) : undefined;
       const summary = pageProvenanceSummary(project, currentPageId);
       const body = inspectorGroup(refs.inspector, {
         id: "provenance",
@@ -155,7 +153,7 @@ export function renderInspector(refs: ShellRefs, actions: PanelActions): void {
         summary: summary
           ? `${t("inspector.provenanceSummarySource")}: ${summary.sourceProjectShort}`
           : undefined,
-        defaultOpen: found?.item.kind !== "symbol",
+        defaultOpen: false,
       });
       body.append(provenance);
     } else {

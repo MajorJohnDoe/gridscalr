@@ -18,6 +18,8 @@ import { pageNumber } from "../../model/pages";
 import { el } from "../dom";
 import { icon } from "../icons";
 import type { InspectorContext } from "./context";
+import { measurementLabelState } from "./measurement";
+import { showAppearanceLabelControls } from "./tabs";
 import { iconToggle } from "./toggles";
 
 function itemDisplayName(context: InspectorContext): string {
@@ -84,6 +86,28 @@ export function appendSelectionHeader(parent: HTMLElement, context: InspectorCon
   );
   top.append(swatch, name, toggles);
   header.append(top);
+
+  // Label-state chip (issue #512): jumps to the Appearance tab's label block
+  // in one click. Disclosure only, so it stays operable in view-only.
+  const labelState = measurementLabelState(item);
+  if (labelState) {
+    const chip = el(
+      "button",
+      "status-chip status-chip-action inspector-label-chip is-warning",
+      labelState.text,
+    );
+    chip.type = "button";
+    chip.title = t("inspector.labelChipTitle");
+    chip.setAttribute("data-inspector-disclosure", "");
+    chip.dataset.inspectorLabelChip = labelState.kind;
+    chip.addEventListener("click", () => {
+      const root = chip.closest<HTMLElement>(".selection-section");
+      if (root) showAppearanceLabelControls(root);
+    });
+    const chipRow = el("div", "inspector-label-chip-row");
+    chipRow.append(chip);
+    header.append(chipRow);
+  }
 
   if (metrics) {
     header.append(el("div", "inspector-selection-value selection-value", metrics.primary));

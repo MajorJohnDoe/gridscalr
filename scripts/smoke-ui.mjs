@@ -1214,6 +1214,7 @@ try {
   assert.equal(placedSymbol?.symbolId, "fire.extinguisher");
   assert.equal(placedSymbol?.status, "approved", "the sticky symbol status should be applied");
 
+  await page.getByRole("tab", { name: /Appearance/ }).click();
   await page.getByLabel("Rotation in degrees").fill("90");
   await page.getByLabel("Rotation in degrees").press("Tab");
   await page.waitForTimeout(100);
@@ -2170,6 +2171,7 @@ try {
     position: { x: canvasBox.width * 0.45, y: canvasBox.height * 0.45 },
   });
   await page.waitForTimeout(150);
+  await page.getByRole("tab", { name: "Symbol", exact: true }).click();
   await page.getByLabel("Tag", { exact: true }).fill("FF-01");
   await page.getByLabel("Tag", { exact: true }).press("Tab");
   await page.waitForTimeout(120);

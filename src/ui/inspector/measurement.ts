@@ -13,7 +13,7 @@ import {
   setItemCountType,
   setItemRoom,
 } from "../../model/commands/itemMeta";
-import type { AreaMode, CountType } from "../../model/types";
+import type { AreaMode, CountType, MarkupItem } from "../../model/types";
 import { formatNumber } from "../../model/units";
 import { store } from "../../state/store";
 import { openTakeoffSettingsDialog } from "../../features/takeoffSettings";
@@ -21,10 +21,75 @@ import { el, option } from "../dom";
 import { toast } from "../toast";
 import type { InspectorContext } from "./context";
 
-/** Label placement/size controls (the Label group, issue #503). */
+/**
+ * Short "Edit" button beside a category/count-type dropdown (issue #512).
+ * The visible label stays short; the full "Edit object '<name>'…" text is
+ * the title (when enabled) and the aria-label. Semantics are unchanged:
+ * the caller opens Takeoff settings > Objects on the selected object.
+ */
+function editObjectButton(fullName: string, onClick: () => void): HTMLButtonElement {
+  const button = el(
+    "button",
+    "btn btn-small btn-ghost takeoff-edit-object",
+    t("takeoffSettings.inspector.editObjectShort"),
+  );
+  button.type = "button";
+  button.disabled = store.readOnly;
+  button.title = store.readOnly ? t("viewOnly.disabled") : fullName;
+  button.setAttribute("aria-label", fullName);
+  button.addEventListener("click", onClick);
+  return button;
+}
+
+export interface MeasurementLabelState {
+  kind: "locked" | "moved" | "size";
+  text: string;
+}
+
+/**
+ * Non-default measurement-label state for the header chip, the Appearance
+ * tab dot and the label block heading (issue #512). Priority: locked inside
+ * an area, then a manually placed label, then an explicit per-item size.
+ * The explanatory prose paragraph is gone; this state text replaces it.
+ */
+export function measurementLabelState(item: MarkupItem): MeasurementLabelState | null {
+  if (!isMeasurementKind(item.kind)) return null;
+  if (item.labelFit) {
+    return {
+      kind: "locked",
+      text: t("inspector.labelChipLocked", { placement: labelFitLabel(item.labelFit) }),
+    };
+  }
+  if (item.labelOffset || item.labelAnchor) {
+    return { kind: "moved", text: t("inspector.labelChipMoved") };
+  }
+  if (item.labelSize !== undefined) {
+    return {
+      kind: "size",
+      text: t("inspector.labelChipSize", {
+        size: `${formatNumber(clampLabelSize(item.labelSize), 1)} pt`,
+      }),
+    };
+  }
+  return null;
+}
+
+/**
+ * Label placement/size controls as the accentuated "Label" sub-block inside
+ * the Appearance tab (issue #512, replacing the standalone Label group).
+ */
 export function appendMeasurementLabel(section: HTMLElement, context: InspectorContext): void {
   const { project, item, locked, selection } = context;
   if (!isMeasurementKind(item.kind)) return;
+  const block = el("div", "inspector-label-block");
+  block.setAttribute("data-inspector-label-block", "");
+  const blockHead = el("div", "inspector-label-block-head");
+  blockHead.append(el("span", "inspector-label-block-title", t("inspector.labelBlockTitle")));
+  const state = measurementLabelState(item);
+  if (state?.kind === "locked" || state?.kind === "moved") {
+    blockHead.append(el("span", "inspector-label-block-state", state.text));
+  }
+  block.append(blockHead);
   if (item.labelOffset || item.labelAnchor || item.labelFit) {
     const resetLabel = el("button", "btn btn-small btn-ghost", t("inspector.resetLabelPosition"));
     resetLabel.type = "button";
@@ -37,17 +102,10 @@ export function appendMeasurementLabel(section: HTMLElement, context: InspectorC
         resetItemLabelPlacement(project, item.id);
       }, "change");
     });
-    section.append(resetLabel);
+    block.append(resetLabel);
   }
 
   if (item.labelFit) {
-    section.append(
-      el(
-        "div",
-        "inspector-hint",
-        t("inspector.labelLockedInside", { placement: labelFitLabel(item.labelFit) }),
-      ),
-    );
     const release = el("button", "btn btn-small btn-ghost", t("inspector.releaseInsideArea"));
     release.type = "button";
     release.disabled = locked;
@@ -56,7 +114,7 @@ export function appendMeasurementLabel(section: HTMLElement, context: InspectorC
         releaseItemLabelFit(project, [selection]);
       }, "change");
     });
-    section.append(release);
+    block.append(release);
   }
 
   const projectLabelSize = clampLabelSize(project.settings.labelSize);
@@ -87,7 +145,7 @@ export function appendMeasurementLabel(section: HTMLElement, context: InspectorC
     }, "change");
   });
   sizeField.append(sizeHead, sizeRange);
-  section.append(sizeField);
+  block.append(sizeField);
 
   if (item.labelSize !== undefined) {
     const resetSize = el("button", "btn btn-small btn-ghost", t("inspector.resetLabelSize"));
@@ -101,8 +159,9 @@ export function appendMeasurementLabel(section: HTMLElement, context: InspectorC
         setItemLabelSize(project, [selection], undefined);
       }, "change");
     });
-    section.append(resetSize);
+    block.append(resetSize);
   }
+  section.append(block);
 }
 
 /** Category/room/count controls (the Measurement & quantities group). */
@@ -129,23 +188,20 @@ export function appendMeasurementQuantities(
         setItemCountType(project, [selection], typeSelect.value as CountType);
       }, "change");
     });
-    typeField.append(typeSelect);
-    section.append(typeField);
-
-    const editType = el(
-      "button",
-      "btn btn-small btn-ghost takeoff-edit-object",
-      t("takeoffSettings.inspector.editObject", {
-        name: countTypeLabel(project, item.countType),
-      }),
+    const typeRow = el("div", "inspector-select-edit-row");
+    typeRow.append(
+      typeSelect,
+      editObjectButton(
+        t("takeoffSettings.inspector.editObject", {
+          name: countTypeLabel(project, item.countType),
+        }),
+        () => {
+          void openTakeoffSettingsDialog({ tab: "objects", focusId: item.countType ?? "other" });
+        },
+      ),
     );
-    editType.type = "button";
-    editType.disabled = store.readOnly;
-    editType.title = store.readOnly ? t("viewOnly.disabled") : "";
-    editType.addEventListener("click", () => {
-      void openTakeoffSettingsDialog({ tab: "objects", focusId: item.countType ?? "other" });
-    });
-    section.append(editType);
+    typeField.append(typeRow);
+    section.append(typeField);
 
     const quantityField = el("label", "field");
     quantityField.append(el("span", "field-label", t("inspector.piecesPerObject")));
@@ -187,24 +243,21 @@ export function appendMeasurementQuantities(
       setItemCategory(project, [selection], categorySelect.value);
     }, "change");
   });
-  categoryField.append(categorySelect);
-  section.append(categoryField);
-
-  const editCategory = el(
-    "button",
-    "btn btn-small btn-ghost takeoff-edit-object",
-    t("takeoffSettings.inspector.editObject", {
-      name: currentCategory?.name ?? t("takeoffSettings.inspector.unknownObject"),
-    }),
+  const categoryRow = el("div", "inspector-select-edit-row");
+  categoryRow.append(
+    categorySelect,
+    editObjectButton(
+      t("takeoffSettings.inspector.editObject", {
+        name: currentCategory?.name ?? t("takeoffSettings.inspector.unknownObject"),
+      }),
+      () => {
+        if (!currentCategory) return;
+        void openTakeoffSettingsDialog({ tab: "objects", focusId: currentCategory.id });
+      },
+    ),
   );
-  editCategory.type = "button";
-  editCategory.disabled = store.readOnly;
-  editCategory.title = store.readOnly ? t("viewOnly.disabled") : "";
-  editCategory.addEventListener("click", () => {
-    if (!currentCategory) return;
-    void openTakeoffSettingsDialog({ tab: "objects", focusId: currentCategory.id });
-  });
-  section.append(editCategory);
+  categoryField.append(categoryRow);
+  section.append(categoryField);
 
   const roomField = el("label", "field");
   roomField.append(el("span", "field-label", t("measureOptions.room")));

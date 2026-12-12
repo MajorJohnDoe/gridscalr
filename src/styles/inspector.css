@@ -1,11 +1,12 @@
-/* Properties inspector: sticky header, layer strip and grouped sections (issue #503). */
+/* Properties inspector: sticky header, layer strip, section tabs (#512). */
 /* Sticky selection header, layer strip and grouped sections (issue #503). */
+/* All dividers below use the --border theme token (issue #512). */
 .inspector-sticky-region {
   position: sticky;
   top: 38px;
   z-index: 3;
   background: var(--panel);
-  border-bottom: 1px solid var(--border-soft);
+  border-bottom: 1px solid var(--border);
   box-shadow: 0 6px 12px -8px rgba(0, 0, 0, 0.45);
 }
 
@@ -89,7 +90,7 @@
   align-items: center;
   gap: 7px;
   padding: 7px 12px;
-  border-top: 1px solid var(--border-soft);
+  border-top: 1px solid var(--border);
   min-width: 0;
 }
 
@@ -121,7 +122,7 @@
 
 .inspector-layer-panel {
   padding: 10px 12px 12px;
-  border-top: 1px solid var(--border-soft);
+  border-top: 1px solid var(--border);
 }
 
 .inspector-action-row {
@@ -129,7 +130,6 @@
   gap: 6px;
   align-items: flex-end;
   padding: 9px 12px;
-  border-top: 1px solid var(--border-soft);
 }
 
 .inspector-action-row .btn {
@@ -143,7 +143,7 @@
 }
 
 .inspector-group {
-  border-bottom: 1px solid var(--border-soft);
+  border-bottom: 1px solid var(--border);
 }
 
 .inspector-group-head {
@@ -219,7 +219,9 @@
 }
 
 .inspector-group-body h2,
-.inspector-group-body h3 {
+.inspector-group-body h3,
+.inspector-tab-panel h2,
+.inspector-tab-panel h3 {
   margin: 6px 0 9px;
   font-size: 11px;
   text-transform: uppercase;
@@ -238,4 +240,135 @@
   color: var(--text);
   border-color: var(--border);
   background: var(--panel-hover);
+}
+
+/* Horizontal section tabs under the layer strip (issue #512). At most two
+   primary tabs today; the bar scrolls horizontally rather than dropping a
+   section if a future tab ever overflows the dock width. */
+.inspector-section-tabs {
+  display: flex;
+  gap: 2px;
+  padding: 0 8px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.inspector-section-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 1 0 auto;
+  padding: 9px 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.inspector-section-tab:hover {
+  color: var(--text-strong);
+  background: var(--panel-hover);
+}
+
+.inspector-section-tab.is-active {
+  color: var(--text-strong);
+  border-bottom-color: var(--jade);
+}
+
+.inspector-section-tab:focus-visible {
+  outline: 2px solid var(--jade);
+  outline-offset: -2px;
+}
+
+.inspector-section-tab-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--warning);
+  flex: none;
+}
+
+.inspector-tab-panel {
+  padding: 10px 12px 12px;
+}
+
+.inspector-sub-block-head {
+  margin: 14px 0 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.55px;
+  text-transform: uppercase;
+  color: var(--muted-2);
+}
+
+/* Category / object-type select with its short Edit button beside it. */
+.inspector-select-edit-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.inspector-select-edit-row .select {
+  flex: 1;
+  min-width: 0;
+}
+
+.inspector-select-edit-row .btn {
+  flex: none;
+}
+
+/* Label-state chip in the selection header (issue #512). */
+.inspector-label-chip-row {
+  margin-top: 6px;
+}
+
+.inspector-label-chip {
+  min-width: 24px;
+  min-height: 24px;
+}
+
+/* Accentuated label sub-block inside the Appearance tab (issue #512). */
+.inspector-label-block {
+  margin-top: 14px;
+  padding: 10px 12px 12px;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--warning);
+  border-radius: 6px;
+  transition: box-shadow 0.25s ease;
+}
+
+.inspector-label-block.is-flashing {
+  box-shadow: 0 0 0 2px var(--warning);
+}
+
+.inspector-label-block-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.inspector-label-block-title {
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.55px;
+  text-transform: uppercase;
+  color: var(--text-strong);
+}
+
+.inspector-label-block-state {
+  color: var(--warning);
+  font-size: 11px;
+  font-weight: 600;
 }
