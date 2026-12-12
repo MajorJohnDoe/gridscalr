@@ -223,7 +223,7 @@ export async function openSheetFieldsDialog(
     body,
     wide: true,
     actions: [
-      { label: t("common.cancel"), value: "__cancel__" },
+      { label: t("common.cancel"), value: "__cancel__", ghost: true },
       { label: t("common.apply"), value: "apply", primary: true },
     ],
   });

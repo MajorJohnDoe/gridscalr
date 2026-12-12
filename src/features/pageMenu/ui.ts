@@ -49,7 +49,7 @@ export function insertPageDialog(position: string): Promise<boolean> {
     title: t("page.insertTitle"),
     body,
     actions: [
-      { label: t("common.cancel"), value: "__cancel__" },
+      { label: t("common.cancel"), value: "__cancel__", ghost: true },
       { label: t("page.insertConfirm"), value: "insert", primary: true },
     ],
   }).then((value) => value === "insert");
@@ -81,7 +81,7 @@ export function movePageDialog(input: MovePageDialogInput): Promise<number | nul
     subtitle: input.subtitle,
     body,
     actions: [
-      { label: t("common.cancel"), value: "__cancel__" },
+      { label: t("common.cancel"), value: "__cancel__", ghost: true },
       { label: t("page.moveConfirm"), value: "move", primary: true },
     ],
     onMount: () => select.focus(),
@@ -145,7 +145,7 @@ export function pageLocationDialog(project: Project, pageId: PageId, page: numbe
       : t("page.titleFallback", { page }),
     body,
     actions: [
-      { label: t("common.cancel"), value: "__cancel__" },
+      { label: t("common.cancel"), value: "__cancel__", ghost: true },
       { label: t("common.apply"), value: "apply", primary: true },
     ],
   }).then((value) => {

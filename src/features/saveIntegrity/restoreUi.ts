@@ -45,7 +45,7 @@ export async function showRestoreLinkReport(
     wide: true,
     className: "modal-restore-links",
     actions: [
-      { label: t("common.cancel"), value: "cancel" },
+      { label: t("common.cancel"), value: "cancel", ghost: true },
       { label: t("saveIntegrity.restoreLinksLocate"), value: "relink", primary: true },
     ],
   });

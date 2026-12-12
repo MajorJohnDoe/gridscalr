@@ -264,7 +264,7 @@ export async function openRecoveryCenter(
   body.append(list, warning);
 
   const actions = [
-    ...(options.fromPreferences ? [] : [{ label: t("common.close"), value: "close" }]),
+    ...(options.fromPreferences ? [] : [{ label: t("common.close"), value: "close", ghost: true }]),
     { label: t("recoveryCenter.deleteSelected"), value: "delete", danger: true },
     { label: t("recoveryCenter.restoreSelected"), value: "restore", primary: true },
   ];

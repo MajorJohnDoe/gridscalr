@@ -26,10 +26,19 @@
   width: min(468px, 100%);
   max-width: calc(100vw - 16px);
   max-height: min(90vh, 900px);
-  background: linear-gradient(180deg, #252d32, #1b2125);
+  background: var(--panel);
   border: 1px solid #3a444a;
-  border-radius: 11px;
-  box-shadow: var(--shadow);
+  border-radius: 4px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  /*
+   * Subtle text inside a dialog steps up to the main muted role (#523). The
+   * flat body lets axe measure these texts (the gradient body was
+   * unmeasurable), and dialog sections lay light washes over --panel — the
+   * settings section's 2 % white card is the widest — where --muted-2 drops
+   * below AA in Steel. --muted on those composites is pinned in
+   * scripts/theme-token-rules.mjs; outside a dialog --muted-2 is unchanged.
+   */
+  --muted-2: var(--muted);
   overflow: hidden;
   animation: modal-in 0.14s ease-out;
 }
@@ -71,9 +80,11 @@
 
 .modal-header {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 10px;
-  padding: 16px 16px 0;
+  padding: 10px 14px;
+  background: var(--modal-grad, var(--panel-raised));
+  border-bottom: 1px solid var(--border-soft);
   cursor: move;
   touch-action: none;
 }
@@ -131,6 +142,17 @@
 
 .modal-close {
   flex: 0 0 auto;
+  border-radius: 3px;
+}
+
+.modal-close:hover {
+  background: var(--panel-hover);
+  border-color: var(--border-hover);
+}
+
+.modal-close:focus-visible {
+  outline: 1px solid var(--accent-strong);
+  outline-offset: 1px;
 }
 
 .modal-body {
@@ -149,6 +171,51 @@
   justify-content: flex-end;
   gap: 8px;
   padding: 13px 16px 16px;
+  border-top: 1px solid var(--border-soft);
+}
+
+/*
+ * Dialog footer buttons (#523): a dismissive action is the raised outlined
+ * ghost look, and a primary action is tinted, never the solid global fill.
+ * Both rules are scoped to `.modal`, so the shell's solid `.btn-primary` and
+ * transparent `.btn-ghost` keep their look on every non-dialog screen. A
+ * danger action keeps its own tinted pattern (the primary rule excludes it).
+ * The primary label mixes 15 % of the accent into --text-strong, like the
+ * danger label, and every state is pinned at AA over --panel in
+ * scripts/theme-token-rules.mjs.
+ */
+.modal .btn-ghost {
+  background: var(--panel-raised);
+  border-color: var(--border);
+  color: var(--text);
+}
+
+.modal .btn-ghost:hover:not(:disabled) {
+  background: var(--panel-hover);
+  border-color: var(--border-hover);
+  color: var(--text-strong);
+}
+
+.modal .btn-primary:not(.btn-danger) {
+  background: color-mix(in srgb, var(--jade) 22%, transparent);
+  border-color: var(--jade);
+  color: color-mix(in srgb, var(--jade) 15%, var(--text-strong));
+}
+
+.modal .btn-primary:not(.btn-danger):hover:not(:disabled) {
+  background: color-mix(in srgb, var(--jade) 30%, transparent);
+  border-color: var(--jade);
+}
+
+.modal .btn-primary:not(.btn-danger):disabled {
+  opacity: 1;
+  background: color-mix(in srgb, var(--jade) 10%, transparent);
+  border-color: color-mix(in srgb, var(--jade) 35%, transparent);
+}
+
+.modal .btn-primary:not(.btn-danger):disabled:hover {
+  background: color-mix(in srgb, var(--jade) 10%, transparent);
+  border-color: color-mix(in srgb, var(--jade) 35%, transparent);
 }
 
 .modal-message {

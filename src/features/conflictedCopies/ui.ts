@@ -106,7 +106,7 @@ export async function showConflictedCopies(
     wide: true,
     className: "modal-conflicted-copies",
     actions: [
-      { label: t("common.close"), value: "close" },
+      { label: t("common.close"), value: "close", ghost: true },
       { label: t("conflictedCopies.delete"), value: "delete", danger: true },
       { label: t("conflictedCopies.compare"), value: "compare" },
       { label: t("conflictedCopies.open"), value: "open", primary: true },

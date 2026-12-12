@@ -36,7 +36,7 @@ export async function leaseConflictDialog(
     title: t("sessionRecovery.lease.title"),
     body,
     actions: [
-      { label: t("common.cancel"), value: "cancel" },
+      { label: t("common.cancel"), value: "cancel", ghost: true },
       { label: t("sessionRecovery.lease.takeOver"), value: "takeOver", danger: true },
       { label: t("sessionRecovery.lease.readOnly"), value: "readOnly", primary: true },
     ],

@@ -10,6 +10,7 @@ import { isTauri } from "../../io/platform";
 import { SCHEMA_VERSION } from "../../model/types";
 import { t } from "../../i18n";
 import { button, el } from "../../ui/dom";
+import { icon } from "../../ui/icons";
 import { toast } from "../../ui/toast";
 import { detectPlatform } from "../../ui/windowChrome";
 import {
@@ -113,7 +114,7 @@ function createPanel(): void {
   const closeButton = button("perf-button perf-button-close", t("perf.close"), () =>
     closeFromPanel(),
   );
-  closeButton.textContent = "×";
+  closeButton.innerHTML = icon("close", 16);
   header.append(holdButton, copyButton, closeButton);
 
   const body = el("div", "perf-body");
@@ -161,6 +162,7 @@ function createPanel(): void {
   header.addEventListener("pointerup", onDragEnd);
   header.addEventListener("pointercancel", onDragEnd);
   window.addEventListener("resize", onResize);
+  document.addEventListener("keydown", onPanelKeyDown);
   timer = window.setInterval(draw, PANEL_DRAW_INTERVAL_MS);
   draw();
   // The first draw runs before any frame has been sampled; one early redraw
@@ -178,6 +180,7 @@ function destroyPanel(): void {
   if (timer !== null) window.clearInterval(timer);
   timer = null;
   window.removeEventListener("resize", onResize);
+  document.removeEventListener("keydown", onPanelKeyDown);
   root?.remove();
   root = null;
   titleNode = null;
@@ -197,6 +200,17 @@ function destroyPanel(): void {
 function closeFromPanel(): void {
   setPerfPanelOpen(false);
   options?.onVisibilityChange?.(false);
+}
+
+/**
+ * Escape closes the panel only while focus is inside it (#523). The panel is
+ * a persistent support region in its own z band, not a transient overlay, so
+ * it must not claim Escape from the drawing or from a dialog behind it.
+ */
+function onPanelKeyDown(event: KeyboardEvent): void {
+  if (event.key !== "Escape") return;
+  if (!root?.contains(event.target as Node)) return;
+  closeFromPanel();
 }
 
 function currentSnapshot(): PerfSnapshot {

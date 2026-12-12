@@ -22,7 +22,7 @@ export function openQuantitiesDialog(actions: PanelActions): void {
     wide: true,
     className: "modal-quantities",
     actions: [
-      { label: t("common.close"), value: "close" },
+      { label: t("common.close"), value: "close", ghost: true },
       { label: t("quantityDialog.csv"), value: "quantity-csv" },
       { label: t("quantityDialog.excel"), value: "quantity-xlsx" },
       { label: t("quantityDialog.pdf"), value: "quantity-pdf", primary: true },

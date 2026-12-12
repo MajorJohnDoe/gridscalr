@@ -1,30 +1,10 @@
 /* ---------- Takeoff settings hub ---------- */
 
 /*
- * Scoped dialog chrome for this hub only: the panel-grey title row, a 3 px
- * radius and a denser shadow. The ghost close control keeps its shared
- * mono-SVG rendering; only its corner radius and focus outline follow.
+ * The hub's dialog chrome is the shared window chrome (#523); this class is
+ * only the locator hook the dialog is opened with. Its scroll layout below
+ * stays hub-specific.
  */
-.takeoff-settings-modal {
-  border-radius: 3px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
-}
-
-.takeoff-settings-modal .modal-header {
-  padding: 10px 14px;
-  border-bottom: 1px solid var(--border-soft);
-  background: var(--panel);
-}
-
-.takeoff-settings-modal .modal-close {
-  border-radius: 3px;
-}
-
-.takeoff-settings-modal .modal-close:focus-visible {
-  outline: 1px solid var(--accent-strong);
-  outline-offset: 1px;
-}
-
 .takeoff-settings-modal .dialog-scroll {
   max-height: min(72vh, 760px);
 }

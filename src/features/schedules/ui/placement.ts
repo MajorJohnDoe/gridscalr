@@ -166,7 +166,7 @@ function placementOptions(
     body,
     wide: false,
     actions: [
-      { label: t("common.cancel"), value: "cancel" },
+      { label: t("common.cancel"), value: "cancel", ghost: true },
       { label: t("schedules.placement.place"), value: "save", primary: true },
     ],
     onValidate: () => {
@@ -343,7 +343,7 @@ export function openRowRangeDialog(itemId: string, host: PlacementHost = {}): Pr
     title: t("schedules.placement.rangeTitle"),
     body,
     actions: [
-      { label: t("common.cancel"), value: "cancel" },
+      { label: t("common.cancel"), value: "cancel", ghost: true },
       { label: t("common.save"), value: "save", primary: true },
     ],
     onValidate: () => {

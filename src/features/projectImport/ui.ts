@@ -323,7 +323,7 @@ export async function projectImportDialog(
       body,
       wide: true,
       actions: [
-        { label: t("common.cancel"), value: "__cancel__" },
+        { label: t("common.cancel"), value: "__cancel__", ghost: true },
         { label: t("projectImport.importMany", { count: 0 }), value: "import", primary: true },
       ],
       onValidate: () => (selected.size === 0 ? t("projectImport.validation") : null),

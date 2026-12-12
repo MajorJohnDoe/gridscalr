@@ -89,7 +89,7 @@ export function packageOptionsDialog(
     subtitle: t("package.optionsSubtitle"),
     body,
     actions: [
-      { label: t("common.cancel"), value: "__cancel__" },
+      { label: t("common.cancel"), value: "__cancel__", ghost: true },
       { label: t("package.createAction"), value: "create", primary: true },
     ],
     wide: true,
@@ -129,8 +129,14 @@ export function packageDestinationDialog(
     body.append(el("p", "modal-message", t("package.destinationExists")));
   }
 
-  const actions: { label: string; value: string; primary?: boolean; danger?: boolean }[] = [
-    { label: t("common.cancel"), value: "__cancel__" },
+  const actions: {
+    label: string;
+    value: string;
+    primary?: boolean;
+    danger?: boolean;
+    ghost?: boolean;
+  }[] = [
+    { label: t("common.cancel"), value: "__cancel__", ghost: true },
     { label: t("package.chooseAnother"), value: "choose" },
   ];
   if (exists) {

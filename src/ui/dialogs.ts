@@ -112,7 +112,7 @@ export function calibrationDialog(options: {
     subtitle: editing ? t("dialogs.calibration.editSubtitle") : t("dialogs.calibration.subtitle"),
     body,
     actions: [
-      { label: t("common.cancel"), value: "__cancel__" },
+      { label: t("common.cancel"), value: "__cancel__", ghost: true },
       {
         label: editing ? t("dialogs.calibration.updateScale") : t("dialogs.calibration.setScale"),
         value: "apply",
@@ -220,7 +220,7 @@ export function manualScaleDialog(options: {
     subtitle: t("dialogs.manual.subtitle"),
     body,
     actions: [
-      { label: t("common.cancel"), value: "__cancel__" },
+      { label: t("common.cancel"), value: "__cancel__", ghost: true },
       { label: t("dialogs.calibration.setScale"), value: "apply", primary: true },
     ],
     onValidate: () => {
@@ -258,7 +258,7 @@ export function recoveryDialog(
     title: t("dialogs.recovery.title"),
     body,
     actions: [
-      { label: t("common.discard"), value: "discard" },
+      { label: t("common.discard"), value: "discard", ghost: true },
       { label: t("common.restore"), value: "restore", primary: true },
     ],
   }).then((value) => (value === "restore" ? "restore" : "discard"));

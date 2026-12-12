@@ -156,7 +156,7 @@ export async function sourceReplacementDialog(
     body,
     wide: true,
     actions: [
-      { label: t("common.cancel"), value: "__cancel__" },
+      { label: t("common.cancel"), value: "__cancel__", ghost: true },
       { label: t("replace.apply"), value: "replace", primary: true },
     ],
   });

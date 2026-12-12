@@ -131,7 +131,7 @@ export async function openBackupManager(
   );
 
   const actions = [
-    { label: t("common.close"), value: "close" },
+    { label: t("common.close"), value: "close", ghost: true },
     {
       label: t("saveIntegrity.managerDelete"),
       value: "delete",

@@ -105,7 +105,7 @@ export async function openLineTypeDialog(): Promise<void> {
     body,
     wide: true,
     actions: [
-      { label: t("common.cancel"), value: "__cancel__" },
+      { label: t("common.cancel"), value: "__cancel__", ghost: true },
       { label: t("common.apply"), value: "apply", primary: true },
     ],
     onValidate: () =>

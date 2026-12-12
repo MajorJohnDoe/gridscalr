@@ -9,6 +9,12 @@ export interface DialogAction {
   value: string;
   primary?: boolean;
   danger?: boolean;
+  /**
+   * A dismissive action (Cancel/Close beside a primary). Inside a dialog it
+   * renders as the raised outlined `.btn-ghost` look (#523); outside a dialog
+   * the global ghost stays transparent.
+   */
+  ghost?: boolean;
 }
 
 export interface Point {

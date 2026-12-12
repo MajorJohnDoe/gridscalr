@@ -287,7 +287,7 @@ export function openScheduleBuilder(scheduleId?: string): Promise<void> {
     subtitle: t("schedules.builder.subtitle"),
     body,
     extraWide: true,
-    actions: [{ label: t("common.close"), value: "close" }],
+    actions: [{ label: t("common.close"), value: "close", ghost: true }],
     headerActions: builderActions.actions,
     onMount: (modal, close) => {
       closeModal = close;
