@@ -30,7 +30,7 @@ import type { InspectorContext } from "./context";
 function editObjectButton(fullName: string, onClick: () => void): HTMLButtonElement {
   const button = el(
     "button",
-    "btn btn-small btn-ghost takeoff-edit-object",
+    "btn btn-small takeoff-edit-object",
     t("takeoffSettings.inspector.editObjectShort"),
   );
   button.type = "button";
@@ -96,7 +96,7 @@ export function appendMeasurementLabel(section: HTMLElement, context: InspectorC
   // as before; only their place in the block moved.
   const resetLabel = (() => {
     if (!(item.labelOffset || item.labelAnchor || item.labelFit)) return undefined;
-    const button = el("button", "btn btn-small btn-ghost", t("inspector.resetLabelPosition"));
+    const button = el("button", "btn btn-small", t("inspector.resetLabelPosition"));
     button.type = "button";
     button.disabled = locked;
     button.title = locked ? t("inspector.unlockLayerMove") : t("inspector.resetLabelPositionTitle");
@@ -110,7 +110,7 @@ export function appendMeasurementLabel(section: HTMLElement, context: InspectorC
 
   const release = (() => {
     if (!item.labelFit) return undefined;
-    const button = el("button", "btn btn-small btn-ghost", t("inspector.releaseInsideArea"));
+    const button = el("button", "btn btn-small", t("inspector.releaseInsideArea"));
     button.type = "button";
     button.disabled = locked;
     button.addEventListener("click", () => {
@@ -153,7 +153,7 @@ export function appendMeasurementLabel(section: HTMLElement, context: InspectorC
 
   const resetSize = (() => {
     if (item.labelSize === undefined) return undefined;
-    const button = el("button", "btn btn-small btn-ghost", t("inspector.resetLabelSize"));
+    const button = el("button", "btn btn-small", t("inspector.resetLabelSize"));
     button.type = "button";
     button.disabled = locked;
     button.title = locked

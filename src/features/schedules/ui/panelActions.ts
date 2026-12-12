@@ -54,7 +54,7 @@ export function scheduleActionsHead(options: ScheduleActionsOptions): HTMLElemen
   if (store.readOnly) explainDisabled(add, readOnlyReason);
   add.addEventListener("click", () => void openScheduleBuilder().then(() => refresh()));
 
-  const place = el("button", "btn btn-small btn-ghost schedules-place");
+  const place = el("button", "btn btn-small schedules-place");
   place.type = "button";
   place.dataset.summaryFocus = "place";
   place.title = t("schedules.placement.actionHint");
@@ -68,7 +68,7 @@ export function scheduleActionsHead(options: ScheduleActionsOptions): HTMLElemen
   };
   place.addEventListener("click", openPlacement);
 
-  const more = el("button", "btn btn-small btn-ghost schedules-more");
+  const more = el("button", "btn btn-small schedules-more");
   more.type = "button";
   more.dataset.summaryFocus = "more";
   more.setAttribute("aria-label", t("schedules.moreActions"));

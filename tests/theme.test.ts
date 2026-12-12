@@ -290,27 +290,49 @@ describe("layers inset surfaces", () => {
     ).toBe(true);
   });
 
-  it("boxes the inspector ghost buttons by default without touching the global ghost (#522)", () => {
+  it("renders inspector text actions as plain standard buttons and boxes only its icon buttons (#526)", () => {
     const inspectorCss = readCss("src/styles/inspector.css");
-    expect(declarationBlock(inspectorCss, ".inspector .btn-ghost")).toContain(
-      "background: var(--panel-hover);",
+    // No panel-scoped ghost override remains: the panel's text actions are
+    // created as plain `btn btn-small` (the #526 mechanism), so they rest
+    // on the standard raised button look by construction.
+    expect(inspectorCss).not.toContain(".inspector .btn-ghost");
+    for (const source of [
+      "src/ui/inspector/measurement.ts",
+      "src/ui/inspector/layerStrip.ts",
+      "src/features/fields/ui/inspector.ts",
+      "src/features/schedules/ui/panel.ts",
+      "src/features/schedules/ui/panelActions.ts",
+      "src/features/schedules/ui/panelCards.ts",
+    ]) {
+      expect(readCss(source), source).not.toContain("btn-ghost");
+    }
+    expect(readCss("src/ui/inspector/measurement.ts")).toContain(
+      '"btn btn-small takeoff-edit-object"',
     );
-    expect(declarationBlock(inspectorCss, ".inspector .btn-ghost")).toContain(
-      "border-color: var(--border-hover);",
+    expect(readCss("src/ui/inspector/layerStrip.ts")).toContain(
+      '"btn btn-small inspector-delete-layer"',
     );
-    expect(declarationBlock(inspectorCss, ".inspector .btn-ghost")).toContain(
-      "color: var(--text);",
-    );
-    expect(declarationBlock(inspectorCss, ".inspector .btn-ghost:hover:not(:disabled)")).toContain(
-      "color: var(--text-strong);",
-    );
-    // Only the panel's two named icon actions are boxed; a generic panel
+    // Only the panel's two named icon actions are boxed, resting on the
+    // standard button look with the #522 hover lift; a generic panel
     // .icon-btn rule could flatten an active toggle state.
     expect(inspectorCss).toContain(".inspector .icon-btn.inspector-settings");
     expect(inspectorCss).toContain(".inspector .icon-btn.field-value-clear");
     expect(inspectorCss).not.toContain(".inspector .icon-btn {");
+    const iconResting = declarationBlock(inspectorCss, ".inspector .icon-btn.field-value-clear");
+    expect(iconResting).toContain("background: var(--panel-raised);");
+    expect(iconResting).toContain("border-color: var(--border);");
+    expect(iconResting).toContain("color: var(--text);");
+    const iconHover = declarationBlock(
+      inspectorCss,
+      ".inspector .icon-btn.field-value-clear:hover:not(:disabled)",
+    );
+    expect(iconHover).toContain(
+      "background: color-mix(in srgb, var(--panel-hover) 92%, var(--text) 8%);",
+    );
+    expect(iconHover).toContain("border-color: var(--border-hover);");
+    expect(iconHover).toContain("color: var(--text-strong);");
     // The global ghost stays transparent outside the panel (dialogs, flyouts,
-    // context bar, Markups, Layers): the change is panel-scoped.
+    // context bar, Markups, Layers): unchanged.
     const shellCss = readCss("src/styles/shell.css");
     expect(declarationBlock(shellCss, ".btn-ghost")).toContain("background: transparent;");
     expect(shellCss).not.toContain(".inspector .btn-ghost");
@@ -329,13 +351,22 @@ describe("layers inset surfaces", () => {
     );
   });
 
-  it("fails a palette whose panel-hover surface cannot carry the inspector button text (#522)", () => {
+  it("fails a palette whose panel-hover surface cannot carry the standard button hover text (#526)", () => {
     const css = readCss("src/styles/themes/steel.css").replace(
       /(--panel-hover:\s*)#[0-9a-f]{6};/i,
       "$1#d8d8d8;",
     );
     const issues = checkThemeTokens("steel", css);
     expect(issues.some((issue) => issue.includes("--text on --panel-hover"))).toBe(true);
+  });
+
+  it("fails a palette whose raised surface cannot carry the standard button text (#526)", () => {
+    const css = readCss("src/styles/themes/steel.css").replace(
+      /(--panel-raised:\s*)#[0-9a-f]{6};/i,
+      "$1#d8d8d8;",
+    );
+    const issues = checkThemeTokens("steel", css);
+    expect(issues.some((issue) => issue.includes("--text on --panel-raised"))).toBe(true);
   });
 
   it("fails a palette whose active tab tint cannot carry the tab label (#522)", () => {
@@ -345,7 +376,7 @@ describe("layers inset surfaces", () => {
     );
     const issues = checkThemeTokens("steel", css);
     expect(issues.some((issue) => issue.includes("active inspector section tab tint"))).toBe(true);
-    expect(issues.some((issue) => issue.includes("hovered inspector ghost button"))).toBe(true);
+    expect(issues.some((issue) => issue.includes("hovered inspector icon button"))).toBe(true);
   });
 
   it("defines a readable accent text colour in every palette", () => {
@@ -428,12 +459,16 @@ describe("shared dialog chrome (#523)", () => {
     );
 
     // Blast radius: the global primary stays solid and the global ghost
-    // stays transparent outside dialogs, and the inspector (#522) is untouched.
+    // stays transparent outside dialogs, and the inspector keeps its own
+    // mechanism (#526): plain standard buttons, no panel ghost override.
     const shell = readCss("src/styles/shell.css");
     expect(declarationBlock(shell, ".btn-primary")).toContain("background: var(--jade);");
     expect(declarationBlock(shell, ".btn-ghost")).toContain("background: transparent;");
     expect(shell).not.toContain(".modal .btn-primary");
-    expect(readCss("src/styles/inspector.css")).toContain(".inspector .btn-ghost");
+    expect(readCss("src/styles/inspector.css")).not.toContain(".inspector .btn-ghost");
+    expect(readCss("src/styles/inspector.css")).toContain(
+      ".inspector .icon-btn.inspector-settings",
+    );
   });
 
   it("keeps the takeoff hub look through the shared rules, not a scoped copy (#523)", () => {

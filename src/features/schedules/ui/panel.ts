@@ -308,7 +308,7 @@ export function renderSummaryPanel(host: SummaryPanelHost, previousScroll = 0): 
     ),
   );
   if (summaryFiltersActive()) {
-    const clear = el("button", "btn btn-small btn-ghost", t("schedules.filter.clear"));
+    const clear = el("button", "btn btn-small", t("schedules.filter.clear"));
     clear.type = "button";
     clear.dataset.summaryFocus = "clear-filters";
     clear.addEventListener("click", () => {
