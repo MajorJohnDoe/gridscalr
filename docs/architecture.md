@@ -237,6 +237,7 @@ src/
   styles/panels.css      inspector, layers, pages, status bar and popover menu
   styles/listDrag.css    shared row-drag insertion line and held-row state
   styles/dialogs.css     dialogs, menus, forms, quantities and preferences
+  styles/dialogSurfaces.css drawing export summary and Order quantity surfaces split out of dialogs.css
   styles/projectImport.css project page import picker and source-document groups
   styles/markups.css     Markups panel, revision compare and text search
   styles/help.css        help dialog, search, TOC and image lightbox

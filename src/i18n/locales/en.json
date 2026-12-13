@@ -63,7 +63,7 @@
   "preferences.data.backupNote": "GridScalr keeps rolling backups of the open project in its own app data folder. They never sit beside the project file, never enter recent files and are never included in a project package.",
   "preferences.data.backupRetention": "Backups kept per project",
   "preferences.data.backupRetentionValue": "{count, plural, one {# backup} other {# backups}}",
-  "preferences.data.backupRetentionNote": "The new limit is applied on the next successful save. Deleting backups never touches the project file or its drawings.",
+  "preferences.data.backupRetentionNote": "Applies on the next successful save; deleting backups never touches the project file or its drawings.",
   "preferences.data.backupRetentionSaved": "Keeping {count} backups after the next save.",
   "preferences.data.searchLabel": "Search settings",
   "preferences.data.searchPlaceholder": "Search settings…",

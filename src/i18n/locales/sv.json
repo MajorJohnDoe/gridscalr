@@ -63,7 +63,7 @@
   "preferences.data.backupNote": "GridScalr sparar rullande säkerhetskopior av det öppna projektet i programmets egen datamapp. De ligger aldrig bredvid projektfilen, visas aldrig bland senaste filer och följer aldrig med i ett projektpaket.",
   "preferences.data.backupRetention": "Säkerhetskopior per projekt",
   "preferences.data.backupRetentionValue": "{count, plural, one {# säkerhetskopia} other {# säkerhetskopior}}",
-  "preferences.data.backupRetentionNote": "Den nya gränsen tillämpas vid nästa lyckade sparning. Radering av säkerhetskopior rör aldrig projektfilen eller dess ritningar.",
+  "preferences.data.backupRetentionNote": "Tillämpas vid nästa lyckade sparning; radering av säkerhetskopior rör aldrig projektfilen eller dess ritningar.",
   "preferences.data.backupRetentionSaved": "Behåller {count} säkerhetskopior efter nästa sparning.",
   "preferences.data.searchLabel": "Sök inställning",
   "preferences.data.searchPlaceholder": "Sök inställning …",

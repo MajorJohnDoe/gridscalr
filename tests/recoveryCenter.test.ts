@@ -155,6 +155,37 @@ describe("recovery center model", () => {
     expect(RECOVERY_BUDGET.totalBytes).toBe(256 * 1024 * 1024);
   });
 
+  it("scales budget-bar segments to shares of the total when over budget (#501)", () => {
+    const bar = recoveryBudgetBar(
+      [
+        record({ id: "a", kind: "autosave", serialized: "a".repeat(8192) }),
+        record({ id: "c", kind: "checkpoint", serialized: "c".repeat(4096) }),
+      ],
+      { totalBytes: 10240, projectBytes: 1024 },
+    );
+    // Aria-facing values are the true bytes and the clamped used share.
+    expect(bar.autosaveBytes).toBe(8192);
+    expect(bar.checkpointBytes).toBe(4096);
+    expect(bar.totalBytes).toBe(12288);
+    expect(bar.budgetBytes).toBe(10240);
+    expect(bar.usedPercent).toBe(100);
+    // Segment widths keep their 2:1 proportions of the total and sum to 100,
+    // instead of each clamping independently (80 + 40 before the fix).
+    expect(bar.autosavePercent).toBeCloseTo((8192 / 12288) * 100);
+    expect(bar.checkpointPercent).toBeCloseTo((4096 / 12288) * 100);
+    expect(bar.autosavePercent + bar.checkpointPercent).toBeLessThanOrEqual(100);
+    expect(bar.autosavePercent / bar.checkpointPercent).toBeCloseTo(2);
+
+    const singleKind = recoveryBudgetBar(
+      [record({ id: "big", kind: "autosave", serialized: "a".repeat(20480) })],
+      { totalBytes: 10240, projectBytes: 1024 },
+    );
+    expect(singleKind.autosavePercent).toBe(100);
+    expect(singleKind.checkpointPercent).toBe(0);
+    expect(singleKind.autosavePercent + singleKind.checkpointPercent).toBeLessThanOrEqual(100);
+    expect(singleKind.usedPercent).toBe(100);
+  });
+
   it("requires a warning for a record that is not based on the current file", () => {
     expect(needsRestoreConfirmation("older")).toBe(true);
     expect(needsRestoreConfirmation("unknown")).toBe(true);
@@ -266,6 +297,13 @@ describe("recovery center dialog", () => {
     expect(radios).toHaveLength(2);
     // Nothing is selected on a fresh open, so the actions stay inert.
     expect(radios[0].checked).toBe(false);
+    // Production locates these by the stable data-action hook, not by text.
+    expect(document.querySelector('.modal-footer button[data-action="restore"]')?.textContent).toBe(
+      t("recoveryCenter.restoreSelected"),
+    );
+    expect(document.querySelector('.modal-footer button[data-action="delete"]')?.textContent).toBe(
+      t("recoveryCenter.deleteSelected"),
+    );
     expect(footerButton(t("recoveryCenter.restoreSelected"))?.disabled).toBe(true);
     expect(footerButton(t("recoveryCenter.restoreSelected"))?.title).toBe(
       t("recoveryCenter.selectRecordFirst"),
