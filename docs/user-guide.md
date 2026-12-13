@@ -567,6 +567,8 @@ Deep links open the hub on the right tab and row: an empty card's **Configure** 
 
 **View → Takeoff** (`Ctrl+Alt+S`) opens the **Takeoff** tab in the right dock. The tab sits beside **Properties** and **Project settings**; the inspector expands when it is opened. The panel reads the project live and opening it writes nothing: a takeoff table is created only by an explicit action.
 
+**Open takeoff workspace…** in the Takeoff tab head (or **View → Open takeoff workspace…**) opens the movable **Takeoff** workspace window over the drawing, with five views over the same live data — **Overview**, **Objects**, **Fields**, **Tables** and **Order**. These are the same editors as the Takeoff settings hub and the Order dialog, not copies: an edit in one place is the same undo step everywhere. The Overview shows the four KPI cards and the order headline numbers; a card's **Configure** lands on the object that feeds it, an order total's **Configure** opens the Order view, and each object's waste and rounding **Configure** lands on its override field in Objects. The outside-takeoff notice keeps its **Show** action. The old entries — **View → Takeoff**, **View → Takeoff settings…**, **View → Order…** and their shortcuts — keep working unchanged. Opening the workspace writes nothing, and in a view-only session it opens read-only: every view can be read and navigated, but editing controls are disabled with the view-only reason. Card visibility and the **Fed by** lists stay in **Takeoff settings → Cards**.
+
 ![Takeoff tab with four KPI cards, a Room takeoff table, page and space filters and a live table](screenshots/takeoff-tab.png)
 
 ### KPI cards

@@ -518,9 +518,10 @@ src/features/schedules/summary.ts four KPI cards from summaryRole plus the built
 src/features/schedules/ui/ Takeoff tab, preview and standard-table actions, virtualised live table, builder and column picker, builder header actions
 src/features/takeoffTemplates/ index.ts public surface, pure snapshot/apply/execute model, factory catalogue, wizard and save-as-template UI (schema 29)
 src/io/takeoffTemplateLibrary.ts app-local template library storage (stampDefaults precedent) and template JSON serialize/parse
-src/features/takeoffSettings/index.ts public surface of the Takeoff settings hub
+src/features/takeoffSettings/index.ts public surface of the Takeoff settings hub; also exports the four shared section builders the takeoff workspace mounts as lenses
 src/features/takeoffSettings/model.ts pure card feeds, applies-to labels and effective waste and rounding
 src/features/takeoffSettings/ui/ Objects, Fields, Tables and Cards tabs, the shared dialog and object rows
+src/features/takeoffDialog/ index.ts public surface, pure lens/focus rules, movable Mängd shell with Overview/Objects/Fields/Tables/Order lenses over the hub sections and quantities panel, deep links and read-only view-only lenses
 src/features/takeoffTemplates/ pure snapshot builder and apply plan for stored takeoff templates (schema 29)
 src/features/dialogHost/ movable, non-modal dialog window: pure stacking/clamping/target rules, controller and shell
 src/features/transientOverlay/ one monotonic registry and Escape route for tool flyouts, top menus and popovers
@@ -528,6 +529,7 @@ src/app/summaryFlow.ts Ctrl+Alt+S and the View → Takeoff action
 src/app/altShortcuts.ts Ctrl+Alt+Q and Ctrl+Alt+R window shortcuts
 src/styles/schedules.css cards, live table and builder
 src/styles/takeoffSettings.css hub tabs, object table, table list and card feeds
+src/styles/takeoffDialog.css unified takeoff workspace lens shell
 src/styles/spaces.css  space register rows, area badges and warnings
 src/styles/fields.css     custom field list, typed value and field-set styles
 src/features/shareByEmail/ sending the drawing PDF to a local mail client: safe name, 20 MB guard, outcome copy, export dialog reuse and reveal

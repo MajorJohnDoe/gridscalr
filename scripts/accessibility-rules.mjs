@@ -33,6 +33,7 @@ export const A11Y_SURFACES = [
   { id: "takeoff-cards", label: "Takeoff settings Cards tab" },
   { id: "takeoff-wizard", label: "New takeoff job wizard step 1" },
   { id: "takeoff-wizard-custom", label: "New takeoff job wizard step 2" },
+  { id: "takeoff-dialog", label: "Takeoff workspace dialog" },
 ];
 
 /**

@@ -22,6 +22,7 @@ import {
   openSchedulePlacementDialog,
   openSpacesRegister,
   openSummaryTab,
+  openTakeoffDialog,
   openTakeoffTemplateWizard,
   openTakeoffSettings,
   seedCustomField,
@@ -325,6 +326,14 @@ try {
     await analyze(page, wizardCustomCheck, ".modal");
     await page.keyboard.press("Escape");
     await wizard.waitFor({ state: "detached" });
+
+    // The unified takeoff workspace, Overview lens over the demo project.
+    const takeoffDialog = await openTakeoffDialog(page);
+    const takeoffDialogCheck = checkFor(theme, "takeoff-dialog");
+    await expectFocusInside(page, ".modal", takeoffDialogCheck);
+    await analyze(page, takeoffDialogCheck, ".takeoff-dialog-modal");
+    await page.keyboard.press("Escape");
+    await takeoffDialog.waitFor({ state: "detached" });
 
     await openPlacedTableInspector(page);
     await analyze(page, checkFor(theme, "schedule-inspector"), ".selection-section");

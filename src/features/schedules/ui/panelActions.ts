@@ -154,7 +154,21 @@ export function scheduleActionsHead(options: ScheduleActionsOptions): HTMLElemen
   if (store.readOnly) explainDisabled(wizard, readOnlyReason);
   wizard.addEventListener("click", () => void openTakeoffTemplateWizard().then(() => refresh()));
 
+  // The unified takeoff workspace gets its own obvious entry beside the
+  // wizard row; it opens read-only in a view-only session, so it is never
+  // disabled for that reason.
+  const workspace = el(
+    "button",
+    "btn btn-small schedules-takeoff-workspace",
+    t("takeoffDialog.open"),
+  );
+  workspace.type = "button";
+  workspace.dataset.summaryFocus = "takeoff-dialog";
+  workspace.addEventListener("click", () => {
+    void Promise.resolve(host.openTakeoffDialog?.()).then(() => refresh());
+  });
+
   const wrap = el("div", "schedules-head-wrap");
-  wrap.append(wizard, head);
+  wrap.append(wizard, workspace, head);
   return wrap;
 }

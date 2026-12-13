@@ -38,6 +38,8 @@ export interface SummaryPanelHost {
   openSpaces?: () => void;
   /** Opens the Takeoff settings hub on the Objects or Cards tab. */
   openTakeoffSettings?: (tab: "objects" | "cards", focusId?: string) => void | Promise<void>;
+  /** Opens the unified takeoff workspace dialog ("Mängd"). */
+  openTakeoffDialog?: () => void | Promise<void>;
   /** Page size for the default placement box; missing falls back to A3. */
   pageSize?: (page: number) => PageSize | undefined;
   /** Repaints the shell after a panel-level change. */

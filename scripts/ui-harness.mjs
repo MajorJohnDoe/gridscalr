@@ -566,6 +566,19 @@ export async function openTakeoffTemplateWizard(page) {
   return dialog;
 }
 
+/** Opens the unified takeoff workspace dialog from the Takeoff tab head. */
+export async function openTakeoffDialog(page) {
+  const summary = page.locator(".schedules-panel");
+  if (!(await summary.isVisible())) {
+    await page.keyboard.press("Control+Alt+s");
+    await summary.waitFor({ state: "visible" });
+  }
+  await summary.getByRole("button", { name: /Open takeoff workspace/ }).click();
+  const dialog = page.locator(".takeoff-dialog-modal");
+  await dialog.waitFor();
+  return dialog;
+}
+
 /**
  * Opens the Takeoff tab through the documented shortcut and returns the panel.
  */

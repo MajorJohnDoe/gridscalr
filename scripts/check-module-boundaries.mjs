@@ -54,6 +54,7 @@ const FOUNDATION_FEATURES = [
   "src/features/lineContinuation",
   "src/features/measurementFlyout",
   "src/features/takeoffTemplates",
+  "src/features/takeoffDialog",
   "src/features/railConnections",
   "src/features/quantities",
 ];

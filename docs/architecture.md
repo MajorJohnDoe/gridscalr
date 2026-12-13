@@ -355,7 +355,12 @@ src/
   features/schedules/ui/builder.ts takeoff table builder with a live 20-row preview and one-undo save
   features/schedules/ui/builderActions.ts Save/Duplicate/Delete header actions and the target-revalidating delete confirmation
   features/schedules/ui/panelTable.ts virtualised live table and the pure row window
-  features/takeoffSettings/index.ts public surface of the Takeoff settings hub
+  features/takeoffSettings/index.ts public surface of the Takeoff settings hub; also exports the four shared section builders the takeoff workspace mounts as lenses
+  features/takeoffDialog/index.ts public surface of the unified takeoff workspace dialog
+  features/takeoffDialog/model.ts pure lens order, card-focus and waste-entry rules
+  features/takeoffDialog/ui/dialog.ts movable Mängd shell, lens navigation, deep-link focus and the live overview subscription
+  features/takeoffDialog/ui/lenses.ts lens mounts over the hub sections and the quantities panel, with section-level view-only disabling
+  features/takeoffDialog/ui/overview.ts KPI cards, order headline numbers, outside-takeoff notice and deep links
   features/takeoffSettings/model.ts pure card feeds, applies-to labels and effective waste and rounding
   features/takeoffSettings/ui/dialog.ts four-tab hub window and the deep-link target
   features/takeoffSettings/ui/objects.ts project defaults, Add object and the unified object table

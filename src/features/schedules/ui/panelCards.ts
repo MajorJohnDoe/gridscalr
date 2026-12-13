@@ -32,12 +32,14 @@ function noteFor(card: SummaryCardValue): string[] {
 export function summaryCardsElement(
   cards: readonly SummaryCardValue[],
   onConfigure: (id: SummaryCardId) => void,
+  /** Label-id prefix; a second mount (takeoff workspace) passes its own so ids stay unique. */
+  idPrefix = "schedules-card",
 ): HTMLElement {
   const grid = el("div", "schedules-cards");
   for (const card of cards) {
     if (!card.visible) continue;
     const article = el("article", `schedules-card schedules-card-${card.id}`);
-    const labelId = `schedules-card-${card.id}`;
+    const labelId = `${idPrefix}-${card.id}`;
     article.setAttribute("aria-labelledby", labelId);
     const label = el("span", "schedules-card-label", cardLabel(card.id));
     label.id = labelId;
