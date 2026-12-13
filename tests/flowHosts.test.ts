@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
+import type { PDFDocumentProxy } from "pdfjs-dist";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("../src/ui/dialogs", () => ({
   confirmDialog: vi.fn(async () => true),
   messageDialog: vi.fn(async () => undefined),
+  showModal: vi.fn(async () => "open"),
 }));
 
 vi.mock("../src/features/sessionRecovery", () => ({
@@ -12,7 +14,13 @@ vi.mock("../src/features/sessionRecovery", () => ({
 
 import { createFlowHosts, type FlowHostPorts } from "../src/app/flowHosts";
 import { createProject, defaultDocument } from "../src/model/layers";
+import {
+  documentPageOrder,
+  pageOrderSignature,
+  type DocumentPageOrderEntry,
+} from "../src/model/pages";
 import { store } from "../src/state/store";
+import { showModal } from "../src/ui/dialogs";
 import { withTestPageIds } from "./helpers/pages";
 
 /**
@@ -67,6 +75,64 @@ function fakePorts() {
       renderer = value;
     },
   };
+}
+
+interface FakeSyncRenderer {
+  busy: boolean;
+  removeDocument: ReturnType<typeof vi.fn>;
+  documents: PDFDocumentProxy[];
+  pageMaps: number[][];
+  pageOrder: DocumentPageOrderEntry[] | null;
+  readonly appliedPageOrder: string;
+  readonly documentCount: number;
+  addDocument(document: PDFDocumentProxy, pageMap?: number[]): void;
+  detachDocument(index: number): { document: PDFDocumentProxy; pageMap: number[] } | null;
+  setPageMaps(maps: number[][]): void;
+  setPageOrder(order: DocumentPageOrderEntry[] | null): void;
+}
+
+/** Minimal renderer stand-in for the undo reconcile path, as in rendererDocuments.test.ts. */
+function fakeSyncRenderer(initialOrder: DocumentPageOrderEntry[] | null): FakeSyncRenderer {
+  const documents = [
+    {
+      id: "doc",
+      numPages: 3,
+      loadingTask: { destroy: vi.fn(() => Promise.resolve()) },
+    } as unknown as PDFDocumentProxy,
+  ];
+  const pageMaps: number[][] = [[1, 2, 3]];
+  let pageOrder = initialOrder;
+  return {
+    busy: false,
+    removeDocument: vi.fn(),
+    documents,
+    pageMaps,
+    get pageOrder() {
+      return pageOrder;
+    },
+    get appliedPageOrder() {
+      return pageOrderSignature(pageOrder);
+    },
+    get documentCount() {
+      return documents.length;
+    },
+    addDocument(document: PDFDocumentProxy, pageMap?: number[]) {
+      documents.push(document);
+      pageMaps.push(pageMap ? [...pageMap] : [1]);
+    },
+    detachDocument(index: number) {
+      if (index < 0 || index >= documents.length) return null;
+      const [document] = documents.splice(index, 1);
+      const [pageMap] = pageMaps.splice(index, 1);
+      return { document, pageMap };
+    },
+    setPageMaps(maps: number[][]) {
+      pageMaps.splice(0, pageMaps.length, ...maps.map((map) => [...map]));
+    },
+    setPageOrder(order: DocumentPageOrderEntry[] | null) {
+      pageOrder = order;
+    },
+  } as unknown as FakeSyncRenderer;
 }
 
 describe("createFlowHosts", () => {
@@ -154,5 +220,132 @@ describe("createFlowHosts", () => {
     } finally {
       store.closeProject();
     }
+  });
+
+  it("wires the project doctor host to the session save and source storage ports", async () => {
+    const fake = fakePorts();
+    const hosts = createFlowHosts(fake.ports);
+    const host = hosts.projectDoctorHost();
+    const project = withTestPageIds(createProject(defaultDocument("Plan.pdf", 1)));
+
+    await expect(host.saveRepairedCopy(project)).resolves.toBe(true);
+    expect(fake.session.saveProjectCopyOf).toHaveBeenCalledWith(project, "-repaired");
+
+    expect(host.relinkSource).toBeDefined();
+    await host.relinkSource?.("doc_1");
+    expect(fake.sourceStorage.relink).toHaveBeenCalledWith("doc_1");
+
+    expect(host.copySourceIntoProject).toBeDefined();
+    await expect(host.copySourceIntoProject?.("doc_1")).resolves.toBe(true);
+    expect(fake.sourceStorage.copyIntoProject).toHaveBeenCalledWith("doc_1");
+
+    // The host reads through the ports on every call and propagates results.
+    fake.session.saveProjectCopyOf.mockResolvedValueOnce(false);
+    await expect(host.saveRepairedCopy(project)).resolves.toBe(false);
+    fake.sourceStorage.copyIntoProject.mockResolvedValueOnce(false);
+    await expect(host.copySourceIntoProject?.("doc_2")).resolves.toBe(false);
+    expect(fake.sourceStorage.copyIntoProject).toHaveBeenCalledWith("doc_2");
+  });
+
+  it("installs a project with the global stamp presets applied", async () => {
+    const fake = fakePorts();
+    const hosts = createFlowHosts(fake.ports);
+    const project = withTestPageIds(createProject(defaultDocument("Plan.pdf", 1)));
+    project.settings.stampPresets = ["stale preset"];
+    localStorage.setItem(
+      "gridscalr.stampPresets.v1",
+      JSON.stringify(["  Custom   stamp ", "Approved", "custom stamp"]),
+    );
+    try {
+      await hosts.pageActionHost().installProject(project);
+      expect(project.settings.stampPresets).toEqual(["Custom stamp", "Approved"]);
+      expect(fake.ports.installDocuments).toHaveBeenCalledTimes(1);
+      expect(fake.ports.installDocuments).toHaveBeenCalledWith([], project, null, false);
+    } finally {
+      localStorage.removeItem("gridscalr.stampPresets.v1");
+    }
+  });
+
+  it("runs the after-undo document-change callbacks when the undo sync reports changed", () => {
+    const fake = fakePorts();
+    const hosts = createFlowHosts(fake.ports);
+    const before = withTestPageIds(createProject(defaultDocument("Plan.pdf", 3)));
+    const after = structuredClone(before);
+    after.pages.reverse();
+    const renderer = fakeSyncRenderer(documentPageOrder(before));
+    fake.setRenderer(renderer);
+    store.setProject(after, "/tmp/flow-hosts/Plan.gridscalr", false);
+    try {
+      hosts.rendererSync.reset(before);
+      hosts.rendererSync.handle("undo");
+
+      // The reconcile reapplies the restored order, then the callback fires.
+      expect(renderer.pageOrder).toEqual(documentPageOrder(after));
+      expect(fake.search.close).toHaveBeenCalledTimes(1);
+      expect(fake.reference.close).toHaveBeenCalledWith(false);
+      expect(fake.reference.splitView.setOpen).toHaveBeenCalledWith(false);
+      expect(fake.thumbnails.clear).toHaveBeenCalledTimes(1);
+      expect(fake.ports.resetPageSizes).toHaveBeenCalledTimes(1);
+      expect(fake.ports.enqueuePageSize).toHaveBeenCalledWith(store.ui.page);
+      expect(fake.canvas.invalidate).toHaveBeenCalledTimes(1);
+
+      // An undo step that changes no document or order does not rerun it.
+      hosts.rendererSync.handle("undo");
+      expect(fake.search.close).toHaveBeenCalledTimes(1);
+      expect(fake.thumbnails.clear).toHaveBeenCalledTimes(1);
+      expect(fake.canvas.invalidate).toHaveBeenCalledTimes(1);
+    } finally {
+      store.closeProject();
+    }
+  });
+
+  it("opens a clean load report through confirmLoadReport without a dialog", async () => {
+    vi.mocked(showModal).mockClear();
+    const fake = fakePorts();
+    const hosts = createFlowHosts(fake.ports);
+    const project = withTestPageIds(createProject(defaultDocument("Plan.pdf", 1)));
+
+    const outcome = await hosts
+      .documentFlowHost()
+      .confirmLoadReport(
+        { warnings: [], dropped: [], repaired: [], issues: [], migratedFrom: 28 },
+        project,
+        "/tmp/flow-hosts/Plan.gridscalr",
+      );
+
+    expect(outcome).toEqual({ decision: "open" });
+    expect(showModal).not.toHaveBeenCalled();
+    expect(fake.session.saveProjectCopyOf).not.toHaveBeenCalled();
+  });
+
+  it("routes a damaged load report through confirmLoadReport to the repaired-copy save", async () => {
+    let dialogText = "";
+    vi.mocked(showModal).mockClear();
+    vi.mocked(showModal).mockImplementationOnce(async (options) => {
+      dialogText = options.body.textContent ?? "";
+      return "save";
+    });
+    const fake = fakePorts();
+    const hosts = createFlowHosts(fake.ports);
+    const project = withTestPageIds(createProject(defaultDocument("Plan.pdf", 1)));
+
+    const outcome = await hosts.documentFlowHost().confirmLoadReport(
+      {
+        warnings: [],
+        dropped: [{ code: "droppedItem", count: 2 }],
+        repaired: [],
+        issues: [],
+        migratedFrom: 28,
+      },
+      project,
+      "/tmp/flow-hosts/Plan.gridscalr",
+    );
+
+    // The report reached the doctor dialog, and saving there went through
+    // projectDoctorHost() to the session port with the "-repaired" suffix.
+    expect(showModal).toHaveBeenCalledTimes(1);
+    expect(dialogText).toContain("droppedItem");
+    expect(fake.session.saveProjectCopyOf).toHaveBeenCalledWith(project, "-repaired");
+    expect(outcome).toEqual({ decision: "cancel" });
   });
 });
