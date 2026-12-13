@@ -37,9 +37,27 @@ const swedishByName = byBasename(swedishModules);
 
 export const HELP_IMAGE_NAMES = [...englishByName.keys()].sort();
 
-/** Basenames available for a locale: the Swedish set for `sv`, the English set otherwise. */
+/**
+ * Basenames `localizedHelpImageUrl` can resolve for a locale, from explicit
+ * maps: for `sv` the union of the Swedish and English sets (a name without a
+ * Swedish capture resolves to the English image), otherwise the English set.
+ * Pure so the fallback semantics can be tested with partial maps instead of
+ * depending on which captures happen to be committed.
+ */
+export function resolvableHelpImageNames(
+  locale: Locale,
+  localizedByName: ReadonlyMap<string, string>,
+  englishByNameToUse: ReadonlyMap<string, string>,
+): string[] {
+  if (locale === "sv") {
+    return [...new Set([...localizedByName.keys(), ...englishByNameToUse.keys()])].sort();
+  }
+  return [...englishByNameToUse.keys()].sort();
+}
+
+/** Basenames available for a locale, matching `resolveHelpImage` fallback included. */
 export function helpImageNamesForLocale(locale: Locale = currentLocale()): string[] {
-  return [...(locale === "sv" ? swedishByName : englishByName).keys()].sort();
+  return resolvableHelpImageNames(locale, swedishByName, englishByName);
 }
 
 /** The Swedish image for `name` when the locale is Swedish, else the English fallback. */

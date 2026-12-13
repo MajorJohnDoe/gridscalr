@@ -266,255 +266,255 @@
       "screenshots": [
         {
           "file": "sv/hero.png",
-          "title": "Measurement takeoff",
-          "alt": "GridScalr showing a calibrated industrial floor plan with warehouse, office and workshop measurements and the Properties panel.",
-          "description": "A calibrated industrial takeoff with rectangle areas, counts, a deduction and drawing annotations."
+          "title": "M\u00e4tning och m\u00e4ngdning",
+          "alt": "GridScalr med en kalibrerad industriritning \u00f6ver en planl\u00f6sning med m\u00e4tningar f\u00f6r lager, kontor och verkstad samt panelen Egenskaper.",
+          "description": "En kalibrerad industrim\u00e4ngdning med rektangul\u00e4ra areor, antal objekt, ett avdrag och anteckningar p\u00e5 ritningen."
         },
         {
           "file": "sv/theme-steel.png",
-          "title": "Default (steel) theme",
-          "alt": "GridScalr with the steel interface theme, a calibrated industrial floor plan and the Properties panel.",
-          "description": "The default flat mid-grey theme with a steel-blue accent."
+          "title": "Standardtema (st\u00e5l)",
+          "alt": "GridScalr med gr\u00e4nssnittstemat st\u00e5l, en kalibrerad industriritning \u00f6ver planl\u00f6sningen och panelen Egenskaper.",
+          "description": "Det platta standardtemat i mellangr\u00e5tt med en bl\u00e5 accent i st\u00e5l."
         },
         {
           "file": "sv/theme-medium-grey.png",
-          "title": "Medium Gray theme",
-          "alt": "GridScalr with the medium gray interface theme, a calibrated industrial floor plan and the Properties panel.",
-          "description": "The neutral mid-gray theme with the jade accent."
+          "title": "Mellangr\u00e5tt tema",
+          "alt": "GridScalr med det mellangr\u00e5a gr\u00e4nssnittstemat, en kalibrerad industriritning \u00f6ver planl\u00f6sningen och panelen Egenskaper.",
+          "description": "Det neutrala mellangr\u00e5a temat med accent i jade."
         },
         {
           "file": "sv/theme-light-green.png",
-          "title": "Light theme",
-          "alt": "GridScalr with the light interface theme, a calibrated industrial floor plan and the Properties panel.",
-          "description": "A cool light theme with white panels for bright rooms."
+          "title": "Ljust tema",
+          "alt": "GridScalr med det ljusa gr\u00e4nssnittstemat, en kalibrerad industriritning \u00f6ver planl\u00f6sningen och panelen Egenskaper.",
+          "description": "Ett svalt ljust tema med vita paneler f\u00f6r ljusa rum."
         },
         {
           "file": "sv/theme-light-grey.png",
-          "title": "Light Gray theme",
-          "alt": "GridScalr with the light gray interface theme, a calibrated industrial floor plan and the Properties panel.",
-          "description": "A neutral grey light theme with white inputs and a blue accent."
+          "title": "Ljusgr\u00e5tt tema",
+          "alt": "GridScalr med det ljusgr\u00e5a gr\u00e4nssnittstemat, en kalibrerad industriritning \u00f6ver planl\u00f6sningen och panelen Egenskaper.",
+          "description": "Ett neutralt ljusgr\u00e5tt tema med vita inmatningsf\u00e4lt och en bl\u00e5 accent."
         },
         {
           "file": "sv/theme-dark-grey.png",
-          "title": "Dark Gray theme",
-          "alt": "GridScalr with the dark gray interface theme, a calibrated industrial floor plan and the Properties panel.",
-          "description": "Low-chroma dark chrome with the jade accent."
+          "title": "M\u00f6rkgr\u00e5tt tema",
+          "alt": "GridScalr med det m\u00f6rkgr\u00e5a gr\u00e4nssnittstemat, en kalibrerad industriritning \u00f6ver planl\u00f6sningen och panelen Egenskaper.",
+          "description": "M\u00f6rkt gr\u00e4nssnitt med l\u00e5g f\u00e4rgm\u00e4ttnad och accent i jade."
         },
         {
           "file": "sv/theme-navy.png",
-          "title": "Navy theme",
-          "alt": "GridScalr with the navy interface theme, a calibrated industrial floor plan and the Properties panel.",
-          "description": "Blue-shifted dark chrome with the jade accent."
+          "title": "Marinbl\u00e5tt tema",
+          "alt": "GridScalr med det marinbl\u00e5 gr\u00e4nssnittstemat, en kalibrerad industriritning \u00f6ver planl\u00f6sningen och panelen Egenskaper.",
+          "description": "Marinbl\u00e5tt m\u00f6rkt gr\u00e4nssnitt med accent i jade."
         },
         {
           "file": "sv/theme-slate.png",
-          "title": "Slate theme",
-          "alt": "GridScalr with the slate interface theme, a calibrated industrial floor plan and the Properties panel.",
-          "description": "Blue-grey chrome with white text and a muted steel accent."
+          "title": "Skiffertema",
+          "alt": "GridScalr med skiffertemat f\u00f6r gr\u00e4nssnittet, en kalibrerad industriritning \u00f6ver planl\u00f6sningen och panelen Egenskaper.",
+          "description": "Skiffergr\u00e5tt gr\u00e4nssnitt med vit text och en d\u00e4mpad accent i st\u00e5l."
         },
         {
           "file": "sv/measure.png",
-          "title": "Measure and annotate",
-          "alt": "GridScalr with the Length tool active, the Layers panel open and a compact New measurement summary in the context bar, with Properties on the right.",
-          "description": "Measurement and drawing tools share one canvas but stay on separate layer types."
+          "title": "M\u00e4t och annotera",
+          "alt": "GridScalr med verktyget L\u00e4ngd aktivt, panelen Lager \u00f6ppen och en kompakt sammanfattning av Ny m\u00e4tning i kontextraden, med Egenskaper till h\u00f6ger.",
+          "description": "M\u00e4t- och ritverktyg delar samma arbetsyta men ligger p\u00e5 separata lagertyper."
         },
         {
           "file": "sv/measure-flyout.png",
-          "title": "Measurement flyout",
-          "alt": "The GridScalr measurement flyout with category, room, area shape, area mode and target layer beside the active Area tool.",
-          "description": "One flyout owns the New measurement settings and the page-scoped target layer."
+          "title": "Alternativ f\u00f6r ny m\u00e4tning",
+          "alt": "Panelen Alternativ f\u00f6r ny m\u00e4tning i GridScalr med kategori, rum, areaform, areal\u00e4ge och m\u00e5llager bredvid det aktiva Areaverktyget.",
+          "description": "En panel samlar inst\u00e4llningarna f\u00f6r Ny m\u00e4tning och m\u00e5llagret f\u00f6r den aktuella sidan."
         },
         {
           "file": "sv/calibration.png",
-          "title": "Calibration",
-          "alt": "The GridScalr Edit calibration dialog for page 1, showing a 10 m reference length, a unit selector, and the option to update existing measurements while the calibration line stays visible on the plan.",
-          "description": "Calibrate a page against a known dimension or enter a printed scale, then lock it against accidental changes."
+          "title": "Kalibrering",
+          "alt": "Dialogen Redigera kalibrering i GridScalr f\u00f6r sida 1, med en referensl\u00e4ngd p\u00e5 10 m, en enhetsv\u00e4ljare och alternativet att uppdatera befintliga m\u00e4tningar medan kalibreringslinjen syns p\u00e5 ritningen.",
+          "description": "Kalibrera en sida mot en k\u00e4nd l\u00e4ngd eller ange en tryckt skala och l\u00e5s den sedan mot oavsiktliga \u00e4ndringar."
         },
         {
           "file": "sv/markups.png",
-          "title": "Markups and layers",
-          "alt": "GridScalr Layers panel with a revision cloud around a loading dock, a callout at the entrance and an inspected stamp.",
-          "description": "Revision clouds, callouts and status stamps live on drawing layers."
+          "title": "Markeringar och lager",
+          "alt": "Panelen Lager i GridScalr med ett revideringsmoln runt en lastkaj, ett anrop vid entr\u00e9n och en inspekterad st\u00e4mpel.",
+          "description": "Revideringsmoln, anrop och statusst\u00e4mplar ligger p\u00e5 ritlager."
         },
         {
           "file": "sv/layers.png",
-          "title": "Expanded layer items",
-          "alt": "GridScalr Layers panel with page-scoped layers, a measurement layer expanded to show items on the current page, and the Add/Deduct switch in the context bar.",
-          "description": "Expand a layer to inspect every item, select it on the plan and choose additive or deduction areas."
+          "title": "Lagerobjekt i ut\u00f6kat l\u00e4ge",
+          "alt": "Panelen Lager i GridScalr med sidavgr\u00e4nsade lager, ett m\u00e4tlager ut\u00f6kat f\u00f6r att visa objekten p\u00e5 den aktuella sidan och omkopplaren L\u00e4gg till/Dra av i kontextraden.",
+          "description": "Ut\u00f6ka ett lager f\u00f6r att inspektera varje objekt, markera det p\u00e5 ritningen och v\u00e4lja areor som l\u00e4ggs till eller dras av."
         },
         {
           "file": "sv/layers-light-green.png",
-          "title": "Layers in the light theme",
-          "alt": "GridScalr Layers panel in the Light Green theme with the drawing layer section, the expanded measurement layer section and its footer actions on a light inset surface.",
-          "description": "Layer sections follow every palette; the light theme uses its own inset instead of a dark surface."
+          "title": "Lager i det ljusa temat",
+          "alt": "Panelen Lager i GridScalr i det ljusa temat med ritlagersektionen, den ut\u00f6kade m\u00e4tlagersektionen och dess sidfots\u00e5tg\u00e4rder p\u00e5 en ljus inf\u00e4lld yta.",
+          "description": "Lagersektioner f\u00f6ljer varje palett; det ljusa temat anv\u00e4nder en egen inf\u00e4lld yta i st\u00e4llet f\u00f6r en m\u00f6rk yta."
         },
         {
           "file": "sv/operation-card.png",
-          "title": "Operation card sheet",
-          "alt": "GridScalr showing an A3 operation card sheet with schematic symbols for heat exchanger, fans, valves and dampers, the drawing layers and the sheet title block.",
-          "description": "Draw operation cards with the schematic symbol library, sheet templates and page-scoped layers."
+          "title": "Driftkortsblad",
+          "alt": "GridScalr med ett A3-driftkortsblad med schematiska symboler f\u00f6r v\u00e4rmev\u00e4xlare, fl\u00e4ktar, ventiler och spj\u00e4ll, ritlagren och bladets titelblock.",
+          "description": "Rita driftkort med symbolbiblioteket f\u00f6r scheman, bladmallar och sidavgr\u00e4nsade lager."
         },
         {
           "file": "sv/quantities.png",
-          "title": "Order",
-          "alt": "The GridScalr Order dialog showing gross, deduction, net, waste and order quantities by category and room.",
-          "description": "Live order quantities with deductions, waste and rounding for procurement."
+          "title": "Best\u00e4llning",
+          "alt": "Dialogen Best\u00e4llning i GridScalr med brutto, avdrag, netto, spill och best\u00e4llningsm\u00e4ngder per kategori och rum.",
+          "description": "Aktuella best\u00e4llningsm\u00e4ngder med avdrag, spill och avrundning f\u00f6r upphandling."
         },
         {
           "file": "sv/takeoff-settings-objects.png",
-          "title": "Takeoff settings \u2014 Objects",
-          "alt": "The GridScalr Takeoff settings Objects tab with measured categories and counted types grouped under Measured objects and Counted objects subheads, including a custom Socket type and its glyph picker.",
-          "description": "Measured and counted objects share one list, and each counted object chooses the vector glyph used on the plan and in exports."
+          "title": "M\u00e4ngdning \u2013 inst\u00e4llningar: Objekt",
+          "alt": "Fliken Objekt under M\u00e4ngdning \u2013 inst\u00e4llningar i GridScalr med uppm\u00e4tta kategorier och antalstyper grupperade under rubrikerna Uppm\u00e4tta objekt och R\u00e4knade objekt, inklusive en egen antalstyp med namnet Socket och dess symbolv\u00e4ljare.",
+          "description": "Uppm\u00e4tta och r\u00e4knade objekt delar en lista, och varje r\u00e4knat objekt v\u00e4ljer den vektorsymbol som anv\u00e4nds p\u00e5 ritningen och i exporten."
         },
         {
           "file": "sv/count-schedule.png",
-          "title": "Count schedule",
-          "alt": "The GridScalr Markups table grouped by count type with the Count type column visible and count rows for doors, windows and fixtures.",
-          "description": "Group the Markups table by count type to review a door, window or fixture schedule without custom columns."
+          "title": "Antalstabell",
+          "alt": "Markeringstabellen i GridScalr grupperad efter antalstyp med kolumnen Antalstyp synlig och rader f\u00f6r d\u00f6rrar, f\u00f6nster och fixturer.",
+          "description": "Gruppera Markeringar-tabellen efter antalstyp f\u00f6r att granska en tabell \u00f6ver d\u00f6rrar, f\u00f6nster eller fixturer utan egna kolumner."
         },
         {
           "file": "sv/markups-list.png",
-          "title": "Markups list",
-          "alt": "The GridScalr Markups panel with a saved Room review view, building, floor and room groups, and the Name, Type, Page, Layer, Value, Category and Room columns.",
-          "description": "A docked, project-wide list with saved views, configurable columns, grouping, filters, and row navigation."
+          "title": "Markeringslista",
+          "alt": "Panelen Markeringslista i GridScalr med en sparad vy med namnet Room review, grupper f\u00f6r byggnad, v\u00e5ningsplan och rum samt kolumnerna Namn, Typ, Sida, Lager, V\u00e4rde, Kategori och Rum.",
+          "description": "En dockad projekt\u00f6vergripande lista med sparade vyer, konfigurerbara kolumner, gruppering, filter och navigering mellan rader."
         },
         {
           "file": "sv/symbols.png",
-          "title": "Symbol library",
-          "alt": "The GridScalr symbol library opened from the tool rail, with searchable fire, evacuation, HVAC, electrical, building and waste symbols, a selected extinguisher on the plan and Markups grouped by symbol category and status.",
-          "description": "Place vector facility symbols with category colours, rotation and inspection status, then review them in the Markups list."
+          "title": "Symbolbibliotek",
+          "alt": "Symbolbiblioteket i GridScalr \u00f6ppnat fr\u00e5n verktygslisten, med s\u00f6kbara symboler f\u00f6r brand, utrymning, ventilation, el, byggnad och avfall, en vald brandsl\u00e4ckare p\u00e5 ritningen och Markeringar grupperade efter symbolkategori och status.",
+          "description": "Placera vektorsymboler f\u00f6r anl\u00e4ggningar med kategorif\u00e4rger, rotation och besiktningsstatus och granska dem sedan i Markeringslistan."
         },
         {
           "file": "sv/images.png",
-          "title": "Embedded images",
-          "alt": "The GridScalr plan with an embedded inspection photo of a loading dock selected, showing image handles and the Properties panel with image mode, opacity and rotation controls.",
-          "description": "Embed PNG or JPEG photos in a project, place them above the PDF or below markups, and adjust size, rotation and opacity."
+          "title": "Inb\u00e4ddade bilder",
+          "alt": "Ritningen i GridScalr med ett inb\u00e4ddat inspektionsfoto av en lastkaj markerat, med bildhandtag och panelen Egenskaper med kontroller f\u00f6r bildl\u00e4ge, opacitet och rotation.",
+          "description": "B\u00e4dda in PNG- eller JPEG-foton i ett projekt, placera dem \u00f6ver PDF:en eller under markeringarna och justera storlek, rotation och opacitet."
         },
         {
           "file": "sv/export.png",
-          "title": "Drawing export",
-          "alt": "The GridScalr Drawing PDF export dialog with page range, crop area, layer selection, labels and legend options.",
-          "description": "Export visible markups as a flattened drawing PDF without modifying the source drawing."
+          "title": "Exportera ritning som PDF",
+          "alt": "Dialogen Exportera ritning som PDF i GridScalr med sidintervall, exportomr\u00e5de, lagerval, etiketter och alternativ f\u00f6r teckenf\u00f6rklaring.",
+          "description": "Exportera synliga markeringar som en utplattad ritnings-PDF utan att \u00e4ndra k\u00e4llritningen."
         },
         {
           "file": "sv/package.png",
-          "title": "Project package",
-          "alt": "The GridScalr Package project dialog with optional quantity exports, drawing PDF and original TIF scans switched off, and a note that packages require the desktop app in the browser fallback.",
-          "description": "Package the project and its drawings as a standard ZIP with a manifest and checksums; reports and original scans stay opt-in."
+          "title": "Paketera projekt",
+          "alt": "Dialogen Paketera projekt i GridScalr med valfria m\u00e4ngdexporter, ritnings-PDF och original-TIF-skanningar avst\u00e4ngda och en notering om att paket kr\u00e4ver skrivbordsappen i webbl\u00e4sarens reservl\u00e4ge.",
+          "description": "Paketera projektet och dess ritningar som en standard-ZIP med manifest och kontrollsummor; rapporter och originalskanningar \u00e4r valfria."
         },
         {
           "file": "sv/split-view.png",
-          "title": "Reference view",
-          "alt": "GridScalr with a primary editable canvas and a read-only reference pane showing the same calibrated floor plan at the same pan and zoom, with a source selector for Same page, Revision and Drawing.",
-          "description": "A read-only reference pane follows the primary canvas while keeping edits, selection and undo in one place. Switch its source between the same page, a saved revision or a raw PDF drawing."
+          "title": "Referensvy",
+          "alt": "GridScalr med en prim\u00e4r redigerbar yta och en skrivskyddad referenspanel som visar samma kalibrerade planl\u00f6sning med samma panorering och zoom och med en k\u00e4llv\u00e4ljare f\u00f6r Samma sida, Revision och Ritning.",
+          "description": "En skrivskyddad referenspanel f\u00f6ljer den prim\u00e4ra ytan medan redigering, markering och \u00e5ngra stannar p\u00e5 ett st\u00e4lle. V\u00e4xla dess k\u00e4lla mellan samma sida, en sparad revision eller en r\u00e5 PDF-ritning."
         },
         {
           "file": "sv/compare.png",
-          "title": "Revision or drawing comparison",
-          "alt": "GridScalr comparing the current takeoff with a reference revision in overlay mode, with a differences panel showing changed, added and removed items.",
-          "description": "Load a reference revision without merging it, switch between side-by-side and overlay, and export a comparison PDF. A raw PDF drawing reference keeps the visuals and export without a markup diff."
+          "title": "J\u00e4mf\u00f6relse av revision eller ritning",
+          "alt": "GridScalr som j\u00e4mf\u00f6r den aktuella m\u00e4ngdningen med en referensrevision i \u00f6verl\u00e4ggningsl\u00e4ge, med en panel f\u00f6r skillnader som visar \u00e4ndrade, tillagda och borttagna objekt.",
+          "description": "Ladda en referensrevision utan att sl\u00e5 samman den, v\u00e4xla mellan sida vid sida och \u00f6verl\u00e4ggning och exportera en j\u00e4mf\u00f6relse-PDF. En r\u00e5 PDF-ritning som referens beh\u00e5ller bilderna och exporten utan en markeringsskillnad."
         },
         {
           "file": "sv/search.png",
-          "title": "Full-text search",
-          "alt": "GridScalr search panel with a text query, page results and a highlighted match on the drawing.",
-          "description": "Search the PDF text layer across every page and jump to a highlighted result."
+          "title": "S\u00f6k text",
+          "alt": "S\u00f6kpanelen i GridScalr med en texts\u00f6kning, resultat per sida och en markerad tr\u00e4ff p\u00e5 ritningen.",
+          "description": "S\u00f6k i PDF:ens textlager p\u00e5 alla sidor och hoppa till ett markerat resultat."
         },
         {
           "file": "sv/workflows-help.png",
-          "title": "Workflows in the help dialog",
-          "alt": "The GridScalr Help dialog open on the Workflows tab with guides for operations technicians and technical property managers.",
-          "description": "Task-oriented workflows sit beside the full user guide, shortcuts and About."
+          "title": "Arbetsfl\u00f6den i hj\u00e4lpdialogen",
+          "alt": "Hj\u00e4lpdialogen i GridScalr \u00f6ppen p\u00e5 fliken Arbetsfl\u00f6den med guider f\u00f6r drifttekniker och tekniska fastighetsf\u00f6rvaltare.",
+          "description": "Uppgiftsinriktade arbetsfl\u00f6den ligger bredvid den fullst\u00e4ndiga anv\u00e4ndarguiden, kortkommandon och Om."
         },
         {
           "file": "sv/preferences-data.png",
-          "title": "Preferences \u2014 Data",
-          "alt": "The GridScalr Preferences dialog on the Data category with autosave controls, rolling backup retention, the recovery center action and the recent-file list.",
-          "description": "Autosave, rolling backups and recovery records are app-level preferences stored on this computer, never in the project file."
+          "title": "Inst\u00e4llningar \u2013 Data",
+          "alt": "Dialogen Inst\u00e4llningar i GridScalr p\u00e5 kategorin Data med kontroller f\u00f6r autosparning, bevarande av rullande s\u00e4kerhetskopior, \u00e5tg\u00e4rden f\u00f6r \u00e5terst\u00e4llningscentret och listan \u00f6ver senaste filer.",
+          "description": "Autosparning, rullande s\u00e4kerhetskopior och \u00e5terst\u00e4llningsposter \u00e4r appinst\u00e4llningar som sparas p\u00e5 den h\u00e4r datorn, aldrig i projektfilen."
         },
         {
           "file": "sv/recovery-center.png",
-          "title": "Recovery center",
-          "alt": "The GridScalr Recovery center listing stored autosaves and checkpoints with their time, size, project and base-version state.",
-          "description": "One dialog for every local autosave and structural checkpoint, with explicit restore and delete."
+          "title": "\u00c5terst\u00e4llningscenter",
+          "alt": "\u00c5terst\u00e4llningscentret i GridScalr som listar lagrade autosparningar och kontrollpunkter med tidpunkt, storlek, projekt och tillst\u00e5nd f\u00f6r basfilversionen.",
+          "description": "En dialog f\u00f6r alla lokala autosparningar och strukturella kontrollpunkter, med uttrycklig \u00e5terst\u00e4llning och borttagning."
         },
         {
           "file": "sv/status-popover.png",
-          "title": "Project status popover",
-          "alt": "The GridScalr project status popover with the last save and backup state, autosave interval, validation warnings, the recovery record and the backup, recovery, doctor and conflicted-copy actions.",
-          "description": "The saved/unsaved chip opens a live summary with backup, recovery, doctor and conflicted-copy actions."
+          "title": "Projektstatusruta",
+          "alt": "Projektstatusrutan i GridScalr med senaste spar- och s\u00e4kerhetskopieringsstatus, autosparningsintervall, valideringsvarningar, \u00e5terst\u00e4llningsposten och \u00e5tg\u00e4rderna f\u00f6r s\u00e4kerhetskopia, \u00e5terst\u00e4llning, projektdoktor och konflikterade kopior.",
+          "description": "Chippet f\u00f6r sparat/osparat \u00f6ppnar en aktuell sammanfattning med \u00e5tg\u00e4rder f\u00f6r s\u00e4kerhetskopia, \u00e5terst\u00e4llning, projektdoktor och konflikterade kopior."
         },
         {
           "file": "sv/fields.png",
-          "title": "Custom fields",
-          "alt": "The GridScalr Custom fields dialog with measurement-scope Fire class and Condition fields, a typed value editor and a Fire data field set.",
-          "description": "Define typed property data once, then fill it in for each measurement from Properties."
+          "title": "Anpassade f\u00e4lt",
+          "alt": "Dialogen Anpassade f\u00e4lt i GridScalr med f\u00e4lten Fire class och Condition f\u00f6r m\u00e4tningar, en redigerare f\u00f6r typade v\u00e4rden och en f\u00e4ltupps\u00e4ttning f\u00f6r branddata.",
+          "description": "Definiera typade egenskapsdata en g\u00e5ng och fyll sedan i dem f\u00f6r varje m\u00e4tning i Egenskaper."
         },
         {
           "file": "sv/takeoff-settings-fields.png",
-          "title": "Takeoff settings \u2014 Fields",
-          "alt": "The GridScalr Takeoff settings Fields tab listing the measurement and space fields with their applies-to rules and the field sets, with the Manage fields action.",
-          "description": "Fields and field sets live in the Takeoff settings hub; the editor and its rules are the same one the inspector uses."
+          "title": "M\u00e4ngdning \u2013 inst\u00e4llningar: F\u00e4lt",
+          "alt": "Fliken F\u00e4lt under M\u00e4ngdning \u2013 inst\u00e4llningar i GridScalr som listar m\u00e4t- och utrymmesf\u00e4lten med deras regler f\u00f6r till\u00e4mparomr\u00e5de och f\u00e4ltupps\u00e4ttningarna, med \u00e5tg\u00e4rden Hantera f\u00e4lt.",
+          "description": "F\u00e4lt och f\u00e4ltupps\u00e4ttningar ligger i hubben M\u00e4ngdning \u2013 inst\u00e4llningar; redigeraren och dess regler \u00e4r samma som Egenskaper anv\u00e4nder."
         },
         {
           "file": "sv/fields-inspector.png",
-          "title": "Custom field values in Properties",
-          "alt": "The GridScalr Properties panel for a selected floor area with the Fields section showing a Fire class text value and a Condition choice, plus the field-set action.",
-          "description": "Fields are filled on the selected measurement with the control that matches the field type."
+          "title": "Anpassade f\u00e4ltv\u00e4rden i Egenskaper",
+          "alt": "Panelen Egenskaper i GridScalr f\u00f6r en vald golvyta med avsnittet F\u00e4lt som visar ett textv\u00e4rde f\u00f6r Fire class och ett val f\u00f6r Condition samt \u00e5tg\u00e4rden f\u00f6r f\u00e4ltupps\u00e4ttning.",
+          "description": "F\u00e4lt fylls i p\u00e5 den valda m\u00e4tningen med kontrollen som motsvarar f\u00e4lttypen."
         },
         {
           "file": "sv/spaces.png",
-          "title": "Space register",
-          "alt": "The GridScalr Spaces dialog with a building, a floor and two rooms, a measured area badge and a manual area badge.",
-          "description": "Buildings, floors, rooms and zones keep their area derived from the area measurements linked to them."
+          "title": "Utrymmen",
+          "alt": "Dialogen Utrymmen i GridScalr med en byggnad, ett v\u00e5ningsplan och tv\u00e5 rum, ett m\u00e4tt aream\u00e4rke och ett manuellt aream\u00e4rke.",
+          "description": "Byggnader, v\u00e5ningsplan, rum och zoner f\u00e5r sin area h\u00e4rledd fr\u00e5n aream\u00e4tningarna som \u00e4r kopplade till dem."
         },
         {
           "file": "sv/takeoff-tab.png",
-          "title": "Takeoff tab",
-          "alt": "The GridScalr Takeoff tab with Rooms, Area, Walls and Doors cards, a takeoff table picker showing Room schedule, page and space filters, and a live table of rooms.",
-          "description": "Four live KPI cards and a takeoff table in the right dock, computed from the project data."
+          "title": "Fliken M\u00e4ngdning",
+          "alt": "Fliken M\u00e4ngdning i GridScalr med korten Rum, Area, V\u00e4ggar och D\u00f6rrar, en v\u00e4ljare f\u00f6r m\u00e4ngdtabeller som visar Rumsschema, sid- och utrymmesfilter och en aktuell tabell \u00f6ver rum.",
+          "description": "Fyra aktuella nyckeltalspaneler och en m\u00e4ngdtabell i den h\u00f6gra rutan, ber\u00e4knade fr\u00e5n projektdata."
         },
         {
           "file": "sv/takeoff-preview.png",
-          "title": "Takeoff preview without a table",
-          "alt": "The GridScalr Takeoff tab with the four KPI cards and the labelled Preview \u2013 cannot be placed state, offering Create takeoff table and Create takeoff table and place\u2026.",
-          "description": "Opening the tab writes nothing. The standard takeoff table exists only after the explicit create action."
+          "title": "F\u00f6rhandsvisning av m\u00e4ngdning utan tabell",
+          "alt": "Fliken M\u00e4ngdning i GridScalr med de fyra nyckeltalspanelerna och tillst\u00e5ndet F\u00f6rhandsvisning \u2013 kan inte placeras, som erbjuder Skapa m\u00e4ngdschema och Skapa m\u00e4ngdschema och placera\u2026.",
+          "description": "Att \u00f6ppna fliken skriver ingenting. Standardm\u00e4ngdtabellen finns f\u00f6rst efter den uttryckliga \u00e5tg\u00e4rden att skapa den."
         },
         {
           "file": "sv/takeoff-standard-table.png",
-          "title": "Standard takeoff table",
-          "alt": "The GridScalr Takeoff tab showing the Standard takeoff table with Object, Count, Unit and Value columns and one row per item.",
-          "description": "The standard table is an ordinary takeoff table: one row per item, created in one undo step and editable in the builder."
+          "title": "Standardm\u00e4ngdtabell",
+          "alt": "Fliken M\u00e4ngdning i GridScalr som visar standardm\u00e4ngdtabellen med kolumnerna Objekt, Antal, Enhet och V\u00e4rde och en rad per objekt.",
+          "description": "Standardtabellen \u00e4r en vanlig m\u00e4ngdtabell: en rad per objekt, skapad i ett enda \u00e5ngrasteg och redigerbar i byggaren."
         },
         {
           "file": "sv/schedule-builder.png",
-          "title": "Takeoff table builder",
-          "alt": "The GridScalr takeoff table builder with a text-only Save in the dialog header, Duplicate and Delete in the More actions menu, plus name, measurement source, columns, grouping, sorting, totals, filters and a live preview beside the controls.",
-          "description": "Save is the only primary header action beside Close, with Duplicate and Delete behind the More actions menu, while the columns, grouping, sorting, filters and totals use the real takeoff table engine and the preview stays visible beside them."
+          "title": "Byggare f\u00f6r m\u00e4ngdtabeller",
+          "alt": "Byggaren f\u00f6r m\u00e4ngdtabeller i GridScalr med en textendast Spara i dialoghuvudet, Duplicera och Ta bort i menyn Fler \u00e5tg\u00e4rder samt namn, m\u00e4tk\u00e4lla, kolumner, gruppering, sortering, totalsummor, filter och en aktuell f\u00f6rhandsvisning bredvid kontrollerna.",
+          "description": "Spara \u00e4r den enda prim\u00e4ra huvud\u00e5tg\u00e4rden bredvid St\u00e4ng, med Duplicera och Ta bort bakom menyn Fler \u00e5tg\u00e4rder, medan kolumner, gruppering, sortering, filter och totalsummor anv\u00e4nder den verkliga m\u00e4ngdtabellmotorn och f\u00f6rhandsvisningen f\u00f6rblir synlig bredvid dem."
         },
         {
           "file": "sv/takeoff-settings-cards.png",
-          "title": "Takeoff settings \u2014 Cards",
-          "alt": "The GridScalr Takeoff settings Cards tab with the four cards, their visibility switches and the Fed by lists for Walls categories and Doors count types.",
-          "description": "A card reads the categories or count types ticked under Fed by, never a name."
+          "title": "M\u00e4ngdning \u2013 inst\u00e4llningar: Kort",
+          "alt": "Fliken Kort under M\u00e4ngdning \u2013 inst\u00e4llningar i GridScalr med de fyra korten, deras synlighetsomkopplare och listorna Matas av f\u00f6r kategorierna V\u00e4ggar och antalstyperna f\u00f6r D\u00f6rrar.",
+          "description": "Ett kort l\u00e4ser kategorierna eller antalstyperna som markerats under Matas av, aldrig ett namn."
         },
         {
           "file": "sv/takeoff-settings-tables.png",
-          "title": "Takeoff settings \u2014 Tables",
-          "alt": "The GridScalr Takeoff settings Tables tab listing the saved takeoff tables with Edit, Duplicate and Delete, and the New takeoff table action.",
-          "description": "Saved takeoff tables are managed in the hub, which never creates a table by opening."
+          "title": "M\u00e4ngdning \u2013 inst\u00e4llningar: Tabeller",
+          "alt": "Fliken Tabeller under M\u00e4ngdning \u2013 inst\u00e4llningar i GridScalr som listar de sparade m\u00e4ngdtabellerna med Redigera, Duplicera och Ta bort samt \u00e5tg\u00e4rden Ny m\u00e4ngdtabell.",
+          "description": "Sparade m\u00e4ngdtabeller hanteras i hubben, som aldrig skapar en tabell n\u00e4r den \u00f6ppnas."
         },
         {
           "file": "sv/placed-table.png",
-          "title": "Takeoff table placed on a drawing",
-          "alt": "A takeoff table placed on a calibrated floor plan and selected, with its row range, header and totals in the Properties panel.",
-          "description": "A placed table is a live drawing item: it moves, resizes, locks, hides and exports with the page."
+          "title": "M\u00e4ngdtabell placerad p\u00e5 en ritning",
+          "alt": "En m\u00e4ngdtabell placerad p\u00e5 en kalibrerad planl\u00f6sning och markerad, med dess radintervall, rubrik och totalsummor i panelen Egenskaper.",
+          "description": "En placerad tabell \u00e4r ett aktuellt ritobjekt: den flyttas, \u00e4ndrar storlek, l\u00e5ses, d\u00f6ljs och exporteras med sidan."
         },
         {
           "file": "sv/schedule-csv.png",
-          "title": "Takeoff table CSV import",
-          "alt": "The GridScalr Import takeoff table CSV dialog with a changed row, before and after values, unchanged rows and the apply action.",
-          "description": "A CSV from Excel is checked in a dry run before one confirmed import is applied as one undo step."
+          "title": "CSV-import av m\u00e4ngdtabell",
+          "alt": "Dialogen Importera m\u00e4ngdschema-CSV i GridScalr med en \u00e4ndrad rad, v\u00e4rden f\u00f6re och efter, of\u00f6r\u00e4ndrade rader och till\u00e4mpa\u00e5tg\u00e4rden.",
+          "description": "En CSV fr\u00e5n Excel kontrolleras i en provk\u00f6rning innan en bekr\u00e4ftad import till\u00e4mpas i ett enda \u00e5ngrasteg."
         }
       ]
     }

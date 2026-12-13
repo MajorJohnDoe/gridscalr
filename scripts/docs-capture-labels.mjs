@@ -129,10 +129,10 @@ export function captureLabels(locale = "en") {
   labels.manageFieldsPattern = new RegExp(escapeRegExp(labels.manageFields.replace(/…$/, "")));
   labels.statusChipPattern = new RegExp(escapeRegExp(labels.statusChip.replace(/\.$/, "")));
   labels.expandMeasurementsPattern = new RegExp(
-    `${escapeRegExp(layerVerb("layer.expandLayer"))} .*Measurements`,
+    `${escapeRegExp(layerVerb("layer.expandLayer"))} .?Measurements`,
   );
   labels.collapseMeasurementsPattern = new RegExp(
-    `${escapeRegExp(layerVerb("layer.collapseLayer"))} .*Measurements`,
+    `${escapeRegExp(layerVerb("layer.collapseLayer"))} .?Measurements`,
   );
   labels.countTypeNameFor = (name) => labels.countTypeName.replace("{name}", name);
   // Help search runs over the bundled guide of the active locale, so the

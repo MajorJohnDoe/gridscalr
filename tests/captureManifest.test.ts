@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { serializeManifest } from "../scripts/capture-manifest.mjs";
+import { isCopiedEnglishMetadata, shotsForLocale } from "../scripts/capture-docs-shots.mjs";
 
 const root = resolve(__dirname, "..");
 
@@ -51,5 +52,49 @@ describe("serializeManifest", () => {
       expect(shot.alt.trim()).not.toBe("");
       expect(existsSync(resolve(root, "docs", "screenshots", shot.file))).toBe(true);
     }
+  });
+
+  it("keeps the committed manifest in step with the shot catalogue", () => {
+    const manifest = JSON.parse(
+      readFileSync(resolve(root, "docs", "screenshots", "manifest.json"), "utf8"),
+    );
+    expect(shotsForLocale("en")).toEqual(manifest.screenshots);
+    expect(shotsForLocale("sv").map((shot) => ({ ...shot, file: `sv/${shot.file}` }))).toEqual(
+      manifest.locales.sv.screenshots,
+    );
+  });
+
+  it("rejects only whole-entry copies of the English metadata", () => {
+    const english = { title: "Order", alt: "The Order dialog.", description: "Live quantities." };
+    expect(isCopiedEnglishMetadata({ ...english }, english)).toBe(true);
+    // A single field may match, for example a proper noun kept in translation.
+    expect(isCopiedEnglishMetadata({ ...english, alt: "Dialogen Beställning." }, english)).toBe(
+      false,
+    );
+    expect(isCopiedEnglishMetadata({ ...english, title: "Beställning" }, english)).toBe(false);
+    expect(
+      isCopiedEnglishMetadata({ alt: english.alt, description: english.description }, english),
+    ).toBe(false);
+    expect(isCopiedEnglishMetadata(null, english)).toBe(false);
+    expect(isCopiedEnglishMetadata({ ...english }, null)).toBe(false);
+  });
+
+  it("never copies the English metadata into the Swedish manifest entries", () => {
+    const manifest = JSON.parse(
+      readFileSync(resolve(root, "docs", "screenshots", "manifest.json"), "utf8"),
+    );
+    type ManifestShot = { file: string; title: string; alt: string; description: string };
+    const englishByFile = new Map<string, ManifestShot>(
+      manifest.screenshots.map((shot: ManifestShot) => [shot.file, shot]),
+    );
+    for (const shot of manifest.locales.sv.screenshots) {
+      const english = englishByFile.get(shot.file.replace(/^sv\//, ""));
+      expect(english, shot.file).toBeTruthy();
+      expect(isCopiedEnglishMetadata(shot, english)).toBe(false);
+    }
+  });
+
+  it("rejects an unsupported screenshot locale instead of guessing", () => {
+    expect(() => shotsForLocale("de")).toThrow(/Unsupported screenshot locale/);
   });
 });

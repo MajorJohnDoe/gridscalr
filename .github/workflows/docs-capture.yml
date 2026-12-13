@@ -31,7 +31,11 @@ jobs:
     name: Screenshot dry run
     if: github.event_name != 'pull_request' || github.event.label.name == 'docs-capture'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # Both dry runs (EN + SV) share this job, and the browser install step
+    # alone may use 18 minutes when a package mirror is slow, so the job cap
+    # leaves headroom beyond the install cap instead of squeezing both runs
+    # into whatever is left (#494).
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 

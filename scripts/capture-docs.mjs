@@ -1,7 +1,7 @@
 import { mkdtemp, readFile, readdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { shots } from "./capture-docs-shots.mjs";
+import { shots, shotsForLocale } from "./capture-docs-shots.mjs";
 import { serializeManifest } from "./capture-manifest.mjs";
 import { captureLabels } from "./docs-capture-labels.mjs";
 import { docsSourceFingerprint } from "./docs-fingerprint.mjs";
@@ -21,7 +21,9 @@ import { launchBrowser, repoRoot as root, startVite } from "./ui-harness.mjs";
  * `docs/screenshots/sv/`. The English manifest entries stay untouched; the
  * Swedish entries are merged into `manifest.json` under `locales.sv`, so an
  * English capture never drops the Swedish set and vice versa. The default
- * English path is exactly what it was before the Swedish set existed.
+ * English path is exactly what it was before the Swedish set existed. Each
+ * locale's entries carry that locale's title, alt and description from
+ * `capture-docs-shots.mjs` (`shotsForLocale`).
  */
 const dryRun = process.argv.includes("--dry-run");
 const localeIndex = process.argv.indexOf("--locale");
@@ -47,13 +49,14 @@ async function readCommittedManifest() {
 }
 
 function manifestFor(localeName, committed) {
+  const englishShots = shotsForLocale("en");
   const base = {
     generatedAt: new Date().toISOString(),
     appVersion: packageJson.version,
     sourceFingerprint: null,
     viewport,
     project: "fixtures/demo-project.gridscalr",
-    screenshots: shots,
+    screenshots: englishShots,
   };
   if (localeName === "en") {
     return committed?.locales ? { ...base, locales: committed.locales } : base;
@@ -61,11 +64,16 @@ function manifestFor(localeName, committed) {
   return {
     ...(committed ?? {}),
     ...base,
-    screenshots: committed?.screenshots?.length ? committed.screenshots : shots,
+    screenshots: committed?.screenshots?.length ? committed.screenshots : englishShots,
     locales: {
       ...(committed?.locales ?? {}),
       [localeName]: {
-        screenshots: shots.map((shot) => ({ ...shot, file: `${localeName}/${shot.file}` })),
+        // Locale metadata comes from the catalogue's own strings for this
+        // locale, never the English entries with only a file-prefix change.
+        screenshots: shotsForLocale(localeName).map((shot) => ({
+          ...shot,
+          file: `${localeName}/${shot.file}`,
+        })),
       },
     },
   };
