@@ -319,6 +319,13 @@ export function normalizeItem(
         ? stampStatusColor(text, normalizeColor(raw.color, colorFallback))
         : normalizeColor(raw.color, colorFallback),
     strokeWidth: typeof raw.strokeWidth === "number" && raw.strokeWidth > 0 ? raw.strokeWidth : 2,
+    // Deliberate keep (#485, user decision): `fillColor` is preserved for
+    // every kind, schematic symbols included. No app creation, import,
+    // clipboard or migration writer sets a stray symbol fill colour, but
+    // the Properties colour command legitimately sets the glyph override
+    // and it must survive reload; a stray value in a hand-edited legacy
+    // file therefore wins over historical black. See `fillColor` in
+    // src/model/types.ts.
     fillColor: canonicalColor(raw.fillColor) ?? undefined,
     opacity: typeof raw.opacity === "number" ? Math.max(0, Math.min(1, raw.opacity)) : undefined,
     text,

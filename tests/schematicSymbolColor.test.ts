@@ -6,6 +6,7 @@ import { createProject, defaultDocument } from "../src/model/layers";
 import { schematicSymbolColor } from "../src/model/symbols/lookup";
 import {
   SCHEMA_VERSION,
+  type Layer,
   type MarkupItem,
   type Project,
   type SelectionRef,
@@ -45,6 +46,19 @@ function ref(project: Project, itemId: string): SelectionRef {
   );
   if (!layer) throw new Error(`Missing item ${itemId}`);
   return { layerId: layer.id, itemId };
+}
+
+function makeDrawLayer(id: string, locked: boolean, items: MarkupItem[]): Layer {
+  return {
+    id,
+    name: id,
+    kind: "draw",
+    visible: true,
+    locked,
+    opacity: 1,
+    color: "#8a4fbf",
+    items,
+  };
 }
 
 function findItem(project: Project, itemId: string): MarkupItem {
@@ -105,6 +119,30 @@ describe("schematic symbol colour (#112)", () => {
     expect(findItem(project, "item_b").fillColor).toBe("#c0392b");
     expect(findItem(project, "item_sign").fillColor).toBeUndefined();
     expect(findItem(project, "item_locked").fillColor).toBeUndefined();
+  });
+
+  it("skips schematic symbols on a locked layer, including below a locked parent", () => {
+    const project = makeProject([symbolItem({ id: "item_a", symbolId: "schematic.sensor" })]);
+    const lockedLayer = makeDrawLayer("layer_locked", true, [
+      symbolItem({ id: "item_layer_locked", symbolId: "schematic.sensor" }),
+    ]);
+    const parent = makeDrawLayer("layer_parent", true, []);
+    const child = makeDrawLayer("layer_child", false, [
+      symbolItem({ id: "item_inherited_locked", symbolId: "schematic.fan" }),
+    ]);
+    child.parentId = parent.id;
+    project.layers.push(lockedLayer, parent, child);
+    const refs = ["item_a", "item_layer_locked", "item_inherited_locked"].map((id) =>
+      ref(project, id),
+    );
+
+    const result = setItemsSchematicSymbolColor(project, refs, "#c0392b");
+
+    expect(result.changed).toBe(1);
+    expect(result.skippedLocked).toBe(2);
+    expect(findItem(project, "item_a").fillColor).toBe("#c0392b");
+    expect(findItem(project, "item_layer_locked").fillColor).toBeUndefined();
+    expect(findItem(project, "item_inherited_locked").fillColor).toBeUndefined();
   });
 
   it("rejects an invalid colour without touching items", () => {
