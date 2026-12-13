@@ -73,6 +73,14 @@ function readDropFeedback(page, rowSelector) {
  * ~4 px of a colour close to the panel, so it barely read as a control.
  * The pointer drag runs only where Chromium reserves a classic scrollbar
  * lane (headed); the hit-test and contrast asserts run in every launch.
+ *
+ * #498 extends the proof past the press: the scroll position is read after
+ * `mouse.up()`, the release happens outside the panel, and a stray move
+ * afterwards must not keep scrolling (no stuck drag). The panel is a native
+ * `overflow: auto` container, so a CDP touch drag on its content must scroll
+ * it too; that touch swipe is the evidence that also runs headless, where
+ * Chromium uses overlay scrollbars and there is no thumb lane to grab. A pen
+ * thumb drag runs alongside the mouse drag wherever a classic lane exists.
  */
 async function assertMarkupsScrollbarDrag(page) {
   const wrap = page.locator(".markups-table-wrap");
@@ -83,6 +91,8 @@ async function assertMarkupsScrollbarDrag(page) {
     return {
       top: rect.top,
       right: rect.right,
+      left: rect.left,
+      bottom: rect.bottom,
       sbw: node.offsetWidth - node.clientWidth,
       clientHeight: node.clientHeight,
       scrollHeight: node.scrollHeight,
@@ -113,40 +123,240 @@ async function assertMarkupsScrollbarDrag(page) {
     ratio >= 2.5,
     `the Markups scrollbar thumb should stand out from the panel (contrast ${ratio.toFixed(2)}:1)`,
   );
+  const readScrollTop = () =>
+    page.evaluate(() => document.querySelector(".markups-table-wrap")?.scrollTop ?? 0);
+  const resetScroll = async () => {
+    await page.evaluate(() => {
+      const node = document.querySelector(".markups-table-wrap");
+      if (node) node.scrollTop = 0;
+    });
+    await page.waitForTimeout(150);
+  };
+  const firstVisibleRow = () =>
+    page.evaluate(
+      () => document.querySelector(".markups-table-wrap tr.markups-row")?.dataset.itemId ?? "",
+    );
   if (geo.sbw > 0) {
     const thumbH = Math.max(28, (geo.clientHeight * geo.clientHeight) / geo.scrollHeight);
     const x = geo.right - geo.sbw / 2;
     const y = geo.top + thumbH / 2;
-    const firstBefore = await page.evaluate(
-      () => document.querySelector(".markups-table-wrap tr.markups-row")?.dataset.itemId ?? "",
-    );
+    const firstBefore = await firstVisibleRow();
     await page.mouse.move(x, y);
     await page.mouse.down();
     for (let step = 1; step <= 5; step += 1) {
       await page.mouse.move(x, y + step * 24);
       await page.waitForTimeout(80);
     }
-    const scrolled = await page.evaluate(
-      () => document.querySelector(".markups-table-wrap")?.scrollTop ?? 0,
-    );
+    // Release outside the panel, past its left edge (#498): the capture-less
+    // native scrollbar must still apply the drag and let go cleanly.
+    await page.mouse.move(Math.max(1, geo.left - 80), y + 160);
+    await page.waitForTimeout(120);
     await page.mouse.up();
+    await page.waitForTimeout(150);
+    const scrolled = await readScrollTop();
     assert.ok(
       scrolled > 100,
-      `dragging the Markups scrollbar thumb should scroll the table (scrollTop ${scrolled})`,
+      `dragging the Markups scrollbar thumb should scroll the table, read after release outside the panel (scrollTop ${scrolled})`,
     );
-    const firstAfter = await page.evaluate(
-      () => document.querySelector(".markups-table-wrap tr.markups-row")?.dataset.itemId ?? "",
-    );
+    const firstAfter = await firstVisibleRow();
     assert.notEqual(
       firstAfter,
       firstBefore,
       "dragging the Markups scrollbar thumb should move the first visible row",
     );
-    await page.evaluate(() => {
-      const node = document.querySelector(".markups-table-wrap");
-      if (node) node.scrollTop = 0;
-    });
+    // No stuck drag: a further move with no button held must not scroll on.
+    await page.mouse.move(x, y + 220);
     await page.waitForTimeout(150);
+    assert.equal(
+      await readScrollTop(),
+      scrolled,
+      "releasing the Markups scrollbar thumb outside the panel should end the drag",
+    );
+    await resetScroll();
+
+    // Pen evidence on the same lane, via CDP pointerType pen (#498).
+    const cdp = await page.context().newCDPSession(page);
+    try {
+      await cdp.send("Input.dispatchMouseEvent", {
+        type: "mouseMoved",
+        x,
+        y,
+        pointerType: "pen",
+        button: "none",
+      });
+      await cdp.send("Input.dispatchMouseEvent", {
+        type: "mousePressed",
+        x,
+        y,
+        pointerType: "pen",
+        button: "left",
+        clickCount: 1,
+      });
+      for (let step = 1; step <= 5; step += 1) {
+        await cdp.send("Input.dispatchMouseEvent", {
+          type: "mouseMoved",
+          x,
+          y: y + step * 24,
+          pointerType: "pen",
+          button: "left",
+        });
+        await page.waitForTimeout(60);
+      }
+      await cdp.send("Input.dispatchMouseEvent", {
+        type: "mouseReleased",
+        x,
+        y: y + 120,
+        pointerType: "pen",
+        button: "left",
+        clickCount: 1,
+      });
+    } finally {
+      await cdp.detach();
+    }
+    await page.waitForTimeout(200);
+    const penScrolled = await readScrollTop();
+    assert.ok(
+      penScrolled > 100,
+      `dragging the Markups scrollbar thumb with a pen should scroll the table, read after release (scrollTop ${penScrolled})`,
+    );
+    await resetScroll();
+  }
+
+  // Touch evidence (#498): a CDP touch swipe on the content must scroll the
+  // native overflow container. This runs in every launch, including headless
+  // Chromium where the classic thumb lane above does not exist.
+  const touchFirstBefore = await firstVisibleRow();
+  const touchX = geo.left + 120;
+  const touchY = (geo.top + geo.bottom) / 2;
+  const touchSession = await page.context().newCDPSession(page);
+  try {
+    await touchSession.send("Emulation.setTouchEmulationEnabled", {
+      enabled: true,
+      maxTouchPoints: 1,
+    });
+    await touchSession.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [{ x: touchX, y: touchY, id: 1 }],
+    });
+    // Long enough to pass the Markups virtualisation overscan (8 rows), so
+    // the first rendered row must change, not only scrollTop.
+    for (let step = 1; step <= 12; step += 1) {
+      await touchSession.send("Input.dispatchTouchEvent", {
+        type: "touchMove",
+        touchPoints: [{ x: touchX, y: touchY - step * 30, id: 1 }],
+      });
+      await page.waitForTimeout(60);
+    }
+    await touchSession.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  } finally {
+    await touchSession
+      .send("Emulation.setTouchEmulationEnabled", { enabled: false })
+      .catch(() => undefined);
+    await touchSession.detach();
+  }
+  await page.waitForTimeout(300);
+  const touchScrolled = await readScrollTop();
+  assert.ok(
+    touchScrolled > 50,
+    `a touch swipe on the Markups table content should scroll it, read after touch end (scrollTop ${touchScrolled})`,
+  );
+  assert.notEqual(
+    await firstVisibleRow(),
+    touchFirstBefore,
+    "a touch swipe on the Markups table should move the first visible row",
+  );
+  await resetScroll();
+}
+
+/**
+ * Both dock resizers must really drag (#498). The lane change in #496 kept
+ * the 4 px `.resizer` handle and its pointer handler, but only the
+ * scrollbar hit-test was asserted; a margin regression on either resizer
+ * would ship unnoticed. Each drag widens its panel, ends cleanly on release
+ * (no `.is-dragging` left behind), and is dragged back so later layout
+ * asserts keep the canvas size they were tuned against.
+ */
+async function assertDockResizerDrag(page) {
+  const cases = [
+    { panel: ".left-dock", label: "left dock", dragX: 64 },
+    { panel: ".inspector", label: "inspector", dragX: -64 },
+  ];
+  for (const { panel, label, dragX } of cases) {
+    const handle = await page.evaluate((panelSelector) => {
+      const panelNode = document.querySelector(panelSelector);
+      if (!panelNode) return null;
+      const panelRect = panelNode.getBoundingClientRect();
+      // The dock handle sits at the panel's right edge, the inspector
+      // handle at its left edge; match whichever side the handle is on.
+      for (const candidate of document.querySelectorAll(".resizer")) {
+        if (candidate.hidden) continue;
+        const rect = candidate.getBoundingClientRect();
+        if (Math.abs(rect.right - panelRect.left) <= 2 || Math.abs(rect.x - panelRect.right) <= 2) {
+          return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
+        }
+      }
+      return null;
+    }, panel);
+    assert.ok(handle, `the ${label} should have a visible resizer handle`);
+    const readWidth = () =>
+      page.evaluate(
+        (selector) => document.querySelector(selector)?.getBoundingClientRect().width ?? 0,
+        panel,
+      );
+    const draggingCount = () =>
+      page.evaluate(() => document.querySelectorAll(".resizer.is-dragging").length);
+    const widthBefore = await readWidth();
+    const startX = handle.x + handle.width / 2;
+    const startY = handle.y + 200;
+    await page.mouse.move(startX, startY);
+    await page.mouse.down();
+    for (let step = 1; step <= 4; step += 1) {
+      await page.mouse.move(startX + (dragX * step) / 4, startY);
+      await page.waitForTimeout(60);
+    }
+    assert.equal(await draggingCount(), 1, `dragging the ${label} resizer should mark it dragging`);
+    await page.mouse.up();
+    await page.waitForTimeout(150);
+    const widthAfter = await readWidth();
+    assert.ok(
+      Math.abs(widthAfter - widthBefore) >= 48,
+      `dragging the ${label} resizer should resize the panel (${widthBefore}px -> ${widthAfter}px)`,
+    );
+    assert.equal(
+      await draggingCount(),
+      0,
+      `releasing the ${label} resizer should clear its dragging state`,
+    );
+    // Restore the width the following asserts were tuned against.
+    const restored = await page.evaluate((panelSelector) => {
+      const panelNode = document.querySelector(panelSelector);
+      if (!panelNode) return null;
+      const panelRect = panelNode.getBoundingClientRect();
+      for (const candidate of document.querySelectorAll(".resizer")) {
+        if (candidate.hidden) continue;
+        const rect = candidate.getBoundingClientRect();
+        if (Math.abs(rect.right - panelRect.left) <= 2 || Math.abs(rect.x - panelRect.right) <= 2) {
+          return { x: rect.x, width: rect.width };
+        }
+      }
+      return null;
+    }, panel);
+    assert.ok(restored, `the ${label} resizer should still exist after its drag`);
+    const backX = restored.x + restored.width / 2;
+    await page.mouse.move(backX, startY);
+    await page.mouse.down();
+    for (let step = 1; step <= 4; step += 1) {
+      await page.mouse.move(backX - (dragX * step) / 4, startY);
+      await page.waitForTimeout(60);
+    }
+    await page.mouse.up();
+    await page.waitForTimeout(150);
+    const widthRestored = await readWidth();
+    assert.ok(
+      Math.abs(widthRestored - widthBefore) <= 4,
+      `dragging the ${label} resizer back should restore its width (${widthBefore}px -> ${widthRestored}px)`,
+    );
+    assert.equal(await draggingCount(), 0, `the restored ${label} drag should end cleanly`);
   }
 }
 
@@ -628,6 +838,7 @@ try {
   const markupsPanel = page.locator(".markups-panel");
   await markupsPanel.waitFor({ state: "visible" });
   await assertMarkupsScrollbarDrag(page);
+  await assertDockResizerDrag(page);
   await markupsPanel.getByLabel("Filter markups by page").selectOption("current");
   await markupsPanel.getByLabel("Filter markups by type").selectOption("measure");
   const rows = await markupsPanel.locator("tbody tr[data-item-id]").count();
