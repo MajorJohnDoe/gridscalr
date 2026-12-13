@@ -585,7 +585,7 @@ they are part of the release checklist in [`releasing.md`](releasing.md).
 ### Automated accessibility check
 
 `npm run test:a11y` opens the demo project in the browser fallback, injects
-`axe-core` through `@axe-core/playwright` and analyses twenty-one surfaces:
+`axe-core` through `@axe-core/playwright` and analyses twenty-three surfaces:
 
 | Surface | What is opened |
 | --- | --- |
@@ -610,6 +610,8 @@ they are part of the release checklist in [`releasing.md`](releasing.md).
 | Takeoff settings Fields tab | The Takeoff tab gear, then **Fields** |
 | Takeoff settings Tables tab | The Takeoff tab gear, then **Tables** |
 | Takeoff settings Cards tab | The Takeoff tab gear, then **Cards** |
+| New takeoff job wizard step 1 | **New takeoff job…** in the Takeoff tab head |
+| New takeoff job wizard step 2 | The wizard after choosing the Doors & floor factory template |
 
 A **serious** or **critical** axe violation fails the run. Moderate, minor and
 best-practice findings are printed with their target and are not hidden: there is
@@ -618,8 +620,8 @@ that each dialog receives focus when it opens, that every palette/surface pair
 ran, and that the run raises no page errors.
 
 Each of the 7 palettes — **Steel**, **Medium Gray**, **Light Green**, **Light Gray**,
-**Dark Gray**, **Navy** and **Slate** — runs the same twenty-one surfaces, so
-the gate records 147 palette/surface checks. The measurement flyout and the four Takeoff settings tabs run a second
+**Dark Gray**, **Navy** and **Slate** — runs the same twenty-three surfaces, so
+the gate records 161 palette/surface checks. The measurement flyout and the four Takeoff settings tabs run a second
 time in Swedish, so a localized label that clips or breaks an accessible name
 fails too. The palette is
 chosen through **Settings → Preferences…**, which is itself one of the checked

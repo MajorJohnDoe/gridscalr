@@ -22,6 +22,7 @@ import {
   openSchedulePlacementDialog,
   openSpacesRegister,
   openSummaryTab,
+  openTakeoffTemplateWizard,
   openTakeoffSettings,
   seedCustomField,
   seedRecentEntries,
@@ -312,6 +313,18 @@ try {
     await analyze(page, csvCheck, ".modal");
     await page.keyboard.press("Escape");
     await csv.waitFor({ state: "detached" });
+
+    const wizard = await openTakeoffTemplateWizard(page);
+    const wizardCheck = checkFor(theme, "takeoff-wizard");
+    await expectFocusInside(page, ".modal", wizardCheck);
+    await analyze(page, wizardCheck, ".modal");
+    await wizard.locator('[data-template-id="factory_doors_floor"]').click();
+    await wizard.getByRole("button", { name: "Continue" }).click();
+    const wizardCustomCheck = checkFor(theme, "takeoff-wizard-custom");
+    await expectFocusInside(page, ".modal", wizardCustomCheck);
+    await analyze(page, wizardCustomCheck, ".modal");
+    await page.keyboard.press("Escape");
+    await wizard.waitFor({ state: "detached" });
 
     await openPlacedTableInspector(page);
     await analyze(page, checkFor(theme, "schedule-inspector"), ".selection-section");

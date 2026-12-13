@@ -1,6 +1,7 @@
 import { makeId } from "../../model/calibration";
 import {
   CATEGORY_NAME_MAX_LENGTH,
+  categorySlotKey,
   createDefaultCategories,
   normalizeCategoryName,
 } from "../../model/categories";
@@ -50,6 +51,8 @@ export function normalizeCategories(value: unknown, report?: (code: string) => v
       } else if (raw.summaryRole !== undefined) {
         report?.("droppedCategorySummaryRole");
       }
+      const key = categorySlotKey(raw.key);
+      if (key) category.key = key;
       categories.push(category);
     }
   }

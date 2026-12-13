@@ -1,4 +1,8 @@
-import { normalizeCategoryName, CATEGORY_NAME_MAX_LENGTH } from "../../model/categories";
+import {
+  normalizeCategoryName,
+  CATEGORY_NAME_MAX_LENGTH,
+  categorySlotKey,
+} from "../../model/categories";
 import { isCountGlyph, normalizeCountTypeName, uniqueCountTypeName } from "../../model/countTypes";
 import { FIELD_LABEL_MAX_LENGTH, isFieldScope } from "../../model/fields";
 import {
@@ -99,6 +103,8 @@ function normalizeSnapshotCategories(value: unknown, report?: Report): Category[
     } else if (raw.summaryRole !== undefined) {
       report?.("droppedTakeoffTemplateCategorySummaryRole");
     }
+    const key = categorySlotKey(raw.key);
+    if (key) category.key = key;
     categories.push(category);
   }
   return categories;
@@ -189,7 +195,7 @@ function normalizeSnapshotQuantity(value: unknown, report?: Report): QuantitySet
     report?.("droppedTakeoffTemplateQuantitySettings");
     return undefined;
   }
-  return {
+  const quantity: QuantitySettings = {
     defaultCategoryId,
     wastePercent:
       typeof raw.wastePercent === "number" && Number.isFinite(raw.wastePercent)
@@ -200,6 +206,14 @@ function normalizeSnapshotQuantity(value: unknown, report?: Report): QuantitySet
         ? Math.max(0, raw.roundingStep)
         : 0,
   };
+  if (
+    typeof raw.tableWidthMm === "number" &&
+    Number.isFinite(raw.tableWidthMm) &&
+    raw.tableWidthMm > 0
+  ) {
+    quantity.tableWidthMm = Math.max(30, Math.min(2000, raw.tableWidthMm));
+  }
+  return quantity;
 }
 
 function normalizeSnapshot(value: unknown, report?: Report): TakeoffTemplateSnapshot {

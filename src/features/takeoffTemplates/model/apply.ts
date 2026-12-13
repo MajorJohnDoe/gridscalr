@@ -1,19 +1,7 @@
-import { isBuiltInCountType } from "../../../model/countTypes";
 import { makeId } from "../../../model/ids";
-import type {
-  FieldAppliesTo,
-  FieldDefinition,
-  Project,
-  QuantitySettings,
-  TakeoffTemplate,
-} from "../../../model/types";
-import {
-  categoryContent,
-  countTypeContent,
-  fieldContent,
-  fieldSetContent,
-  labelEquals,
-} from "./applyContent";
+import type { Project, QuantitySettings, TakeoffTemplate } from "../../../model/types";
+import { planFieldsAndSets } from "./applyFields";
+import { planCategoriesAndCountTypes } from "./applyCategories";
 import { planSchedules } from "./applySchedules";
 import type {
   ApplyTakeoffTemplateOptions,
@@ -25,13 +13,16 @@ import type {
   TakeoffTemplateIdMap,
   TakeoffTemplateReuse,
 } from "./applyTypes";
+import { takeoffTemplateConflictKey } from "./applyTypes";
 import { cloneValue, sameContent } from "./clone";
 
 /**
  * Apply plan: a pure preview of applying a snapshot to a project. Nothing is
- * mutated. Matching never reuses by localized label: category/count type by
- * stable `id`, field by `scope` + `key`, field set by resolved content,
- * schedule by remapped definition. Conflicts never merge silently.
+ * mutated. Matching never reuses by localized label: category by stable id
+ * or slot key, count type by stable id, field by `scope` + `key`, field set
+ * by resolved content, schedule by remapped definition. Conflicts never
+ * merge silently; a per-conflict choice (`existing`/`create`) answers one
+ * explicitly, and an unanswered conflict blocks execution.
  */
 
 type UsedKind = "category" | "countType" | "fieldDefinition" | "fieldSet" | "schedule";
@@ -51,7 +42,11 @@ export function applyPlan(
     fieldDefinitions: [],
     fieldSets: [],
     schedules: [],
+    categoryUpdates: [],
+    countTypeUpdates: [],
   };
+  const choiceFor = (kind: TakeoffTemplateEntityKind, snapshotId: string) =>
+    options.conflictChoices?.[takeoffTemplateConflictKey(kind, snapshotId)];
   const idMap: TakeoffTemplateIdMap = {
     categories: {},
     countTypes: {},
@@ -94,7 +89,6 @@ export function applyPlan(
 
   const snapshotCategoryIds = new Set(snapshot.categories.map((entry) => entry.id));
   const snapshotCountTypeIds = new Set(snapshot.countTypes.map((entry) => entry.id));
-  const snapshotFieldIds = new Set(snapshot.fieldDefinitions.map((entry) => entry.id));
 
   function resolveCategoryRef(id: string): string | undefined {
     if (snapshotCategoryIds.has(id)) return idMap.categories[id];
@@ -122,232 +116,42 @@ export function applyPlan(
     });
   }
 
-  // Categories: identity is the project-generated id.
-  for (const snapshotCategory of snapshot.categories) {
-    const byId = project.categories.find((entry) => entry.id === snapshotCategory.id);
-    if (byId && sameContent(categoryContent(byId), categoryContent(snapshotCategory))) {
-      reuse.push({ kind: "category", snapshotId: snapshotCategory.id, projectId: byId.id });
-      idMap.categories[snapshotCategory.id] = byId.id;
-    } else if (byId) {
-      conflict(
-        "category",
-        snapshotCategory.id,
-        "same-id-different-content",
-        snapshotCategory.name,
-        byId.id,
-      );
-    } else {
-      const byLabel =
-        project.categories.find((entry) => labelEquals(entry.name, snapshotCategory.name)) ??
-        created.categories.find((entry) => labelEquals(entry.name, snapshotCategory.name));
-      if (byLabel) {
-        conflict(
-          "category",
-          snapshotCategory.id,
-          "same-label-different-content",
-          snapshotCategory.name,
-          byLabel.id,
-        );
-      } else {
-        const clone = cloneValue(snapshotCategory);
-        clone.id = freshId("category", "cat");
-        created.categories.push(clone);
-        idMap.categories[snapshotCategory.id] = clone.id;
-      }
-    }
-  }
+  // Categories and count types: stable id, then category slot key; see
+  // applyCategories.ts for the matching and conflict-choice rules.
+  const taxonomyPlan = planCategoriesAndCountTypes({
+    project,
+    categories: snapshot.categories,
+    countTypes: snapshot.countTypes,
+    freshId: (kind, prefix) => freshId(kind, prefix),
+    choiceFor: (kind, snapshotId) => choiceFor(kind, snapshotId),
+  });
+  reuse.push(...taxonomyPlan.reuse);
+  conflicts.push(...taxonomyPlan.conflicts);
+  created.categories.push(...taxonomyPlan.createdCategories);
+  created.countTypes.push(...taxonomyPlan.createdCountTypes);
+  created.categoryUpdates.push(...taxonomyPlan.categoryUpdates);
+  created.countTypeUpdates.push(...taxonomyPlan.countTypeUpdates);
+  idMap.categories = taxonomyPlan.idMap.categories;
+  idMap.countTypes = taxonomyPlan.idMap.countTypes;
 
-  // Count types: identity is the stable id; built-ins keep theirs.
-  for (const snapshotType of snapshot.countTypes) {
-    const byId = project.countTypes.find((entry) => entry.id === snapshotType.id);
-    if (byId && sameContent(countTypeContent(byId), countTypeContent(snapshotType))) {
-      reuse.push({ kind: "countType", snapshotId: snapshotType.id, projectId: byId.id });
-      idMap.countTypes[snapshotType.id] = byId.id;
-    } else if (byId) {
-      conflict(
-        "countType",
-        snapshotType.id,
-        "same-id-different-content",
-        snapshotType.label,
-        byId.id,
-      );
-    } else {
-      const byLabel =
-        project.countTypes.find((entry) => labelEquals(entry.label, snapshotType.label)) ??
-        created.countTypes.find((entry) => labelEquals(entry.label, snapshotType.label));
-      if (byLabel) {
-        conflict(
-          "countType",
-          snapshotType.id,
-          "same-label-different-content",
-          snapshotType.label,
-          byLabel.id,
-        );
-      } else {
-        const clone = cloneValue(snapshotType);
-        if (!isBuiltInCountType(snapshotType.id)) clone.id = freshId("countType", "count");
-        else used.countType.add(clone.id);
-        created.countTypes.push(clone);
-        idMap.countTypes[snapshotType.id] = clone.id;
-      }
-    }
-  }
-
-  function remapAppliesTo(field: FieldDefinition): {
-    appliesTo: FieldAppliesTo | undefined;
-    unresolved: boolean;
-  } {
-    const raw = field.appliesTo;
-    if (!raw) return { appliesTo: undefined, unresolved: false };
-    let unresolved = false;
-    const appliesTo: FieldAppliesTo = {};
-    if (raw.itemKinds?.length) appliesTo.itemKinds = [...raw.itemKinds];
-    if (raw.spaceKinds?.length) appliesTo.spaceKinds = [...raw.spaceKinds];
-    if (raw.categoryIds?.length) {
-      appliesTo.categoryIds = raw.categoryIds.map((id) => {
-        const resolved = resolveCategoryRef(id);
-        if (!resolved) unresolved = true;
-        return resolved ?? id;
-      });
-    }
-    if (raw.countTypes?.length) {
-      appliesTo.countTypes = raw.countTypes.map((id) => {
-        const resolved = resolveCountTypeRef(id);
-        if (!resolved) unresolved = true;
-        return resolved ?? id;
-      });
-    }
-    return { appliesTo: Object.keys(appliesTo).length ? appliesTo : undefined, unresolved };
-  }
-
-  // Fields: identity is the immutable scope + key.
-  for (const snapshotField of snapshot.fieldDefinitions) {
-    const { appliesTo, unresolved } = remapAppliesTo(snapshotField);
-    const byKey = project.fieldDefinitions.find(
-      (entry) => entry.scope === snapshotField.scope && entry.key === snapshotField.key,
-    );
-    const content = fieldContent(snapshotField, appliesTo);
-    if (byKey && !unresolved && sameContent(fieldContent(byKey, byKey.appliesTo), content)) {
-      reuse.push({ kind: "fieldDefinition", snapshotId: snapshotField.id, projectId: byKey.id });
-      idMap.fieldDefinitions[snapshotField.id] = byKey.id;
-    } else if (byKey && !unresolved) {
-      conflict(
-        "fieldDefinition",
-        snapshotField.id,
-        "same-key-different-content",
-        snapshotField.label,
-        byKey.id,
-      );
-    } else if (unresolved) {
-      conflict(
-        "fieldDefinition",
-        snapshotField.id,
-        "unresolved-reference",
-        snapshotField.label,
-        byKey?.id,
-      );
-    } else {
-      const byId = project.fieldDefinitions.find((entry) => entry.id === snapshotField.id);
-      const byLabel =
-        project.fieldDefinitions.find(
-          (entry) =>
-            entry.scope === snapshotField.scope && labelEquals(entry.label, snapshotField.label),
-        ) ??
-        created.fieldDefinitions.find(
-          (entry) =>
-            entry.scope === snapshotField.scope && labelEquals(entry.label, snapshotField.label),
-        );
-      if (byId) {
-        conflict(
-          "fieldDefinition",
-          snapshotField.id,
-          "same-id-different-content",
-          snapshotField.label,
-          byId.id,
-        );
-      } else if (byLabel) {
-        conflict(
-          "fieldDefinition",
-          snapshotField.id,
-          "same-label-different-content",
-          snapshotField.label,
-          byLabel.id,
-        );
-      } else {
-        const clone = cloneValue(snapshotField);
-        clone.id = freshId("fieldDefinition", "field");
-        clone.appliesTo = appliesTo;
-        created.fieldDefinitions.push(clone);
-        idMap.fieldDefinitions[snapshotField.id] = clone.id;
-      }
-    }
-  }
-
-  function resolveFieldRef(fieldId: string, scope: string): string | undefined {
-    if (snapshotFieldIds.has(fieldId)) {
-      const snapshotField = snapshot.fieldDefinitions.find((entry) => entry.id === fieldId);
-      if (!snapshotField || snapshotField.scope !== scope) return undefined;
-      return idMap.fieldDefinitions[fieldId];
-    }
-    const existing = project.fieldDefinitions.find((entry) => entry.id === fieldId);
-    return existing && existing.scope === scope ? existing.id : undefined;
-  }
-
-  // Field sets: identity is the resolved content.
-  for (const snapshotSet of snapshot.fieldSets) {
-    let unresolved = false;
-    const resolvedFieldIds: string[] = [];
-    for (const fieldId of snapshotSet.fieldIds) {
-      const resolved = resolveFieldRef(fieldId, snapshotSet.scope);
-      if (!resolved) unresolved = true;
-      else resolvedFieldIds.push(resolved);
-    }
-    const content = fieldSetContent(snapshotSet, resolvedFieldIds);
-    const byId = project.fieldSets.find((entry) => entry.id === snapshotSet.id);
-    const byName = project.fieldSets.find(
-      (entry) => entry.scope === snapshotSet.scope && labelEquals(entry.name, snapshotSet.name),
-    );
-    const createdByName = created.fieldSets.find(
-      (entry) => entry.scope === snapshotSet.scope && labelEquals(entry.name, snapshotSet.name),
-    );
-    if (!unresolved && byId && sameContent(fieldSetContent(byId, byId.fieldIds), content)) {
-      reuse.push({ kind: "fieldSet", snapshotId: snapshotSet.id, projectId: byId.id });
-      idMap.fieldSets[snapshotSet.id] = byId.id;
-    } else if (
-      !unresolved &&
-      !byId &&
-      byName &&
-      sameContent(fieldSetContent(byName, byName.fieldIds), content)
-    ) {
-      reuse.push({ kind: "fieldSet", snapshotId: snapshotSet.id, projectId: byName.id });
-      idMap.fieldSets[snapshotSet.id] = byName.id;
-    } else if (unresolved) {
-      conflict(
-        "fieldSet",
-        snapshotSet.id,
-        "unresolved-reference",
-        snapshotSet.name,
-        byId?.id ?? byName?.id,
-      );
-    } else if (byId) {
-      conflict("fieldSet", snapshotSet.id, "same-id-different-content", snapshotSet.name, byId.id);
-    } else if (byName || createdByName) {
-      const found = byName ?? createdByName!;
-      conflict(
-        "fieldSet",
-        snapshotSet.id,
-        "same-label-different-content",
-        snapshotSet.name,
-        found.id,
-      );
-    } else {
-      const clone = cloneValue(snapshotSet);
-      clone.id = freshId("fieldSet", "fset");
-      clone.fieldIds = resolvedFieldIds;
-      created.fieldSets.push(clone);
-      idMap.fieldSets[snapshotSet.id] = clone.id;
-    }
-  }
+  // Fields and field sets: scope+key identity and resolved content; see
+  // applyFields.ts for the matching and conflict-choice rules.
+  const fieldPlan = planFieldsAndSets({
+    project,
+    fieldDefinitions: snapshot.fieldDefinitions,
+    fieldSets: snapshot.fieldSets,
+    resolveCategoryRef,
+    resolveCountTypeRef,
+    freshId: (kind, prefix) => freshId(kind, prefix),
+    choiceFor: (kind, snapshotId) => choiceFor(kind, snapshotId),
+  });
+  reuse.push(...fieldPlan.reuse);
+  conflicts.push(...fieldPlan.conflicts);
+  created.fieldDefinitions.push(...fieldPlan.createdFieldDefinitions);
+  created.fieldSets.push(...fieldPlan.createdFieldSets);
+  idMap.fieldDefinitions = fieldPlan.idMap.fieldDefinitions;
+  idMap.fieldSets = fieldPlan.idMap.fieldSets;
+  const resolveFieldRef = fieldPlan.resolveFieldRef;
 
   // Schedules: identity is the remapped definition (see applySchedules.ts).
   const schedulePlan = planSchedules({
@@ -358,6 +162,7 @@ export function applyPlan(
     resolveCountTypeRef,
     resolveFieldRef,
     freshScheduleId: () => freshId("schedule", "sched"),
+    choiceFor: (snapshotId) => choiceFor("schedule", snapshotId),
     createId,
   });
   reuse.push(...schedulePlan.reuse);

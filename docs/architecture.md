@@ -301,6 +301,7 @@ src/
   model/stamps.ts        stamp preset normalization and defaults
   model/projectName.ts   shared project-name trimming, length cap and empty fallback
   io/stampDefaults.ts    global stamp presets for new projects
+  io/takeoffTemplateLibrary.ts app-local takeoff template library and template JSON round-trip
   io/layerDefaults.ts    local default colours for new measurement and drawing layers
   help/markdown.ts       safe Markdown renderer for bundled help
   help/content.ts        Vite raw imports of the user guide, workflows and shortcuts
@@ -330,7 +331,7 @@ src/
   features/layerTree/ layer tree view rows, inherited state, drag/keyboard nesting, subtree duplicate and delete plan, page-removal keep rules
   features/spaces/ space register dialog, space tree, derived room area, measurement links and room-from-text creation
   features/spaces/model/area.ts pure derived area from visible linked area measurements
-  features/takeoffTemplates/ template snapshot builder and apply plan, pure model only (schema 29)
+  features/takeoffTemplates/ template snapshot builder, pure apply plan and execution, factory catalogue, wizard and save-as-template UI (schema 29)
   features/spaces/model/tree.ts tree order, subtree ids, reparent rules and sibling moves
   features/spaces/model/mutations.ts create, update, delete, link and unlink as caller-owned undo steps
   features/spaces/model/roomText.ts explicit room creation from existing room text

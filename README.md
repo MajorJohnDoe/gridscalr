@@ -489,6 +489,9 @@ the unified measured/counted object list, the card visibility switches and the
 of 10 MB and 20 000 rows, updates existing rows by stable ID and applies as one
 undo step. `src/app/exportFlows.ts` writes the schedule CSV;
 `src/app/summaryFlow.ts` opens the import dialog.
+`src/features/takeoffTemplates/` owns schema-29 takeoff templates: the pure
+snapshot/apply/execute model, the factory catalogue, the **New takeoff job…** wizard in the
+Takeoff tab and save-as-template into the project or the app-local template library.
 `src/features/openPages/` owns the session-only open-page tab strip: the single
 preview tab, pinning, the ordered open set with its prune and neighbour rules,
 the tab and page-card menu entries, roving keyboard focus, and the 35 px row

@@ -29,3 +29,21 @@ export function canonicalJson(value: unknown): string {
 export function sameContent(left: unknown, right: unknown): boolean {
   return canonicalJson(left) === canonicalJson(right);
 }
+
+/**
+ * The first free variant of `wanted` among `used` labels (case-insensitive):
+ * the label itself, then `wanted 2`, `wanted 3`, … truncated to `maxLength`
+ * so the suffixed label still respects the field's own limit.
+ */
+export function uniqueLabel(used: Iterable<string>, wanted: string, maxLength?: number): string {
+  const taken = new Set([...used].map((entry) => entry.toLowerCase()));
+  const base = maxLength ? wanted.slice(0, maxLength) : wanted;
+  if (!taken.has(base.toLowerCase())) return base;
+  let suffix = 2;
+  for (;;) {
+    const tag = ` ${suffix++}`;
+    const head = maxLength ? base.slice(0, Math.max(1, maxLength - tag.length)).trimEnd() : base;
+    const candidate = `${head}${tag}`;
+    if (!taken.has(candidate.toLowerCase())) return candidate;
+  }
+}

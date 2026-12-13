@@ -5,8 +5,12 @@ import {
 } from "../../../model/schedules";
 import type { FieldDefinition, Project, ScheduleDefinition } from "../../../model/types";
 import { labelEquals, scheduleContent } from "./applyContent";
-import type { TakeoffTemplateConflict, TakeoffTemplateReuse } from "./applyTypes";
-import { cloneValue, sameContent } from "./clone";
+import type {
+  TakeoffTemplateConflict,
+  TakeoffTemplateConflictChoice,
+  TakeoffTemplateReuse,
+} from "./applyTypes";
+import { cloneValue, sameContent, uniqueLabel } from "./clone";
 
 /**
  * Schedule step of the apply plan. Snapshot references are remapped into
@@ -27,6 +31,7 @@ export interface SchedulePlanContext {
   resolveCountTypeRef: (id: string) => string | undefined;
   resolveFieldRef: (fieldId: string, scope: string) => string | undefined;
   freshScheduleId: () => string;
+  choiceFor?: (snapshotId: string) => TakeoffTemplateConflictChoice | undefined;
   createId: (prefix: string) => string;
 }
 
@@ -57,6 +62,32 @@ export function planSchedules(context: SchedulePlanContext): SchedulePlanResult 
       label,
       reason,
     });
+  }
+
+  function createScheduleClone(
+    remapped: ScheduleDefinition,
+    snapshotId: string,
+    forceUniqueName: boolean,
+  ): void {
+    const clone = cloneValue(remapped);
+    clone.id = context.freshScheduleId();
+    if (forceUniqueName) {
+      clone.name = uniqueLabel(
+        [...project.schedules.map((entry) => entry.name), ...created.map((entry) => entry.name)],
+        clone.name,
+        120,
+      );
+    }
+    const columnIds = new Set<string>();
+    clone.columns = clone.columns.map((column) => {
+      let candidate = context.createId("col");
+      let suffix = 2;
+      while (columnIds.has(candidate)) candidate = `${context.createId("col")}_${suffix++}`;
+      columnIds.add(candidate);
+      return { ...column, id: candidate };
+    });
+    created.push(clone);
+    idMap[snapshotId] = clone.id;
   }
 
   for (const snapshotSchedule of context.schedules) {
@@ -138,29 +169,24 @@ export function planSchedules(context: SchedulePlanContext): SchedulePlanResult 
         "unresolved-reference",
         byId?.id ?? byName?.id,
       );
-    } else if (byId) {
-      conflict(snapshotSchedule.id, snapshotSchedule.name, "same-id-different-content", byId.id);
-    } else if (byName || createdByName) {
-      const found = byName ?? createdByName!;
-      conflict(
-        snapshotSchedule.id,
-        snapshotSchedule.name,
-        "same-label-different-content",
-        found.id,
-      );
+    } else if (byId || byName || createdByName) {
+      const found = byId ?? byName ?? createdByName!;
+      const choice = context.choiceFor?.(snapshotSchedule.id);
+      if (choice === "existing") {
+        reuse.push({ kind: "schedule", snapshotId: snapshotSchedule.id, projectId: found.id });
+        idMap[snapshotSchedule.id] = found.id;
+      } else if (choice === "create") {
+        createScheduleClone(remapped, snapshotSchedule.id, true);
+      } else {
+        conflict(
+          snapshotSchedule.id,
+          snapshotSchedule.name,
+          byId ? "same-id-different-content" : "same-label-different-content",
+          found.id,
+        );
+      }
     } else {
-      const clone = cloneValue(remapped);
-      clone.id = context.freshScheduleId();
-      const columnIds = new Set<string>();
-      clone.columns = clone.columns.map((column) => {
-        let candidate = context.createId("col");
-        let suffix = 2;
-        while (columnIds.has(candidate)) candidate = `${context.createId("col")}_${suffix++}`;
-        columnIds.add(candidate);
-        return { ...column, id: candidate };
-      });
-      created.push(clone);
-      idMap[snapshotSchedule.id] = clone.id;
+      createScheduleClone(remapped, snapshotSchedule.id, false);
     }
   }
 

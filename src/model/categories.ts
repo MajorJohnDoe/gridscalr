@@ -43,8 +43,30 @@ export function isMeasurementItem(item: MarkupItem): boolean {
   return MEASUREMENT_KINDS.has(item.kind);
 }
 
+/**
+ * The stable slot keys of the built-in default categories, in creation
+ * order. The key is stored on the category (schema 29) so a takeoff template
+ * can reuse the default category for a slot — the localized `name` is
+ * editable and must never be the matching identity.
+ */
+export const DEFAULT_CATEGORY_KEYS_LIST = DEFAULT_CATEGORY_KEYS;
+
+const CATEGORY_KEY_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$/;
+
+/** A syntactically valid category slot key, or undefined for anything else. */
+export function categorySlotKey(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const key = value.trim();
+  return CATEGORY_KEY_PATTERN.test(key) ? key : undefined;
+}
+
 export function createDefaultCategories(): Category[] {
-  return defaultCategoryNames().map((name) => ({ id: makeId("cat"), name }));
+  const names = defaultCategoryNames();
+  return DEFAULT_CATEGORY_KEYS.map((key, index) => ({
+    id: makeId("cat"),
+    key,
+    name: names[index],
+  }));
 }
 
 export function createDefaultQuantitySettings(categories: Category[]): QuantitySettings {

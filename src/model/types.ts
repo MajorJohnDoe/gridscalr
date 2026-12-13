@@ -1,7 +1,9 @@
 import type {
+  Category,
   CustomValue,
   FieldDefinition,
   FieldSet,
+  QuantitySettings,
   ScheduleDefinition,
   Space,
   SummarySettings,
@@ -9,6 +11,8 @@ import type {
 } from "./driftTypes";
 
 export type {
+  Category,
+  CategorySummaryRole,
   CustomValue,
   FieldAppliesTo,
   FieldDefinition,
@@ -29,6 +33,7 @@ export type {
   ScheduleSource,
   ScheduleTotal,
   ScheduleTotalOp,
+  QuantitySettings,
   Space,
   SpaceAreaMode,
   SpaceKind,
@@ -562,31 +567,6 @@ export interface ProjectSettings {
   quantity: QuantitySettings;
   /** Schema 28: which summary KPI cards are visible. */
   summary: SummarySettings;
-}
-
-/** A user-defined grouping label for measurements. Order in the project is report order. */
-export interface Category {
-  /** Stable id such as "cat_3f9a". Never reused. */
-  id: string;
-  /** Editable display name, unique per project, case-insensitive. */
-  name: string;
-  /** Overrides the project waste percentage. Reserved for milestone 2B. */
-  wastePercent?: number;
-  /** Overrides the project rounding step. Reserved for milestone 2B. */
-  roundingStep?: number;
-  /** Schema 28: optional role used by the summary cards. Never inferred. */
-  summaryRole?: CategorySummaryRole;
-}
-
-export type CategorySummaryRole = "wall" | "floor" | "ceiling" | "roof" | "other";
-
-export interface QuantitySettings {
-  /** Always references a category in the project. */
-  defaultCategoryId: string;
-  /** 0-100. Project default, used when the category has no override. */
-  wastePercent: number;
-  /** 0 means no rounding. Otherwise a step in the row's own unit. */
-  roundingStep: number;
 }
 
 export interface ProjectMetadata {

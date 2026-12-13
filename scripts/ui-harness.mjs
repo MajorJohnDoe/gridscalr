@@ -553,6 +553,19 @@ export async function openScheduleBuilder(page) {
   return dialog;
 }
 
+/** Opens the "New takeoff job" template wizard from the Takeoff tab head. */
+export async function openTakeoffTemplateWizard(page) {
+  const summary = page.locator(".schedules-panel");
+  if (!(await summary.isVisible())) {
+    await page.keyboard.press("Control+Alt+s");
+    await summary.waitFor({ state: "visible" });
+  }
+  await summary.getByRole("button", { name: "New takeoff job" }).click();
+  const dialog = page.locator(".takeoff-template-wizard-modal");
+  await dialog.waitFor();
+  return dialog;
+}
+
 /**
  * Opens the Takeoff tab through the documented shortcut and returns the panel.
  */

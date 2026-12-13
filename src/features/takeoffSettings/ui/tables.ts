@@ -5,6 +5,7 @@ import {
   openScheduleBuilder,
   placementCount,
 } from "../../schedules";
+import { openSaveAsTemplateDialog } from "../../takeoffTemplates";
 import type { ScheduleDefinition } from "../../../model/types";
 import { store } from "../../../state/store";
 import { clear, el } from "../../../ui/dom";
@@ -153,7 +154,18 @@ export function tablesSection(onReturn: () => void): HTMLElement {
     void openScheduleBuilder().then(onReturn);
   });
 
+  const saveAsTemplate = el("button", "btn btn-small", t("takeoffTemplates.saveAs.action"));
+  saveAsTemplate.type = "button";
+  saveAsTemplate.dataset.action = "save-as-template";
+  saveAsTemplate.disabled = store.readOnly;
+  saveAsTemplate.addEventListener("click", () => {
+    void openSaveAsTemplateDialog().then(onReturn);
+  });
+
+  const actions = el("div", "takeoff-table-actions-row");
+  actions.append(create, saveAsTemplate);
+
   render();
-  root.append(list, empty, confirm, create);
+  root.append(list, empty, confirm, actions);
   return root;
 }

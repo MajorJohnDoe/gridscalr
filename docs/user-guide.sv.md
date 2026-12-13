@@ -1452,6 +1452,12 @@ inbyggda tabellen utan att erbjuda ett annat standardschema.
 - Tabellen är virtualiserad: ett mängdschema med tusentals rader scrollar
   utan att rendera varje rad.
 
+### Börja ett mängdjobb från en mall
+
+**Nytt mängdjobb…** i Mängd-flikens huvud öppnar en guide i två steg. Steg 1 erbjuder tre färdiga mallar (**Dörrar & golv**, **Betong & schakt**, **El & uttag**), dina sparade mallar — märkta **I det här projektet** eller **Mallbiblioteket** — och **Tom start (som idag)**, som stänger guiden utan att ändra något. En projektmall med trasiga referenser markeras med en varning och kan raderas där (ett ångrasteg). Steg 2, **Dina saker**, visar exakt vad mallen kommer att skapa, återanvända eller uppdatera; där projektet redan har samma sak med annat innehåll väljer du **Föredra befintlig** eller **Skapa ny** per konflikt, och Starta förblir inaktiverad tills varje val är gjort. Steget erbjuder också kompakta valfria formulär för ett eget fält, en egen kategori och en egen antalstyp samt huvudkategorins spill, avrundningssteg och tabellbredd — allt valfritt, och ingenting skrivs förrän du trycker **Starta**. Starta tillämpar definitionerna, mängdinställningarna, kortkällorna och starttabellen som ett enda ångrasteg; att tillämpa en mall två gånger skapar inga dubbletter (inbyggda objekt som golvkategorin och dörrantalstypen återanvänds via stabil identitet, aldrig via namn). En mall är ett recept, aldrig ett lås: allt den skapar är vanliga definitioner som du kan döpa om eller ta bort efteråt.
+
+Mallar sparas med **Spara som mall…** på fliken **Tabeller** i Mängdningsinställningar: en ögonblicksbild av aktuella mängddefinitioner går till det här projektet, till det app-lokala mallbiblioteket på den här datorn, eller till båda — en mall med samma namn ersätts bara efter uttrycklig bekräftelse. Från guiden kan du också exportera en mall som JSON-fil och importera en till biblioteket, så en mall kan färdas mellan datorer utan projektpaket.
+
 ### Skapa ett mängdschema
 
 När ett projekt saknar mängdschema lägger **Skapa mängdschema** i

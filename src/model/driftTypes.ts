@@ -1,4 +1,4 @@
-import type { Category, CountTypeDef, ItemKind, PageId, QuantitySettings } from "./types";
+import type { CountTypeDef, ItemKind, PageId } from "./types";
 
 /**
  * Schema 28 data-foundation types: custom fields, spaces, schedules and the
@@ -208,4 +208,42 @@ export interface TakeoffTemplate {
   id: string;
   name: string;
   snapshot: TakeoffTemplateSnapshot;
+}
+
+/** A user-defined grouping label for measurements. Order in the project is report order. */
+export interface Category {
+  /** Stable id such as "cat_3f9a". Never reused. */
+  id: string;
+  /** Editable display name, unique per project, case-insensitive. */
+  name: string;
+  /** Overrides the project waste percentage. Reserved for milestone 2B. */
+  wastePercent?: number;
+  /** Overrides the project rounding step. Reserved for milestone 2B. */
+  roundingStep?: number;
+  /** Schema 28: optional role used by the summary cards. Never inferred. */
+  summaryRole?: CategorySummaryRole;
+  /**
+   * Schema 29: optional stable slot key. Only the built-in default categories
+   * carry one (`floor`, `wall`, …); it lets a takeoff template reuse the
+   * project's default category for that slot without matching on the
+   * localized, editable display name. User categories carry no key.
+   */
+  key?: string;
+}
+
+export type CategorySummaryRole = "wall" | "floor" | "ceiling" | "roof" | "other";
+
+export interface QuantitySettings {
+  /** Always references a category in the project. */
+  defaultCategoryId: string;
+  /** 0-100. Project default, used when the category has no override. */
+  wastePercent: number;
+  /** 0 means no rounding. Otherwise a step in the row's own unit. */
+  roundingStep: number;
+  /**
+   * Schema 29: optional default placed-table width in millimetres, the
+   * starting width a takeoff template proposes for “place on drawing”.
+   * Absent means the placement dialog's own default.
+   */
+  tableWidthMm?: number;
 }
