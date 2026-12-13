@@ -1,8 +1,17 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest";
-import { renderQuantityKpis, renderQuantityTable } from "../src/features/quantities";
+import {
+  mountQuantities,
+  renderQuantityKpis,
+  renderQuantityTable,
+  unmountQuantities,
+} from "../src/features/quantities";
 import { autosaveState } from "../src/features/sessionRecovery";
+import { addItem, createProject, defaultDocument, layersForKind } from "../src/model/layers";
 import type { QuantitySummary } from "../src/model/quantity";
+import type { MarkupItem, Project } from "../src/model/types";
+import { store } from "../src/state/store";
+import { pageIdFor, withTestPageIds } from "./helpers/pages";
 import { formatNumber } from "../src/model/units";
 import { t } from "../src/i18n";
 import { drawingExportDialog } from "../src/ui/drawingExportDialog";
@@ -15,10 +24,42 @@ function nextFrame(): Promise<void> {
 }
 
 afterEach(() => {
+  unmountQuantities();
+  store.project = null;
   document.querySelectorAll(".dialog-layer").forEach((node) => node.remove());
   document.body.replaceChildren();
   localStorage.clear();
 });
+
+/** One visible and one hidden 1 m length on page 1, for include-hidden tests. */
+function makeProjectWithHiddenLength(): Project {
+  const project = withTestPageIds(createProject(defaultDocument("Plan.pdf", 2)));
+  project.id = "dialog-presentation-project";
+  project.settings.lengthUnit = "m";
+  const floor = project.categories.find((category) => category.name === "Floor");
+  if (!floor) throw new Error("Missing Floor category");
+  const layerId = layersForKind(project, "measure")[0].id;
+  const lengthItem = (id: string, visible: boolean): MarkupItem => ({
+    id,
+    kind: "length",
+    pageId: pageIdFor(1),
+    points: [
+      { x: 10, y: 10 },
+      { x: 110, y: 10 },
+    ],
+    categoryId: floor.id,
+    room: "Hall",
+    visible,
+    color: "#4cc9f0",
+    strokeWidth: 2,
+    scale: { pointsPerMeter: 100, sourceUnit: "m" },
+    createdAt: "2026-01-01T00:00:00.000Z",
+    updatedAt: "2026-01-01T00:00:00.000Z",
+  });
+  addItem(project, layerId, lengthItem("visible-length", true));
+  addItem(project, layerId, lengthItem("hidden-length", false));
+  return project;
+}
 
 const summary: QuantitySummary = {
   categories: [],
@@ -129,7 +170,14 @@ describe("order summary presentation", () => {
   it("keeps the KPI row and filters outside the table scroll region", async () => {
     const { readFile } = await import("node:fs/promises");
     const { join } = await import("node:path");
-    const css = await readFile(join(process.cwd(), "src/styles/dialogs.css"), "utf8");
+    // The quantity table rules moved verbatim to dialogSurfaces.css (#501);
+    // the dialog body rule stays in dialogs.css. Read both as one cascade.
+    const dialogsCss = await readFile(join(process.cwd(), "src/styles/dialogs.css"), "utf8");
+    const surfacesCss = await readFile(
+      join(process.cwd(), "src/styles/dialogSurfaces.css"),
+      "utf8",
+    );
+    const css = `${dialogsCss}\n${surfacesCss}`;
     const rule = (selector: string): string =>
       css.match(
         new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*\\{([^}]*)\\}`),
@@ -140,11 +188,78 @@ describe("order summary presentation", () => {
     expect(rule(".quantity-dialog-body")).not.toContain("overflow-y: auto");
     expect(rule(".quantity-table th")).toContain("position: sticky");
     expect(rule(".quantity-table th")).toContain("top: 0");
+    // The KPIs stay fixed above that scroll region, and the export summary
+    // sticks the same way in its own dialog (#501 moved both blocks verbatim).
+    expect(rule(".quantity-kpis")).toContain("flex: 0 0 auto");
+    expect(rule(".quantity-filters")).toContain("flex: 0 0 auto");
+    expect(rule(".export-summary")).toContain("position: sticky");
+    expect(rule(".export-summary")).toContain("top: 0");
     // The scroll region itself must stay keyboard-operable (axe scrollable-region-focusable).
     const ui = await readFile(join(process.cwd(), "src/features/quantities/ui.ts"), "utf8");
     expect(ui).toContain("tableWrap.tabIndex = 0");
     expect(ui).toContain('setAttribute("role", "region")');
     expect(ui).toContain('t("quantity.tableRegionLabel")');
+  });
+
+  it("updates quantities and the hidden warning live when include-hidden toggles (#501)", () => {
+    store.project = makeProjectWithHiddenLength();
+    store.ui.page = 1;
+    const host = document.createElement("div");
+    document.body.append(host);
+    mountQuantities(host);
+    try {
+      // Scroll/sticky DOM contract: KPIs, then filters, then the one scroll
+      // region holding the table. jsdom has no layout, so this pins the
+      // structure/classes/ARIA the CSS scroll and sticky rules rely on.
+      const panel = host.querySelector(".quantity-panel");
+      expect(panel).not.toBeNull();
+      expect([...(panel?.children ?? [])].map((child) => child.className)).toEqual([
+        "quantity-kpis",
+        "quantity-filters",
+        "quantity-table-wrap",
+      ]);
+      const tableWrap = host.querySelector<HTMLElement>(".quantity-table-wrap");
+      expect(tableWrap?.getAttribute("role")).toBe("region");
+      expect(tableWrap?.getAttribute("aria-label")).toBe(t("quantity.tableRegionLabel"));
+      expect(tableWrap?.tabIndex).toBe(0);
+      expect(tableWrap?.querySelector("table.quantity-table")).not.toBeNull();
+      expect(tableWrap?.contains(host.querySelector(".quantity-kpis"))).toBe(false);
+      expect(tableWrap?.contains(host.querySelector(".quantity-filters"))).toBe(false);
+
+      const includeHiddenSwitch = () =>
+        [...host.querySelectorAll<HTMLButtonElement>('button[role="switch"]')].find(
+          (button) => button.getAttribute("aria-label") === t("quantity.includeHidden"),
+        );
+      const noticeText = () => host.querySelector(".quantity-notice")?.textContent ?? "";
+      const orderLengthKpi = () =>
+        host.querySelectorAll(".quantity-kpi-value")[3]?.textContent ?? "";
+      const bodyRowItems = () =>
+        host.querySelector(".quantity-table tbody tr")?.lastElementChild?.textContent;
+
+      // Off: the hidden length is excluded and the notice says so.
+      expect(includeHiddenSwitch()?.getAttribute("aria-checked")).toBe("false");
+      expect(noticeText()).toContain(t("quantity.hiddenExcluded", { count: 1 }));
+      expect(orderLengthKpi()).toBe("1m");
+      expect(bodyRowItems()).toBe("1");
+
+      // On: quantities and the warning update live in the same mount.
+      includeHiddenSwitch()?.click();
+      expect(includeHiddenSwitch()?.getAttribute("aria-checked")).toBe("true");
+      expect(noticeText()).toContain(t("quantity.hiddenIncludedWarning"));
+      expect(noticeText()).not.toContain(t("quantity.hiddenExcluded", { count: 1 }));
+      expect(orderLengthKpi()).toBe("2m");
+      expect(bodyRowItems()).toBe("2");
+
+      // Off again: the excluded warning returns with the original totals.
+      includeHiddenSwitch()?.click();
+      expect(includeHiddenSwitch()?.getAttribute("aria-checked")).toBe("false");
+      expect(noticeText()).toContain(t("quantity.hiddenExcluded", { count: 1 }));
+      expect(orderLengthKpi()).toBe("1m");
+      expect(bodyRowItems()).toBe("1");
+    } finally {
+      unmountQuantities();
+      store.project = null;
+    }
   });
 });
 

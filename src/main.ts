@@ -16,6 +16,7 @@ import "./styles/panels.css";
 import "./styles/inspector.css";
 import "./styles/reference.css";
 import "./styles/dialogs.css";
+import "./styles/dialogSurfaces.css";
 import "./styles/fields.css";
 import "./styles/spaces.css";
 import "./styles/schedules.css";

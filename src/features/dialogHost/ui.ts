@@ -163,6 +163,9 @@ export function openDialog(options: DialogOptions): Promise<string | null> {
         action.label,
       );
       btn.type = "button";
+      // Stable, locale-proof hook for callers that need a footer button by
+      // action (data-action is the codebase convention for action buttons).
+      btn.dataset.action = action.value;
       btn.addEventListener("click", () => void runAction(action));
       footer.append(btn);
     }

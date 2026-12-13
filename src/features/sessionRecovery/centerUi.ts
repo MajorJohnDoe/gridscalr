@@ -276,11 +276,12 @@ export async function openRecoveryCenter(
     className: "modal-recovery-center",
     actions,
     onMount: (modal) => {
-      const footer = modal.querySelectorAll<HTMLButtonElement>(".modal-footer button");
-      for (const button of footer) {
-        if (button.textContent === t("recoveryCenter.restoreSelected")) restoreButton = button;
-        if (button.textContent === t("recoveryCenter.deleteSelected")) deleteButton = button;
-      }
+      restoreButton = modal.querySelector<HTMLButtonElement>(
+        '.modal-footer button[data-action="restore"]',
+      );
+      deleteButton = modal.querySelector<HTMLButtonElement>(
+        '.modal-footer button[data-action="delete"]',
+      );
       syncActions();
     },
   });

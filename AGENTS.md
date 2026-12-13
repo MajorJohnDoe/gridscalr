@@ -682,6 +682,7 @@ src/styles/panels.css      inspector, layers, pages, status bar and popover menu
 src/styles/inspector.css   Properties inspector: sticky selection header, layer strip, grouped sections and danger zone
 src/styles/listDrag.css    shared row-drag insertion line and held-row state
 src/styles/dialogs.css     dialogs, menus, forms, quantities and preferences
+src/styles/dialogSurfaces.css drawing export summary and Order quantity surfaces split out of dialogs.css
 src/styles/projectImport.css project page import picker and source-document groups
 src/styles/markups.css     Markups panel, revision compare and text search
 src/styles/help.css        help dialog, search, TOC and image lightbox

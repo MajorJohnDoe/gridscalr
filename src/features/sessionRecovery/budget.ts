@@ -71,7 +71,12 @@ export interface RecoveryBudgetBar {
   checkpointBytes: number;
   totalBytes: number;
   budgetBytes: number;
-  /** Each share of the budget as a width percent, clamped to the bar. */
+  /**
+   * Segment widths as percents of the bar. Their sum never exceeds 100 (and
+   * never exceeds `usedPercent`): when the records exceed the budget the two
+   * segments keep their proportions of the total instead of each being
+   * clamped independently.
+   */
   autosavePercent: number;
   checkpointPercent: number;
   usedPercent: number;
@@ -82,7 +87,7 @@ function barPercent(bytes: number, budgetBytes: number): number {
   return Math.min(100, Math.max(0, (bytes / budgetBytes) * 100));
 }
 
-/** The budget-bar segments: autosaves and checkpoints as shares of the budget. */
+/** The budget-bar segments: shares of the budget, scaled to shares of the total when over budget. */
 export function recoveryBudgetBar(
   records: readonly RecoveryRecord[],
   budget: RecoveryBudget = RECOVERY_BUDGET,
@@ -94,13 +99,21 @@ export function recoveryBudgetBar(
     else checkpointBytes += serializedBytes(record);
   }
   const totalBytes = autosaveBytes + checkpointBytes;
+  const overBudget = budget.totalBytes > 0 && totalBytes > budget.totalBytes;
   return {
     autosaveBytes,
     checkpointBytes,
     totalBytes,
     budgetBytes: budget.totalBytes,
-    autosavePercent: barPercent(autosaveBytes, budget.totalBytes),
-    checkpointPercent: barPercent(checkpointBytes, budget.totalBytes),
+    // Over budget, the segments are shares of the total (proportions kept,
+    // sum = 100) rather than independent shares of the budget, which could
+    // each clamp at 100 and clip past the end of the bar.
+    autosavePercent: overBudget
+      ? (autosaveBytes / totalBytes) * 100
+      : barPercent(autosaveBytes, budget.totalBytes),
+    checkpointPercent: overBudget
+      ? (checkpointBytes / totalBytes) * 100
+      : barPercent(checkpointBytes, budget.totalBytes),
     usedPercent: barPercent(totalBytes, budget.totalBytes),
   };
 }
