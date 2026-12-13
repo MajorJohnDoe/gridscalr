@@ -17,6 +17,11 @@ interface Policy {
     developmentAdditions: Record<string, DirectiveEntry>;
   };
   capabilities: Record<string, string>;
+  externalProcess: {
+    commands: string;
+    launchPolicy: string;
+    pathGuard: string;
+  };
 }
 
 interface TauriConfig {
@@ -184,5 +189,59 @@ describe("security policy check", () => {
       }
     });
     expect(errors.join("\n")).toMatch(/smoke/);
+  });
+
+  it("fails when the externalProcess record is removed", () => {
+    const errors = failures((input) => {
+      delete (input.policy as Partial<Policy>).externalProcess;
+    });
+    expect(errors.join("\n")).toMatch(/externalProcess.*print_sheet|print_sheet/);
+  });
+
+  it("fails when print_sheet is renamed in the externalProcess commands", () => {
+    const errors = failures((input) => {
+      input.policy.externalProcess.commands = input.policy.externalProcess.commands.replace(
+        "print_sheet",
+        "print_pdf",
+      );
+    });
+    expect(errors.join("\n")).toMatch(/print_sheet/);
+  });
+
+  it("fails when the externalProcess commands lose the print_sheet source path", () => {
+    const errors = failures((input) => {
+      input.policy.externalProcess.commands = input.policy.externalProcess.commands.replace(
+        "src-tauri/src/print_sheet.rs",
+        "src-tauri/src/mail_send.rs",
+      );
+    });
+    expect(errors.join("\n")).toMatch(/print_sheet/);
+  });
+
+  it("fails when the launchPolicy no longer covers the print handoff", () => {
+    const errors = failures((input) => {
+      input.policy.externalProcess.launchPolicy = input.policy.externalProcess.launchPolicy.replace(
+        "print handoff",
+        "mail handoff",
+      );
+    });
+    expect(errors.join("\n")).toMatch(/print_sheet.*print handoff|launchPolicy/);
+  });
+
+  it("fails when the pathGuard no longer covers the print-outbox restriction", () => {
+    const errors = failures((input) => {
+      input.policy.externalProcess.pathGuard = input.policy.externalProcess.pathGuard.replace(
+        "print-outbox",
+        "mail-outbox",
+      );
+    });
+    expect(errors.join("\n")).toMatch(/print-outbox|pathGuard/);
+  });
+
+  it("fails when an externalProcess field is empty", () => {
+    const errors = failures((input) => {
+      input.policy.externalProcess.pathGuard = "   ";
+    });
+    expect(errors.join("\n")).toMatch(/pathGuard/);
   });
 });

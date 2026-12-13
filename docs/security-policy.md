@@ -168,6 +168,9 @@ capability. The frontend calls the commands in `src-tauri/src/mail_send.rs` and
 
 Changing a program, an argument shape or the outbox guard is a security change:
 update `security/policy.json`, this section and the Rust unit tests together.
+`npm run check:security` pins the `print_sheet` external-process record
+(`commands`, `launchPolicy` and `pathGuard`) so that documented handoff and
+print-outbox guard cannot drift silently.
 
 ## CSV import bounds
 
