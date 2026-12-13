@@ -25,7 +25,7 @@ export function appendSchedule(section: HTMLElement, context: InspectorContext):
   if (item.kind !== "schedule") return;
 
   const heading = el("div", "section-head");
-  heading.append(el("h3", "", t("schedules.inspector.title")));
+  heading.append(el("h2", "", t("schedules.inspector.title")));
   section.append(heading);
 
   const schedule = findSchedule(project, item.scheduleId);

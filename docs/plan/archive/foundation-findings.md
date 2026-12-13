@@ -3945,3 +3945,27 @@ this table was written and are corrected here.
   `scripts/capture-docs.mjs`, `scripts/docs-capture-flow.mjs`,
   `scripts/docs-capture-labels.mjs`, `src/help/images.ts`,
   `docs/screenshots/sv/`.
+
+### F-152 — Heading order on the placed takeoff table inspector section
+
+- **Status:** fixed [#529](https://github.com/MajorJohnDoe/gridscalr/issues/529)
+- **Problem:** The accessibility gate reported one moderate `heading-order`
+  finding (an `h3` skipping a level) on the placed takeoff table inspector
+  section in every palette, recorded at the 1.1.0 release baseline with
+  0 serious/critical violations.
+- **Evidence:** `src/ui/inspector/schedule.ts` created the section title as an
+  `h3`. The full page outline already has a level-one project heading
+  (`src/ui/shell.ts`, role `heading` at aria-level 1), and the custom-fields
+  inspector section heading is an `h2`, so the `h3` skipped a level both in the
+  page outline and in the gate's per-surface `.selection-section` check:
+  `npm run test:a11y` reported 7 lower-impact findings, one per palette.
+- **Resolution:** The title is now an `h2` created with the same localized
+  key, so the sequence is sequential in both languages. No visual change:
+  `.inspector-tab-panel h2` and `.inspector-tab-panel h3` share one rule in
+  `src/styles/inspector.css`, and `npm run test:visual` reports 0 differing
+  pixels. `tests/schedulePlacementUi.test.ts` pins the `h2` and the absence of
+  an `h3`. After the fix `npm run test:a11y` passes all 152 checks with
+  0 lower-impact findings.
+- **Related:** [#529](https://github.com/MajorJohnDoe/gridscalr/issues/529),
+  `src/ui/inspector/schedule.ts`, `src/styles/inspector.css`,
+  `scripts/accessibility-check.mjs`, `tests/schedulePlacementUi.test.ts`.
