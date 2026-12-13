@@ -81,6 +81,7 @@
     "docs:demo": "node scripts/make-demo-project.mjs",
     "docs:capture": "node scripts/capture-docs.mjs",
     "docs:capture:sv": "node scripts/capture-docs.mjs --locale sv",
+    "guide:capture": "node scripts/capture-takeoff-guide.mjs",
     "theme:preview": "node scripts/theme-preview.mjs",
     "symbols:catalog": "node scripts/symbol-catalog.mjs",
     "fixture": "node scripts/make-industrial-fixture.mjs",
