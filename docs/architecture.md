@@ -343,6 +343,7 @@ src/
   features/schedules/layoutStyle.ts placed-table band roles, `--table-*` token resolution and the readable-ink fallback
   features/schedules/model/fields.ts built-in and custom `<field>` references, column resolution and default columns
   features/schedules/model/filters.ts visibility-first item and space filters, including typed custom filters
+  features/schedules/model/trace.ts pure quantity trace: counted sources plus excluded groups by reason (hidden > outside takeoff > filters > no scale > clamped > missing source), reusing the source predicates
   features/schedules/model/compute.ts filter, map, stable sort, group, subtotal, total and preview limit
   features/schedules/model/definition.ts draft rules, standard-table factory, create/update/duplicate/delete and inline problems
   features/schedules/model/roles.ts explicit category and count-type summary roles
@@ -361,6 +362,7 @@ src/
   features/takeoffDialog/ui/dialog.ts movable Mängd shell, lens navigation, deep-link focus and the live overview subscription
   features/takeoffDialog/ui/lenses.ts lens mounts over the hub sections and the quantities panel, with section-level view-only disabling
   features/takeoffDialog/ui/overview.ts KPI cards, order headline numbers, outside-takeoff notice and deep links
+  features/takeoffDialog/ui/trace.ts trace region: session selection of counted sources, breakdown line and per-group actions
   features/takeoffSettings/model.ts pure card feeds, applies-to labels and effective waste and rounding
   features/takeoffSettings/ui/dialog.ts four-tab hub window and the deep-link target
   features/takeoffSettings/ui/objects.ts project defaults, Add object and the unified object table

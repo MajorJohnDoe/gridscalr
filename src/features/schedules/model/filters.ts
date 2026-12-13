@@ -96,16 +96,18 @@ function customFiltersMatch(
   return true;
 }
 
-/** All definition filters plus the panel's extra filter must hold. */
-export function itemMatchesFilters(
+/**
+ * The view/table filter part only (page, category, count type, space, kind
+ * and custom fields), with visibility and takeoff inclusion left to the
+ * caller. `itemMatchesFilters` composes this with those two rules, and the
+ * quantity trace classifies exclusions with the same split, so a table and
+ * its trace can never disagree about which filter rejected an item.
+ */
+export function itemMatchesViewFilters(
   item: MarkupItem,
-  layer: Layer,
-  hierarchy: LayerHierarchy,
   context: ScheduleFilterContext,
   filters: readonly (ScheduleFilter | undefined)[],
 ): boolean {
-  if (!itemIsVisible(item, layer, hierarchy)) return false;
-  if (!isCountedInTakeoff(item)) return false;
   for (const filter of filters) {
     if (!filter) continue;
     if (filter.pageIds?.length && !filter.pageIds.includes(item.pageId)) return false;
@@ -124,6 +126,19 @@ export function itemMatchesFilters(
     }
   }
   return true;
+}
+
+/** All definition filters plus the panel's extra filter must hold. */
+export function itemMatchesFilters(
+  item: MarkupItem,
+  layer: Layer,
+  hierarchy: LayerHierarchy,
+  context: ScheduleFilterContext,
+  filters: readonly (ScheduleFilter | undefined)[],
+): boolean {
+  if (!itemIsVisible(item, layer, hierarchy)) return false;
+  if (!isCountedInTakeoff(item)) return false;
+  return itemMatchesViewFilters(item, context, filters);
 }
 
 /**

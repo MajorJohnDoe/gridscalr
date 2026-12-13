@@ -33,6 +33,7 @@ export {
 export type { CreateFieldResult, DeleteFieldResult, FieldDraft } from "./model/draft";
 export {
   applyFieldSet,
+  applyFieldSetDefaults,
   createFieldSet,
   deleteFieldSet,
   emptyFieldSetDraft,

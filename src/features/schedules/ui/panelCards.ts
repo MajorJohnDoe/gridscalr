@@ -34,6 +34,8 @@ export function summaryCardsElement(
   onConfigure: (id: SummaryCardId) => void,
   /** Label-id prefix; a second mount (takeoff workspace) passes its own so ids stay unique. */
   idPrefix = "schedules-card",
+  /** When given, each card's value traces its sources (takeoff workspace). */
+  onTrace?: (id: SummaryCardId) => void,
 ): HTMLElement {
   const grid = el("div", "schedules-cards");
   for (const card of cards) {
@@ -47,6 +49,22 @@ export function summaryCardsElement(
     const unit = el("span", "schedules-card-unit", card.unit);
     const line = el("div", "schedules-card-value-row");
     line.append(value, unit);
+    if (onTrace) {
+      const traceButton = el("button", "btn schedules-card-trace") as HTMLButtonElement;
+      traceButton.type = "button";
+      traceButton.append(value, document.createTextNode(" "), unit);
+      // The accessible name starts with the button's own visible text
+      // (value and unit as rendered), then names the card it traces.
+      traceButton.setAttribute(
+        "aria-label",
+        t("takeoffDialog.trace.cardAria", {
+          card: cardLabel(card.id),
+          value: traceButton.textContent?.trim() ?? "",
+        }),
+      );
+      traceButton.addEventListener("click", () => onTrace(card.id));
+      line.replaceChildren(traceButton);
+    }
     article.append(label, line);
     for (const note of noteFor(card)) {
       article.append(el("p", "schedules-card-note", note));

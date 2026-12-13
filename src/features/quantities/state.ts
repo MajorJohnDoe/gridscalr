@@ -5,7 +5,9 @@ import {
   sanitizeFilters,
   type QuantityFilterState,
   type QuantitySummaryCache,
+  type QuantityTraceRequest,
 } from "./model";
+import type { QuantityFilters } from "../../model/quantity";
 
 /** The panel's single mutable session state: filters, cache and mount point. */
 export interface QuantityPanelState extends QuantityFilterState {
@@ -14,6 +16,8 @@ export interface QuantityPanelState extends QuantityFilterState {
   activeContainer: HTMLElement | null;
   /** Host callback for the outside-takeoff notice; set at mount, cleared at unmount. */
   onShowTakeoffExcluded: (() => void) | null;
+  /** Host trace callback with the filters that produced the clicked number. */
+  onTraceQuantity: ((request: QuantityTraceRequest, filters: QuantityFilters) => void) | null;
 }
 
 export function createQuantityPanelState(): QuantityPanelState {
@@ -23,6 +27,7 @@ export function createQuantityPanelState(): QuantityPanelState {
     cache: emptyQuantitySummaryCache(),
     activeContainer: null,
     onShowTakeoffExcluded: null,
+    onTraceQuantity: null,
   };
 }
 

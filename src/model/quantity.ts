@@ -9,7 +9,7 @@ import { countQuantityOf, countTypeFor } from "./countTypes";
 import { areaInUnit, lengthInUnit, unitLabel, volumeInUnit, volumeUnitLabel } from "./units";
 import { angleValue, measurementValue, polylineLength, slopeValue } from "./geometry";
 import { t } from "../i18n";
-import type { MarkupItem, PageId, Project } from "./types";
+import type { Layer, MarkupItem, PageId, Project } from "./types";
 
 export type QuantityType = "length" | "area" | "count" | "angle" | "slope" | "volume";
 
@@ -173,13 +173,41 @@ function roundUpToStep(value: number, step: number): number {
   return Math.ceil(units) * step;
 }
 
-function quantityType(item: MarkupItem): QuantityType | null {
+/**
+ * The quantity type an item feeds, or null when it never enters a quantity.
+ * Exported for the takeoff trace, which classifies the same items the
+ * quantity sources aggregate.
+ */
+export function quantityTypeOf(item: MarkupItem): QuantityType | null {
   if (item.kind === "length" || item.kind === "area" || item.kind === "count") return item.kind;
   if (item.kind === "radius" || item.kind === "diameter" || item.kind === "arc") return "length";
   if (item.kind === "angle") return "angle";
   if (item.kind === "slope") return "slope";
   if (item.kind === "volume") return "volume";
   return null;
+}
+
+/**
+ * True when an item fails the quantity panel's page, layer, category or room
+ * filter. Visibility and takeoff exclusion are separate rules (checked in
+ * `forEachMeasuredItem`); the trace reuses this one predicate for its
+ * "filtered" reason so the explanation filters exactly as the totals do.
+ */
+export function quantityFilterMismatch(
+  item: MarkupItem,
+  layer: Layer,
+  categoryId: string,
+  room: string,
+  filters: Omit<QuantityFilters, "page"> & { page?: QuantityFilters["page"] },
+): boolean {
+  if (filters.page !== undefined && filters.page !== "all" && item.pageId !== filters.page) {
+    return true;
+  }
+  if (filters.layerIds && !filters.layerIds.includes(layer.id)) return true;
+  if (filters.categoryId && categoryId !== filters.categoryId) return true;
+  const roomFilter = (normalizeRoom(filters.room ?? "") ?? "").toLowerCase();
+  if (roomFilter && !room.toLowerCase().includes(roomFilter)) return true;
+  return false;
 }
 
 function roomKey(room: string): string {
@@ -245,23 +273,17 @@ function forEachMeasuredItem(
   const hierarchy = buildLayerHierarchy(project.layers);
   const lengthUnit = project.settings.lengthUnit;
   const areaUnit = project.settings.areaUnit;
-  const roomFilter = (normalizeRoom(filters.room ?? "") ?? "").toLowerCase();
 
   for (const layer of project.layers) {
     if (!layer.items.length) continue;
     for (const item of layer.items) {
-      const type = quantityType(item);
+      const type = quantityTypeOf(item);
       if (!type) continue;
       const countType = type === "count" ? countTypeFor(project, item.countType) : undefined;
       const category = categoryForItem(project, item);
       if (!category) continue;
       const room = normalizeRoom(item.room ?? "") ?? "";
-      if (filters.page !== undefined && filters.page !== "all" && item.pageId !== filters.page) {
-        continue;
-      }
-      if (filters.layerIds && !filters.layerIds.includes(layer.id)) continue;
-      if (filters.categoryId && category.id !== filters.categoryId) continue;
-      if (roomFilter && !room.toLowerCase().includes(roomFilter)) continue;
+      if (quantityFilterMismatch(item, layer, category.id, room, filters)) continue;
       if (filters.includeHidden !== true && !itemIsVisible(item, layer, hierarchy)) {
         hiddenExcluded += 1;
         continue;

@@ -18,9 +18,18 @@ export type { ScheduleFieldInfo } from "./model/fields";
 export {
   filterSignature,
   itemMatchesFilters,
+  itemMatchesViewFilters,
   scheduleFilterContext,
   spaceMatchesFilters,
 } from "./model/filters";
+export { traceQuantity } from "./model/trace";
+export type {
+  QuantityTraceContext,
+  QuantityTraceResult,
+  TraceBreakdown,
+  TraceExcludedGroup,
+  TraceReason,
+} from "./model/trace";
 export type { ScheduleFilterContext } from "./model/filters";
 export { sortScheduleRows } from "./model/sort";
 export {

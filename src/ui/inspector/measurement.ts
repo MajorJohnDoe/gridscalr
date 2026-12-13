@@ -16,6 +16,7 @@ import {
 import type { AreaMode, CountType, MarkupItem } from "../../model/types";
 import { formatNumber } from "../../model/units";
 import { store } from "../../state/store";
+import { appendSpaceSuggestionChip } from "../../features/spaces";
 import { openTakeoffSettingsDialog } from "../../features/takeoffSettings";
 import { el, option } from "../dom";
 import { toast } from "../toast";
@@ -295,6 +296,9 @@ export function appendMeasurementQuantities(
   });
   roomField.append(roomInput, roomList);
   section.append(roomField);
+  // Post-creation room suggestion: an unlinked area inside a linked room
+  // area offers that room here (visible, dismissible, one undo to accept).
+  appendSpaceSuggestionChip(section, { project, item, selection, locked });
   if (options.areaMode !== false) appendAreaMode(section, context);
 }
 

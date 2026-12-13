@@ -329,6 +329,9 @@ try {
 
     // The unified takeoff workspace, Overview lens over the demo project.
     const takeoffDialog = await openTakeoffDialog(page);
+    // Open a trace so the live region is populated in the gate mount.
+    await takeoffDialog.locator(".schedules-card-doors .schedules-card-trace").click();
+    await takeoffDialog.locator(".takeoff-trace-region").waitFor({ state: "visible" });
     const takeoffDialogCheck = checkFor(theme, "takeoff-dialog");
     await expectFocusInside(page, ".modal", takeoffDialogCheck);
     await analyze(page, takeoffDialogCheck, ".takeoff-dialog-modal");

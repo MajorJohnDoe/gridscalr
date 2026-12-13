@@ -8,6 +8,7 @@ export {
   applicableFields,
   applicableSpaceFields,
   applyFieldSet,
+  applyFieldSetDefaults,
   coerceFieldInput,
   createField,
   createFieldSet,

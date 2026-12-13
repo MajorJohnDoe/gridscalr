@@ -1153,6 +1153,33 @@ try {
   await markupsPanel.getByRole("searchbox", { name: "Filter markups" }).fill("");
   await page.waitForTimeout(200);
 
+  // Trace: a card total in the takeoff workspace selects its counted
+  // sources on the canvas and explains the number in the live region.
+  {
+    const schedulesPanel = page.locator(".schedules-panel");
+    if (!(await schedulesPanel.isVisible())) {
+      await page.getByRole("button", { name: "Takeoff", exact: true }).click();
+      await schedulesPanel.waitFor({ state: "visible" });
+    }
+    await schedulesPanel.getByRole("button", { name: /Open takeoff workspace/ }).click();
+    const workspace = page.locator(".takeoff-dialog-modal");
+    await workspace.waitFor();
+    const doorsTrace = workspace.getByRole("button", { name: /Order area .*trace sources/ });
+    await doorsTrace.waitFor();
+    await doorsTrace.click();
+    const traceRegion = workspace.locator(".takeoff-trace-region");
+    await traceRegion.waitFor({ state: "visible" });
+    assert.match(
+      await traceRegion.innerText(),
+      /measurements? counted|mätningar? räknades/i,
+      "the trace region should name the counted sources",
+    );
+    const selected = await page.evaluate(() => window.__gridscalr.store.ui.selection.length);
+    assert.ok(selected > 0, "tracing the order area should select its counted sources");
+    await page.keyboard.press("Escape");
+    await workspace.waitFor({ state: "detached" });
+  }
+
   // Layers: search, expand-all and a keyboard move inside the kind group.
   await page.locator('.dock-tab[data-tab="layers"]').click();
   const layerRows = page.locator(".layer-row");

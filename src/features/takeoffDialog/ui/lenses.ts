@@ -1,11 +1,12 @@
-import { t } from "../../../i18n";
+import { t, type MessageKey } from "../../../i18n";
 import { store } from "../../../state/store";
 import { el } from "../../../ui/dom";
-import { mountQuantities, unmountQuantities } from "../../quantities";
+import { mountQuantities, resetQuantityPanelFilters, unmountQuantities } from "../../quantities";
 import { fieldsSection, objectsSection, tablesSection } from "../../takeoffSettings";
 import { disableEditingControls } from "../../viewOnly";
 import { cardObjectFocusId, type TakeoffLens } from "../model";
 import { overviewSection, type OverviewCallbacks } from "./overview";
+import { showTrace, traceForRequest, traceRegionElement } from "./trace";
 
 /**
  * Lens bodies of the unified takeoff workspace. Objekt, Fält and Tabeller
@@ -47,6 +48,10 @@ export function switchLensWithCallbacks(host: LensHost, switcher: LensSwitch): O
       switcher.show("objects", `tr[data-object-id="${categoryId}"] .category-override-input`),
     canShowExcluded: Boolean(host.onShowTakeoffExcluded),
     onShowExcluded: () => host.onShowTakeoffExcluded?.(),
+    onClearFilters: () => {
+      resetQuantityPanelFilters();
+      switcher.show("order", ".quantity-table-wrap");
+    },
   };
 }
 
@@ -128,12 +133,51 @@ export function mountLens(
       break;
     case "order": {
       const orderHost = el("div", "takeoff-dialog-order-host");
-      container.append(orderHost);
-      mountQuantities(orderHost, {
-        onShowTakeoffExcluded: host.onShowTakeoffExcluded
-          ? () => host.onShowTakeoffExcluded?.()
-          : undefined,
-      });
+      const traceRegion = traceRegionElement();
+      container.append(traceRegion, orderHost);
+      const mountOrder = () => {
+        mountQuantities(orderHost, {
+          onShowTakeoffExcluded: host.onShowTakeoffExcluded
+            ? () => host.onShowTakeoffExcluded?.()
+            : undefined,
+          onTraceQuantity: (request, filters) => {
+            const project = store.project;
+            if (!project) return;
+            // The totals behind this click come from the live summary the
+            // panel rendered; recompute it under the same filters so a KPI
+            // click traces the numbers actually on screen.
+            const label =
+              request.kind === "row"
+                ? `${request.row.categoryName} · ${request.row.countTypeLabel ?? t(`quantity.type.${request.row.type}` as MessageKey)}`
+                : request.kind === "typeTotal"
+                  ? t("quantity.totalOrder")
+                  : request.kind === "rows"
+                    ? t("quantity.kpi.rows")
+                    : request.kind === "lengthOrder"
+                      ? t("quantity.kpi.orderLength")
+                      : request.kind === "areaNet"
+                        ? t("quantity.kpi.netArea")
+                        : t("quantity.kpi.orderArea");
+            showTrace(traceRegion, traceForRequest(project, request, filters, []), label, {
+              onShowExcludedInMarkups: host.onShowTakeoffExcluded
+                ? () => host.onShowTakeoffExcluded?.()
+                : undefined,
+              onClearFilters: () => {
+                resetQuantityPanelFilters();
+                traceRegion.replaceChildren();
+                traceRegion.hidden = true;
+                mountOrder();
+              },
+              onRestored: () => {
+                traceRegion.replaceChildren();
+                traceRegion.hidden = true;
+                mountOrder();
+              },
+            });
+          },
+        });
+      };
+      mountOrder();
       break;
     }
   }

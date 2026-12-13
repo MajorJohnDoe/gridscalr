@@ -2,6 +2,7 @@ import {
   deletePlacementsForSchedule,
   deleteSchedule,
   duplicateSchedule,
+  openPlacementDialog,
   openScheduleBuilder,
   placementCount,
 } from "../../schedules";
@@ -119,6 +120,16 @@ export function tablesSection(onReturn: () => void): HTMLElement {
     );
 
     const actions = el("div", "takeoff-table-actions");
+    // One-click place: the existing placement dialog, prefilled with the
+    // stored table width; confirming is the existing create+place, one undo.
+    const place = el("button", "btn btn-small", t("schedules.placement.action"));
+    place.type = "button";
+    place.disabled = store.readOnly;
+    place.title = t("schedules.placement.actionHint");
+    place.addEventListener("click", () => {
+      void openPlacementDialog(schedule.id).then(onReturn);
+    });
+    actions.append(place);
     const edit = el("button", "btn btn-small btn-ghost", t("schedules.editSchedule"));
     edit.type = "button";
     edit.disabled = store.readOnly;

@@ -5,7 +5,13 @@ import { store } from "../../state/store";
 import { clear, el, option } from "../../ui/dom";
 import { icon } from "../../ui/icons";
 import { switchButton } from "../../ui/settingsControls";
-import { resolveQuantitySummary, takeoffExcludedNoticeCount } from "./model";
+import {
+  quantityFiltersFor,
+  resolveQuantitySummary,
+  takeoffExcludedNoticeCount,
+  type QuantityTraceRequest,
+} from "./model";
+import type { QuantityFilters } from "../../model/quantity";
 import { renderQuantityKpis, renderQuantityTable } from "./summary";
 import {
   quantityPanelState,
@@ -193,14 +199,21 @@ function renderQuantitiesBody(body: HTMLElement): void {
   const summary = currentSummary();
   if (!summary) return;
   const panel = el("div", "quantity-panel");
-  panel.append(renderQuantityKpis(summary));
+  const onTrace = state.onTraceQuantity
+    ? (request: QuantityTraceRequest) =>
+        state.onTraceQuantity?.(
+          request,
+          quantityFiltersFor(currentPageId(project, store.ui.page), state),
+        )
+    : undefined;
+  panel.append(renderQuantityKpis(summary, onTrace));
   panel.append(renderFilters(renderNotice(summary)));
   const tableWrap = el("div", "quantity-table-wrap");
   // The table body is the dialog's one scroll region: keep it keyboard-operable.
   tableWrap.tabIndex = 0;
   tableWrap.setAttribute("role", "region");
   tableWrap.setAttribute("aria-label", t("quantity.tableRegionLabel"));
-  tableWrap.append(renderQuantityTable(summary));
+  tableWrap.append(renderQuantityTable(summary, onTrace));
   panel.append(tableWrap);
   body.append(panel);
 }
@@ -208,11 +221,14 @@ function renderQuantitiesBody(body: HTMLElement): void {
 export interface QuantitiesMountOptions {
   /** Opens the Markups list on the outside-takeoff preset (host-owned navigation). */
   onShowTakeoffExcluded?: () => void;
+  /** Shows the source trace for a clicked KPI or order row (host-owned). */
+  onTraceQuantity?: (request: QuantityTraceRequest, filters: QuantityFilters) => void;
 }
 
 export function unmountQuantities(): void {
   state.activeContainer = null;
   state.onShowTakeoffExcluded = null;
+  state.onTraceQuantity = null;
 }
 
 export function mountQuantities(
@@ -228,5 +244,6 @@ export function mountQuantities(
   }
   state.activeContainer = container;
   state.onShowTakeoffExcluded = options.onShowTakeoffExcluded ?? null;
+  state.onTraceQuantity = options.onTraceQuantity ?? null;
   renderQuantitiesBody(container);
 }

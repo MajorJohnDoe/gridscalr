@@ -159,3 +159,11 @@
 .spaces-fields {
   margin-top: 4px;
 }
+
+.spaces-suggestion-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}

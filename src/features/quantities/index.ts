@@ -14,4 +14,10 @@ export {
   summaryCacheIsReusable,
   takeoffExcludedNoticeCount,
 } from "./model";
-export type { QuantityFilterState, QuantityPageFilter, QuantitySummaryCache } from "./model";
+export { quantityPanelState, resetQuantityPanelFilters } from "./state";
+export type {
+  QuantityFilterState,
+  QuantityPageFilter,
+  QuantitySummaryCache,
+  QuantityTraceRequest,
+} from "./model";

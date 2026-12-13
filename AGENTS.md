@@ -511,6 +511,7 @@ src/features/schedules/index.ts public surface for the schedule engine, cards an
 src/features/schedules/layout.ts shared canvas/PDF placed-table layout: fit, rows, cells, rules and bands
 src/features/schedules/layoutStyle.ts placed-table band roles, theme token resolution and the readable-ink fallback
 src/features/schedules/model.ts pure field catalogue, filters, stable sort, totals, grouping, definition rules, roles and revision cache
+src/features/schedules/model/trace.ts pure quantity trace: counted sources and excluded groups by reason, reusing the schedule/quantity predicates
 src/features/schedules/model/definition.ts standard-table factory (standardScheduleDraft) and draft create/update/duplicate/delete rules
 src/features/schedules/sources/measurements.ts measurement rows from visible items, reusing itemMetrics and quantity rules
 src/features/schedules/sources/spaces.ts space rows reusing spaceAreas(), never a second area formula

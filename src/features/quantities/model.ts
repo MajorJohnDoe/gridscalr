@@ -1,8 +1,22 @@
 import {
   calculateQuantities,
   type QuantityFilters,
+  type QuantityRow,
   type QuantitySummary,
+  type QuantityTypeTotal,
 } from "../../model/quantity";
+
+/**
+ * A trace click in the quantities panel: which headline or row to explain.
+ * The host (takeoff workspace) turns this into a `traceQuantity` context;
+ * the panel itself only names the clicked quantity, with the filters that
+ * produced it.
+ */
+export type QuantityTraceRequest =
+  | { kind: "areaNet" | "areaOrder" | "lengthOrder"; total?: QuantityTypeTotal }
+  | { kind: "rows" }
+  | { kind: "row"; row: QuantityRow }
+  | { kind: "typeTotal"; total: QuantityTypeTotal };
 import type { PageId, Project } from "../../model/types";
 
 /** Show the current page or every page in the project. */

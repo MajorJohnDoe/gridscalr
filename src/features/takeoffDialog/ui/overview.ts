@@ -9,12 +9,15 @@ import { icon } from "../../../ui/icons";
 import {
   createQuantityFilterState,
   emptyQuantitySummaryCache,
+  quantityFiltersFor,
   renderQuantityKpis,
   resolveQuantitySummary,
   takeoffExcludedNoticeCount,
+  type QuantityTraceRequest,
 } from "../../quantities";
-import { cachedSummary, summaryCardsElement } from "../../schedules";
+import { cachedSummary, summaryCardsElement, traceQuantity } from "../../schedules";
 import { wasteEntriesForRows } from "../model";
+import { showTrace, traceForRequest, traceRegionElement } from "./trace";
 
 /**
  * The Overview lens: the same four KPI cards as the Takeoff tab, the Order
@@ -35,6 +38,27 @@ export interface OverviewCallbacks {
   canShowExcluded: boolean;
   /** Shows the outside-takeoff preset; the dialog closes itself first. */
   onShowExcluded: () => void;
+  /** Clears the quantity filters behind a trace's filtered group. */
+  onClearFilters?: () => void;
+}
+
+function traceLabelForRequest(request: QuantityTraceRequest): string {
+  switch (request.kind) {
+    case "areaNet":
+      return t("quantity.kpi.netArea");
+    case "areaOrder":
+      return t("quantity.kpi.orderArea");
+    case "lengthOrder":
+      return t("quantity.kpi.orderLength");
+    case "rows":
+      return t("quantity.kpi.rows");
+    case "row":
+      return `${request.row.categoryName} · ${
+        request.row.countTypeLabel ?? t(`quantity.type.${request.row.type}` as MessageKey)
+      }`;
+    case "typeTotal":
+      return t("quantity.totalOrder");
+  }
 }
 
 /** The order summary behind the headline numbers, with fresh panel filters. */
@@ -69,12 +93,51 @@ export function overviewSection(callbacks: OverviewCallbacks): HTMLElement {
   root.append(el("p", "settings-note", t("takeoffDialog.overview.intro")));
 
   const summary = cachedSummary(store.revision, project);
-  root.append(summaryCardsElement(summary.cards, callbacks.onConfigureCard, "takeoff-dialog-card"));
+  const traceRegion = traceRegionElement();
+  const traceCallbacks = {
+    onShowExcludedInMarkups: callbacks.canShowExcluded ? callbacks.onShowExcluded : undefined,
+    onClearFilters: callbacks.onClearFilters,
+  };
+  root.append(
+    summaryCardsElement(
+      summary.cards,
+      callbacks.onConfigureCard,
+      "takeoff-dialog-card",
+      (cardId) => {
+        const current = store.project;
+        if (!current) return;
+        const card = summary.cards.find((entry) => entry.id === cardId);
+        const label = `${t(`schedules.card.${cardId}` as MessageKey)}${card ? `: ${card.text} ${card.unit}` : ""}`;
+        showTrace(
+          traceRegion,
+          traceQuantity(current, { kind: "card", cardId }),
+          label,
+          traceCallbacks,
+        );
+      },
+    ),
+  );
+  root.append(traceRegion);
 
   const order = overviewOrderSummary();
   if (order) {
     root.append(el("h4", "", t("takeoffDialog.overview.orderTitle")));
-    root.append(renderQuantityKpis(order));
+    const freshFilters = quantityFiltersFor(
+      currentPageId(project, store.ui.page),
+      createQuantityFilterState(),
+    );
+    root.append(
+      renderQuantityKpis(order, (request) => {
+        const current = store.project;
+        if (!current) return;
+        showTrace(
+          traceRegion,
+          traceForRequest(current, request, freshFilters, order.totals),
+          traceLabelForRequest(request),
+          traceCallbacks,
+        );
+      }),
+    );
 
     const excludedCount = takeoffExcludedNoticeCount(order);
     if (excludedCount > 0) {
@@ -102,17 +165,38 @@ export function overviewSection(callbacks: OverviewCallbacks): HTMLElement {
       for (const total of order.totals) {
         const typeLabel = t(`quantity.type.${total.type}` as MessageKey);
         const row = el("li", "takeoff-dialog-order-row");
+        const valueText = `${formatNumber(total.orderQuantity, 2)} ${total.unit}`;
+        const traceButton = el(
+          "button",
+          "btn btn-small btn-ghost takeoff-dialog-order-value takeoff-trace-value",
+          valueText,
+        ) as HTMLButtonElement;
+        traceButton.type = "button";
+        traceButton.setAttribute(
+          "aria-label",
+          t("quantity.traceRowAria", {
+            category: t("quantity.totalOrder"),
+            type: typeLabel,
+            value: valueText,
+          }),
+        );
+        traceButton.addEventListener("click", () => {
+          const current = store.project;
+          if (!current) return;
+          showTrace(
+            traceRegion,
+            traceQuantity(current, { kind: "orderTotal", total, filters: freshFilters }),
+            `${t("takeoffDialog.overview.totalOrder", { type: typeLabel })}: ${valueText}`,
+            traceCallbacks,
+          );
+        });
         row.append(
           el(
             "span",
             "takeoff-dialog-order-label",
             t("takeoffDialog.overview.totalOrder", { type: typeLabel }),
           ),
-          el(
-            "span",
-            "takeoff-dialog-order-value",
-            `${formatNumber(total.orderQuantity, 2)} ${total.unit}`,
-          ),
+          traceButton,
           configureButton(
             t("schedules.card.configure"),
             t("takeoffDialog.overview.orderConfigureAria", { type: typeLabel }),

@@ -54,6 +54,22 @@ const MARGIN = 24;
 const MIN_BOX = 80;
 const CONTINUATION_GAP = 14;
 
+/** The placement dialog's own width default, kept for projects without one. */
+export const DEFAULT_PLACEMENT_WIDTH_MM = 200;
+
+/**
+ * The prefilled placement width for one-click place: the project's stored
+ * table width (`settings.quantity.tableWidthMm`, set by a takeoff template
+ * or the wizard), clamped to the dialog's range, else today's default.
+ */
+export function resolvePlacementWidthMm(project: Pick<Project, "settings">): number {
+  const width = project.settings.quantity.tableWidthMm;
+  if (typeof width === "number" && Number.isFinite(width)) {
+    return Math.max(30, Math.min(2000, Math.round(width)));
+  }
+  return DEFAULT_PLACEMENT_WIDTH_MM;
+}
+
 function clampValue(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }
