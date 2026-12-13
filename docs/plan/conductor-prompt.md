@@ -74,7 +74,9 @@ How to run one phase:
 1. Check `gh issue view <N>`. If closed, skip it.
 2. Run `git fetch origin`, compare `HEAD` with `origin/main`, and confirm the
    working tree is clean and `main` is green. If behind, treat
-   `origin/main` as truth; never switch or fast-forward the primary checkout.
+   `origin/main` as truth. Never switch branch or edit/commit in the primary
+   checkout; if it is clean, on `main`, and behind only, fast-forward it with
+   `--ff-only` as housekeeping, otherwise stop and report.
 3. Create the phase worktree from `origin/main` (the harness worktree tool, or
    `git worktree add ../gridscalr-<slug> -b <branch> origin/main`), run
    `npm run setup:worktree` in it. For a Foundation phase or an unclear

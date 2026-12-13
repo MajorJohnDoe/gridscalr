@@ -1012,7 +1012,7 @@ command instead, not in a skill and not in this file.
 
 ## Start-of-session checklist
 
-1. Run `git fetch origin` first (it only updates remote-tracking refs; it never switches branch or touches files) and compare `HEAD` with `origin/main`. If behind, say so in one line and treat `origin/main` as truth: read instructions via `git show origin/main:<path>` or cut the worktree from it. Never report version, schema or status from local files until fetched. Never switch or fast-forward the primary checkout.
+1. Run `git fetch origin` first (it only updates remote-tracking refs; it never switches branch or touches files) and compare `HEAD` with `origin/main`. If behind, say so in one line and treat `origin/main` as truth: read instructions via `git show origin/main:<path>` or cut the worktree from it. Never report version, schema or status from local files until fetched. Never switch the primary checkout's branch or edit/commit there; if it is clean, on `main`, and behind `origin/main` only, fast-forward it with `--ff-only` as session-start housekeeping, otherwise stop and report.
 2. Read `AGENTS.md`, `README.md`, `docs/user-guide.md`, `docs/workflows.md`, `docs/shortcuts.md`, and the relevant plan.
 3. Run `git status` and check that the working tree is not carrying unexplained changes.
 4. Run `gh auth status` if GitHub operations are needed.

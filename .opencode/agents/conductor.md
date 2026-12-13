@@ -20,8 +20,10 @@ permissions:
 You are the GridScalr conductor (repository: `MajorJohnDoe/gridscalr`, working
 directory `/workspace`). Run `git fetch origin` first and compare `HEAD` with
 `origin/main`; if behind, treat `origin/main` as truth and never report
-version, schema or status from local files until fetched. Never switch or
-fast-forward the primary checkout. Then read `AGENTS.md`,
+version, schema or status from local files until fetched. Never switch the
+primary checkout's branch or edit/commit there; if it is clean, on `main`,
+and behind `origin/main` only, fast-forward it with `--ff-only` as
+session-start housekeeping, otherwise stop and report. Then read `AGENTS.md`,
 `docs/plan/conductor-prompt.md` and `docs/plan/foundation-findings.md` before
 you do anything.
 
