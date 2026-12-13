@@ -33,6 +33,9 @@ describe("docs capture labels", () => {
     expect(pattern("collapseMeasurementsPattern").test("Collapse Measurements (3 items)")).toBe(
       true,
     );
+    // Pre-#493 shape restored (#494): an optional single character, not `.*`.
+    expect(pattern("expandMeasurementsPattern").source).toBe("Expand .?Measurements");
+    expect(pattern("collapseMeasurementsPattern").source).toBe("Collapse .?Measurements");
     expect(labels.countTypeNameFor("Socket")).toBe("Count type name: Socket");
     expect(labels.helpSearchQuery).toBe("quantities");
   });
@@ -57,6 +60,8 @@ describe("docs capture labels", () => {
     expect(pattern("collapseMeasurementsPattern").test("Fäll ihop Measurements (3 objekt)")).toBe(
       true,
     );
+    expect(pattern("expandMeasurementsPattern").source).toBe("Expandera .?Measurements");
+    expect(pattern("collapseMeasurementsPattern").source).toBe("Fäll ihop .?Measurements");
     expect(labels.countTypeNameFor("Socket")).toBe("Antalstypens namn: Socket");
     expect(labels.helpSearchQuery).toBe("mängd");
   });

@@ -58,6 +58,9 @@ export async function captureDocumentation(page, { outputDir, base, locale = "en
 
   const selectTheme = async (theme) => {
     await page.locator('.menu-trigger[data-menu="settings"]').click();
+    // `exact: true` is load-bearing (#494): the Swedish Preferences label
+    // "Inställningar…" is a substring of "Projektinställningar…", so a
+    // substring match resolves to two menu items in the Swedish capture.
     await page.getByRole("menuitem", { name: labels.preferencesMenuItem, exact: true }).click();
     const dialog = page.getByRole("dialog", { name: labels.preferencesDialog });
     await dialog.waitFor();
@@ -347,6 +350,7 @@ export async function captureDocumentation(page, { outputDir, base, locale = "en
   await waitForToastsGone(page);
 
   await page.locator('.menu-trigger[data-menu="settings"]').click();
+  // Exact match required, see selectTheme above.
   await page.getByRole("menuitem", { name: labels.preferencesMenuItem, exact: true }).click();
   const preferencesDialog = page.getByRole("dialog", { name: labels.preferencesDialog });
   await preferencesDialog.waitFor();
