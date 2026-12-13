@@ -5,7 +5,7 @@ import { store } from "../../state/store";
 import { clear, el, option } from "../../ui/dom";
 import { icon } from "../../ui/icons";
 import { switchButton } from "../../ui/settingsControls";
-import { resolveQuantitySummary } from "./model";
+import { resolveQuantitySummary, takeoffExcludedNoticeCount } from "./model";
 import { renderQuantityKpis, renderQuantityTable } from "./summary";
 import {
   quantityPanelState,
@@ -161,10 +161,22 @@ function renderNotice(summary: QuantitySummary): HTMLElement | null {
   if (summary.uncalibratedExcluded > 0) {
     notes.push(t("quantity.uncalibratedExcluded", { count: summary.uncalibratedExcluded }));
   }
+  const excludedCount = takeoffExcludedNoticeCount(summary);
+  if (excludedCount > 0) {
+    notes.push(t("quantity.takeoffExcluded", { count: excludedCount }));
+  }
   if (!notes.length) return null;
   const notice = el("div", "quantity-notice quantity-field-wide");
   notice.setAttribute("role", "status");
-  notice.innerHTML = `${icon("info", 12)}<span>${notes.join(" · ")}</span>`;
+  notice.innerHTML = icon("info", 12);
+  notice.append(el("span", "", notes.join(" · ")));
+  if (excludedCount > 0 && state.onShowTakeoffExcluded) {
+    const show = el("button", "btn btn-small btn-ghost quantity-notice-action", t("common.show"));
+    show.type = "button";
+    show.setAttribute("aria-label", t("quantity.takeoffExcludedShow", { count: excludedCount }));
+    show.addEventListener("click", () => state.onShowTakeoffExcluded?.());
+    notice.append(show);
+  }
   return notice;
 }
 
@@ -193,11 +205,20 @@ function renderQuantitiesBody(body: HTMLElement): void {
   body.append(panel);
 }
 
-export function unmountQuantities(): void {
-  state.activeContainer = null;
+export interface QuantitiesMountOptions {
+  /** Opens the Markups list on the outside-takeoff preset (host-owned navigation). */
+  onShowTakeoffExcluded?: () => void;
 }
 
-export function mountQuantities(container: HTMLElement): void {
+export function unmountQuantities(): void {
+  state.activeContainer = null;
+  state.onShowTakeoffExcluded = null;
+}
+
+export function mountQuantities(
+  container: HTMLElement,
+  options: QuantitiesMountOptions = {},
+): void {
   const project = store.project;
   if (!project) return;
   const identity = `${project.id}\u0000${project.documents.map((document) => document.sha256).join("+")}`;
@@ -206,5 +227,6 @@ export function mountQuantities(container: HTMLElement): void {
     resetQuantityPanelFilters();
   }
   state.activeContainer = container;
+  state.onShowTakeoffExcluded = options.onShowTakeoffExcluded ?? null;
   renderQuantitiesBody(container);
 }

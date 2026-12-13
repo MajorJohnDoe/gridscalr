@@ -96,6 +96,10 @@ export interface PanelActions {
   moveSelectionToLayer: (layerId: string) => void;
   setSelectionVisible: (visible: boolean) => void;
   setSelectionLocked: (locked: boolean) => void;
+  /** Sets takeoff exclusion for the whole selection as one undo step. */
+  setSelectionTakeoffExcluded: (excluded: boolean) => void;
+  /** Opens the Markups list on the built-in outside-takeoff preset. */
+  showTakeoffExcludedMarkups: () => void;
   setSelectionColor: (color: string) => void;
   setSelectionStrokeWidth: (width: number) => void;
   setSelectionCategory: (categoryId: string) => void;

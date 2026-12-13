@@ -868,6 +868,11 @@
   color: var(--warning);
 }
 
+.quantity-notice-action {
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+
 .quantity-list {
   display: flex;
   flex-direction: column;

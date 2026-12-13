@@ -121,6 +121,20 @@ export function summaryCacheIsReusable(
 }
 
 /**
+ * Count for the Order dialog's outside-takeoff notice.
+ *
+ * `calculateQuantities` already tallies `takeoffExcluded`: measurements that
+ * pass the panel's page/layer/category/room and visibility filters and have a
+ * quantity type and category, but carry `excludedFromTakeoff`. Zero hides the
+ * notice; anything else is exactly what the Markups preset will list wider.
+ */
+export function takeoffExcludedNoticeCount(
+  summary: Pick<QuantitySummary, "takeoffExcluded">,
+): number {
+  return Math.max(0, summary.takeoffExcluded);
+}
+
+/**
  * Return the cache unchanged for identical inputs, otherwise rebuild from the
  * shared domain calculation and record the revision and key it belongs to.
  */

@@ -106,6 +106,10 @@ const paths: Record<string, string> = {
   windowMaximize: '<rect x="5" y="5" width="14" height="14" rx="1"/>',
   windowRestore:
     '<rect x="4.5" y="8.5" width="10.5" height="10.5" rx="1"/><path d="M8 8.5V6.2A1.2 1.2 0 0 1 9.2 5h8.6A1.2 1.2 0 0 1 19 6.2v8.6a1.2 1.2 0 0 1-1.2 1.2h-2.3"/>',
+  calculator:
+    '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8.5 7h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 15.5h.01M12 15.5h.01M15.5 15.5h.01"/>',
+  calculatorOff:
+    '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8.5 7h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 15.5h.01M12 15.5h.01M15.5 15.5h.01"/><path d="M3.5 3.5l17 17"/>',
 };
 
 export function icon(name: string, size = 18): string {

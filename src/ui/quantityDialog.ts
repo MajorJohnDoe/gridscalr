@@ -1,6 +1,6 @@
 import { store } from "../state/store";
 import { el } from "./dom";
-import { showModal } from "./dialogs";
+import { closeActiveModal, showModal } from "./dialogs";
 import type { PanelActions } from "./panels";
 import { mountQuantities, unmountQuantities } from "../features/quantities";
 import { t } from "../i18n";
@@ -13,7 +13,12 @@ export function openQuantitiesDialog(actions: PanelActions): void {
   const body = el("div", "quantity-dialog");
   const host = el("div", "quantity-dialog-body");
   body.append(host);
-  mountQuantities(host);
+  mountQuantities(host, {
+    onShowTakeoffExcluded: () => {
+      closeActiveModal();
+      actions.showTakeoffExcludedMarkups();
+    },
+  });
 
   void showModal({
     title: t("quantityDialog.title"),

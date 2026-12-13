@@ -194,12 +194,14 @@ describe("single item commands", () => {
       skippedLocked: 0,
       skippedLayerHidden: 0,
       skippedLayerLocked: 0,
+      skippedHidden: 0,
     });
     expect(resetItemLabelPlacement(project, "missing")).toEqual({
       changed: 0,
       skippedLocked: 0,
       skippedLayerHidden: 0,
       skippedLayerLocked: 0,
+      skippedHidden: 0,
     });
   });
 

@@ -7,6 +7,7 @@ import { buildLayerHierarchy, type LayerHierarchy } from "../../model/layerHiera
 import { isMeasurementKind, itemIsLocked, itemIsVisible } from "../../model/layers";
 import type { MarkupsViewSettings } from "../../model/markups";
 import { itemKindLabel, itemLabel, itemMetrics } from "../../model/measure";
+import { isCountedInTakeoff } from "../../model/takeoff";
 import { pageBuilding, pageDisplayName, pageFloor, pageNumber } from "../../model/pages";
 import {
   inspectionStatusLabel,
@@ -67,10 +68,17 @@ export function filteredRows(
       ) {
         continue;
       }
+      // Schema 29 takeoff dimension, through the one inclusion predicate.
+      // `all` (including views stored before the field existed) is unrestricted.
+      if (settings.takeoffState === "excluded" && isCountedInTakeoff(item)) continue;
+      if (settings.takeoffState === "included" && !isCountedInTakeoff(item)) continue;
       if (query) {
         const created = formatTimestamp(item.createdAt);
         const modified = formatTimestamp(item.updatedAt);
-        const haystack = `${itemLabel(item, project)} ${itemKindLabel(item.kind)} ${layer.name} ${item.text ?? ""} ${item.room ?? ""} ${category?.name ?? ""} ${item.kind === "count" ? countTypeLabel(project, item.countType) : ""} ${item.kind === "symbol" ? `${symbolName(item.symbolId)} ${symbolCategoryLabel(symbolCategory)} ${inspectionStatusLabel(item.status)}` : ""} ${item.kind === "area" && item.areaMode === "subtract" ? "deduct deduction" : ""} ${created} ${modified} ${item.createdAt ?? ""} ${item.updatedAt ?? ""}`;
+        const takeoffStateText = isCountedInTakeoff(item)
+          ? t("markups.takeoffIncluded")
+          : t("markups.takeoffExcluded");
+        const haystack = `${itemLabel(item, project)} ${itemKindLabel(item.kind)} ${layer.name} ${item.text ?? ""} ${item.room ?? ""} ${category?.name ?? ""} ${item.kind === "count" ? countTypeLabel(project, item.countType) : ""} ${item.kind === "symbol" ? `${symbolName(item.symbolId)} ${symbolCategoryLabel(symbolCategory)} ${inspectionStatusLabel(item.status)}` : ""} ${item.kind === "area" && item.areaMode === "subtract" ? "deduct deduction" : ""} ${takeoffStateText} ${created} ${modified} ${item.createdAt ?? ""} ${item.updatedAt ?? ""}`;
         if (!matchesFilterText(haystack, query)) continue;
       }
       rows.push({ item, layer });

@@ -701,7 +701,7 @@ src/ui/selectionInspector.ts selection Properties dispatcher
 src/ui/inspector/         selection summary, measurement, image, symbol, drawing, style and item actions
 src/ui/selectionMenu.ts    shared item context menu for canvas, layers and Markups
 src/ui/markupsPanel.ts     Markups public surface
-src/ui/markups/            Markups state, view favourites, grouping, rows and virtualised panel
+src/ui/markups/            Markups state, view favourites, grouping, rows, takeoff bulk bar and virtualised panel
 src/ui/layerList.ts        Layers panel wiring: toolbar, expansion controls, bulk bar and row loop
 src/ui/layers/             layer filter and tree rows, layer row builder, bulk actions, menu, view state and tree-move wiring
 src/ui/layerAction.ts      shared row icon button for Layers and Markups

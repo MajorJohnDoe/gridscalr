@@ -250,7 +250,7 @@ src/
   ui/editFieldSnapshot.ts focused-field snapshot, rebuild match and value/caret/scroll restore
   ui/inspector.ts        Properties header, active-layer and selection sections
   ui/markupsPanel.ts     Markups public surface
-  ui/markups/            Markups state, view favourites, grouping, rows and virtualised panel
+  ui/markups/            Markups state, view favourites, grouping, rows, takeoff bulk bar and virtualised panel
   ui/layerList.ts        Layers panel wiring: toolbar, expansion controls, bulk bar and row loop
   ui/layers/             layer filter and tree rows, layer row builder, bulk actions, row menu, view state and tree-move wiring
   ui/layerAction.ts      shared row icon button for Layers and Markups

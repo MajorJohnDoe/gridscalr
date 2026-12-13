@@ -406,6 +406,7 @@ export type MarkupsColumnId =
 
 export type MarkupsPageFilter = "all" | "current";
 export type MarkupsTypeFilter = "all" | "measure" | "draw" | "symbol" | "count";
+export type MarkupsTakeoffFilter = "all" | "included" | "excluded";
 export type MarkupsGroupField =
   "category" | "room" | "countType" | "page" | "layer" | "building" | "floor";
 
@@ -427,6 +428,8 @@ export interface MarkupsView {
   symbolCategory: SymbolCategory | null;
   /** null means every count type. A value shows only counts of that type. */
   countType: string | null;
+  /** Takeoff dimension; missing means `all` (pre-schema-29 views). Omit `all`. */
+  takeoffState?: MarkupsTakeoffFilter;
   search: string;
   groupBy: MarkupsGroupField[];
   sort: MarkupsSort | null;

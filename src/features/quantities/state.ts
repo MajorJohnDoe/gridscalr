@@ -12,6 +12,8 @@ export interface QuantityPanelState extends QuantityFilterState {
   projectIdentity: string;
   cache: QuantitySummaryCache;
   activeContainer: HTMLElement | null;
+  /** Host callback for the outside-takeoff notice; set at mount, cleared at unmount. */
+  onShowTakeoffExcluded: (() => void) | null;
 }
 
 export function createQuantityPanelState(): QuantityPanelState {
@@ -20,6 +22,7 @@ export function createQuantityPanelState(): QuantityPanelState {
     projectIdentity: "",
     cache: emptyQuantitySummaryCache(),
     activeContainer: null,
+    onShowTakeoffExcluded: null,
   };
 }
 

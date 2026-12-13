@@ -1084,6 +1084,75 @@ try {
     "expanding every group should bring the rows back",
   );
 
+  // Takeoff inclusion: excluding a selected row drops it from the Order
+  // quantities as one undo step, the Order notice deep-links to the excluded
+  // rows, and Undo puts the row back. The active saved view stays attached
+  // (resetting it would prompt about unsaved changes); the filters below
+  // simply mark it dirty for this scenario.
+  await markupsPanel.getByLabel("Filter markups by page").selectOption("all");
+  await markupsPanel.getByLabel("Filter markups by type").selectOption("all");
+  await markupsPanel.getByLabel("Group markups").selectOption("none");
+  await markupsPanel.getByRole("searchbox", { name: "Filter markups" }).fill("Warehouse floor");
+  await page.waitForTimeout(200);
+  const takeoffRow = markupsPanel.locator('[data-item-id="item_floor_living"]');
+  await takeoffRow.locator(".markups-item-label").click();
+  await page.waitForTimeout(200);
+  const excludeFromTakeoff = markupsPanel.getByRole("button", { name: "Remove from takeoff" });
+  assert.equal(
+    await excludeFromTakeoff.isEnabled(),
+    true,
+    "the takeoff bulk actions should enable with a selection",
+  );
+  await page.keyboard.press("Control+Alt+q");
+  const orderBefore = page.getByRole("dialog");
+  await orderBefore.waitFor();
+  const orderTextBefore = await orderBefore.locator(".quantity-table").innerText();
+  await page.keyboard.press("Escape");
+  await orderBefore.waitFor({ state: "detached" });
+  await excludeFromTakeoff.click();
+  await page.waitForTimeout(250);
+  const takeoffFlag = () =>
+    page.evaluate(
+      () =>
+        window.__gridscalr.store.project.layers
+          .flatMap((layer) => layer.items)
+          .find((item) => item.id === "item_floor_living")?.excludedFromTakeoff,
+    );
+  assert.equal(await takeoffFlag(), true, "removing the row from takeoff should flag the item");
+  assert.ok(
+    (await takeoffRow.innerText()).includes("Outside takeoff"),
+    "the excluded row should say it is outside takeoff",
+  );
+  await page.keyboard.press("Control+Alt+q");
+  const orderAfter = page.getByRole("dialog");
+  await orderAfter.waitFor();
+  assert.notEqual(
+    await orderAfter.locator(".quantity-table").innerText(),
+    orderTextBefore,
+    "excluding a row should change the Order quantities",
+  );
+  const showExcluded = orderAfter.getByRole("button", { name: /outside takeoff/i });
+  await showExcluded.waitFor();
+  await showExcluded.click();
+  await orderAfter.waitFor({ state: "detached" });
+  await page.waitForTimeout(250);
+  assert.equal(
+    await markupsPanel.getByLabel("Filter markups by takeoff state").inputValue(),
+    "excluded",
+    "the Order notice should open Markups filtered to outside takeoff",
+  );
+  assert.equal(
+    await markupsPanel.locator("tbody tr.markups-row").count(),
+    1,
+    "the preset should list only the excluded row",
+  );
+  await page.getByRole("button", { name: "Undo" }).click();
+  await page.waitForTimeout(250);
+  assert.equal(await takeoffFlag(), undefined, "one Undo should restore takeoff inclusion");
+  await markupsPanel.getByLabel("Filter markups by takeoff state").selectOption("all");
+  await markupsPanel.getByRole("searchbox", { name: "Filter markups" }).fill("");
+  await page.waitForTimeout(200);
+
   // Layers: search, expand-all and a keyboard move inside the kind group.
   await page.locator('.dock-tab[data-tab="layers"]').click();
   const layerRows = page.locator(".layer-row");
@@ -1241,7 +1310,7 @@ try {
 
   // The takeoff builder column list shares the same feedback. It draws the line
   // at the position the column will take, and holds the grabbed column.
-  await page.getByRole("button", { name: "Takeoff" }).click();
+  await page.getByRole("button", { name: "Takeoff", exact: true }).click();
   await page.waitForTimeout(200);
   await page.locator(".schedules-schedule-select").selectOption({ index: 1 });
   await page.waitForTimeout(200);

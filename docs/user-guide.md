@@ -65,6 +65,8 @@ The **Pages**, **Layers** and **Markups** lists share one interaction model, so 
 
 The Markups table is sorted and grouped rather than user-ordered, so it follows the focus, selection, filter and collapse conventions but has no drag handle or drop line. The complete key list is in **Help → Keyboard shortcuts**.
 
+A markup can stay visible on the drawing but outside every takeoff quantity, order row, schedule and summary card. Select one or more rows and use **Remove from takeoff** in the bulk bar below the table to take the whole selection out as one undo step, or **Put back in takeoff** to count it again. Locked rows are skipped and hidden rows stay unchanged — they are already uncounted — and the result message names both counts. An excluded row shows a crossed calculator with the text **Outside takeoff** (never colour alone). The takeoff-state filter in the toolbar narrows the list to counted or outside-takeoff rows, the built-in **Outside takeoff** view in the view picker lists exactly the excluded rows, and the **Order** dialog notices excluded measurements with a **Show** action that opens that filtered list. Excluded is not hidden: the item still renders, hit-tests and exports with the drawing.
+
 ## Open pages
 
 The **Open** row between the title row and the drawing keeps the pages you have visited during the session.

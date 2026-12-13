@@ -59,6 +59,49 @@ export function setItemsLocked(
   return result;
 }
 
+/**
+ * Sets takeoff inclusion for a whole selection in one caller-owned mutation,
+ * so one `store.mutate` is exactly one undo step.
+ *
+ * Exclusion changes no visibility or locking: the item still renders and
+ * exports as drawing content, and only quantity derivation skips it (see
+ * `isCountedInTakeoff`). Locked items (the item itself or any ancestor layer)
+ * are skipped and counted in `skippedLocked`; effectively hidden items are a
+ * no-op counted in `skippedHidden`, because they are already uncounted and
+ * their flag must not change behind the user's back. Items already in the
+ * target state are not counted as changed and keep their `updatedAt`.
+ */
+export function setItemsTakeoffExcluded(
+  project: Project,
+  refs: SelectionRef[],
+  excluded: boolean,
+): ItemCommandResult {
+  const result = emptyResult();
+  const hierarchy = buildLayerHierarchy(project.layers);
+  for (const entry of resolveSelection(project, refs)) {
+    if (entry.locked) {
+      result.skippedLocked += 1;
+      continue;
+    }
+    const layerVisible =
+      layerEffectiveState(hierarchy, entry.layer.id, entry.item.pageId)?.visible ?? true;
+    const effectivelyVisible = entry.item.visible !== false && layerVisible;
+    if (!effectivelyVisible) {
+      result.skippedHidden += 1;
+      continue;
+    }
+    if ((entry.item.excludedFromTakeoff === true) === excluded) continue;
+    if (excluded) entry.item.excludedFromTakeoff = true;
+    else delete entry.item.excludedFromTakeoff;
+    touch(entry.item);
+    result.changed += 1;
+  }
+  return result;
+}
+
+/** Alias kept next to the `excludedFromTakeoff` field name it writes. */
+export const setItemsExcludedFromTakeoff = setItemsTakeoffExcluded;
+
 /** Deletes every selected item that is not protected by an item or layer lock. */
 export function deleteItems(project: Project, refs: SelectionRef[]): ItemCommandResult {
   const result = emptyResult();
