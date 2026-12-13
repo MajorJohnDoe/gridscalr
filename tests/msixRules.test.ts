@@ -3,6 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { parse } from "yaml";
 import {
   MSIX_ASSETS,
   MSIX_EXECUTABLE,
@@ -684,14 +685,18 @@ describe("MSIX workflow wiring", () => {
   });
 
   it("starts on a 1.x tag, manual dispatch and packaging pull requests", () => {
-    // Structural per-key checks (#469/#454): each trigger key is asserted on
-    // its own line so a key reorder or a comment cannot break the test.
-    const onBlock = /^on:([\s\S]*?)^permissions:/m.exec(workflow)?.[1] ?? "";
-    expect(onBlock).toMatch(/^\s{2}workflow_dispatch:/m);
-    expect(onBlock).toMatch(/^\s{2}push:/m);
-    expect(onBlock).toMatch(/tags:\s*\["v\[1-9\]\*"\]/);
-    expect(onBlock).toMatch(/^\s{2}pull_request:/m);
-    expect(onBlock).toContain(".github/workflows/msix.yml");
+    // Parsed YAML (#469/#454, #478 item 2): assert the trigger structure, so a
+    // key reorder or a comment cannot break (or silently weaken) the test.
+    const parsed = parse(workflow) as {
+      on?: {
+        workflow_dispatch?: unknown;
+        push?: { tags?: unknown };
+        pull_request?: { paths?: unknown };
+      };
+    };
+    expect(parsed.on).toHaveProperty("workflow_dispatch");
+    expect(parsed.on?.push?.tags).toEqual(["v[1-9]*"]);
+    expect(parsed.on?.pull_request?.paths).toContain(".github/workflows/msix.yml");
   });
 
   it("uses the Partner Center repository variables and --release on a tag", () => {
@@ -726,6 +731,10 @@ describe("MSIX workflow wiring", () => {
     expect(workflow).toContain("Remove-Item Env:MSIX_PUBLISHER");
     expect(workflow).toContain("Remove-Item Env:MSIX_PUBLISHER_DISPLAY_NAME");
     expect(workflow).not.toMatch(/MSIX_IDENTITY_NAME: (GridScalr|CN=GridScalrPlaceholder)/);
+    // #478 item 1: a hardcoded publisher (placeholder or real DN) must fail
+    // too; only the repository-variable form may appear.
+    expect(workflow).not.toMatch(/MSIX_PUBLISHER: (?!\$\{\{\s*vars\.)\S+/);
+    expect(workflow).not.toMatch(/MSIX_PUBLISHER_DISPLAY_NAME: (?!\$\{\{\s*vars\.)\S+/);
   });
 
   it("uploads the unsigned package under a tag or rehearsal artifact name", () => {
