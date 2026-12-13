@@ -351,6 +351,14 @@ The reusable prompts live in
   conversation; only one phase may be running. A running worker cannot be
   cancelled, so a scope change applies after the phase or by restarting it
   deliberately.
+- **Approval gate, and investigation only when large.** For a Foundation phase
+  or an unclear scope/product decision, the conductor posts the plan (issue,
+  scope, module map where required) and waits for explicit user approval
+  before spawning the worker. A clear Feature issue and Small work proceed
+  after the status line. Parallel read-only investigation subagents are only
+  for large or Foundation phases; their findings are consolidated into the
+  plan, never acted on separately. Small and routine Feature work spawns no
+  investigator fleet.
 - **One worktree per phase.** The conductor creates a worktree from `origin/main`
   and runs the phase there. It never checks out a phase branch in the primary
   checkout, and never switches that checkout's branch, because the user and
@@ -368,7 +376,11 @@ The reusable prompts live in
   targets `main` and is mergeable, the file list matches the scope, and the
   acceptance criteria are present. For schema, save, page, source or package
   changes it re-runs the focused local test. If the head SHA changes,
-  verification starts again.
+  verification starts again. When every condition holds and no stop
+  condition applies, the conductor may squash-merge without a separate human
+  commit step (auto-merge). It never commits directly to `main` or the
+  primary checkout, and never merges a changed head SHA, a `fail` verdict,
+  or a PR with unfixed P1/P2 findings.
 - **One review per Feature, one per Foundation phase.** A fresh `reviewer` loads
   the `code-review` skill against `git merge-base origin/main <head>` and the
   issue as the spec. P1 and P2 findings block the merge and are fixed on the
@@ -952,9 +964,14 @@ prompt that forbids implementing, and `edit` denied except under `docs/`,
 so a new session starts as the conductor instead of `build`.
 
 The conductor spawns one fresh `worker` per issue and one fresh `reviewer` per
-phase. Permission rules, not instructions, keep them in their lane: a worker
-cannot spawn a subagent, ask the user, merge a PR or push `main`, and a reviewer
-cannot edit, push, merge or write to GitHub. The `code-review` skill runs in that
+phase. Conductor, worker and reviewer all run the same pinned model
+(`opencode/muse-ember-1.1-free` in each agent frontmatter); independence comes
+from fresh contexts, the reviewer's separated Standards/Spec axes, and
+mechanical CI gates, not from model routing. Change that pin deliberately in
+all three files together. Permission rules, not instructions, keep them in
+their lane: a worker cannot spawn a subagent, ask the user, merge a PR or
+push `main`, and a reviewer cannot edit, push, merge or write to GitHub. The
+`code-review` skill runs in that
 reviewer child against `git merge-base origin/main <head>` with the issue as the
 spec. It reports only; the conductor verifies every finding before merge and
 posts the verdict as a PR comment. A phase with `fail`, or with unverified
@@ -995,9 +1012,10 @@ command instead, not in a skill and not in this file.
 
 ## Start-of-session checklist
 
-1. Read `AGENTS.md`, `README.md`, `docs/user-guide.md`, `docs/workflows.md`, `docs/shortcuts.md`, and the relevant plan.
-2. Run `git status` and check that the working tree is not carrying unexplained changes.
-3. Run `gh auth status` if GitHub operations are needed.
-4. Check the latest CI status with `gh run list --repo MajorJohnDoe/gridscalr`.
-5. Confirm which foundation workstream or issue is in scope before editing.
-6. Make the smallest coherent change, run the checks, update the in-app documentation, commit, push, and verify CI.
+1. Run `git fetch origin` first (it only updates remote-tracking refs; it never switches branch or touches files) and compare `HEAD` with `origin/main`. If behind, say so in one line and treat `origin/main` as truth: read instructions via `git show origin/main:<path>` or cut the worktree from it. Never report version, schema or status from local files until fetched. Never switch or fast-forward the primary checkout.
+2. Read `AGENTS.md`, `README.md`, `docs/user-guide.md`, `docs/workflows.md`, `docs/shortcuts.md`, and the relevant plan.
+3. Run `git status` and check that the working tree is not carrying unexplained changes.
+4. Run `gh auth status` if GitHub operations are needed.
+5. Check the latest CI status with `gh run list --repo MajorJohnDoe/gridscalr`.
+6. Confirm which foundation workstream or issue is in scope before editing.
+7. Make the smallest coherent change, run the checks, update the in-app documentation, commit, push, and verify CI.

@@ -72,12 +72,18 @@ If a phase is already complete, verify it and continue.
 
 How to run one phase:
 1. Check `gh issue view <N>`. If closed, skip it.
-2. Confirm the working tree is clean and `main` is green.
+2. Run `git fetch origin`, compare `HEAD` with `origin/main`, and confirm the
+   working tree is clean and `main` is green. If behind, treat
+   `origin/main` as truth; never switch or fast-forward the primary checkout.
 3. Create the phase worktree from `origin/main` (the harness worktree tool, or
    `git worktree add ../gridscalr-<slug> -b <branch> origin/main`), run
-   `npm run setup:worktree` in it, and spawn one fresh `worker` subagent for the
-   phase there, in the background. Only one phase may be in flight. Never check
-   out a phase branch in the primary checkout: the user and other sessions share
+   `npm run setup:worktree` in it. For a Foundation phase or an unclear
+   scope/product decision, post the plan and wait for explicit user approval
+   before spawning. For a large phase, spawn parallel read-only investigation
+   subagents first and consolidate their findings into the plan. Then spawn
+   one fresh `worker` subagent for the phase there, in the background. Only
+   one phase may be in flight. Never check out a phase branch in the primary
+   checkout: the user and other sessions share
    it. Never reuse a child session for a different issue.
 4. Give the child the worker prompt below with {PHASE}, {ISSUE}, {BRANCH} and
    the worktree path.
@@ -90,8 +96,11 @@ How to run one phase:
 7. Run the independent review (see below) on the PR head — once for a Feature,
    once per Foundation phase. Do not merge until it returns a verdict and the
    verdict is recorded.
-8. Merge with squash, delete the branch and remove the phase worktree
-   (`git worktree remove <path>`) only when the phase is sound.
+8. Auto-merge with squash when the defensive review passes on the exact head
+   SHA and no stop condition applies; no separate human commit step is
+   required. Never commit directly to `main` or the primary checkout. Delete
+   the branch and remove the phase worktree (`git worktree remove <path>`)
+   only when the phase is sound and merged.
 9. Update the handover on `main` and the epic checklist. A single-issue run has
    no handover file: the PR verdict is the record, so write one only when the
    effort already has one.
