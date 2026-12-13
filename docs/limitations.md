@@ -285,7 +285,7 @@ The packaged probe rerun on the CI runners (run
 `main` code plus the manual-dispatch trigger) reports `match` at zooms 1, 3 and
 6 on Windows WebView2, macOS WKWebView and Ubuntu WebKitGTK alike: at most
 0.277 % differing pixels with a maximum channel delta of 5, no blank block and
-no offset, against the pre-fix 4.675 % / delta 132–161 mismatches. F-150
+no offset, against the pre-fix 4.675 % / delta 119–161 mismatches. F-150
 ([#389](https://github.com/MajorJohnDoe/gridscalr/issues/389)) is closed on that
 evidence; the probe stays report-only. macOS has no hardware in the project and
 is **not** a release requirement — its row is CI-runner evidence, not a hardware
