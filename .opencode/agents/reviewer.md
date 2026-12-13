@@ -1,6 +1,7 @@
 ---
 description: Independent GridScalr reviewer. Read-only; runs the code-review skill for one phase.
 mode: subagent
+model: opencode/muse-ember-1.1-free
 permissions:
   - action: edit
     resource: "*"
