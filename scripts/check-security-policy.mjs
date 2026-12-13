@@ -245,6 +245,46 @@ function checkWorkerPolicy(sourceFiles, errors) {
   }
 }
 
+function checkExternalProcess(policy, errors) {
+  const external = policy.externalProcess;
+  if (!external || typeof external !== "object") {
+    errors.push(
+      "ExternalProcess: security/policy.json needs an externalProcess record for print_sheet.",
+    );
+    return;
+  }
+  for (const field of ["commands", "launchPolicy", "pathGuard"]) {
+    if (typeof external[field] !== "string" || !external[field].trim()) {
+      errors.push(`ExternalProcess: "${field}" needs a non-empty record for print_sheet.`);
+    }
+  }
+  const commands = typeof external.commands === "string" ? external.commands : "";
+  if (!/print_sheet\s+in\s+src-tauri\/src\/print_sheet\.rs/.test(commands)) {
+    errors.push(
+      'ExternalProcess: "commands" must name print_sheet in src-tauri/src/print_sheet.rs.',
+    );
+  }
+  const launchPolicy = typeof external.launchPolicy === "string" ? external.launchPolicy : "";
+  if (
+    !launchPolicy.includes("src-tauri/src/print_sheet.rs") ||
+    !launchPolicy.includes("print handoff") ||
+    !launchPolicy.includes("std::process::Command") ||
+    !launchPolicy.includes("explorer.exe") ||
+    !launchPolicy.includes("open") ||
+    !launchPolicy.includes("xdg-open")
+  ) {
+    errors.push(
+      'ExternalProcess: "launchPolicy" must cover the print_sheet print handoff in src-tauri/src/print_sheet.rs (std::process::Command with explorer.exe, open or xdg-open).',
+    );
+  }
+  const pathGuard = typeof external.pathGuard === "string" ? external.pathGuard : "";
+  if (!pathGuard.includes("print_sheet") || !pathGuard.includes("print-outbox")) {
+    errors.push(
+      'ExternalProcess: "pathGuard" must cover the print_sheet print-outbox restriction.',
+    );
+  }
+}
+
 function checkSmokeCommands(rustFiles, errors) {
   const lib = rustFiles.find(({ file }) => file === "src-tauri/src/lib.rs")?.text ?? "";
   if (!/#\[cfg\(debug_assertions\)\]\s*\nmod smoke;/.test(lib)) {
@@ -304,6 +344,7 @@ export function checkSecurityPolicy({
   checkCapabilities(policy, capabilityFiles, errors);
   checkInlineStyle(indexHtml, sourceFiles, errors);
   checkWorkerPolicy(sourceFiles, errors);
+  checkExternalProcess(policy, errors);
   checkSmokeCommands(rustFiles, errors);
   return errors;
 }
