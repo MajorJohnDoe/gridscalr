@@ -1,4 +1,4 @@
-import type { ItemKind, PageId } from "./types";
+import type { Category, CountTypeDef, ItemKind, PageId, QuantitySettings } from "./types";
 
 /**
  * Schema 28 data-foundation types: custom fields, spaces, schedules and the
@@ -174,4 +174,38 @@ export interface SummaryCard {
 /** Schema 28: which summary KPI cards are visible. All four default to visible. */
 export interface SummarySettings {
   cards: SummaryCard[];
+}
+
+/**
+ * Schema 29: a stored takeoff template. The snapshot is by value: deep copies
+ * of the selected definitions in their existing shapes, never references into
+ * the live project and never a live link. `version` is the snapshot format
+ * version, independent of the project schema, so a future snapshot change can
+ * migrate without touching the project-file schema again.
+ *
+ * Card sources are not a separate list: they are the `summaryRole` values on
+ * the copied categories and count types. Per-category quantity settings
+ * (waste and rounding) ride on the copied categories; the project-level
+ * quantity defaults are `quantity`, whose `defaultCategoryId` refers to a
+ * category inside this snapshot.
+ */
+export interface TakeoffTemplateSnapshot {
+  version: 1;
+  categories: Category[];
+  countTypes: CountTypeDef[];
+  fieldDefinitions: FieldDefinition[];
+  fieldSets: FieldSet[];
+  schedules: ScheduleDefinition[];
+  /** Card visibility settings, copied when the template carries them. */
+  summary?: SummarySettings;
+  /** Project quantity defaults; the default category is a snapshot category. */
+  quantity?: QuantitySettings;
+}
+
+/** Schema 29: one named takeoff template stored in the project. */
+export interface TakeoffTemplate {
+  /** Stable id. Never reused. */
+  id: string;
+  name: string;
+  snapshot: TakeoffTemplateSnapshot;
 }

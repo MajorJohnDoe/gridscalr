@@ -166,6 +166,8 @@ function measurementItems(version) {
           ...(version >= 4 ? { areaShape: "rectangle" } : { areaShape: "polygon" }),
           ...(version >= 16 ? { labelFit: "center" } : {}),
           ...(version >= 28 ? { spaceId: "space_room", custom: { [FIELD_FIRE]: "EI30" } } : {}),
+          // Schema 29: this deduction is excluded from takeoff quantities.
+          ...(version >= 29 ? { excludedFromTakeoff: true } : {}),
         },
       ),
     );
@@ -729,6 +731,28 @@ function schedulesFor(version) {
   ];
 }
 
+function takeoffTemplatesFor(version) {
+  if (version < 29) return undefined;
+  // Schema 29: one stored template holding by-value copies of the fixture's
+  // own definitions, exactly as a snapshot built from this project looks.
+  return [
+    {
+      id: "template_doors_floors",
+      name: "Doors and floors",
+      snapshot: {
+        version: 1,
+        categories: categoriesFor(version),
+        countTypes: countTypesFor(version),
+        fieldDefinitions: fieldDefinitionsFor(version),
+        fieldSets: fieldSetsFor(version),
+        schedules: schedulesFor(version),
+        summary: settingsFor(version).summary,
+        quantity: settingsFor(version).quantity,
+      },
+    },
+  ];
+}
+
 function metadataFor(version) {
   if (version < 22) return undefined;
   return {
@@ -769,6 +793,8 @@ function buildFixture(version, { rich = false } = {}) {
   if (spaces) project.spaces = spaces;
   const schedules = schedulesFor(version);
   if (schedules) project.schedules = schedules;
+  const takeoffTemplates = takeoffTemplatesFor(version);
+  if (takeoffTemplates) project.takeoffTemplates = takeoffTemplates;
   const assets = assetsFor(version);
   if (assets) project.assets = assets;
   if (version >= 24) {
@@ -822,5 +848,6 @@ write("schema-25.gridscalr", buildFixture(25, { rich: true }));
 write("schema-26.gridscalr", buildFixture(26, { rich: true }));
 write("schema-27.gridscalr", buildFixture(27, { rich: true }));
 write("schema-28.gridscalr", buildFixture(28, { rich: true }));
+write("schema-29.gridscalr", buildFixture(29, { rich: true }));
 
-console.log("Wrote schema 1-22, schema-23-full through schema-28 fixtures.");
+console.log("Wrote schema 1-22, schema-23-full through schema-29 fixtures.");

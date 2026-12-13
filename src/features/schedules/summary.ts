@@ -5,6 +5,7 @@ import { itemScale } from "../../model/calibration";
 import { defaultCategory } from "../../model/categories";
 import { countQuantityOf } from "../../model/countTypes";
 import { itemIsVisible, isMeasurementKind } from "../../model/layers";
+import { isCountedInTakeoff } from "../../model/takeoff";
 import { buildLayerHierarchy } from "../../model/layerHierarchy";
 import { measurementValue, polylineLength } from "../../model/geometry";
 import { SUMMARY_CARD_IDS } from "../../model/summary";
@@ -173,6 +174,9 @@ function compute(project: Project, filter?: ScheduleFilter): SummaryModel {
   for (const layer of project.layers) {
     for (const item of layer.items) {
       if (!itemIsVisible(item, layer, hierarchy)) continue;
+      // The summary cards aggregate quantities directly (no filter row), so
+      // they apply the shared takeoff predicate here as well as in the filter.
+      if (!isCountedInTakeoff(item)) continue;
       if (filter && !itemMatchesFilters(item, layer, hierarchy, context, [filter])) continue;
       if (!isMeasurementKind(item.kind)) continue;
       const category = categoryOf(item);

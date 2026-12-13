@@ -200,6 +200,7 @@ export function createProject(document?: DocumentRef | null, layers?: Layer[]): 
     fieldSets: [],
     spaces: [],
     schedules: [],
+    takeoffTemplates: [],
     assets: {},
     pages,
     markupsViews: [],

@@ -53,7 +53,7 @@ describe("schema 27 → 28 migration", () => {
   it("adds empty arrays and default summary cards without inventing data", () => {
     const { project, report } = parseProjectWithReport(SCHEMA_27);
     expect(report.migratedFrom).toBe(27);
-    expect(project.schemaVersion).toBe(28);
+    expect(project.schemaVersion).toBe(29);
     expect(project.fieldDefinitions).toEqual([]);
     expect(project.fieldSets).toEqual([]);
     expect(project.spaces).toEqual([]);

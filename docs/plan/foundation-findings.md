@@ -27,6 +27,7 @@ and `docs/limitations.md`.
 
 | Finding   | Severity | Problem                                                                                                                                                                                                                         | Issue |
 | --------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| F-153     | medium   | Schema 29 template integrity issues are report-only in the project doctor: no repair planner action or template editor exists yet to fix a dangling snapshot reference (the Guide 3 wizard phase owns that UI). | #545 |
 
 ## History
 

@@ -33,6 +33,7 @@ const ENTITY_KEYS: Partial<Record<string, MessageKey>> = {
   space: "projectIntegrity.entity.space",
   schedule: "projectIntegrity.entity.schedule",
   scheduleColumn: "projectIntegrity.entity.scheduleColumn",
+  takeoffTemplate: "projectIntegrity.entity.takeoffTemplate",
   settings: "projectIntegrity.entity.settings",
 };
 

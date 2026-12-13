@@ -1,5 +1,6 @@
 import { categoryForItem } from "../../../model/categories";
 import { itemIsVisible } from "../../../model/layers";
+import { isCountedInTakeoff } from "../../../model/takeoff";
 import type { LayerHierarchy } from "../../../model/layerHierarchy";
 import type {
   CustomValue,
@@ -16,7 +17,9 @@ import { customValueText } from "../../fields";
 /**
  * Pure filter matching for both schedule sources. Visibility is the caller's
  * first rule: a hidden item or layer never reaches this function, while a
- * locked item does.
+ * locked item does. Schema 29 takeoff exclusion is the second rule here, via
+ * the shared model predicate, so measurement and count schedule rows skip
+ * excluded items exactly like the quantity rows do.
  */
 
 export interface ScheduleFilterContext {
@@ -102,6 +105,7 @@ export function itemMatchesFilters(
   filters: readonly (ScheduleFilter | undefined)[],
 ): boolean {
   if (!itemIsVisible(item, layer, hierarchy)) return false;
+  if (!isCountedInTakeoff(item)) return false;
   for (const filter of filters) {
     if (!filter) continue;
     if (filter.pageIds?.length && !filter.pageIds.includes(item.pageId)) return false;

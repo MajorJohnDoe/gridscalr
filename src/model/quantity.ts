@@ -2,6 +2,7 @@ import { categoryForItem, normalizeRoom } from "./categories";
 import { pageBuilding, pageDisplayName, pageFloor, pageNumber } from "./pages";
 import { areaShapeOf, areaValue } from "./area";
 import { itemIsVisible } from "./layers";
+import { isCountedInTakeoff } from "./takeoff";
 import { buildLayerHierarchy } from "./layerHierarchy";
 import { itemScaleForDisplay } from "./measure";
 import { countQuantityOf, countTypeFor } from "./countTypes";
@@ -85,6 +86,8 @@ export interface QuantitySummary {
   totals: QuantityTypeTotal[];
   /** Measurements left out because they or their layer are hidden. */
   hiddenExcluded: number;
+  /** Visible measurements excluded from takeoff (schema 29), counted nowhere. */
+  takeoffExcluded: number;
   /** Length or area measurements without a scale. */
   uncalibratedExcluded: number;
 }
@@ -130,6 +133,7 @@ export interface QuantityByPageSummary {
   pages: QuantityPageSection[];
   rows: QuantityByPageRow[];
   hiddenExcluded: number;
+  takeoffExcluded: number;
   uncalibratedExcluded: number;
 }
 
@@ -234,8 +238,9 @@ function forEachMeasuredItem(
     includeHidden?: boolean;
   },
   visit: (entry: MeasuredItem) => void,
-): { hiddenExcluded: number; uncalibratedExcluded: number } {
+): { hiddenExcluded: number; takeoffExcluded: number; uncalibratedExcluded: number } {
   let hiddenExcluded = 0;
+  let takeoffExcluded = 0;
   let uncalibratedExcluded = 0;
   const hierarchy = buildLayerHierarchy(project.layers);
   const lengthUnit = project.settings.lengthUnit;
@@ -259,6 +264,13 @@ function forEachMeasuredItem(
       if (roomFilter && !room.toLowerCase().includes(roomFilter)) continue;
       if (filters.includeHidden !== true && !itemIsVisible(item, layer, hierarchy)) {
         hiddenExcluded += 1;
+        continue;
+      }
+      // Schema 29: takeoff exclusion is the shared inclusion predicate. It
+      // applies even when hidden items are included, and never changes
+      // visibility — the item simply contributes to no quantity or order row.
+      if (!isCountedInTakeoff(item)) {
+        takeoffExcluded += 1;
         continue;
       }
 
@@ -323,7 +335,7 @@ function forEachMeasuredItem(
     }
   }
 
-  return { hiddenExcluded, uncalibratedExcluded };
+  return { hiddenExcluded, takeoffExcluded, uncalibratedExcluded };
 }
 
 function rowFromGroup(

@@ -5,6 +5,7 @@ import type {
   ScheduleDefinition,
   Space,
   SummarySettings,
+  TakeoffTemplate,
 } from "./driftTypes";
 
 export type {
@@ -34,10 +35,12 @@ export type {
   SummaryCard,
   SummaryCardId,
   SummarySettings,
+  TakeoffTemplate,
+  TakeoffTemplateSnapshot,
 } from "./driftTypes";
 
-/** Schema 28 is the frozen 1.0 project-file format; a later bump needs a deterministic migration from 28. */
-export const SCHEMA_VERSION = 28 as const;
+/** Schema 29 supersedes the frozen schema 28 format; a later bump needs a deterministic migration from 29. */
+export const SCHEMA_VERSION = 29 as const;
 
 /**
  * How a source drawing is stored. `reference` points at the original file.
@@ -204,16 +207,10 @@ export interface MarkupItem {
   color: string;
   strokeWidth: number;
   /**
-   * Fill colour for filled shapes, clouds and schedules; for schematic
-   * symbols only, the glyph colour override from #112. The field is thus
-   * deliberately overloaded (fill vs glyph) and the name kept: renaming
-   * would need a schema migration (#485). Creation never sets it for
-   * symbols, so absent keeps historical #111111; signs ignore it.
-   * The normalizer deliberately keeps it for every kind, symbols included
-   * (#485 user decision): no creation/import/clipboard/migration writer
-   * sets a stray symbol fill, but the Properties command legitimately
-   * sets it and it must survive reload. A stray value in a hand-edited
-   * legacy symbol therefore wins over historical black — accepted.
+   * Fill colour for filled shapes, clouds and schedules; for schematic symbols
+   * only, the glyph colour override from #112. Deliberate keep (#485, user
+   * decision): the normalizer preserves it for every kind so the Properties
+   * colour command survives reload; creation never sets it for symbols.
    */
   fillColor?: string;
   opacity?: number;
@@ -226,6 +223,8 @@ export interface MarkupItem {
   visible?: boolean;
   /** Locked items remain visible and exportable, but cannot be edited. Defaults to false. */
   locked?: boolean;
+  /** Schema 29: excluded from takeoff quantities only. Still renders, hit-tests and exports. Missing/false means counted. */
+  excludedFromTakeoff?: boolean;
   /** Measurement scale captured when the item was created. */
   scale?: ScaleSnapshot | null;
   /** Measurements only. References a category in the project. */
@@ -660,6 +659,8 @@ export interface Project {
   spaces: Space[];
   /** Schema 28: live schedule definitions. */
   schedules: ScheduleDefinition[];
+  /** Schema 29: stored takeoff templates (snapshots by value). Absent means none. */
+  takeoffTemplates?: TakeoffTemplate[];
   /** Embedded image payloads keyed by asset id. Items reference these by id. */
   assets: Record<string, ImageAsset>;
   /** Canonical page order. Array position is the display page number. */
