@@ -199,6 +199,10 @@ describe("layers inset surfaces", () => {
     const css = readCss("src/styles/panels.css");
     const block = declarationBlock(css, ".inspector-section.selection-section");
     expect(block).toContain("background: var(--selection-section-wash);");
+    // Exactly one background declaration, whatever its value form: a second
+    // one would override the wash, and a named colour would slip past the
+    // literal ban below (#483).
+    expect(block.match(/\bbackground(?:-[a-z-]+)?\s*:/g)).toHaveLength(1);
     expect(block).not.toMatch(/#[0-9a-f]{3,8}\b|\brgba?\(|\bhsla?\(|color-mix\(/i);
     // The token has a default in tokens.css and an override in Light Gray.
     expect(readCss("src/styles/tokens.css")).toContain("--selection-section-wash:");
