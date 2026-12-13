@@ -1,4 +1,5 @@
-import { t } from "../../../i18n";
+import { t, type MessageKey } from "../../../i18n";
+import { isBuiltInCountType } from "../../../model/countTypes";
 import type { Project, TakeoffTemplate } from "../../../model/types";
 import { clear, el } from "../../../ui/dom";
 import type { TakeoffTemplateApplyPlan, TakeoffTemplateConflictChoice } from "../model";
@@ -42,13 +43,37 @@ function projectEntityName(project: Project, kind: string, id: string): string {
   return entityName(pools[kind] ?? [], id);
 }
 
-function previewLines(plan: TakeoffTemplateApplyPlan, template: TakeoffTemplate): string[] {
+/**
+ * The name a preview line shows for one entity: a reused entity is named as
+ * the project already knows it, and a built-in count type is named through
+ * the catalog — never the template snapshot's stored (possibly foreign-
+ * language) label.
+ */
+function previewEntityName(
+  project: Project,
+  template: TakeoffTemplate,
+  kind: string,
+  snapshotId: string,
+  projectId?: string,
+): string {
+  if (kind === "countType" && isBuiltInCountType(snapshotId)) {
+    return t(`countType.${snapshotId}` as MessageKey);
+  }
+  if (projectId) return projectEntityName(project, kind, projectId);
+  return snapshotEntityName(template, kind, snapshotId);
+}
+
+function previewLines(
+  project: Project,
+  plan: TakeoffTemplateApplyPlan,
+  template: TakeoffTemplate,
+): string[] {
   const lines: string[] = [];
   for (const entry of plan.reuse) {
     if (entry.kind === "summary" || entry.kind === "quantitySettings") continue;
     lines.push(
       t("takeoffTemplates.wizard.previewReuse", {
-        name: snapshotEntityName(template, entry.kind, entry.snapshotId),
+        name: previewEntityName(project, template, entry.kind, entry.snapshotId, entry.projectId),
       }),
     );
   }
@@ -59,10 +84,18 @@ function previewLines(plan: TakeoffTemplateApplyPlan, template: TakeoffTemplate)
     lines.push(t("takeoffTemplates.wizard.previewCreate", { name: created.name }));
   }
   for (const updated of plan.create.countTypeUpdates) {
-    lines.push(t("takeoffTemplates.wizard.previewUpdate", { name: updated.label }));
+    lines.push(
+      t("takeoffTemplates.wizard.previewUpdate", {
+        name: previewEntityName(project, template, "countType", updated.id, updated.id),
+      }),
+    );
   }
   for (const created of plan.create.countTypes) {
-    lines.push(t("takeoffTemplates.wizard.previewCreate", { name: created.label }));
+    lines.push(
+      t("takeoffTemplates.wizard.previewCreate", {
+        name: previewEntityName(project, template, "countType", created.id),
+      }),
+    );
   }
   for (const created of plan.create.fieldDefinitions) {
     lines.push(t("takeoffTemplates.wizard.previewCreate", { name: created.label }));
@@ -96,7 +129,7 @@ export function renderWizardPreview(
   clear(preview);
   clear(conflictsBox);
   preview.append(el("h3", "takeoff-wizard-subtitle", t("takeoffTemplates.wizard.previewTitle")));
-  const lines = previewLines(plan, template);
+  const lines = previewLines(project, plan, template);
   if (lines.length) {
     const list = el("ul", "takeoff-wizard-preview-lines");
     for (const line of lines) list.append(el("li", "", line));

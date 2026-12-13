@@ -371,6 +371,11 @@
   gap: 4px;
 }
 
+.takeoff-table-actions .btn {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
 .takeoff-tables .inline-confirm {
   margin: 8px 0;
 }

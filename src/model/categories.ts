@@ -20,6 +20,28 @@ export const DEFAULT_CATEGORY_NAMES = DEFAULT_CATEGORY_KEYS.map((key) =>
   translate("en", `category.default.${key}` as MessageKey),
 );
 
+// The Swedish default names, pinned to `category.default.*` in sv.json by
+// tests/categories.test.ts. They are spelled out instead of translated
+// because only the active locale's catalog is loaded: a legacy project
+// created in Swedish must backfill even when the interface runs in English.
+const DEFAULT_CATEGORY_NAMES_SV = ["Golv", "Vägg", "Tak", "Fasad", "Yttertak", "Mark", "Övrigt"];
+
+/**
+ * The slot key of an unrenamed built-in default category, matched against the
+ * default names in every shipped catalog (never a user-renamed category).
+ * Legacy projects saved before schema 29 carry no `key`; backfilling it at
+ * load lets a takeoff template reuse that default category by slot instead
+ * of creating a second localized one beside it.
+ */
+export function slotKeyForDefaultCategoryName(name: string): string | undefined {
+  const wanted = name.trim().toLowerCase();
+  if (!wanted) return undefined;
+  const enIndex = DEFAULT_CATEGORY_NAMES.findIndex((entry) => entry.toLowerCase() === wanted);
+  if (enIndex >= 0) return DEFAULT_CATEGORY_KEYS[enIndex];
+  const svIndex = DEFAULT_CATEGORY_NAMES_SV.findIndex((entry) => entry.toLowerCase() === wanted);
+  return svIndex >= 0 ? DEFAULT_CATEGORY_KEYS[svIndex] : undefined;
+}
+
 export function defaultCategoryNames(): string[] {
   return DEFAULT_CATEGORY_KEYS.map((key) => t(`category.default.${key}` as MessageKey));
 }

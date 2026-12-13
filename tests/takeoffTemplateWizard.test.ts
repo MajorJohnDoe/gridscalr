@@ -17,6 +17,8 @@ import {
   TAKEOFF_TEMPLATE_LIBRARY_KEY,
   upsertTakeoffTemplateLibrary,
 } from "../src/io/takeoffTemplateLibrary";
+import { setLanguagePreference } from "../src/i18n";
+import { normalizeCategories } from "../src/io/projectFile/categories";
 import { createProject, defaultDocument } from "../src/model/layers";
 import { validateSchema29 } from "../src/model/schema29Integrity";
 import type { Project } from "../src/model/types";
@@ -105,6 +107,22 @@ describe("factory templates", () => {
     expect(second.applied).toBe(true);
     expect(second.changed).toBe(false);
     expect(counts(project)).toEqual(afterFirst);
+  });
+
+  it("reuses a legacy keyless default floor category after load normalization", () => {
+    // Pre-schema-29 projects stored no slot key (the demo fixture is one).
+    // Load normalization backfills it for the unrenamed default, so the
+    // template reuses that category instead of creating a localized twin.
+    const project = makeProject();
+    project.categories = normalizeCategories(
+      project.categories.map(({ id, name }) => ({ id, name })),
+    );
+    const floor = project.categories.find((entry) => entry.name === "Floor")!;
+    expect(floor.key).toBe("floor");
+    const before = project.categories.length;
+    executeDoors(project);
+    expect(project.categories).toHaveLength(before);
+    expect(project.categories.find((entry) => entry.id === floor.id)?.wastePercent).toBe(5);
   });
 
   it("matches the floor slot by key, never by the localized name", () => {
@@ -283,6 +301,30 @@ afterEach(() => {
 });
 
 describe("template wizard", () => {
+  it("names reused and built-in entities in the project and interface language", async () => {
+    const project = makeProject();
+    store.setProject(project, null);
+    await setLanguagePreference("sv");
+    try {
+      void openTakeoffTemplateWizard();
+      await nextFrame();
+      wizardModal()
+        .querySelector<HTMLButtonElement>(
+          '[data-template-kind="factory"][data-template-id="factory_doors_floor"]',
+        )!
+        .click();
+      wizardButton("next").click();
+      const text = wizardModal().textContent ?? "";
+      // The reused floor category keeps the project's own name, and the
+      // built-in door type is named through the Swedish catalog.
+      expect(text).toContain("Återanvända Floor");
+      expect(text).toContain("Dörr");
+      expect(text).not.toContain("Återanvända Door");
+    } finally {
+      await setLanguagePreference("en");
+    }
+  });
+
   it("Tom start closes the wizard and writes nothing", async () => {
     const project = makeProject();
     store.setProject(project, null);

@@ -61,14 +61,22 @@ function textInput(value: string, onInput: (value: string) => void): HTMLInputEl
   return input;
 }
 
-/** Builds the three optional quick-create fieldsets bound to `state`. */
+/** One collapsed-by-default quick-create section: a details box whose summary is its title. */
+function customSection(title: string): HTMLDetailsElement {
+  const section = el("details", "takeoff-wizard-fieldset");
+  section.append(el("summary", "", title));
+  return section;
+}
+
+/** Builds the three optional quick-create sections bound to `state`. */
 export function buildCustomAdditionsForm(project: Project, state: WizardCustomState): HTMLElement {
   const root = el("div", "takeoff-wizard-custom");
   root.append(el("h3", "takeoff-wizard-subtitle", t("takeoffTemplates.custom.title")));
 
-  // Own field.
-  const fieldSet = el("fieldset", "takeoff-wizard-fieldset");
-  fieldSet.append(el("legend", "", t("takeoffTemplates.custom.fieldTitle")));
+  // Own field. The three quick-create sections start collapsed: they are
+  // optional, and three empty forms pushed the quantity inputs and Starta
+  // below the fold on a laptop-height dialog (#552 loop 1).
+  const fieldSet = customSection(t("takeoffTemplates.custom.fieldTitle"));
   const nameInput = textInput(state.fieldName, (value) => (state.fieldName = value));
   nameInput.dataset.customFieldName = "";
   const typeSelect = el("select", "select");
@@ -147,8 +155,7 @@ export function buildCustomAdditionsForm(project: Project, state: WizardCustomSt
   root.append(fieldSet);
 
   // Own category.
-  const categorySet = el("fieldset", "takeoff-wizard-fieldset");
-  categorySet.append(el("legend", "", t("takeoffTemplates.custom.categoryTitle")));
+  const categorySet = customSection(t("takeoffTemplates.custom.categoryTitle"));
   const categoryInput = textInput(state.categoryName, (value) => (state.categoryName = value));
   categoryInput.dataset.customCategoryName = "";
   categoryInput.maxLength = 40;
@@ -156,8 +163,7 @@ export function buildCustomAdditionsForm(project: Project, state: WizardCustomSt
   root.append(categorySet);
 
   // Own count type.
-  const countSet = el("fieldset", "takeoff-wizard-fieldset");
-  countSet.append(el("legend", "", t("takeoffTemplates.custom.countTypeTitle")));
+  const countSet = customSection(t("takeoffTemplates.custom.countTypeTitle"));
   const countNameInput = textInput(state.countTypeName, (value) => (state.countTypeName = value));
   countNameInput.dataset.customCountTypeName = "";
   countNameInput.maxLength = 60;

@@ -5,7 +5,7 @@ import { itemIsVisible } from "./layers";
 import { isCountedInTakeoff } from "./takeoff";
 import { buildLayerHierarchy } from "./layerHierarchy";
 import { itemScaleForDisplay } from "./measure";
-import { countQuantityOf, countTypeFor } from "./countTypes";
+import { countQuantityOf, countTypeFor, countTypeLabel } from "./countTypes";
 import { areaInUnit, lengthInUnit, unitLabel, volumeInUnit, volumeUnitLabel } from "./units";
 import { angleValue, measurementValue, polylineLength, slopeValue } from "./geometry";
 import { t } from "../i18n";
@@ -342,7 +342,7 @@ function forEachMeasuredItem(
         room,
         type,
         countTypeId: countType?.id,
-        countTypeLabel: countType?.label,
+        countTypeLabel: countType ? countTypeLabel(project, countType.id) : undefined,
         gross,
         deduction,
         wastePercent:

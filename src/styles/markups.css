@@ -301,7 +301,8 @@
 }
 
 .markups-takeoff-state {
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  min-width: 0;
   display: inline-flex;
   align-items: center;
   gap: 3px;
@@ -311,6 +312,11 @@
   color: var(--muted);
   font-size: 10px;
   white-space: nowrap;
+}
+
+.markups-takeoff-state > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .markups-visually-hidden {
@@ -329,6 +335,11 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  flex: 0 0 auto;
+}
+
+.markups-bulk-actions .btn {
+  white-space: nowrap;
 }
 
 .markups-rename {

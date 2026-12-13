@@ -118,8 +118,12 @@
 }
 
 .takeoff-wizard-blocked {
-  color: var(--danger);
+  /* Text in the theme text color (the danger color alone fails contrast on
+     the Steel dialog background); the danger border carries the alarm. */
+  color: var(--text);
   font-weight: 600;
+  border-left: 3px solid var(--danger);
+  padding-left: 8px;
 }
 
 .takeoff-wizard-custom {
@@ -134,9 +138,10 @@
   padding: 8px 10px;
 }
 
-.takeoff-wizard-fieldset legend {
+.takeoff-wizard-fieldset summary {
   font-weight: 600;
   padding: 0 4px;
+  cursor: pointer;
 }
 
 .takeoff-wizard-field {
