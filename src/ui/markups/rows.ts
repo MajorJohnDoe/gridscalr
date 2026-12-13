@@ -9,8 +9,6 @@ import {
   INSPECTION_STATUSES,
   inspectionStatusColor,
   inspectionStatusLabel,
-  isSchematicSymbol,
-  schematicSymbolColor,
   symbolCategoryLabel,
   symbolCategoryOf,
 } from "../../features/schematics";
@@ -42,6 +40,7 @@ import { markupIcon } from "../itemIcon";
 import { layerAction } from "../layerList";
 import type { PanelActions } from "../panels";
 import { showSelectionMenuAt } from "../selectionMenu";
+import { itemIconColor } from "../symbolColor";
 import {
   compareRows as compareRowModel,
   filteredRows as filterMarkupRows,
@@ -149,10 +148,7 @@ export function markupRowElement(
   const nameWrap = el("div", "markups-name");
   const itemIcon = el("span", "markups-item-icon");
   itemIcon.innerHTML = icon(markupIcon(item.kind), 14);
-  itemIcon.style.color =
-    item.kind === "symbol" && isSchematicSymbol(item.symbolId)
-      ? schematicSymbolColor(item)
-      : item.color;
+  itemIcon.style.color = itemIconColor(item);
   label.title = t("markups.itemTitle", { label: labelText });
   const rename = el("button", "markups-rename");
   rename.type = "button";

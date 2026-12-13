@@ -260,6 +260,7 @@ src/
   ui/inspector/          selection summary, measurement, image, symbol, drawing, style and item actions
   ui/selectionMenu.ts    shared item context menu for canvas, layers and Markups
   ui/itemIcon.ts         icon lookup shared by Layers and Markups
+  ui/symbolColor.ts      shared schematic symbol colour: row icon colour and the Properties colour field
   ui/shortcuts.json      single source for tool and application shortcuts
   ui/shortcuts.ts        typed shortcut maps and platform formatting
   ui/toolDefs.ts         tool metadata, shared rail families and last-used family member

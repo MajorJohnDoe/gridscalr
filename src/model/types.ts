@@ -204,10 +204,16 @@ export interface MarkupItem {
   color: string;
   strokeWidth: number;
   /**
-   * Fill colour for filled shapes, clouds and schedules. Schematic symbols
-   * only: the glyph colour override from #112. Item creation never sets it
-   * for symbols, so absent keeps the historical #111111 appearance; sign
-   * symbols ignore it and keep their category colour.
+   * Fill colour for filled shapes, clouds and schedules; for schematic
+   * symbols only, the glyph colour override from #112. The field is thus
+   * deliberately overloaded (fill vs glyph) and the name kept: renaming
+   * would need a schema migration (#485). Creation never sets it for
+   * symbols, so absent keeps historical #111111; signs ignore it.
+   * The normalizer deliberately keeps it for every kind, symbols included
+   * (#485 user decision): no creation/import/clipboard/migration writer
+   * sets a stray symbol fill, but the Properties command legitimately
+   * sets it and it must survive reload. A stray value in a hand-edited
+   * legacy symbol therefore wins over historical black — accepted.
    */
   fillColor?: string;
   opacity?: number;

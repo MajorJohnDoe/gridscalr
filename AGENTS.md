@@ -705,6 +705,7 @@ src/ui/layerAction.ts      shared row icon button for Layers and Markups
 src/ui/symbolLibrary.ts    searchable Signs/Schematic symbol library and recent symbols
 src/ui/duplicatePageDialog.ts page name, scale and markup duplication options
 src/ui/itemIcon.ts         icon lookup shared by Layers and Markups
+src/ui/symbolColor.ts      shared schematic symbol colour: row icon colour and the Properties colour field
 src/ui/shortcuts.json      single source for tool and application shortcuts
 src/ui/shortcuts.ts        typed shortcut maps and platform formatting
 src/ui/toolDefs.ts         tool metadata, shared rail families and last-used family member
