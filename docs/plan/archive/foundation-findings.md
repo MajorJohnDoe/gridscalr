@@ -3890,7 +3890,9 @@ this table was written and are corrected here.
   view uses the single full-page path. The packaged probe rerun on current
   `main` code (CI run
   [48626721925](https://github.com/MajorJohnDoe/gridscalr/actions/runs/48626721925),
-  triggered by adding a manual `workflow_dispatch` to `.github/workflows/ci.yml`)
+  `pull_request` event at head `c07e60b684bfa5009d4ad271f96aa2dd242848ce`; the
+  manual `workflow_dispatch` in `.github/workflows/ci.yml` enables future
+  manual reruns and did not trigger that run)
   reports strict `match` at zooms 1, 3 and 6 on every runner, every level
   `forced: true`, `tilesUsed: true`, `blankBlocks: 0`, `offset: false`,
   `bestShift: null`:
