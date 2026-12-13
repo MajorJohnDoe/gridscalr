@@ -283,6 +283,32 @@ export function checkThemeTokens(theme, css) {
     }
   }
 
+  // Hover and active scrollbar states must get strictly stronger on every
+  // surface they are drawn over, not merely clear the same 3:1 bar (#498):
+  // a hover thumb no stronger than the resting thumb reads as unresponsive,
+  // and an active thumb no stronger than hover loses the grabbed feedback.
+  // A missing or non-hex token is already reported by REQUIRED/PAIRS above.
+  const scrollbarStates = ["--scrollbar", "--scrollbar-hover", "--scrollbar-active"];
+  for (const surface of ["--panel", "--markups-bg", "--bg-deep"]) {
+    const bgRgb = rgbOf(tokens.get(surface) ?? "");
+    const ratios = scrollbarStates.map((token) => {
+      const rgb = rgbOf(tokens.get(token) ?? "");
+      return rgb && bgRgb ? contrast(rgb, bgRgb) : null;
+    });
+    if (ratios.some((ratio) => ratio === null)) continue;
+    const [baseRatio, hoverRatio, activeRatio] = ratios;
+    if (!(hoverRatio > baseRatio)) {
+      issues.push(
+        `${theme}: --scrollbar-hover on ${surface} is ${hoverRatio.toFixed(2)}:1, not stronger than --scrollbar at ${baseRatio.toFixed(2)}:1`,
+      );
+    }
+    if (!(activeRatio > hoverRatio)) {
+      issues.push(
+        `${theme}: --scrollbar-active on ${surface} is ${activeRatio.toFixed(2)}:1, not stronger than --scrollbar-hover at ${hoverRatio.toFixed(2)}:1`,
+      );
+    }
+  }
+
   // The welcome card is a gradient (or a solid colour in Light Green), so its
   // text cannot use the solid PAIRS table. Composite every stop over the app
   // background and pin the four welcome text roles at AA.

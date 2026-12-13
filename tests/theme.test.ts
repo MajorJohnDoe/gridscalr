@@ -399,6 +399,43 @@ describe("layers inset surfaces", () => {
   });
 });
 
+describe("scrollbar state monotonicity (#498)", () => {
+  const monotonicIssues = (theme: string, css: string) =>
+    checkThemeTokens(theme, css).filter((issue) => issue.includes("not stronger than"));
+
+  it("keeps every shipped palette monotonic on all three surfaces", () => {
+    for (const theme of THEMES) {
+      expect(monotonicIssues(theme, readCss(`src/styles/themes/${theme}.css`)), theme).toEqual([]);
+    }
+  });
+
+  it("flags a hover thumb that is no stronger than the resting thumb", () => {
+    // Steel rests at #a6a6a6; pinning hover to the same value keeps every
+    // state at or above 3:1, so only the monotonicity rule can catch it.
+    const css = readCss("src/styles/themes/steel.css").replace(
+      /(--scrollbar-hover:\s*)#[0-9a-f]{6};/i,
+      "$1#a6a6a6;",
+    );
+    const issues = monotonicIssues("steel", css);
+    for (const surface of ["--panel", "--markups-bg", "--bg-deep"]) {
+      expect(issues.some((issue) => issue.includes(`--scrollbar-hover on ${surface}`))).toBe(true);
+    }
+    expect(issues.some((issue) => issue.includes("--scrollbar-active"))).toBe(false);
+  });
+
+  it("flags an active thumb that is no stronger than the hover thumb", () => {
+    const css = readCss("src/styles/themes/steel.css").replace(
+      /(--scrollbar-active:\s*)#[0-9a-f]{6};/i,
+      "$1#b5b5b5;",
+    );
+    const issues = monotonicIssues("steel", css);
+    for (const surface of ["--panel", "--markups-bg", "--bg-deep"]) {
+      expect(issues.some((issue) => issue.includes(`--scrollbar-active on ${surface}`))).toBe(true);
+    }
+    expect(issues.some((issue) => issue.includes("--scrollbar-hover on"))).toBe(false);
+  });
+});
+
 describe("shared dialog chrome (#523)", () => {
   it("promotes the desktop chrome into the shared dialog window", () => {
     const dialogs = readCss("src/styles/dialogs.css");
