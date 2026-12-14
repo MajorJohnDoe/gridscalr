@@ -597,12 +597,12 @@ describe("shared dialog chrome (#523)", () => {
 describe("shared dark dialog ramp (#556)", () => {
   // The phase-8 navy steps, now defined once for every shared dark palette.
   const RAMP = {
-    "--dialog-shell": "#121a26",
-    "--dialog-panel": "#1f2a3a",
-    "--dialog-inset": "#0d141e",
-    "--dialog-head": "#31445e",
-    "--dialog-border": "#465f7d",
-    "--dialog-border-strong": "#627b9c",
+    "--dialog-shell": "#23262b",
+    "--dialog-panel": "#2b2f36",
+    "--dialog-inset": "#1d2025",
+    "--dialog-head": "#33373f",
+    "--dialog-border": "#4a515c",
+    "--dialog-border-strong": "#5b6470",
   };
   const lightness = (hex: string) => {
     const channels = [1, 3, 5].map(
@@ -632,7 +632,7 @@ describe("shared dark dialog ramp (#556)", () => {
     }
   });
 
-  it("dark palettes rely on the ramp; steel and light palettes define their own steps", () => {
+  it("dark palettes rely on the ramp; light palettes define their own steps", () => {
     for (const theme of SHARED_DARK_DIALOG_THEMES) {
       const tokens = parseTokens(readCss(`src/styles/themes/${theme}.css`));
       for (const token of DIALOG_TOKENS) {
@@ -678,12 +678,11 @@ describe("shared dark dialog ramp (#556)", () => {
         theme,
       ).toEqual([]);
     }
-    // A steel border tuned to the panel step alone disappears there.
-    const faded = readCss("src/styles/themes/steel.css").replace(
-      /--dialog-border:\s*#[0-9a-f]{6};/i,
-      "--dialog-border: #575757;",
-    );
-    const issues = checkThemeTokens("steel", faded, shared);
+    // A steel border tuned to the panel step alone disappears there. Steel
+    // shares the ramp, so fade the shared border role instead of a palette step.
+    const fadedShared = new Map(shared);
+    fadedShared.set("--dialog-border", "#33373f");
+    const issues = checkThemeTokens("steel", readCss("src/styles/themes/steel.css"), fadedShared);
     expect(
       issues.some(
         (issue) =>
@@ -702,7 +701,7 @@ describe("shared dark dialog ramp (#556)", () => {
           issue.includes("needs 2.1:1"),
       ),
     ).toBe(true);
-    // Steel and the light palettes define their own border values.
+    // The light palettes define their own border values.
     for (const theme of THEMES.filter((entry) => !SHARED_DARK_DIALOG_THEMES.includes(entry))) {
       const tokens = parseTokens(readCss(`src/styles/themes/${theme}.css`));
       expect(tokens.has("--dialog-border"), `${theme}: --dialog-border`).toBe(true);
@@ -718,13 +717,11 @@ describe("shared dark dialog ramp (#556)", () => {
     expect(checkThemeTokens("navy", navyCss)).toContain(
       "navy: missing --dialog-shell, --dialog-panel, --dialog-inset, --dialog-head, --dialog-border, --dialog-border-strong",
     );
-    // Steel never borrows the ramp: even with it offered, a Steel file that
-    // drops a step still fails for that step.
-    const steelCss = readCss("src/styles/themes/steel.css").replace(
-      /\n\s*--dialog-shell:[^;]+;/,
-      "",
+    // Steel shares the ramp too: checked without it, its own file reports
+    // the steps missing, exactly like navy above.
+    expect(checkThemeTokens("steel", readCss("src/styles/themes/steel.css"))).toContain(
+      "steel: missing --dialog-shell, --dialog-panel, --dialog-inset, --dialog-head, --dialog-border, --dialog-border-strong",
     );
-    expect(checkThemeTokens("steel", steelCss, shared)).toContain("steel: missing --dialog-shell");
     // A dark palette that re-adds its own step is a fork of the fixed ramp.
     const forked = navyCss.replace(
       "--statusbar-bg:",

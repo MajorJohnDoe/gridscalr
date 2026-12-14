@@ -208,3 +208,229 @@
 .markups-resizer::after {
   background: var(--border);
 }
+
+/*
+ * Unified neutral dark dialog scheme (maintainer reference screenshot):
+ * every non-light palette shares the charcoal ramp in tokens.css; this
+ * block adds the matching dialog-local text, button, tab and focus colours
+ * so dialogs read as one neutral dark surface set in every dark palette.
+ * The light palettes (light-green, light-grey) match neither :not() and
+ * keep their own dialog styling byte-untouched.
+ */
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"]) .modal {
+  --text: #e9ebee;
+  --text-strong: #f5f7f9;
+  --muted: #9aa3ad;
+  --modal-border: #4a515c;
+  --focus-ring: #6ea8fe;
+}
+
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"]) .modal .btn,
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"]) .modal .btn-ghost {
+  background: #343a42;
+  border-color: #4a515c;
+  color: #e9ebee;
+}
+
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"])
+  .modal
+  .btn:hover:not(:disabled),
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"])
+  .modal
+  .btn-ghost:hover:not(:disabled) {
+  background: #3d454f;
+  border-color: #5b6470;
+  color: #f5f7f9;
+}
+
+/*
+ * Trace buttons wear the .btn class but are transparent-by-design text
+ * buttons over their card/KPI/table cell (takeoffDialog.css); the button
+ * surface above must not turn them into pills resting on the card.
+ */
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"]) .modal .schedules-card-trace,
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"]) .modal .quantity-kpi-trace,
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"]) .modal .quantity-order-trace {
+  background: transparent;
+  border-color: transparent;
+  color: var(--jade-bright);
+  font-weight: 700;
+}
+
+/* Card surfaces inside dialogs sit on the raised dialog step, not the
+   palette's --surface-raised, so the ramp holds inside every dialog. */
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"]) .modal .schedules-card,
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"]) .modal .takeoff-card,
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"]) .modal .schedules-preview {
+  background: var(--dialog-panel);
+}
+
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"]) .modal-close:hover {
+  background: #343a42;
+  border-color: #4a515c;
+}
+
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"]) .modal .segmented {
+  background: #1d2025;
+  border-color: #4a515c;
+}
+
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"])
+  .modal
+  .segmented-btn[aria-pressed="true"] {
+  background: #343a42;
+  color: #f5f7f9;
+}
+
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"]) .modal .dialog-tab:hover {
+  background: #2e333b;
+  color: #e9ebee;
+}
+
+/* Active Mängd lens tab: slightly raised surface, soft blue underline. */
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"])
+  .modal
+  .takeoff-dialog-tab.is-active {
+  background: #33373f;
+  border-color: transparent;
+  box-shadow: inset 0 -2px 0 #6ea8fe;
+  color: #f5f7f9;
+}
+
+/*
+ * Objects table, calmed (dark palettes): one uniform row ground with
+ * hairline rules only — no zebra, no band tints — one muted header row,
+ * numeric spill columns right-aligned tabular, one subtle hover wash and
+ * one calm blue wash on the row being edited. Column layout and content
+ * are unchanged; colours, borders and alignment only.
+ */
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"]) .modal .takeoff-object-sticky {
+  background: var(--dialog-panel);
+}
+
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"])
+  .modal
+  .takeoff-object-defaults {
+  background: var(--dialog-inset);
+}
+
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"])
+  .modal
+  .takeoff-object-table
+  tbody
+  tr:nth-child(even) {
+  background: transparent;
+}
+
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"])
+  .modal
+  .takeoff-object-table
+  thead
+  th {
+  background: var(--dialog-head);
+  color: var(--muted);
+}
+
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"])
+  .modal
+  .takeoff-object-table
+  th:nth-child(2),
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"])
+  .modal
+  .takeoff-object-table
+  td:nth-child(2) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"])
+  .modal
+  .takeoff-object-table
+  td {
+  font-variant-numeric: tabular-nums;
+}
+
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"])
+  .modal
+  .takeoff-objects
+  .category-overrides {
+  justify-content: flex-end;
+}
+
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"])
+  .modal
+  .takeoff-object-table
+  tbody
+  tr:hover {
+  background: rgba(255, 255, 255, 0.045);
+}
+
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"])
+  .modal
+  .takeoff-object-table
+  tbody
+  tr:focus-within {
+  background: color-mix(in srgb, #6ea8fe 10%, var(--dialog-inset));
+}
+
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"])
+  .modal
+  .takeoff-object-table
+  td:last-child {
+  background: var(--dialog-inset);
+}
+
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"])
+  .modal
+  .takeoff-object-table
+  tbody
+  tr:hover
+  td:last-child {
+  background: color-mix(in srgb, #ffffff 4.5%, var(--dialog-inset));
+}
+
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"])
+  .modal
+  .takeoff-object-table
+  tbody
+  tr:focus-within
+  td:last-child {
+  background: color-mix(in srgb, #6ea8fe 10%, var(--dialog-inset));
+}
+
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"])
+  .modal
+  .takeoff-object-table
+  td.takeoff-object-group-cell,
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"])
+  .modal
+  .takeoff-object-table
+  tbody
+  tr:nth-child(even)
+  td.takeoff-object-group-cell {
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--muted);
+  border-bottom-color: var(--dialog-border);
+}
+
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"])
+  .modal
+  .takeoff-object-meta.is-default {
+  color: var(--muted);
+}
+
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"])
+  .modal
+  .takeoff-object-name
+  .category-name:not(:read-only):hover {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: #5b6470;
+}
+
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"])
+  .modal
+  .takeoff-object-name
+  .category-name:focus {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: #6ea8fe;
+}

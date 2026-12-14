@@ -39,13 +39,22 @@ export const DIALOG_TOKENS = [
 
 /**
  * Dark palettes that share the ONE fixed dialog ramp in `tokens.css` (#556)
- * instead of defining `--dialog-*` steps of their own. Navy, Slate and
- * Dark Grey are selectable; Graphite and Jade are dormant palette files
+ * instead of defining `--dialog-*` steps of their own. Every non-light
+ * palette shares the neutral charcoal ramp: Steel, Medium Grey, Navy, Slate
+ * and Dark Grey are selectable; Graphite and Jade are dormant palette files
  * (migrated to Steel by `normalizeThemePreference`, not in `THEMES`) listed
- * so a re-enabled palette inherits the ramp. Steel, Medium Grey and the
- * light palettes are deliberately absent: they define their own steps.
+ * so a re-enabled palette inherits the ramp. The light palettes are
+ * deliberately absent: they define their own steps.
  */
-export const SHARED_DARK_DIALOG_THEMES = ["navy", "slate", "dark-grey", "graphite", "jade"];
+export const SHARED_DARK_DIALOG_THEMES = [
+  "steel",
+  "medium-grey",
+  "navy",
+  "slate",
+  "dark-grey",
+  "graphite",
+  "jade",
+];
 
 /** Tokens every palette must effectively define (see `checkThemeTokens`). */
 export const REQUIRED = [

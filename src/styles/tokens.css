@@ -94,33 +94,34 @@
 }
 
 /*
- * Shared fixed dark dialog ramp (#556). Dark palettes other than Steel and
- * Medium Grey share ONE lightness ramp for dialog surfaces, so a dialog
- * always stands out from the workspace by the same steps whatever the
- * palette's own background lightness is; hue stays per-theme through the
- * accent, text and border tokens. The steps are the phase-8 navy values
- * verbatim, so navy dialogs are unchanged: inset (sunken) < shell (darkest
- * ground) < panel (raised card) < head (header band), at HSL lightness
- * roughly 8% < 11% < 18% < 28% — no step is flattened. Dormant graphite and
- * jade are listed too, so re-enabling either palette inherits the ramp;
- * their palette files define no --dialog-* of their own. Steel, Medium Grey
- * and the light palettes are deliberately absent: they keep their own
- * per-palette steps in themes/*.css. `npm run check:themes` merges this
+ * Shared fixed dark dialog ramp. EVERY non-light palette shares ONE neutral
+ * charcoal ramp for dialog surfaces, so a dialog always reads with the same
+ * steps whatever the palette's own background lightness or hue is: inset
+ * (sunken inputs) < shell (dialog ground) < panel (raised card) < head
+ * (header band), at HSL lightness roughly 13% < 16% < 19% < 23% — no step is
+ * flattened. The values are the neutral dark scheme from the maintainer's
+ * reference screenshot (#23262B shell / #2B2F36 panel / #33373F head).
+ * Dormant graphite and jade are listed too, so re-enabling either palette
+ * inherits the ramp; their palette files define no --dialog-* of their own.
+ * Steel and Medium Grey define none either any more. The light palettes are
+ * deliberately absent: they keep their own per-palette steps in themes/*.css
+ * and are byte-untouched by this scheme. `npm run check:themes` merges this
  * block into the dark palettes when it pins the dialog contrast pairs.
  */
+:root[data-theme="steel"],
+:root[data-theme="medium-grey"],
 :root[data-theme="navy"],
 :root[data-theme="slate"],
 :root[data-theme="dark-grey"],
 :root[data-theme="graphite"],
 :root[data-theme="jade"] {
-  --dialog-shell: #121a26;
-  --dialog-panel: #1f2a3a;
-  --dialog-inset: #0d141e;
-  --dialog-head: #31445e;
-  /* Border roles (#557) on the same fixed ramp: picked from the phase-8 navy
-     border visibility (#3a4c64 hover / #36465c modal edge, both too faint
-     against --dialog-panel) and lifted until each clears the gate minima
-     against shell, panel and inset (border 2.20–2.81:1, strong 3.33–4.25:1). */
-  --dialog-border: #465f7d;
-  --dialog-border-strong: #627b9c;
+  --dialog-shell: #23262b;
+  --dialog-panel: #2b2f36;
+  --dialog-inset: #1d2025;
+  --dialog-head: #33373f;
+  /* Border roles on the same fixed ramp, lifted until each clears the gate
+     minima against shell, panel and inset (border #4A515C: 1.68–2.04:1,
+     strong #5B6470: 2.24–2.72:1). */
+  --dialog-border: #4a515c;
+  --dialog-border-strong: #5b6470;
 }
