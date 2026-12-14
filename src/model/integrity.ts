@@ -404,6 +404,7 @@ export interface ProjectShape {
   spaces: number;
   schedules: number;
   takeoffTemplates: number;
+  customSummaryCards: number;
   customValues: number;
 }
 
@@ -425,6 +426,7 @@ export function projectShape(project: Project): ProjectShape {
     spaces: project.spaces.length,
     schedules: project.schedules.length,
     takeoffTemplates: (project.takeoffTemplates ?? []).length,
+    customSummaryCards: (project.customSummaryCards ?? []).length,
     customValues:
       items.reduce((total, item) => total + Object.keys(item.custom ?? {}).length, 0) +
       project.spaces.reduce((total, space) => total + Object.keys(space.custom ?? {}).length, 0),

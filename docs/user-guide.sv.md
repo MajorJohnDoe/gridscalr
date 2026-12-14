@@ -1369,7 +1369,9 @@ Navet har fyra flikar, och varje begrepp har ett hem:
   skapas aldrig ett schema.
 - **Kort** – de fyra KPI-korten med en omkopplare **Visa kort**. **Matas av**
   listar kategorierna som matar Väggar och antalstyperna som matar Dörrar;
-  Rum och Area förklarar att de läser utrymmesregistret.
+  Rum och Area förklarar att de läser utrymmesregistret. Under dem skapar,
+  visar/döljer och tar **Egna nyckeltal** bort användardefinierade kort (se
+  [KPI-kort](#kpi-kort)).
 
 ![Fliken Schema i Mängdning – inställningar med de sparade mängdscheman och åtgärden Nytt mängdschema](screenshots/takeoff-settings-tables.png)
 
@@ -1423,6 +1425,21 @@ De fyra korten är **Rum**, **Area**, **Väggar** och **Dörrar**.
 **Mängdning – inställningar → Kort** slår på eller av vart och ett av de fyra
 korten. Varje nytt projekt börjar med alla fyra synliga, och varje omkopplare
 är ett ångrasteg.
+
+**Egna nyckeltal.** Under de fyra korten i **Mängdning – inställningar →
+Kort** (och i mängdarbetsytans vy **Kort**) skapar **Lägg till nyckeltal**
+ett kort med egen titel: välj **Typ** – **Kategori**, **Antalstyp**, **Rum**
+eller **Rumsarea** – och för de två första det objekt som kortet räknar.
+Kortet visas sedan efter de inbyggda korten på fliken Mängdning och i
+arbetsytans Översikt, med egen omkopplare **Visa kort** och **Ta bort** (ett
+ångrasteg vardera). Talet beräknas alltid från källan – en kategoris
+nettomängd i dess naturenhet, en antalstyps räknade delar, rummens antal i
+registret eller summan av härledda rumsareor – så det kan aldrig skrivas in
+eller skrivas över för hand, och mätningar utanför mängdning räknas aldrig.
+Om källkategorin eller antalstypen senare tas bort visar kortet 0 med en
+åtgärd **Konfigurera** i stället för ett felaktigt tal. De inbyggda korten
+behåller sina fasta titlar och formler; bara deras synlighet och matar-källor
+kan ändras.
 
 ### Live-tabell
 

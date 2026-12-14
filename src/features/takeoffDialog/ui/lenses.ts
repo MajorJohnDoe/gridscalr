@@ -2,15 +2,15 @@ import { t, type MessageKey } from "../../../i18n";
 import { store } from "../../../state/store";
 import { el } from "../../../ui/dom";
 import { mountQuantities, resetQuantityPanelFilters, unmountQuantities } from "../../quantities";
-import { fieldsSection, objectsSection, tablesSection } from "../../takeoffSettings";
+import { cardsSection, fieldsSection, objectsSection, tablesSection } from "../../takeoffSettings";
 import { disableEditingControls } from "../../viewOnly";
 import { cardObjectFocusId, type TakeoffLens } from "../model";
 import { overviewSection, type OverviewCallbacks } from "./overview";
 import { showTrace, traceForRequest, traceRegionElement } from "./trace";
 
 /**
- * Lens bodies of the unified takeoff workspace. Objekt, Fält and Tabeller
- * mount the hub's own section builders (`takeoffSettings` index) and
+ * Lens bodies of the unified takeoff workspace. Objekt, Fält, Tabeller and
+ * Kort mount the hub's own section builders (`takeoffSettings` index) and
  * Beställning mounts the quantities panel, so both surfaces share one
  * editor and one store — there is no second implementation to drift.
  */
@@ -43,6 +43,7 @@ export function switchLensWithCallbacks(host: LensHost, switcher: LensSwitch): O
       const objectId = cardObjectFocusId(project, cardId);
       switcher.show("objects", objectId ? `tr[data-object-id="${objectId}"] input` : undefined);
     },
+    onConfigureCustomCard: (cardId) => switcher.show("cards", `[data-custom-card-id="${cardId}"]`),
     onOpenOrder: () => switcher.show("order", ".quantity-table-wrap"),
     onEditWaste: (categoryId) =>
       switcher.show("objects", `tr[data-object-id="${categoryId}"] .category-override-input`),
@@ -129,6 +130,10 @@ export function mountLens(
           }),
         ),
       );
+      applyViewOnlyToLens(container, reasonId);
+      break;
+    case "cards":
+      container.append(focusableHeading(cardsSection()));
       applyViewOnlyToLens(container, reasonId);
       break;
     case "order": {

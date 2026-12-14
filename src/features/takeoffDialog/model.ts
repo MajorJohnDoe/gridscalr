@@ -8,13 +8,14 @@ import type { Project, SummaryCardId } from "../../model/types";
  * lands, and which order rows share one waste/rounding editor.
  */
 
-export type TakeoffLens = "overview" | "objects" | "fields" | "tables" | "order";
+export type TakeoffLens = "overview" | "objects" | "fields" | "tables" | "cards" | "order";
 
 export const TAKEOFF_LENSES: readonly TakeoffLens[] = [
   "overview",
   "objects",
   "fields",
   "tables",
+  "cards",
   "order",
 ];
 

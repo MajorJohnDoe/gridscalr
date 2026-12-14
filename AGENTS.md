@@ -516,13 +516,15 @@ src/features/schedules/model/definition.ts standard-table factory (standardSched
 src/features/schedules/sources/measurements.ts measurement rows from visible items, reusing itemMetrics and quantity rules
 src/features/schedules/sources/spaces.ts space rows reusing spaceAreas(), never a second area formula
 src/features/schedules/summary.ts four KPI cards from summaryRole plus the built-in category table
+src/features/schedules/customSummary.ts user-defined key figures (egna nyckeltal): derived category nets from quantity rows, count pieces, register rooms and derived room areas; dangling sources report zero
 src/features/schedules/ui/ Takeoff tab, preview and standard-table actions, virtualised live table, builder and column picker, builder header actions
 src/features/takeoffTemplates/ index.ts public surface, pure snapshot/apply/execute model, factory catalogue, wizard and save-as-template UI (schema 29)
 src/io/takeoffTemplateLibrary.ts app-local template library storage (stampDefaults precedent) and template JSON serialize/parse
 src/features/takeoffSettings/index.ts public surface of the Takeoff settings hub; also exports the four shared section builders the takeoff workspace mounts as lenses
 src/features/takeoffSettings/model.ts pure card feeds, applies-to labels and effective waste and rounding
 src/features/takeoffSettings/ui/ Objects, Fields, Tables and Cards tabs, the shared dialog and object rows
-src/features/takeoffDialog/ index.ts public surface, pure lens/focus rules, movable Mängd shell with Overview/Objects/Fields/Tables/Order lenses over the hub sections and quantities panel, deep links and read-only view-only lenses
+src/features/takeoffSettings/ui/customCards.ts own-key-figure editor (add by kind/source, show/hide, delete with inline confirm), mounted by the Cards tab and the Mängd Cards lens
+src/features/takeoffDialog/ index.ts public surface, pure lens/focus rules, movable Mängd shell with Overview/Objects/Fields/Tables/Cards/Order lenses over the hub sections and quantities panel, deep links and read-only view-only lenses
 src/features/takeoffTemplates/ pure snapshot builder and apply plan for stored takeoff templates (schema 29)
 src/features/dialogHost/ movable, non-modal dialog window: pure stacking/clamping/target rules, controller and shell
 src/features/transientOverlay/ one monotonic registry and Escape route for tool flyouts, top menus and popovers

@@ -18,6 +18,7 @@ import { normalizeSchedules } from "./schedules";
 import { migrateToSchema28 } from "./schema28";
 import { migrateToSchema29 } from "./schema29";
 import { normalizeTakeoffTemplates } from "./takeoffTemplates";
+import { normalizeCustomSummaryCards } from "./customSummaryCards";
 import { normalizeSpaces } from "./spaces";
 import { migrateLayerHierarchy } from "./layerHierarchy";
 import { normalizeLineTypes } from "./lineTypes";
@@ -168,7 +169,9 @@ export function parseProjectWithReport(text: string): {
   load.drop("droppedSchedulePlacement", schema28.droppedSchedulePlacements);
   load.drop("droppedTakeoffTemplate", schema29.droppedTakeoffTemplates);
   load.drop("droppedItemTakeoffExclusion", schema29.droppedItemTakeoffExclusions);
+  load.drop("droppedCustomSummaryCard", schema29.droppedCustomSummaryCards);
   const takeoffTemplates = normalizeTakeoffTemplates(raw.takeoffTemplates, reportDrop);
+  const customSummaryCards = normalizeCustomSummaryCards(raw.customSummaryCards, reportDrop);
   const rawDefaultCategory = (
     raw.settings as { quantity?: { defaultCategoryId?: unknown } } | undefined
   )?.quantity?.defaultCategoryId;
@@ -227,6 +230,7 @@ export function parseProjectWithReport(text: string): {
     spaces,
     schedules,
     takeoffTemplates,
+    ...(customSummaryCards.length ? { customSummaryCards } : {}),
     assets,
     pages: migration.records,
     metadata: normalizeProjectMetadata(raw.metadata),

@@ -1,5 +1,5 @@
 import type { Project } from "../../../model/types";
-import { traceCard, groupsForSchedule } from "./traceCard";
+import { traceCard, traceCustomCard, groupsForSchedule } from "./traceCard";
 import { finish, type QuantityTraceContext, type QuantityTraceResult } from "./traceBuilder";
 import { addClampGroup, rowBreakdown, totalBreakdown, traceOrder } from "./traceOrder";
 
@@ -19,6 +19,8 @@ export function traceQuantity(
   switch (context.kind) {
     case "card":
       return traceCard(project, context.cardId, context.filter);
+    case "customCard":
+      return traceCustomCard(project, context.cardId, context.filter);
     case "schedule":
       return groupsForSchedule(project, context.definition, context.extra);
     case "orderRow": {

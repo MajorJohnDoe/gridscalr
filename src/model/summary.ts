@@ -1,6 +1,7 @@
 import type {
   CategorySummaryRole,
   CountSummaryRole,
+  CustomSummaryCardKind,
   SummaryCardId,
   SummarySettings,
 } from "./types";
@@ -16,6 +17,27 @@ export const SUMMARY_CARD_IDS: readonly SummaryCardId[] = ["rooms", "area", "wal
 export function isSummaryCardId(value: unknown): value is SummaryCardId {
   return typeof value === "string" && (SUMMARY_CARD_IDS as readonly string[]).includes(value);
 }
+
+/** Schema 29: the kinds a user-defined key figure can count. */
+export const CUSTOM_SUMMARY_CARD_KINDS: readonly CustomSummaryCardKind[] = [
+  "category",
+  "countType",
+  "spaces",
+  "spaceArea",
+];
+
+export function isCustomSummaryCardKind(value: unknown): value is CustomSummaryCardKind {
+  return (
+    typeof value === "string" && (CUSTOM_SUMMARY_CARD_KINDS as readonly string[]).includes(value)
+  );
+}
+
+/** True for the kinds that read the space register and carry no source id. */
+export function customSummaryCardUsesSourceId(kind: CustomSummaryCardKind): boolean {
+  return kind === "category" || kind === "countType";
+}
+
+export const CUSTOM_SUMMARY_CARD_NAME_MAX_LENGTH = 80;
 
 export const CATEGORY_SUMMARY_ROLES: readonly CategorySummaryRole[] = [
   "wall",

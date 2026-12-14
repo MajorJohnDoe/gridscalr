@@ -223,7 +223,7 @@
 
 <section id="hem">
   <h2>4. Ett hem för mängdningen — Mängd</h2>
-  <p><span class="tag tag-built">Byggt</span> Knappen <strong>Öppna mängdytan…</strong> på fliken Mängdning öppnar fönstret <strong>Mängd</strong>: fem vyer över samma definitioner och samma tal. Fönstret kan flyttas och förblir öppet bakom ritningen — rita eller ändra bakom det, så följer talen med direkt. Längst ner finns bara <strong>Stäng</strong>; inget här skriver projektet bara för att du öppnade en vy.</p>
+  <p><span class="tag tag-built">Byggt</span> Knappen <strong>Öppna mängdytan…</strong> på fliken Mängdning öppnar fönstret <strong>Mängd</strong>: sex vyer över samma definitioner och samma tal. Fönstret kan flyttas och förblir öppet bakom ritningen — rita eller ändra bakom det, så följer talen med direkt. Längst ner finns bara <strong>Stäng</strong>; inget här skriver projektet bara för att du öppnade en vy.</p>
   <figure>
     <img src="shots/07-mangd-overview.png" width="1440" height="820" alt="Mängd-fönstret på vyn Översikt: korten Rum 2 st, Area 508,5 m², Väggar 0 m med texten Ingen kategori är satt som vägg, och Dörrar 3 st; Beställningstal Nettoyta 517,6 m², Beställningsyta 547,5 m², Rader 12 och Beställningslängd 50 m; varningsraden 1 mätning utanför mängdning med knappen Visa; och Att beställa totalt per typ.">
     <figcaption><strong>Översikt.</strong> Samma fyra kort som på fliken Mängdning, samma beställningstal som i Beställning — och notisen om mätningen utanför mängdning, med <strong>Visa</strong> som öppnar Markeringar filtrerat på just de objekten.</figcaption>
@@ -233,8 +233,8 @@
     <li><strong>Att beställa totalt</strong> listar huvudtalen per typ (Längd, Area, Antal) med en Konfigurera-knapp som öppnar Beställning-vyn på tabellen.</li>
     <li><strong>Spill och avrundning per objekt</strong> (under folden i bilden) sammanfattar varje objekts spillprocent och avrundningssteg — för Floor nu 5 % och 2,5, mallens värden.</li>
   </ol>
-  <h3>De fyra redigeringsvyerna</h3>
-  <p><span class="tag tag-built">Byggt</span> Vyerna heter <strong>Objekt</strong>, <strong>Fält</strong>, <strong>Schema</strong> och <strong>Beställning</strong>. (Fjärde vyn heter alltså <em>Schema</em> — samma namn som tabellens egen flik i inställningarna. Konceptet kallade den Tabeller; programmet säger Schema.)</p>
+  <h3>De fem redigeringsvyerna</h3>
+  <p><span class="tag tag-built">Byggt</span> Vyerna heter <strong>Objekt</strong>, <strong>Fält</strong>, <strong>Schema</strong>, <strong>Kort</strong> och <strong>Beställning</strong>. (En av vyerna heter alltså <em>Schema</em> — samma namn som tabellens egen flik i inställningarna. Konceptet kallade den Tabeller; programmet säger Schema.)</p>
   <figure>
     <img src="shots/08-mangd-objects.png" width="1440" height="820" alt="Vyn Objekt: sökfält, typfilter och tabellen över mätobjekt med spill- och avrundningsfält per kategori, däribland Floor med spill 5 och runda uppåt 2,5, samt en rad för standardkategorin med spill 5 procent och steg 2,5.">
     <figcaption><strong>Objekt.</strong> Mätta kategorier och räknade typer på ett ställe — inklusive standardkategori, standards spill/avrundning och pennorna till överskrivningarna per objekt. Det är samma redigerare som i Mängdningsinställningarna.</figcaption>
@@ -247,6 +247,15 @@
     <img src="shots/10-mangd-tables.png" width="1440" height="820" alt="Vyn Schema: mängdschemana Quantity schedule och Dörrar & golv, vart och ett med knapparna Placera på ritning, Redigera mängdschema, Duplicera och Ta bort, samt Nytt mängdschema och Spara som mall.">
     <figcaption><strong>Schema.</strong> Sparade mängdscheman (tabelldefinitioner) — mallens <strong>Dörrar &amp; golv</strong> finns här, redo att placeras på ritningen. Härifrån sparar du också din egen mall (avsnitt 7).</figcaption>
   </figure>
+  <figure>
+    <img src="shots/18-mangd-cards-custom.png" width="1440" height="820" alt="Vyn Kort: de fyra inbyggda korten Rum och Area (läser utrymmesregistret), Väggar och Dörrar med Matas av-listorna och omkopplaren Visa kort, och under dem avsnittet Egna nyckeltal med det egna kortet Fönster test (Antalstyp · Fönster) med Visa kort ikryssad och knappen Ta bort, samt formuläret Namn, Typ (Antalstyp), Källa (Fönster), Visa kort och knappen Lägg till nyckeltal.">
+    <figcaption><strong>Kort — egna nyckeltal.</strong> Skapade kortet <strong>Fönster test</strong> räknar antalstypen <strong>Fönster</strong>: namn, typ och källa är allt du anger. Ett tomt namn blockerar Lägg till med ett felmeddelande i formuläret.</figcaption>
+  </figure>
+  <figure>
+    <img src="shots/19-mangd-overview-custom.png" width="1440" height="820" alt="Vyn Översikt med det egna kortet Fönster test 1 st efter de inbyggda korten Rum 2 st, Area 508,5 m², Väggar 0 m och Dörrar 3 st; därunder Beställningstalen Nettoyta 517,6 m², Beställningsyta 547,5 m², Rader 12 och Beställningslängd 50 m.">
+    <figcaption><strong>Översikt med eget nyckeltal.</strong> Samma kort på Översikt — <strong>Fönster test 1 st</strong> efter Dörrar. Talet är beräknat som alla korttal: klicka det för att spåra fönsterräkningarna (avsnitt 5).</figcaption>
+  </figure>
+  <p>Ett eget nyckeltal sparar bara sin källa — <strong>talet kan aldrig skrivas in eller skrivas över för hand</strong>. Kategorikort visar kategorins netto i dess naturenhet (mängdreglernas tal, aldrig en summa över enheter), antalstypkort räknade delar, Rum-kort registerrummens antal och Rumsarea summan av härledda rumsareor. Mätningar utanför mängdning räknas aldrig; raderas källkategorin eller antalstypen visar kortet 0 med <strong>Konfigurera</strong> i stället för ett felaktigt tal. De inbyggda kortens titlar och formler är fasta — bara deras synlighet och Matas av-val går att ändra. Samma redigerare finns i inställningarna på fliken Kort.</p>
   <figure>
     <img src="shots/11-mangd-order.png" width="1440" height="820" alt="Vyn Beställning: nyckeltalen Nettoyta 517,6 m², Beställningsyta 547,5 m², Rader 12 och Beställningslängd 50 m, filter för sida, kategori och rum, notisen om mätningen utanför mängdning och tabellen per kategori och rum med brutto, avdrag, netto, spill, beställning och antal. Varje beställningstal är en knapp.">
     <figcaption><strong>Beställning.</strong> Samma panel som dialogen Beställning: filter, rubriktal och rader per kategori·rum. Varje tal i kolumnen Beställning är en knapp — klicka för att spåra (nästa avsnitt).</figcaption>
@@ -324,7 +333,8 @@
         <tr><th scope="row">Antalstypen följer verktyget</th><td>Typen väljs en gång i Ny mätning och “gäller nästa objekt” — den följer <em>inte</em> automatiskt mallen. Byt den i panelen före första klicket.</td><td><span class="tag tag-partial">Delvis</span></td></tr>
         <tr><th scope="row">Rummet föreslås från klickpunkten</th><td>Efter ritning: chip i Egenskaper för areor vars mittpunkt ligger innanför en synlig länkad area. Gräns/överlapp/befintlig länk ger inget förslag; låst area får inaktiverat chip.</td><td><span class="tag tag-partial">Delvis</span></td></tr>
         <tr><th scope="row">Ta bort ur mängdningen</th><td>Markeringar: bulkknappar i fotraden, badge per rad, filter på mängdtillstånd, ett ångrasteg. Dold ≠ utanför mängdning.</td><td><span class="tag tag-built">Byggt</span></td></tr>
-        <tr><th scope="row">Ett Mängd-hem, flera vyer</th><td>Fönstret Mängd med Översikt, Objekt, Fält, Schema och Beställning över samma redigerare som inställningarna. Fönstret går att flytta och talen är livedata.</td><td><span class="tag tag-built">Byggt</span></td></tr>
+        <tr><th scope="row">Ett Mängd-hem, flera vyer</th><td>Fönstret Mängd med Översikt, Objekt, Fält, Schema, Kort och Beställning över samma redigerare som inställningarna. Fönstret går att flytta och talen är livedata.</td><td><span class="tag tag-built">Byggt</span></td></tr>
+        <tr><th scope="row">Egna nyckeltal på korten</th><td>Kort-vyn (och inställningarnas Kort-flik): Lägg till nyckeltal med namn, typ (Kategori, Antalstyp, Rum, Rumsarea) och källa; kortet visas efter de inbyggda i Översikt och på Mängdning-fliken, talet beräknas alltid från källan och kan spåras som varje annat korttal. De inbyggda kortens titlar och formler är fasta.</td><td><span class="tag tag-built">Byggt</span></td></tr>
         <tr><th scope="row">Ändra där du ser det (pennor/djup­länkar)</th><td>Konfigurera på korten och spill-pennorna i Översikt djup­länkar till rätt fält i rätt vy. Fältalternativ redigeras fortfarande i fältredigeraren.</td><td><span class="tag tag-built">Byggt</span></td></tr>
         <tr><th scope="row">Förklarbara tal</th><td>Klicka KPI, kort, total eller beställningsrad: källorna markeras på ritningen och uppställningen brutto→netto→spill→avrundat visas med uteslutna grupper och deras orsaker.</td><td><span class="tag tag-built">Byggt</span></td></tr>
         <tr><th scope="row">“Till ritningen” med smarta standardval</th><td>Placera-dialogen med förifylld bredd (mallens 180 mm) och standardlåda. Ingen fri-plats-sökning — lådan dras eller flyttas för hand.</td><td><span class="tag tag-partial">Delvis</span></td></tr>
@@ -369,6 +379,7 @@
     <li><span class="tag tag-partial">Delvis</span> <strong>Klassificeringen följer inte mallen automatiskt.</strong> Kategori, rum och antalstyp för nya mätningar ställs i Ny mätning och “gäller nästa objekt” tills du byter dem — mallen förifyller inte verktygens val åt dig.</li>
     <li><span class="tag tag-partial">Delvis</span> <strong>Äldre projekt med omdöpta standardkategorier</strong> (till exempel Floor döpt till Parquet före schema 29) känns inte igen av mallslotten och får en ny kategori från mallen. Omdöpta-i-dag och orörda standarder återanvänds däremot korrekt, också i äldre filer.</li>
     <li><strong>Vyn heter Schema, inte Tabeller.</strong> Samma sak, programmets namn — i inställningarna och i Mängd.</li>
+    <li><span class="tag tag-partial">Delvis</span> <strong>Ett eget nyckeltal räknar bara sin källas naturenhet.</strong> Ett kategorikort visar netto för mängdtypen (längd, area, antal, vinkel, lutning eller volym) som kategorin har räknade mängdrader i — aldrig en summa över enheter och aldrig ett handskrivet tal. De inbyggda kortens titlar och formler (Rum, Area, Väggar, Dörrar) går inte att ändra; bara synlighet och Matas av-källor.</li>
     <li><strong>Demodata på engelska.</strong> Skärmbildernas demoprojekt bär engelska kategori- och rumsnamn (Floor, Warehouse, Fire class) i själva filen. Svenska installationer visar svenska standardnamn i nya projekt.</li>
   </ul>
   <h3>Prova själv — checklistan från exemplaret</h3>
@@ -379,6 +390,7 @@
     <li>Markera arean, öppna Egenskaper — finns rumsförslaget? Länka eller avvisa.</li>
     <li>Ctrl+L: ta bort en testyta ur mängdningen. Kolla märket på raden.</li>
     <li>Öppna Mängd → Översikt. Klicka en rad i Beställning och räkna uppställningen för hand.</li>
+    <li>I Kort-vyn: lägg till ett eget nyckeltal (t.ex. Fönster test på antalstypen Fönster), gå till Översikt och klicka talet för att spåra källorna.</li>
     <li>Placera schemat Dörrar &amp; golv på ritningen. Ändra en mätning och se tabellen följa med.</li>
     <li>Spara projektet som din egen mall (Schema → Spara som mall…) — och Ångra mallen en gång för att se att den är ett steg.</li>
   </ol>

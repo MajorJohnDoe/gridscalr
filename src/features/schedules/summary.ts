@@ -18,14 +18,19 @@ import type {
   SummaryCardId,
 } from "../../model/types";
 import { spaceAreas } from "../spaces";
+import { computeCustomSummaryCards, type CustomSummaryCardValue } from "./customSummary";
 import { createKeyCache } from "./model/cache";
+
+export type { CustomSummaryCardValue } from "./customSummary";
 import { filterSignature, itemMatchesFilters, scheduleFilterContext } from "./model/filters";
 
 /**
- * The four summary KPI cards and the built-in quantity table. A role is read
- * from `summaryRole`, never matched by name: a missing role reports zero with a
- * Configure affordance instead of a plausible wrong number. Derived areas come
- * from the spaces feature and are never recomputed here.
+ * The four summary KPI cards, the user-defined key figures and the built-in
+ * quantity table. A role is read from `summaryRole`, never matched by name: a
+ * missing role reports zero with a Configure affordance instead of a plausible
+ * wrong number. Derived areas come from the spaces feature and are never
+ * recomputed here; custom cards compute in `./customSummary` from the same
+ * sources. The built-in cards keep their fixed titles, sources and formulas.
  */
 
 export interface SummaryCardValue {
@@ -66,6 +71,8 @@ export interface SummaryTable {
 
 export interface SummaryModel {
   cards: SummaryCardValue[];
+  /** User-defined key figures, derived, in definition order. */
+  customCards: CustomSummaryCardValue[];
   table: SummaryTable;
   roomCount: number;
 }
@@ -280,6 +287,7 @@ function compute(project: Project, filter?: ScheduleFilter): SummaryModel {
 
   return {
     cards,
+    customCards: computeCustomSummaryCards(project, rooms, areas),
     table: {
       rows,
       totals: toRow(totals, lengthUnit, areaUnit),

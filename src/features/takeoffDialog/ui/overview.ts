@@ -30,6 +30,8 @@ import { showTrace, traceForRequest, traceRegionElement } from "./trace";
 export interface OverviewCallbacks {
   /** Card Configure: lens switch for Walls/Doors, the space register for Rooms/Area. */
   onConfigureCard: (cardId: SummaryCardId) => void;
+  /** Custom key-figure Configure: lands on the card's editor row in the Cards lens. */
+  onConfigureCustomCard?: (cardId: string) => void;
   /** Opens the Order lens and focuses its table. */
   onOpenOrder: () => void;
   /** Opens the Objects lens on a category's waste/rounding override. */
@@ -114,6 +116,22 @@ export function overviewSection(callbacks: OverviewCallbacks): HTMLElement {
           label,
           traceCallbacks,
         );
+      },
+      {
+        customCards: summary.customCards,
+        onConfigureCustom: callbacks.onConfigureCustomCard,
+        onTraceCustom: (cardId) => {
+          const current = store.project;
+          if (!current) return;
+          const card = summary.customCards.find((entry) => entry.id === cardId);
+          const label = `${card?.name ?? cardId}${card ? `: ${card.text} ${card.unit}` : ""}`;
+          showTrace(
+            traceRegion,
+            traceQuantity(current, { kind: "customCard", cardId }),
+            label,
+            traceCallbacks,
+          );
+        },
       },
     ),
   );

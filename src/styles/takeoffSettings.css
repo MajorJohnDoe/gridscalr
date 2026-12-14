@@ -450,3 +450,70 @@
 .takeoff-cards-later {
   margin-top: 10px;
 }
+
+/* Own key figures (custom summary cards) */
+
+.takeoff-custom-cards {
+  margin-top: 14px;
+}
+
+.takeoff-custom-cards h4 {
+  margin: 0 0 2px;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.takeoff-custom-card-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.takeoff-custom-card h5 {
+  margin: 0;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.takeoff-custom-card-delete {
+  margin-top: 4px;
+}
+
+.takeoff-custom-card-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px 12px;
+  margin-top: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--border-soft);
+  border-radius: 6px;
+  background: var(--surface-inset);
+}
+
+.takeoff-custom-card-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.takeoff-custom-card-field-label {
+  color: var(--muted-2);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.takeoff-custom-card-error {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--warning);
+  font-size: 11px;
+}

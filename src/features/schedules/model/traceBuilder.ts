@@ -72,6 +72,7 @@ export interface QuantityTraceResult {
 
 export type QuantityTraceContext =
   | { kind: "card"; cardId: SummaryCardId; filter?: ScheduleFilter }
+  | { kind: "customCard"; cardId: string; filter?: ScheduleFilter }
   | { kind: "orderRow"; row: QuantityRow; filters: QuantityFilters }
   | { kind: "orderTotal"; total: QuantityTypeTotal; filters: QuantityFilters }
   | { kind: "orderAll"; filters: QuantityFilters }

@@ -176,6 +176,29 @@ export interface SummarySettings {
   cards: SummaryCard[];
 }
 
+/** Schema 29: what one user-defined summary key figure counts. */
+export type CustomSummaryCardKind = "category" | "countType" | "spaces" | "spaceArea";
+
+/**
+ * Schema 29: one user-defined summary key figure ("egna nyckeltal"). The card
+ * stores intent only — which source it reads — never a value: the number is
+ * always derived from the source's natural total (category quantity net,
+ * counted pieces, register room count, or summed derived room areas), so it
+ * can never be hand-edited or go stale. `sourceId` is a category id for
+ * `category` cards and a count-type id for `countType` cards; the spaces
+ * kinds ignore it. A dangling `sourceId` is kept and reported by the
+ * integrity validator; the card then renders zero with a Configure action.
+ */
+export interface CustomSummaryCard {
+  /** Stable id such as `customcard_3f9a`. Never reused. */
+  id: string;
+  /** Editable display title shown on the card. */
+  name: string;
+  kind: CustomSummaryCardKind;
+  sourceId?: string;
+  visible: boolean;
+}
+
 /**
  * Schema 29: a stored takeoff template. The snapshot is by value: deep copies
  * of the selected definitions in their existing shapes, never references into

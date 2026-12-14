@@ -265,12 +265,23 @@ async function main() {
     ["objects", "08-mangd-objects.png"],
     ["fields", "09-mangd-fields.png"],
     ["tables", "10-mangd-tables.png"],
+    ["cards", "18-mangd-cards-custom.png"],
   ]) {
     await dialog.locator(`.takeoff-dialog-tab[data-lens="${lens}"]`).click();
     await page.waitForTimeout(350);
+    if (lens === "cards") {
+      await dialog.locator(".takeoff-custom-card-name").fill("Fönster test");
+      await dialog.locator(".takeoff-custom-card-source").selectOption("window");
+      await dialog.locator(".takeoff-custom-card-add").click();
+      await page.waitForTimeout(350);
+    }
     logStep(`mangd ${lens}`, await textOf(dialog));
     await shot(file, dialog);
   }
+  await dialog.locator('.takeoff-dialog-tab[data-lens="overview"]').click();
+  await page.waitForTimeout(400);
+  logStep("mangd overview with custom card", await textOf(dialog));
+  await shot("19-mangd-overview-custom.png", dialog);
   await dialog.locator('.takeoff-dialog-tab[data-lens="order"]').click();
   await page.waitForTimeout(400);
   logStep("mangd order", await textOf(dialog));

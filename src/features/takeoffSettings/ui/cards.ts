@@ -5,12 +5,15 @@ import { store } from "../../../state/store";
 import { clear, el } from "../../../ui/dom";
 import { t, type MessageKey } from "../../../i18n";
 import { TAKEOFF_CARD_IDS, cardFeed, cardHasObjectFeed, setSummaryCardVisible } from "../model";
+import { customCardsSection } from "./customCards";
 
 /**
  * Cards tab. Each of the four KPI cards shows its visibility switch and, for
  * Walls and Doors, the list of objects that feed it. Rooms and Area explain
  * that they read the space register. A stored role without a card stays in the
- * project and is never listed here.
+ * project and is never listed here. Below the built-ins, the user's own key
+ * figures are created, shown/hidden and deleted (one shared editor, also
+ * mounted by the takeoff workspace Cards lens).
  */
 
 export function cardsSection(focusId?: string): HTMLElement {
@@ -23,14 +26,16 @@ export function cardsSection(focusId?: string): HTMLElement {
   const render = () => {
     clear(list);
     for (const id of TAKEOFF_CARD_IDS) list.append(cardBlock(id, render));
-    list.append(el("p", "settings-note takeoff-cards-later", t("takeoffSettings.cards.moreLater")));
   };
 
   render();
+  root.append(customCardsSection());
   if (focusId) {
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
-        const card = list.querySelector<HTMLElement>(`[data-card-id="${focusId}"]`);
+        const card =
+          root.querySelector<HTMLElement>(`[data-card-id="${focusId}"]`) ??
+          root.querySelector<HTMLElement>(`[data-custom-card-id="${focusId}"]`);
         card?.focus();
         card?.scrollIntoView?.({ block: "nearest" });
       }),

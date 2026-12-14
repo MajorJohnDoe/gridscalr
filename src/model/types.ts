@@ -1,5 +1,6 @@
 import type {
   Category,
+  CustomSummaryCard,
   CustomValue,
   FieldDefinition,
   FieldSet,
@@ -13,6 +14,8 @@ import type {
 export type {
   Category,
   CategorySummaryRole,
+  CustomSummaryCard,
+  CustomSummaryCardKind,
   CustomValue,
   FieldAppliesTo,
   FieldDefinition,
@@ -644,6 +647,8 @@ export interface Project {
   schedules: ScheduleDefinition[];
   /** Schema 29: stored takeoff templates (snapshots by value). Absent means none. */
   takeoffTemplates?: TakeoffTemplate[];
+  /** Schema 29: user-defined summary key figures. Absent means none. */
+  customSummaryCards?: CustomSummaryCard[];
   /** Embedded image payloads keyed by asset id. Items reference these by id. */
   assets: Record<string, ImageAsset>;
   /** Canonical page order. Array position is the display page number. */

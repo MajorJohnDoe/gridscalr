@@ -145,6 +145,10 @@ function configure(id: SummaryCardId, host: SummaryPanelHost): void {
   void Promise.resolve(host.openTakeoffSettings?.("cards", id)).then(() => reschedule(host));
 }
 
+function configureCustom(id: string, host: SummaryPanelHost): void {
+  void Promise.resolve(host.openTakeoffSettings?.("cards", id)).then(() => reschedule(host));
+}
+
 function navigateRow(
   row: ScheduleRow,
   source: ScheduleResult["source"],
@@ -189,7 +193,12 @@ export function renderSummaryPanel(host: SummaryPanelHost, previousScroll = 0): 
   const result = schedule ? cachedSchedule(store.revision, project, schedule, { extra }) : null;
 
   const root = el("div", "schedules-panel");
-  root.append(summaryCardsElement(summary.cards, (id) => configure(id, host)));
+  root.append(
+    summaryCardsElement(summary.cards, (id) => configure(id, host), "schedules-card", undefined, {
+      customCards: summary.customCards,
+      onConfigureCustom: (id) => configureCustom(id, host),
+    }),
+  );
 
   const hasSchedule = Boolean(schedule);
   const noScheduleReason = t("schedules.action.noSchedule");

@@ -1,14 +1,17 @@
 import { scheduleFieldRefResolves, scheduleFieldRefs } from "./schedules";
 import {
   SUMMARY_CARD_IDS,
+  customSummaryCardUsesSourceId,
   isCategorySummaryRole,
   isCountSummaryRole,
+  isCustomSummaryCardKind,
   isSummaryCardId,
 } from "./summary";
 import type { ProjectIssue, ProjectIssueSeverity } from "./integrity";
 import type {
   Category,
   CountTypeDef,
+  CustomSummaryCard,
   FieldDefinition,
   FieldSet,
   Project,
@@ -212,6 +215,75 @@ function validateTemplateSettings(
   }
 }
 
+/**
+ * User-defined summary key figures. A category or count-type card whose
+ * source was deleted dangles: reported here and preserved, never dropped or
+ * remapped — the card renders zero with a Configure action instead. The
+ * spaces kinds carry no source, so a stored `sourceId` on one is reported.
+ */
+function validateCustomSummaryCards(project: Project, issues: ProjectIssue[]): void {
+  const categoryIds = new Set(project.categories.map((category) => category.id));
+  const countTypeIds = new Set(project.countTypes.map((type) => type.id));
+  const ids = new Set<string>();
+  for (const card of asArray<CustomSummaryCard>(project.customSummaryCards)) {
+    if (!card || typeof card.id !== "string" || !card.id) continue;
+    const entity = { kind: "customSummaryCard", id: card.id };
+    if (ids.has(card.id)) {
+      issues.push({
+        severity: "error",
+        code: "duplicateCustomSummaryCardId",
+        message: "duplicateCustomSummaryCardId",
+        entity,
+      });
+    } else ids.add(card.id);
+    if (typeof card.name !== "string" || !card.name.trim()) {
+      issues.push({
+        severity: "warning",
+        code: "missingCustomSummaryCardName",
+        message: "missingCustomSummaryCardName",
+        entity,
+      });
+    }
+    if (typeof card.visible !== "boolean") {
+      issues.push({
+        severity: "warning",
+        code: "invalidCustomSummaryCardVisibility",
+        message: "invalidCustomSummaryCardVisibility",
+        entity,
+      });
+    }
+    if (!isCustomSummaryCardKind(card.kind)) {
+      issues.push({
+        severity: "error",
+        code: "invalidCustomSummaryCardKind",
+        message: "invalidCustomSummaryCardKind",
+        entity,
+      });
+      continue;
+    }
+    if (customSummaryCardUsesSourceId(card.kind)) {
+      const missing =
+        card.kind === "category"
+          ? !card.sourceId || !categoryIds.has(card.sourceId)
+          : !card.sourceId || !countTypeIds.has(card.sourceId);
+      if (missing) {
+        const code =
+          card.kind === "category"
+            ? "missingCustomSummaryCardCategory"
+            : "missingCustomSummaryCardCountType";
+        issues.push({ severity: "warning", code, message: code, entity });
+      }
+    } else if (card.sourceId !== undefined) {
+      issues.push({
+        severity: "warning",
+        code: "unexpectedCustomSummaryCardSource",
+        message: "unexpectedCustomSummaryCardSource",
+        entity,
+      });
+    }
+  }
+}
+
 /** All schema 29 rules. Templates are optional, so absence is never an issue. */
 export function validateSchema29(project: Project): ProjectIssue[] {
   const issues: ProjectIssue[] = [];
@@ -240,5 +312,6 @@ export function validateSchema29(project: Project): ProjectIssue[] {
     validateTemplateSchedules(template, fieldById, categoryIds, countTypeIds, issues);
     validateTemplateSettings(template, categoryIds, issues);
   }
+  validateCustomSummaryCards(project, issues);
   return issues;
 }
