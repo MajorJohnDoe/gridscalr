@@ -195,6 +195,46 @@
   font-size: 11px;
 }
 
+/*
+ * The right-panel Takeoff tab is not a dialog: it keeps its pre-scheme
+ * palette dialog steps (the values the palettes and the old shared ramp
+ * defined before the unified dark dialog ramp in tokens.css), so the panel
+ * table looks exactly as it did before the dialog scheme. Dialogs are
+ * mounted on document.body, never inside this panel, so these scoped
+ * custom properties cannot reach them; every .modal surface keeps the
+ * shared ramp. Light palettes define their own steps and need no override.
+ */
+:root[data-theme="steel"] .schedules-panel {
+  --dialog-shell: #454545;
+  --dialog-panel: #575757;
+  --dialog-inset: #2e2e2e;
+  --dialog-head: #636363;
+  --dialog-border: #7d7d7d;
+  --dialog-border-strong: #9a9a9a;
+}
+
+:root[data-theme="medium-grey"] .schedules-panel {
+  --dialog-shell: #282b2e;
+  --dialog-panel: #3e4245;
+  --dialog-inset: #1f2123;
+  --dialog-head: #4f555c;
+  --dialog-border: #6b7177;
+  --dialog-border-strong: #8a9096;
+}
+
+:root[data-theme="navy"] .schedules-panel,
+:root[data-theme="slate"] .schedules-panel,
+:root[data-theme="dark-grey"] .schedules-panel,
+:root[data-theme="graphite"] .schedules-panel,
+:root[data-theme="jade"] .schedules-panel {
+  --dialog-shell: #121a26;
+  --dialog-panel: #1f2a3a;
+  --dialog-inset: #0d141e;
+  --dialog-head: #31445e;
+  --dialog-border: #465f7d;
+  --dialog-border-strong: #627b9c;
+}
+
 /* ---------- Live table ---------- */
 
 .schedules-table-wrap {
