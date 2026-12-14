@@ -601,6 +601,8 @@ describe("shared dark dialog ramp (#556)", () => {
     "--dialog-panel": "#1f2a3a",
     "--dialog-inset": "#0d141e",
     "--dialog-head": "#31445e",
+    "--dialog-border": "#465f7d",
+    "--dialog-border-strong": "#627b9c",
   };
   const lightness = (hex: string) => {
     const channels = [1, 3, 5].map(
@@ -664,13 +666,57 @@ describe("shared dark dialog ramp (#556)", () => {
     }
   });
 
+  it("keeps dialog borders visible against shell, panel and inset in every palette (#557)", () => {
+    // A border sits between two surfaces: matching only one neighbour is
+    // the Slate screenshot bug, where card edges vanished against the
+    // panel step. The gate pins both roles against all three steps.
+    const shared = sharedDialogTokens();
+    for (const theme of THEMES) {
+      const issues = checkThemeTokens(theme, readCss(`src/styles/themes/${theme}.css`), shared);
+      expect(
+        issues.filter((issue) => issue.includes("--dialog-border")),
+        theme,
+      ).toEqual([]);
+    }
+    // A steel border tuned to the panel step alone disappears there.
+    const faded = readCss("src/styles/themes/steel.css").replace(
+      /--dialog-border:\s*#[0-9a-f]{6};/i,
+      "--dialog-border: #575757;",
+    );
+    const issues = checkThemeTokens("steel", faded, shared);
+    expect(
+      issues.some(
+        (issue) =>
+          issue.includes("--dialog-border on --dialog-panel") && issue.includes("needs 1.6:1"),
+      ),
+    ).toBe(true);
+    // The strong role has the higher bar, on the shared ramp too.
+    const weakStrong = readCss("src/styles/themes/light-green.css").replace(
+      /--dialog-border-strong:\s*#[0-9a-f]{6};/i,
+      "--dialog-border-strong: #d5dde7;",
+    );
+    expect(
+      checkThemeTokens("light-green", weakStrong, shared).some(
+        (issue) =>
+          issue.includes("--dialog-border-strong on --dialog-inset") &&
+          issue.includes("needs 2.1:1"),
+      ),
+    ).toBe(true);
+    // Steel and the light palettes define their own border values.
+    for (const theme of THEMES.filter((entry) => !SHARED_DARK_DIALOG_THEMES.includes(entry))) {
+      const tokens = parseTokens(readCss(`src/styles/themes/${theme}.css`));
+      expect(tokens.has("--dialog-border"), `${theme}: --dialog-border`).toBe(true);
+      expect(tokens.has("--dialog-border-strong"), `${theme}: --dialog-border-strong`).toBe(true);
+    }
+  });
+
   it("stays honest without the ramp, for steel, and when a dark palette forks its own step", () => {
     const shared = sharedDialogTokens();
     // A shared dark palette checked on its own file reports the steps missing:
     // the gate cannot pass it by silently skipping the dialog pairs.
     const navyCss = readCss("src/styles/themes/navy.css");
     expect(checkThemeTokens("navy", navyCss)).toContain(
-      "navy: missing --dialog-shell, --dialog-panel, --dialog-inset, --dialog-head",
+      "navy: missing --dialog-shell, --dialog-panel, --dialog-inset, --dialog-head, --dialog-border, --dialog-border-strong",
     );
     // Steel never borrows the ramp: even with it offered, a Steel file that
     // drops a step still fails for that step.

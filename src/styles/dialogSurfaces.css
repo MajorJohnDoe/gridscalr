@@ -25,7 +25,7 @@
   position: sticky;
   top: 0;
   padding: 10px 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--dialog-border);
   border-radius: 8px;
   background: var(--dialog-panel);
 }
@@ -44,7 +44,7 @@
   justify-content: space-between;
   gap: 10px;
   padding: 4px 0;
-  border-bottom: 1px solid var(--border-soft);
+  border-bottom: 1px solid var(--dialog-border);
   color: var(--muted);
   font-size: 12px;
 }
@@ -68,7 +68,7 @@
 .export-summary-file {
   margin-top: 3px;
   padding: 6px 8px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--dialog-border);
   border-radius: 6px;
   background: var(--dialog-inset);
   color: var(--jade-bright);
@@ -94,7 +94,7 @@
 }
 
 .export-advanced {
-  border: 1px solid var(--border);
+  border: 1px solid var(--dialog-border);
   border-radius: 8px;
   padding: 8px 10px;
   background: var(--dialog-inset);
@@ -129,7 +129,7 @@
 
 .quantity-kpi {
   padding: 8px 10px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--dialog-border);
   border-radius: 7px;
   background: var(--dialog-panel);
 }
@@ -182,7 +182,7 @@
   width: 100%;
   border-collapse: separate;
   border-spacing: 0;
-  border: 1px solid var(--border);
+  border: 1px solid var(--dialog-border);
   border-radius: 7px;
   background: var(--dialog-inset);
   font-size: 12px;
@@ -194,7 +194,7 @@
   z-index: 1;
   background: var(--dialog-head);
   padding: 7px 10px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--dialog-border-strong);
   color: var(--text);
   font-size: 10px;
   letter-spacing: 0.05em;
@@ -209,7 +209,7 @@
 
 .quantity-table td {
   padding: 7px 10px;
-  border-bottom: 1px solid var(--border-soft);
+  border-bottom: 1px solid var(--dialog-border);
   color: var(--muted);
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -264,7 +264,7 @@
 }
 
 .quantity-table-total td {
-  border-top: 2px solid var(--border);
+  border-top: 2px solid var(--dialog-border-strong);
   border-bottom: 0;
   color: var(--text);
   font-weight: 700;
@@ -296,7 +296,7 @@
 .modal .select,
 .modal textarea.input {
   background: var(--dialog-inset);
-  border-color: var(--border);
+  border-color: var(--dialog-border);
 }
 
 .modal .input:focus,
@@ -309,9 +309,172 @@
 }
 
 .quantity-table tbody tr:nth-child(even) {
-  background: color-mix(in srgb, var(--dialog-panel) 20%, transparent);
+  background: color-mix(in srgb, var(--dialog-panel) 58%, var(--dialog-inset));
 }
 
 .quantity-table tbody tr:hover {
-  background: var(--hover-soft);
+  background: color-mix(in srgb, var(--dialog-head) 62%, var(--dialog-inset));
+}
+
+.quantity-table tbody tr:focus-within {
+  background: color-mix(
+    in srgb,
+    var(--jade) 14%,
+    color-mix(in srgb, var(--dialog-head) 68%, var(--dialog-inset))
+  );
+}
+
+/* ---------- Readable dialog tables and borders (#557) ---------- */
+
+/*
+ * The Markups / right-panel Mängdning pattern applied to the editor tables
+ * inside dialogs: a perceptible zebra step (the panel tone mixed into the
+ * inset ground, never a transparent wash over an unknown surface), a
+ * --dialog-border rule under every row, the --dialog-head band with a
+ * strong bottom edge on heads and group rows, and a whole-row tint on
+ * hover and while a cell edit has focus (:focus-within). Scoped to .modal
+ * so the right-panel summary table — already the good reference — keeps
+ * its own pattern outside dialogs. Cards, KPI boxes, filter and nav
+ * shells and section bands share the same border roles; dialog heads,
+ * footers and totals take the strong role.
+ */
+.modal .settings-section,
+.modal .takeoff-dialog-nav,
+.modal .takeoff-dialog-order-row,
+.modal .schedules-builder-section,
+.modal .schedules-builder-rail,
+.modal .schedules-builder-chip,
+.modal .schedules-builder-custom-filter,
+.modal .schedules-preview-body,
+.modal .schedules-card,
+.modal .schedules-table-wrap,
+.modal .schedules-csv-table-wrap,
+.modal .btn-ghost {
+  border-color: var(--dialog-border);
+}
+
+.modal .modal-header {
+  border-bottom-color: var(--dialog-border-strong);
+}
+
+.modal .modal-footer {
+  border-top-color: var(--dialog-border-strong);
+}
+
+.modal .settings-section h3 {
+  border-bottom-color: var(--dialog-border-strong);
+}
+
+.modal .schedules-table td,
+.modal .schedules-csv-table td {
+  border-bottom-color: var(--dialog-border);
+}
+
+.modal .schedules-table thead th,
+.modal .schedules-csv-table th {
+  border-bottom-color: var(--dialog-border-strong);
+}
+
+.modal .schedules-table tbody tr:nth-child(even),
+.modal .schedules-csv-table tbody tr:nth-child(even) {
+  background: color-mix(in srgb, var(--dialog-panel) 58%, var(--dialog-inset));
+}
+
+.modal .schedules-table tbody tr:hover,
+.modal .schedules-csv-table tbody tr:hover {
+  background: color-mix(in srgb, var(--dialog-head) 62%, var(--dialog-inset));
+}
+
+.modal .schedules-table tbody tr:focus-within,
+.modal .schedules-csv-table tbody tr:focus-within {
+  background: color-mix(
+    in srgb,
+    var(--jade) 14%,
+    color-mix(in srgb, var(--dialog-head) 68%, var(--dialog-inset))
+  );
+}
+
+.modal .schedules-group-row td,
+.modal .schedules-total-row td {
+  border-top-color: var(--dialog-border-strong);
+}
+
+.modal .schedules-group-row td {
+  background: var(--dialog-head);
+  border-bottom-color: var(--dialog-border-strong);
+}
+
+/*
+ * The Objekt table's pinned Actions column has an opaque background so
+ * rows scrolling underneath never show through; it must carry the same
+ * zebra/hover/focus step as its row or the row breaks at the last column.
+ * The group band spans the whole table and is not pinned.
+ */
+.modal .takeoff-object-table td:last-child {
+  background: var(--dialog-inset);
+}
+
+.modal .takeoff-object-table tbody tr:nth-child(even) td:last-child {
+  background: color-mix(in srgb, var(--dialog-panel) 58%, var(--dialog-inset));
+}
+
+.modal .takeoff-object-table tbody tr:hover td:last-child {
+  background: color-mix(in srgb, var(--dialog-head) 62%, var(--dialog-inset));
+}
+
+.modal .takeoff-object-table tbody tr:focus-within td:last-child {
+  background: color-mix(
+    in srgb,
+    var(--jade) 14%,
+    color-mix(in srgb, var(--dialog-head) 68%, var(--dialog-inset))
+  );
+}
+
+.modal .takeoff-object-table td.takeoff-object-group-cell,
+.modal .takeoff-object-table tbody tr:nth-child(even) td.takeoff-object-group-cell {
+  position: static;
+  background: var(--dialog-head);
+  box-shadow: none;
+  border-bottom-color: var(--dialog-border-strong);
+}
+
+/* Fält and Schema lens lists: the same inset/zebra rows with separators. */
+.modal .takeoff-field-row,
+.modal .takeoff-table-row {
+  padding-inline: 6px;
+  border-bottom-color: var(--dialog-border);
+}
+
+.modal .takeoff-field-list .takeoff-field-row:nth-child(odd),
+.modal .takeoff-table-list .takeoff-table-row:nth-child(odd) {
+  background: var(--dialog-inset);
+}
+
+.modal .takeoff-field-list .takeoff-field-row:nth-child(even),
+.modal .takeoff-table-list .takeoff-table-row:nth-child(even) {
+  background: color-mix(in srgb, var(--dialog-panel) 58%, var(--dialog-inset));
+}
+
+.modal .takeoff-field-row:hover,
+.modal .takeoff-table-row:hover {
+  background: color-mix(in srgb, var(--dialog-head) 62%, var(--dialog-inset));
+}
+
+.modal .takeoff-table-row:focus-within {
+  background: color-mix(
+    in srgb,
+    var(--jade) 14%,
+    color-mix(in srgb, var(--dialog-head) 68%, var(--dialog-inset))
+  );
+}
+
+/* Schedule-builder column rows: zebra step, row tint on hover and focus. */
+.modal .schedules-builder-column:nth-child(even) {
+  background: color-mix(in srgb, var(--dialog-inset) 55%, var(--dialog-panel));
+}
+
+.modal .schedules-builder-column:hover,
+.modal .schedules-builder-column:focus-within {
+  background: color-mix(in srgb, var(--dialog-head) 62%, var(--dialog-inset));
+  border-color: var(--dialog-border);
 }

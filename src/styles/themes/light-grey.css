@@ -57,6 +57,8 @@
   --dialog-panel: #f2f2f2;
   --dialog-inset: #c6c6c6;
   --dialog-head: #d8d8d8;
+  --dialog-border: #9a9a9a;
+  --dialog-border-strong: #7a7a7a;
   --selection-section-wash: linear-gradient(
     180deg,
     color-mix(in srgb, #dcecff 55%, transparent),

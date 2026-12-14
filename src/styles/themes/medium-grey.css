@@ -43,6 +43,8 @@
   --dialog-panel: #3e4245;
   --dialog-inset: #1f2123;
   --dialog-head: #4f555c;
+  --dialog-border: #6b7177;
+  --dialog-border-strong: #8a9096;
   --statusbar-bg: #26292b;
   --glass-panel: rgba(47, 51, 54, 0.96);
   --glass-cropbar: rgba(40, 43, 46, 0.94);

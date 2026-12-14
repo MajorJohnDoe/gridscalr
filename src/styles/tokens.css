@@ -39,6 +39,11 @@
   --dialog-panel: var(--panel-raised);
   --dialog-inset: var(--bg-deep);
   --dialog-head: var(--panel-hover);
+  /* Dialog borders (#557): every palette defines tuned values (steel/light
+     in themes/*, the shared dark group below); these defaults only keep an
+     unlisted palette sane, at the palette's own border strength. */
+  --dialog-border: var(--border);
+  --dialog-border-strong: var(--border-hover, var(--border));
   --text-primary: var(--text);
   --text-muted: var(--muted);
   --text-subtle: var(--muted-2);
@@ -112,4 +117,10 @@
   --dialog-panel: #1f2a3a;
   --dialog-inset: #0d141e;
   --dialog-head: #31445e;
+  /* Border roles (#557) on the same fixed ramp: picked from the phase-8 navy
+     border visibility (#3a4c64 hover / #36465c modal edge, both too faint
+     against --dialog-panel) and lifted until each clears the gate minima
+     against shell, panel and inset (border 2.20–2.81:1, strong 3.33–4.25:1). */
+  --dialog-border: #465f7d;
+  --dialog-border-strong: #627b9c;
 }

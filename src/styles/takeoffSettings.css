@@ -32,7 +32,7 @@
   gap: 6px;
   margin: 8px 0 6px;
   padding: 8px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--dialog-border);
   border-radius: 3px;
   background: var(--surface-tab);
 }
@@ -84,7 +84,7 @@
   align-items: center;
   gap: 4px 12px;
   padding: 6px 8px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--dialog-border);
   border-radius: 3px;
   background: var(--surface-inset);
 }
@@ -128,6 +128,8 @@
 .takeoff-object-table {
   width: 100%;
   border-collapse: collapse;
+  border: 1px solid var(--dialog-border);
+  background: var(--dialog-inset);
   font-size: 11px;
 }
 
@@ -146,7 +148,7 @@
      above 4.5:1 in every palette; the modal gradient itself is not a token. */
   background: var(--surface-tab);
   box-shadow:
-    inset 1px 0 0 var(--border-soft),
+    inset 1px 0 0 var(--dialog-border),
     -7px 0 9px -9px rgba(0, 0, 0, 0.55);
 }
 
@@ -158,13 +160,14 @@
 .takeoff-object-table th,
 .takeoff-object-table td {
   padding: 6px 6px;
-  border-bottom: 1px solid var(--border-soft);
+  border-bottom: 1px solid var(--dialog-border);
   text-align: left;
   vertical-align: top;
 }
 
 .takeoff-object-table thead th {
   padding-top: 4px;
+  border-bottom: 1px solid var(--dialog-border-strong);
   background: var(--dialog-head);
   color: var(--text);
   font-size: 10px;
@@ -174,11 +177,19 @@
 }
 
 .takeoff-object-table tbody tr:nth-child(even) {
-  background: color-mix(in srgb, var(--dialog-panel) 22%, transparent);
+  background: color-mix(in srgb, var(--dialog-panel) 58%, var(--dialog-inset));
 }
 
 .takeoff-object-table tbody tr:hover {
-  background: var(--hover-soft);
+  background: color-mix(in srgb, var(--dialog-head) 62%, var(--dialog-inset));
+}
+
+.takeoff-object-table tbody tr:focus-within {
+  background: color-mix(
+    in srgb,
+    var(--jade) 14%,
+    color-mix(in srgb, var(--dialog-head) 68%, var(--dialog-inset))
+  );
 }
 
 .takeoff-object-name {
@@ -232,6 +243,7 @@
 .takeoff-object-table td.takeoff-object-group-cell {
   position: static;
   box-shadow: none;
+  border-bottom-color: var(--dialog-border-strong);
   background: var(--dialog-head);
   color: var(--text);
   font-size: 10px;
@@ -271,6 +283,8 @@
 
 .takeoff-object-quantity .category-override-input {
   width: 104px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 .takeoff-object-actions {
@@ -313,7 +327,7 @@
   flex-wrap: wrap;
   gap: 4px 10px;
   padding: 4px 0;
-  border-bottom: 1px solid var(--border-soft);
+  border-bottom: 1px solid var(--dialog-border);
 }
 
 .takeoff-field-row:last-child {
@@ -352,7 +366,7 @@
   align-items: center;
   gap: 8px;
   padding: 6px 0;
-  border-bottom: 1px solid var(--border-soft);
+  border-bottom: 1px solid var(--dialog-border);
 }
 
 .takeoff-table-row:last-child {
@@ -400,7 +414,7 @@
 
 .takeoff-card {
   padding: 8px 10px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--dialog-border);
   border-radius: 6px;
   background: var(--surface-inset);
 }
@@ -501,7 +515,7 @@
   gap: 8px 12px;
   margin-top: 10px;
   padding: 8px 10px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--dialog-border);
   border-radius: 6px;
   background: var(--surface-inset);
 }

@@ -23,12 +23,18 @@ export const THEMES = [
   "slate",
 ];
 
-/** The dialog surface steps (#554), shared by the dark ramp below (#556). */
+/**
+ * The dialog surface steps (#554), shared by the dark ramp below (#556), plus
+ * the dialog border roles (#557): ordinary card/table edges and the stronger
+ * head/total edges. The border tokens ride the same shared block.
+ */
 export const DIALOG_TOKENS = [
   "--dialog-shell",
   "--dialog-panel",
   "--dialog-inset",
   "--dialog-head",
+  "--dialog-border",
+  "--dialog-border-strong",
 ];
 
 /**
@@ -76,6 +82,8 @@ export const REQUIRED = [
   "--dialog-panel",
   "--dialog-inset",
   "--dialog-head",
+  "--dialog-border",
+  "--dialog-border-strong",
   "--chrome-topbar",
   "--chrome-rail",
   /* The canvas and welcome glows read this token without a literal fallback. */
@@ -148,6 +156,17 @@ const PAIRS = [
   ["--muted", "--dialog-inset", 4.5],
   ["--text-strong", "--dialog-panel", 4.5],
   ["--text-strong", "--dialog-head", 4.5],
+  /* Dialog borders (#557): a border is drawn between two neighbouring
+     surfaces, so each role must stay visible against shell, panel and
+     inset alike — never only against the surface it happens to sit on in
+     one screenshot. The thresholds are the shipped minima across all
+     seven palettes; the strong role clears a higher bar everywhere. */
+  ["--dialog-border", "--dialog-shell", 1.6],
+  ["--dialog-border", "--dialog-panel", 1.6],
+  ["--dialog-border", "--dialog-inset", 1.6],
+  ["--dialog-border-strong", "--dialog-shell", 2.1],
+  ["--dialog-border-strong", "--dialog-panel", 2.1],
+  ["--dialog-border-strong", "--dialog-inset", 2.1],
   /* Scrollbar thumbs are UI-component affordances drawn over the panel and
      Markups surfaces (the track is transparent), so each state must clear
      the WCAG non-text 3:1 bar there; hover and active only get stronger. */

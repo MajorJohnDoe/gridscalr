@@ -391,6 +391,28 @@ async function main() {
     console.log("shot 17-placed-table-closeup.png");
   }
 
+  // 5b) Steel "after" proof of readable dialog tables and borders (#557):
+  //     the Objekt lens (the bad example before the fix), Beställning and the
+  //     Översikt cards, still in the default Steel theme.
+  const summarySteelAfter = await openSummaryTab(page);
+  await summarySteelAfter.locator(".schedules-takeoff-workspace").click();
+  const steelAfterDialog = page.locator(".takeoff-dialog-modal");
+  await steelAfterDialog.waitFor();
+  await steelAfterDialog.locator('.takeoff-dialog-tab[data-lens="objects"]').click();
+  await page.waitForTimeout(400);
+  logStep("mangd objects (steel, after)", await textOf(steelAfterDialog));
+  await shot("25-mangd-objects-after-steel.png", steelAfterDialog);
+  await steelAfterDialog.locator('.takeoff-dialog-tab[data-lens="order"]').click();
+  await page.waitForTimeout(400);
+  logStep("mangd order (steel, after)", await textOf(steelAfterDialog));
+  await shot("26-mangd-order-after-steel.png", steelAfterDialog);
+  await steelAfterDialog.locator('.takeoff-dialog-tab[data-lens="overview"]').click();
+  await page.waitForTimeout(400);
+  logStep("mangd overview (steel, after)", await textOf(steelAfterDialog));
+  await shot("27-mangd-overview-after-steel.png", steelAfterDialog);
+  await page.keyboard.press("Escape");
+  await steelAfterDialog.waitFor({ state: "detached" }).catch(() => undefined);
+
   // 6) Light-theme proof of the dialog surface hierarchy (#554): the same
   //    Mängd dialog in Light Green, after the Preferences theme switch.
   await page.locator('.menu-trigger[data-menu="settings"]').click();
@@ -447,6 +469,56 @@ async function main() {
   await page.waitForTimeout(400);
   logStep("markups (navy)", await textOf(navyMarkups));
   await shot("24-markups-navy.png");
+
+  // 8) Navy and Slate "after" proof of readable dialog tables and borders
+  //    (#557): the same three Mängd views in Navy (ramp still active), then
+  //    in Slate, where the card/box border lines were barely visible.
+  const summaryNavyAfter = await openSummaryTab(page);
+  await summaryNavyAfter.locator(".schedules-takeoff-workspace").click();
+  const navyAfterDialog = page.locator(".takeoff-dialog-modal");
+  await navyAfterDialog.waitFor();
+  await navyAfterDialog.locator('.takeoff-dialog-tab[data-lens="objects"]').click();
+  await page.waitForTimeout(400);
+  logStep("mangd objects (navy, after)", await textOf(navyAfterDialog));
+  await shot("28-mangd-objects-after-navy.png", navyAfterDialog);
+  await navyAfterDialog.locator('.takeoff-dialog-tab[data-lens="order"]').click();
+  await page.waitForTimeout(400);
+  logStep("mangd order (navy, after)", await textOf(navyAfterDialog));
+  await shot("29-mangd-order-after-navy.png", navyAfterDialog);
+  await navyAfterDialog.locator('.takeoff-dialog-tab[data-lens="overview"]').click();
+  await page.waitForTimeout(400);
+  logStep("mangd overview (navy, after)", await textOf(navyAfterDialog));
+  await shot("30-mangd-overview-after-navy.png", navyAfterDialog);
+  await page.keyboard.press("Escape");
+  await navyAfterDialog.waitFor({ state: "detached" }).catch(() => undefined);
+
+  await page.locator('.menu-trigger[data-menu="settings"]').click();
+  await page.getByRole("menuitem", { name: labels.preferencesMenuItem, exact: true }).click();
+  const slatePreferences = page.getByRole("dialog", { name: labels.preferencesDialog });
+  await slatePreferences.waitFor();
+  await slatePreferences.getByLabel(labels.themeLabel).selectOption("slate");
+  await page.waitForTimeout(250);
+  logStep("preferences in slate", await textOf(slatePreferences));
+  await page.keyboard.press("Escape");
+  await slatePreferences.waitFor({ state: "detached" }).catch(() => undefined);
+  const summarySlate = await openSummaryTab(page);
+  await summarySlate.locator(".schedules-takeoff-workspace").click();
+  const slateDialog = page.locator(".takeoff-dialog-modal");
+  await slateDialog.waitFor();
+  await slateDialog.locator('.takeoff-dialog-tab[data-lens="objects"]').click();
+  await page.waitForTimeout(400);
+  logStep("mangd objects (slate, after)", await textOf(slateDialog));
+  await shot("31-mangd-objects-after-slate.png", slateDialog);
+  await slateDialog.locator('.takeoff-dialog-tab[data-lens="order"]').click();
+  await page.waitForTimeout(400);
+  logStep("mangd order (slate, after)", await textOf(slateDialog));
+  await shot("32-mangd-order-after-slate.png", slateDialog);
+  await slateDialog.locator('.takeoff-dialog-tab[data-lens="overview"]').click();
+  await page.waitForTimeout(400);
+  logStep("mangd overview (slate, after)", await textOf(slateDialog));
+  await shot("33-mangd-overview-after-slate.png", slateDialog);
+  await page.keyboard.press("Escape");
+  await slateDialog.waitFor({ state: "detached" }).catch(() => undefined);
 
   console.log(`\nCapture complete: ${outputDir}`);
 }
