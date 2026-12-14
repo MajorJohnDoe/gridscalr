@@ -113,7 +113,7 @@
  * its own band above the body in every palette while the token stays defined.
  */
 .modal {
-  background: var(--panel);
+  background: var(--dialog-shell);
   border-color: var(--modal-border, #3a444a);
 }
 

@@ -391,6 +391,31 @@ async function main() {
     console.log("shot 17-placed-table-closeup.png");
   }
 
+  // 6) Light-theme proof of the dialog surface hierarchy (#554): the same
+  //    Mängd dialog in Light Green, after the Preferences theme switch.
+  await page.locator('.menu-trigger[data-menu="settings"]').click();
+  await page.getByRole("menuitem", { name: labels.preferencesMenuItem, exact: true }).click();
+  const preferences = page.getByRole("dialog", { name: labels.preferencesDialog });
+  await preferences.waitFor();
+  await preferences.getByLabel(labels.themeLabel).selectOption("light-green");
+  await page.waitForTimeout(250);
+  logStep("preferences in light-green", await textOf(preferences));
+  await page.keyboard.press("Escape");
+  await preferences.waitFor({ state: "detached" }).catch(() => undefined);
+  const summaryLight = await openSummaryTab(page);
+  await summaryLight.locator(".schedules-takeoff-workspace").click();
+  const lightDialog = page.locator(".takeoff-dialog-modal");
+  await lightDialog.waitFor();
+  await page.waitForTimeout(400);
+  logStep("mangd overview (light-green)", await textOf(lightDialog));
+  await shot("20-mangd-overview-light.png", lightDialog);
+  await lightDialog.locator('.takeoff-dialog-tab[data-lens="order"]').click();
+  await page.waitForTimeout(400);
+  logStep("mangd order (light-green)", await textOf(lightDialog));
+  await shot("21-mangd-order-light.png", lightDialog);
+  await page.keyboard.press("Escape");
+  await lightDialog.waitFor({ state: "detached" }).catch(() => undefined);
+
   console.log(`\nCapture complete: ${outputDir}`);
 }
 

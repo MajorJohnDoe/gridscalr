@@ -404,7 +404,7 @@ describe("custom summary card editor and surfaces", () => {
     expect(painted?.textContent).toContain("2");
 
     const toggle = modal.querySelector<HTMLInputElement>(
-      '[aria-label="Show the Windows total card"]',
+      '[aria-label="Show the Windows total key figure"]',
     )!;
     toggle.checked = false;
     toggle.dispatchEvent(new Event("change"));
@@ -454,7 +454,7 @@ describe("custom summary card editor and surfaces", () => {
     expect(store.ui.selection.map((ref) => ref.itemId)).toEqual([counted.id]);
 
     const cardsTab = [...modal.querySelectorAll<HTMLButtonElement>(".takeoff-dialog-tab")].find(
-      (entry) => entry.textContent?.trim() === "Cards",
+      (entry) => entry.textContent?.trim() === "Key figures",
     )!;
     cardsTab.click();
     expect(modal.querySelector('[data-custom-card-id="customcard_win"]')).toBeTruthy();

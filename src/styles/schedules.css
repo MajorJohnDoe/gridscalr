@@ -203,7 +203,7 @@
   min-height: 60px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: var(--surface-sunken);
+  background: var(--dialog-inset);
 }
 
 .schedules-table {
@@ -227,9 +227,13 @@
   position: sticky;
   top: 0;
   z-index: 1;
-  background: var(--surface-panel);
-  color: var(--muted-2);
+  background: var(--dialog-head);
+  color: var(--text);
   font-weight: 650;
+}
+
+.schedules-table tbody tr:nth-child(even) {
+  background: color-mix(in srgb, var(--dialog-panel) 22%, transparent);
 }
 
 .schedules-table tbody tr:hover {
@@ -262,7 +266,7 @@
 }
 
 .schedules-group-row td {
-  background: var(--surface-panel);
+  background: var(--dialog-panel);
   font-weight: 650;
 }
 
@@ -299,14 +303,14 @@
 
 .schedules-group-total {
   margin-left: 10px;
-  color: var(--muted-2);
+  color: var(--muted);
   font-weight: 400;
 }
 
 .schedules-total-row th,
 .schedules-total-row td {
-  border-top: 1px solid var(--border);
-  background: var(--surface-panel);
+  border-top: 2px solid var(--border);
+  background: color-mix(in srgb, var(--jade) 18%, transparent);
   font-weight: 650;
 }
 
@@ -511,7 +515,7 @@
   overflow: auto;
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: var(--surface-sunken);
+  background: var(--dialog-inset);
 }
 
 .schedules-csv-table {
@@ -533,9 +537,13 @@
 .schedules-csv-table th {
   position: sticky;
   top: 0;
-  background: var(--surface-panel);
+  background: var(--dialog-head);
   font-weight: 600;
-  color: var(--muted);
+  color: var(--text);
+}
+
+.schedules-csv-table tbody tr:nth-child(even) {
+  background: color-mix(in srgb, var(--dialog-panel) 22%, transparent);
 }
 
 .schedules-csv-table th:nth-child(1),

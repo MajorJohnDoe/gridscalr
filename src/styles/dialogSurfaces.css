@@ -25,9 +25,9 @@
   position: sticky;
   top: 0;
   padding: 10px 12px;
-  border: 1px solid var(--border-soft);
+  border: 1px solid var(--border);
   border-radius: 8px;
-  background: var(--bg-deep);
+  background: var(--dialog-panel);
 }
 
 .export-summary-title {
@@ -68,9 +68,9 @@
 .export-summary-file {
   margin-top: 3px;
   padding: 6px 8px;
-  border: 1px solid var(--border-soft);
+  border: 1px solid var(--border);
   border-radius: 6px;
-  background: var(--panel);
+  background: var(--dialog-inset);
   color: var(--jade-bright);
   font-size: 11px;
   overflow: hidden;
@@ -94,10 +94,10 @@
 }
 
 .export-advanced {
-  border: 1px solid var(--border-soft);
+  border: 1px solid var(--border);
   border-radius: 8px;
   padding: 8px 10px;
-  background: rgba(255, 255, 255, 0.012);
+  background: var(--dialog-inset);
 }
 
 .export-advanced-summary {
@@ -129,9 +129,9 @@
 
 .quantity-kpi {
   padding: 8px 10px;
-  border: 1px solid var(--border-soft);
+  border: 1px solid var(--border);
   border-radius: 7px;
-  background: var(--bg-deep);
+  background: var(--dialog-panel);
 }
 
 .quantity-kpi-label {
@@ -182,9 +182,9 @@
   width: 100%;
   border-collapse: separate;
   border-spacing: 0;
-  border: 1px solid var(--border-soft);
+  border: 1px solid var(--border);
   border-radius: 7px;
-  background: rgba(255, 255, 255, 0.012);
+  background: var(--dialog-inset);
   font-size: 12px;
 }
 
@@ -192,10 +192,10 @@
   position: sticky;
   top: 0;
   z-index: 1;
-  background: var(--panel);
+  background: var(--dialog-head);
   padding: 7px 10px;
   border-bottom: 1px solid var(--border);
-  color: var(--muted-2);
+  color: var(--text);
   font-size: 10px;
   letter-spacing: 0.05em;
   text-align: right;
@@ -268,7 +268,7 @@
   border-bottom: 0;
   color: var(--text);
   font-weight: 700;
-  background: var(--jade-dim);
+  background: color-mix(in srgb, var(--jade) 20%, transparent);
 }
 
 .quantity-table-total td:first-child {
@@ -279,4 +279,39 @@
   .quantity-kpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+/* ---------- Dialog surface hierarchy (#554) ---------- */
+
+/*
+ * One hierarchy for every dialog, after the Markups list pattern: the shell
+ * is the body tone, cards/sections sit one step up on --dialog-panel with a
+ * full-strength border, inputs and read areas sit one step down on
+ * --dialog-inset, table heads and section bands use the --dialog-head band,
+ * and totals keep the accent wash with a strong top rule above. Colour is
+ * never the only signal: every step also carries a border, a band edge or
+ * bold text, and hover/focus stay visible on every step.
+ */
+.modal .input,
+.modal .select,
+.modal textarea.input {
+  background: var(--dialog-inset);
+  border-color: var(--border);
+}
+
+.modal .input:focus,
+.modal .select:focus {
+  border-color: var(--jade);
+}
+
+.modal-footer {
+  background: var(--dialog-inset);
+}
+
+.quantity-table tbody tr:nth-child(even) {
+  background: color-mix(in srgb, var(--dialog-panel) 20%, transparent);
+}
+
+.quantity-table tbody tr:hover {
+  background: var(--hover-soft);
 }

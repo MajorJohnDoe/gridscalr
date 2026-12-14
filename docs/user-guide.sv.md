@@ -85,12 +85,12 @@ GridScalr har en kompakt layout med ritningen i fokus.
   ihop den med huvuchevronen, `Ctrl/Cmd+Shift+\`, eller **Visa → Egenskaper**;
   en flik i högra kanten öppnar den igen.
 - **Fliken Mängdning** – **Visa → Mängdning** (`Ctrl+Alt+S`) visar fyra
-  KPI-kort och en live-tabell i högerdockan. Välj den etiketterade
+  nyckeltal och en live-tabell i högerdockan. Välj den etiketterade
   förhandsvisningen eller ett sparat mängdschema, avgränsa med chippen för
   sida, kategori och utrymme, öppna **Nytt mängdschema…** för att bygga ett,
   och placera ett mängdschema på ritningen med **Placera på ritning…**.
   Kugghjulet öppnar **Mängdning – inställningar**, där objekt, fält, scheman
-  och kort hanteras. Se [Mängdning och mängdscheman](#mängdning-och-mängdscheman).
+  och nyckeltal hanteras. Se [Mängdning och mängdscheman](#mängdning-och-mängdscheman).
 - **Statusraden** – den klickbara sidans skala, projektstatuschippen som
   öppnar sammanfattningen för spara, säkerhetskopiering, autosparning,
   validering och återställning, markörpositionen med dess enhet,
@@ -1367,11 +1367,11 @@ Navet har fyra flikar, och varje begrepp har ett hem:
 - **Schema** – de sparade mängdscheman med **Redigera mängdschema…**,
   **Duplicera**, **Ta bort** och **Nytt mängdschema…**. Om du öppnar fliken
   skapas aldrig ett schema.
-- **Kort** – de fyra KPI-korten med en omkopplare **Visa kort**. **Matas av**
+- **Nyckeltal** – de fyra nyckeltalen med en omkopplare **Visa nyckeltal**. **Matas av**
   listar kategorierna som matar Väggar och antalstyperna som matar Dörrar;
   Rum och Area förklarar att de läser utrymmesregistret. Under dem skapar,
-  visar/döljer och tar **Egna nyckeltal** bort användardefinierade kort (se
-  [KPI-kort](#kpi-kort)).
+  visar/döljer och tar **Egna nyckeltal** bort användardefinierade nyckeltal (se
+  [Nyckeltal](#nyckeltal)).
 
 ![Fliken Schema i Mängdning – inställningar med de sparade mängdscheman och åtgärden Nytt mängdschema](screenshots/takeoff-settings-tables.png)
 
@@ -1384,8 +1384,8 @@ behåller sin avskiljare. **Lägg till objekt** behåller sitt namnfält, typ oc
 knapp på en rad medan det finns plats och bryter dem ovanför tabellen när
 det inte gör det.
 
-Djuplänkar öppnar navet på rätt flik och rad: ett tomt korts **Konfigurera**
-öppnar Kort på det kortet (Rum och Area öppnar i stället
+Djuplänkar öppnar navet på rätt flik och rad: ett tomt nycktals **Konfigurera**
+öppnar Nyckeltal på det nyckeltalet (Rum och Area öppnar i stället
 utrymmesregistret), och **Redigera objekt ”…”** i Egenskaper öppnar Objekt
 på det objektet. Se [Mängdning och mängdscheman](#mängdning-och-mängdscheman),
 [Räkna](#räkna) och [Anpassade fält](#anpassade-fält).
@@ -1398,52 +1398,52 @@ högerdockan. Fliken sitter bredvid **Egenskaper** och
 läser projektet live och om du öppnar den skrivs ingenting: ett mängdschema
 skapas endast genom en explicit åtgärd.
 
-![Fliken Mängdning med fyra KPI-kort, ett Rums-mängdschema, filter för sida och utrymme och en live-tabell](screenshots/takeoff-tab.png)
+![Fliken Mängdning med fyra nyckeltal, ett Rums-mängdschema, filter för sida och utrymme och en live-tabell](screenshots/takeoff-tab.png)
 
-### KPI-kort
+### Nyckeltal
 
-De fyra korten är **Rum**, **Area**, **Väggar** och **Dörrar**.
+De fyra nyckeltalen är **Rum**, **Area**, **Väggar** och **Dörrar**.
 
 - **Rum** räknar utrymmena av typen Rum. **Area** summerar deras härledda
-  areor; ett rum utan användbar area namnges i kortets not och räknas inte
+  areor; ett rum utan användbar area namnges i nyckeltalets not och räknas inte
   som noll.
 - **Väggar** summerar de synliga längdmätningar vars kategori matar
-  Väggar-kortet. **Dörrar** summerar delar per objekt för
-  räkningsobjekt vars antalstyp matar Dörrar-kortet.
-- Kortkällor är explicita och härleds aldrig från ett namn. En saknad källa
+  nyckeltalet Väggar. **Dörrar** summerar delar per objekt för
+  räkningsobjekt vars antalstyp matar nyckeltalet Dörrar.
+- Nyckeltalkällor är explicita och härleds aldrig från ett namn. En saknad källa
   visar 0 med en åtgärd **Konfigurera** i stället för ett felaktigt tal.
-- **Mängdning – inställningar → Kort → Matas av** bockar för kategorierna
+- **Mängdning – inställningar → Nyckeltal → Matas av** bockar för kategorierna
   som matar Väggar och antalstyperna som matar Dörrar. **Konfigurera** på
-  valfritt kort öppnar fliken Kort på det kortet; **Konfigurera** på kortet
+  valfritt nyckeltal öppnar fliken Nyckeltal på det nyckeltalet; **Konfigurera** på nyckeltalet
   Rum eller Area öppnar utrymmesregistret.
 
-![Fliken Kort i Mängdning – inställningar med Vägg-kategorin som matar Väggar-kortet och Dörr-antalstypen som matar Dörrar-kortet](screenshots/takeoff-settings-cards.png)
+![Fliken Nyckeltal i Mängdning – inställningar med Vägg-kategorin som matar nyckeltalet Väggar och Dörr-antalstypen som matar nyckeltalet Dörrar](screenshots/takeoff-settings-cards.png)
 
-- Dolda objekt och lager utesluts från varje kort och tabell; låsta objekt
-  ingår. Väggmätningar utan sidskala namnges i kortets not.
+- Dolda objekt och lager utesluts från varje nyckeltal och tabell; låsta objekt
+  ingår. Väggmätningar utan sidskala namnges i nyckeltalets not.
 
-**Mängdning – inställningar → Kort** slår på eller av vart och ett av de fyra
-korten. Varje nytt projekt börjar med alla fyra synliga, och varje omkopplare
+**Mängdning – inställningar → Nyckeltal** slår på eller av vart och ett av de fyra
+nyckeltalen. Varje nytt projekt börjar med alla fyra synliga, och varje omkopplare
 är ett ångrasteg.
 
-**Egna nyckeltal.** Under de fyra korten i **Mängdning – inställningar →
-Kort** (och i mängdarbetsytans vy **Kort**) skapar **Lägg till nyckeltal**
-ett kort med egen titel: välj **Typ** – **Kategori**, **Antalstyp**, **Rum**
-eller **Rumsarea** – och för de två första det objekt som kortet räknar.
-Kortet visas sedan efter de inbyggda korten på fliken Mängdning och i
-arbetsytans Översikt, med egen omkopplare **Visa kort** och **Ta bort** (ett
+**Egna nyckeltal.** Under de fyra nyckeltalen i **Mängdning – inställningar →
+Nyckeltal** (och i mängdarbetsytans vy **Nyckeltal**) skapar **Lägg till nyckeltal**
+ett nyckeltal med egen titel: välj **Typ** – **Kategori**, **Antalstyp**, **Rum**
+eller **Rumsarea** – och för de två första det objekt som nyckeltalet räknar.
+Nyckeltalet visas sedan efter de inbyggda nyckeltalen på fliken Mängdning och i
+arbetsytans Översikt, med egen omkopplare **Visa nyckeltal** och **Ta bort** (ett
 ångrasteg vardera). Talet beräknas alltid från källan – en kategoris
 nettomängd i dess naturenhet, en antalstyps räknade delar, rummens antal i
 registret eller summan av härledda rumsareor – så det kan aldrig skrivas in
 eller skrivas över för hand, och mätningar utanför mängdning räknas aldrig.
-Om källkategorin eller antalstypen senare tas bort visar kortet 0 med en
-åtgärd **Konfigurera** i stället för ett felaktigt tal. De inbyggda korten
+Om källkategorin eller antalstypen senare tas bort visar nyckeltalet 0 med en
+åtgärd **Konfigurera** i stället för ett felaktigt tal. De inbyggda nyckeltalen
 behåller sina fasta titlar och formler; bara deras synlighet och matar-källor
 kan ändras.
 
 ### Live-tabell
 
-Under korten väljer väljaren **Förhandsgranskning – kan inte placeras**, en
+Under nyckeltalen väljer väljaren **Förhandsgranskning – kan inte placeras**, en
 inbyggd förhandsvisning av de synliga mätningarna, eller ett av projektets
 mängdscheman. När projektet har sparade mängdscheman öppnas fliken på det
 första av dem; om du väljer förhandsvisningen från väljaren visas den

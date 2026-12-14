@@ -27,6 +27,16 @@
   /* Inset list surfaces (Layers/measurement layer sections): body and action strip. */
   --surface-inset: var(--surface-sunken);
   --surface-inset-foot: var(--hover-soft);
+  /*
+   * Dialog surface hierarchy (#554): shell < panel/card < header band, with
+   * inputs and read areas one step sunken from their panel. Palettes define
+   * tuned steps (see themes/*); these defaults keep an unlisted palette sane.
+   * Totals use the accent wash (--jade-dim/--accent-soft), never a new hue.
+   */
+  --dialog-shell: var(--panel);
+  --dialog-panel: var(--panel-raised);
+  --dialog-inset: var(--bg-deep);
+  --dialog-head: var(--panel-hover);
   --text-primary: var(--text);
   --text-muted: var(--muted);
   --text-subtle: var(--muted-2);

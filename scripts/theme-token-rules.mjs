@@ -51,6 +51,11 @@ export const REQUIRED = [
   "--surface-sunken",
   "--surface-inset",
   "--surface-inset-foot",
+  /* Dialog surface hierarchy (#554): every palette defines its own steps. */
+  "--dialog-shell",
+  "--dialog-panel",
+  "--dialog-inset",
+  "--dialog-head",
   "--chrome-topbar",
   "--chrome-rail",
   /* The canvas and welcome glows read this token without a literal fallback. */
@@ -108,6 +113,19 @@ const PAIRS = [
   ["--jade-bright", "--panel", 3],
   ["--on-accent", "--jade", 4.5],
   ["--on-accent", "--jade-bright", 4.5],
+  /* Dialog hierarchy (#554): primary and muted text on every dialog step,
+     strong text on the panel step and the header band (the modal title row
+     and table heads). Muted-2 is deliberately not pinned on these steps:
+     inside .modal it steps up to --muted, and table heads use --text. */
+  ["--text", "--dialog-shell", 4.5],
+  ["--text", "--dialog-panel", 4.5],
+  ["--text", "--dialog-inset", 4.5],
+  ["--text", "--dialog-head", 4.5],
+  ["--muted", "--dialog-shell", 4.5],
+  ["--muted", "--dialog-panel", 4.5],
+  ["--muted", "--dialog-inset", 4.5],
+  ["--text-strong", "--dialog-panel", 4.5],
+  ["--text-strong", "--dialog-head", 4.5],
   /* Scrollbar thumbs are UI-component affordances drawn over the panel and
      Markups surfaces (the track is transparent), so each state must clear
      the WCAG non-text 3:1 bar there; hover and active only get stronger. */

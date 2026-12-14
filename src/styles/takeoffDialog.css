@@ -13,9 +13,9 @@
   flex-wrap: wrap;
   gap: 2px;
   padding: 4px;
-  border: 1px solid var(--border-soft);
+  border: 1px solid var(--border);
   border-radius: 5px;
-  background: var(--bg-deep);
+  background: var(--dialog-inset);
 }
 
 .takeoff-dialog-tab {
@@ -49,9 +49,9 @@
   gap: 8px;
   flex-wrap: wrap;
   padding: 6px 8px;
-  border: 1px solid var(--border-soft);
+  border: 1px solid var(--border);
   border-radius: 4px;
-  background: var(--surface);
+  background: var(--dialog-panel);
 }
 
 .takeoff-dialog-order-label {
@@ -76,9 +76,9 @@
 .takeoff-trace-region {
   margin: 0 0 12px;
   padding: 10px 12px;
-  border: 1px solid var(--border-soft);
+  border: 1px solid color-mix(in srgb, var(--jade) 45%, transparent);
   border-radius: 5px;
-  background: var(--surface);
+  background: var(--dialog-panel);
 }
 
 .takeoff-trace-title {

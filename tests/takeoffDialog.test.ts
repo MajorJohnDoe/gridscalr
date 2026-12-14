@@ -109,7 +109,7 @@ describe("takeoff dialog lenses", () => {
     expect(modal().querySelector(".modal-titles h2")?.textContent).toBe("Takeoff");
     expect(
       [...modal().querySelectorAll(".takeoff-dialog-tab")].map((node) => node.textContent?.trim()),
-    ).toEqual(["Overview", "Objects", "Fields", "Tables", "Cards", "Order"]);
+    ).toEqual(["Overview", "Objects", "Fields", "Tables", "Key figures", "Order"]);
     expect(lensButton("Overview").getAttribute("aria-current")).toBe("true");
     expect(modal().querySelector(".takeoff-dialog-overview")).toBeTruthy();
     // The shared KPI cards and the order headline numbers are live views.

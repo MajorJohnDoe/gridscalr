@@ -41,6 +41,10 @@
   --surface-sunken: #1a2024;
   --surface-inset: #14191c;
   --surface-inset-foot: rgb(255 255 255 / 6%);
+  --dialog-shell: #1a202a;
+  --dialog-panel: #232a2f;
+  --dialog-inset: #0f1315;
+  --dialog-head: #293136;
   --statusbar-bg: #111619;
   --glass-panel: rgba(24, 30, 34, 0.96);
   --glass-cropbar: rgba(20, 26, 29, 0.94);

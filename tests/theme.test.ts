@@ -442,7 +442,7 @@ describe("shared dialog chrome (#523)", () => {
     const modal = declarationBlock(dialogs, ".modal");
     expect(modal).toContain("border-radius: 4px;");
     expect(modal).toContain("box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);");
-    expect(modal).toContain("background: var(--panel);");
+    expect(modal).toContain("background: var(--dialog-shell);");
     // Subtle dialog text steps up a role so it stays AA on the section washes
     // over the flat body; the shell's --muted-2 is untouched.
     expect(modal).toContain("--muted-2: var(--muted);");
@@ -451,12 +451,12 @@ describe("shared dialog chrome (#523)", () => {
 
     const header = declarationBlock(dialogs, ".modal-header");
     expect(header).toContain("padding: 10px 14px;");
-    expect(header).toContain("background: var(--modal-grad, var(--panel-raised));");
-    expect(header).toContain("border-bottom: 1px solid var(--border-soft);");
+    expect(header).toContain("background: var(--dialog-panel);");
+    expect(header).toContain("border-bottom: 1px solid var(--border);");
     expect(declarationBlock(dialogs, ".modal-header h2")).toContain("color: var(--text-strong);");
     // `.modal-footer` also appears in the combined flex rule above its own
     // block, so match the block that carries the divider directly.
-    expect(dialogs).toMatch(/\.modal-footer \{[^}]*border-top: 1px solid var\(--border-soft\);/s);
+    expect(dialogs).toMatch(/\.modal-footer \{[^}]*border-top: 1px solid var\(--border\);/s);
 
     expect(declarationBlock(dialogs, ".modal-close")).toContain("border-radius: 3px;");
     expect(declarationBlock(dialogs, ".modal-close:hover")).toContain(
@@ -472,10 +472,10 @@ describe("shared dialog chrome (#523)", () => {
       "outline-offset: 1px;",
     );
 
-    // The flat body comes from the panel token in every palette; the 1px
-    // edge still comes from the modal border token.
+    // The flat body comes from the dialog shell token in every palette; the
+    // 1px edge still comes from the modal border token.
     const chrome = readCss("src/styles/themes/chrome.css");
-    expect(declarationBlock(chrome, ".modal")).toContain("background: var(--panel);");
+    expect(declarationBlock(chrome, ".modal")).toContain("background: var(--dialog-shell);");
     expect(declarationBlock(chrome, ".modal")).toContain(
       "border-color: var(--modal-border, #3a444a);",
     );

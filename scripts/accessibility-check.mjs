@@ -56,7 +56,7 @@ const HUB_TABS = [
   { index: 0, id: "takeoff-objects", label: "Takeoff settings Objects tab" },
   { index: 1, id: "takeoff-fields", label: "Takeoff settings Fields tab" },
   { index: 2, id: "takeoff-tables", label: "Takeoff settings Tables tab" },
-  { index: 3, id: "takeoff-cards", label: "Takeoff settings Cards tab" },
+  { index: 3, id: "takeoff-cards", label: "Takeoff settings Key figures tab" },
 ];
 const swedishChecks = [
   ...HUB_TABS.map((entry) => ({

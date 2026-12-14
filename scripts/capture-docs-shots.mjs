@@ -479,14 +479,15 @@ export const shots = [
   },
   {
     file: "takeoff-settings-cards.png",
-    title: "Takeoff settings — Cards",
-    alt: "The GridScalr Takeoff settings Cards tab with the four cards, their visibility switches and the Fed by lists for Walls categories and Doors count types.",
-    description: "A card reads the categories or count types ticked under Fed by, never a name.",
+    title: "Takeoff settings — Key figures",
+    alt: "The GridScalr Takeoff settings Key figures tab with the four key figures, their visibility switches and the Fed by lists for Walls categories and Doors count types.",
+    description:
+      "A key figure reads the categories or count types ticked under Fed by, never a name.",
     sv: {
-      title: "Mängdning – inställningar: Kort",
-      alt: "Fliken Kort under Mängdning – inställningar i GridScalr med de fyra korten, deras synlighetsomkopplare och listorna Matas av för kategorierna Väggar och antalstyperna för Dörrar.",
+      title: "Mängdning – inställningar: Nyckeltal",
+      alt: "Fliken Nyckeltal under Mängdning – inställningar i GridScalr med de fyra nyckeltalen, deras synlighetsomkopplare och listorna Matas av för kategorierna Väggar och antalstyperna för Dörrar.",
       description:
-        "Ett kort läser kategorierna eller antalstyperna som markerats under Matas av, aldrig ett namn.",
+        "Ett nyckeltal läser kategorierna eller antalstyperna som markerats under Matas av, aldrig ett namn.",
     },
   },
   {

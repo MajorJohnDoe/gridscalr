@@ -47,14 +47,15 @@
   align-items: center;
   gap: 8px;
   padding: 5px 8px;
-  border: 1px solid var(--border-soft);
+  border: 1px solid var(--border);
   border-radius: 6px;
+  background: var(--dialog-panel);
   cursor: pointer;
 }
 
 .doctor-repair-row:hover {
   border-color: var(--border);
-  background: var(--surface-sunken);
+  background: var(--dialog-head);
 }
 
 .doctor-repair-label.is-muted {
@@ -82,8 +83,9 @@
   gap: 8px;
   flex-wrap: wrap;
   padding: 3px 8px;
-  border: 1px solid var(--border-soft);
+  border: 1px solid var(--border);
   border-radius: 6px;
+  background: var(--dialog-inset);
 }
 
 .doctor-change-label {
@@ -103,8 +105,9 @@
   gap: 8px;
   flex-wrap: wrap;
   padding: 5px 8px;
-  border: 1px solid var(--border-soft);
+  border: 1px solid var(--border);
   border-radius: 6px;
+  background: var(--dialog-panel);
 }
 
 .doctor-source-name {
@@ -124,12 +127,13 @@
   align-items: center;
   gap: 8px;
   padding: 4px 8px;
-  border: 1px solid var(--border-soft);
+  border: 1px solid var(--border);
   border-radius: 6px;
+  background: var(--dialog-panel);
   cursor: pointer;
 }
 
 .doctor-orphan-row:hover {
   border-color: var(--border);
-  background: var(--surface-sunken);
+  background: var(--dialog-head);
 }

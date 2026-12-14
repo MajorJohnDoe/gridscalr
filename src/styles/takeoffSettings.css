@@ -32,7 +32,7 @@
   gap: 6px;
   margin: 8px 0 6px;
   padding: 8px;
-  border: 1px solid var(--border-soft);
+  border: 1px solid var(--border);
   border-radius: 3px;
   background: var(--surface-tab);
 }
@@ -84,7 +84,7 @@
   align-items: center;
   gap: 4px 12px;
   padding: 6px 8px;
-  border: 1px solid var(--border-soft);
+  border: 1px solid var(--border);
   border-radius: 3px;
   background: var(--surface-inset);
 }
@@ -152,6 +152,7 @@
 
 .takeoff-object-table thead th:last-child {
   z-index: 2;
+  background: var(--dialog-head);
 }
 
 .takeoff-object-table th,
@@ -164,11 +165,20 @@
 
 .takeoff-object-table thead th {
   padding-top: 4px;
-  color: var(--muted-2);
+  background: var(--dialog-head);
+  color: var(--text);
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
+}
+
+.takeoff-object-table tbody tr:nth-child(even) {
+  background: color-mix(in srgb, var(--dialog-panel) 22%, transparent);
+}
+
+.takeoff-object-table tbody tr:hover {
+  background: var(--hover-soft);
 }
 
 .takeoff-object-name {
@@ -222,8 +232,8 @@
 .takeoff-object-table td.takeoff-object-group-cell {
   position: static;
   box-shadow: none;
-  background: var(--surface-inset);
-  color: var(--muted-2);
+  background: var(--dialog-head);
+  color: var(--text);
   font-size: 10px;
   font-weight: 650;
   letter-spacing: 0.04em;
@@ -303,7 +313,7 @@
   flex-wrap: wrap;
   gap: 4px 10px;
   padding: 4px 0;
-  border-bottom: 1px dashed var(--border-soft);
+  border-bottom: 1px solid var(--border-soft);
 }
 
 .takeoff-field-row:last-child {
@@ -342,7 +352,7 @@
   align-items: center;
   gap: 8px;
   padding: 6px 0;
-  border-bottom: 1px dashed var(--border-soft);
+  border-bottom: 1px solid var(--border-soft);
 }
 
 .takeoff-table-row:last-child {
@@ -390,7 +400,7 @@
 
 .takeoff-card {
   padding: 8px 10px;
-  border: 1px solid var(--border-soft);
+  border: 1px solid var(--border);
   border-radius: 6px;
   background: var(--surface-inset);
 }
@@ -491,7 +501,7 @@
   gap: 8px 12px;
   margin-top: 10px;
   padding: 8px 10px;
-  border: 1px solid var(--border-soft);
+  border: 1px solid var(--border);
   border-radius: 6px;
   background: var(--surface-inset);
 }

@@ -238,9 +238,9 @@
     },
     {
       "file": "takeoff-settings-cards.png",
-      "title": "Takeoff settings \u2014 Cards",
-      "alt": "The GridScalr Takeoff settings Cards tab with the four cards, their visibility switches and the Fed by lists for Walls categories and Doors count types.",
-      "description": "A card reads the categories or count types ticked under Fed by, never a name."
+      "title": "Takeoff settings \u2014 Key figures",
+      "alt": "The GridScalr Takeoff settings Key figures tab with the four key figures, their visibility switches and the Fed by lists for Walls categories and Doors count types.",
+      "description": "A key figure reads the categories or count types ticked under Fed by, never a name."
     },
     {
       "file": "takeoff-settings-tables.png",
@@ -494,9 +494,9 @@
         },
         {
           "file": "sv/takeoff-settings-cards.png",
-          "title": "M\u00e4ngdning \u2013 inst\u00e4llningar: Kort",
-          "alt": "Fliken Kort under M\u00e4ngdning \u2013 inst\u00e4llningar i GridScalr med de fyra korten, deras synlighetsomkopplare och listorna Matas av f\u00f6r kategorierna V\u00e4ggar och antalstyperna f\u00f6r D\u00f6rrar.",
-          "description": "Ett kort l\u00e4ser kategorierna eller antalstyperna som markerats under Matas av, aldrig ett namn."
+          "title": "M\u00e4ngdning \u2013 inst\u00e4llningar: Nyckeltal",
+          "alt": "Fliken Nyckeltal under M\u00e4ngdning \u2013 inst\u00e4llningar i GridScalr med de fyra nyckeltalen, deras synlighetsomkopplare och listorna Matas av f\u00f6r kategorierna V\u00e4ggar och antalstyperna f\u00f6r D\u00f6rrar.",
+          "description": "Ett nyckeltal l\u00e4ser kategorierna eller antalstyperna som markerats under Matas av, aldrig ett namn."
         },
         {
           "file": "sv/takeoff-settings-tables.png",

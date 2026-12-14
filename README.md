@@ -96,10 +96,10 @@ and [macOS Gatekeeper](#macos-gatekeeper) before the first launch.
   measurements, fill space-scoped fields in the space form, and delete a space
   without deleting its measurements.
 - Build live takeoff tables from measurements or rooms in **View → Takeoff**
-  (`Ctrl+Alt+S`): four KPI cards for rooms, area, walls and doors, chosen
+  (`Ctrl+Alt+S`): four key figures for rooms, area, walls and doors, chosen
   columns, grouping, sorting, filters and totals. All takeoff setup lives in one
   **View → Takeoff settings…** hub with the **Objects**, **Fields**, **Tables**
-  and **Cards** tabs. A project without a table shows a labelled preview with
+  and **Key figures** tabs. A project without a table shows a labelled preview with
   **Create takeoff table** and **Create takeoff table and place…**; opening the
   tab never creates one. **Place on drawing…** puts a
   takeoff table on a drawing page, where it moves, resizes, rotates, locks and
@@ -278,8 +278,8 @@ The **Pages**, **Layers** and **Markups** lists share one interaction model:
 
 | Takeoff and takeoff tables | Rooms and spaces |
 | --- | --- |
-| ![Takeoff tab with four KPI cards, a takeoff table picker and a live room table](docs/screenshots/takeoff-tab.png) | ![Space register with a building, floors and rooms, measured and manual area badges](docs/screenshots/spaces.png) |
-| **One live view.** Four KPI cards and a takeoff table read the project data without storing a second copy. | **Areas from the drawing.** A room's area is derived from the visible area measurements linked to it. |
+| ![Takeoff tab with four key figures, a takeoff table picker and a live room table](docs/screenshots/takeoff-tab.png) | ![Space register with a building, floors and rooms, measured and manual area badges](docs/screenshots/spaces.png) |
+| **One live view.** Four key figures and a takeoff table read the project data without storing a second copy. | **Areas from the drawing.** A room's area is derived from the visible area measurements linked to it. |
 
 | Custom fields | Excel round-trip |
 | --- | --- |
@@ -483,7 +483,7 @@ Escape routing and destructive-target revalidation
 flyouts, top menus and popovers above the dialog band and routes Escape to the
 topmost surface, so no host is identified by a CSS class name.
 `src/features/takeoffSettings/` owns the
-Takeoff settings hub: one window with the Objects, Fields, Tables and Cards tabs,
+Takeoff settings hub: one window with the Objects, Fields, Tables and Key figures tabs,
 the unified measured/counted object list, the card visibility switches and the
 **Fed by** lists. The CSV import is bounded to a UTF-8 file
 of 10 MB and 20 000 rows, updates existing rows by stable ID and applies as one
