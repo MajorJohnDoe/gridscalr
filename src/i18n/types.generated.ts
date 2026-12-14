@@ -1530,6 +1530,8 @@ export type MessageKey =
   | "selection.setRoom"
   | "selection.roomName"
   | "selection.setStatus"
+  | "selection.takeoff"
+  | "selection.showOutsideTakeoff"
   | "selection.notAssessed"
   | "selection.applyRoom"
   | "selection.measurementMarks"

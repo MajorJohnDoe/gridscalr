@@ -1528,6 +1528,8 @@
   "selection.setRoom": "Set room",
   "selection.roomName": "Room name",
   "selection.setStatus": "Set status",
+  "selection.takeoff": "Takeoff",
+  "selection.showOutsideTakeoff": "Show outside takeoff",
   "selection.notAssessed": "Not assessed",
   "selection.applyRoom": "Apply one room to {count, plural, one {# selected measurement} other {# selected measurements}}.",
   "selection.measurementMarks": "Measurement marks",

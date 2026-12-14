@@ -1097,6 +1097,52 @@ try {
   const takeoffRow = markupsPanel.locator('[data-item-id="item_floor_living"]');
   await takeoffRow.locator(".markups-item-label").click();
   await page.waitForTimeout(200);
+  const takeoffFlag = () =>
+    page.evaluate(
+      () =>
+        window.__gridscalr.store.project.layers
+          .flatMap((layer) => layer.items)
+          .find((item) => item.id === "item_floor_living")?.excludedFromTakeoff,
+    );
+  // The same action from the row context menu: right-click keeps the
+  // selection, the Takeoff submenu removes the row, Show outside takeoff
+  // filters the list, and one Undo puts the row back.
+  await takeoffRow.click({ button: "right" });
+  await page.waitForTimeout(200);
+  const takeoffContextMenu = page.locator(".popover");
+  await takeoffContextMenu.getByRole("button", { name: "Takeoff" }).click();
+  await page.waitForTimeout(150);
+  await takeoffContextMenu.getByRole("button", { name: "Remove from takeoff" }).click();
+  await page.waitForTimeout(250);
+  assert.equal(await takeoffFlag(), true, "the Takeoff context-menu submenu should flag the item");
+  assert.ok(
+    (await takeoffRow.innerText()).includes("Outside takeoff"),
+    "the excluded row should say it is outside takeoff after the menu action",
+  );
+  await takeoffRow.click({ button: "right" });
+  await page.waitForTimeout(200);
+  await takeoffContextMenu.getByRole("button", { name: "Takeoff" }).click();
+  await page.waitForTimeout(150);
+  await takeoffContextMenu.getByRole("button", { name: "Show outside takeoff" }).click();
+  await page.waitForTimeout(250);
+  assert.equal(
+    await markupsPanel.getByLabel("Filter markups by takeoff state").inputValue(),
+    "excluded",
+    "Show outside takeoff in the context menu should open the excluded filter",
+  );
+  assert.equal(
+    await markupsPanel.locator("tbody tr.markups-row").count(),
+    1,
+    "the context-menu preset should list only the excluded row",
+  );
+  await markupsPanel.getByLabel("Filter markups by takeoff state").selectOption("all");
+  await page.getByRole("button", { name: "Undo" }).click();
+  await page.waitForTimeout(250);
+  assert.equal(
+    await takeoffFlag(),
+    undefined,
+    "one Undo should restore takeoff inclusion after the menu action",
+  );
   const excludeFromTakeoff = markupsPanel.getByRole("button", { name: "Remove from takeoff" });
   assert.equal(
     await excludeFromTakeoff.isEnabled(),
@@ -1111,13 +1157,6 @@ try {
   await orderBefore.waitFor({ state: "detached" });
   await excludeFromTakeoff.click();
   await page.waitForTimeout(250);
-  const takeoffFlag = () =>
-    page.evaluate(
-      () =>
-        window.__gridscalr.store.project.layers
-          .flatMap((layer) => layer.items)
-          .find((item) => item.id === "item_floor_living")?.excludedFromTakeoff,
-    );
   assert.equal(await takeoffFlag(), true, "removing the row from takeoff should flag the item");
   assert.ok(
     (await takeoffRow.innerText()).includes("Outside takeoff"),

@@ -259,6 +259,7 @@ src/
   ui/selectionInspector.ts selection Properties dispatcher
   ui/inspector/          selection summary, measurement, image, symbol, drawing, style and item actions
   ui/selectionMenu.ts    shared item context menu for canvas, layers and Markups
+  ui/selectionMenuTakeoff.ts takeoff submenu state and builder for the shared item context menu
   ui/itemIcon.ts         icon lookup shared by Layers and Markups
   ui/symbolColor.ts      shared schematic symbol colour: row icon colour and the Properties colour field
   ui/shortcuts.json      single source for tool and application shortcuts

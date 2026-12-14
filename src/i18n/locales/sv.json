@@ -1528,6 +1528,8 @@
   "selection.setRoom": "Ange rum",
   "selection.roomName": "Rumets namn",
   "selection.setStatus": "Ange status",
+  "selection.takeoff": "Mängdning",
+  "selection.showOutsideTakeoff": "Visa utanför mängdning",
   "selection.notAssessed": "Ej bedömd",
   "selection.applyRoom": "Använd ett rum på {count, plural, one {# vald mätning} other {# valda mätningar}}.",
   "selection.measurementMarks": "Mätningsmarkeringar",
