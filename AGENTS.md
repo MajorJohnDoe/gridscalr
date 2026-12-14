@@ -681,7 +681,7 @@ src/pdf/reportPdf.ts       print-friendly A4 quantity report
 src/pdf/comparePdf.ts      side-by-side comparison PDF with visuals and diff tables
 src/report/                pure report model, shared table rows, CSV and XLSX serialization
 src/ui/                    shell, top menu, sidebar, page/layer lists, inspector, dialogs, status bar
-src/styles/tokens.css      theme token contract and semantic aliases
+src/styles/tokens.css      theme token contract, semantic aliases and the shared fixed dark dialog ramp (#556)
 src/styles/themes/         steel default, medium-grey, light-green, light-grey, dark-grey, navy and slate palettes plus chrome overrides (jade and graphite files remain dormant)
 src/theme/theme.ts         theme preference resolution, application and System-mode watching
 public/boot-theme.js       CSP-safe pre-paint theme bootstrap

@@ -11,12 +11,24 @@ import {
   resolveTheme,
   setThemePreference,
 } from "../src/theme/theme";
-import { THEMES, checkThemeTokens, parseTokens } from "../scripts/theme-token-rules.mjs";
+import {
+  DIALOG_TOKENS,
+  SHARED_DARK_DIALOG_THEMES,
+  THEMES,
+  checkThemeTokens,
+  parseSharedDarkDialogTokens,
+  parseTokens,
+} from "../scripts/theme-token-rules.mjs";
 
 const root = resolve(__dirname, "..");
 
 function readCss(relativePath: string): string {
   return readFileSync(resolve(root, relativePath), "utf8");
+}
+
+/** The shared fixed dark dialog ramp (#556) from tokens.css, as the gate merges it. */
+function sharedDialogTokens(): Map<string, string> {
+  return parseSharedDarkDialogTokens(readCss("src/styles/tokens.css"));
 }
 
 function declarationBlock(css: string, selector: string): string {
@@ -170,7 +182,7 @@ describe("layers inset surfaces", () => {
   it("defines the inset surface tokens in every palette", () => {
     for (const theme of THEMES) {
       const css = readCss(`src/styles/themes/${theme}.css`);
-      expect(checkThemeTokens(theme, css)).toEqual([]);
+      expect(checkThemeTokens(theme, css, sharedDialogTokens()), theme).toEqual([]);
     }
   });
 
@@ -401,7 +413,9 @@ describe("layers inset surfaces", () => {
 
 describe("scrollbar state monotonicity (#498)", () => {
   const monotonicIssues = (theme: string, css: string) =>
-    checkThemeTokens(theme, css).filter((issue) => issue.includes("not stronger than"));
+    checkThemeTokens(theme, css, sharedDialogTokens()).filter((issue) =>
+      issue.includes("not stronger than"),
+    );
 
   it("keeps every shipped palette monotonic on all three surfaces", () => {
     for (const theme of THEMES) {
@@ -577,6 +591,102 @@ describe("shared dialog chrome (#523)", () => {
       mutedIssues.some((issue) => issue.includes("dialog subtle text") && issue.includes("4.5:1")),
     ).toBe(true);
     expect(mutedIssues.some((issue) => issue.includes("dialog section wash"))).toBe(true);
+  });
+});
+
+describe("shared dark dialog ramp (#556)", () => {
+  // The phase-8 navy steps, now defined once for every shared dark palette.
+  const RAMP = {
+    "--dialog-shell": "#121a26",
+    "--dialog-panel": "#1f2a3a",
+    "--dialog-inset": "#0d141e",
+    "--dialog-head": "#31445e",
+  };
+  const lightness = (hex: string) => {
+    const channels = [1, 3, 5].map(
+      (index) => Number.parseInt(hex.slice(index, index + 2), 16) / 255,
+    );
+    return (Math.max(...channels) + Math.min(...channels)) / 2;
+  };
+
+  it("defines the ramp once in tokens.css for exactly the shared dark themes", () => {
+    const css = readCss("src/styles/tokens.css");
+    expect(Object.fromEntries(sharedDialogTokens())).toEqual(RAMP);
+    // Exactly one selector entry per shared theme in tokens.css, and none of
+    // the palettes that keep their own steps leak into the shared group.
+    for (const theme of SHARED_DARK_DIALOG_THEMES) {
+      expect(css.match(new RegExp(`data-theme="${theme}"`, "g")), theme).toHaveLength(1);
+    }
+    for (const theme of THEMES.filter((entry) => !SHARED_DARK_DIALOG_THEMES.includes(entry))) {
+      expect(css, theme).not.toContain(`data-theme="${theme}"`);
+    }
+    // Steps stay separated, never flattened: inset < shell < panel < head,
+    // each step at least the phase-8 navy separation.
+    const steps = ["--dialog-inset", "--dialog-shell", "--dialog-panel", "--dialog-head"].map(
+      (token) => lightness(RAMP[token as keyof typeof RAMP]),
+    );
+    for (let index = 1; index < steps.length; index += 1) {
+      expect(steps[index] - steps[index - 1]).toBeGreaterThanOrEqual(0.02);
+    }
+  });
+
+  it("dark palettes rely on the ramp; steel and light palettes define their own steps", () => {
+    for (const theme of SHARED_DARK_DIALOG_THEMES) {
+      const tokens = parseTokens(readCss(`src/styles/themes/${theme}.css`));
+      for (const token of DIALOG_TOKENS) {
+        expect(tokens.has(token), `${theme}: ${token}`).toBe(false);
+      }
+    }
+    for (const theme of THEMES.filter((entry) => !SHARED_DARK_DIALOG_THEMES.includes(entry))) {
+      const tokens = parseTokens(readCss(`src/styles/themes/${theme}.css`));
+      for (const token of DIALOG_TOKENS) {
+        expect(tokens.has(token), `${theme}: ${token}`).toBe(true);
+      }
+    }
+  });
+
+  it("pins the dialog AA pairs for every palette against its effective dialog steps", () => {
+    const shared = sharedDialogTokens();
+    for (const theme of THEMES) {
+      expect(
+        checkThemeTokens(theme, readCss(`src/styles/themes/${theme}.css`), shared),
+        theme,
+      ).toEqual([]);
+    }
+    // Dormant palettes are not in THEMES, but with the ramp merged they must
+    // not report any missing or failing dialog step either.
+    for (const theme of ["graphite", "jade"]) {
+      const issues = checkThemeTokens(theme, readCss(`src/styles/themes/${theme}.css`), shared);
+      expect(
+        issues.filter((issue) => issue.includes("--dialog-")),
+        theme,
+      ).toEqual([]);
+    }
+  });
+
+  it("stays honest without the ramp, for steel, and when a dark palette forks its own step", () => {
+    const shared = sharedDialogTokens();
+    // A shared dark palette checked on its own file reports the steps missing:
+    // the gate cannot pass it by silently skipping the dialog pairs.
+    const navyCss = readCss("src/styles/themes/navy.css");
+    expect(checkThemeTokens("navy", navyCss)).toContain(
+      "navy: missing --dialog-shell, --dialog-panel, --dialog-inset, --dialog-head",
+    );
+    // Steel never borrows the ramp: even with it offered, a Steel file that
+    // drops a step still fails for that step.
+    const steelCss = readCss("src/styles/themes/steel.css").replace(
+      /\n\s*--dialog-shell:[^;]+;/,
+      "",
+    );
+    expect(checkThemeTokens("steel", steelCss, shared)).toContain("steel: missing --dialog-shell");
+    // A dark palette that re-adds its own step is a fork of the fixed ramp.
+    const forked = navyCss.replace(
+      "--statusbar-bg:",
+      "--dialog-shell: #000000;\n  --statusbar-bg:",
+    );
+    expect(checkThemeTokens("navy", forked, shared)).toContain(
+      "navy: defines --dialog-shell; dark themes use the shared ramp in tokens.css (#556)",
+    );
   });
 });
 

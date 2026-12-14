@@ -29,9 +29,11 @@
   --surface-inset-foot: var(--hover-soft);
   /*
    * Dialog surface hierarchy (#554): shell < panel/card < header band, with
-   * inputs and read areas one step sunken from their panel. Palettes define
-   * tuned steps (see themes/*); these defaults keep an unlisted palette sane.
-   * Totals use the accent wash (--jade-dim/--accent-soft), never a new hue.
+   * inputs and read areas one step sunken from their panel. Steel, Medium
+   * Grey and the light palettes define tuned steps (see themes/*); these
+   * defaults keep an unlisted palette sane. The other dark palettes share
+   * the fixed ramp below (#556). Totals use the accent wash
+   * (--jade-dim/--accent-soft), never a new hue.
    */
   --dialog-shell: var(--panel);
   --dialog-panel: var(--panel-raised);
@@ -84,4 +86,30 @@
   --table-ink-muted: #5b6672;
   --table-rule: #d2dae2;
   --table-rule-strong: #9aa7b3;
+}
+
+/*
+ * Shared fixed dark dialog ramp (#556). Dark palettes other than Steel and
+ * Medium Grey share ONE lightness ramp for dialog surfaces, so a dialog
+ * always stands out from the workspace by the same steps whatever the
+ * palette's own background lightness is; hue stays per-theme through the
+ * accent, text and border tokens. The steps are the phase-8 navy values
+ * verbatim, so navy dialogs are unchanged: inset (sunken) < shell (darkest
+ * ground) < panel (raised card) < head (header band), at HSL lightness
+ * roughly 8% < 11% < 18% < 28% — no step is flattened. Dormant graphite and
+ * jade are listed too, so re-enabling either palette inherits the ramp;
+ * their palette files define no --dialog-* of their own. Steel, Medium Grey
+ * and the light palettes are deliberately absent: they keep their own
+ * per-palette steps in themes/*.css. `npm run check:themes` merges this
+ * block into the dark palettes when it pins the dialog contrast pairs.
+ */
+:root[data-theme="navy"],
+:root[data-theme="slate"],
+:root[data-theme="dark-grey"],
+:root[data-theme="graphite"],
+:root[data-theme="jade"] {
+  --dialog-shell: #121a26;
+  --dialog-panel: #1f2a3a;
+  --dialog-inset: #0d141e;
+  --dialog-head: #31445e;
 }

@@ -416,6 +416,38 @@ async function main() {
   await page.keyboard.press("Escape");
   await lightDialog.waitFor({ state: "detached" }).catch(() => undefined);
 
+  // 7) Navy proof of the shared fixed dark dialog ramp (#556): the same
+  //    Mängd dialog and the Markups panel in Navy, after the Preferences
+  //    theme switch. Steel (the shots above) is unchanged by the ramp.
+  await page.locator('.menu-trigger[data-menu="settings"]').click();
+  await page.getByRole("menuitem", { name: labels.preferencesMenuItem, exact: true }).click();
+  const navyPreferences = page.getByRole("dialog", { name: labels.preferencesDialog });
+  await navyPreferences.waitFor();
+  await navyPreferences.getByLabel(labels.themeLabel).selectOption("navy");
+  await page.waitForTimeout(250);
+  logStep("preferences in navy", await textOf(navyPreferences));
+  await page.keyboard.press("Escape");
+  await navyPreferences.waitFor({ state: "detached" }).catch(() => undefined);
+  const summaryNavy = await openSummaryTab(page);
+  await summaryNavy.locator(".schedules-takeoff-workspace").click();
+  const navyDialog = page.locator(".takeoff-dialog-modal");
+  await navyDialog.waitFor();
+  await page.waitForTimeout(400);
+  logStep("mangd overview (navy)", await textOf(navyDialog));
+  await shot("22-mangd-overview-navy.png", navyDialog);
+  await navyDialog.locator('.takeoff-dialog-tab[data-lens="order"]').click();
+  await page.waitForTimeout(400);
+  logStep("mangd order (navy)", await textOf(navyDialog));
+  await shot("23-mangd-order-navy.png", navyDialog);
+  await page.keyboard.press("Escape");
+  await navyDialog.waitFor({ state: "detached" }).catch(() => undefined);
+  await page.keyboard.press("Control+l");
+  const navyMarkups = page.locator(".markups-panel");
+  await navyMarkups.waitFor({ state: "visible" });
+  await page.waitForTimeout(400);
+  logStep("markups (navy)", await textOf(navyMarkups));
+  await shot("24-markups-navy.png");
+
   console.log(`\nCapture complete: ${outputDir}`);
 }
 
