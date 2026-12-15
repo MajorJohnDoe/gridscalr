@@ -3,6 +3,7 @@ import type { Project } from "../../model/types";
 import { planDuplicateIds } from "./repairDuplicate";
 import { planStaleOcr } from "./repairOcr";
 import { planDanglingReferences } from "./repairReferences";
+import { planBrokenTakeoffTemplates, repairTakeoffTemplateReferences } from "./repairTemplates";
 
 /**
  * The repair planner is the single decision source for the project doctor.
@@ -13,12 +14,16 @@ import { planDanglingReferences } from "./repairReferences";
  * estimate, and applying a subset is the plan for exactly that subset.
  */
 
-export type RepairKind = "duplicateIds" | "danglingReferences" | "staleOcr";
+export type RepairKind = "duplicateIds" | "danglingReferences" | "brokenTemplates" | "staleOcr";
 
-/** Canonical order: renames first, then references, then stale OCR. */
+/**
+ * Canonical order: renames first, then references, then deleting templates
+ * that remain broken, then stale OCR.
+ */
 export const REPAIR_ORDER: readonly RepairKind[] = [
   "duplicateIds",
   "danglingReferences",
+  "brokenTemplates",
   "staleOcr",
 ];
 
@@ -39,6 +44,7 @@ export type RepairScope =
   | "space"
   | "schedule"
   | "scheduleColumn"
+  | "takeoffTemplate"
   | "settings"
   | "ocr";
 
@@ -118,7 +124,10 @@ export function planRepair(input: Project, kinds: readonly RepairKind[]): Repair
     if (!kinds.includes(kind)) continue;
     const log = new RepairChanges(kind);
     if (kind === "duplicateIds") planDuplicateIds(project, log);
-    else if (kind === "danglingReferences") planDanglingReferences(project, log);
+    else if (kind === "danglingReferences") {
+      planDanglingReferences(project, log);
+      repairTakeoffTemplateReferences(project, log);
+    } else if (kind === "brokenTemplates") planBrokenTakeoffTemplates(project, log);
     else planStaleOcr(project, log);
     plan.kinds.push(kind);
     plan.changes.push(...log.changes);
@@ -197,6 +206,27 @@ const REPAIR_BY_CODE: Record<string, RepairKind> = {
   unexpectedSpaceArea: "danglingReferences",
   invalidCategorySummaryRole: "danglingReferences",
   invalidCountTypeSummaryRole: "danglingReferences",
+  duplicateTakeoffTemplateId: "duplicateIds",
+  duplicateTakeoffTemplateCategoryId: "duplicateIds",
+  duplicateTakeoffTemplateCountTypeId: "duplicateIds",
+  duplicateTakeoffTemplateFieldId: "duplicateIds",
+  duplicateTakeoffTemplateFieldSetId: "duplicateIds",
+  duplicateTakeoffTemplateScheduleId: "duplicateIds",
+  duplicateTakeoffTemplateScheduleColumn: "duplicateIds",
+  invalidTakeoffTemplateCategorySummaryRole: "danglingReferences",
+  invalidTakeoffTemplateCountTypeSummaryRole: "danglingReferences",
+  missingTakeoffTemplateFieldAppliesToCategory: "danglingReferences",
+  missingTakeoffTemplateFieldAppliesToCountType: "danglingReferences",
+  missingTakeoffTemplateFieldSetField: "danglingReferences",
+  invalidTakeoffTemplateScheduleField: "danglingReferences",
+  missingTakeoffTemplateScheduleFilterCategory: "danglingReferences",
+  missingTakeoffTemplateScheduleFilterCountType: "danglingReferences",
+  missingTakeoffTemplateScheduleFilterField: "danglingReferences",
+  missingTakeoffTemplateQuantityCategory: "danglingReferences",
+  invalidTakeoffTemplateSnapshot: "brokenTemplates",
+  invalidTakeoffTemplateVersion: "brokenTemplates",
+  duplicateTakeoffTemplateFieldKey: "brokenTemplates",
+  invalidTakeoffTemplateSummary: "brokenTemplates",
   ocrDocumentMismatch: "staleOcr",
   ocrSourcePageMismatch: "staleOcr",
 };

@@ -25,9 +25,8 @@ and `docs/limitations.md`.
 
 ## Open
 
-| Finding   | Severity | Problem                                                                                                                                                                                                                         | Issue |
-| --------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
-| F-153     | P3       | Schema 29 template integrity issues are surfaced in the wizard (step 1 warns on a project template with dangling snapshot references and can delete it in one undo step), but the project doctor has no guided repair action for a dangling template reference, so a broken template can only be deleted or left as-is. | #545 |
+| Finding | Severity | Problem | Issue |
+| ------- | -------- | ------- | ----- |
 
 ## History
 

@@ -558,6 +558,7 @@ src/features/importProvenance/ read-only provenance summary, Properties block an
 src/features/measurementFlyout/ model, controller and UI for the one New measurement settings panel and its page-scoped layer list
 src/features/projectIntegrity/ public surface, referential-integrity validation, repairs, project doctor and load report
 src/features/projectIntegrity/repair.ts explicit duplicate-ID, dangling-reference and stale-OCR repairs
+src/features/projectIntegrity/repairTemplates.ts schema 29 template snapshot pruning and broken-template deletion repairs
 src/features/projectIntegrity/doctor.ts doctor loop, load-report decision, source section wiring and path-free diagnostics
 src/features/projectIntegrity/ui.ts localized doctor, issue list, repair controls and source section
 src/features/projectIntegrity/sourceModel.ts pure source-availability snapshot and referenced/orphan classification

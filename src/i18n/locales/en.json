@@ -3138,6 +3138,7 @@
   "projectIntegrity.repair.title": "Explicit repairs",
   "projectIntegrity.repair.duplicateIds": "Fix duplicate IDs",
   "projectIntegrity.repair.danglingReferences": "Remove dangling references",
+  "projectIntegrity.repair.brokenTemplates": "Delete broken takeoff templates",
   "projectIntegrity.repair.staleOcr": "Remove stale OCR",
   "projectIntegrity.load.title": "Load report",
   "projectIntegrity.load.dropped": "Dropped: {count} × {code}",

@@ -7,6 +7,7 @@ type MessageKey = Parameters<typeof t>[0];
 const REPAIR_KEYS: Record<RepairKind, MessageKey> = {
   duplicateIds: "projectIntegrity.repair.duplicateIds",
   danglingReferences: "projectIntegrity.repair.danglingReferences",
+  brokenTemplates: "projectIntegrity.repair.brokenTemplates",
   staleOcr: "projectIntegrity.repair.staleOcr",
 };
 

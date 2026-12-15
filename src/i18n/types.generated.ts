@@ -3140,6 +3140,7 @@ export type MessageKey =
   | "projectIntegrity.repair.title"
   | "projectIntegrity.repair.duplicateIds"
   | "projectIntegrity.repair.danglingReferences"
+  | "projectIntegrity.repair.brokenTemplates"
   | "projectIntegrity.repair.staleOcr"
   | "projectIntegrity.load.title"
   | "projectIntegrity.load.dropped"

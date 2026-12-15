@@ -10,6 +10,7 @@ export {
   availableRepairs,
   planRepair,
   plannedRepairs,
+  repairBrokenTemplates,
   repairDanglingReferences,
   repairDuplicateIds,
   repairForCode,

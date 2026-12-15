@@ -392,7 +392,7 @@
         <tr><th scope="row">“Till ritningen” med smarta standardval</th><td>Placera-dialogen med förifylld bredd (mallens 180 mm) och standardlåda. Ingen fri-plats-sökning — lådan dras eller flyttas för hand.</td><td><span class="tag tag-partial">Delvis</span></td></tr>
         <tr><th scope="row">Avancerat kvar (byggare, CSV, inställningar)</th><td>Allt från Guide 1 finns kvar på samma platser; Mängd och mallen är genvägar ovanpå, aldrig ersättningar.</td><td><span class="tag tag-built">Byggt</span></td></tr>
         <tr><th scope="row">Trasig mall i guiden</th><td>Steg 1 varnar för trasiga referenser och kan radera mallen i ett ångrasteg; en trasig mall kan inte tillämpas.</td><td><span class="tag tag-built">Byggt</span></td></tr>
-        <tr><th scope="row">Guidat lagande av trasig mall</th><td>Projektdoktorn har inget lagar-flöde för hängande mallreferenser ännu — mallen kan bara raderas i guiden eller lämnas (F-153).</td><td><span class="tag tag-open">Öppet</span></td></tr>
+        <tr><th scope="row">Guidat lagande av trasig mall</th><td>Projektdoktorn lagar mängdmallar med förhandsvisning: hängande referenser i ögonblicksbilden tas bort post för post, dubbla ID:n döps om, och en mall som ändå är trasig kan raderas därifrån. Inget skrivs förrän du sparar den reparerade kopian (F-153 åtgärdat).</td><td><span class="tag tag-built">Byggt</span></td></tr>
       </tbody>
     </table>
   </div>
@@ -425,7 +425,7 @@
   <h2>10. Kända begränsningar</h2>
   <p>Det här avsnittet är medvetet brutalt ärligt. Allt nedan är känt beteende i testversionen — inte överraskningar du ska upptäcka själv.</p>
   <ul>
-    <li><span class="tag tag-open">Öppet · F-153</span> <strong>Inget guidat lagande av trasiga mallar i projektdoktorn.</strong> Guiden varnar för en mall med hängande referenser, vägrar tillämpa den och kan radera den i ett ångrasteg — men doktorn kan inte laga den åt dig. Radera i guiden, eller lämna mallen och projektdatan som de är.</li>
+    <li><span class="tag tag-partial">Delvis</span> <strong>En mall med okänd ögonblicksversion kan bara raderas, inte lagas.</strong> Projektdoktorn tar bort hängande referenser och döper om dubbla ID:n i mallar med en känd ögonblicksbild, men en ögonblicksbild i en okänd formatversion skrivs aldrig om med gissningar — doktorn erbjuder bara att radera mallen, med förhandsvisning först (F-153).</li>
     <li><span class="tag tag-partial">Delvis</span> <strong>“Smart placering” är bara förifylld bredd.</strong> Placera-dialogen öppnas med mallens bredd (180 mm här) och en standardlåda i sidans övre område. Det finns ingen sökning efter ledig läsbar plats — flytta lådan eller dra i hörnen om standarden hamnar i vägen.</li>
     <li><span class="tag tag-partial">Delvis</span> <strong>Rumsförslaget är ett efterhands-chip, inte ett förhandsförslag.</strong> Det visas bara i Egenskaper för en vald area, bara när mittpunkten ligger innanför exakt ett synligt länkat rum, och aldrig för längder eller antal. Gränsfall och överlapp är tysta med flit.</li>
     <li><span class="tag tag-partial">Delvis</span> <strong>Klassificeringen följer inte mallen automatiskt.</strong> Kategori, rum och antalstyp för nya mätningar ställs i Ny mätning och “gäller nästa objekt” tills du byter dem — mallen förifyller inte verktygens val åt dig.</li>

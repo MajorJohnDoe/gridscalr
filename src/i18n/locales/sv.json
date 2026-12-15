@@ -3138,6 +3138,7 @@
   "projectIntegrity.repair.title": "Explicita reparationer",
   "projectIntegrity.repair.duplicateIds": "Åtgärda dubblerade ID:n",
   "projectIntegrity.repair.danglingReferences": "Ta bort hängande referenser",
+  "projectIntegrity.repair.brokenTemplates": "Radera trasiga mängdmallar",
   "projectIntegrity.repair.staleOcr": "Ta bort inaktuell OCR",
   "projectIntegrity.load.title": "Inläsningsrapport",
   "projectIntegrity.load.dropped": "Borttaget: {count} × {code}",
