@@ -59,7 +59,8 @@ export function switchLensWithCallbacks(host: LensHost, switcher: LensSwitch): O
 /**
  * Applies the view-only rule to one mounted lens: every form control is
  * disabled with the named reason, except the read-only view controls of the
- * Objects lens (its search and type segment only narrow what is shown) —
+ * Objects lens (its search and type segment only narrow what is shown, and
+ * help-tip triggers only explain) —
  * the same disclosure exception the inspector applies. The Beställning lens
  * keeps its filters for the same reason: they change the view, never the
  * project, exactly as in the standalone Order dialog.
@@ -75,7 +76,7 @@ export function applyViewOnlyToLens(root: HTMLElement, reasonId: string): void {
     elControl.setAttribute("aria-describedby", reasonId);
   }
   for (const viewControl of root.querySelectorAll<HTMLElement>(
-    ".takeoff-object-search, .takeoff-object-segment button",
+    ".takeoff-object-search, .takeoff-object-segment button, .help-tip-trigger",
   )) {
     (viewControl as HTMLInputElement).disabled = false;
     viewControl.removeAttribute("aria-describedby");

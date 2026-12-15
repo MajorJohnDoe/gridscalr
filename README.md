@@ -482,6 +482,10 @@ Escape routing and destructive-target revalidation
 `src/features/transientOverlay/` owns the monotonic registry that stacks tool
 flyouts, top menus and popovers above the dialog band and routes Escape to the
 topmost surface, so no host is identified by a CSS class name.
+`src/features/helpTip/` owns the contextual (?) help control used across the
+Mängd dialog: pure flip/clamp placement, a body-portalled popup registered
+with the transient overlay (so no dialog boundary clips it), and hover,
+keyboard-focus and click/tap opening with Escape dismissal.
 `src/features/takeoffSettings/` owns the
 Takeoff settings hub: one window with the Objects, Fields, Tables and Key figures tabs,
 the unified measured/counted object list, the card visibility switches and the

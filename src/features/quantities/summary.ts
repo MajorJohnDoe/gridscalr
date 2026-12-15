@@ -1,4 +1,5 @@
-import { t } from "../../i18n";
+import { t, type MessageKey } from "../../i18n";
+import { helpTip } from "../helpTip";
 import type { QuantitySummary, QuantityType, QuantityTypeTotal } from "../../model/quantity";
 import { formatNumber } from "../../model/units";
 import { el } from "../../ui/dom";
@@ -107,17 +108,22 @@ export function renderQuantityKpis(
 
 function headerRow(): HTMLElement {
   const head = el("tr");
-  for (const label of [
-    t("quantity.table.categoryRoom"),
-    t("quantity.table.type"),
-    t("quantity.gross"),
-    t("quantity.deduct"),
-    t("quantity.net"),
-    t("quantity.waste"),
-    t("quantity.order"),
-    t("quantity.table.items"),
-  ]) {
-    head.append(el("th", "", label));
+  // The order arithmetic columns carry one (?) each (#568); the plain nouns
+  // (category, type, net, items) stay unadorned.
+  const columns: { label: string; help?: MessageKey }[] = [
+    { label: t("quantity.table.categoryRoom") },
+    { label: t("quantity.table.type") },
+    { label: t("quantity.gross"), help: "takeoffDialog.help.gross" },
+    { label: t("quantity.deduct"), help: "takeoffDialog.help.deduct" },
+    { label: t("quantity.net") },
+    { label: t("quantity.waste"), help: "takeoffDialog.help.wasteColumn" },
+    { label: t("quantity.order"), help: "takeoffDialog.help.orderColumn" },
+    { label: t("quantity.table.items") },
+  ];
+  for (const column of columns) {
+    const th = el("th", "", column.label);
+    if (column.help) th.append(helpTip(column.label, t(column.help)));
+    head.append(th);
   }
   return head;
 }

@@ -6,6 +6,7 @@ import type { Project, SelectionRef } from "../../../model/types";
 import { store } from "../../../state/store";
 import { el } from "../../../ui/dom";
 import { toast } from "../../../ui/toast";
+import { helpTip } from "../../helpTip";
 import type { QuantityTraceResult, TraceBreakdown, TraceReason } from "../../schedules";
 import { traceQuantity } from "../../schedules";
 import type { QuantityTraceRequest } from "../../quantities";
@@ -89,6 +90,7 @@ export function showTrace(
   region.hidden = false;
 
   const heading = el("h4", "takeoff-trace-title", t("takeoffDialog.trace.title"));
+  heading.append(helpTip(t("takeoffDialog.trace.title"), t("takeoffDialog.help.trace")));
   heading.tabIndex = -1;
   region.append(heading);
   region.append(el("p", "takeoff-trace-context", label));

@@ -15,6 +15,7 @@ import {
   takeoffExcludedNoticeCount,
   type QuantityTraceRequest,
 } from "../../quantities";
+import { helpTip } from "../../helpTip";
 import { cachedSummary, summaryCardsElement, traceQuantity } from "../../schedules";
 import { wasteEntriesForRows } from "../model";
 import { showTrace, traceForRequest, traceRegionElement } from "./trace";
@@ -139,7 +140,11 @@ export function overviewSection(callbacks: OverviewCallbacks): HTMLElement {
 
   const order = overviewOrderSummary();
   if (order) {
-    root.append(el("h4", "", t("takeoffDialog.overview.orderTitle")));
+    const orderHeading = el("h4", "", t("takeoffDialog.overview.orderTitle"));
+    orderHeading.append(
+      helpTip(t("takeoffDialog.overview.orderTitle"), t("takeoffDialog.help.orderNumbers")),
+    );
+    root.append(orderHeading);
     const freshFilters = quantityFiltersFor(
       currentPageId(project, store.ui.page),
       createQuantityFilterState(),
@@ -228,7 +233,11 @@ export function overviewSection(callbacks: OverviewCallbacks): HTMLElement {
 
     const wasteEntries = wasteEntriesForRows(order.rows);
     if (wasteEntries.length) {
-      root.append(el("h4", "", t("takeoffDialog.overview.wasteTitle")));
+      const wasteHeading = el("h4", "", t("takeoffDialog.overview.wasteTitle"));
+      wasteHeading.append(
+        helpTip(t("takeoffDialog.overview.wasteTitle"), t("takeoffDialog.help.wasteByObject")),
+      );
+      root.append(wasteHeading);
       const list = el("ul", "takeoff-dialog-order-rows");
       for (const entry of wasteEntries) {
         const row = el("li", "takeoff-dialog-order-row");
