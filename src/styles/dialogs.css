@@ -1419,7 +1419,7 @@
 
 .modal-settings,
 .modal-preferences {
-  width: min(820px, 96vw);
+  width: min(1080px, calc(100vw - 16px)); /* v8 extra-wide (#562) */
 }
 
 .dialog-columns {

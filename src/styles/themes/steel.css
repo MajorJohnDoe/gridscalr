@@ -1,6 +1,7 @@
 /* Steel theme: the default flat mid-grey chrome with a steel-blue accent.
-   Panels sit on the flat #535353 family and the accent redefines the jade
-   roles, so no new theme variables are needed. A few mockup values were
+   Panels sit on the flat #595959 family (the v8 app background, #562; the
+   boot screen in public/boot-theme.js mirrors it) and the accent redefines
+   the jade roles, so no new theme variables are needed. A few mockup values were
    adjusted to keep every text pair at WCAG AA on the mid-grey surfaces:
    muted and primary text and the warning role lightened, the bright accent
    lightened, the accent dim wash softened (0.22 -> 0.1) and the panel a
@@ -10,7 +11,7 @@
 :root[data-theme="steel"] {
   color-scheme: dark;
 
-  --bg: #535353;
+  --bg: #595959;
   --bg-deep: #2e2e2e;
   --panel: #4d4d4d;
   --panel-raised: #575757;

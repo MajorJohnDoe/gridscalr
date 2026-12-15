@@ -405,36 +405,13 @@
 }
 
 /*
- * The Objekt table's pinned Actions column has an opaque background so
- * rows scrolling underneath never show through; it must carry the same
- * zebra/hover/focus step as its row or the row breaks at the last column.
- * The group band spans the whole table and is not pinned.
+ * The Objekt table's group rows (v8, #562): the raised panel step spans
+ * the whole table and carries the grouping (Mätobjekt / Räknade objekt);
+ * there is no pinned Actions column and no per-cell box in a dialog.
  */
-.modal .takeoff-object-table td:last-child {
-  background: var(--dialog-inset);
-}
-
-.modal .takeoff-object-table tbody tr:nth-child(even) td:last-child {
-  background: color-mix(in srgb, var(--dialog-panel) 58%, var(--dialog-inset));
-}
-
-.modal .takeoff-object-table tbody tr:hover td:last-child {
-  background: color-mix(in srgb, var(--dialog-head) 62%, var(--dialog-inset));
-}
-
-.modal .takeoff-object-table tbody tr:focus-within td:last-child {
-  background: color-mix(
-    in srgb,
-    var(--jade) 14%,
-    color-mix(in srgb, var(--dialog-head) 68%, var(--dialog-inset))
-  );
-}
-
 .modal .takeoff-object-table td.takeoff-object-group-cell,
 .modal .takeoff-object-table tbody tr:nth-child(even) td.takeoff-object-group-cell {
-  position: static;
-  background: var(--dialog-head);
-  box-shadow: none;
+  background: var(--dialog-panel);
   border-bottom-color: var(--dialog-border-strong);
 }
 

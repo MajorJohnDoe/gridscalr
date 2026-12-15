@@ -94,13 +94,15 @@
 }
 
 /*
- * Shared fixed dark dialog ramp. EVERY non-light palette shares ONE neutral
- * charcoal ramp for dialog surfaces, so a dialog always reads with the same
- * steps whatever the palette's own background lightness or hue is: inset
- * (sunken inputs) < shell (dialog ground) < panel (raised card) < head
- * (header band), at HSL lightness roughly 13% < 16% < 19% < 23% — no step is
- * flattened. The values are the neutral dark scheme from the maintainer's
- * reference screenshot (#23262B shell / #2B2F36 panel / #33373F head).
+ * Shared fixed dark dialog ramp (v8, #562). EVERY non-light palette shares
+ * ONE neutral charcoal ramp for dialog surfaces, so a dialog always reads
+ * with the same steps whatever the palette's own background lightness or hue
+ * is: inset (sunken inputs) < shell (dialog ground) < panel (raised card) <
+ * head (header band / hover), at HSL lightness roughly 13% < 19% < 22% <
+ * 25% — no step is flattened. The values are the approved v8 prototype
+ * (exports/mangd-dialog/index-v8.html: the earlier #556 ramp with every
+ * colour's HSL lightness multiplied by 1.15): #1E2126 inset / #2B2F36 shell
+ * / #313740 panel / #383E48 head, borders #444B56 / #5A6371.
  * Dormant graphite and jade are listed too, so re-enabling either palette
  * inherits the ramp; their palette files define no --dialog-* of their own.
  * Steel and Medium Grey define none either any more. The light palettes are
@@ -115,13 +117,13 @@
 :root[data-theme="dark-grey"],
 :root[data-theme="graphite"],
 :root[data-theme="jade"] {
-  --dialog-shell: #23262b;
-  --dialog-panel: #2b2f36;
-  --dialog-inset: #1d2025;
-  --dialog-head: #33373f;
-  /* Border roles on the same fixed ramp, lifted until each clears the gate
-     minima against shell, panel and inset (border #4A515C: 1.68–2.04:1,
-     strong #5B6470: 2.24–2.72:1). */
-  --dialog-border: #4a515c;
-  --dialog-border-strong: #5b6470;
+  --dialog-shell: #2b2f36;
+  --dialog-panel: #313740;
+  --dialog-inset: #1e2126;
+  --dialog-head: #383e48;
+  /* Border roles on the same fixed ramp (border #444B56: 1.36–1.83:1,
+     strong #5A6371: 1.97–2.66:1 against panel/shell/inset; the gate minima
+     in theme-token-rules.mjs follow these shipped v8 values). */
+  --dialog-border: #444b56;
+  --dialog-border-strong: #5a6371;
 }
