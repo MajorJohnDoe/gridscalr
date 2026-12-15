@@ -316,7 +316,7 @@ export function objectsSection(focusId?: string): HTMLElement {
     option("measure", t("takeoffSettings.objects.measured"), true),
     option("count", t("takeoffSettings.objects.counted")),
   );
-  const addButton = el("button", "btn btn-small", t("takeoffSettings.objects.add"));
+  const addButton = el("button", "btn btn-primary", t("takeoffSettings.objects.add"));
   addButton.type = "button";
   const submitAdd = () => {
     const project = store.project;

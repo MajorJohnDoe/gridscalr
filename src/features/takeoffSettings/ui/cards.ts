@@ -92,20 +92,18 @@ function cardBlock(id: SummaryCardId, onChanged: () => void): HTMLElement {
   );
 
   const block = el("div", "takeoff-card-feed");
-  block.append(el("h5", "", t("takeoffSettings.cards.fedBy")));
-  if (!fedIds.size) {
-    block.append(
-      el(
-        "p",
-        "takeoff-card-feed-note",
-        t(isWalls ? "takeoffSettings.cards.emptyWalls" : "takeoffSettings.cards.emptyDoors"),
-      ),
-    );
-  }
+  // The prototype's one fed-by line (v8, #565): "Fed by — tick …", shown
+  // whether or not a source is already ticked; the card note above it
+  // already says the sources are ticked below.
+  const feedTitle = el("h5", "");
+  feedTitle.textContent = `${t("takeoffSettings.cards.fedBy")} — ${t(
+    isWalls ? "takeoffSettings.cards.emptyWalls" : "takeoffSettings.cards.emptyDoors",
+  )}`;
+  block.append(feedTitle);
   const list = el("ul", "takeoff-card-feed-list");
   for (const object of rows) {
     const row = el("li", "takeoff-card-feed-row");
-    const label = el("label", "check-row");
+    const label = el("label", "chip-toggle");
     const checkbox = el("input");
     checkbox.type = "checkbox";
     checkbox.checked = fedIds.has(object.id);

@@ -415,26 +415,20 @@
   border-bottom-color: var(--dialog-border-strong);
 }
 
-/* Fält and Schema lens lists: the same inset/zebra rows with separators. */
+/*
+ * Fält and Schema lens lists (v8, #565): hairline rows on the dialog ground
+ * — no zebra bands. Hover takes the raised step, as in the prototype list.
+ */
 .modal .takeoff-field-row,
 .modal .takeoff-table-row {
   padding-inline: 6px;
+  background: transparent;
   border-bottom-color: var(--dialog-border);
-}
-
-.modal .takeoff-field-list .takeoff-field-row:nth-child(odd),
-.modal .takeoff-table-list .takeoff-table-row:nth-child(odd) {
-  background: var(--dialog-inset);
-}
-
-.modal .takeoff-field-list .takeoff-field-row:nth-child(even),
-.modal .takeoff-table-list .takeoff-table-row:nth-child(even) {
-  background: color-mix(in srgb, var(--dialog-panel) 58%, var(--dialog-inset));
 }
 
 .modal .takeoff-field-row:hover,
 .modal .takeoff-table-row:hover {
-  background: color-mix(in srgb, var(--dialog-head) 62%, var(--dialog-inset));
+  background: var(--dialog-head);
 }
 
 .modal .takeoff-table-row:focus-within {

@@ -108,8 +108,9 @@ export function tablesSection(onReturn: () => void): HTMLElement {
   const tableRow = (schedule: ScheduleDefinition): HTMLLIElement => {
     const item = el("li", "takeoff-table-row");
     item.dataset.scheduleId = schedule.id;
-    item.append(el("span", "takeoff-table-name", schedule.name));
-    item.append(
+    const text = el("span", "takeoff-table-text");
+    text.append(el("span", "takeoff-table-name", schedule.name));
+    text.append(
       el(
         "span",
         "takeoff-table-meta",
@@ -118,11 +119,12 @@ export function tablesSection(onReturn: () => void): HTMLElement {
           : t("schedules.builder.source.measurements"),
       ),
     );
+    item.append(text);
 
     const actions = el("div", "takeoff-table-actions");
     // One-click place: the existing placement dialog, prefilled with the
     // stored table width; confirming is the existing create+place, one undo.
-    const place = el("button", "btn btn-small", t("schedules.placement.action"));
+    const place = el("button", "btn btn-small btn-primary", t("schedules.placement.action"));
     place.type = "button";
     place.disabled = store.readOnly;
     place.title = t("schedules.placement.actionHint");
@@ -130,7 +132,7 @@ export function tablesSection(onReturn: () => void): HTMLElement {
       void openPlacementDialog(schedule.id).then(onReturn);
     });
     actions.append(place);
-    const edit = el("button", "btn btn-small btn-ghost", t("schedules.editSchedule"));
+    const edit = el("button", "btn btn-small", t("schedules.editSchedule"));
     edit.type = "button";
     edit.disabled = store.readOnly;
     edit.addEventListener("click", () => {
@@ -158,14 +160,14 @@ export function tablesSection(onReturn: () => void): HTMLElement {
     return item;
   };
 
-  const create = el("button", "btn btn-small btn-primary", t("schedules.newSchedule"));
+  const create = el("button", "btn btn-primary", t("schedules.newSchedule"));
   create.type = "button";
   create.disabled = store.readOnly;
   create.addEventListener("click", () => {
     void openScheduleBuilder().then(onReturn);
   });
 
-  const saveAsTemplate = el("button", "btn btn-small", t("takeoffTemplates.saveAs.action"));
+  const saveAsTemplate = el("button", "btn", t("takeoffTemplates.saveAs.action"));
   saveAsTemplate.type = "button";
   saveAsTemplate.dataset.action = "save-as-template";
   saveAsTemplate.disabled = store.readOnly;
