@@ -15,6 +15,7 @@ import { revalidateTargetNow } from "../../../ui/dialogs";
 import { t } from "../../../i18n";
 import { countTypeObjectRows, deleteCountType } from "../../countTypes";
 import { categoryObjectRows } from "./categoryRows";
+import { objectGroupRow } from "./groupRow";
 import { objectDefaultsStrip } from "./objectDefaults";
 import {
   categoryFieldLabels,
@@ -135,7 +136,13 @@ export function objectsSection(focusId?: string): HTMLElement {
         nameMatches: matchesSearch,
       });
       if (rows.length) {
-        body.append(groupRow(t("takeoffSettings.objects.groupMeasured")), ...rows);
+        body.append(
+          objectGroupRow(
+            t("takeoffSettings.objects.groupMeasured"),
+            "takeoffDialog.help.measuredGroup",
+          ),
+          ...rows,
+        );
         visible += rows.length;
       }
     }
@@ -147,7 +154,13 @@ export function objectsSection(focusId?: string): HTMLElement {
         nameMatches: matchesSearch,
       });
       if (rows.length) {
-        body.append(groupRow(t("takeoffSettings.objects.groupCounted")), ...rows);
+        body.append(
+          objectGroupRow(
+            t("takeoffSettings.objects.groupCounted"),
+            "takeoffDialog.help.countedGroup",
+          ),
+          ...rows,
+        );
         visible += rows.length;
       }
     }
@@ -375,15 +388,6 @@ export function objectsSection(focusId?: string): HTMLElement {
     requestAnimationFrame(() => requestAnimationFrame(() => focusRow(focusId)));
   }
   return root;
-}
-
-function groupRow(label: string): HTMLTableRowElement {
-  const row = el("tr", "takeoff-object-group");
-  const cell = el("td", "takeoff-object-group-cell");
-  cell.colSpan = 4;
-  cell.textContent = label;
-  row.append(cell);
-  return row;
 }
 
 function emptyRow(message: string): HTMLTableRowElement {

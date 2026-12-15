@@ -528,6 +528,7 @@ src/features/takeoffDialog/ index.ts public surface, pure lens/focus rules, mova
 src/features/takeoffTemplates/ pure snapshot builder and apply plan for stored takeoff templates (schema 29)
 src/features/dialogHost/ movable, non-modal dialog window: pure stacking/clamping/target rules, controller and shell
 src/features/transientOverlay/ one monotonic registry and Escape route for tool flyouts, top menus and popovers
+src/features/helpTip/ contextual (?) help control: pure flip/clamp placement, body-portalled popup registered with the transient overlay, hover/focus/click opening (#568)
 src/app/summaryFlow.ts Ctrl+Alt+S and the View → Takeoff action
 src/app/altShortcuts.ts Ctrl+Alt+Q and Ctrl+Alt+R window shortcuts
 src/styles/schedules.css cards, live table and builder
@@ -698,6 +699,7 @@ src/styles/projectImport.css project page import picker and source-document grou
 src/styles/markups.css     Markups panel, revision compare and text search
 src/styles/help.css        help dialog, search, TOC and image lightbox
 src/styles/popovers.css    tool flyouts and measurement options
+src/styles/helpTip.css     contextual (?) help trigger and popup (#568)
 src/styles/reference.css   reference page navigation and follow-primary control
 src/styles/status.css      status, storage and welcome details
 src/styles/responsive.css  laptop widths and high OS scaling

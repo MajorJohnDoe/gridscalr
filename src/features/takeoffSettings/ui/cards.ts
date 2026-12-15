@@ -4,6 +4,7 @@ import type { SummaryCardId } from "../../../model/types";
 import { store } from "../../../state/store";
 import { clear, el } from "../../../ui/dom";
 import { t, type MessageKey } from "../../../i18n";
+import { helpTip } from "../../helpTip";
 import { TAKEOFF_CARD_IDS, cardFeed, cardHasObjectFeed, setSummaryCardVisible } from "../model";
 import { customCardsSection } from "./customCards";
 
@@ -69,7 +70,12 @@ function cardBlock(id: SummaryCardId, onChanged: () => void): HTMLElement {
     onChanged();
   });
   toggle.append(input, el("span", "", t("takeoffSettings.cards.visible")));
-  head.append(title, toggle);
+  const toggleWrap = el("span", "takeoff-card-toggle-wrap");
+  toggleWrap.append(
+    toggle,
+    helpTip(t("takeoffSettings.cards.visible"), t("takeoffDialog.help.visible")),
+  );
+  head.append(title, toggleWrap);
   card.append(head);
 
   card.append(el("p", "settings-note", t(`takeoffSettings.cards.${id}Note` as MessageKey)));
@@ -99,6 +105,7 @@ function cardBlock(id: SummaryCardId, onChanged: () => void): HTMLElement {
   feedTitle.textContent = `${t("takeoffSettings.cards.fedBy")} — ${t(
     isWalls ? "takeoffSettings.cards.emptyWalls" : "takeoffSettings.cards.emptyDoors",
   )}`;
+  feedTitle.append(helpTip(t("takeoffSettings.cards.fedBy"), t("takeoffDialog.help.fedBy")));
   block.append(feedTitle);
   const list = el("ul", "takeoff-card-feed-list");
   for (const object of rows) {

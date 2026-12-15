@@ -2,9 +2,9 @@ import { lengthUnitLabel, unitLabel } from "../../../model/units";
 import type { Project } from "../../../model/types";
 import { store } from "../../../state/store";
 import { el, option } from "../../../ui/dom";
-import { field } from "../../../ui/settingsControls";
 import { toast } from "../../../ui/toast";
-import { t } from "../../../i18n";
+import { t, type MessageKey } from "../../../i18n";
+import { helpTip } from "../../helpTip";
 
 /**
  * The compact project-defaults strip of the Objects tab: the default
@@ -71,10 +71,21 @@ export function objectDefaultsStrip(project: Project): HTMLElement {
       area: unitLabel(project.settings.areaUnit),
     }),
   );
+  // Each control keeps its aria-label, so the label row is a plain div: the
+  // (?) trigger sits between the visible label and the control inside it.
+  const fieldWithHelp = (label: string, control: HTMLElement, helpKey: MessageKey) => {
+    const wrap = el("div", "field settings-field");
+    wrap.append(el("span", "field-label", label), helpTip(label, t(helpKey)), control);
+    return wrap;
+  };
   strip.append(
-    field(t("settings.defaultCategoryLabel"), defaultCategory),
-    field(t("settings.wastePercent"), waste),
-    field(t("settings.roundUp"), rounding),
+    fieldWithHelp(
+      t("settings.defaultCategoryLabel"),
+      defaultCategory,
+      "takeoffDialog.help.defaultCategory",
+    ),
+    fieldWithHelp(t("settings.wastePercent"), waste, "takeoffDialog.help.waste"),
+    fieldWithHelp(t("settings.roundUp"), rounding, "takeoffDialog.help.roundUp"),
     units,
   );
   return strip;

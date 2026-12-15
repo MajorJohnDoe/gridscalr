@@ -4,6 +4,7 @@ import type { CustomSummaryCard, CustomSummaryCardKind, Project } from "../../..
 import { store } from "../../../state/store";
 import { clear, el, option } from "../../../ui/dom";
 import { t, type MessageKey } from "../../../i18n";
+import { helpTip } from "../../helpTip";
 import {
   addCustomSummaryCard,
   removeCustomSummaryCard,
@@ -155,10 +156,15 @@ export function customCardsSection(): HTMLElement {
   nameInput.disabled = store.readOnly;
   nameInput.setAttribute("aria-label", t("takeoffSettings.customCards.nameLabel"));
   const nameField = el("label", "takeoff-custom-card-field");
-  nameField.append(
-    el("span", "takeoff-custom-card-field-label", t("takeoffSettings.customCards.nameLabel")),
-    nameInput,
+  const nameLabel = el(
+    "span",
+    "takeoff-custom-card-field-label",
+    t("takeoffSettings.customCards.nameLabel"),
   );
+  nameLabel.append(
+    helpTip(t("takeoffSettings.customCards.nameLabel"), t("takeoffDialog.help.customName")),
+  );
+  nameField.append(nameLabel, nameInput);
 
   const kindSelect = el("select", "select takeoff-custom-card-kind");
   kindSelect.disabled = store.readOnly;
@@ -167,19 +173,29 @@ export function customCardsSection(): HTMLElement {
     kindSelect.append(option(kind, kindLabel(kind), kind === "countType"));
   kindSelect.value = "countType";
   const kindField = el("label", "takeoff-custom-card-field");
-  kindField.append(
-    el("span", "takeoff-custom-card-field-label", t("takeoffSettings.customCards.kindLabel")),
-    kindSelect,
+  const kindLabelEl = el(
+    "span",
+    "takeoff-custom-card-field-label",
+    t("takeoffSettings.customCards.kindLabel"),
   );
+  kindLabelEl.append(
+    helpTip(t("takeoffSettings.customCards.kindLabel"), t("takeoffDialog.help.customKind")),
+  );
+  kindField.append(kindLabelEl, kindSelect);
 
   const sourceSelect = el("select", "select takeoff-custom-card-source");
   sourceSelect.disabled = store.readOnly;
   sourceSelect.setAttribute("aria-label", t("takeoffSettings.customCards.sourceLabel"));
   const sourceField = el("label", "takeoff-custom-card-field");
-  sourceField.append(
-    el("span", "takeoff-custom-card-field-label", t("takeoffSettings.customCards.sourceLabel")),
-    sourceSelect,
+  const sourceLabelEl = el(
+    "span",
+    "takeoff-custom-card-field-label",
+    t("takeoffSettings.customCards.sourceLabel"),
   );
+  sourceLabelEl.append(
+    helpTip(t("takeoffSettings.customCards.sourceLabel"), t("takeoffDialog.help.customSource")),
+  );
+  sourceField.append(sourceLabelEl, sourceSelect);
 
   const fillSources = () => {
     const project = store.project;
@@ -207,7 +223,11 @@ export function customCardsSection(): HTMLElement {
   visibleInput.disabled = store.readOnly;
   visibleInput.setAttribute("aria-label", t("takeoffSettings.customCards.visibleLabel"));
   const visibleField = el("label", "check-row takeoff-custom-card-field");
-  visibleField.append(visibleInput, el("span", "", t("takeoffSettings.cards.visible")));
+  visibleField.append(
+    visibleInput,
+    el("span", "", t("takeoffSettings.cards.visible")),
+    helpTip(t("takeoffSettings.cards.visible"), t("takeoffDialog.help.visible")),
+  );
 
   const error = el("p", "takeoff-custom-card-error");
   error.setAttribute("role", "alert");
