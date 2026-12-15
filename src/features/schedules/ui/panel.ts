@@ -38,6 +38,8 @@ export interface SummaryPanelHost {
   openSpaces?: () => void;
   /** Opens the Takeoff settings hub on the Objects or Cards tab. */
   openTakeoffSettings?: (tab: "objects" | "cards", focusId?: string) => void | Promise<void>;
+  /** Opens the unified takeoff workspace dialog ("Mängd"). */
+  openTakeoffDialog?: () => void | Promise<void>;
   /** Page size for the default placement box; missing falls back to A3. */
   pageSize?: (page: number) => PageSize | undefined;
   /** Repaints the shell after a panel-level change. */
@@ -143,6 +145,10 @@ function configure(id: SummaryCardId, host: SummaryPanelHost): void {
   void Promise.resolve(host.openTakeoffSettings?.("cards", id)).then(() => reschedule(host));
 }
 
+function configureCustom(id: string, host: SummaryPanelHost): void {
+  void Promise.resolve(host.openTakeoffSettings?.("cards", id)).then(() => reschedule(host));
+}
+
 function navigateRow(
   row: ScheduleRow,
   source: ScheduleResult["source"],
@@ -187,7 +193,12 @@ export function renderSummaryPanel(host: SummaryPanelHost, previousScroll = 0): 
   const result = schedule ? cachedSchedule(store.revision, project, schedule, { extra }) : null;
 
   const root = el("div", "schedules-panel");
-  root.append(summaryCardsElement(summary.cards, (id) => configure(id, host)));
+  root.append(
+    summaryCardsElement(summary.cards, (id) => configure(id, host), "schedules-card", undefined, {
+      customCards: summary.customCards,
+      onConfigureCustom: (id) => configureCustom(id, host),
+    }),
+  );
 
   const hasSchedule = Boolean(schedule);
   const noScheduleReason = t("schedules.action.noSchedule");

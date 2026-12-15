@@ -1,0 +1,155 @@
+/* Unified takeoff workspace ("Mängd"): lens shell only. The lens bodies
+   keep their own hub/quantities styles; this file lays out the window. */
+
+.takeoff-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.takeoff-dialog-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--dialog-inset);
+}
+
+.takeoff-dialog-tab {
+  flex: 0 0 auto;
+}
+
+.takeoff-dialog-content {
+  min-width: 0;
+}
+
+.takeoff-dialog-modal .modal-body {
+  max-height: min(76vh, 820px);
+}
+
+.takeoff-dialog-overview .schedules-cards {
+  margin-bottom: 12px;
+}
+
+.takeoff-dialog-order-rows {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.takeoff-dialog-order-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--dialog-panel);
+}
+
+.takeoff-dialog-order-label {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+
+.takeoff-dialog-order-value {
+  font-weight: 600;
+  color: var(--text-strong);
+}
+
+.takeoff-dialog-excluded {
+  margin-bottom: 12px;
+}
+
+.takeoff-dialog-order-host {
+  min-width: 0;
+}
+
+/* Trace region: clicked numbers explain themselves here, over the canvas. */
+.takeoff-trace-region {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--jade) 45%, transparent);
+  border-radius: 5px;
+  background: var(--dialog-panel);
+}
+
+.takeoff-trace-title {
+  margin: 0 0 4px;
+  font-size: 13px;
+}
+
+.takeoff-trace-context {
+  margin: 0 0 4px;
+  font-weight: 600;
+  color: var(--text-strong);
+}
+
+.takeoff-trace-included,
+.takeoff-trace-breakdown {
+  margin: 2px 0;
+}
+
+.takeoff-trace-breakdown {
+  font-variant-numeric: tabular-nums;
+}
+
+.takeoff-trace-not-counted {
+  margin: 10px 0 4px;
+  font-size: 12px;
+}
+
+.takeoff-trace-groups {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.takeoff-trace-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.takeoff-trace-group-examples {
+  color: var(--muted);
+}
+
+.schedules-card-value-row .schedules-card-trace {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.quantity-kpi .quantity-kpi-trace {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.quantity-kpi .quantity-kpi-trace .quantity-kpi-label {
+  text-align: left;
+}

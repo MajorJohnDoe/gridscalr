@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guide 3 byggd: En enklare mängdning — med riktiga skärmbilder</title>
+<meta name="description" content="Byggd testversion av Guide 3 med riktiga skärmbilder från programmet: jobbmall, mät dörrar och golvareor, ta bort en mätning ur mängdningen, Mängd-dialogen med fem vyer, spåra varje tal till källorna och placera tabellen på ritningen.">
+<style>
+  :root{
+    --ink:#22303c;--muted:#5b6b78;--paper:#ffffff;--ground:#f4f1ea;--line:#d8d2c4;
+    --accent:#17647a;--accent-soft:#e3f0f3;--warm:#fdf3e3;--warm-line:#e6c98f;
+    --warn:#fdf0ec;--warn-line:#e3a48f;--concept:#8a5a12;--concept-bg:#fff8e8;
+    --ok:#175c36;--ok-bg:#edf7ef;--radius:14px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--ground);color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",Arial,sans-serif;
+    font-size:1.05rem;line-height:1.65}
+  main{max-width:1100px;margin:0 auto;padding:0 20px 72px}
+  header.hero{max-width:1100px;margin:0 auto;padding:44px 20px 8px}
+  .eyebrow{display:inline-block;font-size:.85rem;font-weight:700;letter-spacing:.08em;
+    text-transform:uppercase;color:var(--accent);border:1px solid var(--line);
+    background:var(--paper);border-radius:999px;padding:4px 14px;margin-bottom:16px}
+  .built-flag{display:inline-block;font-size:.85rem;font-weight:800;letter-spacing:.06em;
+    text-transform:uppercase;color:#fff;background:var(--ok);border-radius:999px;
+    padding:4px 14px;margin:0 0 16px 8px}
+  h1{font-size:clamp(1.9rem,4.5vw,3rem);line-height:1.15;margin:0 0 14px}
+  .lead{font-size:1.18rem;color:#33475a;max-width:46em;margin:0 0 18px}
+  h2{font-size:1.65rem;line-height:1.25;margin:52px 0 14px;padding-top:10px}
+  h3{font-size:1.22rem;line-height:1.3;margin:36px 0 10px}
+  h4{font-size:1.05rem;margin:24px 0 8px}
+  p{margin:0 0 14px;max-width:62em}
+  ul,ol{margin:0 0 16px;padding-left:1.5em;max-width:62em}
+  li{margin-bottom:6px}
+  .en{color:var(--muted);font-weight:600;white-space:nowrap}
+  nav.toc{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);
+    padding:18px 24px;margin:26px 0 8px}
+  nav.toc h2{font-size:1.05rem;margin:0 0 10px;padding:0}
+  nav.toc ol{columns:2;column-gap:44px;margin:0}
+  nav.toc a{color:var(--accent);text-decoration:none}
+  nav.toc a:hover,nav.toc a:focus{text-decoration:underline}
+  .example,.tip,.warn,.built-note{
+    border-radius:var(--radius);padding:16px 20px;margin:18px 0;max-width:62em}
+  .example{background:var(--warm);border:1px solid var(--warm-line)}
+  .tip{background:var(--accent-soft);border:1px solid #b7d3da}
+  .warn{background:var(--warn);border:1px solid var(--warn-line)}
+  .built-note{background:var(--ok-bg);border:2px solid #b9dcc2}
+  .example p:last-child,.tip p:last-child,.warn p:last-child,
+  .built-note p:last-child{margin-bottom:0}
+  .tag{display:inline-block;font-size:.78rem;font-weight:800;letter-spacing:.04em;
+    border-radius:999px;padding:2px 10px;margin-right:.4em;vertical-align:.12em}
+  .tag-built{background:var(--ok-bg);color:var(--ok);border:1px solid #b9dcc2}
+  .tag-partial{background:var(--concept-bg);color:var(--concept);border:1px solid var(--warm-line)}
+  .tag-open{background:var(--warn);color:#8c2f1b;border:1px solid var(--warn-line)}
+  figure{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);
+    padding:14px;margin:20px 0 8px;max-width:62em}
+  figure img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:8px}
+  figcaption{color:var(--muted);font-size:.95rem;margin-top:10px}
+  figcaption strong{color:var(--ok)}
+  .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:10px;margin:22px 0;max-width:62em}
+  .flow .step{flex:1 1 150px;background:var(--paper);border:2px solid var(--accent);
+    border-radius:var(--radius);padding:12px 14px;text-align:center}
+  .flow .step b{display:block;font-size:1rem;margin-bottom:2px}
+  .flow .step span{display:block;font-size:.88rem;color:var(--muted);line-height:1.4}
+  .flow .arrow{flex:0 0 auto;display:flex;align-items:center;justify-content:center;
+    font-size:1.5rem;font-weight:700;color:var(--accent)}
+  .tablewrap{overflow-x:auto;margin:18px 0;border:1px solid var(--line);
+    border-radius:12px;background:var(--paper);max-width:68em}
+  table{border-collapse:collapse;width:100%;background:#fff}
+  caption{text-align:left;font-weight:700;padding:.7rem .9rem;color:var(--accent)}
+  th,td{border-top:1px solid var(--line);padding:.55rem .75rem;text-align:left;vertical-align:top}
+  thead th{background:var(--accent-soft);border-top:0}
+  tbody tr:nth-child(even){background:#fbfaf7}
+  .mini{font-size:.92rem;color:var(--muted)}
+  ol.explain{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);
+    padding:16px 20px 10px 44px;margin:0 0 20px;max-width:62em}
+  ol.explain li::marker{font-weight:700;color:var(--accent)}
+  .checklist{list-style:none;padding-left:0;max-width:62em}
+  .checklist li{background:var(--paper);border:1px solid var(--line);border-radius:10px;
+    padding:10px 16px 10px 44px;margin-bottom:8px;position:relative}
+  .checklist li::before{content:"☐";position:absolute;left:14px;top:8px;
+    font-size:1.2rem;color:var(--accent)}
+  .calc{background:#123140;color:#eaf6fa;border-radius:12px;padding:16px 20px;
+    font-family:ui-monospace,Consolas,monospace;font-size:.98rem;margin:18px 0;max-width:62em}
+  .calc b{color:#ffd98a}
+  footer{color:var(--muted);font-size:.92rem;margin-top:56px;
+    border-top:1px solid var(--line);padding-top:18px}
+  @media(max-width:720px){
+    nav.toc ol{columns:1}
+    .flow{flex-direction:column}
+    .flow .arrow{transform:rotate(90deg);padding:2px 0}
+  }
+  @media print{
+    body{background:#fff;font-size:11pt}
+    nav.toc{display:none}
+    figure,.calc{break-inside:avoid}
+    .tablewrap{break-inside:auto}
+    tr{break-inside:avoid}
+    h2,h3{break-after:avoid}
+    a{color:inherit;text-decoration:none}
+  }
+</style>
+</head>
+<body>
+<header class="hero">
+  <span class="eyebrow">Guide 3 · Byggd · En enklare mängdning</span><span class="built-flag">Med riktiga skärmbilder</span>
+  <h1>Samma mängdning. Färre platser att leta på. Nu byggt.</h1>
+  <p class="lead">Det här är den <strong>byggda testversionen</strong> av <a href="gridscalr-simplified-takeoff-concept.html">konceptguiden</a>: mallval, mät-och-klassificera, ett gemensamt Mängd-hem, förklarbara tal och tabell på ritningen — visat med <strong>riktiga skärmbilder från programmet</strong>, tagna på svenska med demoprojektet som exempel.</p>
+  <p>Har du läst <a href="gridscalr-takeoff-guide.html">Guide 1</a> känner du igen exemplaret: dörrar och golvareor på ett våningsplan. Här går vi samma väg genom det nya flödet steg för steg, och längs vägen märker vi var verkligheten skiljer sig från konceptet — med ärliga etiketter.</p>
+  <div class="built-note">
+    <p><strong>Så läser du etiketterna.</strong> <span class="tag tag-built">Byggt</span> betyder att beteendet finns i programmet och syns på bilden. <span class="tag tag-partial">Delvis</span> betyder att en mindre del av konceptet blev kvar som önskemål. <span class="tag tag-open">Öppet</span> betyder känt och medvetet uppskjutet — det står i avsnittet <a href="#begransningar">Kända begränsningar</a>, inte gömt i en fotnot.</p>
+    <p>Alla bilder är skärmbilder från den svenska användarytan i webbläsarversionen av samma programkod som skrivbordsappen använder — knappar, dialoger och tal är identiska. Demoprojektets egna data (kategorinamn som <em>Floor</em>, rummet <em>Warehouse</em>, fältet <em>Fire class</em>) är engelska i själva projektfilen och byter inte språk med användarytan; det är därför inte ett fel i bilderna.</p>
+  </div>
+</header>
+
+<main>
+<nav class="toc" aria-label="Innehåll">
+  <h2>Innehåll</h2>
+  <p style="margin:0 0 8px"><a href="#kort"><strong>Kort svar</strong> — jobbet i sju steg</a></p>
+  <ol>
+    <li><a href="#mall">1. Börja från en jobbmall</a></li>
+    <li><a href="#mata">2. Mät dörrar och golvareor</a></li>
+    <li><a href="#utanfor">3. Ta bort en mätning ur mängdningen</a></li>
+    <li><a href="#hem">4. Ett hem för mängdningen — Mängd</a></li>
+    <li><a href="#tal">5. Klicka på talet och se källorna</a></li>
+    <li><a href="#ritningen">6. Tabell på ritningen</a></li>
+    <li><a href="#egenmall">7. Spara din egen mall</a></li>
+    <li><a href="#inventering">8. Funktionsinventering: så blev det</a></li>
+    <li><a href="#ordlista">9. Ordlista</a></li>
+    <li><a href="#begransningar">10. Kända begränsningar</a></li>
+  </ol>
+  <p class="mini">Serien: <a href="gridscalr-takeoff-guide.html">Guide 1 — Så fungerar mängdning i GridScalr</a> · <a href="bluebeam-takeoff-guide.html">Guide 2 — Mängdning i Bluebeam Revu</a> · <a href="gridscalr-simplified-takeoff-concept.html">Guide 3 som koncept</a> · Guide 3 byggd (denna).</p>
+</nav>
+
+<section id="kort">
+  <h2>Kort svar: jobbet i sju steg</h2>
+  <p><span class="tag tag-built">Byggt</span> Samma resa som konceptet lovade, med samma exempel:</p>
+  <div class="flow" aria-label="Flödet i sju steg">
+    <div class="step"><b>1 · Välj mall</b><span>Dörrar &amp; golv</span></div><div class="arrow">→</div>
+    <div class="step"><b>2 · Mät</b><span>dörrar + golvareor</span></div><div class="arrow">→</div>
+    <div class="step"><b>3 · Justera</b><span>utanför mängdning</span></div><div class="arrow">→</div>
+    <div class="step"><b>4 · Kontrollera</b><span>Mängd-dialogen</span></div><div class="arrow">→</div>
+    <div class="step"><b>5 · Spåra talet</b><span>källor + uppställning</span></div><div class="arrow">→</div>
+    <div class="step"><b>6 · Till ritningen</b><span>levande tabell</span></div><div class="arrow">→</div>
+    <div class="step"><b>7 · Exportera</b><span>beställ + PDF/CSV</span></div>
+  </div>
+  <p>Kalibrering, mätverktyg och matematik är oförändrade. Det som flyttat är <strong>när</strong> du klassificerar (redan i mätstegen), <strong>var</strong> du hittar inställningarna (ett Mängd-fönster) och <strong>hur</strong> du kan lita på ett tal (klicka på det och se källorna).</p>
+  <div class="tip">
+    <p><span class="tag tag-built">Byggt</span> Tumregeln från Guide 1 gäller fortfarande bokstavligen: <em>allt är samma underliggande data visat på olika sätt</em>. En dörr du placerar en gång syns på ritningen, i Markeringar, på nyckeltalen, i tabellen, i Beställning och i exporten — och varje siffra räknas om från mätningarna varje gång den visas.</p>
+  </div>
+</section>
+
+<section id="mall">
+  <h2>1. Börja från en jobbmall, inte blankt papper</h2>
+  <p><span class="tag tag-built">Byggt</span> På fliken <strong>Mängdning</strong> (Ctrl+Alt+S) finns knappen <strong>Nytt mängdjobb…</strong> överst. Den öppnar guiden <strong>Nytt mängdjobb</strong>: välj vad jobbet handlar om, lägg eventuellt till egna saker och tryck <strong>Starta</strong>. Ingenting skrivs förrän du trycker Starta — bläddra och välj fritt, Avbryt ändrar ingenting.</p>
+  <figure>
+    <img src="shots/01-wizard-step1.png" width="720" height="820" alt="Guiden Nytt mängdjobb, steg 1: tre färdiga mallkort där Dörrar och golv är valt, alternativet Tom start och en tom Mina mallar-ruta.">
+    <figcaption><strong>Steg 1 · Välj mall.</strong> De tre fabriksmallarna är <strong>Dörrar &amp; golv</strong>, <strong>Betong &amp; schakt</strong> och <strong>El &amp; uttag</strong>. Under mallkorten: <strong>Tom start (som idag)</strong> stänger guiden utan ändringar, och <strong>Mina mallar</strong> samlar dina egna sparade mallar när du har några.</figcaption>
+  </figure>
+  <ol class="explain">
+    <li><strong>Välj ett kort.</strong> En kort text under varje mall säger vad den förbereder. I exemplet: räkna dörrar, mät golvareor, fälten Brandklass och Dörrbredd, en starttabell och nyckeltalet Dörrar.</li>
+    <li><strong>Tom start finns kvar.</strong> Den stänger guiden direkt och ändrar inget — för den som vill bygga allt själv som i dag.</li>
+    <li><strong>Fortsätt</strong> (nere till höger) tar dig till steg 2. Det går inte att gå vidare utan ett val, och inget har skrivits ännu.</li>
+  </ol>
+  <figure>
+    <img src="shots/02-wizard-step2.png" width="720" height="820" alt="Guidens steg 2, Dina saker: förhandsvisning med Återanvända Floor och Dörr, skapa Brandklass med mera, tre ihopfällda avsnitt för egna saker och mängdfälten Spill 5 procent, Avrundningssteg 2,5 och Tabellbredd 180 mm samt knapparna Tillbaka och Starta.">
+    <figcaption><strong>Steg 2 · Dina saker.</strong> Överst förhandsvisningen — vad mallen kommer att återanvända, uppdatera eller skapa. Därunder de valfria egna sakerna och mängdfälten med mallens värden förifyllda.</figcaption>
+  </figure>
+  <ol class="explain">
+    <li><strong>Förhandsvisningen är receptet.</strong> “Återanvända Floor / Återanvända Dörr” betyder att projektets befintliga golvkategori och inbyggda dörrtyp behålls (namnen visas så som projektet kallar dem, på programmets språk). “Skapa Brandklass” skapar ett färdigt val-fält som bara gäller dörrar.</li>
+    <li><strong>Matchningen sker aldrig på text.</strong> Antalstyper matchas på stabilt id (Dörr är <code>door</code> på alla språk) och kategorier på en intern slot-nyckel — ett befintligt projekt får alltså aldrig dubbla “Golv” och “Floor” bredvid varandra av mallen. Bytte du däremot namn på standardkategorin för länge sedan känner mallen inte igen den, och skapar en ny — det står i förhandsvisningen innan du trycker Starta. <span class="tag tag-partial">Delvis</span></li>
+    <li><strong>Dina egna saker (valfritt)</strong> är tre ihopfällda avsnitt: <em>Eget fält</em>, <em>Egen kategori</em>, <em>Egen antalstyp</em>. Klicka på rubriken för att fälla ut just den delen. Ingenting skrivs medan du fyller i — allt skapas först vid Starta, i samma enda ångrasteg.</li>
+    <li><strong>Mängder för Golv</strong> förifyller spill 5 %, avrundningssteg 2,5 och tabellbredd 180 mm. Ändra värdena här, så gäller de direkt; lämna ett fält tomt för att behålla projektets värde.</li>
+    <li><strong>Starta</strong> tillämpar hela receptet som <strong>ett enda ångrasteg</strong>. Återanvända definitioner rör det inte; det som skapades kan tas bort med ett enda Ångra. Definitionerna är därefter vanliga projektdefinitioner som du döper om och raderar som förr — mallen låser ingenting.</li>
+  </ol>
+  <div class="tip">
+    <p><span class="tag tag-built">Byggt</span> En mall är en <strong>ögonblicksbild</strong>: att starta från den skapar vanliga definitioner med stabila id:n i projektet. Uppdaterar du mallen senare ändras aldrig projekt som redan startats från den. Mallar sparas i projektet (och kan följa med i ett projektpaket) och i programmets mallbibliotek på den här datorn — se avsnitt 7.</p>
+  </div>
+</section>
+
+<section id="mata">
+  <h2>2. Mät dörrar och golvareor</h2>
+  <p><span class="tag tag-built">Byggt</span> Mallen förberedde orden; nu gör du själva jobbet. Verktygen är desamma som i Guide 1: <strong>Area (A)</strong> för golvytor och <strong>Räkna (C)</strong> för dörrar. Klassificeringen du behöver bor i panelen <strong>Ny mätning</strong> — knappen <strong>Alternativ för ny mätning</strong> i kontextraden när verktyget är aktivt.</p>
+  <figure>
+    <img src="shots/03-canvas-after-start.png" width="1440" height="900" alt="Ritningsvyn efter mallen: två nyligen ritade rektangulära golvareor med etiketter inne i Warehouse-ytan, dörrsymboler placerade där hatched, och Egenskaper till höger med kategorin Floor och rumsförslaget Länka till Warehouse.">
+    <figcaption><strong>Efter mallen.</strong> Två nya golvareor (rektanglar) och två placerade dörrar inne i Warehouse-ytan. Till höger: Egenskaper för den valda arean.</figcaption>
+  </figure>
+  <ol class="explain">
+    <li><strong>Ställ in verktyget en gång i Ny mätning.</strong> För Area: form (Polygon/Rektangel/Ellips), Kategori (här Floor), Rum (valfritt fritextnamn) och arealäge Lägg till/Dra av. För Räkna: Typ (här Dörr) och Delar per objekt. Rubriken “Gäller nästa objekt” är bokstavlig: inställningen följer med till nästa mätning med samma verktyg, så du slipper ställa in den om och om igen.</li>
+    <li><strong>Rita arean</strong> med en dragning (rektangel) eller klick för klick (polygon). <strong>Placera dörrar</strong> med ett klick per dörr. Kalibreringen på sidan gäller som förr — mallen rör aldrig skalan.</li>
+    <li><strong>Rummets fritextnamn</strong> (fältet Rum i Ny mätning och i Egenskaper) och <strong>rummet i registret Utrymmen</strong> är två olika saker, precis som i dag. Fritexten stycker beställningsrader per rum. Kopplingen till registerrummet görs med länken i nästa steg — eller medvetet i Utrymmen-registret.</li>
+  </ol>
+  <h3>Rumsförslaget kommer efteråt — i Egenskaper</h3>
+  <p><span class="tag tag-partial">Delvis</span> Konceptet ville att rummet skulle föreslås i klickögonblicket. Så blev det inte riktigt: mätpanelen är stängd medan du ritar, så ett förslag där skulle vara osynligt. I stället visar den nyritade, valda arean ett förslag i <strong>Egenskaper</strong> — direkt under rumsfältet:</p>
+  <figure>
+    <img src="shots/04-inspector-chip.png" width="420" height="34" alt="Rumsförslagets chip: knappen Länka till Warehouse (förslag) och knappen Avvisa.">
+    <figcaption><strong>Rumsförslagets chip.</strong> “Länka till Warehouse (förslag)” länkar arean till registerrummet i ett steg; <strong>Avvisa</strong> gömmer förslaget för den sessionen.</figcaption>
+  </figure>
+  <ul>
+    <li>Förslaget kommer från en <strong>synlig area som redan är länkad</strong> till ett registerrum, på samma sida, och din nya areas mittpunkt ligger innanför den.</li>
+    <li><strong>Inget förslag</strong> om mittpunkten ligger exakt på gränsen, innanför två olika rum samtidigt, eller om arean redan har en länk eller ett uttryckligt rum. En gissning är sämre än ett uteblivet förslag.</li>
+    <li>Chipet visas bara för <strong>areor</strong> (längder och antal får inget förslag), bara i Egenskaper för den valda arean, och är <strong>inaktiverat med förklaring</strong> om arean är låst. Att länka är alltid ett eget, ångringsbart steg.</li>
+  </ul>
+</section>
+
+<section id="utanfor">
+  <h2>3. Ta bort en mätning ur mängdningen</h2>
+  <p><span class="tag tag-built">Byggt</span> Ibland har du ritat en yta som inte ska med i beställningen — en testyta, en dubblerad yta, en yta som hör till någon annan. I stället för att radera den kan du ta bort den <em>ur mängdningen</em> i Markeringar (Ctrl+L): markera raden (eller flera rader med Shift/Ctrl), och tryck <strong>Ta bort ur mängdning</strong> i fotraden. <strong>Lägg tillbaka i mängdning</strong> ångrar valet — hela markeringen i ett steg, ett enda Ångra för allt. Samma val finns i radens högerklicksmeny (eller <strong>Shift+F10</strong>): öppna <strong>Mängdning</strong> — aktuellt läge är ikryssat — och välj <strong>Visa utanför mängdning</strong> för att öppna den filtrerade listan.</p>
+  <figure>
+    <img src="shots/05-markups-bulk.png" width="1440" height="900" alt="Markeringar-panelen med en vald area-rad markerad och mängdknapparna Ta bort ur mängdning och Lägg tillbaka i mängdning i fotraden.">
+    <figcaption><strong>Innan.</strong> En ny area är vald i Markeringar; knapparna för mängdning sitter i fotraden bredvid markeringens antal.</figcaption>
+  </figure>
+  <figure>
+    <img src="shots/06-markups-excluded.png" width="1440" height="900" alt="Samma Markeringar-panel efteråt: den valda raden bär märket för Utanför mängdning bredvid sitt namn, medan den kvarvarande arean ovanför räknas i mängd.">
+    <figcaption><strong>Efteråt.</strong> Den valda raden bär märket <strong>Utanför mängdning</strong> — aldrig bara en färgskillnad. Arean den ovanför räknas fortfarande i mängd.</figcaption>
+  </figure>
+  <div class="warn">
+    <p><strong>Utanför mängdning är inte dolt.</strong> En borttagen mätning <em>syns fortfarande på ritningen</em>, går att markera och redigera, och kommer med i ritningsexporten som förr. Den räknas bara inte in i mängdtalen, tabellerna och beställningsrapporterna. Dold (objektet eller lagret dolt) är något helt annat: det renderas ingenstans, räknas inte och exporteras inte heller. Orlistan i avsnitt 9 slår fast skillnaden.</p>
+  </div>
+  <p>Filtrera på mängdtillstånd med rullisten <strong>Alla mängdtillstånd / Räknas i mängd / Utanför mängdning</strong> överst i Markeringar. Låsta objekt rör mängdvalet inte (de hoppas över med ett meddelande), och dolda objekt som väljs får ett förklarande besked i stället för en död knapp.</p>
+</section>
+
+<section id="hem">
+  <h2>4. Ett hem för mängdningen — Mängd</h2>
+  <p><span class="tag tag-built">Byggt</span> Knappen <strong>Öppna mängdytan…</strong> på fliken Mängdning öppnar fönstret <strong>Mängd</strong>: sex vyer över samma definitioner och samma tal. Fönstret kan flyttas och förblir öppet bakom ritningen — rita eller ändra bakom det, så följer talen med direkt. Längst ner finns bara <strong>Stäng</strong>; inget här skriver projektet bara för att du öppnade en vy.</p>
+  <figure>
+    <img src="shots/07-mangd-overview.png" width="1440" height="820" alt="Mängd-fönstret på vyn Översikt: nyckeltalen Rum 2 st, Area 508,5 m², Väggar 0 m med texten Ingen kategori är satt som vägg, och Dörrar 3 st; Beställningstal Nettoyta 517,6 m², Beställningsyta 547,5 m², Rader 12 och Beställningslängd 50 m; varningsraden 1 mätning utanför mängdning med knappen Visa; och Att beställa totalt per typ.">
+    <figcaption><strong>Översikt.</strong> Samma fyra nyckeltal som på fliken Mängdning, samma beställningstal som i Beställning — och notisen om mätningen utanför mängdning, med <strong>Visa</strong> som öppnar Markeringar filtrerat på just de objekten.</figcaption>
+  </figure>
+  <ol class="explain">
+    <li><strong>Varje nyckeltal och varje tal är klickbart</strong> — det är spårningen i avsnitt 5. Knappen <strong>Konfigurera</strong> på ett nyckeltal tar dig till redigeraren det pekar på (till exempel ett objekts spillfält), i stället för att du ska leta upp den själv.</li>
+    <li><strong>Att beställa totalt</strong> listar huvudtalen per typ (Längd, Area, Antal) med en Konfigurera-knapp som öppnar Beställning-vyn på tabellen.</li>
+    <li><strong>Spill och avrundning per objekt</strong> (under folden i bilden) sammanfattar varje objekts spillprocent och avrundningssteg — för Floor nu 5 % och 2,5, mallens värden.</li>
+  </ol>
+  <h3>De fem redigeringsvyerna</h3>
+  <p><span class="tag tag-built">Byggt</span> Vyerna heter <strong>Objekt</strong>, <strong>Fält</strong>, <strong>Schema</strong>, <strong>Nyckeltal</strong> och <strong>Beställning</strong>. (En av vyerna heter alltså <em>Schema</em> — samma namn som tabellens egen flik i inställningarna. Konceptet kallade den Tabeller; programmet säger Schema.)</p>
+  <figure>
+    <img src="shots/08-mangd-objects.png" width="1440" height="820" alt="Vyn Objekt: sökfält, typfilter och tabellen över mätobjekt med spill- och avrundningsfält per kategori, däribland Floor med spill 5 och runda uppåt 2,5, samt en rad för standardkategorin med spill 5 procent och steg 2,5.">
+    <figcaption><strong>Objekt.</strong> Mätta kategorier och räknade typer på ett ställe — inklusive standardkategori, standards spill/avrundning och pennorna till överskrivningarna per objekt. Det är samma redigerare som i Mängdningsinställningarna.</figcaption>
+  </figure>
+  <figure>
+    <img src="shots/09-mangd-fields.png" width="1440" height="820" alt="Vyn Fält: mätningens fält Brandklass (ett av alternativen, gäller Dörr) och Dörrbredd (mm) (tal med enhet, gäller Dörr), avsnittet Utrymme utan fält, fältuppsättningarna Fire data och Branddörr samt knappen Hantera fält.">
+    <figcaption><strong>Fält.</strong> Mallens fält Brandklass och Dörrbredd (mm) finns på plats, scopeade till Dörr, och fältuppsättningen <strong>Branddörr</strong> samlar dem. (Fältet <em>Fire class</em> och uppsättningen <em>Fire data</em> är demoprojektets äldre engelska data — inte mallens.) Knappen <strong>Hantera fält…</strong> öppnar den fulla fältredigeraren.</figcaption>
+  </figure>
+  <figure>
+    <img src="shots/10-mangd-tables.png" width="1440" height="820" alt="Vyn Schema: mängdschemana Quantity schedule och Dörrar & golv, vart och ett med knapparna Placera på ritning, Redigera mängdschema, Duplicera och Ta bort, samt Nytt mängdschema och Spara som mall.">
+    <figcaption><strong>Schema.</strong> Sparade mängdscheman (tabelldefinitioner) — mallens <strong>Dörrar &amp; golv</strong> finns här, redo att placeras på ritningen. Härifrån sparar du också din egen mall (avsnitt 7).</figcaption>
+  </figure>
+  <figure>
+    <img src="shots/18-mangd-cards-custom.png" width="1440" height="820" alt="Vyn Nyckeltal: de fyra inbyggda nyckeltalen Rum och Area (läser utrymmesregistret), Väggar och Dörrar med Matas av-listorna och omkopplaren Visa nyckeltal, och under dem avsnittet Egna nyckeltal med det egna nyckeltalet Fönster test (Antalstyp · Fönster) med Visa nyckeltal ikryssat och knappen Ta bort, samt formuläret Namn, Typ (Antalstyp), Källa (Fönster), Visa nyckeltal och knappen Lägg till nyckeltal.">
+    <figcaption><strong>Nyckeltal — egna nyckeltal.</strong> Skapade nyckeltalet <strong>Fönster test</strong> räknar antalstypen <strong>Fönster</strong>: namn, typ och källa är allt du anger. Ett tomt namn blockerar Lägg till med ett felmeddelande i formuläret.</figcaption>
+  </figure>
+  <figure>
+    <img src="shots/19-mangd-overview-custom.png" width="1440" height="820" alt="Vyn Översikt med det egna nyckeltalet Fönster test 1 st efter de inbyggda nyckeltalen Rum 2 st, Area 508,5 m², Väggar 0 m och Dörrar 3 st; därunder Beställningstalen Nettoyta 517,6 m², Beställningsyta 547,5 m², Rader 12 och Beställningslängd 50 m.">
+    <figcaption><strong>Översikt med eget nyckeltal.</strong> Samma nyckeltal på Översikt — <strong>Fönster test 1 st</strong> efter Dörrar. Talet är beräknat som alla nyckeltalstal: klicka det för att spåra fönsterräkningarna (avsnitt 5).</figcaption>
+  </figure>
+  <p>Ett eget nyckeltal sparar bara sin källa — <strong>talet kan aldrig skrivas in eller skrivas över för hand</strong>. Kategorinyckeltal visar kategorins netto i dess naturenhet (mängdreglernas tal, aldrig en summa över enheter), antalstypnyckeltal räknade delar, Rum-nyckeltalet registerrummens antal och Rumsarea summan av härledda rumsareor. Mätningar utanför mängdning räknas aldrig; raderas källkategorin eller antalstypen visar nyckeltalet 0 med <strong>Konfigurera</strong> i stället för ett felaktigt tal. De inbyggda nyckeltalens titlar och formler är fasta — bara deras synlighet och Matas av-val går att ändra. Samma redigerare finns i inställningarna på fliken Nyckeltal.</p>
+  <figure>
+    <img src="shots/11-mangd-order.png" width="1440" height="820" alt="Vyn Beställning: nyckeltalen Nettoyta 517,6 m², Beställningsyta 547,5 m², Rader 12 och Beställningslängd 50 m, filter för sida, kategori och rum, notisen om mätningen utanför mängdning och tabellen per kategori och rum med brutto, avdrag, netto, spill, beställning och antal. Varje beställningstal är en knapp.">
+    <figcaption><strong>Beställning.</strong> Samma panel som dialogen Beställning: filter, rubriktal och rader per kategori·rum. Varje tal i kolumnen Beställning är en knapp — klicka för att spåra (nästa avsnitt).</figcaption>
+  </figure>
+  <h3>Läs ytorna — så ser du vad som är vad</h3>
+  <p><span class="tag tag-built">Byggt</span> Alla dialoger använder nu samma ytsteg, så du kan läsa ett fönster innan du läser texten. Färgen är aldrig ensam signal — varje steg bär också en kant, ett band eller fet stil:</p>
+  <ul>
+    <li><strong>Ljusare panel = platsen du arbetar i.</strong> Paneler, avsnitt och formulär ligger på en ljusare yta med tydlig ram ovanpå fönstergrunden.</li>
+    <li><strong>Mörkare yta = inmatning och läsyta.</strong> Fält, listor och tabellkroppar är ett steg mörkare än panelen runt dem, med egen ram — det är dit du skriver eller läser av.</li>
+    <li><strong>Eget band = tabellhuvud och avsnittsrubrik.</strong> Huvudraden och avsnittsbanden har en tredje ton, så en tabell går att överblicka utan att läsa varje cell.</li>
+    <li><strong>Tonad rad = total och resultat.</strong> Summa- och beställningsrader har en accenttvätt, fet stil och en kraftig linje ovanför — varningen (gul/röd) används bara när något faktiskt behöver uppmärksamhet.</li>
+  </ul>
+  <p>Raderna i tabellerna växlar ton i zebramönster med synliga avskiljare, och den rad pekaren står på lyser upp. Samma steg gäller i det mörka standardtemat och i ljusa teman — bilderna nedan visar Översikt och Beställning i båda.</p>
+  <figure>
+    <img src="shots/20-mangd-overview-light.png" width="1440" height="820" alt="Samma Mängd-fönster i ett ljust tema: vita nyckeltalspaneler med ram mot en grå fönstergrund, mörkare inmatningsfält och tabellband, och beställningstalen i tonade paneler.">
+    <figcaption><strong>Ljust tema — Översikt.</strong> Vita paneler med ram mot en grå fönstergrund; avsnittsbandet är ett eget band och varningsraden är den enda tonade ytan.</figcaption>
+  </figure>
+  <figure>
+    <img src="shots/21-mangd-order-light.png" width="1440" height="820" alt="Vyn Beställning i ett ljust tema: rubriktalen i vita paneler, filtren som mörkare fält, tabellhuvudet som ett eget band, zebrarader och totalraden tonad i accentfärg med kraftig linje ovanför.">
+    <figcaption><strong>Ljust tema — Beställning.</strong> Vita rubrikpaneler, grå filterfält, tabellhuvudet som eget band och zebrarader med synliga avskiljare; varningsfärgen syns bara i notisen om mätningen utanför mängdning.</figcaption>
+  </figure>
+  <p>I de mörka teman Marinblå, Skiffer och Mörkgrå är dialogernas ljushetssteg <strong>fasta och gemensamma</strong>: fönstergrunden är alltid mörkast, inmatnings- och läsytorna ett steg under den, panelerna ett steg över och rubrikbandet ljusast — samma avstånd mellan stegen i alla tre, oavsett hur mörk arbetsytan bakom är. Temats egen färg lever kvar i accent, text och kanter, så fönstret byter ton men aldrig läsbarhet. Standardtemat Stål och de ljusa teman behåller sina egna steg helt oförändrade.</p>
+  <figure>
+    <img src="shots/22-mangd-overview-navy.png" width="1080" height="808" alt="Samma Mängd-fönster i temat Marinblå: mörk fönstergrund, ljusare nyckeltalspaneler med ram, ett ljusare avsnittsband för Översikt och beställningstalen i tonade paneler.">
+    <figcaption><strong>Mörkt tema (Marinblå) — Översikt.</strong> Fönstergrunden är mörkast, panelerna ett steg ljusare med ram och avsnittsbandet ett eget ljusare band; varningsraden är den enda tonade ytan.</figcaption>
+  </figure>
+  <figure>
+    <img src="shots/23-mangd-order-navy.png" width="1080" height="808" alt="Vyn Beställning i temat Marinblå: rubriktalen i ljusare paneler, filtren som mörka inmatningsfält, tabellhuvudet som ett eget band och zebrarader med synliga avskiljare.">
+    <figcaption><strong>Mörkt tema (Marinblå) — Beställning.</strong> Filtren sjunker in som mörka fält mot den mörka grunden, tabellhuvudet bandar av i en egen ton och beställningstalen ligger i paneler över tabellen.</figcaption>
+  </figure>
+  <figure>
+    <img src="shots/24-markups-navy.png" width="1440" height="900" alt="Markeringar-panelen i temat Marinblå längst ned på ritningsvyn: mörka filterfält, en ljusare rubrikrad och rader med synliga avskiljare mot den mörka arbetsytan.">
+    <figcaption><strong>Mörkt tema (Marinblå) — Markeringar.</strong> Samma steg i panelen under ritningen: mörka filter, ljusare rubrikband och rader som går att följa utan att läsa varje cell.</figcaption>
+  </figure>
+  <h3>Tabellrader du kan följa med ögat</h3>
+  <p><span class="tag tag-built">Byggt</span> <strong>Tabellrader:</strong> Objekt-vyn var det dåliga exemplet — varje rad hade samma grå ton, avskiljarna syntes knappt, och ögat tappade raden mellan namnet, spillfälten och knapparna till höger. Nu följer varje dialogtabell samma mönster som högermenyens Mängdning-tabell och Markeringar-listan: <strong>varannan rad byter ton</strong> (ett tydligt steg mellan den mörka läsytan och paneltonen), <strong>en synlig linje skiljer varje rad</strong>, huvudraden och gruppbanden är ett eget band med kraftigare kant under, och <strong>raden du pekar på eller redigerar i lyser upp i sin helhet</strong> — skriver du i ett spillfält tonas hela raden, så du aldrig tappar vilken rad fältet tillhör. Tal står högerställda där de hör hemma. Mönstret gäller Objekt-, Fält- och Schema-vyerna, Beställning, mängddialogens tabell och schemabyggarens tabell — och korten och panelerna i dialogerna har fått samma förstärkta kanter: en vanlig kant mot både fönstergrunden och panelen, en kraftigare kant på rubriker, sidhuvuden och totalsummor. Bilderna nedan är tagna före och efter ändringen, i samma fönster och samma data.</p>
+  <figure>
+    <img src="shots/34-mangd-objects-before-steel.png" width="1080" height="808" alt="Vyn Objekt före ändringen i standardtemat: alla rader i samma grå ton utan synliga avskiljare, spillfälten som mörka fält utan ram och åtgärdsknapparna till höger utan radgräns — ögat kan inte följa en rad från namn till knappar.">
+    <figcaption><strong>Före — Objekt (Stål).</strong> Samma grå ton i varje rad, knappt synliga avskiljare och fält utan ram: det gick att tappa bort raden mellan namnet och knapparna.</figcaption>
+  </figure>
+  <figure>
+    <img src="shots/25-mangd-objects-after-steel.png" width="1080" height="808" alt="Vyn Objekt efter ändringen i standardtemat: raderna växlar mörk och ljusare ton med en synlig linje mellan varje rad, spill- och avrundningsfälten har ram och står högerställda, och åtgärdsknapparna ligger i samma ton som sin rad.">
+    <figcaption><strong>Efter — Objekt (Stål).</strong> Zebrarader med avskiljare mellan varje rad, ramade fält och en kant runt hela tabellen — varje rad går att följa från namnet till knapparna.</figcaption>
+  </figure>
+  <figure>
+    <img src="shots/31-mangd-objects-after-slate.png" width="1080" height="808" alt="Vyn Objekt efter ändringen i temat Skiffer: mörk fönstergrund, växlande radtoner med synliga avskiljare, ramade fält och kantlinjer som syns mot både grunden och panelerna.">
+    <figcaption><strong>Efter — Objekt (Skiffer).</strong> Samma mönster i det mörka temat: radtonerna växlar, avskiljarna syns och fältens ramar bär mot den mörka grunden.</figcaption>
+  </figure>
+  <figure>
+    <img src="shots/35-mangd-overview-before-slate.png" width="1080" height="808" alt="Vyn Översikt före ändringen i temat Skiffer: nyckeltalspanelerna fyller sin yta men deras kantlinjer mot fönstergrunden och panelen är knappt synliga.">
+    <figcaption><strong>Före — Översikt (Skiffer), kanterna.</strong> Panelernas fyllningar skilde sig åt, men kantlinjerna runt korten försvann nästan mot grunden och panelen.</figcaption>
+  </figure>
+  <figure>
+    <img src="shots/33-mangd-overview-after-slate.png" width="1080" height="808" alt="Vyn Översikt efter ändringen i temat Skiffer: varje nyckeltalspanel och beställningstalspanel har en tydlig kantlinje som syns mot både den mörka fönstergrunden och den ljusare panelen.">
+    <figcaption><strong>Efter — Översikt (Skiffer), kanterna.</strong> Samma fyllningar som förut, men varje kort och panel har nu en kant som syns mot båda grannytorna. Samma förstärkning gäller Beställningstabellen (bilderna ovan i Stål, Marinblå och Skiffer).</figcaption>
+  </figure>
+</section>
+
+<section id="tal">
+  <h2>5. Klicka på talet och se källorna</h2>
+  <p><span class="tag tag-built">Byggt</span> Klicka på ett beställningstal (eller ett nyckeltal eller en totalrad) så händer två saker på en gång: <strong>källorna markeras på ritningen bakom fönstret</strong>, och fönstret förklarar talet med en uppställning och — när något inte räknades — varför.</p>
+  <figure>
+    <img src="shots/12-trace-reasons.png" width="1100" height="150" alt="Spårningsregionen: rubriken Varför detta tal, Floor · Area, texten 1 mätning räknades — markerad på ritningen, uppställningen Brutto 33,6 m² − avdrag 0 m² = netto 33,6 m² → + 5 % spill = 35,28 m² → avrundningssteg 2,5 m² = beställ 37,5 m², och under Räknades inte — varför raden Utanför mängdning: 1 mätning 37,34 m² med knapparna Visa i Markups och Lägg tillbaka i mängdning.">
+    <figcaption><strong>Spårningsresultatet.</strong> Talet, uppställningen och den uteslutna arean — med knapparna <strong>Visa i Markups</strong> och <strong>Lägg tillbaka i mängdning</strong> för just den gruppen.</figcaption>
+  </figure>
+  <div class="calc">Brutto <b>33,6 m²</b> − avdrag <b>0 m²</b> = netto <b>33,6 m²</b> → + <b>5 %</b> spill = <b>35,28 m²</b> → avrundningssteg <b>2,5 m²</b> = beställ <b>37,5 m²</b></div>
+  <ol class="explain">
+    <li><strong>Uppställningen går alltid samma väg:</strong> brutto − avdrag = netto, + spillprocenten, uppåtrundat till avrundningssteget = beställningsmängd. För tal utan brutto/avdrag (till exempel antal) visas den korta formen netto = beställ.</li>
+    <li><strong>“Räknades inte — varför”</strong> grupperar allt som talet <em>inte</em> innehåller, med orsak per grupp: Utanför mängdning, Dold (objekt eller lager), Utanför aktuella filter, Saknar sidskala eller Avdrag klämt till brutto. Antalet och ett exempel-namn visas per grupp.</li>
+    <li><strong>Åtgärder bara där de är exakta:</strong> en Utanför mängdning-grupp kan visas i Markeringar eller läggas tillbaka i mängdningen (ett ångrasteg; låsta objekt hoppas över av kommandot självt). En filtrerad grupp erbjuder <strong>Rensa filter</strong>. Övriga grupper är information — de kan inte “fixas” med en knapp.</li>
+  </ol>
+  <figure>
+    <img src="shots/13-order-breakdown.png" width="1100" height="40" alt="Närbild av uppställningsraden: Brutto 33,6 m² − avdrag 0 m² = netto 33,6 m² → + 5 % spill = 35,28 m² → avrundningssteg 2,5 m² = beställ 37,5 m².">
+    <figcaption><strong>Uppställningen i närbild.</strong> Samma rad som i bilden ovan — det är den rad du kan citera rakt av när någon frågar varifrån talet kommer.</figcaption>
+  </figure>
+  <figure>
+    <img src="shots/14-trace-selection.png" width="1440" height="900" alt="Ritningsvyn efter att Mängd-fönstret stängts: den spårade golvarean är markerad med blå ram och handtag inne i Warehouse-ytan, medan den stora Warehouse-arean fortsätter vara den underliggande ytan.">
+    <figcaption><strong>Källorna på ritningen.</strong> Efter spårningen är den räknade arean markerad (blå ram, nere i mitten). Markeringen överlever att fönstret stängs — det är samma markering som överallt annars i programmet, och den skriver ingenting i projektet.</figcaption>
+  </figure>
+</section>
+
+<section id="ritningen">
+  <h2>6. Tabell på ritningen</h2>
+  <p><span class="tag tag-partial">Delvis</span> Konceptet lovade “smarta standardval på en läsbar plats”. Så blev det: <strong>ett klick öppnar dialogen, och bredden är redan ifylld</strong> — 180 mm, mallens tabellbredd. Själva lådan placeras som förr i sidans övre område i standardstorlek; “smart” platsletning utanpå det finns inte. Det är ett medvetet ärligt steg: förifyllt, aldrig överraskande.</p>
+  <figure>
+    <img src="shots/15-placement-dialog.png" width="460" height="760" alt="Dialogen Placera mängdschema på ritning för Dörrar & golv: Sida Ground floor, Bredd (mm) 180 förifylld med förklaringen att tabellhöjden följer radintervallet och att ett hörn på ritningen ändrar storleken, kryssrutan Alla rader ikryssad med Första rad 1 och Antal rader 20 avaktiverade, Visa rubrikraden ikryssad, Visa totalsumma obokryssad, och knapparna Avbryt och Placera.">
+    <figcaption><strong>Placera-dialogen.</strong> Bredden 180 kommer från mallen. Avbryt skriver ingenting; Placera lägger tabellen och markerar den.</figcaption>
+  </figure>
+  <ol class="explain">
+    <li><strong>Sida och Bredd</strong> väljer vart och hur brett. Bredd-hjälptexten säger vad som följer: höjden följer radintervallet, och lådan går att dra i ett hörn på ritningen.</li>
+    <li><strong>Alla rader</strong> eller ett intervall (Första rad / Antal rader) — för långa tabeller som fortsätter på en ny tabell under den första.</li>
+    <li><strong>Visa rubrikraden / Visa totalsumma</strong> följer som kryss.</li>
+  </ol>
+  <figure>
+    <img src="shots/16-placed-table.png" width="1440" height="900" alt="Ritningsvyn med den placerade mängdtabellen uppe till vänster på sidan, markerad med handtag: kolumnerna Objekt, Brandklass, Kategori och Värde med raderna för de tre dörrarna. Till höger visar fliken Mängdning samma tabell i panelen.">
+    <figcaption><strong>Tabellen på ritningen.</strong> En levande tabellruta: ändrar du en mätning, ett rum eller definitionen ändras den här också. Dolda objekt och dolda lager utesluts; låsta ingår.</figcaption>
+  </figure>
+  <figure>
+    <img src="shots/17-placed-table-closeup.png" width="560" height="120" alt="Närbild av den placerade tabellen: rubrikraden Objekt, Brandklass, Kategori, Värde och raderna Office entrance (Other, 1 st), Dörr (Floor, 1 st) och Dörr (Floor, 1 st).">
+    <figcaption><strong>Tabellen i närbild.</strong> Mallens kolumner — Objekt, Brandklass, Kategori, Värde — med de dörrar som placerades i avsnitt 2. (Brandklass är tom här eftersom inga värden fylldes i för de nya dörrarna; fältet finns ändå redo i Egenskaper.)</figcaption>
+  </figure>
+  <p>Tabellen är en vanlig ritningsmarkering: flytta den, dra i hörnen för annan storlek, eller öppna <strong>Byt radintervall…</strong> från Egenskaper eller högerklicksmenyn. Byggaren (kolumner, gruppering, summor) och CSV-rundresan ligger kvar där de alltid legat, under <strong>Redigera mängdschema…</strong> i Schema-vyn.</p>
+</section>
+
+<section id="egenmall">
+  <h2>7. Spara din egen mall</h2>
+  <p><span class="tag tag-built">Byggt</span> När projektet har dina definitioner — egna kategorier, fält, ett schema du är nöjd med — sparar du dem som mall med <strong>Spara som mall…</strong> i Schema-vyn (bilden i avsnitt 4). Du namnger mallen och väljer var den sparas: <strong>Det här projektet</strong>, <strong>Mallbiblioteket</strong> (den här datorn) eller <strong>Båda</strong>. En mall kan också exporteras som JSON-fil och importeras i ett annat projekt, där den får nya stabila id:n.</p>
+  <ul>
+    <li><strong>Aldrig tyst överskrivning.</strong> Finns ett namn redan får du frågan om du vill ersätta ögonblicksbilden — eller välja ett annat namn.</li>
+    <li><strong>En mall är ett recept, aldrig ett lås.</strong> Att tillämpa den skapar vanliga definitioner. Att uppdatera mallen i morgon ändrar aldrig projekt som startats i går.</li>
+    <li><strong>Mallobjektet reser med projektet</strong> i ett projektpaket; bibliotekskopian bor bara på din dator.</li>
+  </ul>
+</section>
+
+<section id="inventering">
+  <h2>8. Funktionsinventering: så blev det</h2>
+  <p>Konceptets löfte var att ingenting försvinner. Tabellen nedan säger per punkt vad som faktiskt byggdes — inklusive det som blev kvar som delvis eller öppet.</p>
+  <div class="tablewrap">
+    <table>
+      <caption>Koncept → byggt: status per funktion</caption>
+      <thead><tr><th scope="col">Koncept</th><th scope="col">Byggt</th><th scope="col">Status</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Jobbmall vid starten (”Nytt mängdjobb”)</th><td>Guiden med tre fabriksmallar, Tom start och egna mallar; förhandsvisning före Starta; ett ångrasteg.</td><td><span class="tag tag-built">Byggt</span></td></tr>
+        <tr><th scope="row">Steg 2 “Dina saker”</th><td>Eget fält, egen kategori och egen antalstyp snabbskapas i guiden; spill/avrundning/bredd förifyllda. De tre avsnitten börjar ihopfällda.</td><td><span class="tag tag-built">Byggt</span></td></tr>
+        <tr><th scope="row">Spara som mall (projekt + bibliotek + JSON)</th><td>Ögonblicksbild med uttryckligt Ersätt-val; export/import av mallfil med nya id:n i mottagarprojektet.</td><td><span class="tag tag-built">Byggt</span></td></tr>
+        <tr><th scope="row">Mallen igen / i halvfullt projekt</th><td>Matchning på stabilt id, slot-nyckel och fältnyckel — aldrig på namntext. Olösta konflikter blockerar Starta med valbara rader.</td><td><span class="tag tag-built">Byggt</span></td></tr>
+        <tr><th scope="row">Antalstypen följer verktyget</th><td>Typen väljs en gång i Ny mätning och “gäller nästa objekt” — den följer <em>inte</em> automatiskt mallen. Byt den i panelen före första klicket.</td><td><span class="tag tag-partial">Delvis</span></td></tr>
+        <tr><th scope="row">Rummet föreslås från klickpunkten</th><td>Efter ritning: chip i Egenskaper för areor vars mittpunkt ligger innanför en synlig länkad area. Gräns/överlapp/befintlig länk ger inget förslag; låst area får inaktiverat chip.</td><td><span class="tag tag-partial">Delvis</span></td></tr>
+        <tr><th scope="row">Ta bort ur mängdningen</th><td>Markeringar: bulkknappar i fotraden, högerklicksmenyns undermeny Mängdning, badge per rad, filter på mängdtillstånd, ett ångrasteg. Dold ≠ utanför mängdning.</td><td><span class="tag tag-built">Byggt</span></td></tr>
+        <tr><th scope="row">Ett Mängd-hem, flera vyer</th><td>Fönstret Mängd med Översikt, Objekt, Fält, Schema, Nyckeltal och Beställning över samma redigerare som inställningarna. Fönstret går att flytta och talen är livedata.</td><td><span class="tag tag-built">Byggt</span></td></tr>
+        <tr><th scope="row">Egna nyckeltal i Nyckeltal-vyn</th><td>Nyckeltal-vyn (och inställningarnas Nyckeltal-flik): Lägg till nyckeltal med namn, typ (Kategori, Antalstyp, Rum, Rumsarea) och källa; nyckeltalet visas efter de inbyggda i Översikt och på Mängdning-fliken, talet beräknas alltid från källan och kan spåras som varje annat nyckeltalstal. De inbyggda nyckeltalens titlar och formler är fasta.</td><td><span class="tag tag-built">Byggt</span></td></tr>
+        <tr><th scope="row">Ändra där du ser det (pennor/djup­länkar)</th><td>Konfigurera på nyckeltalen och spill-pennorna i Översikt djup­länkar till rätt fält i rätt vy. Fältalternativ redigeras fortfarande i fältredigeraren.</td><td><span class="tag tag-built">Byggt</span></td></tr>
+        <tr><th scope="row">Förklarbara tal</th><td>Klicka nyckeltal, total eller beställningsrad: källorna markeras på ritningen och uppställningen brutto→netto→spill→avrundat visas med uteslutna grupper och deras orsaker.</td><td><span class="tag tag-built">Byggt</span></td></tr>
+        <tr><th scope="row">“Till ritningen” med smarta standardval</th><td>Placera-dialogen med förifylld bredd (mallens 180 mm) och standardlåda. Ingen fri-plats-sökning — lådan dras eller flyttas för hand.</td><td><span class="tag tag-partial">Delvis</span></td></tr>
+        <tr><th scope="row">Avancerat kvar (byggare, CSV, inställningar)</th><td>Allt från Guide 1 finns kvar på samma platser; Mängd och mallen är genvägar ovanpå, aldrig ersättningar.</td><td><span class="tag tag-built">Byggt</span></td></tr>
+        <tr><th scope="row">Trasig mall i guiden</th><td>Steg 1 varnar för trasiga referenser och kan radera mallen i ett ångrasteg; en trasig mall kan inte tillämpas.</td><td><span class="tag tag-built">Byggt</span></td></tr>
+        <tr><th scope="row">Guidat lagande av trasig mall</th><td>Projektdoktorn lagar mängdmallar med förhandsvisning: hängande referenser i ögonblicksbilden tas bort post för post, dubbla ID:n döps om, och en mall som ändå är trasig kan raderas därifrån. Inget skrivs förrän du sparar den reparerade kopian (F-153 åtgärdat).</td><td><span class="tag tag-built">Byggt</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="ordlista">
+  <h2>9. Ordlista</h2>
+  <div class="tablewrap">
+    <table>
+      <caption>Orden som används i guiden — och vad de inte betyder</caption>
+      <thead><tr><th scope="col">Ord</th><th scope="col">Betyder</th><th scope="col">Inte</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Utanför mängdning</th><td>Mätningen syns, går att redigera och exporteras till ritning — men räknas inte i mängdtal, tabeller eller beställningsrapporter.</td><td>Samma sak som dold. Dold rendering/exporteras inte alls.</td></tr>
+        <tr><th scope="row">Dold</th><td>Objektet eller lagret är dolt: renderas inte, träffas inte av pekaren, räknas inte och exporteras inte.</td><td>Ett sätt att “pausa” en mätning ur talen men behålla den synlig — det är Utanför mängdning till för.</td></tr>
+        <tr><th scope="row">Låst</th><td>Syns och exporteras, men kan inte flyttas, redigeras eller raderas. Mängdåtgärder hoppar över låsta objekt.</td><td>Utelämnad ur mängdning — låsta objekt räknas normalt in.</td></tr>
+        <tr><th scope="row">Objekt</th><td>En kategori (mätt: Floor, Wall…) eller en räknad typ (Dörr, Fönster…). Mängdningen läser objektens mätningar.</td><td>En enskild mätning — den kallas markering/objekt i listor men definierar ingenting.</td></tr>
+        <tr><th scope="row">Schema</th><td>En sparad mängdschema-definition: rader, kolumner, gruppering och summor. “Tabell” i konceptet = Schema här.</td><td>En kalibrering eller en sidstorlek.</td></tr>
+        <tr><th scope="row">Fält / fältuppsättning</th><td>Ett typat extra värde på mätningar (Brandklass), respektive en grupp fält som tillämpas tillsammans (Branddörr).</td><td>Objektets namn eller etikett.</td></tr>
+        <tr><th scope="row">Brutto / avdrag / netto</th><td>Summan av tillagda ytor / Dra av-ytor / differensen (aldrig under noll).</td><td>Beställningsmängden — den kommer efter spill och avrundning.</td></tr>
+        <tr><th scope="row">Spill / avrundningssteg</th><td>Procentpåslag på netto, respektive minsta steg beställningsmängden rundas uppåt till (“Runda uppåt”).</td><td>Teoretiska värden i tabellen — de påverkar beställningstalet, redovisas separat.</td></tr>
+        <tr><th scope="row">Beställningsmängd</th><td>Netto + spill, uppåtrundat till steget. Det tal du beställer.</td><td>Nettoytan.</td></tr>
+        <tr><th scope="row">Mall</th><td>Ett recept/ögonblicksbild av definitioner som skapar vanliga projektdefinitioner vid Starta.</td><td>Ett lås eller en livekoppling — uppdaterade mallar rör aldrig startade projekt.</td></tr>
+        <tr><th scope="row">Rum (fritext) / Utrymmen</th><td>Fritextnamnet på mätningen styr rader per rum. Registret Utrymmen är rum med länkade areor och avledd area.</td><td>Varandras ersättning — länka medvetet när arean ska räknas in i ett registerrums area.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="begransningar">
+  <h2>10. Kända begränsningar</h2>
+  <p>Det här avsnittet är medvetet brutalt ärligt. Allt nedan är känt beteende i testversionen — inte överraskningar du ska upptäcka själv.</p>
+  <ul>
+    <li><span class="tag tag-partial">Delvis</span> <strong>En mall med okänd ögonblicksversion kan bara raderas, inte lagas.</strong> Projektdoktorn tar bort hängande referenser och döper om dubbla ID:n i mallar med en känd ögonblicksbild, men en ögonblicksbild i en okänd formatversion skrivs aldrig om med gissningar — doktorn erbjuder bara att radera mallen, med förhandsvisning först (F-153).</li>
+    <li><span class="tag tag-partial">Delvis</span> <strong>“Smart placering” är bara förifylld bredd.</strong> Placera-dialogen öppnas med mallens bredd (180 mm här) och en standardlåda i sidans övre område. Det finns ingen sökning efter ledig läsbar plats — flytta lådan eller dra i hörnen om standarden hamnar i vägen.</li>
+    <li><span class="tag tag-partial">Delvis</span> <strong>Rumsförslaget är ett efterhands-chip, inte ett förhandsförslag.</strong> Det visas bara i Egenskaper för en vald area, bara när mittpunkten ligger innanför exakt ett synligt länkat rum, och aldrig för längder eller antal. Gränsfall och överlapp är tysta med flit.</li>
+    <li><span class="tag tag-partial">Delvis</span> <strong>Klassificeringen följer inte mallen automatiskt.</strong> Kategori, rum och antalstyp för nya mätningar ställs i Ny mätning och “gäller nästa objekt” tills du byter dem — mallen förifyller inte verktygens val åt dig.</li>
+    <li><span class="tag tag-partial">Delvis</span> <strong>Äldre projekt med omdöpta standardkategorier</strong> (till exempel Floor döpt till Parquet före schema 29) känns inte igen av mallslotten och får en ny kategori från mallen. Omdöpta-i-dag och orörda standarder återanvänds däremot korrekt, också i äldre filer.</li>
+    <li><strong>Vyn heter Schema, inte Tabeller.</strong> Samma sak, programmets namn — i inställningarna och i Mängd.</li>
+    <li><span class="tag tag-partial">Delvis</span> <strong>Ett eget nyckeltal räknar bara sin källas naturenhet.</strong> Ett kategorinyckeltal visar netto för mängdtypen (längd, area, antal, vinkel, lutning eller volym) som kategorin har räknade mängdrader i — aldrig en summa över enheter och aldrig ett handskrivet tal. De inbyggda nyckeltalens titlar och formler (Rum, Area, Väggar, Dörrar) går inte att ändra; bara synlighet och Matas av-källor.</li>
+    <li><strong>Demodata på engelska.</strong> Skärmbildernas demoprojekt bär engelska kategori- och rumsnamn (Floor, Warehouse, Fire class) i själva filen. Svenska installationer visar svenska standardnamn i nya projekt.</li>
+  </ul>
+  <h3>Prova själv — checklistan från exemplaret</h3>
+  <ol class="checklist" aria-label="Checklista för att prova flödet">
+    <li>Öppna Mängdning (Ctrl+Alt+S) → Nytt mängdjobb… → Dörrar &amp; golv → Fortsätt. Läs förhandsvisningen.</li>
+    <li>Starta. Bekräfta att kategorin återanvändes (inga dubbletter i Objekt-vyn).</li>
+    <li>Rita en golvarea (A), placera två dörrar (C) efter en runda i Ny mätning.</li>
+    <li>Markera arean, öppna Egenskaper — finns rumsförslaget? Länka eller avvisa.</li>
+    <li>Ctrl+L: ta bort en testyta ur mängdningen. Kolla märket på raden.</li>
+    <li>Öppna Mängd → Översikt. Klicka en rad i Beställning och räkna uppställningen för hand.</li>
+    <li>I Nyckeltal-vyn: lägg till ett eget nyckeltal (t.ex. Fönster test på antalstypen Fönster), gå till Översikt och klicka talet för att spåra källorna.</li>
+    <li>Placera schemat Dörrar &amp; golv på ritningen. Ändra en mätning och se tabellen följa med.</li>
+    <li>Spara projektet som din egen mall (Schema → Spara som mall…) — och Ångra mallen en gång för att se att den är ett steg.</li>
+  </ol>
+  <div class="tip">
+    <p><span class="tag tag-built">Byggt</span> Och tumregeln en sista gång, för den bar hela det här bygget: <em>inställningar, din data och vyer är tre lager</em>. Mallen rör bara inställningarna. Mängd-dialogen är en vy till över din data. Inget tal i någon vy är en egen sanning — klicka på det, så visar programmet källorna.</p>
+  </div>
+</section>
+
+<footer>
+  <p><strong>Om den här guiden.</strong> Guide 3 byggd är den byggda motsvarigheten till <a href="gridscalr-simplified-takeoff-concept.html">konceptguiden</a>: samma exempel (dörrar och golvareor), samma ord där programmet använder dem. Alla bilder är skärmbilder från programmet på svenska, genererade genom att gå flödet i demoprojektet med riktiga pekargester (skriptet <code>scripts/capture-takeoff-guide.mjs</code>, <code>npm run guide:capture</code>) — inga bilder är ritade eller putsade. Tal i texten (33,6 m², 5 % spill, 37,5 m² att beställa) är talen i bilderna.</p>
+  <p>Serien: <a href="gridscalr-takeoff-guide.html">Guide 1 — Så fungerar mängdning i GridScalr</a> · <a href="bluebeam-takeoff-guide.html">Guide 2 — Mängdning i Bluebeam Revu</a> · <a href="gridscalr-simplified-takeoff-concept.html">Guide 3 — En enklare mängdning (koncept)</a> · Guide 3 byggd (denna).</p>
+</footer>
+
+</main>
+</body>
+</html>

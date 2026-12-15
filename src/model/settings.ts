@@ -50,6 +50,11 @@ export function normalizeProjectSettings(
         typeof rawQuantity.roundingStep === "number" && Number.isFinite(rawQuantity.roundingStep)
           ? Math.max(0, rawQuantity.roundingStep)
           : fallbackQuantity.roundingStep,
+      ...(typeof rawQuantity.tableWidthMm === "number" &&
+      Number.isFinite(rawQuantity.tableWidthMm) &&
+      rawQuantity.tableWidthMm > 0
+        ? { tableWidthMm: Math.max(30, Math.min(2000, rawQuantity.tableWidthMm)) }
+        : {}),
     },
     summary: normalizeSummarySettings(value?.summary, report),
   };

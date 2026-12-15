@@ -40,5 +40,7 @@ export {
   unlinkMeasurement,
 } from "./model/links";
 export type { LinkManyResult, LinkResult } from "./model/links";
+export { suggestedSpaceForItem, suggestedSpaceForPoint } from "./model/suggestion";
+export type { SpaceSuggestion, SuggestedSpaceOptions } from "./model/suggestion";
 export { createRoomsFromText, roomTextCandidates } from "./model/roomText";
 export type { CreateRoomsResult, RoomTextCandidate } from "./model/roomText";

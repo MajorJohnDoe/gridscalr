@@ -120,13 +120,27 @@ export interface ApplyFieldSetResult {
   skipped: number;
 }
 
+function isEmptyCustomValue(value: CustomValue | undefined): boolean {
+  if (value === undefined || value === null) return true;
+  if (typeof value === "string") return value.trim() === "";
+  if (Array.isArray(value)) return value.length === 0;
+  return false;
+}
+
 /**
- * Fields in a set that would write a default on this item: same scope, applies
- * to the item, has a default and currently has no value.
+ * Fields that would write a default on this item: same scope, applies to the
+ * item, has a valid default and currently has no value. With
+ * `emptyStringIsEmpty` a blank string also counts as empty — the creation
+ * assist fills those, while `applyFieldSet` keeps its stricter rule.
  */
-function fillableFields(project: Project, item: MarkupItem, set: FieldSet): FieldDefinition[] {
+function fillableFields(
+  project: Project,
+  item: MarkupItem,
+  fieldIds: readonly string[],
+  emptyStringIsEmpty = false,
+): FieldDefinition[] {
   const fillable: FieldDefinition[] = [];
-  for (const fieldId of set.fieldIds) {
+  for (const fieldId of fieldIds) {
     const field = projectField(project, fieldId);
     if (
       !field ||
@@ -140,7 +154,11 @@ function fillableFields(project: Project, item: MarkupItem, set: FieldSet): Fiel
       continue;
     }
     const current = item.custom?.[field.id];
-    if (current !== undefined && current !== null) continue;
+    if (
+      emptyStringIsEmpty ? !isEmptyCustomValue(current) : current !== undefined && current !== null
+    ) {
+      continue;
+    }
     fillable.push(field);
   }
   return fillable;
@@ -151,7 +169,7 @@ export function fieldSetDefaultCount(project: Project, itemId: string, setId: st
   const set = project.fieldSets.find((entry) => entry.id === setId);
   const found = findItem(project, itemId);
   if (!set || !found || set.scope !== "measurement") return 0;
-  return fillableFields(project, found.item, set).length;
+  return fillableFields(project, found.item, set.fieldIds).length;
 }
 
 /**
@@ -168,10 +186,32 @@ export function applyFieldSet(
   const found = findItem(project, itemId);
   if (!set || !found || set.scope !== "measurement") return { applied: 0, skipped: 0 };
   const item = found.item;
-  const fillable = fillableFields(project, item, set);
+  const fillable = fillableFields(project, item, set.fieldIds);
   for (const field of fillable) {
     item.custom = { ...item.custom, [field.id]: field.defaultValue as CustomValue };
   }
   if (fillable.length > 0) item.updatedAt = new Date().toISOString();
   return { applied: fillable.length, skipped: set.fieldIds.length - fillable.length };
+}
+
+/**
+ * Creation assist: fill EMPTY fields on a brand-new measurement from every
+ * applicable measurement field set's defaults. A value already on the item
+ * (for example one entered before creation) always wins, an invalid or
+ * absent default writes nothing, and the first set naming a field wins.
+ * Returns the field ids written; the caller owns the creation mutation, so
+ * the fill rides the single creation undo step. `updatedAt` is left alone:
+ * a new item's timestamps are already the creation instant.
+ */
+export function applyFieldSetDefaults(project: Project, item: MarkupItem): string[] {
+  const applied: string[] = [];
+  for (const set of project.fieldSets) {
+    if (set.scope !== "measurement") continue;
+    for (const field of fillableFields(project, item, set.fieldIds, true)) {
+      if (applied.includes(field.id)) continue;
+      item.custom = { ...item.custom, [field.id]: field.defaultValue as CustomValue };
+      applied.push(field.id);
+    }
+  }
+  return applied;
 }

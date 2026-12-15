@@ -11,6 +11,7 @@ import { RowNavigator, collapseAllKeys, expandAllKeys } from "../../features/lis
 import { ALL_SYMBOL_CATEGORIES, symbolCategoryLabel } from "../../features/schematics";
 import { t } from "../../i18n";
 import {
+  BUILT_IN_TAKEOFF_EXCLUDED_VIEW_ID,
   MARKUPS_GROUP_PRESETS,
   defaultMarkupsViewSettings,
   collectGroupKeys,
@@ -37,8 +38,10 @@ import {
   savePreferences,
   setMarkupsOpen,
 } from "./state";
+import { takeoffBulkBar, updateTakeoffBulkBar } from "./bulkBar";
 import { filteredRows, groupValue, markupRowElement, type MarkupRow } from "./rows";
 import {
+  applyBuiltInTakeoffExcludedView,
   applyView,
   markViewDirty,
   openColumnsDialog,
@@ -46,6 +49,7 @@ import {
   saveCurrentView,
   saveViewAs,
   syncProject,
+  takeoffFilterSelect,
   togglePinnedActiveView,
   updateViewControls,
 } from "./views";
@@ -86,6 +90,7 @@ export function renderMarkupsPanel(refs: ShellRefs, actions: PanelActions): void
   if (!project) {
     markupsState.currentProjectId = null;
     markupsState.activeViewId = null;
+    markupsState.activeBuiltinViewId = null;
     markupsState.settings = defaultMarkupsViewSettings();
     markupsState.viewDirty = false;
     markupsState.pinnedViewIds = [];
@@ -117,7 +122,23 @@ export function renderMarkupsPanel(refs: ShellRefs, actions: PanelActions): void
   const viewSelect = el("select", "select markups-view-select");
   viewSelect.setAttribute("aria-label", t("markups.view"));
   viewSelect.title = t("markups.applyView");
-  viewSelect.append(option("", t("markups.allMarkups"), !markupsState.activeViewId));
+  viewSelect.append(
+    option(
+      "",
+      t("markups.allMarkups"),
+      !markupsState.activeViewId && !markupsState.activeBuiltinViewId,
+    ),
+  );
+  const builtinGroup = document.createElement("optgroup");
+  builtinGroup.label = t("markups.builtinViews");
+  builtinGroup.append(
+    option(
+      BUILT_IN_TAKEOFF_EXCLUDED_VIEW_ID,
+      t("markups.takeoffExcludedView"),
+      markupsState.activeBuiltinViewId === BUILT_IN_TAKEOFF_EXCLUDED_VIEW_ID,
+    ),
+  );
+  viewSelect.append(builtinGroup);
   const picker = orderViewsForPicker(project.markupsViews, markupsState.pinnedViewIds);
   if (picker.pinned.length) {
     const group = document.createElement("optgroup");
@@ -139,7 +160,7 @@ export function renderMarkupsPanel(refs: ShellRefs, actions: PanelActions): void
       viewSelect.append(option(view.id, view.name, view.id === markupsState.activeViewId));
     }
   }
-  viewSelect.value = markupsState.activeViewId ?? "";
+  viewSelect.value = markupsState.activeViewId ?? markupsState.activeBuiltinViewId ?? "";
   viewSelect.addEventListener("change", () => {
     const nextId = viewSelect.value || null;
     const proceed = async () => {
@@ -158,6 +179,10 @@ export function renderMarkupsPanel(refs: ShellRefs, actions: PanelActions): void
           viewSelect.value = markupsState.activeViewId;
           return;
         }
+      }
+      if (nextId === BUILT_IN_TAKEOFF_EXCLUDED_VIEW_ID) {
+        applyBuiltInTakeoffExcludedView(actions);
+        return;
       }
       applyView(nextId, actions);
     };
@@ -280,6 +305,8 @@ export function renderMarkupsPanel(refs: ShellRefs, actions: PanelActions): void
     markViewDirty();
     refreshTable();
   });
+
+  const takeoffSelect = takeoffFilterSelect(() => refreshTable());
 
   const categorySelect = el("select", "select markups-category-filter");
   categorySelect.setAttribute("aria-label", t("markups.filterCategory"));
@@ -418,6 +445,7 @@ export function renderMarkupsPanel(refs: ShellRefs, actions: PanelActions): void
   toolbar.append(
     pageSelect,
     typeSelect,
+    takeoffSelect,
     categorySelect,
     countTypeSelect,
     groupSelect,
@@ -434,10 +462,12 @@ export function renderMarkupsPanel(refs: ShellRefs, actions: PanelActions): void
   panel.append(wrap);
   markupsNavigator.bind(wrap);
 
+  const bulkBar = takeoffBulkBar(actions);
+
   const foot = el("div", "markups-foot");
   const footLeft = el("span", "markups-foot-count", "");
   const footRight = el("span", "markups-foot-hint", t("markups.hint"));
-  foot.append(footLeft, footRight);
+  foot.append(footLeft, bulkBar.element, footRight);
   panel.append(foot);
 
   let rows: MarkupRow[] = [];
@@ -618,6 +648,7 @@ export function renderMarkupsPanel(refs: ShellRefs, actions: PanelActions): void
       displayEntries.some((entry) => entry.type === "group");
     collapseAll.disabled = !grouped;
     expandAll.disabled = !grouped;
+    updateTakeoffBulkBar(bulkBar);
     updateViewControls();
   }
 

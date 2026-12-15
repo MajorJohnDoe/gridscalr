@@ -3,8 +3,8 @@
  * other modules import only this index so the internals can move. The Phase 4
  * schedule source reads the same derived area from here.
  */
-export { openSpacesDialog } from "./ui";
-export type { SpacesDialogOptions } from "./ui";
+export { appendSpaceSuggestionChip, openSpacesDialog } from "./ui";
+export type { SpaceSuggestionChipContext, SpacesDialogOptions } from "./ui";
 export {
   canReparent,
   createRoomsFromText,
@@ -26,6 +26,8 @@ export {
   spaceMeasurements,
   spaceSubtreeIds,
   spaceTree,
+  suggestedSpaceForItem,
+  suggestedSpaceForPoint,
   uniqueSpaces,
   unlinkMeasurement,
   updateSpace,
@@ -44,6 +46,8 @@ export type {
   SpaceMeasurement,
   SpaceMutationResult,
   SpaceNode,
+  SpaceSuggestion,
+  SuggestedSpaceOptions,
   SpaceProblem,
   SpaceProblemCode,
 } from "./model";

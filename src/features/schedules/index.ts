@@ -32,4 +32,12 @@ export {
 } from "./ui";
 export type { PlacementHost, PlacementOptions, SummaryPanelFilters, SummaryPanelHost } from "./ui";
 export { cachedSummary, clearSummaryCache, computeSummary, summaryCacheKey } from "./summary";
-export type { SummaryCardValue, SummaryModel, SummaryTable, SummaryTableRow } from "./summary";
+/** The shared KPI-card rendering, also mounted by the takeoff workspace overview. */
+export { summaryCardsElement } from "./ui/panelCards";
+export type {
+  CustomSummaryCardValue,
+  SummaryCardValue,
+  SummaryModel,
+  SummaryTable,
+  SummaryTableRow,
+} from "./summary";

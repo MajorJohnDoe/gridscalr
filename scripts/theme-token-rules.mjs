@@ -23,7 +23,40 @@ export const THEMES = [
   "slate",
 ];
 
-/** Tokens every palette must define. */
+/**
+ * The dialog surface steps (#554), shared by the dark ramp below (#556), plus
+ * the dialog border roles (#557): ordinary card/table edges and the stronger
+ * head/total edges. The border tokens ride the same shared block.
+ */
+export const DIALOG_TOKENS = [
+  "--dialog-shell",
+  "--dialog-panel",
+  "--dialog-inset",
+  "--dialog-head",
+  "--dialog-border",
+  "--dialog-border-strong",
+];
+
+/**
+ * Dark palettes that share the ONE fixed dialog ramp in `tokens.css` (#556)
+ * instead of defining `--dialog-*` steps of their own. Every non-light
+ * palette shares the neutral charcoal ramp: Steel, Medium Grey, Navy, Slate
+ * and Dark Grey are selectable; Graphite and Jade are dormant palette files
+ * (migrated to Steel by `normalizeThemePreference`, not in `THEMES`) listed
+ * so a re-enabled palette inherits the ramp. The light palettes are
+ * deliberately absent: they define their own steps.
+ */
+export const SHARED_DARK_DIALOG_THEMES = [
+  "steel",
+  "medium-grey",
+  "navy",
+  "slate",
+  "dark-grey",
+  "graphite",
+  "jade",
+];
+
+/** Tokens every palette must effectively define (see `checkThemeTokens`). */
 export const REQUIRED = [
   "--bg",
   "--bg-deep",
@@ -51,6 +84,15 @@ export const REQUIRED = [
   "--surface-sunken",
   "--surface-inset",
   "--surface-inset-foot",
+  /* Dialog surface hierarchy (#554/#556): Steel, Medium Grey and the light
+     palettes define their own steps; the shared dark palettes get theirs
+     from the fixed ramp block in tokens.css (merged by checkThemeTokens). */
+  "--dialog-shell",
+  "--dialog-panel",
+  "--dialog-inset",
+  "--dialog-head",
+  "--dialog-border",
+  "--dialog-border-strong",
   "--chrome-topbar",
   "--chrome-rail",
   /* The canvas and welcome glows read this token without a literal fallback. */
@@ -108,6 +150,32 @@ const PAIRS = [
   ["--jade-bright", "--panel", 3],
   ["--on-accent", "--jade", 4.5],
   ["--on-accent", "--jade-bright", 4.5],
+  /* Dialog hierarchy (#554/#556): primary and muted text on every dialog
+     step, strong text on the panel step and the header band (the modal title
+     row and table heads). Muted-2 is deliberately not pinned on these steps:
+     inside .modal it steps up to --muted, and table heads use --text. For a
+     shared dark palette the background here is the fixed ramp merged in by
+     checkThemeTokens, checked against that palette's own text tokens. */
+  ["--text", "--dialog-shell", 4.5],
+  ["--text", "--dialog-panel", 4.5],
+  ["--text", "--dialog-inset", 4.5],
+  ["--text", "--dialog-head", 4.5],
+  ["--muted", "--dialog-shell", 4.5],
+  ["--muted", "--dialog-panel", 4.5],
+  ["--muted", "--dialog-inset", 4.5],
+  ["--text-strong", "--dialog-panel", 4.5],
+  ["--text-strong", "--dialog-head", 4.5],
+  /* Dialog borders (#557): a border is drawn between two neighbouring
+     surfaces, so each role must stay visible against shell, panel and
+     inset alike — never only against the surface it happens to sit on in
+     one screenshot. The thresholds are the shipped minima across all
+     seven palettes; the strong role clears a higher bar everywhere. */
+  ["--dialog-border", "--dialog-shell", 1.6],
+  ["--dialog-border", "--dialog-panel", 1.6],
+  ["--dialog-border", "--dialog-inset", 1.6],
+  ["--dialog-border-strong", "--dialog-shell", 2.1],
+  ["--dialog-border-strong", "--dialog-panel", 2.1],
+  ["--dialog-border-strong", "--dialog-inset", 2.1],
   /* Scrollbar thumbs are UI-component affordances drawn over the panel and
      Markups surfaces (the track is transparent), so each state must clear
      the WCAG non-text 3:1 bar there; hover and active only get stronger. */
@@ -149,6 +217,30 @@ export function parseTokens(css) {
     tokens.set(match[1], match[2].trim());
   }
   return tokens;
+}
+
+/**
+ * Extracts the shared fixed dark dialog ramp (#556) from `tokens.css`: the
+ * `--dialog-*` declarations of the one selector group that lists exactly
+ * `SHARED_DARK_DIALOG_THEMES`. A group listing any other set (a theme added
+ * to the ramp, or dropped from it, without updating the contract here) is
+ * not the ramp and yields an empty map, so the dark palettes then correctly
+ * report their dialog tokens as missing.
+ */
+export function parseSharedDarkDialogTokens(css) {
+  for (const match of css.matchAll(/([^{}]+)\{([^}]*)\}/g)) {
+    const listed = [...match[1].matchAll(/data-theme="([^"]+)"/g)].map((entry) => entry[1]);
+    if (!listed.length) continue;
+    const isRamp =
+      listed.length === SHARED_DARK_DIALOG_THEMES.length &&
+      SHARED_DARK_DIALOG_THEMES.every((theme) => listed.includes(theme));
+    if (!isRamp) continue;
+    const block = parseTokens(match[2]);
+    return new Map(
+      DIALOG_TOKENS.filter((token) => block.has(token)).map((token) => [token, block.get(token)]),
+    );
+  }
+  return new Map();
 }
 
 function rgbOf(value) {
@@ -258,10 +350,34 @@ const WELCOME_TEXT_TOKENS = ["--text", "--text-strong", "--muted", "--muted-2"];
  * token, a solid pair that is not a hex pair or is below its minimum ratio, a
  * gradient welcome surface whose text stops below AA, or a danger-button state
  * below AA. An empty list means the palette passes.
+ *
+ * `sharedDialogTokens` (from `parseSharedDarkDialogTokens`) supplies the
+ * `--dialog-*` steps for a shared dark palette (#556): those themes must not
+ * define dialog steps of their own, and the pinned dialog pairs are checked
+ * against the shared ramp with the theme's own text tokens. Steel, Medium
+ * Grey and the light palettes ignore it (they must define their own steps);
+ * a shared dark palette checked without it reports the dialog tokens missing.
  */
-export function checkThemeTokens(theme, css) {
-  const tokens = parseTokens(css);
+export function checkThemeTokens(theme, css, sharedDialogTokens) {
+  const own = parseTokens(css);
+  const tokens = new Map(own);
   const issues = [];
+  if (SHARED_DARK_DIALOG_THEMES.includes(theme)) {
+    for (const token of DIALOG_TOKENS) {
+      if (own.has(token)) {
+        issues.push(
+          `${theme}: defines ${token}; dark themes use the shared ramp in tokens.css (#556)`,
+        );
+      }
+    }
+    if (sharedDialogTokens) {
+      for (const token of DIALOG_TOKENS) {
+        if (!tokens.has(token) && sharedDialogTokens.has(token)) {
+          tokens.set(token, sharedDialogTokens.get(token));
+        }
+      }
+    }
+  }
   const missing = REQUIRED.filter((token) => !tokens.has(token));
   if (missing.length) issues.push(`${theme}: missing ${missing.join(", ")}`);
 

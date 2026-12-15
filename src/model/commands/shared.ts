@@ -16,10 +16,22 @@ export interface ItemCommandResult {
   skippedLayerHidden: number;
   /** Items skipped when unlocking an item on a locked layer. */
   skippedLayerLocked: number;
+  /**
+   * Items skipped because they or their layer are effectively hidden, so the
+   * operation is a no-op (they are already uncounted everywhere). Only the
+   * takeoff-inclusion command counts these.
+   */
+  skippedHidden: number;
 }
 
 export function emptyResult(): ItemCommandResult {
-  return { changed: 0, skippedLocked: 0, skippedLayerHidden: 0, skippedLayerLocked: 0 };
+  return {
+    changed: 0,
+    skippedLocked: 0,
+    skippedLayerHidden: 0,
+    skippedLayerLocked: 0,
+    skippedHidden: 0,
+  };
 }
 
 /** Marks an item as changed without opening a second undo step. */

@@ -10,8 +10,8 @@ Persistent working instructions for agents and maintainers of GridScalr. Read th
 - Repository: `https://github.com/MajorJohnDoe/gridscalr` (public).
 - Current app version: `1.1.0` (prepared; pending the release run).
 - Latest public release: `v1.0.0` (2026-12-11).
-<!-- schema-freeze: 28 -->
-- Current project-file schema: `28` (the frozen 1.0 format shipped by `1.0.0` and unchanged in `1.1.0`).
+<!-- schema-freeze: 29 -->
+- Current project-file schema: `29` (additive takeoff templates and per-item takeoff exclusion on the frozen schema 28 format shipped by `1.0.0`).
 - `1.0.0` is published and `1.1.0` is prepared on the same quality gate, not a schedule: **Windows is the supported platform** — built, verified on real hardware, and published to the Microsoft Store and as a direct download. macOS and Linux artifacts are built and checksummed as best-effort downloads, labelled unverified, and are not part of the supported 1.0 claim. Also: English and Swedish UI; portable `.gridscalr.zip` packages; tested large-project performance; production-ready save, recovery and source handling. See `docs/roadmap.md` and `docs/adr/`.
 - Milestones 1–5 are complete. Milestone 2A added categories, rooms, the count tool, deduction areas, the quantities panel, and measurement bulk edits. Milestone 2B added waste, rounding, order quantities, and quantity CSV/PDF reports. Milestone 3A added quick areas, manual scale, per-page scale locks, and markup snapping. Milestone 3B added the drawing export dialog with page ranges, crop areas, layer selection, labels, calibration, and a legend. Milestone 4 added embedded PNG/JPEG images, background and annotation modes, image handles, opacity, rotation, and image-aware PDF export. Milestone 5 added scanned TIF import as lossless CCITT G3/G4 pages, multiple source documents per project, append-only page numbering, and schema v6.
 - `App.ts` and `CanvasView.ts` are integration points, not implementation sites. New user-facing features live under `src/features/<feature>/`; see `docs/adr/0001-feature-modules.md`. A pull request that adds more than roughly 50–100 lines of new business logic to either integration file must justify it or extract a module.
@@ -511,20 +511,28 @@ src/features/schedules/index.ts public surface for the schedule engine, cards an
 src/features/schedules/layout.ts shared canvas/PDF placed-table layout: fit, rows, cells, rules and bands
 src/features/schedules/layoutStyle.ts placed-table band roles, theme token resolution and the readable-ink fallback
 src/features/schedules/model.ts pure field catalogue, filters, stable sort, totals, grouping, definition rules, roles and revision cache
+src/features/schedules/model/trace.ts pure quantity trace: counted sources and excluded groups by reason, reusing the schedule/quantity predicates
 src/features/schedules/model/definition.ts standard-table factory (standardScheduleDraft) and draft create/update/duplicate/delete rules
 src/features/schedules/sources/measurements.ts measurement rows from visible items, reusing itemMetrics and quantity rules
 src/features/schedules/sources/spaces.ts space rows reusing spaceAreas(), never a second area formula
 src/features/schedules/summary.ts four KPI cards from summaryRole plus the built-in category table
+src/features/schedules/customSummary.ts user-defined key figures (egna nyckeltal): derived category nets from quantity rows, count pieces, register rooms and derived room areas; dangling sources report zero
 src/features/schedules/ui/ Takeoff tab, preview and standard-table actions, virtualised live table, builder and column picker, builder header actions
-src/features/takeoffSettings/index.ts public surface of the Takeoff settings hub
+src/features/takeoffTemplates/ index.ts public surface, pure snapshot/apply/execute model, factory catalogue, wizard and save-as-template UI (schema 29)
+src/io/takeoffTemplateLibrary.ts app-local template library storage (stampDefaults precedent) and template JSON serialize/parse
+src/features/takeoffSettings/index.ts public surface of the Takeoff settings hub; also exports the four shared section builders the takeoff workspace mounts as lenses
 src/features/takeoffSettings/model.ts pure card feeds, applies-to labels and effective waste and rounding
 src/features/takeoffSettings/ui/ Objects, Fields, Tables and Cards tabs, the shared dialog and object rows
+src/features/takeoffSettings/ui/customCards.ts own-key-figure editor (add by kind/source, show/hide, delete with inline confirm), mounted by the Cards tab and the Mängd Cards lens
+src/features/takeoffDialog/ index.ts public surface, pure lens/focus rules, movable Mängd shell with Overview/Objects/Fields/Tables/Key figures/Order lenses over the hub sections and quantities panel, deep links and read-only view-only lenses
+src/features/takeoffTemplates/ pure snapshot builder and apply plan for stored takeoff templates (schema 29)
 src/features/dialogHost/ movable, non-modal dialog window: pure stacking/clamping/target rules, controller and shell
 src/features/transientOverlay/ one monotonic registry and Escape route for tool flyouts, top menus and popovers
 src/app/summaryFlow.ts Ctrl+Alt+S and the View → Takeoff action
 src/app/altShortcuts.ts Ctrl+Alt+Q and Ctrl+Alt+R window shortcuts
 src/styles/schedules.css cards, live table and builder
 src/styles/takeoffSettings.css hub tabs, object table, table list and card feeds
+src/styles/takeoffDialog.css unified takeoff workspace lens shell
 src/styles/spaces.css  space register rows, area badges and warnings
 src/styles/fields.css     custom field list, typed value and field-set styles
 src/features/shareByEmail/ sending the drawing PDF to a local mail client: safe name, 20 MB guard, outcome copy, export dialog reuse and reveal
@@ -550,6 +558,7 @@ src/features/importProvenance/ read-only provenance summary, Properties block an
 src/features/measurementFlyout/ model, controller and UI for the one New measurement settings panel and its page-scoped layer list
 src/features/projectIntegrity/ public surface, referential-integrity validation, repairs, project doctor and load report
 src/features/projectIntegrity/repair.ts explicit duplicate-ID, dangling-reference and stale-OCR repairs
+src/features/projectIntegrity/repairTemplates.ts schema 29 template snapshot pruning and broken-template deletion repairs
 src/features/projectIntegrity/doctor.ts doctor loop, load-report decision, source section wiring and path-free diagnostics
 src/features/projectIntegrity/ui.ts localized doctor, issue list, repair controls and source section
 src/features/projectIntegrity/sourceModel.ts pure source-availability snapshot and referenced/orphan classification
@@ -638,6 +647,8 @@ src/canvas/editors/        controller facade, text/textbox sessions, label edito
 src/model/                 types, geometry, labels, units, calibration, layers, images, metrics, selection, clipboard
 src/model/countTypes.ts    built-in count types, normalization, lookup, management and presets
 src/model/integrity.ts     shared referential-integrity rules and round-trip shape comparison
+src/model/schema29Integrity.ts schema 29 takeoff-template integrity rules called by model/integrity.ts
+src/model/takeoff.ts       shared takeoff inclusion predicate: excluded items count nowhere in quantities
 src/model/derivedPdf.ts    converter version, derived-PDF cache key rule and marker shape check
 src/features/derivedPdfCache/ cache lifecycle: build on import/save, reuse or rebuild on open, the missing-scan path, the budget warning and the package rule
 src/model/layerHierarchy.ts pure layer parent links, tree order, effective visibility/lock and page-removal keep rules
@@ -671,7 +682,7 @@ src/pdf/reportPdf.ts       print-friendly A4 quantity report
 src/pdf/comparePdf.ts      side-by-side comparison PDF with visuals and diff tables
 src/report/                pure report model, shared table rows, CSV and XLSX serialization
 src/ui/                    shell, top menu, sidebar, page/layer lists, inspector, dialogs, status bar
-src/styles/tokens.css      theme token contract and semantic aliases
+src/styles/tokens.css      theme token contract, semantic aliases and the shared fixed dark dialog ramp (#556)
 src/styles/themes/         steel default, medium-grey, light-green, light-grey, dark-grey, navy and slate palettes plus chrome overrides (jade and graphite files remain dormant)
 src/theme/theme.ts         theme preference resolution, application and System-mode watching
 public/boot-theme.js       CSP-safe pre-paint theme bootstrap
@@ -697,8 +708,9 @@ src/ui/inspector.ts        Properties header, active-layer and selection section
 src/ui/selectionInspector.ts selection Properties dispatcher
 src/ui/inspector/         selection summary, measurement, image, symbol, drawing, style and item actions
 src/ui/selectionMenu.ts    shared item context menu for canvas, layers and Markups
+src/ui/selectionMenuTakeoff.ts takeoff submenu state and builder for the shared item context menu
 src/ui/markupsPanel.ts     Markups public surface
-src/ui/markups/            Markups state, view favourites, grouping, rows and virtualised panel
+src/ui/markups/            Markups state, view favourites, grouping, rows, takeoff bulk bar and virtualised panel
 src/ui/layerList.ts        Layers panel wiring: toolbar, expansion controls, bulk bar and row loop
 src/ui/layers/             layer filter and tree rows, layer row builder, bulk actions, menu, view state and tree-move wiring
 src/ui/layerAction.ts      shared row icon button for Layers and Markups
@@ -783,14 +795,14 @@ docs/workflows.md          role-based workflows for site work and procurement
 docs/shortcuts.md          in-app shortcut reference
 docs/screenshots/          versioned screenshots and capture manifest
 tests/                     model, project-file, hit-test, selection, TIFF, PDF, Markdown, help image, demo project, canvas geometry, canvas pointer and autosave tests
-tests/robustness/          seeded page/save sequences, competing saves, the schema 1–28 migration corpus and source-storage gates
+tests/robustness/          seeded page/save sequences, competing saves, the schema 1–29 migration corpus and source-storage gates
 fixtures/legacy/           committed project fixtures for every supported schema
 fixtures/tiff/             small G4/LZW/PackBits/Deflate and colour TIFF fixtures for the reader and codec tests
 scripts/plan-geometry.mjs  shared geometry for the industrial sample set
 scripts/make-industrial-fixture.mjs reproducible three-sheet industrial PDF generator
 scripts/make-fixture.mjs   legacy A4 sample generator
 scripts/make-demo-project.mjs deterministic documentation demo project
-scripts/make-legacy-fixtures.mjs generator for the schema 1–28 migration corpus
+scripts/make-legacy-fixtures.mjs generator for the schema 1–29 migration corpus
 scripts/ui-harness.mjs     shared Playwright server, demo project and UI helpers
 scripts/smoke-ui.mjs       Playwright smoke test for open, measure, help and save
 scripts/canvas-regression.mjs pointer-level canvas gesture regressions
@@ -867,8 +879,8 @@ When adding a layer or item operation, put lock and visibility semantics in `src
 ## Testing and fixtures
 
 - `npm test -- --run` runs the Vitest suite, including viewport math, revision matching, text search, OCR conversion, XLSX package generation and project-package manifest, checksum and path rules.
-- `npm run test:robustness` runs only `tests/robustness/`: seeded page-identity sequences, competing saves, the schema 1–28 migration corpus and source-storage gates. The normal suite includes these files; CI runs the focused command as a named step.
-- `fixtures/legacy/` is the committed migration corpus, one fixture per schema 1–28. Regenerate schemas 1–22, `schema-23-full` through `schema-28` with `node scripts/make-legacy-fixtures.mjs`; keep the original `schema-23.gridscalr` and `schema-24.gridscalr` for the focused migration tests.
+- `npm run test:robustness` runs only `tests/robustness/`: seeded page-identity sequences, competing saves, the schema 1–29 migration corpus and source-storage gates. The normal suite includes these files; CI runs the focused command as a named step.
+- `fixtures/legacy/` is the committed migration corpus, one fixture per schema 1–29. Regenerate schemas 1–22, `schema-23-full` through `schema-29` with `node scripts/make-legacy-fixtures.mjs`; keep the original `schema-23.gridscalr` and `schema-24.gridscalr` for the focused migration tests.
 - `npm run test:ui` runs the Playwright smoke test against the browser fallback, including the desktop-only package menu state.
 - `npm run test:import` drives the project page import through the browser fallback: thumbnail picker, page-scoped layers, undo, redo and source-file immutability.
 - `npm run test:visual` compares five stable shell and dialog screens against the committed baselines in `tests/visual/` using the bundled Liberation Sans font; failures write actual and diff images to `visual-regression-failures/`. See `docs/testing.md` for tolerance, baseline updates and the manual visual checklist.
@@ -954,6 +966,7 @@ When adding a layer or item operation, put lock and visibility semantics in `src
 - **0.28.0:** complete (released 2026-11-15) — the release candidate for 1.0.0: schema 27 stores a colour TIF scan as a reference with a rebuildable `<project>.derived/` cache (measured 79.19 MiB → 0.01 MiB project JSON, 59.39 MiB cache, 160 MiB warning budget), the OCG export writes the ISO nested-array form, the import preflight **Relink…** is reachable from the picker, the accessibility/touch-target/UI-scale/performance gates run in CI, Light Green contrast is fixed, the macOS artifact is verified automatically in CI, and `glib 0.18.5` is accepted until 2027-02-15 pending the Tauri 3/GTK4 migration. Schema 27 was the 0.28 release candidate, not a permanent freeze: 1.0 is deferred and schema 28 continued the development line. See `docs/release-notes/0.28.0.md` and `docs/plan/0.28-handover.md`.
 - **Drift Slice 1:** complete (released 0.29.0 on 2026-11-16) — schema 28 foundation, custom fields and field sets, the space register with derived areas, the schedule engine and Summary tab, placed schedule tables with drawing-PDF output, and the schedule CSV round-trip. Migration 27 → 28, integrity rules, the schema 1–28 corpus and `fixtures/legacy/schema-28.gridscalr`. See `docs/plan/slice-1-handover.md` and `docs/release-notes/0.29.0.md`.
 - **0.30.0:** complete (released 2026-11-20) — takeoff interaction and dialog windows: pointer-based row reordering for pages, layers and builder columns (Windows 11 fix), measurement settings and the page-scoped target layer in the measurement flyout, movable non-modal dialogs (ADR 0017) with id-based confirmation revalidation, Save/Duplicate/Delete in the takeoff table builder header, and the banded placed takeoff table shared by canvas and PDF. No schema change; schema stays 28. See `docs/release-notes/0.30.0.md` and `docs/plan/takeoff-improvements-handover.md`.
+- **Simplified takeoff test build (Guide 3), phase 1:** schema 29 foundation on the `feat/simplified-takeoff` test branch (epic #545, not merged) — stored takeoff templates (`takeoffTemplates[]`, snapshot format version 1) and the per-item `excludedFromTakeoff` flag behind one model predicate consumed by quantities, schedules, summary cards and space areas; deterministic 28 → 29 migration, schema 1–29 corpus and `fixtures/legacy/schema-29.gridscalr`. No app version bump and no UI in this phase.
 
 Update the status in `docs/roadmap.md` when a milestone is completed. The current
 focus is the foundation workstreams in `docs/roadmap.md`, not a 1.0 date.

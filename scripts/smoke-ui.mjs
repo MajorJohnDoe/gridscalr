@@ -1084,6 +1084,141 @@ try {
     "expanding every group should bring the rows back",
   );
 
+  // Takeoff inclusion: excluding a selected row drops it from the Order
+  // quantities as one undo step, the Order notice deep-links to the excluded
+  // rows, and Undo puts the row back. The active saved view stays attached
+  // (resetting it would prompt about unsaved changes); the filters below
+  // simply mark it dirty for this scenario.
+  await markupsPanel.getByLabel("Filter markups by page").selectOption("all");
+  await markupsPanel.getByLabel("Filter markups by type").selectOption("all");
+  await markupsPanel.getByLabel("Group markups").selectOption("none");
+  await markupsPanel.getByRole("searchbox", { name: "Filter markups" }).fill("Warehouse floor");
+  await page.waitForTimeout(200);
+  const takeoffRow = markupsPanel.locator('[data-item-id="item_floor_living"]');
+  await takeoffRow.locator(".markups-item-label").click();
+  await page.waitForTimeout(200);
+  const takeoffFlag = () =>
+    page.evaluate(
+      () =>
+        window.__gridscalr.store.project.layers
+          .flatMap((layer) => layer.items)
+          .find((item) => item.id === "item_floor_living")?.excludedFromTakeoff,
+    );
+  // The same action from the row context menu: right-click keeps the
+  // selection, the Takeoff submenu removes the row, Show outside takeoff
+  // filters the list, and one Undo puts the row back.
+  await takeoffRow.click({ button: "right" });
+  await page.waitForTimeout(200);
+  const takeoffContextMenu = page.locator(".popover");
+  await takeoffContextMenu.getByRole("button", { name: "Takeoff" }).click();
+  await page.waitForTimeout(150);
+  await takeoffContextMenu.getByRole("button", { name: "Remove from takeoff" }).click();
+  await page.waitForTimeout(250);
+  assert.equal(await takeoffFlag(), true, "the Takeoff context-menu submenu should flag the item");
+  assert.ok(
+    (await takeoffRow.innerText()).includes("Outside takeoff"),
+    "the excluded row should say it is outside takeoff after the menu action",
+  );
+  await takeoffRow.click({ button: "right" });
+  await page.waitForTimeout(200);
+  await takeoffContextMenu.getByRole("button", { name: "Takeoff" }).click();
+  await page.waitForTimeout(150);
+  await takeoffContextMenu.getByRole("button", { name: "Show outside takeoff" }).click();
+  await page.waitForTimeout(250);
+  assert.equal(
+    await markupsPanel.getByLabel("Filter markups by takeoff state").inputValue(),
+    "excluded",
+    "Show outside takeoff in the context menu should open the excluded filter",
+  );
+  assert.equal(
+    await markupsPanel.locator("tbody tr.markups-row").count(),
+    1,
+    "the context-menu preset should list only the excluded row",
+  );
+  await markupsPanel.getByLabel("Filter markups by takeoff state").selectOption("all");
+  await page.getByRole("button", { name: "Undo" }).click();
+  await page.waitForTimeout(250);
+  assert.equal(
+    await takeoffFlag(),
+    undefined,
+    "one Undo should restore takeoff inclusion after the menu action",
+  );
+  const excludeFromTakeoff = markupsPanel.getByRole("button", { name: "Remove from takeoff" });
+  assert.equal(
+    await excludeFromTakeoff.isEnabled(),
+    true,
+    "the takeoff bulk actions should enable with a selection",
+  );
+  await page.keyboard.press("Control+Alt+q");
+  const orderBefore = page.getByRole("dialog");
+  await orderBefore.waitFor();
+  const orderTextBefore = await orderBefore.locator(".quantity-table").innerText();
+  await page.keyboard.press("Escape");
+  await orderBefore.waitFor({ state: "detached" });
+  await excludeFromTakeoff.click();
+  await page.waitForTimeout(250);
+  assert.equal(await takeoffFlag(), true, "removing the row from takeoff should flag the item");
+  assert.ok(
+    (await takeoffRow.innerText()).includes("Outside takeoff"),
+    "the excluded row should say it is outside takeoff",
+  );
+  await page.keyboard.press("Control+Alt+q");
+  const orderAfter = page.getByRole("dialog");
+  await orderAfter.waitFor();
+  assert.notEqual(
+    await orderAfter.locator(".quantity-table").innerText(),
+    orderTextBefore,
+    "excluding a row should change the Order quantities",
+  );
+  const showExcluded = orderAfter.getByRole("button", { name: /outside takeoff/i });
+  await showExcluded.waitFor();
+  await showExcluded.click();
+  await orderAfter.waitFor({ state: "detached" });
+  await page.waitForTimeout(250);
+  assert.equal(
+    await markupsPanel.getByLabel("Filter markups by takeoff state").inputValue(),
+    "excluded",
+    "the Order notice should open Markups filtered to outside takeoff",
+  );
+  assert.equal(
+    await markupsPanel.locator("tbody tr.markups-row").count(),
+    1,
+    "the preset should list only the excluded row",
+  );
+  await page.getByRole("button", { name: "Undo" }).click();
+  await page.waitForTimeout(250);
+  assert.equal(await takeoffFlag(), undefined, "one Undo should restore takeoff inclusion");
+  await markupsPanel.getByLabel("Filter markups by takeoff state").selectOption("all");
+  await markupsPanel.getByRole("searchbox", { name: "Filter markups" }).fill("");
+  await page.waitForTimeout(200);
+
+  // Trace: a card total in the takeoff workspace selects its counted
+  // sources on the canvas and explains the number in the live region.
+  {
+    const schedulesPanel = page.locator(".schedules-panel");
+    if (!(await schedulesPanel.isVisible())) {
+      await page.getByRole("button", { name: "Takeoff", exact: true }).click();
+      await schedulesPanel.waitFor({ state: "visible" });
+    }
+    await schedulesPanel.getByRole("button", { name: /Open takeoff workspace/ }).click();
+    const workspace = page.locator(".takeoff-dialog-modal");
+    await workspace.waitFor();
+    const doorsTrace = workspace.getByRole("button", { name: /Order area .*trace sources/ });
+    await doorsTrace.waitFor();
+    await doorsTrace.click();
+    const traceRegion = workspace.locator(".takeoff-trace-region");
+    await traceRegion.waitFor({ state: "visible" });
+    assert.match(
+      await traceRegion.innerText(),
+      /measurements? counted|mätningar? räknades/i,
+      "the trace region should name the counted sources",
+    );
+    const selected = await page.evaluate(() => window.__gridscalr.store.ui.selection.length);
+    assert.ok(selected > 0, "tracing the order area should select its counted sources");
+    await page.keyboard.press("Escape");
+    await workspace.waitFor({ state: "detached" });
+  }
+
   // Layers: search, expand-all and a keyboard move inside the kind group.
   await page.locator('.dock-tab[data-tab="layers"]').click();
   const layerRows = page.locator(".layer-row");
@@ -1241,7 +1376,7 @@ try {
 
   // The takeoff builder column list shares the same feedback. It draws the line
   // at the position the column will take, and holds the grabbed column.
-  await page.getByRole("button", { name: "Takeoff" }).click();
+  await page.getByRole("button", { name: "Takeoff", exact: true }).click();
   await page.waitForTimeout(200);
   await page.locator(".schedules-schedule-select").selectOption({ index: 1 });
   await page.waitForTimeout(200);

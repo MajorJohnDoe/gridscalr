@@ -239,7 +239,7 @@ describe("takeoff settings hub", () => {
     expect(modal().querySelector(".takeoff-tables")).toBeTruthy();
     expect(modal().textContent).toContain("No takeoff tables yet");
 
-    tab("Cards").click();
+    tab("Key figures").click();
     expect(modal().querySelectorAll(".takeoff-card").length).toBe(4);
     expect(modal().textContent).toContain("Fed by");
     expect(modal().textContent).toContain("Rooms reads the room spaces");
@@ -585,7 +585,7 @@ describe("takeoff settings cards", () => {
     store.setProject(project, null);
     void openTakeoffSettingsDialog({ tab: "cards" });
 
-    const doorsVisible = labelled<HTMLInputElement>("Show the Doors card");
+    const doorsVisible = labelled<HTMLInputElement>("Show the Doors key figure");
     doorsVisible.checked = false;
     doorsVisible.dispatchEvent(new Event("change"));
     expect(
@@ -597,7 +597,7 @@ describe("takeoff settings cards", () => {
     ).toBe(true);
 
     const wall = store.project!.categories.find((entry) => entry.name === "Wall")!;
-    const wallFeed = labelled<HTMLInputElement>("Feed the Walls card from Wall");
+    const wallFeed = labelled<HTMLInputElement>("Feed the Walls key figure from Wall");
     expect(wallFeed.checked).toBe(false);
     wallFeed.checked = true;
     wallFeed.dispatchEvent(new Event("change"));
@@ -610,7 +610,7 @@ describe("takeoff settings cards", () => {
     ).toBeUndefined();
 
     const door = store.project!.countTypes.find((entry) => entry.id === "door")!;
-    const doorFeed = labelled<HTMLInputElement>("Feed the Doors card from Door");
+    const doorFeed = labelled<HTMLInputElement>("Feed the Doors key figure from Door");
     doorFeed.checked = true;
     doorFeed.dispatchEvent(new Event("change"));
     expect(store.project!.countTypes.find((entry) => entry.id === door.id)?.summaryRole).toBe(
@@ -627,7 +627,7 @@ describe("takeoff settings cards", () => {
     store.setProject(project, null);
     void openTakeoffSettingsDialog({ tab: "cards" });
 
-    const roofFeed = labelled<HTMLInputElement>("Feed the Walls card from Roof");
+    const roofFeed = labelled<HTMLInputElement>("Feed the Walls key figure from Roof");
     expect(roofFeed.checked).toBe(false);
     expect(modal().querySelector(".schedules-role-select")).toBeNull();
     expect(modal().textContent).not.toContain("No source");
@@ -644,7 +644,7 @@ describe("takeoff settings cards", () => {
 
 /** Unchecks and rechecks the wall source so the list repaints. */
 function wallFeedCheck(): void {
-  const wallFeed = labelled<HTMLInputElement>("Feed the Walls card from Wall");
+  const wallFeed = labelled<HTMLInputElement>("Feed the Walls key figure from Wall");
   wallFeed.checked = false;
   wallFeed.dispatchEvent(new Event("change"));
 }
@@ -655,7 +655,7 @@ describe("takeoff settings deep links", () => {
     store.setProject(project, null);
     void openTakeoffSettingsDialog({ tab: "cards", focusId: "doors" });
     await nextFrame();
-    expect(tab("Cards").getAttribute("aria-current")).toBe("true");
+    expect(tab("Key figures").getAttribute("aria-current")).toBe("true");
     expect(document.activeElement?.getAttribute("data-card-id")).toBe("doors");
   });
 

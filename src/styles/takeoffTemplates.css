@@ -1,0 +1,169 @@
+/* Takeoff template wizard (phase 3) and the save-as-template dialog. */
+
+.schedules-head-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.schedules-new-job {
+  width: 100%;
+}
+
+.takeoff-wizard-step-title {
+  margin: 0 0 10px;
+  font-size: 1rem;
+}
+
+.takeoff-wizard-subtitle {
+  margin: 14px 0 6px;
+  font-size: 0.85rem;
+}
+
+.takeoff-template-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 8px;
+}
+
+.takeoff-template-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  text-align: left;
+  border: 1px solid var(--border-default);
+  border-radius: 10px;
+  background: var(--surface-raised);
+  color: inherit;
+  cursor: pointer;
+}
+
+.takeoff-template-card.is-selected {
+  border-width: 2px;
+  border-color: var(--accent);
+}
+
+.takeoff-template-card-title {
+  font-weight: 700;
+}
+
+.takeoff-template-card-blurb {
+  font-size: 0.82rem;
+  opacity: 0.85;
+}
+
+.takeoff-template-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.takeoff-template-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.takeoff-template-row-select.is-selected {
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.takeoff-template-home {
+  font-size: 0.8rem;
+  opacity: 0.8;
+}
+
+.takeoff-template-warning {
+  font-size: 0.8rem;
+  color: var(--danger);
+}
+
+.takeoff-template-empty {
+  opacity: 0.85;
+}
+
+.takeoff-wizard-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.takeoff-wizard-preview-lines {
+  margin: 4px 0;
+  padding-left: 20px;
+}
+
+.takeoff-wizard-conflict {
+  margin: 8px 0;
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
+.takeoff-wizard-conflict legend {
+  font-weight: 700;
+  padding: 0 4px;
+}
+
+.takeoff-wizard-conflict-option {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 4px 0;
+}
+
+.takeoff-wizard-blocked {
+  /* Text in the theme text color (the danger color alone fails contrast on
+     the Steel dialog background); the danger border carries the alarm. */
+  color: var(--text);
+  font-weight: 600;
+  border-left: 3px solid var(--danger);
+  padding-left: 8px;
+}
+
+.takeoff-wizard-custom {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.takeoff-wizard-fieldset {
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
+.takeoff-wizard-fieldset summary {
+  font-weight: 600;
+  padding: 0 4px;
+  cursor: pointer;
+}
+
+.takeoff-wizard-field {
+  margin: 6px 0;
+}
+
+.takeoff-wizard-quantity {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: end;
+}
+
+.takeoff-save-template-destinations {
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
+.takeoff-table-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}

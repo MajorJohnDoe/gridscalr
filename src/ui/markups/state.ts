@@ -115,6 +115,8 @@ export const markupsState = {
   resizerBound: false,
   currentProjectId: null as string | null,
   activeViewId: null as string | null,
+  /** Built-in preset id (never persisted), or null when a saved/default view is active. */
+  activeBuiltinViewId: null as string | null,
   pinnedViewIds: [] as string[],
   settings: defaultMarkupsViewSettings() as MarkupsViewSettings,
   viewDirty: false,

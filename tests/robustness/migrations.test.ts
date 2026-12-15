@@ -17,6 +17,7 @@ const FIXTURES: ReadonlyArray<{ version: number; file: string }> = [
   { version: 26, file: "schema-26.gridscalr" },
   { version: 27, file: "schema-27.gridscalr" },
   { version: 28, file: "schema-28.gridscalr" },
+  { version: 29, file: "schema-29.gridscalr" },
 ];
 
 function fixtureText(file: string): string {
@@ -232,6 +233,39 @@ function expectIntroducedFields(version: number, project: Project): void {
         ),
     ).toBe(true);
   }
+  if (version >= 29) {
+    expect(project.takeoffTemplates).toHaveLength(1);
+    const template = project.takeoffTemplates![0];
+    expect(template.id).toBe("template_doors_floors");
+    expect(template.snapshot.version).toBe(1);
+    expect(template.snapshot.categories.map((category) => category.id)).toEqual([
+      "cat_floor",
+      "cat_other",
+    ]);
+    expect(template.snapshot.countTypes.map((countType) => countType.id)).toContain("door");
+    expect(template.snapshot.fieldDefinitions.map((field) => field.id)).toEqual([
+      "field_fire",
+      "field_condition",
+    ]);
+    expect(template.snapshot.fieldSets).toEqual([
+      { id: "fset_fire", name: "Fire", scope: "measurement", fieldIds: ["field_fire"] },
+    ]);
+    expect(template.snapshot.schedules.map((schedule) => schedule.id)).toEqual(["sched_rooms"]);
+    expect(template.snapshot.quantity).toEqual({
+      defaultCategoryId: "cat_other",
+      wastePercent: 5,
+      roundingStep: 0.5,
+    });
+    expect(findItem(project, "item_area")?.excludedFromTakeoff).toBe(true);
+  } else {
+    // A pre-29 file gets an empty template list and every item counted.
+    expect(project.takeoffTemplates).toEqual([]);
+    expect(
+      project.layers
+        .flatMap((layer) => layer.items)
+        .every((item) => item.excludedFromTakeoff === undefined),
+    ).toBe(true);
+  }
 }
 
 describe("migration corpus", () => {
@@ -239,7 +273,7 @@ describe("migration corpus", () => {
     expect(FIXTURES.map((entry) => entry.version)).toEqual(
       Array.from({ length: SCHEMA_VERSION }, (_, index) => index + 1),
     );
-    expect(SCHEMA_VERSION).toBe(28);
+    expect(SCHEMA_VERSION).toBe(29);
   });
 
   for (const { version, file } of FIXTURES) {
@@ -278,6 +312,7 @@ describe("migration corpus", () => {
       expect(second.fieldSets).toEqual(first.fieldSets);
       expect(second.spaces).toEqual(first.spaces);
       expect(second.schedules).toEqual(first.schedules);
+      expect(second.takeoffTemplates).toEqual(first.takeoffTemplates);
       expect(second.settings.summary).toEqual(first.settings.summary);
 
       // A serialized current-schema project keeps the same page identity.

@@ -33,6 +33,7 @@ import {
   type PlacementResult,
 } from "../features/schedules";
 import { t } from "../i18n";
+import { takeoffSubmenuItem } from "./selectionMenuTakeoff";
 
 /** Canvas entry point that forwards the click's page point with the menu. */
 export function showCanvasSelectionMenu(
@@ -201,6 +202,12 @@ export function showSelectionMenuAt(
       action: () => actions.setSelectionLocked(anyUnlocked),
     },
   );
+
+  // Takeoff inclusion sits with the other per-item state toggles. It is the
+  // same host action the Markups footer bulk buttons call (one undo step);
+  // its submenu builder owns the whole-selection state and check marks.
+  const takeoffItem = takeoffSubmenuItem(project, resolved, actions);
+  if (takeoffItem) items.push(takeoffItem);
 
   const pages = resolved.map((entry) => entry.item.pageId);
   const targets = kind ? moveTargetLayers(project, kind, pages) : [];

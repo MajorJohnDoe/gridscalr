@@ -21,6 +21,7 @@ export function areaWarningText(warning: SpaceAreaWarning): string {
   const key: Record<SpaceAreaWarning, MessageKey> = {
     noMeasurement: "spaces.warning.noMeasurement",
     hiddenOnly: "spaces.warning.hiddenOnly",
+    excludedOnly: "spaces.warning.excludedOnly",
     noScale: "spaces.warning.noScale",
     manualMissing: "spaces.warning.manualMissing",
   };

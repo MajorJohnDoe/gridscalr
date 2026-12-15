@@ -22,6 +22,8 @@ import {
   openSchedulePlacementDialog,
   openSpacesRegister,
   openSummaryTab,
+  openTakeoffDialog,
+  openTakeoffTemplateWizard,
   openTakeoffSettings,
   seedCustomField,
   seedRecentEntries,
@@ -54,7 +56,7 @@ const HUB_TABS = [
   { index: 0, id: "takeoff-objects", label: "Takeoff settings Objects tab" },
   { index: 1, id: "takeoff-fields", label: "Takeoff settings Fields tab" },
   { index: 2, id: "takeoff-tables", label: "Takeoff settings Tables tab" },
-  { index: 3, id: "takeoff-cards", label: "Takeoff settings Cards tab" },
+  { index: 3, id: "takeoff-cards", label: "Takeoff settings Key figures tab" },
 ];
 const swedishChecks = [
   ...HUB_TABS.map((entry) => ({
@@ -312,6 +314,29 @@ try {
     await analyze(page, csvCheck, ".modal");
     await page.keyboard.press("Escape");
     await csv.waitFor({ state: "detached" });
+
+    const wizard = await openTakeoffTemplateWizard(page);
+    const wizardCheck = checkFor(theme, "takeoff-wizard");
+    await expectFocusInside(page, ".modal", wizardCheck);
+    await analyze(page, wizardCheck, ".modal");
+    await wizard.locator('[data-template-id="factory_doors_floor"]').click();
+    await wizard.getByRole("button", { name: "Continue" }).click();
+    const wizardCustomCheck = checkFor(theme, "takeoff-wizard-custom");
+    await expectFocusInside(page, ".modal", wizardCustomCheck);
+    await analyze(page, wizardCustomCheck, ".modal");
+    await page.keyboard.press("Escape");
+    await wizard.waitFor({ state: "detached" });
+
+    // The unified takeoff workspace, Overview lens over the demo project.
+    const takeoffDialog = await openTakeoffDialog(page);
+    // Open a trace so the live region is populated in the gate mount.
+    await takeoffDialog.locator(".schedules-card-doors .schedules-card-trace").click();
+    await takeoffDialog.locator(".takeoff-trace-region").waitFor({ state: "visible" });
+    const takeoffDialogCheck = checkFor(theme, "takeoff-dialog");
+    await expectFocusInside(page, ".modal", takeoffDialogCheck);
+    await analyze(page, takeoffDialogCheck, ".takeoff-dialog-modal");
+    await page.keyboard.press("Escape");
+    await takeoffDialog.waitFor({ state: "detached" });
 
     await openPlacedTableInspector(page);
     await analyze(page, checkFor(theme, "schedule-inspector"), ".selection-section");

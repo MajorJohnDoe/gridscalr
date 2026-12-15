@@ -7,6 +7,7 @@ type MessageKey = Parameters<typeof t>[0];
 const REPAIR_KEYS: Record<RepairKind, MessageKey> = {
   duplicateIds: "projectIntegrity.repair.duplicateIds",
   danglingReferences: "projectIntegrity.repair.danglingReferences",
+  brokenTemplates: "projectIntegrity.repair.brokenTemplates",
   staleOcr: "projectIntegrity.repair.staleOcr",
 };
 
@@ -33,6 +34,8 @@ const ENTITY_KEYS: Partial<Record<string, MessageKey>> = {
   space: "projectIntegrity.entity.space",
   schedule: "projectIntegrity.entity.schedule",
   scheduleColumn: "projectIntegrity.entity.scheduleColumn",
+  takeoffTemplate: "projectIntegrity.entity.takeoffTemplate",
+  customSummaryCard: "projectIntegrity.entity.customSummaryCard",
   settings: "projectIntegrity.entity.settings",
 };
 

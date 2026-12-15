@@ -23,6 +23,7 @@ import type {
   PageId,
   Point,
 } from "../../model/types";
+import { applyFieldSetDefaults } from "../../features/fields";
 import {
   symbolCategoryColor,
   symbolCategoryOf,
@@ -177,6 +178,9 @@ export function createItemInStore(
       createdAt: now,
       updatedAt: now,
     };
+    // Creation assist: applicable field-set defaults fill EMPTY fields only,
+    // inside this same mutation, so one undo removes the item and its fills.
+    if (isMeasure) applyFieldSetDefaults(project, item);
     addItem(project, layer.id, item);
     layerId = layer.id;
     itemId = item.id;

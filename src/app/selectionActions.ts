@@ -11,6 +11,7 @@ import {
   setItemsLocked,
   setItemsOpacity,
   setItemsStrokeWidth,
+  setItemsTakeoffExcluded,
   setItemsVisible,
 } from "../model/commands";
 import {
@@ -198,6 +199,47 @@ export function setSelectionLocked(locked: boolean): void {
       : "";
     toast(`${unlocked}${stillLocked}`, result.skippedLayerLocked ? "warning" : "success");
   }
+}
+/**
+ * Bulk takeoff inclusion for the current selection, as one undo step.
+ *
+ * `mutateIfChanged` keeps a no-op (all locked, hidden, or already in the
+ * target state) from adding an empty undo step; the toast still explains
+ * what happened to every part of the selection.
+ */
+export function setSelectionTakeoffExcluded(excluded: boolean): void {
+  const project = store.project;
+  if (!project || !store.ui.selection.length || store.readOnly) return;
+  const resolved = resolveSelection(project, store.ui.selection);
+  if (!resolved.length) return;
+  const result = emptyItemCommandResult();
+  store.mutateIfChanged((current) => {
+    Object.assign(result, setItemsTakeoffExcluded(current, store.ui.selection, excluded));
+    return result.changed > 0;
+  }, "change");
+  const already = resolved.length - result.changed - result.skippedLocked - result.skippedHidden;
+  const parts: string[] = [];
+  if (result.changed > 0) {
+    parts.push(
+      t(excluded ? "app.itemsExcludedFromTakeoff" : "app.itemsIncludedInTakeoff", {
+        count: result.changed,
+      }),
+    );
+  } else if (already > 0) {
+    parts.push(
+      t(excluded ? "app.takeoffAlreadyExcluded" : "app.takeoffAlreadyIncluded", {
+        count: already,
+      }),
+    );
+  }
+  if (result.skippedLocked) {
+    parts.push(t("app.lockedSkippedSuffix", { count: result.skippedLocked }));
+  }
+  if (result.skippedHidden) {
+    parts.push(t("app.takeoffHiddenSkippedSuffix", { count: result.skippedHidden }));
+  }
+  const skipped = result.skippedLocked > 0 || result.skippedHidden > 0;
+  toast(parts.join(""), result.changed > 0 && !skipped ? "success" : "warning");
 }
 export function setSelectionStrokeWidth(width: number): void {
   const project = store.project;

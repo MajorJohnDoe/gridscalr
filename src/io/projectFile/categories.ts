@@ -1,8 +1,10 @@
 import { makeId } from "../../model/calibration";
 import {
   CATEGORY_NAME_MAX_LENGTH,
+  categorySlotKey,
   createDefaultCategories,
   normalizeCategoryName,
+  slotKeyForDefaultCategoryName,
 } from "../../model/categories";
 import { isCategorySummaryRole } from "../../model/summary";
 import type { Category } from "../../model/types";
@@ -21,6 +23,7 @@ export function uniqueCategoryName(categories: Category[], wanted: string): stri
 
 export function normalizeCategories(value: unknown, report?: (code: string) => void): Category[] {
   const categories: Category[] = [];
+  const takenKeys = new Set<string>();
   if (Array.isArray(value)) {
     for (const entry of value) {
       if (typeof entry !== "object" || entry === null) {
@@ -50,6 +53,18 @@ export function normalizeCategories(value: unknown, report?: (code: string) => v
       } else if (raw.summaryRole !== undefined) {
         report?.("droppedCategorySummaryRole");
       }
+      const key = categorySlotKey(raw.key);
+      if (key) {
+        category.key = key;
+      } else {
+        // Pre-schema-29 projects stored no slot key. An unrenamed default
+        // category (its name still equals a catalog default in English or
+        // Swedish) gets its key backfilled once, so template slot matching
+        // reuses it instead of duplicating the category.
+        const backfilled = slotKeyForDefaultCategoryName(category.name);
+        if (backfilled && !takenKeys.has(backfilled)) category.key = backfilled;
+      }
+      if (category.key) takenKeys.add(category.key);
       categories.push(category);
     }
   }

@@ -195,6 +195,46 @@
   font-size: 11px;
 }
 
+/*
+ * The right-panel Takeoff tab is not a dialog: it keeps its pre-scheme
+ * palette dialog steps (the values the palettes and the old shared ramp
+ * defined before the unified dark dialog ramp in tokens.css), so the panel
+ * table looks exactly as it did before the dialog scheme. Dialogs are
+ * mounted on document.body, never inside this panel, so these scoped
+ * custom properties cannot reach them; every .modal surface keeps the
+ * shared ramp. Light palettes define their own steps and need no override.
+ */
+:root[data-theme="steel"] .schedules-panel {
+  --dialog-shell: #454545;
+  --dialog-panel: #575757;
+  --dialog-inset: #2e2e2e;
+  --dialog-head: #636363;
+  --dialog-border: #7d7d7d;
+  --dialog-border-strong: #9a9a9a;
+}
+
+:root[data-theme="medium-grey"] .schedules-panel {
+  --dialog-shell: #282b2e;
+  --dialog-panel: #3e4245;
+  --dialog-inset: #1f2123;
+  --dialog-head: #4f555c;
+  --dialog-border: #6b7177;
+  --dialog-border-strong: #8a9096;
+}
+
+:root[data-theme="navy"] .schedules-panel,
+:root[data-theme="slate"] .schedules-panel,
+:root[data-theme="dark-grey"] .schedules-panel,
+:root[data-theme="graphite"] .schedules-panel,
+:root[data-theme="jade"] .schedules-panel {
+  --dialog-shell: #121a26;
+  --dialog-panel: #1f2a3a;
+  --dialog-inset: #0d141e;
+  --dialog-head: #31445e;
+  --dialog-border: #465f7d;
+  --dialog-border-strong: #627b9c;
+}
+
 /* ---------- Live table ---------- */
 
 .schedules-table-wrap {
@@ -203,7 +243,7 @@
   min-height: 60px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: var(--surface-sunken);
+  background: var(--dialog-inset);
 }
 
 .schedules-table {
@@ -227,9 +267,13 @@
   position: sticky;
   top: 0;
   z-index: 1;
-  background: var(--surface-panel);
-  color: var(--muted-2);
+  background: var(--dialog-head);
+  color: var(--text);
   font-weight: 650;
+}
+
+.schedules-table tbody tr:nth-child(even) {
+  background: color-mix(in srgb, var(--dialog-panel) 22%, transparent);
 }
 
 .schedules-table tbody tr:hover {
@@ -262,7 +306,7 @@
 }
 
 .schedules-group-row td {
-  background: var(--surface-panel);
+  background: var(--dialog-panel);
   font-weight: 650;
 }
 
@@ -299,14 +343,14 @@
 
 .schedules-group-total {
   margin-left: 10px;
-  color: var(--muted-2);
+  color: var(--muted);
   font-weight: 400;
 }
 
 .schedules-total-row th,
 .schedules-total-row td {
-  border-top: 1px solid var(--border);
-  background: var(--surface-panel);
+  border-top: 2px solid var(--border);
+  background: color-mix(in srgb, var(--jade) 18%, transparent);
   font-weight: 650;
 }
 
@@ -511,7 +555,7 @@
   overflow: auto;
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: var(--surface-sunken);
+  background: var(--dialog-inset);
 }
 
 .schedules-csv-table {
@@ -533,9 +577,13 @@
 .schedules-csv-table th {
   position: sticky;
   top: 0;
-  background: var(--surface-panel);
+  background: var(--dialog-head);
   font-weight: 600;
-  color: var(--muted);
+  color: var(--text);
+}
+
+.schedules-csv-table tbody tr:nth-child(even) {
+  background: color-mix(in srgb, var(--dialog-panel) 22%, transparent);
 }
 
 .schedules-csv-table th:nth-child(1),

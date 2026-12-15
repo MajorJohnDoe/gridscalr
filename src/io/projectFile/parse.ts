@@ -16,6 +16,9 @@ import { normalizeFieldDefinitions, normalizeFieldSets } from "./fields";
 import { normalizeLayers } from "./layers";
 import { normalizeSchedules } from "./schedules";
 import { migrateToSchema28 } from "./schema28";
+import { migrateToSchema29 } from "./schema29";
+import { normalizeTakeoffTemplates } from "./takeoffTemplates";
+import { normalizeCustomSummaryCards } from "./customSummaryCards";
 import { normalizeSpaces } from "./spaces";
 import { migrateLayerHierarchy } from "./layerHierarchy";
 import { normalizeLineTypes } from "./lineTypes";
@@ -90,6 +93,9 @@ export function parseProjectWithReport(text: string): {
   // fields that did not exist before schema 28. No space is created from a room
   // string and no summary role is assigned.
   const schema28 = migrateToSchema28(raw as Record<string, unknown>, raw.schemaVersion);
+  // Schema 28 → 29: an empty template list and every item counted. Templates
+  // or exclusion flags in pre-29 data are counted and ignored below.
+  const schema29 = migrateToSchema29(raw as Record<string, unknown>, raw.schemaVersion);
   const legacy = raw.document;
   const rawDocuments: unknown[] = Array.isArray(raw.documents)
     ? raw.documents
@@ -161,6 +167,11 @@ export function parseProjectWithReport(text: string): {
   const schedules = normalizeSchedules(raw.schedules, reportDrop);
   load.repair("repairedScheduleId", duplicateIdCount(raw.schedules));
   load.drop("droppedSchedulePlacement", schema28.droppedSchedulePlacements);
+  load.drop("droppedTakeoffTemplate", schema29.droppedTakeoffTemplates);
+  load.drop("droppedItemTakeoffExclusion", schema29.droppedItemTakeoffExclusions);
+  load.drop("droppedCustomSummaryCard", schema29.droppedCustomSummaryCards);
+  const takeoffTemplates = normalizeTakeoffTemplates(raw.takeoffTemplates, reportDrop);
+  const customSummaryCards = normalizeCustomSummaryCards(raw.customSummaryCards, reportDrop);
   const rawDefaultCategory = (
     raw.settings as { quantity?: { defaultCategoryId?: unknown } } | undefined
   )?.quantity?.defaultCategoryId;
@@ -218,6 +229,8 @@ export function parseProjectWithReport(text: string): {
     fieldSets,
     spaces,
     schedules,
+    takeoffTemplates,
+    ...(customSummaryCards.length ? { customSummaryCards } : {}),
     assets,
     pages: migration.records,
     metadata: normalizeProjectMetadata(raw.metadata),

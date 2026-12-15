@@ -2,9 +2,11 @@ import {
   deletePlacementsForSchedule,
   deleteSchedule,
   duplicateSchedule,
+  openPlacementDialog,
   openScheduleBuilder,
   placementCount,
 } from "../../schedules";
+import { openSaveAsTemplateDialog } from "../../takeoffTemplates";
 import type { ScheduleDefinition } from "../../../model/types";
 import { store } from "../../../state/store";
 import { clear, el } from "../../../ui/dom";
@@ -118,6 +120,16 @@ export function tablesSection(onReturn: () => void): HTMLElement {
     );
 
     const actions = el("div", "takeoff-table-actions");
+    // One-click place: the existing placement dialog, prefilled with the
+    // stored table width; confirming is the existing create+place, one undo.
+    const place = el("button", "btn btn-small", t("schedules.placement.action"));
+    place.type = "button";
+    place.disabled = store.readOnly;
+    place.title = t("schedules.placement.actionHint");
+    place.addEventListener("click", () => {
+      void openPlacementDialog(schedule.id).then(onReturn);
+    });
+    actions.append(place);
     const edit = el("button", "btn btn-small btn-ghost", t("schedules.editSchedule"));
     edit.type = "button";
     edit.disabled = store.readOnly;
@@ -153,7 +165,18 @@ export function tablesSection(onReturn: () => void): HTMLElement {
     void openScheduleBuilder().then(onReturn);
   });
 
+  const saveAsTemplate = el("button", "btn btn-small", t("takeoffTemplates.saveAs.action"));
+  saveAsTemplate.type = "button";
+  saveAsTemplate.dataset.action = "save-as-template";
+  saveAsTemplate.disabled = store.readOnly;
+  saveAsTemplate.addEventListener("click", () => {
+    void openSaveAsTemplateDialog().then(onReturn);
+  });
+
+  const actions = el("div", "takeoff-table-actions-row");
+  actions.append(create, saveAsTemplate);
+
   render();
-  root.append(list, empty, confirm, create);
+  root.append(list, empty, confirm, actions);
   return root;
 }

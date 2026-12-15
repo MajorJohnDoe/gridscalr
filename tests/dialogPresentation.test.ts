@@ -122,6 +122,7 @@ const summary: QuantitySummary = {
     },
   ],
   hiddenExcluded: 0,
+  takeoffExcluded: 0,
   uncalibratedExcluded: 0,
 };
 

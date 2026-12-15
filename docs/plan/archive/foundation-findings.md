@@ -3971,3 +3971,34 @@ this table was written and are corrected here.
 - **Related:** [#529](https://github.com/MajorJohnDoe/gridscalr/issues/529),
   `src/ui/inspector/schedule.ts`, `src/styles/inspector.css`,
   `scripts/accessibility-check.mjs`, `tests/schedulePlacementUi.test.ts`.
+
+### F-153 — No guided doctor repair for schema 29 template integrity issues
+
+- **Status:** fixed [#545](https://github.com/MajorJohnDoe/gridscalr/issues/545)
+- **Problem:** Schema 29 template integrity issues were surfaced by
+  `validateSchema29` and the template wizard could warn about and delete a
+  broken template, but the project doctor had no guided repair for them, so
+  a broken template could only be deleted in the wizard or left as-is.
+- **Evidence:** `src/features/projectIntegrity/repairTemplates.ts` prunes
+  dangling snapshot references under the existing `danglingReferences` kind
+  (invalid card-source roles cleared, field applies-to, field-set fields,
+  schedule columns/group/sort/totals and filters pruned to snapshot entries,
+  and the quantity block cleared when its default category is missing), and
+  the new `brokenTemplates` kind deletes templates that remain broken after
+  renaming and pruning — missing/invalid snapshot, unknown snapshot
+  version, duplicate field key or invalid summary cards. Duplicate template
+  and snapshot-internal ids are renamed after the first occurrence by the
+  existing `duplicateIds` planner (references keep resolving to the first
+  occurrence, as for live entities). Unknown snapshot versions are never
+  pruned: deletion, previewed explicitly, is the only guided option. Like
+  every doctor repair the changes are previewed from the same plan and
+  written only as a repaired copy; nothing goes through the store or undo.
+  `tests/projectDoctorTemplateRepair.test.ts` pins the code-to-kind mapping,
+  exact prune counts and deep-compared snapshots, duplicate renaming,
+  delete-only handling for unsupported versions, and the doctor dialog flow.
+  A missing template name stays report-only.
+- **Related:** [#545](https://github.com/MajorJohnDoe/gridscalr/issues/545),
+  `src/features/projectIntegrity/repairTemplates.ts`,
+  `src/features/projectIntegrity/repairPlan.ts`,
+  `src/model/schema29Integrity.ts`,
+  `tests/projectDoctorTemplateRepair.test.ts`.

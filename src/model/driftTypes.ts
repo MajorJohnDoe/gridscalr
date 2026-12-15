@@ -1,4 +1,4 @@
-import type { ItemKind, PageId } from "./types";
+import type { CountTypeDef, ItemKind, PageId } from "./types";
 
 /**
  * Schema 28 data-foundation types: custom fields, spaces, schedules and the
@@ -174,4 +174,99 @@ export interface SummaryCard {
 /** Schema 28: which summary KPI cards are visible. All four default to visible. */
 export interface SummarySettings {
   cards: SummaryCard[];
+}
+
+/** Schema 29: what one user-defined summary key figure counts. */
+export type CustomSummaryCardKind = "category" | "countType" | "spaces" | "spaceArea";
+
+/**
+ * Schema 29: one user-defined summary key figure ("egna nyckeltal"). The card
+ * stores intent only — which source it reads — never a value: the number is
+ * always derived from the source's natural total (category quantity net,
+ * counted pieces, register room count, or summed derived room areas), so it
+ * can never be hand-edited or go stale. `sourceId` is a category id for
+ * `category` cards and a count-type id for `countType` cards; the spaces
+ * kinds ignore it. A dangling `sourceId` is kept and reported by the
+ * integrity validator; the card then renders zero with a Configure action.
+ */
+export interface CustomSummaryCard {
+  /** Stable id such as `customcard_3f9a`. Never reused. */
+  id: string;
+  /** Editable display title shown on the card. */
+  name: string;
+  kind: CustomSummaryCardKind;
+  sourceId?: string;
+  visible: boolean;
+}
+
+/**
+ * Schema 29: a stored takeoff template. The snapshot is by value: deep copies
+ * of the selected definitions in their existing shapes, never references into
+ * the live project and never a live link. `version` is the snapshot format
+ * version, independent of the project schema, so a future snapshot change can
+ * migrate without touching the project-file schema again.
+ *
+ * Card sources are not a separate list: they are the `summaryRole` values on
+ * the copied categories and count types. Per-category quantity settings
+ * (waste and rounding) ride on the copied categories; the project-level
+ * quantity defaults are `quantity`, whose `defaultCategoryId` refers to a
+ * category inside this snapshot.
+ */
+export interface TakeoffTemplateSnapshot {
+  version: 1;
+  categories: Category[];
+  countTypes: CountTypeDef[];
+  fieldDefinitions: FieldDefinition[];
+  fieldSets: FieldSet[];
+  schedules: ScheduleDefinition[];
+  /** Card visibility settings, copied when the template carries them. */
+  summary?: SummarySettings;
+  /** Project quantity defaults; the default category is a snapshot category. */
+  quantity?: QuantitySettings;
+}
+
+/** Schema 29: one named takeoff template stored in the project. */
+export interface TakeoffTemplate {
+  /** Stable id. Never reused. */
+  id: string;
+  name: string;
+  snapshot: TakeoffTemplateSnapshot;
+}
+
+/** A user-defined grouping label for measurements. Order in the project is report order. */
+export interface Category {
+  /** Stable id such as "cat_3f9a". Never reused. */
+  id: string;
+  /** Editable display name, unique per project, case-insensitive. */
+  name: string;
+  /** Overrides the project waste percentage. Reserved for milestone 2B. */
+  wastePercent?: number;
+  /** Overrides the project rounding step. Reserved for milestone 2B. */
+  roundingStep?: number;
+  /** Schema 28: optional role used by the summary cards. Never inferred. */
+  summaryRole?: CategorySummaryRole;
+  /**
+   * Schema 29: optional stable slot key. Only the built-in default categories
+   * carry one (`floor`, `wall`, …); it lets a takeoff template reuse the
+   * project's default category for that slot without matching on the
+   * localized, editable display name. User categories carry no key.
+   */
+  key?: string;
+}
+
+export type CategorySummaryRole = "wall" | "floor" | "ceiling" | "roof" | "other";
+
+export interface QuantitySettings {
+  /** Always references a category in the project. */
+  defaultCategoryId: string;
+  /** 0-100. Project default, used when the category has no override. */
+  wastePercent: number;
+  /** 0 means no rounding. Otherwise a step in the row's own unit. */
+  roundingStep: number;
+  /**
+   * Schema 29: optional default placed-table width in millimetres, the
+   * starting width a takeoff template proposes for “place on drawing”.
+   * Absent means the placement dialog's own default.
+   */
+  tableWidthMm?: number;
 }

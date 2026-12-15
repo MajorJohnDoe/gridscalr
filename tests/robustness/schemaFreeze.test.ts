@@ -3,14 +3,16 @@ import { describe, expect, it } from "vitest";
 import { SCHEMA_VERSION } from "../../src/model/types";
 
 /**
- * Schema 28 is the frozen 1.0 project-file format (issue #430).
- *
- * Changing this constant is a format decision, not a routine bump. It requires a
- * deterministic migration from 28, a committed fixture for the new schema,
- * round-trip and determinism tests, the extended corpus, and the schema status
- * lines in docs/project-file.md, README.md, docs/roadmap.md and AGENTS.md.
+ * Schema 29 is the current project-file format. Schema 28 was the frozen 1.0
+ * format (issue #430); schema 29 supersedes it additively (issue #546) with a
+ * deterministic migration from 28, so a 28 project still loads unchanged in
+ * behaviour. Changing this constant is a format decision, not a routine bump.
+ * It requires a deterministic migration from the previous schema, a committed
+ * fixture for the new schema, round-trip and determinism tests, the extended
+ * corpus, and the schema status lines in docs/project-file.md, README.md,
+ * docs/roadmap.md and AGENTS.md.
  */
-const FROZEN_SCHEMA_VERSION = 28;
+const FROZEN_SCHEMA_VERSION = 29;
 
 const FIXTURE_DIR = new URL("../../fixtures/legacy/", import.meta.url);
 
@@ -27,9 +29,9 @@ const SCHEMA_STATUS_FILES = [
 ];
 
 const FREEZE_BROKEN = [
-  `SCHEMA_VERSION moved away from the frozen 1.0 schema ${FROZEN_SCHEMA_VERSION}.`,
-  "The 1.0 format is a promise, not a routine bump.",
-  "A later schema needs a deterministic migration from 28, a committed fixture for the new",
+  `SCHEMA_VERSION moved away from the current schema ${FROZEN_SCHEMA_VERSION}.`,
+  "The schema format is a promise, not a routine bump.",
+  "A later schema needs a deterministic migration from the previous schema, a committed fixture for the new",
   "schema, round-trip and determinism tests, the extended 1..N corpus, and updated status",
   "lines in docs/project-file.md, README.md, docs/roadmap.md and AGENTS.md.",
   "When that work is complete, raise FROZEN_SCHEMA_VERSION here in the same change.",
@@ -47,12 +49,12 @@ function committedFixtureVersions(): Map<number, string[]> {
   return versions;
 }
 
-describe("frozen 1.0 schema", () => {
-  it("pins SCHEMA_VERSION to the frozen 1.0 schema", () => {
+describe("current project-file schema", () => {
+  it("pins SCHEMA_VERSION to the current schema", () => {
     expect(SCHEMA_VERSION, FREEZE_BROKEN).toBe(FROZEN_SCHEMA_VERSION);
   });
 
-  it("has a committed fixture for every schema from 1 to the frozen version", () => {
+  it("has a committed fixture for every schema from 1 to the current version", () => {
     const versions = committedFixtureVersions();
     const missing = Array.from({ length: FROZEN_SCHEMA_VERSION }, (_, index) => index + 1).filter(
       (version) => !versions.has(version),

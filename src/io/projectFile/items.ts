@@ -337,6 +337,9 @@ export function normalizeItem(
         : undefined,
     visible: raw.visible !== false,
     locked: raw.locked === true,
+    // Schema 29 canonical form: only an explicit `true` is kept; missing,
+    // `false` and every other value mean the item is counted in takeoff.
+    excludedFromTakeoff: raw.excludedFromTakeoff === true ? true : undefined,
     depth,
     scale:
       scale === undefined

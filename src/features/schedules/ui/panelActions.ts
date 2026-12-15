@@ -4,6 +4,7 @@ import { icon } from "../../../ui/icons";
 import { showPopover, type PopoverItem } from "../../../ui/popover";
 import { t } from "../../../i18n";
 import type { ScheduleDefinition } from "../../../model/types";
+import { openTakeoffTemplateWizard } from "../../takeoffTemplates";
 import { openScheduleBuilder } from "./builder";
 import { openPlacementDialog } from "./placement";
 import type { SummaryPanelHost } from "./panel";
@@ -144,5 +145,30 @@ export function scheduleActionsHead(options: ScheduleActionsOptions): HTMLElemen
   });
 
   head.append(picker, add, place, more);
-  return head;
+
+  // The template wizard gets its own row above the picker: squeezing it into
+  // the head row would crush the table picker at dock widths.
+  const wizard = el("button", "btn btn-small schedules-new-job", t("takeoffTemplates.wizard.open"));
+  wizard.type = "button";
+  wizard.dataset.summaryFocus = "new-job";
+  if (store.readOnly) explainDisabled(wizard, readOnlyReason);
+  wizard.addEventListener("click", () => void openTakeoffTemplateWizard().then(() => refresh()));
+
+  // The unified takeoff workspace gets its own obvious entry beside the
+  // wizard row; it opens read-only in a view-only session, so it is never
+  // disabled for that reason.
+  const workspace = el(
+    "button",
+    "btn btn-small schedules-takeoff-workspace",
+    t("takeoffDialog.open"),
+  );
+  workspace.type = "button";
+  workspace.dataset.summaryFocus = "takeoff-dialog";
+  workspace.addEventListener("click", () => {
+    void Promise.resolve(host.openTakeoffDialog?.()).then(() => refresh());
+  });
+
+  const wrap = el("div", "schedules-head-wrap");
+  wrap.append(wizard, workspace, head);
+  return wrap;
 }

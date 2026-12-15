@@ -17,7 +17,10 @@ import {
   removeCategory,
   renameCategory,
   setDefaultCategory,
+  slotKeyForDefaultCategoryName,
 } from "../src/model/categories";
+import { normalizeCategories } from "../src/io/projectFile/categories";
+import svCatalog from "../src/i18n/locales/sv.json";
 import { createProject, defaultDocument } from "../src/model/layers";
 import type { ItemKind, MarkupItem, Project } from "../src/model/types";
 
@@ -244,5 +247,34 @@ describe("categories", () => {
     addItem(project, "length", { categoryId: otherId });
     addItem(project, "text", { room: "Not a measurement", text: "Note" });
     expect(allRooms(project)).toEqual(["room 101", "Room 102"]);
+  });
+
+  it("backfills the slot key of an unrenamed default category (en and sv names)", () => {
+    expect(slotKeyForDefaultCategoryName("Floor")).toBe("floor");
+    expect(slotKeyForDefaultCategoryName("Golv")).toBe("floor");
+    expect(slotKeyForDefaultCategoryName("Parquet")).toBeUndefined();
+    // The spelled-out Swedish defaults stay pinned to the sv catalog.
+    const slotKeys = ["floor", "wall", "ceiling", "facade", "roof", "ground", "other"] as const;
+    for (const key of slotKeys) {
+      expect(slotKeyForDefaultCategoryName(svCatalog[`category.default.${key}`])).toBe(key);
+    }
+    const categories = normalizeCategories([
+      { id: "cat_a", name: "Floor" },
+      { id: "cat_b", name: "Vägg" },
+      { id: "cat_c", name: "Parquet" },
+      { id: "cat_d", name: "Floor" },
+    ]);
+    const byId = new Map(categories.map((entry) => [entry.id, entry]));
+    expect(byId.get("cat_a")?.key).toBe("floor");
+    expect(byId.get("cat_b")?.key).toBe("wall");
+    expect(byId.get("cat_c")?.key).toBeUndefined();
+    // The duplicate keeps its unique name and does not steal the slot key.
+    expect(byId.get("cat_d")?.name).toBe("Floor 2");
+    expect(byId.get("cat_d")?.key).toBeUndefined();
+  });
+
+  it("keeps an explicit slot key instead of backfilling over it", () => {
+    const categories = normalizeCategories([{ id: "cat_a", name: "Floor", key: "custom" }]);
+    expect(categories[0]?.key).toBe("custom");
   });
 });

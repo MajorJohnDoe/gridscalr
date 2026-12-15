@@ -210,4 +210,123 @@ export function planDuplicateIds(project: Project, log: RepairChanges): void {
       log,
     );
   }
+  // Schema 29 templates (F-153): the same rename-after-first rule inside each
+  // snapshot. References inside the snapshot keep pointing at the shared id,
+  // which still resolves to the first occurrence — the same semantics as the
+  // live entities above, so nothing is remapped. The template-id rename above
+  // only touches the project-level id, never snapshot contents. Snapshot
+  // contents are renamed only for a snapshot version this app understands:
+  // an unknown-version snapshot is left completely untouched here (its
+  // duplicates stay report-only), exactly like the prune guard in
+  // repairTemplates.ts — deletion is its only guided repair.
+  const templates = Array.isArray(project.takeoffTemplates) ? project.takeoffTemplates : [];
+  dedupe(
+    {
+      entries: templates,
+      id: (template) => template.id,
+      rename: (template, next) => {
+        template.id = next;
+      },
+      scope: "takeoffTemplate",
+      reason: "duplicateTakeoffTemplateId",
+    },
+    log,
+  );
+  for (const template of templates) {
+    const snapshot = template.snapshot as unknown;
+    if (typeof snapshot !== "object" || snapshot === null) continue;
+    if ((snapshot as { version?: unknown }).version !== 1) continue;
+    const snap = snapshot as {
+      categories?: Project["categories"];
+      countTypes?: Project["countTypes"];
+      fieldDefinitions?: Project["fieldDefinitions"];
+      fieldSets?: Project["fieldSets"];
+      schedules?: Project["schedules"];
+    };
+    if (Array.isArray(snap.categories)) {
+      dedupe(
+        {
+          entries: snap.categories,
+          id: (category) => category.id,
+          rename: (category, next) => {
+            category.id = next;
+          },
+          scope: "category",
+          reason: "duplicateTakeoffTemplateCategoryId",
+        },
+        log,
+      );
+    }
+    if (Array.isArray(snap.countTypes)) {
+      dedupe(
+        {
+          entries: snap.countTypes,
+          id: (countType) => countType.id,
+          rename: (countType, next) => {
+            countType.id = next;
+          },
+          scope: "countType",
+          reason: "duplicateTakeoffTemplateCountTypeId",
+        },
+        log,
+      );
+    }
+    if (Array.isArray(snap.fieldDefinitions)) {
+      dedupe(
+        {
+          entries: snap.fieldDefinitions,
+          id: (field) => field.id,
+          rename: (field, next) => {
+            field.id = next;
+          },
+          scope: "field",
+          reason: "duplicateTakeoffTemplateFieldId",
+        },
+        log,
+      );
+    }
+    if (Array.isArray(snap.fieldSets)) {
+      dedupe(
+        {
+          entries: snap.fieldSets,
+          id: (set) => set.id,
+          rename: (set, next) => {
+            set.id = next;
+          },
+          scope: "fieldSet",
+          reason: "duplicateTakeoffTemplateFieldSetId",
+        },
+        log,
+      );
+    }
+    if (Array.isArray(snap.schedules)) {
+      dedupe(
+        {
+          entries: snap.schedules,
+          id: (schedule) => schedule.id,
+          rename: (schedule, next) => {
+            schedule.id = next;
+          },
+          scope: "schedule",
+          reason: "duplicateTakeoffTemplateScheduleId",
+        },
+        log,
+      );
+      for (const schedule of snap.schedules) {
+        if (!Array.isArray(schedule.columns)) continue;
+        dedupe(
+          {
+            entries: schedule.columns,
+            id: (column) => column.id,
+            rename: (column, next) => {
+              column.id = next;
+            },
+            scope: "scheduleColumn",
+            reason: "duplicateTakeoffTemplateScheduleColumn",
+          },
+          log,
+        );
+      }
+    }
+  }
 }

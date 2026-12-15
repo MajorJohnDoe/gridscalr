@@ -109,6 +109,9 @@ describe("accessibility gate rules", () => {
       "takeoff-fields",
       "takeoff-tables",
       "takeoff-cards",
+      "takeoff-wizard",
+      "takeoff-wizard-custom",
+      "takeoff-dialog",
     ]);
   });
 
@@ -136,7 +139,7 @@ describe("accessibility gate rules", () => {
       surface: "shell",
       surfaceLabel: "Main shell",
     });
-    expect(checks.at(-1)?.key).toBe("slate:takeoff-cards");
+    expect(checks.at(-1)?.key).toBe("slate:takeoff-dialog");
   });
 
   it("lets a test narrow the theme list without changing the surfaces", () => {

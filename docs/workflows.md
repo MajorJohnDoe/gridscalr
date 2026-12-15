@@ -214,10 +214,10 @@ needs a room register, a live area and quantity takeoff, and a table that can go
 to Excel and back without leaving the local project.
 
 All of the takeoff setup lives in **View → Takeoff settings…**, one hub with the
-tabs **Objects**, **Fields**, **Tables** and **Cards**. The Objects tab lists
+tabs **Objects**, **Fields**, **Tables** and **Key figures**. The Objects tab lists
 measured objects (categories) and counted objects (count types) together; Fields
 holds the typed properties and field sets; Tables manages the saved takeoff
-tables; and Cards sets the four KPI cards and what feeds them.
+tables; and Key figures sets the four key figures and what feeds them.
 
 ### 1. Define the property fields
 
@@ -258,9 +258,9 @@ are moved or deleted.
 
 ### 4. Set the card sources
 
-Open **View → Takeoff settings… → Cards**. Tick the categories that feed
+Open **View → Takeoff settings… → Key figures**. Tick the categories that feed
 **Walls** and the count types that feed **Doors** under **Fed by**. **Rooms** and
-**Area** read the space register. The four cards read those ticks, never names; a
+**Area** read the space register. The four key figures read those ticks, never names; a
 card without a source shows 0 with a **Configure** action so a missing source is
 visible rather than a plausible wrong number.
 

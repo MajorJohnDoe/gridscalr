@@ -3,6 +3,7 @@ import type { QuantitySummary, QuantityType, QuantityTypeTotal } from "../../mod
 import { formatNumber } from "../../model/units";
 import { el } from "../../ui/dom";
 import { icon } from "../../ui/icons";
+import type { QuantityTraceRequest } from "./model";
 
 /**
  * Presentation of one quantity summary for the Order dialog: the headline
@@ -27,34 +28,78 @@ function totalFor(summary: QuantitySummary, type: QuantityType): QuantityTypeTot
   return summary.totals.find((total) => total.type === type);
 }
 
-function kpi(label: string, value: string, unit = "", accent = false): HTMLElement {
+function kpi(
+  label: string,
+  value: string,
+  unit = "",
+  accent = false,
+  onTrace?: () => void,
+): HTMLElement {
   const card = el("div", `quantity-kpi${accent ? " is-accent" : ""}`);
   const valueEl = el("div", "quantity-kpi-value");
   valueEl.append(el("span", "", value));
-  if (unit) valueEl.append(el("span", "quantity-kpi-unit", unit));
+  // Only the trace button needs a spaced textContent (its accessible name
+  // is built from it); the plain KPI keeps its compact value+unit text.
+  if (unit) {
+    if (onTrace) valueEl.append(document.createTextNode(" "));
+    valueEl.append(el("span", "quantity-kpi-unit", unit));
+  }
   card.append(el("span", "quantity-kpi-label", label), valueEl);
+  if (onTrace) {
+    // The whole KPI becomes the trace button; its accessible name carries
+    // label, value and unit so the action is understandable without sight.
+    const button = el("button", "btn quantity-kpi-trace") as HTMLButtonElement;
+    button.type = "button";
+    button.setAttribute(
+      "aria-label",
+      t("quantity.traceKpiAria", { label, value: unit ? `${value} ${unit}` : value }),
+    );
+    button.append(el("span", "quantity-kpi-label", label), document.createTextNode(" "), valueEl);
+    button.addEventListener("click", onTrace);
+    card.replaceChildren(button);
+  }
   return card;
 }
 
-/** Net area, order area, row count and order length — readable without scrolling. */
-export function renderQuantityKpis(summary: QuantitySummary): HTMLElement {
+/**
+ * Net area, order area, row count and order length — readable without
+ * scrolling. With `onTrace` every KPI is a button naming its sources.
+ */
+export function renderQuantityKpis(
+  summary: QuantitySummary,
+  onTrace?: (request: QuantityTraceRequest) => void,
+): HTMLElement {
   const area = totalFor(summary, "area");
   const length = totalFor(summary, "length");
   const wrap = el("div", "quantity-kpis");
   wrap.append(
-    kpi(t("quantity.kpi.netArea"), area ? formatValue(area.net, "area") : "0", area?.unit ?? ""),
+    kpi(
+      t("quantity.kpi.netArea"),
+      area ? formatValue(area.net, "area") : "0",
+      area?.unit ?? "",
+      false,
+      onTrace ? () => onTrace({ kind: "areaNet", total: area }) : undefined,
+    ),
     kpi(
       t("quantity.kpi.orderArea"),
       area ? formatValue(area.orderQuantity, "area") : "0",
       area?.unit ?? "",
       true,
+      onTrace ? () => onTrace({ kind: "areaOrder", total: area }) : undefined,
     ),
-    kpi(t("quantity.kpi.rows"), formatNumber(summary.rows.length, 0)),
+    kpi(
+      t("quantity.kpi.rows"),
+      formatNumber(summary.rows.length, 0),
+      "",
+      false,
+      onTrace ? () => onTrace({ kind: "rows" }) : undefined,
+    ),
     kpi(
       t("quantity.kpi.orderLength"),
       length ? formatValue(length.orderQuantity, "length") : "0",
       length?.unit ?? "",
       true,
+      onTrace ? () => onTrace({ kind: "lengthOrder", total: length }) : undefined,
     ),
   );
   return wrap;
@@ -81,8 +126,14 @@ function numericCell(value: string, className = ""): HTMLElement {
   return el("td", className || undefined, value);
 }
 
-/** One aligned row per category/room/type, with a totals row per type. */
-export function renderQuantityTable(summary: QuantitySummary): HTMLElement {
+/**
+ * One aligned row per category/room/type, with a totals row per type. With
+ * `onTrace` each row's order quantity is a button tracing that row.
+ */
+export function renderQuantityTable(
+  summary: QuantitySummary,
+  onTrace?: (request: QuantityTraceRequest) => void,
+): HTMLElement {
   if (!summary.rows.length) {
     const empty = el("div", "empty-note quantity-empty");
     empty.setAttribute("role", "status");
@@ -121,6 +172,24 @@ export function renderQuantityTable(summary: QuantitySummary): HTMLElement {
       `${formatValue(row.orderQuantity, row.type)} ${row.unit}`,
       "quantity-table-order",
     );
+    if (onTrace) {
+      const traceButton = el(
+        "button",
+        "btn btn-small btn-ghost quantity-order-trace",
+      ) as HTMLButtonElement;
+      traceButton.type = "button";
+      traceButton.textContent = order.textContent ?? "";
+      traceButton.setAttribute(
+        "aria-label",
+        t("quantity.traceRowAria", {
+          category: row.categoryName,
+          type: row.countTypeLabel ?? typeLabel(row.type),
+          value: `${formatValue(row.orderQuantity, row.type)} ${row.unit}`,
+        }),
+      );
+      traceButton.addEventListener("click", () => onTrace({ kind: "row", row }));
+      order.replaceChildren(traceButton);
+    }
     order.title =
       row.roundingStep > 0
         ? t("quantity.roundedUp", { step: formatNumber(row.roundingStep, 2), unit: row.unit })
@@ -147,6 +216,28 @@ export function renderQuantityTable(summary: QuantitySummary): HTMLElement {
     tr.classList.toggle("is-clamped", total.clamped);
     const label = el("td");
     label.append(el("span", "", `${t("quantity.totalOrder")} · ${typeLabel(total.type)}`));
+    const totalOrder = numericCell(
+      `${formatValue(total.orderQuantity, total.type)} ${total.unit}`,
+      "quantity-table-order",
+    );
+    if (onTrace) {
+      const traceButton = el(
+        "button",
+        "btn btn-small btn-ghost quantity-order-trace",
+      ) as HTMLButtonElement;
+      traceButton.type = "button";
+      traceButton.textContent = totalOrder.textContent ?? "";
+      traceButton.setAttribute(
+        "aria-label",
+        t("quantity.traceRowAria", {
+          category: t("quantity.totalOrder"),
+          type: typeLabel(total.type),
+          value: `${formatValue(total.orderQuantity, total.type)} ${total.unit}`,
+        }),
+      );
+      traceButton.addEventListener("click", () => onTrace({ kind: "typeTotal", total }));
+      totalOrder.replaceChildren(traceButton);
+    }
     tr.append(
       label,
       el("td"),
@@ -154,10 +245,7 @@ export function renderQuantityTable(summary: QuantitySummary): HTMLElement {
       numericCell(formatValue(total.deduction, total.type)),
       numericCell(formatValue(total.net, total.type)),
       numericCell(`${formatValue(total.wasteQuantity, total.type)} ${total.unit}`),
-      numericCell(
-        `${formatValue(total.orderQuantity, total.type)} ${total.unit}`,
-        "quantity-table-order",
-      ),
+      totalOrder,
       numericCell(formatNumber(total.items, 0)),
     );
     foot.append(tr);

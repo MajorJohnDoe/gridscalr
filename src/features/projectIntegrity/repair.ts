@@ -35,3 +35,8 @@ export function repairDanglingReferences(input: Project): RepairResult {
 export function repairStaleOcr(input: Project): RepairResult {
   return applyRepair(input, "staleOcr");
 }
+
+/** Deletes templates that remain broken after pruning and renaming (F-153). */
+export function repairBrokenTemplates(input: Project): RepairResult {
+  return applyRepair(input, "brokenTemplates");
+}

@@ -2,6 +2,7 @@ import { areaShapeOf, areaValue } from "../../../model/area";
 import { itemScale } from "../../../model/calibration";
 import { buildLayerHierarchy } from "../../../model/layerHierarchy";
 import { itemIsLocked, itemIsVisible } from "../../../model/layers";
+import { isCountedInTakeoff } from "../../../model/takeoff";
 import { areaInUnit } from "../../../model/units";
 import type { MarkupItem, PageId, Project, Space } from "../../../model/types";
 
@@ -12,13 +13,16 @@ import type { MarkupItem, PageId, Project, Space } from "../../../model/types";
  * deleted measurement immediately changes the reported area.
  *
  * Hidden items and hidden layers are excluded and locked items are included,
- * which is the same rule the quantity report and the exports use.
+ * which is the same rule the quantity report and the exports use. Schema 29
+ * takeoff-excluded items are additionally skipped through the shared model
+ * predicate: they stay linked and visible, but contribute nothing.
  */
 
 export type SpaceAreaSource = "measured" | "manual" | "missing";
 
 /** Why a space has no usable area, or why a manual value is not used. */
-export type SpaceAreaWarning = "noMeasurement" | "hiddenOnly" | "noScale" | "manualMissing";
+export type SpaceAreaWarning =
+  "noMeasurement" | "hiddenOnly" | "excludedOnly" | "noScale" | "manualMissing";
 
 /** One area measurement linked to a space, resolved for the register. */
 export interface SpaceMeasurement {
@@ -32,6 +36,8 @@ export interface SpaceMeasurement {
   /** False for a hidden item or a hidden (or hidden ancestor) layer. */
   visible: boolean;
   locked: boolean;
+  /** False when the item is excluded from takeoff (schema 29). */
+  countedInTakeoff: boolean;
 }
 
 export interface SpaceArea {
@@ -42,6 +48,8 @@ export interface SpaceArea {
   measurementCount: number;
   /** Linked measurements that are hidden and therefore excluded. */
   hiddenCount: number;
+  /** Visible linked measurements excluded from takeoff (schema 29). */
+  excludedCount: number;
   /** Visible linked measurements whose page has no scale. */
   uncalibratedCount: number;
   /** True when deductions exceeded additions and the area was clamped to 0. */
@@ -80,6 +88,7 @@ export function spaceMeasurements(project: Project): Map<string, SpaceMeasuremen
         subtract: item.areaMode === "subtract",
         visible: itemIsVisible(item, layer, hierarchy),
         locked: itemIsLocked(item, layer, hierarchy),
+        countedInTakeoff: isCountedInTakeoff(item),
       });
       bySpace.set(item.spaceId, links);
     }
@@ -96,16 +105,22 @@ export function spaceMeasurements(project: Project): Map<string, SpaceMeasuremen
 export function spaceArea(space: Space, links: readonly SpaceMeasurement[]): SpaceArea {
   const visible = links.filter((link) => link.visible);
   const hiddenCount = links.length - visible.length;
-  const calibrated = visible.filter((link) => link.areaM2 !== null);
+  // Schema 29: only counted links feed the sum. `countedInTakeoff` is set by
+  // the shared predicate in `spaceMeasurements`; a manually built link
+  // without the flag counts, matching the predicate's missing-means-counted.
+  const counted = visible.filter((link) => link.countedInTakeoff !== false);
+  const excludedCount = visible.length - counted.length;
+  const calibrated = counted.filter((link) => link.areaM2 !== null);
   const manualM2 = typeof space.areaM2 === "number" ? space.areaM2 : null;
   const base = {
-    measurementCount: visible.length,
+    measurementCount: counted.length,
     hiddenCount,
-    uncalibratedCount: visible.length - calibrated.length,
+    excludedCount,
+    uncalibratedCount: counted.length - calibrated.length,
     links: [...links],
   };
 
-  if (visible.length === 0) {
+  if (counted.length === 0) {
     if (space.areaMode === "manual" && manualM2 !== null) {
       return {
         ...base,
@@ -127,15 +142,17 @@ export function spaceArea(space: Space, links: readonly SpaceMeasurement[]): Spa
       warning:
         space.areaMode === "manual"
           ? "manualMissing"
-          : hiddenCount > 0
-            ? "hiddenOnly"
-            : "noMeasurement",
+          : excludedCount > 0
+            ? "excludedOnly"
+            : hiddenCount > 0
+              ? "hiddenOnly"
+              : "noMeasurement",
     };
   }
 
   // Linked measurements always win over a manual value.
   const manualUnused = space.areaMode === "manual" && manualM2 !== null;
-  if (calibrated.length !== visible.length) {
+  if (calibrated.length !== counted.length) {
     // A partial sum would understate the room, so no area is reported instead.
     return {
       ...base,

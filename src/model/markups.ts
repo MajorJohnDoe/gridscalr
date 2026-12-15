@@ -5,6 +5,7 @@ import type {
   MarkupsGroupField,
   MarkupsPageFilter,
   MarkupsSort,
+  MarkupsTakeoffFilter,
   MarkupsTypeFilter,
   MarkupsView,
   SymbolCategory,
@@ -93,9 +94,30 @@ export interface MarkupsViewSettings {
   categoryId: string | null;
   symbolCategory: SymbolCategory | null;
   countType: string | null;
+  /** Takeoff state dimension; `all` is the default and means no restriction. */
+  takeoffState: MarkupsTakeoffFilter;
   search: string;
   groupBy: MarkupsGroupField[];
   sort: MarkupsSort | null;
+}
+
+/** Tolerates views stored before the takeoff dimension existed: missing means `all`. */
+export function normalizeMarkupsTakeoffState(value: unknown): MarkupsTakeoffFilter {
+  return value === "included" || value === "excluded" ? value : "all";
+}
+
+/**
+ * Stable id of the built-in "Outside takeoff" preset. It is a UI constant,
+ * never written to the project: applying it only sets session settings, and
+ * the project gains a view only when the user explicitly saves one.
+ */
+export const BUILT_IN_TAKEOFF_EXCLUDED_VIEW_ID = "__builtin_takeoff_excluded";
+
+/** Session settings for the built-in outside-takeoff preset, over the defaults. */
+export function takeoffExcludedPresetSettings(
+  base: MarkupsViewSettings = defaultMarkupsViewSettings(),
+): MarkupsViewSettings {
+  return { ...base, takeoffState: "excluded" };
 }
 
 export function defaultMarkupsViewSettings(): MarkupsViewSettings {
@@ -106,6 +128,7 @@ export function defaultMarkupsViewSettings(): MarkupsViewSettings {
     categoryId: null,
     symbolCategory: null,
     countType: null,
+    takeoffState: "all",
     search: "",
     groupBy: [],
     sort: null,
@@ -120,6 +143,7 @@ export function settingsForView(view: MarkupsView): MarkupsViewSettings {
     categoryId: view.categoryId,
     symbolCategory: view.symbolCategory,
     countType: view.countType,
+    takeoffState: normalizeMarkupsTakeoffState(view.takeoffState),
     search: view.search,
     groupBy: [...view.groupBy],
     sort: view.sort ? { ...view.sort } : null,
@@ -131,6 +155,7 @@ export function viewFromSettings(
   name: string,
   settings: MarkupsViewSettings,
 ): MarkupsView {
+  const takeoffState = normalizeMarkupsTakeoffState(settings.takeoffState);
   return {
     id,
     name,
@@ -140,6 +165,9 @@ export function viewFromSettings(
     categoryId: settings.categoryId,
     symbolCategory: settings.symbolCategory,
     countType: settings.countType,
+    // `all` is the implicit default, so stored views stay byte-identical to
+    // pre-schema-29 views until a user actually filters by takeoff state.
+    ...(takeoffState === "all" ? {} : { takeoffState }),
     search: settings.search,
     groupBy: [...settings.groupBy],
     sort: settings.sort ? { ...settings.sort } : null,
@@ -252,6 +280,7 @@ export function normalizeMarkupsViews(
     if (typeof raw.countType === "string" && countType === null) {
       report?.("repairedMarkupsViewCountType");
     }
+    const takeoffState = normalizeMarkupsTakeoffState(raw.takeoffState);
     views.push({
       id,
       name,
@@ -261,6 +290,7 @@ export function normalizeMarkupsViews(
       categoryId: symbolCategory ? null : categoryId,
       symbolCategory,
       countType,
+      ...(takeoffState === "all" ? {} : { takeoffState }),
       search: normalizeSearch(raw.search),
       groupBy: normalizeGroupBy(raw.groupBy),
       sort: normalizeSort(raw.sort),

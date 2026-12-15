@@ -73,6 +73,7 @@ import {
   moveSelectionToLayer,
   setSelectionVisible,
   setSelectionLocked,
+  setSelectionTakeoffExcluded,
   setSelectionStrokeWidth,
   setSelectionColor,
   setSelectionCategory,
@@ -97,7 +98,7 @@ import { showCanvasSelectionMenu } from "../ui/selectionMenu";
 import { updateStatus, resetStatusBar } from "../ui/statusBar";
 import { createShell, disposeShellRender, relabelShell, type ShellRefs } from "../ui/shell";
 import { openHelp } from "../ui/helpDialog";
-import { isMarkupsOpen, setMarkupsOpen } from "../ui/markupsPanel";
+import { applyBuiltInTakeoffExcludedView, isMarkupsOpen, setMarkupsOpen } from "../ui/markupsPanel";
 import { updatePageSizeLabel } from "../ui/pageList";
 import { openQuantitiesDialog } from "../ui/quantityDialog";
 import { openSpacesDialog } from "../features/spaces";
@@ -284,6 +285,11 @@ export class App {
       moveSelectionToLayer: (layerId) => moveSelectionToLayer(layerId),
       setSelectionVisible: (visible) => setSelectionVisible(visible),
       setSelectionLocked: (locked) => setSelectionLocked(locked),
+      setSelectionTakeoffExcluded: (excluded) => setSelectionTakeoffExcluded(excluded),
+      showTakeoffExcludedMarkups: () => {
+        setMarkupsOpen(true);
+        applyBuiltInTakeoffExcludedView(this.actions);
+      },
       setSelectionColor: (color) => setSelectionColor(color),
       setSelectionStrokeWidth: (width) => setSelectionStrokeWidth(width),
       deletePage: (pageId) => void deletePageFlow(this.hosts.pageFlowHost(), pageId),

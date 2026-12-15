@@ -250,7 +250,7 @@ src/
   ui/editFieldSnapshot.ts focused-field snapshot, rebuild match and value/caret/scroll restore
   ui/inspector.ts        Properties header, active-layer and selection sections
   ui/markupsPanel.ts     Markups public surface
-  ui/markups/            Markups state, view favourites, grouping, rows and virtualised panel
+  ui/markups/            Markups state, view favourites, grouping, rows, takeoff bulk bar and virtualised panel
   ui/layerList.ts        Layers panel wiring: toolbar, expansion controls, bulk bar and row loop
   ui/layers/             layer filter and tree rows, layer row builder, bulk actions, row menu, view state and tree-move wiring
   ui/layerAction.ts      shared row icon button for Layers and Markups
@@ -259,6 +259,7 @@ src/
   ui/selectionInspector.ts selection Properties dispatcher
   ui/inspector/          selection summary, measurement, image, symbol, drawing, style and item actions
   ui/selectionMenu.ts    shared item context menu for canvas, layers and Markups
+  ui/selectionMenuTakeoff.ts takeoff submenu state and builder for the shared item context menu
   ui/itemIcon.ts         icon lookup shared by Layers and Markups
   ui/symbolColor.ts      shared schematic symbol colour: row icon colour and the Properties colour field
   ui/shortcuts.json      single source for tool and application shortcuts
@@ -301,6 +302,7 @@ src/
   model/stamps.ts        stamp preset normalization and defaults
   model/projectName.ts   shared project-name trimming, length cap and empty fallback
   io/stampDefaults.ts    global stamp presets for new projects
+  io/takeoffTemplateLibrary.ts app-local takeoff template library and template JSON round-trip
   io/layerDefaults.ts    local default colours for new measurement and drawing layers
   help/markdown.ts       safe Markdown renderer for bundled help
   help/content.ts        Vite raw imports of the user guide, workflows and shortcuts
@@ -325,9 +327,12 @@ src/
   model/schedules.ts     built-in schedule field catalogue and field-reference resolution
   model/summary.ts       summary-card catalogue, roles and default settings
   model/schema28Integrity.ts schema 28 referential-integrity rules called by model/integrity.ts
+  model/schema29Integrity.ts schema 29 takeoff-template integrity rules called by model/integrity.ts
+  model/takeoff.ts       shared takeoff inclusion predicate (schema 29)
   features/layerTree/ layer tree view rows, inherited state, drag/keyboard nesting, subtree duplicate and delete plan, page-removal keep rules
   features/spaces/ space register dialog, space tree, derived room area, measurement links and room-from-text creation
   features/spaces/model/area.ts pure derived area from visible linked area measurements
+  features/takeoffTemplates/ template snapshot builder, pure apply plan and execution, factory catalogue, wizard and save-as-template UI (schema 29)
   features/spaces/model/tree.ts tree order, subtree ids, reparent rules and sibling moves
   features/spaces/model/mutations.ts create, update, delete, link and unlink as caller-owned undo steps
   features/spaces/model/roomText.ts explicit room creation from existing room text
@@ -339,6 +344,7 @@ src/
   features/schedules/layoutStyle.ts placed-table band roles, `--table-*` token resolution and the readable-ink fallback
   features/schedules/model/fields.ts built-in and custom `<field>` references, column resolution and default columns
   features/schedules/model/filters.ts visibility-first item and space filters, including typed custom filters
+  features/schedules/model/trace.ts pure quantity trace: counted sources plus excluded groups by reason (hidden > outside takeoff > filters > no scale > clamped > missing source), reusing the source predicates
   features/schedules/model/compute.ts filter, map, stable sort, group, subtotal, total and preview limit
   features/schedules/model/definition.ts draft rules, standard-table factory, create/update/duplicate/delete and inline problems
   features/schedules/model/roles.ts explicit category and count-type summary roles
@@ -351,7 +357,13 @@ src/
   features/schedules/ui/builder.ts takeoff table builder with a live 20-row preview and one-undo save
   features/schedules/ui/builderActions.ts Save/Duplicate/Delete header actions and the target-revalidating delete confirmation
   features/schedules/ui/panelTable.ts virtualised live table and the pure row window
-  features/takeoffSettings/index.ts public surface of the Takeoff settings hub
+  features/takeoffSettings/index.ts public surface of the Takeoff settings hub; also exports the four shared section builders the takeoff workspace mounts as lenses
+  features/takeoffDialog/index.ts public surface of the unified takeoff workspace dialog
+  features/takeoffDialog/model.ts pure lens order, card-focus and waste-entry rules
+  features/takeoffDialog/ui/dialog.ts movable Mängd shell, lens navigation, deep-link focus and the live overview subscription
+  features/takeoffDialog/ui/lenses.ts lens mounts over the hub sections and the quantities panel, with section-level view-only disabling
+  features/takeoffDialog/ui/overview.ts KPI cards, order headline numbers, outside-takeoff notice and deep links
+  features/takeoffDialog/ui/trace.ts trace region: session selection of counted sources, breakdown line and per-group actions
   features/takeoffSettings/model.ts pure card feeds, applies-to labels and effective waste and rounding
   features/takeoffSettings/ui/dialog.ts four-tab hub window and the deep-link target
   features/takeoffSettings/ui/objects.ts project defaults, Add object and the unified object table
@@ -394,13 +406,13 @@ docs/workflows.md        role-based guides for operations and property managemen
 docs/shortcuts.md        in-app keyboard reference
 docs/screenshots/        versioned screenshots and capture manifest
 tests/                   geometry, quick areas, snap, text layout, calibration, layers, quantities, selection/clipboard, hit-testing, project files, PDF export, page thumbnails, SHA-256, Markdown, help images, demo project, canvas geometry, autosave and the model-to-feature boundary scan
-tests/robustness/        seeded page/save sequences, competing saves, the schema 1–28 migration corpus and source-storage gates
+tests/robustness/        seeded page/save sequences, competing saves, the schema 1–29 migration corpus and source-storage gates
 fixtures/legacy/         committed project fixtures for every supported schema; generate with scripts/make-legacy-fixtures.mjs
 scripts/plan-geometry.mjs shared geometry for the industrial sample set
 scripts/make-industrial-fixture.mjs reproducible three-sheet industrial PDF generator
 scripts/make-fixture.mjs legacy A4 sample generator
 scripts/make-demo-project.mjs deterministic documentation project
-scripts/make-legacy-fixtures.mjs generator for the schema 1–28 migration corpus
+scripts/make-legacy-fixtures.mjs generator for the schema 1–29 migration corpus
 scripts/ui-harness.mjs shared Playwright server and demo-project helpers
 scripts/smoke-ui.mjs Playwright smoke test for open, measure, help and save
 scripts/canvas-regression.mjs pointer-level canvas gesture regressions
@@ -460,7 +472,7 @@ Key design choices:
 ## Planned foundation work
 
 The data-integrity work is accepted and progressively implemented. The source
-map above describes the current schema 28 code. Schema 28 is the first drift
+map above describes the current schema 29 code. Schema 28 is the first drift
 slice: custom field definitions, field sets, spaces, schedules, schedule
 placements and card visibility settings are stored and validated. Their editors,
 the Takeoff tab, the Takeoff settings hub, table rendering, the CSV round-trip
@@ -489,7 +501,7 @@ Do not describe these behaviours as shipped until their migrations and UI land.
 - `npm run check:file-budgets` compares every TypeScript and CSS file under `src` and every Rust file under `src-tauri/src` with `file-budgets.json`. Frontend files default to 700 lines; every file under `src/features/**` has a 400-line directory budget unless `file-budgets.json` carries a reviewed exception that predates the rule (`src/features/schematics/model/sheetTemplate.ts` is the only one), and other directories keep stricter limits. Rust files default to 400 lines. Listed legacy files may only shrink, a Rust exception must record a reviewed reason, and CI fails when a budget is exceeded or an exception is stale. `--update` may raise an existing exception but refuses a new oversized file.
 - `npm run lint` runs the type-aware ESLint checks for asynchronous calls, promise-returning handlers, type-only imports and exhaustive switches, plus the integration-module import boundary and the line budget. TypeScript 7 has no compiler API yet, so ESLint uses the official `@typescript/typescript6` alias while `npx tsc` remains TypeScript 7.
 - `npm run test:coverage` runs the same Vitest suite with the v8 coverage provider and writes text, HTML and `json-summary` reports to `coverage/`. CI uploads the report as an artifact; no threshold is enforced yet.
-- `npm run test:robustness` runs `tests/robustness/` as a named gate. The normal suite includes it; CI also runs the focused command. It covers seeded page identity, competing saves, the schema 1–28 corpus and source storage.
+- `npm run test:robustness` runs `tests/robustness/` as a named gate. The normal suite includes it; CI also runs the focused command. It covers seeded page identity, competing saves, the schema 1–29 corpus and source storage.
 - `npm run test:ui` and `npm run test:canvas` drive the browser fallback with Playwright.
 - `npm run test:count` drives the full count workflow: custom type creation, placement, pieces per object, Markups count-type filtering/grouping, quantities and presets.
 - `npm run test:touch` covers two-finger pan, pinch zoom and one-finger count placement.

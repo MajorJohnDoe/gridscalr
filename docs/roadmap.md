@@ -5,7 +5,7 @@ workstreams, the release quality gate and the backlog. It is not a schedule.
 Detailed planning documents live in `docs/plan/`; the historical
 implementation plans are in [`docs/plan/archive/`](plan/archive/README.md).
 
-Current version: **1.1.0 (prepared; pending the release run)** · Latest published: **1.0.0** · Project-file schema: **28 (frozen 1.0 format)**
+Current version: **1.1.0 (prepared; pending the release run)** · Latest published: **1.0.0** · Project-file schema: **29 (additive on the frozen schema 28 format)**
 
 `1.1.0` is prepared and pending the release run: the tag, the GitHub Release, the Store submission and the landing-site update follow after this preparation merges, and `1.0.0` remains the latest published release until then. The maintainer's manual Windows pass items remain pending and are not claimed. It remains a
 quality gate, not a target date. Work is organised by foundation slices so the
@@ -105,16 +105,19 @@ continues the foundation in the 0.29.0 development line. See
 [`plan/0.28.md`](plan/0.28.md), [`plan/0.28-handover.md`](plan/0.28-handover.md)
 and epic [#261](https://github.com/MajorJohnDoe/gridscalr/issues/261).
 
-<!-- schema-freeze: 28 -->
+<!-- schema-freeze: 29 -->
 
-**Schema status:** Schema 28 is the frozen 1.0 project-file format and carries
-Drift Slice 1. The migration ladder, the compatibility promise and the
-committed `schema 1–28` corpus end at 28: a 1.0 project always loads in every
-later 1.x, and every later bump needs a deterministic migration from 28, its own
+**Schema status:** Schema 29 is the current project-file format. Schema 28
+was the frozen 1.0 format and carries Drift Slice 1; schema 29 adds stored
+takeoff templates and a per-item takeoff-exclusion flag on top of it. The
+migration ladder, the compatibility promise and the committed `schema 1–29`
+corpus ends at 29: a 1.0 project always loads in every later 1.x, and every
+later bump needs a deterministic migration from the previous schema, its own
 committed fixture, round-trip and determinism tests, and the updated status
-lines, not a routine bump. `1.0.0` shipped on this schema, and `1.1.0`
-keeps schema 28 unchanged, so a `1.0.0` project opens in `1.1.0` with no
-migration; the schema freeze does not freeze the release.
+lines, not a routine bump. `1.0.0` shipped on schema 28; a schema 28 project
+opens in this build with no behaviour change (empty templates, every item
+counted), and an older build refuses a schema 29 file instead of dropping
+the new data.
 
 **Drift Slice 1 — data foundation** is complete on schema 28. It adds typed
 custom fields and field sets ([#275](https://github.com/MajorJohnDoe/gridscalr/issues/275)),
@@ -380,7 +383,7 @@ Issue [#158](https://github.com/MajorJohnDoe/gridscalr/issues/158).
 
 Implemented in Phase 7 ([#159](https://github.com/MajorJohnDoe/gridscalr/issues/159)):
 `tests/robustness/` runs as `npm run test:robustness` and in the normal suite,
-and CI names the focused step. The migration corpus covers schema 1–28.
+and CI names the focused step. The migration corpus covers schema 1–29.
 
 Related: [#52](https://github.com/MajorJohnDoe/gridscalr/issues/52),
 [#61](https://github.com/MajorJohnDoe/gridscalr/issues/61),

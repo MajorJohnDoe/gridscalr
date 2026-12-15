@@ -1,13 +1,16 @@
 import { t } from "../../i18n";
 import { makeId } from "../../model/calibration";
 import {
+  BUILT_IN_TAKEOFF_EXCLUDED_VIEW_ID,
   MARKUPS_COLUMN_IDS,
   defaultMarkupsViewSettings,
   markupsColumnLabel,
   markupsSettingsEqual,
   normalizeMarkupsColumns,
+  normalizeMarkupsTakeoffState,
   normalizePinnedViewIds,
   settingsForView,
+  takeoffExcludedPresetSettings,
   togglePinnedView,
   uniqueMarkupsViewName,
   viewFromSettings,
@@ -16,7 +19,7 @@ import type { MarkupsColumnId, MarkupsView, Project } from "../../model/types";
 import { addMarkupsView, replaceMarkupsViews, upsertMarkupsView } from "../../model/commands/views";
 import { store } from "../../state/store";
 import { showModal, textDialog } from "../dialogs";
-import { el } from "../dom";
+import { el, option } from "../dom";
 import { icon } from "../icons";
 import type { PanelActions } from "../panels";
 import {
@@ -30,6 +33,7 @@ import {
 export function syncProject(project: Project): void {
   if (project.id !== markupsState.currentProjectId) {
     markupsState.currentProjectId = project.id;
+    markupsState.activeBuiltinViewId = null;
     markupsState.collapsedGroups.clear();
     markupsState.pinnedViewIds = normalizePinnedViewIds(
       loadPinnedViewIds(project.id),
@@ -53,6 +57,7 @@ export function syncProject(project: Project): void {
     : undefined;
   if (markupsState.activeViewId && !activeView) {
     markupsState.activeViewId = null;
+    markupsState.activeBuiltinViewId = null;
     markupsState.settings = defaultMarkupsViewSettings();
     markupsState.viewDirty = false;
     saveActiveViewId(project.id, null);
@@ -133,10 +138,27 @@ export function applyView(viewId: string | null, actions: PanelActions): void {
   const project = store.project;
   const view = viewId ? project?.markupsViews.find((entry) => entry.id === viewId) : undefined;
   markupsState.activeViewId = view?.id ?? null;
+  markupsState.activeBuiltinViewId = null;
   markupsState.settings = view ? settingsForView(view) : defaultMarkupsViewSettings();
   markupsState.viewDirty = false;
   markupsState.collapsedGroups.clear();
   saveActiveViewId(project?.id ?? null, markupsState.activeViewId);
+  actions.refresh();
+}
+
+/**
+ * Applies the built-in "Outside takeoff" preset: session settings only, so
+ * the project file gains nothing unless the user saves a copy of the view.
+ */
+export function applyBuiltInTakeoffExcludedView(actions: PanelActions): void {
+  const project = store.project;
+  if (!project) return;
+  markupsState.activeViewId = null;
+  markupsState.activeBuiltinViewId = BUILT_IN_TAKEOFF_EXCLUDED_VIEW_ID;
+  markupsState.settings = takeoffExcludedPresetSettings();
+  markupsState.viewDirty = false;
+  markupsState.collapsedGroups.clear();
+  saveActiveViewId(project.id, null);
   actions.refresh();
 }
 
@@ -159,6 +181,7 @@ export async function saveViewAs(actions: PanelActions): Promise<void> {
   const name = uniqueMarkupsViewName(latest.markupsViews, requested);
   const view = viewFromSettings(makeId("view"), name, markupsState.settings);
   markupsState.activeViewId = view.id;
+  markupsState.activeBuiltinViewId = null;
   markupsState.viewDirty = false;
   saveActiveViewId(latest.id, view.id);
   store.mutate((current) => {
@@ -187,6 +210,30 @@ export function saveCurrentView(actions: PanelActions): void {
     upsertMarkupsView(current, next);
   }, "change");
   actions.refresh();
+}
+
+/**
+ * The takeoff-state filter control, built here with the other view controls
+ * so the panel only places it in the toolbar. Changing it marks the active
+ * view dirty like every other filter.
+ */
+export function takeoffFilterSelect(refreshTable: () => void): HTMLSelectElement {
+  const select = el("select", "select markups-takeoff-filter");
+  select.setAttribute("aria-label", t("markups.filterTakeoff"));
+  const takeoffState = normalizeMarkupsTakeoffState(markupsState.settings.takeoffState);
+  select.append(
+    option("all", t("markups.takeoffAll"), takeoffState === "all"),
+    option("included", t("markups.takeoffIncluded"), takeoffState === "included"),
+    option("excluded", t("markups.takeoffExcluded"), takeoffState === "excluded"),
+  );
+  select.value = takeoffState;
+  select.addEventListener("change", () => {
+    markupsState.settings.takeoffState = normalizeMarkupsTakeoffState(select.value);
+    markupsState.collapsedGroups.clear();
+    markViewDirty();
+    refreshTable();
+  });
+  return select;
 }
 
 export function openColumnsDialog(actions: PanelActions): void {

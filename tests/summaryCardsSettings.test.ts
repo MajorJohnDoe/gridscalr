@@ -17,7 +17,7 @@ globalThis.ResizeObserver = ResizeObserverStub as unknown as typeof ResizeObserv
 
 function cardToggle(card: string): HTMLInputElement {
   const input = document.querySelector<HTMLInputElement>(
-    `.modal [aria-label="Show the ${card} card"]`,
+    `.modal [aria-label="Show the ${card} key figure"]`,
   );
   if (!input) throw new Error(`missing ${card} visibility switch`);
   return input;

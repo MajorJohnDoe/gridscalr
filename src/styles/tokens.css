@@ -27,6 +27,23 @@
   /* Inset list surfaces (Layers/measurement layer sections): body and action strip. */
   --surface-inset: var(--surface-sunken);
   --surface-inset-foot: var(--hover-soft);
+  /*
+   * Dialog surface hierarchy (#554): shell < panel/card < header band, with
+   * inputs and read areas one step sunken from their panel. Steel, Medium
+   * Grey and the light palettes define tuned steps (see themes/*); these
+   * defaults keep an unlisted palette sane. The other dark palettes share
+   * the fixed ramp below (#556). Totals use the accent wash
+   * (--jade-dim/--accent-soft), never a new hue.
+   */
+  --dialog-shell: var(--panel);
+  --dialog-panel: var(--panel-raised);
+  --dialog-inset: var(--bg-deep);
+  --dialog-head: var(--panel-hover);
+  /* Dialog borders (#557): every palette defines tuned values (steel/light
+     in themes/*, the shared dark group below); these defaults only keep an
+     unlisted palette sane, at the palette's own border strength. */
+  --dialog-border: var(--border);
+  --dialog-border-strong: var(--border-hover, var(--border));
   --text-primary: var(--text);
   --text-muted: var(--muted);
   --text-subtle: var(--muted-2);
@@ -74,4 +91,37 @@
   --table-ink-muted: #5b6672;
   --table-rule: #d2dae2;
   --table-rule-strong: #9aa7b3;
+}
+
+/*
+ * Shared fixed dark dialog ramp. EVERY non-light palette shares ONE neutral
+ * charcoal ramp for dialog surfaces, so a dialog always reads with the same
+ * steps whatever the palette's own background lightness or hue is: inset
+ * (sunken inputs) < shell (dialog ground) < panel (raised card) < head
+ * (header band), at HSL lightness roughly 13% < 16% < 19% < 23% — no step is
+ * flattened. The values are the neutral dark scheme from the maintainer's
+ * reference screenshot (#23262B shell / #2B2F36 panel / #33373F head).
+ * Dormant graphite and jade are listed too, so re-enabling either palette
+ * inherits the ramp; their palette files define no --dialog-* of their own.
+ * Steel and Medium Grey define none either any more. The light palettes are
+ * deliberately absent: they keep their own per-palette steps in themes/*.css
+ * and are byte-untouched by this scheme. `npm run check:themes` merges this
+ * block into the dark palettes when it pins the dialog contrast pairs.
+ */
+:root[data-theme="steel"],
+:root[data-theme="medium-grey"],
+:root[data-theme="navy"],
+:root[data-theme="slate"],
+:root[data-theme="dark-grey"],
+:root[data-theme="graphite"],
+:root[data-theme="jade"] {
+  --dialog-shell: #23262b;
+  --dialog-panel: #2b2f36;
+  --dialog-inset: #1d2025;
+  --dialog-head: #33373f;
+  /* Border roles on the same fixed ramp, lifted until each clears the gate
+     minima against shell, panel and inset (border #4A515C: 1.68–2.04:1,
+     strong #5B6470: 2.24–2.72:1). */
+  --dialog-border: #4a515c;
+  --dialog-border-strong: #5b6470;
 }

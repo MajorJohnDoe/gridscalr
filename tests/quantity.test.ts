@@ -8,6 +8,7 @@ import {
   setLayerVisibleOnPage,
 } from "../src/model/layers";
 import { calculateQuantities, calculateQuantitiesByPage } from "../src/model/quantity";
+import { setLanguagePreference } from "../src/i18n";
 import type { MarkupItem, Project } from "../src/model/types";
 import { pageIdFor, withTestPageIds } from "./helpers/pages";
 
@@ -511,5 +512,20 @@ describe("quantity rows by page", () => {
 
     const byPage = calculateQuantitiesByPage(project);
     expect(byPage.rows.filter((row) => row.type === "count")).toHaveLength(2);
+  });
+
+  it("localizes built-in count-type labels in count rows", async () => {
+    const project = makeProject();
+    const floor = categoryId(project, "Floor");
+    countItem(project, { categoryId: floor, room: "A", countType: "door" });
+    await setLanguagePreference("sv");
+    try {
+      const counts = calculateQuantities(project, { page: "all" }).rows.filter(
+        (row) => row.type === "count",
+      );
+      expect(counts[0]?.countTypeLabel).toBe("Dörr");
+    } finally {
+      await setLanguagePreference("en");
+    }
   });
 });

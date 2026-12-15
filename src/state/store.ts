@@ -381,6 +381,15 @@ export class Store {
     this.projectState.mutate(mutator, reason, options);
   }
 
+  /** Undo step only when `change` reports a write; see the project store. */
+  mutateIfChanged(
+    change: (project: Project) => boolean,
+    reason: ChangeReason = "change",
+    afterChange?: (project: Project) => void,
+  ): boolean {
+    return this.projectState.mutateIfChanged(change, reason, afterChange);
+  }
+
   beginGesture(): void {
     this.projectState.beginGesture();
   }

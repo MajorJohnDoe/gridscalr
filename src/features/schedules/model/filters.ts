@@ -1,5 +1,6 @@
 import { categoryForItem } from "../../../model/categories";
 import { itemIsVisible } from "../../../model/layers";
+import { isCountedInTakeoff } from "../../../model/takeoff";
 import type { LayerHierarchy } from "../../../model/layerHierarchy";
 import type {
   CustomValue,
@@ -16,7 +17,9 @@ import { customValueText } from "../../fields";
 /**
  * Pure filter matching for both schedule sources. Visibility is the caller's
  * first rule: a hidden item or layer never reaches this function, while a
- * locked item does.
+ * locked item does. Schema 29 takeoff exclusion is the second rule here, via
+ * the shared model predicate, so measurement and count schedule rows skip
+ * excluded items exactly like the quantity rows do.
  */
 
 export interface ScheduleFilterContext {
@@ -93,15 +96,18 @@ function customFiltersMatch(
   return true;
 }
 
-/** All definition filters plus the panel's extra filter must hold. */
-export function itemMatchesFilters(
+/**
+ * The view/table filter part only (page, category, count type, space, kind
+ * and custom fields), with visibility and takeoff inclusion left to the
+ * caller. `itemMatchesFilters` composes this with those two rules, and the
+ * quantity trace classifies exclusions with the same split, so a table and
+ * its trace can never disagree about which filter rejected an item.
+ */
+export function itemMatchesViewFilters(
   item: MarkupItem,
-  layer: Layer,
-  hierarchy: LayerHierarchy,
   context: ScheduleFilterContext,
   filters: readonly (ScheduleFilter | undefined)[],
 ): boolean {
-  if (!itemIsVisible(item, layer, hierarchy)) return false;
   for (const filter of filters) {
     if (!filter) continue;
     if (filter.pageIds?.length && !filter.pageIds.includes(item.pageId)) return false;
@@ -120,6 +126,19 @@ export function itemMatchesFilters(
     }
   }
   return true;
+}
+
+/** All definition filters plus the panel's extra filter must hold. */
+export function itemMatchesFilters(
+  item: MarkupItem,
+  layer: Layer,
+  hierarchy: LayerHierarchy,
+  context: ScheduleFilterContext,
+  filters: readonly (ScheduleFilter | undefined)[],
+): boolean {
+  if (!itemIsVisible(item, layer, hierarchy)) return false;
+  if (!isCountedInTakeoff(item)) return false;
+  return itemMatchesViewFilters(item, context, filters);
 }
 
 /**

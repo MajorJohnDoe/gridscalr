@@ -96,10 +96,10 @@ and [macOS Gatekeeper](#macos-gatekeeper) before the first launch.
   measurements, fill space-scoped fields in the space form, and delete a space
   without deleting its measurements.
 - Build live takeoff tables from measurements or rooms in **View → Takeoff**
-  (`Ctrl+Alt+S`): four KPI cards for rooms, area, walls and doors, chosen
+  (`Ctrl+Alt+S`): four key figures for rooms, area, walls and doors, chosen
   columns, grouping, sorting, filters and totals. All takeoff setup lives in one
   **View → Takeoff settings…** hub with the **Objects**, **Fields**, **Tables**
-  and **Cards** tabs. A project without a table shows a labelled preview with
+  and **Key figures** tabs. A project without a table shows a labelled preview with
   **Create takeoff table** and **Create takeoff table and place…**; opening the
   tab never creates one. **Place on drawing…** puts a
   takeoff table on a drawing page, where it moves, resizes, rotates, locks and
@@ -278,8 +278,8 @@ The **Pages**, **Layers** and **Markups** lists share one interaction model:
 
 | Takeoff and takeoff tables | Rooms and spaces |
 | --- | --- |
-| ![Takeoff tab with four KPI cards, a takeoff table picker and a live room table](docs/screenshots/takeoff-tab.png) | ![Space register with a building, floors and rooms, measured and manual area badges](docs/screenshots/spaces.png) |
-| **One live view.** Four KPI cards and a takeoff table read the project data without storing a second copy. | **Areas from the drawing.** A room's area is derived from the visible area measurements linked to it. |
+| ![Takeoff tab with four key figures, a takeoff table picker and a live room table](docs/screenshots/takeoff-tab.png) | ![Space register with a building, floors and rooms, measured and manual area badges](docs/screenshots/spaces.png) |
+| **One live view.** Four key figures and a takeoff table read the project data without storing a second copy. | **Areas from the drawing.** A room's area is derived from the visible area measurements linked to it. |
 
 | Custom fields | Excel round-trip |
 | --- | --- |
@@ -483,12 +483,15 @@ Escape routing and destructive-target revalidation
 flyouts, top menus and popovers above the dialog band and routes Escape to the
 topmost surface, so no host is identified by a CSS class name.
 `src/features/takeoffSettings/` owns the
-Takeoff settings hub: one window with the Objects, Fields, Tables and Cards tabs,
+Takeoff settings hub: one window with the Objects, Fields, Tables and Key figures tabs,
 the unified measured/counted object list, the card visibility switches and the
 **Fed by** lists. The CSV import is bounded to a UTF-8 file
 of 10 MB and 20 000 rows, updates existing rows by stable ID and applies as one
 undo step. `src/app/exportFlows.ts` writes the schedule CSV;
 `src/app/summaryFlow.ts` opens the import dialog.
+`src/features/takeoffTemplates/` owns schema-29 takeoff templates: the pure
+snapshot/apply/execute model, the factory catalogue, the **New takeoff job…** wizard in the
+Takeoff tab and save-as-template into the project or the app-local template library.
 `src/features/openPages/` owns the session-only open-page tab strip: the single
 preview tab, pinning, the ordered open set with its prune and neighbour rules,
 the tab and page-card menu entries, roving keyboard focus, and the 35 px row
@@ -513,7 +516,7 @@ deletion and page-removal rules.
 writes review-only annotation dictionaries, and `src/features/saveIntegrity/compare.ts`
 builds the read-only conflict comparison. None of them writes project data or a
 source drawing. The `tests/robustness/` gate exercises seeded page and save
-sequences, competing writers, the committed `fixtures/legacy/` schema 1–28
+sequences, competing writers, the committed `fixtures/legacy/` schema 1–29
 corpus and source storage; run it alone with `npm run test:robustness`.
 
 The desktop shell enforces one production Content Security Policy as an HTML
@@ -570,12 +573,14 @@ unverified until that changes.
 
 ## Project status
 
-<!-- schema-freeze: 28 -->
+<!-- schema-freeze: 29 -->
 
-GridScalr is pre-1.0 and uses schema 28 for project files. Schema 28 is the
-frozen 1.0 format: a project written by the 1.0 release or any later 1.x always
-loads in every later 1.x, and every later schema bump ships a deterministic
-migration from 28. Schema changes are migrated automatically when an older
+GridScalr is pre-1.0 and uses schema 29 for project files. Schema 29 adds
+stored takeoff templates and a per-item takeoff-exclusion flag on top of
+schema 28, the frozen 1.0 format: a project written by the 1.0 release or any
+later 1.x always loads in every later 1.x, older projects migrate
+automatically, and every later schema bump ships a deterministic migration.
+Schema changes are migrated automatically when an older
 project is opened. Interfaces can still change between minor versions. The
 [roadmap](docs/roadmap.md) lists what is done and what is
 deliberately deferred.
@@ -601,7 +606,7 @@ cargo check --manifest-path src-tauri/Cargo.toml
 ```
 
 `npm run test:robustness` is the focused gate for page identity, competing
-saves, the schema 1–28 migration corpus and source storage; the normal test
+saves, the schema 1–29 migration corpus and source storage; the normal test
 suite includes the same files. See [docs/testing.md](docs/testing.md).
 
 Never attach real customer drawings to an issue or a pull request.

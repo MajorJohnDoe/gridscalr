@@ -1,0 +1,977 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mängdning i Bluebeam Revu — en nybörjarguide på svenska (Guide 2)</title>
+<meta name="description" content="Nybörjarvänlig svensk guide om mängdning (quantity takeoff) i Bluebeam Revu: skala, area- och dörrmätningar, Subject, Spaces, Markups List, egna kolumner, Legender och Quantity Link. Med egna schematiska illustrationer — inga skärmbilder från Bluebeam.">
+<style>
+:root{
+  --ink:#1b2733;--muted:#526272;--line:#c9d4de;--bg:#f4f7f9;--paper:#fff;
+  --blue:#1457a6;--blue-dark:#0e3d73;--teal:#0f766e;--amber:#92400e;--amber-bg:#fff7e6;
+  --red:#9b2226;--red-bg:#fdf0f0;--green:#17693f;--green-bg:#edf7ef;--grey-bg:#eef2f5;
+  --radius:14px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font:17px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",Arial,sans-serif;color:var(--ink);background:var(--bg)}
+a{color:var(--blue)}
+a:focus-visible,summary:focus-visible{outline:3px solid #f0b429;outline-offset:2px}
+.topbar{background:linear-gradient(135deg,var(--blue-dark),var(--blue) 60%,#1a7a8c);color:#fff}
+.topbar-inner{max-width:1080px;margin:0 auto;padding:2.6rem 1.25rem 2rem}
+.eyebrow{letter-spacing:.14em;text-transform:uppercase;font-size:.78rem;font-weight:700;opacity:.9}
+h1{font-size:clamp(1.9rem,4.5vw,3rem);line-height:1.15;margin:.5rem 0 .7rem}
+.lede{max-width:46rem;font-size:1.12rem;opacity:.96}
+.badges{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1rem}
+.badge{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.45);border-radius:999px;padding:.18rem .7rem;font-size:.85rem}
+main{max-width:1080px;margin:0 auto;padding:1.4rem 1.25rem 4rem}
+nav.toc{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:1rem 1.3rem;margin:-.5rem 0 1.6rem}
+nav.toc h2{margin:.2rem 0 .5rem;font-size:1.05rem}
+nav.toc ol{margin:.3rem 0 .3rem 1.2rem;padding:0}
+nav.toc li{margin:.18rem 0}
+section{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:1.6rem 1.5rem 1.8rem;margin-bottom:1.4rem}
+h2{font-size:1.55rem;line-height:1.25;margin:.1rem 0 .8rem;color:var(--blue-dark)}
+h3{font-size:1.18rem;margin:1.4rem 0 .5rem;color:var(--ink)}
+h4{font-size:1rem;margin:1.1rem 0 .4rem}
+p{margin:.55rem 0}
+ul,ol{margin:.5rem 0 .8rem 1.35rem;padding:0}
+li{margin:.25rem 0}
+.small{font-size:.9rem;color:var(--muted)}
+.callout{border-radius:12px;padding:1rem 1.1rem;margin:1rem 0;border:1px solid}
+.callout strong:first-child{display:block;margin-bottom:.25rem}
+.tip{background:var(--green-bg);border-color:#bfe3cd}
+.warn{background:var(--amber-bg);border-color:#f0d29a}
+.danger{background:var(--red-bg);border-color:#f2c2c2}
+.info{background:#eaf2fb;border-color:#bcd6f2}
+.kbd{display:inline-block;background:#263645;color:#fff;border-radius:6px;padding:.02rem .45rem;font-family:ui-monospace,Consolas,monospace;font-size:.88em;white-space:nowrap}
+code{font-family:ui-monospace,Consolas,monospace;background:var(--grey-bg);border-radius:5px;padding:.05rem .35rem;font-size:.92em}
+figure{margin:1.1rem 0;border:1px solid var(--line);border-radius:12px;background:#fbfcfd;padding:.9rem}
+figure svg{display:block;max-width:100%;height:auto;margin:0 auto}
+figcaption{text-align:center;font-size:.9rem;color:var(--muted);margin-top:.6rem;font-style:italic}
+.tablewrap{overflow-x:auto;margin:1rem 0;border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;min-width:560px;background:#fff}
+caption{text-align:left;font-weight:700;padding:.7rem .9rem;color:var(--blue-dark)}
+th,td{border-top:1px solid var(--line);padding:.55rem .75rem;text-align:left;vertical-align:top}
+thead th{background:#e8eff6;border-top:0}
+tbody tr:nth-child(even){background:#f7fafc}
+.yes{color:var(--green);font-weight:700}
+.no{color:var(--muted)}
+.partial{color:var(--amber);font-weight:700}
+.steps{counter-reset:step;list-style:none;margin-left:0}
+.steps>li{counter-increment:step;position:relative;padding:.15rem 0 .9rem 3.2rem;min-height:2.4rem}
+.steps>li::before{content:counter(step);position:absolute;left:0;top:0;width:2.3rem;height:2.3rem;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font-weight:800}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.card{border:1px solid var(--line);border-radius:12px;padding:1rem;background:#fbfcfd}
+.card h4{margin-top:.2rem}
+.legend-swatch{display:inline-block;width:.95em;height:.95em;border:1px solid #7d8fa3;border-radius:3px;vertical-align:-.12em;margin-right:.35rem}
+details{border:1px solid var(--line);border-radius:12px;padding:.7rem 1rem;margin:.7rem 0;background:#fbfcfd}
+summary{cursor:pointer;font-weight:700}
+.flow-note{font-size:.92rem;color:var(--muted)}
+.sources{word-break:break-word;font-size:.92rem}
+.sources li{margin:.35rem 0}
+footer{max-width:1080px;margin:0 auto;padding:0 1.25rem 3rem;color:var(--muted);font-size:.92rem}
+@media (max-width:760px){
+  .grid2{grid-template-columns:1fr}
+  section{padding:1.25rem 1rem}
+  .steps>li{padding-left:2.9rem}
+}
+@media print{
+  body{background:#fff;font-size:12pt}
+  .topbar{background:#fff;color:#000;border-bottom:2pt solid #000}
+  .topbar-inner{padding:1rem 0}
+  nav.toc,section{border:0;padding-left:0;padding-right:0;break-inside:avoid-page}
+  a{color:#000;text-decoration:none}
+  figure,.tablewrap{break-inside:avoid}
+  h2{break-after:avoid}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="eyebrow">Guide 2 · Mängdning / Quantity takeoff · Bluebeam Revu</div>
+    <h1>Mängdning i Bluebeam Revu — från mätning på ritningen till mängdförteckning</h1>
+    <p class="lede">En nybörjarguide för dig som aldrig mängdat förut. Vi följer <strong>samma exempel hela vägen</strong>: du ska ta fram <strong>golvarea</strong> och <strong>antal dörrar</strong> på en kontorsplan — och se hur siffrorna samlas i en tabell som går att prissätta.</p>
+    <div class="badges">
+      <span class="badge">Nybörjarvänlig · svenska termer + engelska Revu-ord</span>
+      <span class="badge">Egna schematiska illustrationer — inga Bluebeam-skärmbilder</span>
+      <span class="badge">Revu 21-planer: Basics · Core · Complete · Max</span>
+    </div>
+  </div>
+</header>
+
+<main>
+
+<nav class="toc" aria-label="Innehåll">
+  <h2>Innehåll</h2>
+  <ol>
+    <li><a href="#kort">Kort svar: ja — men det är ett arbetsflöde, inte en knapp</a></li>
+    <li><a href="#flode">Helhetsflödet i en bild</a></li>
+    <li><a href="#area">Steg A — Mät golvarea (och dra bort öppningar)</a></li>
+    <li><a href="#dorr">Steg B — Räkna dörrar (och låt datorn leta efter symboler)</a></li>
+    <li><a href="#begrepp">Begreppen en i taget: Subject, Label, Space, Tool Chest, skala &amp; Viewports</a></li>
+    <li><a href="#listan">Markups List — mängdtabellen · egna kolumner &amp; formler</a></li>
+    <li><a href="#rapport">Förteckning på ritningen (Legend) + rapporter &amp; Excel</a></li>
+    <li><a href="#fallor">Fällor &amp; vanliga missuppfattningar</a></li>
+    <li><a href="#ordlista">Ordlista EN → SV + Källor</a></li>
+    <li><a href="#jamforelse">Avslutning: Bluebeam-begrepp → GridScalr-motsvarighet (mini)</a></li>
+  </ol>
+  <p class="small">Så läser du engelska Revu-ord i guiden: <strong>engelskt ord</strong> = vad du ser i programmet, (svensk förklaring) = vad det betyder. Varningar och fällor är markerade med färgade rutor.</p>
+</nav>
+
+<!-- ============ 1 ============ -->
+<section id="kort">
+  <h2>1. Kort svar: ja, Bluebeam har mängdning — men det är ett arbetsflöde</h2>
+  <p><strong>Ja.</strong> Du kan mäta areor, längder och antal på en PDF-ritning i Bluebeam Revu, samla allt i en tabell och få ut totalsummor per material eller rum — redo att kostnadsberäknat.</p>
+  <p>Men det finns <strong>ingen separat “Takeoff-knapp” eller takeoff-modul</strong> att trycka på. Mängdningen är ett <em>arbetsflöde</em> som bygger på tre saker du redan har i Revu:</p>
+  <ol>
+    <li><strong>Mätmarkeringar som sparas på ritningen</strong> — en area-, längd- eller count-markup (mätmarkering) ligger kvar på PDF-sidan med sin geometri.</li>
+    <li><strong>Markups List</strong> — en tabell som automatiskt summerar alla markeringar: en rad per markering, kolumner för Subject, Area, Length, Count …</li>
+    <li><strong>Rubricering från början</strong> — varje markering får ett <strong>Subject</strong> (t.ex. <em>Flooring</em>) så att tabellen kan gruppera och totalisera rätt.</li>
+  </ol>
+  <div class="callout info">
+    <strong>Mental modell att ta med dig</strong>
+    Tänk så här: <em>ritningen är dina anteckningar, Markups List är räknaren.</em> Du “antecknar” varje golvyta och varje dörr direkt där den finns på planen — och låter listan addera. Mängdningen blir aldrig bättre än anteckningarna: felaktig skala eller inkonsekventa Subject-namn ger felaktiga totalsummor, hur fin tabellen än ser ut.
+  </div>
+
+  <h3>Vilken Revu-plan behöver du?</h3>
+  <p>Revu säljs i dag (Revu 21) i fyra planer: <strong>Basics, Core, Complete och Max</strong>. De ersätter de gamla nivåerna Standard / CAD / eXtreme från Revu 20 — men det finns <strong>ingen 1:1-mappning</strong> mellan gammal och ny nivå. Oavsett plan gäller: planens gränser märks ofta först när du ska <em>räkna</em> en viss mätastype eller <em>exportera</em> resultatet — så lägg två minuter på tabellen nedan innan du börjar jobba.</p>
+
+  <div class="tablewrap">
+    <table>
+      <caption>Tabell 1. Vilka mängdningsfunktioner ingår i vilken Revu 21-plan (urval relevanta för den här guiden)</caption>
+      <thead><tr><th scope="col">Funktion</th><th scope="col">Basics</th><th scope="col">Core</th><th scope="col">Complete</th><th scope="col">Max</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Mätningar: Length + Area</th><td class="yes">✓ Ingår</td><td class="yes">✓</td><td class="yes">✓</td><td class="yes">✓</td></tr>
+        <tr><th scope="row">Perimeter, Count, Angle, Volume</th><td class="no">—</td><td class="yes">✓ tillkommer</td><td class="yes">✓</td><td class="yes">✓</td></tr>
+        <tr><th scope="row">Markups List + Subject/Label</th><td class="yes">✓</td><td class="yes">✓</td><td class="yes">✓</td><td class="yes">✓</td></tr>
+        <tr><th scope="row">Egna kolumner (Custom Columns) med <em>formler</em></th><td class="no">—</td><td class="yes">✓</td><td class="yes">✓</td><td class="yes">✓</td></tr>
+        <tr><th scope="row">Legend (dynamisk tabell på ritningen)</th><td class="no">—</td><td class="yes">✓</td><td class="yes">✓</td><td class="yes">✓</td></tr>
+        <tr><th scope="row">Egen hatch / mönsterfyllning (Custom Hatch)</th><td class="no">—</td><td class="yes">✓</td><td class="yes">✓</td><td class="yes">✓</td></tr>
+        <tr><th scope="row">Dynamic Fill (fylla PDF-linjeavgränsade ytor)</th><td class="no">—</td><td class="no">—</td><td class="yes">✓ tillkommer</td><td class="yes">✓</td></tr>
+        <tr><th scope="row">Quantity Link (live-summor in i Excel)</th><td class="no">—</td><td class="no">—</td><td class="yes">✓ tillkommer</td><td class="yes">✓</td></tr>
+        <tr><th scope="row">Markup Summary-export</th><td class="partial">Endast PDF</td><td class="yes">✓ CSV/XML/PDF/utskrift</td><td class="yes">✓</td><td class="yes">✓</td></tr>
+        <tr><th scope="row">Skript / AI-funktioner</th><td class="no">—</td><td class="no">—</td><td class="no">—</td><td class="yes">✓ (eXtreme-liknande)</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="small">Praktisk tumregel för vårt exempel (golv + dörrar): <strong>Basics räcker inte</strong> om du ska <em>räkna dörrar</em> med Count-verktyget — Count tillkommer först i <strong>Core</strong>. Vill du dessutom skicka totalsummorna <em>live</em> in i Excel-prissättningen behöver du <strong>Complete</strong> (eller Max). I Revu 20 krävdes toppnivån eXtreme för Quantity Link.</p>
+  <div class="callout warn">
+    <strong>Plangrinden biter sent — planera för den</strong>
+    Det går att <em>öppna</em> en mängdnings-PDF och se andras markeringar även i en lägre plan, men verktygen för att skapa vissa mätningar och exportera summeringar kan vara låsta. Upptäcks det först vid kostnadsberäkningen har du mätt oräkneligt många dörrar förgäves. Kontrollera planen innan jobbet börjar.
+  </div>
+</section>
+
+<!-- ============ 2 ============ -->
+<section id="flode">
+  <h2>2. Helhetsflödet i en bild</h2>
+  <p>Hela mängdningen i Revu är en kedja med sex led. Varje led bygger på det förra — hoppar du över rubriceringen (Subject/Space) får du en tabell full av siffror som inte går att gruppera.</p>
+
+  <figure>
+    <svg viewBox="0 0 960 240" role="img" aria-labelledby="fig-flow-title fig-flow-desc" xmlns="http://www.w3.org/2000/svg">
+      <title id="fig-flow-title">Flödesschema för mängdning i Bluebeam Revu</title>
+      <desc id="fig-flow-desc">Sex boxar med pilar: 1 Sätt skala, 2 Mät och räkna på ritningen, 3 Rubin: Subject och Space, 4 Markups List summerar, 5 Egna kolumner och formler, 6 Legend, Summary och Excel.</desc>
+      <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1457a6"/></marker></defs>
+      <!-- boxes -->
+      <g font-family="system-ui,sans-serif" text-anchor="middle">
+        <rect x="10" y="70" width="135" height="92" rx="12" fill="#eaf2fb" stroke="#1457a6" stroke-width="2"/>
+        <text x="77" y="98" font-size="21" font-weight="700" fill="#0e3d73">1 · SKALA</text>
+        <text x="77" y="122" font-size="13" fill="#33475b">Set Scale /</text>
+        <text x="77" y="140" font-size="13" fill="#33475b">Calibrate</text>
+        <rect x="172" y="70" width="140" height="92" rx="12" fill="#eaf2fb" stroke="#1457a6" stroke-width="2"/>
+        <text x="242" y="98" font-size="21" font-weight="700" fill="#0e3d73">2 · MÄT</text>
+        <text x="242" y="122" font-size="13" fill="#33475b">Area, längd,</text>
+        <text x="242" y="140" font-size="13" fill="#33475b">Count = dörrar</text>
+        <rect x="339" y="70" width="145" height="92" rx="12" fill="#fff7e6" stroke="#d97706" stroke-width="2"/>
+        <text x="411" y="98" font-size="19" font-weight="700" fill="#92400e">3 · RUBRICERA</text>
+        <text x="411" y="122" font-size="13" fill="#33475b">Subject + Label</text>
+        <text x="411" y="140" font-size="13" fill="#33475b">Space = rum</text>
+        <rect x="511" y="70" width="140" height="92" rx="12" fill="#edf7ef" stroke="#17693f" stroke-width="2"/>
+        <text x="581" y="98" font-size="19" font-weight="700" fill="#17693f">4 · LISTA</text>
+        <text x="581" y="122" font-size="13" fill="#33475b">Markups List</text>
+        <text x="581" y="140" font-size="13" fill="#33475b">sortera → totalsummor</text>
+        <rect x="678" y="70" width="140" height="92" rx="12" fill="#edf7ef" stroke="#17693f" stroke-width="2"/>
+        <text x="748" y="98" font-size="19" font-weight="700" fill="#17693f">5 · RÄKNA OM</text>
+        <text x="748" y="122" font-size="13" fill="#33475b">Custom Columns</text>
+        <text x="748" y="140" font-size="13" fill="#33475b">Choice + Formula</text>
+        <rect x="845" y="70" width="105" height="92" rx="12" fill="#263645" stroke="#263645" stroke-width="2"/>
+        <text x="897" y="98" font-size="19" font-weight="700" fill="#fff">6 · DELA</text>
+        <text x="897" y="122" font-size="12" fill="#dbe7f3">Legend på</text>
+        <text x="897" y="139" font-size="12" fill="#dbe7f3">ritning · Summary</text>
+        <text x="897" y="155" font-size="12" fill="#dbe7f3">CSV/PDF · Excel</text>
+      </g>
+      <g stroke="#1457a6" stroke-width="3" fill="none">
+        <line x1="145" y1="116" x2="168" y2="116" marker-end="url(#arr)"/>
+        <line x1="312" y1="116" x2="335" y2="116" marker-end="url(#arr)"/>
+        <line x1="484" y1="116" x2="507" y2="116" marker-end="url(#arr)"/>
+        <line x1="651" y1="116" x2="674" y2="116" marker-end="url(#arr)"/>
+        <line x1="818" y1="116" x2="841" y2="116" marker-end="url(#arr)"/>
+      </g>
+      <text x="480" y="30" text-anchor="middle" font-family="system-ui,sans-serif" font-size="15" font-weight="700" fill="#0e3d73">Golv + dörrar på en kontorsplan — kedjan frånritning till prisunderlag</text>
+      <text x="480" y="205" text-anchor="middle" font-family="system-ui,sans-serif" font-size="13" fill="#526272">Led 3 (rubricering) är det som nybörjare oftast fuskar med — och det som avgör om totalsummorna blir användbara.</text>
+    </svg>
+    <figcaption>Schematisk illustration — inte en skärmbild från Bluebeam. Flödet: skala → mät/räkna → Subject/Space → Markups List → formler → Legend/rapporter/Excel.</figcaption>
+  </figure>
+
+  <ol>
+    <li><strong>Skala först.</strong> Revu måste veta hur många meter en centimeter på PDF-sidan motsvarar, annars är varje area i kvadratmeter påhittad.</li>
+    <li><strong>Mät och räkna på ritningen.</strong> Varje golvyta blir en sparad Area-markup, varje dörr ett klick med Count-verktyget.</li>
+    <li><strong>Rubricera direkt.</strong> Subject (material/jobbtyp) och Space (rum) sätts på markeringen — det är de två fälten som senare blir grupperingen i tabellen.</li>
+    <li><strong>Markups List summerar.</strong> Sortera på Subject så visas en totalsumma per grupp.</li>
+    <li><strong>Räkna om med formler.</strong> Egna kolumner kan t.ex. multiplicera arean med ett materialpris per m².</li>
+    <li><strong>Dela resultatet.</strong> En Legend-tabell kan ligga kvar på ritningsbladet; Summary-exporten ger CSV/PDF; Quantity Link matar Excel med livesummor.</li>
+  </ol>
+</section>
+
+<!-- ============ 3 ============ -->
+<section id="area">
+  <h2>3. Steg för steg A — Areor: golvytor som går att summera</h2>
+  <p><em>Jobb:</em> ta fram golvarea per material på kontorsplanet. Du behöver: korrekt skala (avsnitt 5.4), ritningen öppen i Revu och — för att återanvända inställningar — gärna en sparad markup i Tool Chest (avsnitt 5.3).</p>
+
+  <h3>Gör så här</h3>
+  <ol class="steps">
+    <li><strong>Sätt skalan</strong> (Tools → Measure → Set Scale, eller Calibrate mot ett mått på ritningen). Se avsnitt 5.4 — utan detta steg är allt följande meningslöst.</li>
+    <li><strong>Starta Area-mätningen:</strong> Tools → Measure → Area, kortkommandot <span class="kbd">Shift+Alt+A</span>, eller från Measurements-panelen. Du kan också välja ett färdigt area-verktyg i Tool Chest om du sparat ett.</li>
+    <li><strong>Sätt Subject och Label <em>innan</em> du ritar.</strong> Subject = vad det är för jobb/material, t.ex. <code>Flooring</code>. Label = den synliga texten på ritningen, t.ex. <code>Golv: parkett</code>. De två fälten har helt olika roller — se avsnitt 5.1.</li>
+    <li><strong>Rita ytan.</strong> Klicka punkt för punkt runt golvytan, använd rektangel- eller bågverktyget där det passar, och stäng polygonen. Revu visar en blå förhandsvisning medan du ritar (det är <em>Measure</em>-läget — se fällan i avsnitt 8: förhandsvisningen sparas inte förrän du gjort en riktig markering).</li>
+    <li><strong>Dra bort öppningar med Cutout.</strong> Ska ett område <em>inte</em> räknas (t.ex. en schaktöppning eller en dörröppning i väggen där golvet avbryts), rita en <strong>Polygon Cutout</strong> eller <strong>Ellipse Cutout</strong> över den delen. Revu subtraherar urtaget från arean automatiskt.</li>
+    <li><strong>Upprepa per yta och material.</strong> Samma Subject (<code>Flooring</code>) på alla golvytor = en totalsumma i listan. Vill du skilja parkett från linoleum — använd olika Subject, t.ex. <code>Flooring — parkett</code> och <code>Flooring — linoleum</code>, konsekvent stavade.</li>
+    <li><strong>(Complete) Dynamic Fill:</strong> om planens linjer redan avgränsar ytan kan Dynamic Fill fylla det slutna området med ett klick i stället för att klicka runt varje hörn. Resultatet är samma slags Area-markup.</li>
+    <li><strong>Spara verktyget.</strong> Högerklicka den färdiga markeringen → <em>Add to Tool Chest</em>. Nästa gång drar du bara verktyget till ritningen och ritar med rätt Subject/Label/färg direkt.</li>
+  </ol>
+
+  <figure>
+    <svg viewBox="0 0 960 430" role="img" aria-labelledby="fig-area-title fig-area-desc" xmlns="http://www.w3.org/2000/svg">
+      <title id="fig-area-title">Schematisk planritning med tre ifyllda golvareor och etiketter</title>
+      <desc id="fig-area-desc">En kontorsplan i schematisk form: tre rum med varsin skrafferad golvyta, märkta Kontor 1 parkett 24,0 m², Kontor 2 parkett 18,5 m² och WC linoleum 4,2 m². En vit rektangel markerar en dörröppning som dragits bort med Cutout.</desc>
+      <rect x="8" y="8" width="944" height="414" rx="10" fill="#fff" stroke="#9db2c6" stroke-width="2"/>
+      <text x="30" y="40" font-family="system-ui,sans-serif" font-size="17" font-weight="700" fill="#0e3d73">PLAN 1 — KONTOR (schematisk)</text>
+      <text x="30" y="62" font-family="system-ui,sans-serif" font-size="13" fill="#526272">Subject: Flooring · Area-markup per yta · siffran på ytan = Label-texten</text>
+      <!-- Kontor 1 -->
+      <rect x="40" y="90" width="380" height="290" fill="#f7e8c9" stroke="#33475b" stroke-width="4"/>
+      <line x1="40" y1="90" x2="420" y2="90" stroke="#33475b" stroke-width="8"/>
+      <text x="230" y="205" text-anchor="middle" font-family="system-ui,sans-serif" font-size="19" font-weight="700" fill="#7c4a12">KONTOR 1</text>
+      <text x="230" y="232" text-anchor="middle" font-family="system-ui,sans-serif" font-size="15" fill="#7c4a12">Golv: parkett · 24,0 m²</text>
+      <text x="230" y="255" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12" fill="#92600f">Subject = Flooring</text>
+      <!-- door opening cut -->
+      <rect x="205" y="372" width="52" height="16" fill="#fff" stroke="#33475b" stroke-width="2"/>
+      <text x="231" y="405" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11" fill="#33475b">dörröppning</text>
+      <!-- Kontor 2 -->
+      <rect x="450" y="90" width="300" height="290" fill="#f7e8c9" stroke="#33475b" stroke-width="4"/>
+      <text x="600" y="205" text-anchor="middle" font-family="system-ui,sans-serif" font-size="19" font-weight="700" fill="#7c4a12">KONTOR 2</text>
+      <text x="600" y="232" text-anchor="middle" font-family="system-ui,sans-serif" font-size="15" fill="#7c4a12">Golv: parkett · 18,5 m²</text>
+      <text x="600" y="255" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12" fill="#92600f">Subject = Flooring</text>
+      <!-- WC -->
+      <rect x="780" y="90" width="140" height="160" fill="#d9ecec" stroke="#33475b" stroke-width="4"/>
+      <text x="850" y="155" text-anchor="middle" font-family="system-ui,sans-serif" font-size="16" font-weight="700" fill="#14535c">WC</text>
+      <text x="850" y="180" text-anchor="middle" font-family="system-ui,sans-serif" font-size="13" fill="#14535c">linoleum · 4,2 m²</text>
+      <!-- hatch note -->
+      <rect x="780" y="272" width="140" height="108" fill="#fff" stroke="#9db2c6" stroke-dasharray="6 5"/>
+      <text x="850" y="312" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12" fill="#526272">här ritar du</text>
+      <text x="850" y="330" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12" fill="#526272">en till area —</text>
+      <text x="850" y="348" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12" fill="#526272">samma Subject</text>
+      <text x="850" y="366" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12" fill="#526272">= summan växer</text>
+    </svg>
+    <figcaption>Schematisk illustration — inte en skärmbild från Bluebeam. Tre sparade Area-markeringar med samma Subject summeras till en golvtotal i Markups List; dörröppningen dras bort med Cutout.</figcaption>
+  </figure>
+
+  <figure>
+    <svg viewBox="0 0 960 300" role="img" aria-labelledby="fig-cut-title fig-cut-desc" xmlns="http://www.w3.org/2000/svg">
+      <title id="fig-cut-title">Urtag (Cutout) som subtraherar en öppning från en area</title>
+      <desc id="fig-cut-desc">Vänster: en gul golvyta om 30 m². Mitten: en streckad Polygon Cutout läggs över schaktöppningen. Höger: arean blir 27,6 m² efter att urtaget dragits bort.</desc>
+      <g font-family="system-ui,sans-serif">
+        <rect x="30" y="60" width="260" height="170" fill="#f7e8c9" stroke="#33475b" stroke-width="3"/>
+        <text x="160" y="140" text-anchor="middle" font-size="17" font-weight="700" fill="#7c4a12">30,0 m²</text>
+        <text x="160" y="165" text-anchor="middle" font-size="12" fill="#7c4a12">grossarea</text>
+        <text x="160" y="260" text-anchor="middle" font-size="13" fill="#526272">1. Rita golvytan</text>
+        <rect x="350" y="60" width="260" height="170" fill="#f7e8c9" stroke="#33475b" stroke-width="3"/>
+        <polygon points="430,110 520,110 520,180 430,180" fill="#fff" stroke="#9b2226" stroke-width="3" stroke-dasharray="8 5"/>
+        <text x="475" y="150" text-anchor="middle" font-size="12" font-weight="700" fill="#9b2226">SCHAKT</text>
+        <text x="480" y="260" text-anchor="middle" font-size="13" fill="#526272">2. Lägg Polygon Cutout över öppningen</text>
+        <path d="M300,145 L340,145 M620,145 L660,145" stroke="#1457a6" stroke-width="3" fill="none"/>
+        <rect x="670" y="60" width="260" height="170" fill="#dcefe0" stroke="#33475b" stroke-width="3"/>
+        <polygon points="740,110 830,110 830,180 740,180" fill="#fff" stroke="#33475b" stroke-width="2"/>
+        <text x="800" y="140" text-anchor="middle" font-size="17" font-weight="700" fill="#17693f">27,6 m²</text>
+        <text x="800" y="165" text-anchor="middle" font-size="12" fill="#17693f">nettoarea (sparas!)</text>
+        <text x="800" y="260" text-anchor="middle" font-size="13" fill="#526272">3. Revu räknar om — markeringen visar netto</text>
+      </g>
+    </svg>
+    <figcaption>Schematisk illustration — inte en skärmbild från Bluebeam. Cutout (Polygon/Ellipse) subtraherar öppningar från arean — samma princip för dörröppningar, schakt och pelare.</figcaption>
+  </figure>
+
+  <div class="callout tip">
+    <strong>Kontrollera innan du går vidare</strong>
+    Klicka på en färdig area och jämför Label-texten med arean i Properties: stämmer siffran på ritningen med det uppmätta värdet? Om inte har Labeln skrivits för hand (eller arean ändrats efteråt) — då är det <em>värdet</em> i listan som gäller vid summering, inte texten du ser.
+  </div>
+</section>
+
+<!-- ============ 4 ============ -->
+<section id="dorr">
+  <h2>4. Steg för steg B — Dörrar: räkna symbol för symbol</h2>
+  <p><em>Jobb:</em> ta fram antal dörrar av typ D1 på samma plan. Count (räkneverktyget) finns från <strong>Core</strong> och uppåt.</p>
+
+  <ol class="steps">
+    <li><strong>Öppna Count-verktyget</strong> (Tools → Measure → Count).</li>
+    <li><strong>Sätt Subject direkt på första klicket:</strong> <code>Door — type D1</code>. Varje klick skapar en count-markering med den Subject-texten. Skriver du <code>Door — type D1 </code> med ett mellanslag på slutet på nästa sida får du en <em>annan</em> grupp i listan — se fällan i avsnitt 8.</li>
+    <li><strong>Klicka på varje dörrsymbol.</strong> Revu håller en löpande summa (running total) medan du jobbar — du ser direkt “14 så här långt”.</li>
+    <li><strong>Avsluta inte med Enter i onödan.</strong> Count-räkningen kan <strong>återupptas</strong> (<em>Resume Count</em>) senare — t.ex. efter en paus eller på nästa plan — och fortsätta addera till samma räkning.</li>
+    <li><strong>Korrigera felklick</strong> genom att klicka på den felaktiga markeringen och ta bort den; summan uppdateras. Räkna hellre lugnt med markeringarna synliga än snabbt och tyst.</li>
+    <li><strong>Automatisk räkning med Visual Search (Core+):</strong> dra en rektangel runt en dörrsymbol (eller ett ord, t.ex. “WC”) på ritningen. Visual Search letar efter <em>samma</em> symbol/text över hela dokumentet. Bocka för träffarna och välj <strong>Apply Count Measurement to Checked</strong> — varje godkänd träff blir en count-markering med samma Subject. Det är den dokumenterade vägen till “räkna alla på en gång”.</li>
+    <li><strong>Slå ihop eller dela upp:</strong> har du räknat i flera omgångar kan du <em>Merge Counts</em> (slå ihop till en) eller <em>Split All</em> (dela upp i enskilda) efter behov.</li>
+    <li><strong>Egna symboler:</strong> vill du räkna något som inte är en standardsymbol skapar du en egen count-symbol i Tool Chest (<em>Create Count</em>) och återanvänder den med rätt Subject förinställt.</li>
+  </ol>
+
+  <figure>
+    <svg viewBox="0 0 960 420" role="img" aria-labelledby="fig-door-title fig-door-desc" xmlns="http://www.w3.org/2000/svg">
+      <title id="fig-door-title">Schematisk plan med räknade dörrar och löpande summa</title>
+      <desc id="fig-door-desc">Samma kontorsplan: varje dörröppning har en blå räknemarkering med numret 1. En ruta förklarar den löpande summan: 7 dörrar D1 räknade på plan 1.</desc>
+      <rect x="8" y="8" width="700" height="404" rx="10" fill="#fff" stroke="#9db2c6" stroke-width="2"/>
+      <text x="28" y="38" font-family="system-ui,sans-serif" font-size="16" font-weight="700" fill="#0e3d73">PLAN 1 — DÖRRAR D1 (schematisk)</text>
+      <rect x="40" y="70" width="300" height="200" fill="#fbfcfd" stroke="#33475b" stroke-width="4"/>
+      <rect x="500" y="70" width="180" height="200" fill="#fbfcfd" stroke="#33475b" stroke-width="4"/>
+      <!-- door swings -->
+      <g stroke="#33475b" stroke-width="3" fill="none">
+        <path d="M150,270 A70,70 0 0 1 220,270"/><line x1="150" y1="270" x2="220" y2="270"/>
+        <path d="M560,270 A60,60 0 0 1 620,270"/><line x1="560" y1="270" x2="620" y2="270"/>
+        <path d="M340,170 A60,60 0 0 0 340,230"/><line x1="340" y1="170" x2="340" y2="230"/>
+        <path d="M500,150 A55,55 0 0 1 500,205"/><line x1="500" y1="150" x2="500" y2="205"/>
+      </g>
+      <!-- count badges -->
+      <g font-family="system-ui,sans-serif" font-size="13" font-weight="700" text-anchor="middle">
+        <circle cx="185" cy="255" r="14" fill="#1457a6"/><text x="185" y="260" fill="#fff">1</text>
+        <circle cx="590" cy="255" r="14" fill="#1457a6"/><text x="590" y="260" fill="#fff">1</text>
+        <circle cx="322" cy="200" r="14" fill="#1457a6"/><text x="322" y="205" fill="#fff">1</text>
+        <circle cx="482" cy="178" r="14" fill="#1457a6"/><text x="482" y="183" fill="#fff">1</text>
+        <circle cx="120" cy="110" r="14" fill="#1457a6"/><text x="120" y="115" fill="#fff">1</text>
+        <circle cx="640" cy="110" r="14" fill="#1457a6"/><text x="640" y="115" fill="#fff">1</text>
+        <circle cx="340" cy="320" r="14" fill="#1457a6"/><text x="340" y="325" fill="#fff">1</text>
+      </g>
+      <text x="358" y="390" font-family="system-ui,sans-serif" font-size="13" fill="#526272">Varje blått märke = en count-markering · Subject: Door — type D1</text>
+      <!-- running total -->
+      <rect x="722" y="8" width="230" height="200" rx="12" fill="#eaf2fb" stroke="#1457a6" stroke-width="2"/>
+      <g font-family="system-ui,sans-serif" text-anchor="middle">
+        <text x="837" y="45" font-size="14" font-weight="700" fill="#0e3d73">LÖPANDE SUMMA</text>
+        <text x="837" y="105" font-size="52" font-weight="800" fill="#0e3d73">7</text>
+        <text x="837" y="132" font-size="13" fill="#33475b">dörrar D1 · plan 1</text>
+        <text x="837" y="162" font-size="12" fill="#526272">återupptas med</text>
+        <text x="837" y="180" font-size="12" font-weight="700" fill="#33475b">Resume Count</text>
+      </g>
+      <rect x="722" y="224" width="230" height="188" rx="12" fill="#fff7e6" stroke="#d97706" stroke-width="2"/>
+      <g font-family="system-ui,sans-serif">
+        <text x="740" y="254" font-size="13" font-weight="700" fill="#92400e">TIPS</text>
+        <text x="740" y="278" font-size="13" fill="#5b4636">Samma Subject på alla</text>
+        <text x="740" y="297" font-size="13" fill="#5b4636">sidor — då blir det en</text>
+        <text x="740" y="316" font-size="13" fill="#5b4636">enda totalsumma i</text>
+        <text x="740" y="335" font-size="13" fill="#5b4636">Markups List, trots att</text>
+        <text x="740" y="354" font-size="13" fill="#5b4636">listans standardgruppering</text>
+        <text x="740" y="373" font-size="13" fill="#5b4636">visar per Space/sida.</text>
+      </g>
+    </svg>
+    <figcaption>Schematisk illustration — inte en skärmbild från Bluebeam. Count-klick på varje dörr; den löpande summan följer med och räkningen kan återupptas senare.</figcaption>
+  </figure>
+
+  <figure>
+    <svg viewBox="0 0 960 330" role="img" aria-labelledby="fig-vs-title fig-vs-desc" xmlns="http://www.w3.org/2000/svg">
+      <title id="fig-vs-title">Visual Search: rektangel runt en symbol och träffar över hela dokumentet</title>
+      <desc id="fig-vs-desc">Vänster: en streckad sökruta runt en dörrsymbol. Höger: samma symbol har markerats med gröna ringar på tre ställen i dokumentet och kan bli count-markeringar med Apply Count Measurement to Checked.</desc>
+      <g font-family="system-ui,sans-serif">
+        <rect x="30" y="55" width="300" height="200" fill="#fbfcfd" stroke="#33475b" stroke-width="3"/>
+        <rect x="115" y="115" width="130" height="80" fill="none" stroke="#9b2226" stroke-width="3" stroke-dasharray="9 6"/>
+        <path d="M150,195 A45,45 0 0 1 195,195" fill="none" stroke="#33475b" stroke-width="3"/>
+        <line x1="150" y1="195" x2="195" y2="195" stroke="#33475b" stroke-width="3"/>
+        <text x="180" y="95" text-anchor="middle" font-size="13" font-weight="700" fill="#9b2226">1 · dra ruta runt symbolen</text>
+        <text x="180" y="285" text-anchor="middle" font-size="12" fill="#526272">Symbol <em>eller</em> text (t.ex. “WC”)</text>
+        <path d="M345,155 L415,155" stroke="#1457a6" stroke-width="3" fill="none" marker-end="url(#arr)"/>
+        <rect x="435" y="55" width="500" height="200" fill="#fbfcfd" stroke="#33475b" stroke-width="3"/>
+        <g fill="none" stroke="#17693f" stroke-width="4">
+          <circle cx="530" cy="115" r="26"/><circle cx="700" cy="115" r="26"/><circle cx="615" cy="200" r="26"/>
+        </g>
+        <g fill="none" stroke="#33475b" stroke-width="2.5">
+          <path d="M515,130 A18,18 0 0 1 533,130"/><path d="M685,130 A18,18 0 0 1 703,130"/><path d="M600,215 A18,18 0 0 1 618,215"/>
+        </g>
+        <text x="685" y="95" text-anchor="middle" font-size="13" font-weight="700" fill="#17693f">2 · träffar i hela dokumentet</text>
+        <text x="685" y="140" text-anchor="middle" font-size="12" fill="#17693f">✓ bocka för rätt träffar</text>
+        <rect x="540" y="278" width="300" height="34" rx="8" fill="#1457a6"/>
+        <text x="690" y="300" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">Apply Count Measurement to Checked</text>
+      </g>
+    </svg>
+    <figcaption>Schematisk illustration — inte en skärmbild från Bluebeam. Visual Search (Core+) är den dokumenterade vägen till automatisk räkning — inte något verktyg som heter “Batch Count” (se avsnitt 8).</figcaption>
+  </figure>
+
+  <div class="callout info">
+    <strong>Vad Visual Search <em>inte</em> gör</strong>
+    Den föreslår träffar — du avgör vilka som är riktiga dörrar. En symbol som <em>ser</em> likadan ut men betyder något annat i en annan del av ritningen måste bockas av manuellt. Kontrollerade träffar blir vanliga count-markeringar och kan granskas och ändras som alla andra.
+  </div>
+</section>
+
+<!-- ============ 5 ============ -->
+<section id="begrepp">
+  <h2>5. Begreppen en i taget</h2>
+  <p>Fem begrepp förklarade var för sig. Läs dem i ordning — de bygger på varandra, och förväxlingen mellan Subject och Label är den vanligaste nybörjarmissen.</p>
+
+  <h3>5.1 Subject vs Label — gruppering vs synlig text</h3>
+  <div class="grid2">
+    <div class="card">
+      <h4>Subject — “vad det här är för jobb”</h4>
+      <p>En dold rubricering på markeringen, t.ex. <code>Flooring</code> eller <code>Door — type D1</code>.</p>
+      <ul>
+        <li>Styr <strong>gruppering och totalsummor</strong> i Markups List (sortera på Subject → en summa per Subject).</li>
+        <li>Syns inte nödvändigtvis på ritningen.</li>
+        <li>Måste vara <strong>exakt lika skriven</strong> överallt för att hamna i samma grupp.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>Label — “texten man ser på ritningen”</h4>
+      <p>Den synliga texten vid markeringen, t.ex. <code>Golv: parkett 24,0 m²</code> eller <code>D1</code>.</p>
+      <ul>
+        <li>Styr <strong>hur markeringen ser ut</strong> när ritningen skrivs ut eller delas.</li>
+        <li>Får skrivas helt fritt — “Kontor 1 (parkett!!)” är okej som Label.</li>
+        <li>Påverkar <strong>inte</strong> tabellens gruppering alls.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="callout warn">
+    <strong>Exaktmatchning gäller Subject — inte Label</strong>
+    <code>Flooring</code>, <code>flooring</code> och <code>Flooring␣</code> (med mellanslag på slutet) kan bli tre olika grupper. Tips: skriv Subject en gång, spara verktyget i Tool Chest (5.3) och återanvänd — då kan stavningen inte spåra ur mellan sidor.
+  </div>
+
+  <figure>
+    <svg viewBox="0 0 960 300" role="img" aria-labelledby="fig-subj-title fig-subj-desc" xmlns="http://www.w3.org/2000/svg">
+      <title id="fig-subj-title">Subject styr tabellgruppering medan Label är synlig text</title>
+      <desc id="fig-subj-desc">Tre markeringar med olika synliga etiketter men samma Subject hamnar i en tabellgrupp med en summa. En fjärde markering med avvikande Subject-stavning hamnar i en egen grupp.</desc>
+      <g font-family="system-ui,sans-serif">
+        <rect x="30" y="50" width="250" height="110" rx="10" fill="#f7e8c9" stroke="#33475b" stroke-width="2"/>
+        <text x="155" y="90" text-anchor="middle" font-size="15" font-weight="700" fill="#7c4a12">“Golv: parkett”</text>
+        <text x="155" y="115" text-anchor="middle" font-size="12" fill="#526272">Label (synlig)</text>
+        <text x="155" y="140" text-anchor="middle" font-size="12" fill="#33475b">Subject: <tspan font-weight="700">Flooring</tspan></text>
+        <rect x="30" y="180" width="250" height="80" rx="10" fill="#f7e8c9" stroke="#33475b" stroke-width="2"/>
+        <text x="155" y="212" text-anchor="middle" font-size="15" font-weight="700" fill="#7c4a12">“Kontor 1”</text>
+        <text x="155" y="236" text-anchor="middle" font-size="12" fill="#526272">Subject: <tspan font-weight="700">Flooring</tspan></text>
+        <rect x="360" y="50" width="270" height="210" rx="10" fill="#edf7ef" stroke="#17693f" stroke-width="2"/>
+        <text x="495" y="85" text-anchor="middle" font-size="16" font-weight="700" fill="#17693f">Markups List</text>
+        <text x="495" y="115" text-anchor="middle" font-size="14" fill="#33475b">Flooring → 46,7 m²</text>
+        <text x="495" y="140" text-anchor="middle" font-size="13" fill="#526272">(en grupp — Label spelar ingen roll)</text>
+        <line x1="495" y1="155" x2="495" y2="175" stroke="#9db2c6" stroke-width="2"/>
+        <text x="495" y="205" text-anchor="middle" font-size="14" fill="#9b2226">Flooring␣ → 4,2 m² ⚠</text>
+        <text x="495" y="228" text-anchor="middle" font-size="12" fill="#9b2226">mellanslag på slutet = egen grupp!</text>
+        <rect x="690" y="50" width="240" height="110" rx="10" fill="#d9ecec" stroke="#33475b" stroke-width="2"/>
+        <text x="810" y="90" text-anchor="middle" font-size="15" font-weight="700" fill="#14535c">“WC”</text>
+        <text x="810" y="115" text-anchor="middle" font-size="12" fill="#526272">Label (synlig)</text>
+        <text x="810" y="140" text-anchor="middle" font-size="12" fill="#33475b">Subject: <tspan font-weight="700">Flooring</tspan></text>
+        <text x="810" y="210" text-anchor="middle" font-size="13" fill="#526272">→ grouplösningen följer</text>
+        <text x="810" y="230" text-anchor="middle" font-size="13" fill="#526272">Subject, aldrig Label</text>
+      </g>
+    </svg>
+    <figcaption>Schematisk illustration — inte en skärmbild från Bluebeam. Subject grupperar i tabellen; Label är bara texten på ritningen. Ett extra mellanslag i Subject skapar en ny grupp.</figcaption>
+  </figure>
+
+  <h3>5.2 Space — namngivna rum som “följer med” markeringarna</h3>
+  <p>En <strong>Space</strong> är en namngiven region på sidan — i praktiken ett rum: <em>KONTOR 1</em>, <em>WC</em>, <em>ENTRÉ</em>. Du skapar Spaces med <span class="kbd">Alt+S</span> och ritar dem som områden över rummen.</p>
+  <ul>
+    <li>Spaces kan <strong>inte överlappa delvis</strong> — ett område tillhör ett rum.</li>
+    <li>Varje markering <strong>inom</strong> ett Space bär rumsnamnet med sig i Markups List (kolumnen <strong>Space</strong>).</li>
+    <li>Därmed kan du <strong>sortera/filtrera på Space</strong> och få fram t.ex. “alla golvareor och alla D1-dörrar i Kontor 1” — area och dörrantal per rum, utan att mäta om.</li>
+    <li>En Space kan också <strong>generera en Area-markup</strong> som täcker hela rummet — praktiskt när rummets bruttoarea ska med.</li>
+    <li>Markups Lists <strong>standardgruppering är per Space/sida</strong> — det är därför du ser rumsvisa summor som förinställt läge, och själv byter till Subject när du vill totalisera per material.</li>
+  </ul>
+  <div class="callout warn">
+    <strong>Var ärlig om vad Space är</strong>
+    En Space är en <em>namntagg på ett område</em> — den hjälper tabellen att fördela markeringar per rum. Behandla den inte som en separat “area-beräkning”: det är markeringarnas uppmätta värden som summeras, fördelade på rum via Space-kolumnen. (Om Space visar en egen områdessiffra i din version — verifiera den mot en Area-markup innan du litar på den i kalkylen.)
+  </div>
+
+  <figure>
+    <svg viewBox="0 0 960 360" role="img" aria-labelledby="fig-space-title fig-space-desc" xmlns="http://www.w3.org/2000/svg">
+      <title id="fig-space-title">Spaces som namngivna rumsregioner över en planritning</title>
+      <desc id="fig-space-desc">Tre sammanhängande regioner med streckade gränser och namnen KONTOR 1, KONTOR 2 och WC. Markeringar inuti varje region får rumsnamnet i Space-kolumnen.</desc>
+      <rect x="8" y="8" width="620" height="344" rx="10" fill="#fff" stroke="#9db2c6" stroke-width="2"/>
+      <text x="28" y="38" font-family="system-ui,sans-serif" font-size="16" font-weight="700" fill="#0e3d73">SAMMA PLAN — MED SPACES (ALT+S)</text>
+      <rect x="40" y="60" width="260" height="160" fill="#f7e8c9" stroke="#1457a6" stroke-width="3" stroke-dasharray="10 6"/>
+      <rect x="316" y="60" width="190" height="160" fill="#f7e8c9" stroke="#1457a6" stroke-width="3" stroke-dasharray="10 6"/>
+      <rect x="316" y="236" width="190" height="100" fill="#d9ecec" stroke="#1457a6" stroke-width="3" stroke-dasharray="10 6"/>
+      <rect x="40" y="236" width="260" height="100" fill="#eef2f5" stroke="#33475b" stroke-width="3"/>
+      <g font-family="system-ui,sans-serif" text-anchor="middle">
+        <text x="170" y="130" font-size="17" font-weight="700" fill="#1457a6">KONTOR 1</text>
+        <text x="170" y="152" font-size="12" fill="#33475b">2 golvareor · 1 dörr D1</text>
+        <text x="411" y="130" font-size="17" font-weight="700" fill="#1457a6">KONTOR 2</text>
+        <text x="411" y="152" font-size="12" fill="#33475b">1 golvyta · 1 dörr D1</text>
+        <text x="411" y="282" font-size="16" font-weight="700" fill="#1457a6">WC</text>
+        <text x="170" y="282" font-size="14" font-weight="700" fill="#526272">KORRIDOR (ingen Space)</text>
+        <text x="170" y="303" font-size="12" fill="#526272">markeringar här saknar rumstagg</text>
+      </g>
+      <rect x="650" y="60" width="300" height="276" rx="10" fill="#eaf2fb" stroke="#1457a6" stroke-width="2"/>
+      <g font-family="system-ui,sans-serif">
+        <text x="800" y="95" text-anchor="middle" font-size="15" font-weight="700" fill="#0e3d73">I MARKUPS LIST</text>
+        <text x="672" y="130" font-size="13" fill="#33475b">Space: <tspan font-weight="700">KONTOR 1</tspan> → 24,0 m² + 1×D1</text>
+        <text x="672" y="160" font-size="13" fill="#33475b">Space: <tspan font-weight="700">KONTOR 2</tspan> → 18,5 m² + 1×D1</text>
+        <text x="672" y="190" font-size="13" fill="#33475b">Space: <tspan font-weight="700">WC</tspan> → 4,2 m²</text>
+        <text x="672" y="230" font-size="12" fill="#526272">Filtrera/sortera på Space =</text>
+        <text x="672" y="250" font-size="12" fill="#526272">mängder per rum, utan ommätning.</text>
+        <text x="672" y="290" font-size="12" fill="#526272">Spaces kan inte överlappa</text>
+        <text x="672" y="310" font-size="12" fill="#526272">delvis — en markering tillhör</text>
+        <text x="672" y="330" font-size="12" fill="#526272">ett rum åt gången.</text>
+      </g>
+    </svg>
+    <figcaption>Schematisk illustration — inte en skärmbild från Bluebeam. Spaces (Alt+S) taggar markeringar med rumsnamn; tabellens Space-kolumn fördelar sedan mängder per rum.</figcaption>
+  </figure>
+
+  <h3>5.3 Tool Chest — dina sparade mätverktyg (tool sets)</h3>
+  <p>Tool Chest är Revus bibliotek med <strong>återanvändbara markeringar</strong>. En färdig area-markup för “parkett” kan sparas dit som ett verktyg; nästa projekt drar du bara verktyget till ritningen och ritar — med Subject, Label, färg och linjetyp redan inställda. En samling verktyg kallas ett <strong>tool set</strong> (verktygsuppsättning).</p>
+  <ul>
+    <li><strong>Properties Mode (egenskapsläge):</strong> återanvänder <em>utseendet och inställningarna</em> — du ritar varje ny yta själv, men med rätt Subject/Label direkt. Bra för areor och längder.</li>
+    <li><strong>Drawing Mode (ritläge):</strong> placerar en <em>exakt kopia</em> av den sparade geometrin. Bra för symboler, stämplar och standarddetaljer som ska vara identiska.</li>
+    <li>Tool Chest är också basen för egna <strong>count-symboler</strong> (Create Count) — se avsnitt 4.</li>
+  </ul>
+  <div class="callout tip">
+    <strong>Varför Tool Chest är mängdningens bästa vän</strong>
+    Mängdfel uppstår nästan alltid av <em>inkonsekvens</em>: samma material med tre stavningar av Subject. Ett sparat verktyg fryser stavningen. Bygg en liten uppsättning — “Golv parkett”, “Golv linoleum”, “Dörr D1”, “Dörr D2” — och mängdningen blir både snabbare och rättvis.</div>
+
+  <figure>
+    <svg viewBox="0 0 960 320" role="img" aria-labelledby="fig-chest-title fig-chest-desc" xmlns="http://www.w3.org/2000/svg">
+      <title id="fig-chest-title">Tool Chest med sparade mätverktyg och de två lägena</title>
+      <desc id="fig-chest-desc">Vänster: en verktygslåda-panel med fyra verktyg: Golv parkett, Golv linoleum, Dörr D1 och Dörr D2. Höger: förklaring av Properties Mode och Drawing Mode.</desc>
+      <rect x="8" y="8" width="520" height="304" rx="10" fill="#263645"/>
+      <text x="28" y="40" font-family="system-ui,sans-serif" font-size="16" font-weight="700" fill="#fff">TOOL CHEST — “Golv &amp; dörrar”-uppsättning</text>
+      <g font-family="system-ui,sans-serif">
+        <rect x="28" y="58" width="230" height="52" rx="8" fill="#f7e8c9"/><text x="143" y="80" text-anchor="middle" font-size="14" font-weight="700" fill="#7c4a12">Golv — parkett</text><text x="143" y="99" text-anchor="middle" font-size="11" fill="#92600f">Subject: Flooring · Area</text>
+        <rect x="274" y="58" width="230" height="52" rx="8" fill="#d9ecec"/><text x="389" y="80" text-anchor="middle" font-size="14" font-weight="700" fill="#14535c">Golv — linoleum</text><text x="389" y="99" text-anchor="middle" font-size="11" fill="#14535c">Subject: Flooring · Area</text>
+        <rect x="28" y="126" width="230" height="52" rx="8" fill="#eaf2fb"/><text x="143" y="148" text-anchor="middle" font-size="14" font-weight="700" fill="#0e3d73">Dörr D1 (räkna)</text><text x="143" y="167" text-anchor="middle" font-size="11" fill="#33475b">Subject: Door — type D1</text>
+        <rect x="274" y="126" width="230" height="52" rx="8" fill="#eaf2fb"/><text x="389" y="148" text-anchor="middle" font-size="14" font-weight="700" fill="#0e3d73">Dörr D2 (räkna)</text><text x="389" y="167" text-anchor="middle" font-size="11" fill="#33475b">Subject: Door — type D2</text>
+        <text x="28" y="212" font-size="12" fill="#dbe7f3">Dra verktyget till ritningen → rita/placera → klart.</text>
+        <text x="28" y="234" font-size="12" fill="#dbe7f3">Färdigt verktyg sparas med: Add to Tool Chest.</text>
+        <text x="28" y="286" font-size="12" font-style="italic" fill="#9fb6ca">Stavningen av Subject fryses i verktyget.</text>
+      </g>
+      <rect x="548" y="8" width="404" height="142" rx="10" fill="#edf7ef" stroke="#17693f" stroke-width="2"/>
+      <g font-family="system-ui,sans-serif">
+        <text x="568" y="38" font-size="15" font-weight="700" fill="#17693f">Properties Mode</text>
+        <text x="568" y="62" font-size="13" fill="#33475b">Behåller Subject, Label, färg…</text>
+        <text x="568" y="82" font-size="13" fill="#33475b">men du ritar geometrin själv.</text>
+        <text x="568" y="108" font-size="12" fill="#526272">→ areor &amp; längder (olika stora varje gång)</text>
+      </g>
+      <rect x="548" y="170" width="404" height="142" rx="10" fill="#eaf2fb" stroke="#1457a6" stroke-width="2"/>
+      <g font-family="system-ui,sans-serif">
+        <text x="568" y="200" font-size="15" font-weight="700" fill="#0e3d73">Drawing Mode</text>
+        <text x="568" y="224" font-size="13" fill="#33475b">Klistrar in en exakt kopia av</text>
+        <text x="568" y="244" font-size="13" fill="#33475b">den sparade geometrin.</text>
+        <text x="568" y="270" font-size="12" fill="#526272">→ symboler &amp; standarddetaljer (identiska)</text>
+      </g>
+    </svg>
+    <figcaption>Schematisk illustration — inte en skärmbild från Bluebeam. Tool Chest/tool sets fryser Subject-stavning, färg och symbol — nyckeln till konsekvent mängdning.</figcaption>
+  </figure>
+
+  <h3>5.4 Skala först: Set Scale, Calibrate och Viewports</h3>
+  <p>Revu mäter i <em>sidans</em> enheter tills PDF-sidan har en skala. Två sätt att sätta den:</p>
+  <ul>
+    <li><strong>Set Scale:</strong> du vet ritningens skala, t.ex. 1:100 — skriv in den. Finns per sida eller för <strong>alla sidor</strong> på en gång.</li>
+    <li><strong>Calibrate (kalibrera):</strong> rita ett streck längs ett känt mått på ritningen (“det här strecket är 8,40 m”) och Revu räknar ut skalan. <strong>Precisionen</strong> i strecket blir precisionen i allt du mäter efteråt — ta hela, tydliga sträckor, inte korta bitar.</li>
+  </ul>
+  <h4>När ritningen har flera skalor på samma sida</h4>
+  <p>En detaljutsnitt i 1:20 bredvid planen i 1:100 kan inte dela skala. Då definierar du en <strong>Viewport</strong>: ett område på sidan med egen skala. Mätningar inuti viewporten använder dess skala. Skalan är alltså <strong>per sida / per viewport — aldrig “en skala för hela filen”</strong> om sidorna skiljer sig åt.</p>
+  <div class="callout danger">
+    <strong>Skaländring är retroaktiv — det bästa och farligaste med Revu</strong>
+    Ändrar du skalan så räknas <em>alla befintliga markeringar på den sidan om</em> till nya värden. Rättat fel = allt blir rätt på en gång. Felaktig “fix” i efterhand = alla summor ändras tyst. På <strong>skyddade/skrivskyddade sidor</strong> måste du dessutom köra <strong>Recalculate</strong> för att värdena ska uppdateras. Dubbelkolla därför skalan <em>innan</em> du börjar — och igen innan du exporterar.
+  </div>
+
+  <figure>
+    <svg viewBox="0 0 960 380" role="img" aria-labelledby="fig-scale-title fig-scale-desc" xmlns="http://www.w3.org/2000/svg">
+      <title id="fig-scale-title">Kalibrering mot ett känt mått och en viewport med egen skala</title>
+      <desc id="fig-scale-desc">Överst: ett kalibreringsstreck längs en vägg som märks 8,40 m. Nedre delen: en plan i skala 1:100 med en inzoomad detalj i 1:20 avgränsad som viewport med egen skala.</desc>
+      <rect x="8" y="8" width="944" height="364" rx="10" fill="#fff" stroke="#9db2c6" stroke-width="2"/>
+      <text x="28" y="38" font-family="system-ui,sans-serif" font-size="16" font-weight="700" fill="#0e3d73">A · CALIBRATE — mät ett känt mått</text>
+      <line x1="80" y1="95" x2="780" y2="95" stroke="#1457a6" stroke-width="5"/>
+      <line x1="80" y1="80" x2="80" y2="110" stroke="#1457a6" stroke-width="4"/><line x1="780" y1="80" x2="780" y2="110" stroke="#1457a6" stroke-width="4"/>
+      <rect x="330" y="58" width="210" height="30" rx="6" fill="#1457a6"/>
+      <text x="435" y="79" text-anchor="middle" font-family="system-ui,sans-serif" font-size="14" font-weight="700" fill="#fff">8,40 m (känt mått)</text>
+      <text x="28" y="130" font-family="system-ui,sans-serif" font-size="13" fill="#526272">Rita strecket exakt mellan väggarna → Revu får sidans skala. Längre streck = bättre precision.</text>
+      <text x="28" y="185" font-family="system-ui,sans-serif" font-size="16" font-weight="700" fill="#0e3d73">B · VIEWPORT — egen skala på en del av sidan</text>
+      <rect x="60" y="205" width="520" height="140" fill="#fbfcfd" stroke="#33475b" stroke-width="3"/>
+      <text x="320" y="268" text-anchor="middle" font-family="system-ui,sans-serif" font-size="15" font-weight="700" fill="#33475b">PLAN 1:100</text>
+      <text x="320" y="290" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12" fill="#526272">sidans skala gäller här</text>
+      <rect x="620" y="205" width="290" height="140" fill="#fff7e6" stroke="#d97706" stroke-width="3" stroke-dasharray="9 5"/>
+      <text x="765" y="262" text-anchor="middle" font-family="system-ui,sans-serif" font-size="15" font-weight="700" fill="#92400e">DETALJ 1:20</text>
+      <text x="765" y="284" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12" fill="#92400e">= Viewport med egen skala</text>
+      <text x="765" y="306" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12" fill="#92400e">mätningar inuti följer den</text>
+      <path d="M910,275 L925,275" stroke="#526272" stroke-width="3"/>
+    </svg>
+    <figcaption>Schematisk illustration — inte en skärmbild från Bluebeam. Kalibrera mot ett känt mått (A) eller ange skalan direkt; blanda skalor på en sida löses med Viewports (B).</figcaption>
+  </figure>
+
+  <h3>5.5 Hatch, och två mätartyper du bör känna till</h3>
+  <ul>
+    <li><span class="legend-swatch" style="background:repeating-linear-gradient(45deg,#7aa5d2 0 2px,#fff 2px 6px)"></span><strong>Hatch</strong> är mönsterfyllningen på en sluten markering — den <em>ser</em> klassificerande ut (“det här är parkett”) men det uppmätta värdet kommer alltid från <strong>geometrin</strong>, inte mönstret. Egna hatch-mönster (Custom Hatch) finns från Core.</li>
+    <li><strong>Perimeter</strong> och <strong>Polylength</strong> mäter alltid <em>öppna</em> former — väggomkrets respektive total sträcklängd. De adderas inte ur en sluten polygon av misstag; de är mått på själva linjen.</li>
+    <li><strong>Snap to Content</strong> snäpper bara mot <em>vektorlinjer</em> i PDF:en. På en inskannad ritning (raster) finns inga vektorer att snäppa mot — du mäter för hand, långsamt men ärligt.</li>
+  </ul>
+</section>
+
+<!-- ============ 6 ============ -->
+<section id="listan">
+  <h2>6. Markups List — mängdtabellen</h2>
+  <p>Markups List är där anteckningarna på ritningen blir <strong>siffror du kan prissätta</strong>. En rad per markering. Kolumnerna är bl.a.:</p>
+  <ul>
+    <li><strong>Subject</strong> — jobb/material (grupperar!)</li>
+    <li><strong>Page</strong> — vilken sida markeringen ligger på</li>
+    <li><strong>Label</strong> — den synliga texten</li>
+    <li><strong>Length / Area / Volume / Count / Perimeter</strong> — det uppmätta värdet i den enhet skalan ger (t.ex. m²)</li>
+    <li><strong>Measurement</strong> — det “råa” mätvärdet utan enhet — viktigt för formler, se nedan</li>
+    <li><strong>Wall Area</strong> — väggarea när markeringen har höjd inställd</li>
+    <li><strong>Space</strong> — rumsnamnet om markeringen ligger i en Space</li>
+    <li><strong>Custom columns</strong> — dina egna kolumner (Choice, Formula …)</li>
+  </ul>
+
+  <figure aria-label="Schematisk Markups List-tabell">
+    <div class="tablewrap" style="margin:0;border:0">
+      <table style="min-width:640px">
+        <caption style="padding:0 0 .5rem">Schematisk illustration — inte en skärmbild från Bluebeam. Markups List sorterad på Subject: gruppsummorna är mängderna.</caption>
+        <thead><tr>
+          <th scope="col">Subject</th><th scope="col">Page</th><th scope="col">Label</th><th scope="col">Area</th><th scope="col">Count</th><th scope="col">Space</th><th scope="col">Pris-exempel (se 6.2)</th>
+        </tr></thead>
+        <tbody>
+          <tr><td>Flooring</td><td>1</td><td>Golv: parkett</td><td>24,0 m²</td><td>—</td><td>KONTOR 1</td><td>10 800 kr</td></tr>
+          <tr><td>Flooring</td><td>1</td><td>Golv: parkett</td><td>18,5 m²</td><td>—</td><td>KONTOR 2</td><td>8 325 kr</td></tr>
+          <tr><td>Flooring</td><td>1</td><td>WC linoleum</td><td>4,2 m²</td><td>—</td><td>WC</td><td>1 890 kr</td></tr>
+          <tr><th scope="row" colspan="3">Subtotal Flooring (sortering på Subject)</th><td><strong>46,7 m²</strong></td><td>—</td><td></td><td><strong>21 015 kr</strong></td></tr>
+          <tr><td>Door — type D1</td><td>1</td><td>D1</td><td>—</td><td>7</td><td>—</td><td>52 500 kr <span class="small">(7 × 7 500)</span></td></tr>
+          <tr><th scope="row" colspan="3">Subtotal Door — type D1</th><td>—</td><td><strong>7 st</strong></td><td></td><td><strong>52 500 kr</strong></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <figcaption>Schematisk illustration — inte en skärmbild från Bluebeam.</figcaption>
+  </figure>
+
+  <h3>6.1 Sortera på Subject — och missförstå inte “Measurement”-totalen</h3>
+  <p>När listan är <strong>sorterad på Subject</strong> visar Revu en <strong>gruppsubtotal</strong> per Subject — det är dina mängder: 46,7 m² Flooring, 7 st D1-dörrar. Byter du sortering till Space får du i stället mängder <em>per rum</em>. Samma markeringar, två läsningar: per material och per rum.</p>
+  <div class="callout warn">
+    <strong>Fällan: “Measurement”-totalen högst upp i listan</strong>
+    Den översta totalsiffran (<em>Measurement</em>) är <strong>dokumenttotalen för mätartypen</strong> — t.ex. <em>alla</em> areor i hela filen ihopslagna. Den är <strong>inte</strong> summan av den filtrerade/sorterade delmängden du tittar på. Vill du ha “bara parkettgolv i Kontor 1” — läs gruppsubtotalen efter filtrering på Subject + Space, inte toppsiffran. Att citera toppsiffran som delmängd är ett klassiskt sätt att överdriva en offert.
+  </div>
+
+  <h3>6.2 Egna kolumner: Choice + Formula — prisexemplet</h3>
+  <p>Med <strong>Custom Columns</strong> (egna kolumner, formelstöd från Core) bygger du kalkylen direkt i listan. Två kolumntyper räcker för vårt exempel:</p>
+  <ol>
+    <li><strong>Choice-kolumn</strong> (rullgardinslista): du definierar alternativen själv. Varje alternativ kan bära:
+      <ul>
+        <li>ett <strong>Subject-värde</strong> — så att kolumnen vet vilken grupp den hör till, och</li>
+        <li>ett <strong>numeriskt värde</strong> — t.ex. priset: <em>Parkett = 450 kr/m²</em>, <em>Linoleum = 450 kr/m²</em> (här samma siffra för enkelhetens skull; i verkligheten olika).</li>
+      </ul>
+    </li>
+    <li><strong>Formula-kolumn</strong>: en beräkning per rad. I vårt exempel: <code>= [Measurement] × Materialpris</code> — alltså arean (eller antalet) multiplicerat med priset från Choice-kolumnen. Resultatet: <strong>10 800 kr, 8 325 kr …</strong> (se tabellen ovan) — och gruppsummorna blir din kostnadsuppskattning.</li>
+  </ol>
+
+  <figure>
+    <svg viewBox="0 0 960 360" role="img" aria-labelledby="fig-formel-title fig-formel-desc" xmlns="http://www.w3.org/2000/svg">
+      <title id="fig-formel-title">Formelkolumnen [Measurement] gånger priset från Choice-kolumnen</title>
+      <desc id="fig-formel-desc">Ett flöde: Area-kolumnen visar 24,0 m² med enhet, men formeln använder [Measurement] som är 24 utan enhet. Multiplicerat med Materialpris 450 kr/m² från Choice-kolumnen blir det 10 800 kr.</desc>
+      <g font-family="system-ui,sans-serif">
+        <rect x="20" y="120" width="190" height="110" rx="12" fill="#eaf2fb" stroke="#1457a6" stroke-width="2"/>
+        <text x="115" y="155" text-anchor="middle" font-size="14" font-weight="700" fill="#0e3d73">Area-kolumnen</text>
+        <text x="115" y="185" text-anchor="middle" font-size="18" font-weight="700" fill="#33475b">24,0 m²</text>
+        <text x="115" y="208" text-anchor="middle" font-size="12" fill="#9b2226">med enhet → bryter formeln!</text>
+        <rect x="260" y="120" width="190" height="110" rx="12" fill="#edf7ef" stroke="#17693f" stroke-width="2"/>
+        <text x="355" y="155" text-anchor="middle" font-size="14" font-weight="700" fill="#17693f">[Measurement]</text>
+        <text x="355" y="185" text-anchor="middle" font-size="18" font-weight="700" fill="#33475b">24</text>
+        <text x="355" y="208" text-anchor="middle" font-size="12" fill="#17693f">råvärde, utan enhet ✓</text>
+        <text x="475" y="178" text-anchor="middle" font-size="24" font-weight="700" fill="#33475b">×</text>
+        <rect x="505" y="120" width="200" height="110" rx="12" fill="#fff7e6" stroke="#d97706" stroke-width="2"/>
+        <text x="605" y="155" text-anchor="middle" font-size="14" font-weight="700" fill="#92400e">Materialpris (Choice)</text>
+        <text x="605" y="185" text-anchor="middle" font-size="18" font-weight="700" fill="#33475b">450 kr/m²</text>
+        <text x="605" y="208" text-anchor="middle" font-size="12" fill="#92400e">numeriskt värde på alternativet</text>
+        <text x="730" y="178" text-anchor="middle" font-size="24" font-weight="700" fill="#33475b">=</text>
+        <rect x="760" y="120" width="180" height="110" rx="12" fill="#263645"/>
+        <text x="850" y="155" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">Kostnad (Formula)</text>
+        <text x="850" y="190" text-anchor="middle" font-size="20" font-weight="800" fill="#fff">10 800 kr</text>
+        <text x="850" y="212" text-anchor="middle" font-size="12" fill="#dbe7f3">per rad · subtotalen summerar</text>
+        <text x="480" y="60" text-anchor="middle" font-size="16" font-weight="700" fill="#0e3d73">FORMELN: <tspan font-family="monospace">[Measurement] × Materialpris</tspan></text>
+        <text x="480" y="85" text-anchor="middle" font-size="13" fill="#526272">= Measurement × Material pattern — samma idé: mängd × pris/sats</text>
+        <text x="480" y="300" text-anchor="middle" font-size="13" fill="#9b2226">Textkolumner kan aldrig användas i formler — och priset måste vara ifyllt på Choice-alternativet först.</text>
+        <text x="480" y="325" text-anchor="middle" font-size="13" fill="#526272">En Choice utan numeriskt värde = formeln får inget att multiplicera med.</text>
+      </g>
+    </svg>
+    <figcaption>Schematisk illustration — inte en skärmbild från Bluebeam. Formelns nyckel: [Measurement] (utan enhet), aldrig Area-kolumnen (“24,0 m²” är text för formeln).</figcaption>
+  </figure>
+
+  <div class="callout danger">
+    <strong>[Measurement]-fällan — guiden i en mening</strong>
+    Formler ska använda <strong><code>[Measurement]</code></strong> — det rena talet utan enhet. Visningskolumnerna <em>Area/Length/…</em> innehåller enhetstext (“24,0 m²”) och <strong>bryter formeln</strong>. Ser formelkolumnen tom eller fel ut? Kontrollera att du refererar <code>[Measurement]</code>, att prisvärdet <em>verkligen</em> är ifyllt på Choice-alternativet, och att du inte försöker multiplicera en textkolumn. Text kan aldrig vara en faktor i en formel.
+  </div>
+  <p>Med Choice + Formula på plats får du i Markups List, per Subject-grupp, både <strong>mängd</strong> (46,7 m²) och <strong>uppskattad kostnad</strong> (21 015 kr i exemplet) — och ändras en area på ritningen följer båda med automatiskt.</p>
+</section>
+
+<!-- ============ 7 ============ -->
+<section id="rapport">
+  <h2>7. Förteckningen på ritningen (Legend) + rapporter &amp; Excel</h2>
+  <p>Markups List bor i ett panel-fönster. Ibland ska mängderna följa <em>med ritningen</em> — till beställaren, till platsen, till pärmen. Då finns två vägar: en tabell <em>på</em> bladet (Legend) och exportfiler (Summary / Quantity Link).</p>
+
+  <h3>7.1 Legend — en levande tabellmarkering på bladet</h3>
+  <p>En <strong>Legend</strong> är en dynamisk tabell-markup som placeras på ritningen (från Core). Den bygger sig själv av markeringarna: kolumnerna kan inkludera Subject, Area, Count och dina egna kolumner — och <strong>den uppdateras live</strong> när du lägger till, flyttar eller tar bort markeringar. Två sätt att skapa den:</p>
+  <ul>
+    <li><strong>Tool Set Legend:</strong> välj ett tool set — legendtabellen inkluderar automatiskt alla markeringar från det verktyget. Praktiskt: “Golv &amp; dörrar”-uppsättningen (avsnitt 5.3) ger en legend med golv + dörrar.</li>
+    <li><strong>Ad hoc:</strong> markera ett urval av markeringar på ritningen → skapa legend från urvalet.</li>
+  </ul>
+  <ul>
+    <li>Legenden kan <strong>kopieras till försättsbladet</strong> (cover page) så första sidan i PDF:en bär förteckningen.</li>
+    <li>Även legenden själv kan <strong>sparas i Tool Chest</strong> och återanvändas på nästa projekt.</li>
+    <li>Den kan <strong>inte</strong> skapas inuti en Studio Session (samarbetsytan) — planera legendarbetet före/efter den gemensamma genomgången.</li>
+  </ul>
+
+  <figure>
+    <svg viewBox="0 0 960 440" role="img" aria-labelledby="fig-legend-title fig-legend-desc" xmlns="http://www.w3.org/2000/svg">
+      <title id="fig-legend-title">Schematiskt ritningsblad med en Legend-tabell längst ner</title>
+      <desc id="fig-legend-desc">Ett fiktivt ritningsblad A-101 med en schematisk plan upptill och en tabellmarkering längst ner: Subject, mängd och pris med totalsummor. En pil visar att tabellen uppdateras när markeringar ändras.</desc>
+      <rect x="40" y="20" width="880" height="400" fill="#fff" stroke="#33475b" stroke-width="3"/>
+      <rect x="40" y="20" width="880" height="46" fill="#263645"/>
+      <text x="65" y="50" font-family="system-ui,sans-serif" font-size="17" font-weight="700" fill="#fff">A-101 · PLAN 1 — KONTOR</text>
+      <text x="880" y="50" text-anchor="end" font-family="system-ui,sans-serif" font-size="12" fill="#dbe7f3">bladen bär legend längst ner ↓</text>
+      <rect x="80" y="90" width="380" height="170" fill="#f7e8c9" stroke="#33475b" stroke-width="3"/>
+      <text x="270" y="170" text-anchor="middle" font-family="system-ui,sans-serif" font-size="16" font-weight="700" fill="#7c4a12">KONTOR 1 · parkett</text>
+      <text x="270" y="195" text-anchor="middle" font-family="system-ui,sans-serif" font-size="13" fill="#7c4a12">Area-markeringar + D1-counts</text>
+      <rect x="490" y="90" width="390" height="170" fill="#fbfcfd" stroke="#33475b" stroke-width="3"/>
+      <text x="685" y="170" text-anchor="middle" font-family="system-ui,sans-serif" font-size="16" font-weight="700" fill="#33475b">KONTOR 2 · WC</text>
+      <text x="685" y="195" text-anchor="middle" font-family="system-ui,sans-serif" font-size="13" fill="#526272">… markeringar som förut</text>
+      <!-- legend table -->
+      <rect x="80" y="285" width="800" height="112" fill="#eaf2fb" stroke="#1457a6" stroke-width="3"/>
+      <text x="95" y="308" font-family="system-ui,sans-serif" font-size="14" font-weight="700" fill="#0e3d73">LEGEND — MÄNGDFÖRTECKNING (dynamisk tabell-markup)</text>
+      <g font-family="system-ui,sans-serif" font-size="13" fill="#1b2733">
+        <text x="95" y="335">Flooring</text><text x="330" y="335" text-anchor="end">46,7 m²</text><text x="480" y="335" text-anchor="end">21 015 kr</text>
+        <text x="95" y="360">Door — type D1</text><text x="330" y="360" text-anchor="end">7 st</text><text x="480" y="360" text-anchor="end">52 500 kr</text>
+        <text x="570" y="335" fill="#526272">↻ uppdateras live när</text>
+        <text x="570" y="360" fill="#526272">markeringar ändras · Core+</text>
+      </g>
+      <line x1="80" y1="318" x2="880" y2="318" stroke="#1457a6" stroke-width="1.5"/>
+      <line x1="80" y1="346" x2="880" y2="346" stroke="#9db2c6" stroke-width="1"/>
+      <text x="480" y="468" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12" fill="#526272">Kopiera till försättsbladet · spara i Tool Chest · skapas ej i Studio Session</text>
+    </svg>
+    <figcaption>Schematisk illustration — inte en skärmbild från Bluebeam. Ett fiktivt ritningsblad med Legend-tabell: tabellen är en markering som följer mängderna live.</figcaption>
+  </figure>
+
+  <h3>7.2 Rapporter: Markup Summary, CSV, PDF — och livekopplingen till Excel</h3>
+  <div class="grid2">
+    <div class="card">
+      <h4>Markup Summary (Batch → Summary)</h4>
+      <p>Exporterar Markups Lists innehåll som fil:</p>
+      <ul>
+        <li><strong>CSV / XML</strong> — för Excel och vidare bearbetning (Basics: endast PDF).</li>
+        <li><strong>PDF / utskrift</strong> — en läsbar tabellrapport för pärm och beställare.</li>
+        <li>Viktigt: <strong>Totals mode</strong> summerar per <em>aktuell sortering</em> — sortera på Subject före export så blir rapportens totalsummor per material. Exportera aldrig med “Space-sortering” om du ville ha materialsummor.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>Quantity Link (Complete / Max)</h4>
+      <p>Den starkaste kopplingen: totalsummor som <strong>liveceller i Excel</strong>.</p>
+      <ol>
+        <li>Öppna Excel-kalkylbladet, högerklicka cellen där summan ska bo → <strong>Quantity Link → Create</strong>.</li>
+        <li>Välj vilka markeringar/filter (t.ex. Subject = Flooring) cellen ska summera.</li>
+        <li>Ändras en area eller ett antal i Revu uppdateras Excel-cellen — kalkylen behöver aldrig kopieras om.</li>
+      </ol>
+      <p class="small">I Revu 20 krävdes eXtreme-nivån; i dag kräver det Complete (eller Max).</p>
+    </div>
+  </div>
+
+  <figure>
+    <svg viewBox="0 0 960 330" role="img" aria-labelledby="fig-ql-title fig-ql-desc" xmlns="http://www.w3.org/2000/svg">
+      <title id="fig-ql-title">Quantity Link: en Excel-cell som visar en livesumma från Revu</title>
+      <desc id="fig-ql-desc">Vänster: två alternativ i en Choice-kolumn med priser. Mitten: formeln [Measurement] gånger pris. Höger: ett Excel-rutnät där en cell visar 46,7 i en grön ruta märkt live från Revu.</desc>
+      <rect x="20" y="70" width="300" height="190" rx="10" fill="#fff" stroke="#9db2c6" stroke-width="2"/>
+      <text x="40" y="100" font-family="system-ui,sans-serif" font-size="14" font-weight="700" fill="#0e3d73">VÄG 1 — CSV (ögonblicksbild)</text>
+      <g font-family="system-ui,sans-serif" font-size="13" fill="#33475b">
+        <text x="40" y="130">Markups List → Summary → CSV</text>
+        <text x="40" y="155">46,7 m² · 7 st …</text>
+        <text x="40" y="185" fill="#9b2226">En kopia i tiden. Ändrar du</text>
+        <text x="40" y="205" fill="#9b2226">ritningen måste du exportera om.</text>
+      </g>
+      <rect x="350" y="70" width="300" height="190" rx="10" fill="#edf7ef" stroke="#17693f" stroke-width="2"/>
+      <text x="370" y="100" font-family="system-ui,sans-serif" font-size="14" font-weight="700" fill="#17693f">VÄG 2 — QUANTITY LINK (live)</text>
+      <g font-family="system-ui,sans-serif" font-size="13" fill="#33475b">
+        <text x="370" y="130">Högerklicka cellen →</text>
+        <text x="370" y="150">Quantity Link → Create</text>
+        <text x="370" y="180">cell = summa (Subject: Flooring)</text>
+        <text x="370" y="210" fill="#17693f" font-weight="700">Ändras Revu → cellen följer med.</text>
+      </g>
+      <rect x="680" y="70" width="260" height="190" rx="10" fill="#fff" stroke="#9db2c6" stroke-width="2"/>
+      <text x="700" y="100" font-family="system-ui,sans-serif" font-size="14" font-weight="700" fill="#0e3d73">EXCEL-KALKYLEN</text>
+      <g font-family="monospace" font-size="13">
+        <rect x="700" y="115" width="105" height="26" fill="#eef2f5" stroke="#9db2c6"/><text x="708" y="133" fill="#33475b">A1 Flooring</text>
+        <rect x="805" y="115" width="105" height="26" fill="#17693f" stroke="#17693f"/><text x="813" y="133" fill="#fff" font-weight="700">B1 = 46,7 m² ↻</text>
+        <rect x="700" y="141" width="105" height="26" fill="#eef2f5" stroke="#9db2c6"/><text x="708" y="159" fill="#33475b">A2 D1-dörrar</text>
+        <rect x="805" y="141" width="105" height="26" fill="#17693f" stroke="#17693f"/><text x="813" y="159" fill="#fff" font-weight="700">B2 = 7 st ↻</text>
+      </g>
+      <text x="700" y="200" font-family="system-ui,sans-serif" font-size="12" fill="#526272">Gröna celler = Quantity Link-celler</text>
+      <text x="700" y="220" font-family="system-ui,sans-serif" font-size="12" fill="#526272">(livevärden från Revu)</text>
+      <text x="480" y="305" text-anchor="middle" font-family="system-ui,sans-serif" font-size="13" fill="#526272">CSV = fryst ögonblicksbild · Quantity Link (Complete/Max) = levande koppling</text>
+    </svg>
+    <figcaption>Schematisk illustration — inte en skärmbild från Bluebeam. Två Excel-resor: CSV-export (fryst) mot Quantity Link (liveceller).</figcaption>
+  </figure>
+</section>
+
+<!-- ============ 8 ============ -->
+<section id="fallor">
+  <h2>8. Fällor &amp; vanliga missuppfattningar</h2>
+  <p>De flesta mängdfel i Revu är inte Revus fel — de är begreppsfel som ser ut som fina siffror. Här är de sex viktigaste, i den ordning de brukar slå till.</p>
+
+  <h3>8.1 Tillfälligt vs sparat — den klassiska nybörjarfällan</h3>
+  <div class="callout danger">
+    <strong>Blå förhandsvisning ≠ sparad mätning</strong>
+    Med <strong>Measure</strong>-verktyget ser du en blå förhandsvisning medan du drar måttet — och när du släpper <strong>försvinner den</strong>. Tillfälliga mätningar når <em>aldrig</em> Markups List, aldrig Legenden, aldrig rapporten. Mängdning kräver <strong>sparade mätmarkeringar</strong> (Area, Count, Length … som riktiga markups på sidan). Mäter du “bara för att kolla” med Measure — bra. Litar du på att siffran finns kvar i tabellen — den gör det inte. Samma varning gäller tillfälliga snäpp- och hjälplinjer under ritandet: de är arbetsminne, inte data.
+  </div>
+
+  <h3>8.2 Skalan: fel från början, eller ändrad i efterhand</h3>
+  <ul>
+    <li><strong>Fel skala förgiftar allt</strong> — varje area, längd och volym på sidan blir systematiskt fel, och tabellen summerar glatt de felaktiga värdena.</li>
+    <li><strong>Skaländring är retroaktiv:</strong> rättar du skalan räknas alla markeringar om. Det är en funktion — men den betyder att “jag ändrade bara sidan lite” kan ha ändrat varenda summa i projektet. Efter en skaländring: <strong>kontrollera alla summor på nytt igen</strong> innan du rapporterar.</li>
+    <li><strong>Skala är per sida eller per viewport</strong> — inte per fil. En PDF med plansida 1:100 och detaljsida 1:20 kräver två skalinställningar. “Alla sidor” gäller bara när alla sidor verkligen delar skala.</li>
+    <li>På skyddade sidor krävs <strong>Recalculate</strong> efter skaländring för att värdena ska slå igenom.</li>
+  </ul>
+
+  <h3>8.3 Subject måste matcha exakt</h3>
+  <ul>
+    <li>Skillnad i versaler, bindestreck eller <strong>ett mellanslag på slutet</strong> = ny grupp i listan, subtotalen spricker i två halvor som ser ut som separata material.</li>
+    <li>Choice-kolumners Subject-koppling matchar också exakt — en Subject med avvikande stavning fångas aldrig av din rullgardin.</li>
+    <li>Botemedel: <strong>ett verktyg per Subject i Tool Chest</strong>, kopiera Subject-texten i stället för att skriva om den, och gör en sortering på Subject innan export för att <em>se</em> om grupperna ser rätt ut.</li>
+  </ul>
+
+  <h3>8.4 Missuppfattning: “Det finns ett verktyg som heter Batch Count”</h3>
+  <div class="callout warn">
+    <strong>Ärligt svar: nej — inte som dokumenterat verktyg</strong>
+    Det finns inget dokumenterat Revu-verktyg med namnet <strong>“Batch Count”</strong>. Den dokumenterade vägen till automatisk räkning är <strong>Visual Search → Apply Count Measurement to Checked</strong> (avsnitt 4, Core+): leta upp symbolen/texten i hela dokumentet, bocka för träffarna, låt Revu skapa count-markeringarna. Påståenden på forum om “Batch Count” bör du behandla som obekräftade tills du ser dem i din Revu-version — planera jobbet kring Visual Search, som är den verkliga funktionen.
+  </div>
+
+  <h3>8.5 Missuppfattning: “Link markups” som mängd-funktion</h3>
+  <div class="callout warn">
+    <strong>Ärligt svar: den verkliga kopplingen heter Quantity Link</strong>
+    “Link markups” som namn på en mängdningsfunktion är en missuppfattning. Den dokumenterade, verkliga länken mellan mängdningen och kalkylen är <strong>Quantity Link</strong>: livesummor i Excel-celler (avsnitt 7.2, Complete/Max). Finns det en “länk” i Revu-sammanhanget du hört talas om — fråga: <em>menas Quantity Link till Excel?</em> Nästan alltid är svaret ja.
+  </div>
+
+  <h3>8.6 Övriga och plangrinden</h3>
+  <ul>
+    <li><strong>Perimeter/Polylength är alltid öppna mått</strong> — de mäter linjen du ritar/räknar, inte arean inuti en sluten form. Förvänta dig inte att de “hittar” omkretsen av en färdig polygon.</li>
+    <li><strong>Snap to Content hittar bara vektorer.</strong> Inskannade ritningar (endast pixlar) kan inte snäppas automatiskt — mät för hand.</li>
+    <li><strong>Basics-grinden:</strong> utan Core saknar du Count (dörrar!), formelkolumner och Legender; utan Complete saknar du Dynamic Fill och Quantity Link. Upptäcker du grinden vid exporten är det för sent — kontrollera planen före arbetet (Tabell 1).</li>
+    <li><strong>Toppsiffran i Markups List</strong> är dokumenttotalen — inte din filtrerade delmängd (avsnitt 6.1).</li>
+  </ul>
+
+  <figure>
+    <svg viewBox="0 0 960 320" role="img" aria-labelledby="fig-mis-title fig-mis-desc" xmlns="http://www.w3.org/2000/svg">
+      <title id="fig-mis-title">Tre missuppfattningar avbildade som skyltar med rätt svar bredvid</title>
+      <desc id="fig-mis-desc">Tre rutor: “Batch Count?” med svar Visual Search; “Measure-verktygets blå förhandsvisning försvinner” med svar spara som Area/Count-markup; “Subject Flooring med mellanslag” med svar två grupper.</desc>
+      <g font-family="system-ui,sans-serif">
+        <rect x="20" y="40" width="290" height="230" rx="12" fill="#fdf0f0" stroke="#9b2226" stroke-width="2"/>
+        <text x="165" y="75" text-anchor="middle" font-size="16" font-weight="700" fill="#9b2226">“Batch Count”?</text>
+        <text x="165" y="105" text-anchor="middle" font-size="13" fill="#33475b">Inget sådant dokumenterat</text>
+        <text x="165" y="125" text-anchor="middle" font-size="13" fill="#33475b">verktyg.</text>
+        <text x="165" y="160" text-anchor="middle" font-size="13" font-weight="700" fill="#17693f">✓ Visual Search →</text>
+        <text x="165" y="180" text-anchor="middle" font-size="13" font-weight="700" fill="#17693f">Apply Count… (Core+)</text>
+        <text x="165" y="210" text-anchor="middle" font-size="12" fill="#526272">det är den riktiga vägen</text>
+        <rect x="335" y="40" width="290" height="230" rx="12" fill="#fdf0f0" stroke="#9b2226" stroke-width="2"/>
+        <text x="480" y="75" text-anchor="middle" font-size="16" font-weight="700" fill="#9b2226">Measure (blå preview)</text>
+        <text x="480" y="105" text-anchor="middle" font-size="13" fill="#33475b">Försvinner när du släpper.</text>
+        <text x="480" y="125" text-anchor="middle" font-size="13" fill="#33475b">Når aldrig tabellen.</text>
+        <text x="480" y="160" text-anchor="middle" font-size="13" font-weight="700" fill="#17693f">✓ Spara som Area-/</text>
+        <text x="480" y="180" text-anchor="middle" font-size="13" font-weight="700" fill="#17693f">Count-markering</text>
+        <text x="480" y="210" text-anchor="middle" font-size="12" fill="#526272">bara sparade markups räknas</text>
+        <rect x="650" y="40" width="290" height="230" rx="12" fill="#fff7e6" stroke="#d97706" stroke-width="2"/>
+        <text x="795" y="75" text-anchor="middle" font-size="16" font-weight="700" fill="#92400e">Subject “Flooring␣”</text>
+        <text x="795" y="105" text-anchor="middle" font-size="13" fill="#33475b">Ett mellanslag på slutet</text>
+        <text x="795" y="125" text-anchor="middle" font-size="13" fill="#33475b">= egen grupp.</text>
+        <text x="795" y="160" text-anchor="middle" font-size="13" font-weight="700" fill="#17693f">✓ Tool Chest-verktyg</text>
+        <text x="795" y="180" text-anchor="middle" font-size="13" font-weight="700" fill="#17693f">fryser stavningen</text>
+        <text x="795" y="210" text-anchor="middle" font-size="12" fill="#526272">kopiera, skriv inte om</text>
+      </g>
+    </svg>
+    <figcaption>Schematisk illustration — inte en skärmbild från Bluebeam. Tre vanliga missuppfattningar — och vad som i stället är sant.</figcaption>
+  </figure>
+</section>
+
+<!-- ============ 9 ============ -->
+<section id="ordlista">
+  <h2>9. Ordlista EN → SV (kort)</h2>
+  <div class="tablewrap">
+    <table>
+      <caption>Mängdningens viktigaste engelska ord — Revu-fysiken att kunna utantill</caption>
+      <thead><tr><th scope="col">Engelska (i Revu)</th><th scope="col">Svenska</th><th scope="col">Kort betydelse</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Takeoff / Quantity takeoff</th><td>mängdning, mängduttag</td><td>Att ur ritningar ta fram areor, längder, antal som prisunderlag.</td></tr>
+        <tr><th scope="row">Markup</th><td>markering</td><td>Sparat objekt på sidan (mätning, text, symbol …).</td></tr>
+        <tr><th scope="row">Measurement markup</th><td>mätmarkering</td><td>Markup med uppmätt värde (Area, Length, Count …).</td></tr>
+        <tr><th scope="row">Subject</th><td>ämne / rubricering</td><td>Dold gruppetikett, t.ex. <em>Flooring</em> — styr totalsummor.</td></tr>
+        <tr><th scope="row">Label</th><td>etikett</td><td>Den synliga texten vid markeringen.</td></tr>
+        <tr><th scope="row">Space</th><td>utrymme / rum</td><td>Namngiven region (Alt+S) som taggar markeringar per rum.</td></tr>
+        <tr><th scope="row">Markups List</th><td>tabell över markeringar</td><td>Mängdtabellen: rader, kolumner, gruppsummor.</td></tr>
+        <tr><th scope="row">Custom Column</th><td>egen kolumn</td><td>Egen tabellkolumn: Choice, Formula, Text …</td></tr>
+        <tr><th scope="row">[Measurement]</th><td>mätvärdet (råtal)</td><td>Formelvärdet <em>utan</em> enhet — det enda som får räknas på.</td></tr>
+        <tr><th scope="row">Tool Chest / Tool Set</th><td>verktygslådan / verktygsuppsättning</td><td>Sparade, återanvändbara markeringar.</td></tr>
+        <tr><th scope="row">Properties Mode / Drawing Mode</th><td>egenskapsläge / ritläge</td><td>Återanvänd inställningar (rita själv) resp. exakt kopia.</td></tr>
+        <tr><th scope="row">Cutout</th><td>urtag</td><td>Subtrahierar en bit från en area/polygon.</td></tr>
+        <tr><th scope="row">Count / Resume Count</th><td>räkna / återuppta räkning</td><td>Klicka-för-klick-listning med löpande summa.</td></tr>
+        <tr><th scope="row">Visual Search</th><td>visuellsökning</td><td>Hitta symbol/text över dokumentet och räkna träffarna.</td></tr>
+        <tr><th scope="row">Dynamic Fill</th><td>dynamisk fyllning</td><td>Fyller PDF-linjeavgränsade ytor automatiskt (Complete).</td></tr>
+        <tr><th scope="row">Set Scale / Calibrate</th><td>sätt skala / kalibrera</td><td>Ange skala, eller räkna ut den ur ett känt mått.</td></tr>
+        <tr><th scope="row">Viewport</th><td>vyport / delvy</td><td>Sidområde med egen skala (t.ex. detalj 1:20).</td></tr>
+        <tr><th scope="row">Perimeter / Polylength</th><td>omkrets / polylängd</td><td>Alltid öppna mått på linjen.</td></tr>
+        <tr><th scope="row">Hatch</th><td>skraffering / mönsterfyllning</td><td>Klassificerande fyllning; värdet kommer från geometrin.</td></tr>
+        <tr><th scope="row">Legend</th><td>förteckning / tabellmarkering</td><td>Dynamisk mängdtabell placerad på ritningen.</td></tr>
+        <tr><th scope="row">Markup Summary</th><td>markeringssammanfattning</td><td>Export av listan: CSV/XML/PDF/utskrift.</td></tr>
+        <tr><th scope="row">Quantity Link</th><td>mängdlänk</td><td>Live-summor i Excel-celler från Revu (Complete/Max).</td></tr>
+        <tr><th scope="row">Snap to Content</th><td>snäpp mot innehåll</td><td>Snäpper mot PDF-vektorer (inte mot skanningar).</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Källor</h3>
+  <p class="small">Guiden bygger på Bluebeams primärkällor — support.bluebeam.com / bluebeam.com. Planuppgifter avser Revu 21-planerna; Revu 20-nivåerna (Standard/CAD/eXtreme) har ingen 1:1-mappning mot planerna.</p>
+  <ol class="sources">
+    <li>Takeoffs &amp; Measurements (metattsatser): <a href="https://support.bluebeam.com/user-manual/menus/tools/takeoffs-measurements.html">support.bluebeam.com/user-manual/menus/tools/takeoffs-measurements.html</a></li>
+    <li>Subscription features (planöversikt Basics/Core/Complete/Max): <a href="https://support.bluebeam.com/revu/subscription/subscription-features.html">support.bluebeam.com/revu/subscription/subscription-features.html</a></li>
+    <li>Set Page Scale: <a href="https://support.bluebeam.com/user-manual/menus/tools/set-page-scale.html">support.bluebeam.com/user-manual/menus/tools/set-page-scale.html</a></li>
+    <li>Measurements Panel: <a href="https://support.bluebeam.com/user-manual/menus/window/measurements-panel.html">support.bluebeam.com/user-manual/menus/window/measurements-panel.html</a></li>
+    <li>Create &amp; Manage Viewports: <a href="https://support.bluebeam.com/user-manual/menus/window/create-manage-viewports.html">support.bluebeam.com/user-manual/menus/window/create-manage-viewports.html</a></li>
+    <li>Count Tool: <a href="https://support.bluebeam.com/user-manual/menus/tools/count-tool.html">support.bluebeam.com/user-manual/menus/tools/count-tool.html</a></li>
+    <li>Boost takeoff workflows with the Count tool: <a href="https://support.bluebeam.com/revu/how-to/tips-and-tricks/boost-takeoff-workflows-with-count-tool.html">support.bluebeam.com/revu/how-to/tips-and-tricks/boost-takeoff-workflows-with-count-tool.html</a></li>
+    <li>Create &amp; Edit Spaces: <a href="https://support.bluebeam.com/user-manual/menus/window/create-edit-spaces.html">support.bluebeam.com/user-manual/menus/window/create-edit-spaces.html</a></li>
+    <li>Markups List: <a href="https://support.bluebeam.com/user-manual/menus/window/markups-list.html">support.bluebeam.com/user-manual/menus/window/markups-list.html</a></li>
+    <li>Custom Columns: <a href="https://support.bluebeam.com/user-manual/menus/window/custom-columns.html">support.bluebeam.com/user-manual/menus/window/custom-columns.html</a></li>
+    <li>Area Measurement: <a href="https://support.bluebeam.com/user-manual/menus/tools/area-measurement.html">support.bluebeam.com/user-manual/menus/tools/area-measurement.html</a></li>
+    <li>Cutout Tool: <a href="https://support.bluebeam.com/user-manual/menus/tools/cutout-tool.html">support.bluebeam.com/user-manual/menus/tools/cutout-tool.html</a></li>
+    <li>Measure Tool (tillfälliga mätningar): <a href="https://support.bluebeam.com/user-manual/menus/tools/measure-tool.html">support.bluebeam.com/user-manual/menus/tools/measure-tool.html</a></li>
+    <li>Dynamic Fill-overview: <a href="https://support.bluebeam.com/revu/features/dynamic-fill-overview.html">support.bluebeam.com/revu/features/dynamic-fill-overview.html</a></li>
+    <li>Batch Summary (Markup Summary): <a href="https://support.bluebeam.com/user-manual/menus/batch/summary.html">support.bluebeam.com/user-manual/menus/batch/summary.html</a></li>
+    <li>Enable Quantity Link: <a href="https://support.bluebeam.com/revu/how-to/enable-quantity-link.html">support.bluebeam.com/revu/how-to/enable-quantity-link.html</a></li>
+    <li>Markups Legend: <a href="https://support.bluebeam.com/user-manual/menus/tools/markups-legend.html">support.bluebeam.com/user-manual/menus/tools/markups-legend.html</a></li>
+    <li>Legends-overview: <a href="https://support.bluebeam.com/revu/features/legends-overview.html">support.bluebeam.com/revu/features/legends-overview.html</a></li>
+    <li>Save markups to the Tool Chest: <a href="https://support.bluebeam.com/user-manual/tutorials/save-markups-tool-chest.html">support.bluebeam.com/user-manual/tutorials/save-markups-tool-chest.html</a></li>
+  </ol>
+  <p class="small">Alla illustrationer i den här guiden är <strong>egna schematiska SVG-teckningar</strong> av författaren och ska inte läsas som skärmbilder eller som Bluebeams produktmaterial. Funktioner som i forskningen inte gick att verifiera som dokumenterade verktyg (“Batch Count”, “Link markups” som mängdfunktion) presenteras i avsnitt 8 uttryckligen som <em>overifierade missuppfattningar</em>, inte som fakta.</p>
+</section>
+
+<!-- ============ 10 ============ -->
+<section id="jamforelse">
+  <h2>10. Avslutning i miniformat: Bluebeam-begrepp → GridScalr-motsvarighet</h2>
+  <p>Den här tabellen är bara en <strong>begreppskarta</strong> för den som kommer från Revu till GridScalr (eller tvärtom) — sex rader, ingen analys. En djupare jämförelse hör till Guide 3.</p>
+  <div class="tablewrap">
+    <table>
+      <caption>Sammanfattande motsvarigheter — läs de svenska parenteserna som “ungefär samma jobb”</caption>
+      <thead><tr><th scope="col">Bluebeam Revu</th><th scope="col">GridScalr-motsvarighet (ungefär)</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Markups List</th><td>Markups-vyn + Order-vyn (mängdtilläggen i Markups-panelen)</td></tr>
+        <tr><th scope="row">Subject</th><td>Kategori</td></tr>
+        <tr><th scope="row">Space</th><td>Rum</td></tr>
+        <tr><th scope="row">Legend</th><td>Placerad tabell på ritningen</td></tr>
+        <tr><th scope="row">Custom Columns (Choice/Formula)</th><td>Egna fält</td></tr>
+        <tr><th scope="row">Quantity Link / Summary-export</th><td>CSV-rundresa (exportera — prissätt — importera tillbaka)</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="callout tip">
+    <strong>Din nästa halvtimme i Revu</strong>
+    ① Kontrollera planen (Tabell 1). ② Sätt skalan på en sida. ③ Rita <em>en</em> golvyta med Subject <code>Flooring</code> och <em>ett</em> klick med Count (<code>Door — type D1</code>). ④ Öppna Markups List och sortera på Subject. Ser du gruppsummor — då har du förstått mängdningens motor. Resten är bara upprepning med rätt rubricering.
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <p>Guide 2 av 3 · Mängdning på nybörjarnivå i Bluebeam Revu. Alla illustrationer är schematiska SVG-teckningar — inte skärmbilder från Bluebeam. Källor: se avsnitt 9.</p>
+  <p><a href="#kort">Tillbaka till toppen</a> · Skriv ut guiden (Ctrl+P): färgade rutor och tabeller är print-anpassade.</p>
+</footer>
+
+</body>
+</html>

@@ -31,6 +31,7 @@ import {
   moveTargetLayers,
 } from "../../model/layers";
 import { itemKindLabel, itemLabel, itemMetrics, itemScaleWarning } from "../../model/measure";
+import { isCountedInTakeoff } from "../../model/takeoff";
 import { selectionKey } from "../../model/selection";
 import type { InspectionStatus, Project, SelectionRef } from "../../model/types";
 import { store } from "../../state/store";
@@ -125,6 +126,7 @@ export function markupRowElement(
   const category = isMeasurementKind(item.kind) ? categoryForItem(project, item) : undefined;
   const metrics = itemMetrics(item, project);
   const deduction = item.kind === "area" && item.areaMode === "subtract";
+  const takeoffExcluded = !isCountedInTakeoff(item);
   const hidden = !itemIsVisible(item, layer, hierarchy);
   const locked = itemIsLocked(item, layer, hierarchy);
   const layerShown = layerVisibleOnPage(layer, item.pageId, hierarchy);
@@ -140,6 +142,8 @@ export function markupRowElement(
   tr.classList.toggle("is-hidden", hidden);
   tr.classList.toggle("is-locked", locked);
   tr.classList.toggle("is-deduction", deduction);
+  tr.classList.toggle("is-takeoff-excluded", takeoffExcluded);
+  tr.dataset.takeoffExcluded = String(takeoffExcluded);
 
   const label = el("span", "markups-item-label", labelText);
   const cells = new Map<MarkupsDisplayColumn, HTMLTableCellElement>();
@@ -161,6 +165,17 @@ export function markupRowElement(
   });
   nameWrap.append(itemIcon, label, rename);
   if (deduction) nameWrap.append(el("span", "markups-deduct", t("context.deduct")));
+  // Takeoff state is never colour alone: an excluded row shows the crossed
+  // calculator with its text, an included row carries the same words for
+  // assistive tech without changing the visual density of normal rows.
+  if (takeoffExcluded) {
+    const badge = el("span", "markups-takeoff-state");
+    badge.innerHTML = icon("calculatorOff", 12);
+    badge.append(el("span", "", t("markups.takeoffExcluded")));
+    nameWrap.append(badge);
+  } else {
+    nameWrap.append(el("span", "markups-visually-hidden", t("markups.takeoffIncluded")));
+  }
   nameCell.append(nameWrap);
   cells.set("name", nameCell);
 

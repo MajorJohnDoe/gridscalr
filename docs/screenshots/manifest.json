@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-12T19:41:04.171Z",
+  "generatedAt": "2026-12-14T20:22:47.246Z",
   "appVersion": "1.1.0",
-  "sourceFingerprint": "7b558a079453b45ab163482e36989ac31597a960295c88a344bb6d36645777b3",
+  "sourceFingerprint": "0029b92005cccbcd72c2fb9dbbc90da1301d6b9cc087155f4aa7f0b65f4815b7",
   "viewport": {
     "width": 1920,
     "height": 1080
@@ -238,9 +238,9 @@
     },
     {
       "file": "takeoff-settings-cards.png",
-      "title": "Takeoff settings \u2014 Cards",
-      "alt": "The GridScalr Takeoff settings Cards tab with the four cards, their visibility switches and the Fed by lists for Walls categories and Doors count types.",
-      "description": "A card reads the categories or count types ticked under Fed by, never a name."
+      "title": "Takeoff settings \u2014 Key figures",
+      "alt": "The GridScalr Takeoff settings Key figures tab with the four key figures, their visibility switches and the Fed by lists for Walls categories and Doors count types.",
+      "description": "A key figure reads the categories or count types ticked under Fed by, never a name."
     },
     {
       "file": "takeoff-settings-tables.png",
@@ -494,9 +494,9 @@
         },
         {
           "file": "sv/takeoff-settings-cards.png",
-          "title": "M\u00e4ngdning \u2013 inst\u00e4llningar: Kort",
-          "alt": "Fliken Kort under M\u00e4ngdning \u2013 inst\u00e4llningar i GridScalr med de fyra korten, deras synlighetsomkopplare och listorna Matas av f\u00f6r kategorierna V\u00e4ggar och antalstyperna f\u00f6r D\u00f6rrar.",
-          "description": "Ett kort l\u00e4ser kategorierna eller antalstyperna som markerats under Matas av, aldrig ett namn."
+          "title": "M\u00e4ngdning \u2013 inst\u00e4llningar: Nyckeltal",
+          "alt": "Fliken Nyckeltal under M\u00e4ngdning \u2013 inst\u00e4llningar i GridScalr med de fyra nyckeltalen, deras synlighetsomkopplare och listorna Matas av f\u00f6r kategorierna V\u00e4ggar och antalstyperna f\u00f6r D\u00f6rrar.",
+          "description": "Ett nyckeltal l\u00e4ser kategorierna eller antalstyperna som markerats under Matas av, aldrig ett namn."
         },
         {
           "file": "sv/takeoff-settings-tables.png",
