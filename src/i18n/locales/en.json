@@ -3766,7 +3766,7 @@
   "takeoffDialog.help.visible": "Shows or hides this key figure on the overview. A hidden key figure is still calculated and stays in the project.",
   "takeoffDialog.help.fedBy": "Only ticked objects count toward this key figure. Unticked objects stay in the takeoff but do not feed this card.",
   "takeoffDialog.help.customName": "The name shown on the overview key figure. Naming it does not change any measurement.",
-  "takeoffDialog.help.customKind": "What the key figure counts: a category's order quantity, a count type's pieces, the rooms, or the rooms' total area.",
+  "takeoffDialog.help.customKind": "What the key figure counts: a category's net quantity, a count type's pieces, the rooms, or the rooms' total area.",
   "takeoffDialog.help.customSource": "The category or count type this key figure counts. Rooms and room area read the space register and need no source.",
   "takeoffDialog.help.orderNumbers": "The totals to order per type: net quantity plus waste, rounded up to the step set in Objects. Click a number to trace where it came from.",
   "takeoffDialog.help.wasteByObject": "The waste and rounding that apply to each object. A category without an override uses the project defaults from the Objects view.",

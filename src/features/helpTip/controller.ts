@@ -23,6 +23,14 @@ interface OpenTip {
 
 let openTip: OpenTip | null = null;
 
+/**
+ * The tip whose trigger is being refocused by `closeHelpTip(true)`. Its
+ * `focus` listener checks this guard so the synthetic focus event can never
+ * reopen the popup that was just closed (the focus event fires synchronously
+ * inside `trigger.focus()`).
+ */
+let refocusing: HelpTipParts | null = null;
+
 function positionTip(): void {
   if (!openTip) return;
   const { trigger, popup } = openTip.parts;
@@ -79,7 +87,12 @@ function openHelpTip(parts: HelpTipParts, pinned: boolean): void {
   trigger.setAttribute("aria-describedby", popup.id);
   positionTip();
   // Escape route: the shared registry closes this popup before any dialog.
-  tip.registration = registerTransientOverlay(popup, () => closeHelpTip(true));
+  // Focus returns to the trigger only when the trigger already had it (the
+  // keyboard flow); a hover-opened tip must close without stealing focus
+  // from wherever it currently is, and must never reopen on the first press.
+  tip.registration = registerTransientOverlay(popup, () => {
+    closeHelpTip(document.activeElement === trigger);
+  });
   window.addEventListener("resize", onViewportChange);
   document.addEventListener("scroll", onViewportChange, true);
   // A lens rebuild replaces the trigger under an open popup; watch for the
@@ -113,7 +126,14 @@ export function closeHelpTip(returnFocus = false): void {
   popup.remove();
   trigger.setAttribute("aria-expanded", "false");
   trigger.removeAttribute("aria-describedby");
-  if (returnFocus && trigger.isConnected) trigger.focus({ preventScroll: true });
+  if (returnFocus && trigger.isConnected) {
+    refocusing = tip.parts;
+    try {
+      trigger.focus({ preventScroll: true });
+    } finally {
+      refocusing = null;
+    }
+  }
 }
 
 /** Whether a help-tip popup is currently open (tests and hosts). */
@@ -128,7 +148,10 @@ function attach(parts: HelpTipParts): void {
   };
   trigger.addEventListener("mouseenter", () => openHelpTip(parts, false));
   trigger.addEventListener("mouseleave", closeIfUnpinned);
-  trigger.addEventListener("focus", () => openHelpTip(parts, false));
+  trigger.addEventListener("focus", () => {
+    if (refocusing === parts) return;
+    openHelpTip(parts, false);
+  });
   trigger.addEventListener("blur", closeIfUnpinned);
   trigger.addEventListener("click", (event) => {
     // A tip next to a label must never forward the activation to the labelled

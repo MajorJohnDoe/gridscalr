@@ -190,6 +190,26 @@ describe("help tip control", () => {
     expect(document.activeElement).toBe(trigger);
   });
 
+  it("closes a hover-opened unfocused tip on the first Escape without stealing focus", () => {
+    const host = document.createElement("div");
+    const elsewhere = document.createElement("input");
+    host.append(helpTip("Waste (%)", "Adds a percentage to the net quantity."), elsewhere);
+    document.body.append(host);
+    const trigger = triggerIn(host, "Help: Waste (%)");
+
+    elsewhere.focus();
+    trigger.dispatchEvent(new Event("mouseenter"));
+    expect(isHelpTipOpen()).toBe(true);
+    expect(document.activeElement).toBe(elsewhere);
+
+    elsewhere.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    expect(isHelpTipOpen()).toBe(false);
+    // No focus steal to the hovered trigger, and no reopen from any
+    // synthetic focus: the first Escape fully closes the tip.
+    expect(document.activeElement).toBe(elsewhere);
+    expect(document.querySelector(".help-tip-popup")).toBeNull();
+  });
+
   it("closes when its trigger leaves the document (lens rebuild)", async () => {
     const host = document.createElement("div");
     host.append(helpTip("Source", "The category or count type counted."));
@@ -298,7 +318,26 @@ describe("help tips in the Mängd dialog", () => {
     }
   });
 
-  it("keeps help triggers usable in a view-only Objects lens", () => {
+  it("closes a hover-opened tip with Escape before the dialog underneath", () => {
+    const project = makeProject();
+    store.setProject(project, null);
+    void openTakeoffDialog({ lens: "objects" });
+    const modal = document.querySelector<HTMLElement>(".takeoff-dialog-modal");
+    if (!modal) throw new Error("takeoff dialog did not open");
+    const trigger = triggerIn(modal, "Help: Waste (%)");
+
+    trigger.dispatchEvent(new Event("mouseenter"));
+    expect(isHelpTipOpen()).toBe(true);
+    expect(document.activeElement).not.toBe(trigger);
+
+    trigger.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    expect(isHelpTipOpen()).toBe(false);
+    // The transient registry took the Escape for the tip; the dialog stays.
+    expect(document.querySelector(".takeoff-dialog-modal")).toBeTruthy();
+    expect(document.activeElement).not.toBe(trigger);
+  });
+
+  it("keeps help triggers usable in a view-only Objects lens without the stale reason title", () => {
     const project = makeProject();
     store.setProject(project, null);
     store.setReadOnly(true);
@@ -307,7 +346,16 @@ describe("help tips in the Mängd dialog", () => {
     if (!modal) throw new Error("takeoff dialog did not open");
     const trigger = triggerIn(modal, "Help: Waste (%)");
     expect(trigger.disabled).toBe(false);
+    // Re-enabled by the view-only exception: no stale native title from the
+    // disabled pass competing with the popup, and no reason description.
+    expect(trigger.title).toBe("");
+    expect(trigger.getAttribute("aria-describedby")).toBeNull();
     trigger.focus();
     expect(isHelpTipOpen()).toBe(true);
+
+    // Real editing controls still carry the reason while disabled.
+    const nameInput = modal.querySelector<HTMLInputElement>(".takeoff-object-row input");
+    expect(nameInput?.disabled).toBe(true);
+    expect(nameInput?.title).toBe("Editing disabled (view-only)");
   });
 });

@@ -3766,7 +3766,7 @@
   "takeoffDialog.help.visible": "Visar eller döljer det här nyckeltalet i översikten. Ett dolt nyckeltal beräknas ändå och finns kvar i projektet.",
   "takeoffDialog.help.fedBy": "Bara ikryssade objekt räknas till det här nyckeltalet. Okryssade objekt finns kvar i mängdningen men matar inte det här kortet.",
   "takeoffDialog.help.customName": "Namnet som visas på nyckeltalet i översikten. Det ändrar inga mätningar.",
-  "takeoffDialog.help.customKind": "Vad nyckeltalet räknar: en kategoris beställningsmängd, en antalstyps styck, rummen eller rummens totala area.",
+  "takeoffDialog.help.customKind": "Vad nyckeltalet räknar: en kategoris nettomängd, en antalstyps styck, rummen eller rummens totala area.",
   "takeoffDialog.help.customSource": "Kategorin eller antalstypen som det här nyckeltalet räknar. Rum och rumsarea läser utrymmesregistret och behöver ingen källa.",
   "takeoffDialog.help.orderNumbers": "Totalt att beställa per typ: nettomängd plus spill, avrundat uppåt till steget i Objekt. Klicka på ett tal för att spåra varifrån det kommer.",
   "takeoffDialog.help.wasteByObject": "Spill och avrundning som gäller för varje objekt. En kategori utan överstyrning använder projektets standardvärden från vyn Objekt.",

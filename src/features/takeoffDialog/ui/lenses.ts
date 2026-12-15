@@ -80,6 +80,12 @@ export function applyViewOnlyToLens(root: HTMLElement, reasonId: string): void {
   )) {
     (viewControl as HTMLInputElement).disabled = false;
     viewControl.removeAttribute("aria-describedby");
+    // The disabled pass above stamped the view-only reason as a native
+    // title; an exempt control must not keep it — the native tooltip would
+    // compete with the control's own explanation (for a help trigger, its
+    // popup) and reads as a stale description. A control's own title,
+    // present before this pass, is not the reason string and stays.
+    if (viewControl.title === reason) viewControl.removeAttribute("title");
   }
   const heading = root.querySelector<HTMLElement>("h3, h4");
   if (heading && !heading.hasAttribute("tabindex")) heading.tabIndex = -1;
