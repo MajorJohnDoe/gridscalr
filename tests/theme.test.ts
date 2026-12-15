@@ -526,6 +526,51 @@ describe("shared dialog chrome (#523)", () => {
     );
   });
 
+  it("keeps the v8 accent on dark dialog primaries and checked switches (#562 follow-up)", () => {
+    // The grouped dark `.modal .btn` rule carries the :root:not(...) prefix
+    // and loads after dialogs.css, so an unguarded primary/switch state
+    // would lose to it and render flat. The dark rules below must carry
+    // the same prefix plus their state selectors (higher specificity) and
+    // sit after the grouped rule in chrome.css.
+    const chrome = readCss("src/styles/themes/chrome.css");
+    const dark = ':root:not([data-theme="light-green"]):not([data-theme="light-grey"])';
+    const primary = declarationBlock(chrome, `${dark}\n  .modal\n  .btn-primary:not(.btn-danger)`);
+    expect(primary).toContain("background: var(--accent);");
+    expect(primary).toContain("border-color: var(--accent);");
+    expect(primary).toContain("color: var(--on-accent);");
+    const primaryHover = declarationBlock(
+      chrome,
+      `${dark}\n  .modal\n  .btn-primary:not(.btn-danger):hover:not(:disabled)`,
+    );
+    expect(primaryHover).toContain("background: var(--accent-strong);");
+    expect(primaryHover).toContain("color: var(--on-accent);");
+    expect(
+      declarationBlock(chrome, `${dark}\n  .modal\n  .btn-primary:not(.btn-danger):disabled`),
+    ).toContain("opacity: 1;");
+    // The primary rules come after the grouped resting/hover rules they
+    // must outrank; danger primaries stay excluded by :not(.btn-danger).
+    expect(chrome.indexOf(".btn-primary:not(.btn-danger)")).toBeGreaterThan(
+      chrome.indexOf(".modal .btn,"),
+    );
+    expect(chrome.indexOf(".btn-primary:not(.btn-danger)")).toBeGreaterThan(
+      chrome.indexOf(".modal .btn-ghost:hover:not(:disabled)"),
+    );
+
+    // Checked switches keep the accent wash + border in dark dialogs; the
+    // rest state stays on the inset step (settings.css supplies the knob).
+    expect(declarationBlock(chrome, `${dark} .modal .switch`)).toContain(
+      "background: var(--dialog-inset);",
+    );
+    const checked = declarationBlock(chrome, `${dark}\n  .modal\n  .switch[aria-checked="true"]`);
+    expect(checked).toContain("background: var(--jade-dim);");
+    expect(checked).toContain(
+      "border-color: color-mix(in srgb, var(--accent) 45%, var(--dialog-border));",
+    );
+    expect(chrome.indexOf('.switch[aria-checked="true"]')).toBeGreaterThan(
+      chrome.indexOf(".modal .switch {"),
+    );
+  });
+
   it("keeps the takeoff hub look through the shared rules, not a scoped copy (#523)", () => {
     const takeoff = readCss("src/styles/takeoffSettings.css");
     expect(takeoff).not.toContain(".takeoff-settings-modal .modal-header");

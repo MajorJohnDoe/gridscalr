@@ -259,6 +259,39 @@
 }
 
 /*
+ * Primary actions in dark dialogs wear the v8 solid accent with dark ink
+ * (hover one step paler). These selectors carry the same dark prefix plus
+ * :not(.btn-danger), so they outrank the grouped .btn rule above; without
+ * them the group would flatten primary, ghost and normal into one look.
+ * Danger primaries keep the grouped/danger pattern untouched.
+ */
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"])
+  .modal
+  .btn-primary:not(.btn-danger) {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"])
+  .modal
+  .btn-primary:not(.btn-danger):hover:not(:disabled) {
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
+  color: var(--on-accent);
+}
+
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"])
+  .modal
+  .btn-primary:not(.btn-danger):disabled {
+  background: color-mix(in srgb, var(--accent) 30%, var(--dialog-shell));
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  color: var(--text);
+  opacity: 1;
+}
+
+/*
  * Trace buttons wear the .btn class but are transparent-by-design text
  * buttons over their card/KPI/table cell (takeoffDialog.css); the button
  * surface above must not turn them into pills resting on the card.
@@ -317,10 +350,18 @@
 }
 
 /* Switches rest on the inset step inside a dialog, like the segmented
-   control; the on state follows the v8 accent wash above. */
+   control; the checked state (more specific) keeps the v8 accent wash and
+   border, with the pale knob from settings.css. */
 :root:not([data-theme="light-green"]):not([data-theme="light-grey"]) .modal .switch {
   background: var(--dialog-inset);
   border-color: var(--dialog-border);
+}
+
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"])
+  .modal
+  .switch[aria-checked="true"] {
+  background: var(--jade-dim);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--dialog-border));
 }
 
 /* Active Mängd lens tab: slightly raised surface, soft blue underline. */
