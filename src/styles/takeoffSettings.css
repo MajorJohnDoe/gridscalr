@@ -170,22 +170,32 @@
 }
 
 /*
- * Calm name cells: the name input is transparent until hover or focus, so
- * the list reads as text first and editable controls second. A read-only
- * built-in name never gains the editable chrome on hover.
+ * Editable name inputs wear the same inset surface as every other dialog
+ * input (#554 hierarchy: .modal .input is --dialog-inset at rest), in
+ * rest, hover and focus alike — only the border signals hover or focus,
+ * so a measured-object name never reads lighter than the search and
+ * add-object fields above it. A read-only built-in name stays calm
+ * transparent text: no inset surface and no hover or focus chrome that
+ * would make it look editable (the shared :focus-visible outline still
+ * shows where keyboard focus is).
  */
 .takeoff-object-name .category-name {
   width: 100%;
-  background: transparent;
-  border-color: transparent;
-}
-
-.takeoff-object-name .category-name:not(:read-only):hover {
   background: var(--dialog-inset);
   border-color: var(--dialog-border);
 }
 
-.takeoff-object-name .category-name:focus {
+.takeoff-object-name .category-name:read-only {
+  background: transparent;
+  border-color: transparent;
+}
+
+.takeoff-object-name .category-name:not(:read-only):not(:disabled):hover {
+  background: var(--dialog-inset);
+  border-color: var(--dialog-border-strong);
+}
+
+.takeoff-object-name .category-name:not(:read-only):focus {
   background: var(--dialog-inset);
   border-color: color-mix(in srgb, var(--jade) 60%, transparent);
 }

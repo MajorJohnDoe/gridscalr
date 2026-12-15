@@ -536,13 +536,36 @@ describe("takeoff settings Objects layout", () => {
     expect(declarationBlock(hub, ".settings-section.takeoff-objects")).toContain(
       "overflow: visible",
     );
-    // Name inputs are calm transparent text until hover or focus.
-    expect(declarationBlock(hub, ".takeoff-object-name .category-name")).toContain(
-      "background: transparent",
+    // Editable name inputs wear the same inset surface as every other
+    // dialog input at rest, hover and focus; only the border changes.
+    // A read-only built-in name stays transparent text with no chrome.
+    const nameRest = declarationBlock(hub, ".takeoff-object-name .category-name");
+    expect(nameRest).toContain("background: var(--dialog-inset)");
+    expect(nameRest).toContain("border-color: var(--dialog-border)");
+    expect(nameRest).not.toContain("background: transparent");
+    const nameReadOnly = declarationBlock(hub, ".takeoff-object-name .category-name:read-only");
+    expect(nameReadOnly).toContain("background: transparent");
+    expect(nameReadOnly).toContain("border-color: transparent");
+    const nameHover = declarationBlock(
+      hub,
+      ".takeoff-object-name .category-name:not(:read-only):not(:disabled):hover",
     );
-    expect(
-      declarationBlock(hub, ".takeoff-object-name .category-name:not(:read-only):hover"),
-    ).toContain("background: var(--dialog-inset)");
+    expect(nameHover).toContain("background: var(--dialog-inset)");
+    expect(nameHover).toContain("border-color: var(--dialog-border-strong)");
+    const nameFocus = declarationBlock(
+      hub,
+      ".takeoff-object-name .category-name:not(:read-only):focus",
+    );
+    expect(nameFocus).toContain("background: var(--dialog-inset)");
+    // The dark-palette chrome override must not repaint hover/focus with
+    // the lighter --dialog-head band, and must spare read-only names.
+    const chrome = readCss("src/styles/themes/chrome.css");
+    const chromeName = chrome.slice(chrome.indexOf(".takeoff-object-name\n  .category-name"));
+    expect(chromeName).toContain("background: var(--dialog-inset)");
+    expect(chromeName).not.toContain("background: var(--dialog-head)");
+    expect(chrome.slice(chrome.indexOf(".takeoff-object-name\n  .category-name"))).toContain(
+      ".category-name:not(:read-only):focus",
+    );
     // Override inputs are wide enough for the inherited placeholder.
     expect(declarationBlock(hub, ".takeoff-object-quantity .category-override-input")).toContain(
       "width: 104px",

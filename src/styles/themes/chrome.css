@@ -500,18 +500,25 @@
   color: var(--muted);
 }
 
+/*
+ * Editable object names keep the shared dialog-input surface
+ * (--dialog-inset, as for every other .modal .input) on hover and focus;
+ * only the border deepens. The lighter --dialog-head band here made the
+ * name field read greyer than the search/add inputs above it. Read-only
+ * built-in names keep the calm transparent look from takeoffSettings.css.
+ */
 :root:not([data-theme="light-green"]):not([data-theme="light-grey"])
   .modal
   .takeoff-object-name
-  .category-name:not(:read-only):hover {
-  background: var(--dialog-head);
+  .category-name:not(:read-only):not(:disabled):hover {
+  background: var(--dialog-inset);
   border-color: var(--dialog-border-strong);
 }
 
 :root:not([data-theme="light-green"]):not([data-theme="light-grey"])
   .modal
   .takeoff-object-name
-  .category-name:focus {
-  background: var(--dialog-head);
+  .category-name:not(:read-only):focus {
+  background: var(--dialog-inset);
   border-color: var(--accent);
 }
