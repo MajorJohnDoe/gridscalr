@@ -435,7 +435,7 @@ export function openPreferencesDialog(): void {
       body: host,
       wide: true,
       className: "modal-preferences",
-      actions: [{ label: t("common.close"), value: "close", primary: true }],
+      actions: [{ label: t("common.close"), value: "close" }],
       onMount: (_modal, close) => {
         activePreferencesClose = close;
       },

@@ -150,7 +150,7 @@ export function customCardsSection(): HTMLElement {
   const form = el("form", "takeoff-custom-card-form");
   form.addEventListener("submit", (event) => event.preventDefault());
 
-  const nameInput = el("input", "takeoff-custom-card-name");
+  const nameInput = el("input", "input takeoff-custom-card-name");
   nameInput.type = "text";
   nameInput.disabled = store.readOnly;
   nameInput.setAttribute("aria-label", t("takeoffSettings.customCards.nameLabel"));
@@ -213,7 +213,7 @@ export function customCardsSection(): HTMLElement {
   error.setAttribute("role", "alert");
   error.hidden = true;
 
-  const add = el("button", "btn btn-small btn-primary takeoff-custom-card-add");
+  const add = el("button", "btn btn-primary takeoff-custom-card-add");
   add.type = "button";
   add.disabled = store.readOnly;
   add.textContent = t("takeoffSettings.customCards.add");
@@ -259,7 +259,14 @@ export function customCardsSection(): HTMLElement {
     nameInput.focus();
   });
 
-  form.append(nameField, kindField, sourceField, visibleField, error, add);
+  // Flat v8 layout (#565): the Name/Kind/Source fields in one grid row, then
+  // the visible checkbox and the add button on their own row; the error
+  // line keeps its place below them.
+  const fieldsRow = el("div", "takeoff-custom-card-fields");
+  fieldsRow.append(nameField, kindField, sourceField);
+  const actionsRow = el("div", "takeoff-custom-card-actions");
+  actionsRow.append(visibleField, add);
+  form.append(fieldsRow, actionsRow, error);
   fillSources();
 
   root.append(list, empty, confirm, form);

@@ -82,34 +82,50 @@
   margin: 0;
 }
 
+/*
+ * Unboxed sections (v8, #565): a sentence-case heading and a muted note sit
+ * directly on the dialog surface; raised cards and hairline lists inside the
+ * section carry the grouping instead of an outer panel. One language for the
+ * Mängd lenses, the takeoff hub, Preferences and Project settings, which all
+ * build their sections here.
+ */
 .settings-section {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 0 12px 12px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--dialog-panel);
-  overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
 }
 
 .settings-section h3 {
-  margin: 0 -12px;
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--border);
-  background: var(--dialog-head);
-  color: var(--text);
-  font-size: 11px;
-  font-weight: 650;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-strong);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.settings-section > h3 + .settings-note {
+  margin-top: -4px;
+}
+
+.settings-section > .btn {
+  align-self: flex-start;
 }
 
 .settings-note {
   margin: -2px 0 0;
   color: var(--muted-2);
-  font-size: 11.5px;
+  font-size: 12.5px;
   line-height: 1.5;
+  max-width: 72ch;
 }
 
 .settings-subtitle {
@@ -362,4 +378,114 @@
   gap: 8px;
   color: var(--muted);
   font-size: 12px;
+}
+
+/*
+ * Dialog-family chrome (v8, #565): the Mängd workspace, the takeoff hub,
+ * Preferences and Project settings share one flat dialog surface — a flat
+ * header with a sentence-case subtitle, a 20 px body, a flat footer band and
+ * sentence-case field labels. Other dialogs keep their banded chrome.
+ */
+.takeoff-dialog-modal .modal-header,
+.takeoff-settings-modal .modal-header,
+.modal-preferences .modal-header,
+.modal-settings .modal-header {
+  align-items: flex-start;
+  padding: 16px 20px 0;
+  border-bottom-color: transparent;
+  background: var(--dialog-shell);
+}
+
+.takeoff-dialog-modal .modal-header h2,
+.takeoff-settings-modal .modal-header h2,
+.modal-preferences .modal-header h2,
+.modal-settings .modal-header h2 {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.takeoff-dialog-modal .modal-subtitle,
+.takeoff-settings-modal .modal-subtitle,
+.modal-preferences .modal-subtitle,
+.modal-settings .modal-subtitle {
+  margin-top: 2px;
+  color: var(--muted-2);
+  font-size: 12.5px;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.takeoff-dialog-modal .modal-body,
+.takeoff-settings-modal .modal-body,
+.modal-preferences .modal-body,
+.modal-settings .modal-body {
+  padding: 20px;
+}
+
+.takeoff-dialog-modal .modal-footer,
+.takeoff-settings-modal .modal-footer,
+.modal-preferences .modal-footer,
+.modal-settings .modal-footer {
+  padding: 12px 20px;
+  border-top-color: var(--dialog-border);
+  background: var(--dialog-shell);
+}
+
+.takeoff-dialog-modal .field-label,
+.takeoff-settings-modal .field-label,
+.modal-preferences .field-label,
+.modal-settings .field-label {
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.takeoff-dialog-modal .check-row,
+.takeoff-settings-modal .check-row,
+.modal-preferences .check-row,
+.modal-settings .check-row {
+  padding: 5px 0;
+  margin-top: 0;
+}
+
+/* Section rhythm inside a scrolling category pane: the pane gap plus this
+   margin give the 28 px between unboxed sections; the data cards stack in a
+   plain block, so they carry the full margin. */
+.dialog-pane > .settings-section {
+  margin-bottom: 16px;
+}
+
+.dialog-pane > .settings-section:last-child,
+.settings-data-cards > .settings-section:last-child {
+  margin-bottom: 0;
+}
+
+.settings-data-cards > .settings-section {
+  margin-bottom: 28px;
+}
+
+/* Left navigation (Preferences / Project settings / takeoff hub): the v8
+   side menu keeps its column, with the content starting after a 26 px gap. */
+.modal-preferences .dialog-columns,
+.modal-settings .dialog-columns {
+  grid-template-columns: 204px minmax(0, 1fr);
+  gap: 26px;
+}
+
+.modal-preferences .dialog-nav .dialog-tab,
+.modal-settings .dialog-nav .dialog-tab {
+  padding: 8px 12px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+@media (max-width: 700px) {
+  .modal-preferences .dialog-columns,
+  .modal-settings .dialog-columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
 }

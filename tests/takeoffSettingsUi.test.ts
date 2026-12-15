@@ -551,6 +551,25 @@ describe("takeoff settings Objects layout", () => {
     const appliesBlock = declarationBlock(hub, ".takeoff-object-applies");
     expect(appliesBlock).toContain("background: transparent");
     expect(appliesBlock).toContain("border: 0");
+    // Unboxed sections (v8, #565): the shared section is transparent with a
+    // sentence-case heading, and the Mängd overview KPI grid is four across.
+    const settings = readCss("src/styles/settings.css");
+    expect(declarationBlock(settings, ".settings-section")).toContain("background: transparent");
+    expect(declarationBlock(settings, ".settings-section")).toContain("border: 0");
+    expect(declarationBlock(settings, ".settings-section h3")).toContain("text-transform: none");
+    const dialog = readCss("src/styles/takeoffDialog.css");
+    expect(declarationBlock(dialog, ".takeoff-dialog-overview .schedules-cards")).toContain(
+      "grid-template-columns: repeat(4, minmax(0, 1fr))",
+    );
+    // Fed-by pill toggles: a real covering checkbox, accent wash when on.
+    expect(declarationBlock(hub, ".chip-toggle input")).toContain("position: absolute");
+    expect(declarationBlock(hub, ".chip-toggle input")).toContain("opacity: 0");
+    expect(declarationBlock(hub, ".chip-toggle:has(input:checked) span")).toContain(
+      "background: var(--accent-soft)",
+    );
+    // The custom key-figure form carries no outer container (v8, #565).
+    expect(declarationBlock(hub, ".takeoff-custom-card-form")).toContain("border: 0");
+    expect(declarationBlock(hub, ".takeoff-custom-card-form")).toContain("background: transparent");
   });
 
   it("derives segment counts and search matching from the stored lists", () => {
@@ -625,6 +644,43 @@ describe("takeoff settings cards", () => {
     expect(store.project!.countTypes.find((entry) => entry.id === door.id)?.summaryRole).toBe(
       "door",
     );
+  });
+
+  it("renders fed-by sources as chip toggles and a flat custom-card form (v8, #565)", () => {
+    const project = makeProject();
+    store.setProject(project, null);
+    void openTakeoffSettingsDialog({ tab: "cards" });
+
+    // The fed-by line is always shown, ticked or not, as in the prototype.
+    expect(modal().textContent).toContain("Fed by — Tick the categories that count as walls.");
+    expect(modal().textContent).toContain("Fed by — Tick the count types that count as doors.");
+    const wallFeed = labelled<HTMLInputElement>("Feed the Walls key figure from Wall");
+    const chip = wallFeed.closest("label");
+    expect(chip?.classList.contains("chip-toggle")).toBe(true);
+    expect(wallFeed.type).toBe("checkbox");
+    wallFeed.checked = true;
+    wallFeed.dispatchEvent(new Event("change"));
+    const wall = project.categories.find((entry) => entry.name === "Wall")!;
+    expect(store.project!.categories.find((entry) => entry.id === wall.id)?.summaryRole).toBe(
+      "wall",
+    );
+    store.undo();
+
+    // The add row is a flat field grid plus a checkbox/button row.
+    const fields = modal().querySelector(".takeoff-custom-card-fields");
+    expect(fields?.querySelector(".takeoff-custom-card-name")).toBeTruthy();
+    expect(fields?.querySelector(".takeoff-custom-card-kind")).toBeTruthy();
+    expect(fields?.querySelector(".takeoff-custom-card-source")).toBeTruthy();
+    expect(
+      modal()
+        .querySelector<HTMLInputElement>(".takeoff-custom-card-name")
+        ?.classList.contains("input"),
+    ).toBe(true);
+    const actions = modal().querySelector(".takeoff-custom-card-actions");
+    expect(actions?.querySelector(".takeoff-custom-card-visible")).toBeTruthy();
+    const add = modal().querySelector<HTMLButtonElement>(".takeoff-custom-card-add");
+    expect(add?.classList.contains("btn-primary")).toBe(true);
+    expect(add?.classList.contains("btn-small")).toBe(false);
   });
 
   it("keeps a stored source that no card uses out of the interface", () => {

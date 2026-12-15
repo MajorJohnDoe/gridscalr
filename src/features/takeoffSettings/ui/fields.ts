@@ -60,7 +60,7 @@ export function fieldsSection(onReturn: () => void): HTMLElement {
   }
   root.append(setsBlock);
 
-  const manage = el("button", "btn btn-small btn-primary", t("fields.manage"));
+  const manage = el("button", "btn", t("fields.manage"));
   manage.type = "button";
   manage.addEventListener("click", () => {
     void openFieldsDialog().then(onReturn);

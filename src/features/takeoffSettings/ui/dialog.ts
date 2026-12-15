@@ -63,6 +63,6 @@ export function openTakeoffSettingsDialog(
     // settings surface so the Actions column is never clipped.
     extraWide: true,
     className: "modal-settings takeoff-settings-modal",
-    actions: [{ label: t("common.close"), value: "close", primary: true }],
+    actions: [{ label: t("common.close"), value: "close" }],
   }).then(() => undefined);
 }

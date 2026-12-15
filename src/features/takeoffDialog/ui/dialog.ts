@@ -117,7 +117,9 @@ export function openTakeoffDialog(options: TakeoffDialogOptions = {}): Promise<v
     body,
     extraWide: true,
     className: "takeoff-dialog-modal",
-    actions: [{ label: t("common.close"), value: "close", primary: true }],
+    // Plain raised footer button, as in the v8 prototype (#565); the
+    // initial-focus fallback still lands on it.
+    actions: [{ label: t("common.close"), value: "close" }],
     onMount: (_modal, close) => {
       closeDialog = close;
       showLens(current);

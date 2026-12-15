@@ -111,9 +111,19 @@ describe("takeoff dialog lenses", () => {
       [...modal().querySelectorAll(".takeoff-dialog-tab")].map((node) => node.textContent?.trim()),
     ).toEqual(["Overview", "Objects", "Fields", "Tables", "Key figures", "Order"]);
     expect(lensButton("Overview").getAttribute("aria-current")).toBe("true");
+    expect(lensButton("Overview").classList.contains("is-active")).toBe(true);
+    // The footer Close is the prototype's plain raised button (v8, #565).
+    const close = modal().querySelector<HTMLButtonElement>(".modal-footer .btn");
+    expect(close?.textContent?.trim()).toBe("Close");
+    expect(close?.classList.contains("btn-primary")).toBe(false);
     expect(modal().querySelector(".takeoff-dialog-overview")).toBeTruthy();
     // The shared KPI cards and the order headline numbers are live views.
     expect(modal().querySelectorAll(".schedules-card").length).toBeGreaterThan(0);
+    expect(
+      modal().querySelectorAll(".takeoff-dialog-overview .schedules-cards > article"),
+    ).toHaveLength(4);
+    expect(modal().querySelectorAll(".takeoff-dialog-overview .quantity-kpi")).toHaveLength(4);
+    expect(modal().querySelectorAll(".takeoff-dialog-order-row").length).toBeGreaterThan(0);
     expect(modal().querySelector(".quantity-kpis")).toBeTruthy();
     expect(modal().textContent).toContain("Total to order");
     expect(store.revision).toBe(revision);

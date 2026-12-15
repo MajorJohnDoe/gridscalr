@@ -4,22 +4,52 @@
 .takeoff-dialog {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 20px;
   min-width: 0;
 }
 
+/*
+ * Lens tabs (v8, #565): an underline row spanning the dialog width — no
+ * boxed container. The negative margins cancel the modal body's 20 px
+ * padding so the hairline runs edge to edge, as in the prototype; the
+ * active lens is white semibold text over a 2 px accent rule.
+ */
 .takeoff-dialog-nav {
   display: flex;
   flex-wrap: wrap;
   gap: 2px;
-  padding: 4px;
-  border: 1px solid var(--border);
-  border-radius: 5px;
-  background: var(--dialog-inset);
+  margin: -20px -20px 0;
+  padding: 12px 16px 0;
+  border: 0;
+  border-bottom: 1px solid var(--dialog-border);
+  border-radius: 0;
+  background: transparent;
 }
 
 .takeoff-dialog-tab {
   flex: 0 0 auto;
+  margin-bottom: -1px;
+  padding: 8px 12px 10px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 6px 6px 0 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: left;
+}
+
+.takeoff-dialog-tab:hover {
+  background: var(--dialog-panel);
+  color: var(--text-strong);
+}
+
+.takeoff-dialog-tab.is-active {
+  border-bottom-color: var(--accent);
+  background: transparent;
+  color: var(--text-strong);
+  font-weight: 600;
 }
 
 .takeoff-dialog-content {
@@ -30,38 +60,179 @@
   max-height: min(76vh, 820px);
 }
 
+/*
+ * Overview KPI cards (v8, #565): one responsive row of raised cards on the
+ * dialog ground — no outer panel, no per-card border. Sentence-case labels,
+ * a large tabular value and a plain accent Configure link. Scoped to the
+ * Mängd dialog; the Takeoff tab panel keeps its compact cards.
+ */
 .takeoff-dialog-overview .schedules-cards {
-  margin-bottom: 12px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 8px;
 }
 
+.takeoff-dialog-modal .schedules-card {
+  gap: 2px;
+  padding: 14px 16px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--dialog-panel);
+}
+
+.takeoff-dialog-modal .schedules-card-label {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.takeoff-dialog-modal .schedules-card-value {
+  color: var(--text-strong);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.takeoff-dialog-modal .schedules-card-unit {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.takeoff-dialog-modal .schedules-card-note {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.takeoff-dialog-modal .schedules-card-configure {
+  min-height: 24px;
+  margin-top: 6px;
+  padding: 2px 4px 2px 0;
+  border-color: transparent;
+  background: transparent;
+  color: var(--accent-strong);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.takeoff-dialog-modal .schedules-card-configure:hover:not(:disabled) {
+  text-decoration: underline;
+}
+
+/* Order headline, same card language (overview sub-section and Order lens). */
+.takeoff-dialog-modal .quantity-kpis {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  padding: 0;
+}
+
+.takeoff-dialog-overview .quantity-kpis {
+  margin-top: 8px;
+}
+
+.takeoff-dialog-modal .quantity-kpi {
+  padding: 14px 16px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--dialog-panel);
+}
+
+.takeoff-dialog-modal .quantity-kpi-label {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.takeoff-dialog-modal .quantity-kpi-value {
+  margin-top: 2px;
+  color: var(--text-strong);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.takeoff-dialog-modal .quantity-kpi.is-accent .quantity-kpi-value {
+  color: var(--text-strong);
+}
+
+.takeoff-dialog-modal .quantity-kpi-unit {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+/* Overview sub-headings read as the prototype's own section headings. */
+.takeoff-dialog-overview > h4 {
+  margin: 20px 0 0;
+  color: var(--text-strong);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+/* Order totals and waste rows (v8 kv-list): hairline rows, plain values. */
 .takeoff-dialog-order-rows {
   list-style: none;
-  margin: 0 0 12px;
+  margin: 8px 0 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 0;
 }
 
 .takeoff-dialog-order-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 14px;
   flex-wrap: wrap;
-  padding: 6px 8px;
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  background: var(--dialog-panel);
+  padding: 10px 4px;
+  border: 0;
+  border-bottom: 1px solid var(--dialog-border);
+  border-radius: 0;
+  background: transparent;
+}
+
+.takeoff-dialog-order-row:last-child {
+  border-bottom: 0;
 }
 
 .takeoff-dialog-order-label {
   flex: 1 1 180px;
   min-width: 0;
+  color: var(--text);
 }
 
-.takeoff-dialog-order-value {
-  font-weight: 600;
-  color: var(--text-strong);
+.takeoff-dialog-modal .takeoff-dialog-order-value {
+  min-height: 24px;
+  padding: 2px 4px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.takeoff-dialog-order-value:hover {
+  text-decoration: underline;
+}
+
+.takeoff-dialog-modal .takeoff-dialog-link {
+  min-height: 24px;
+  padding: 2px 4px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--accent-strong);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.takeoff-dialog-link:hover:not(:disabled) {
+  text-decoration: underline;
 }
 
 .takeoff-dialog-excluded {
@@ -72,12 +243,13 @@
   min-width: 0;
 }
 
-/* Trace region: clicked numbers explain themselves here, over the canvas. */
+/* Trace region: clicked numbers explain themselves here, over the canvas.
+   A raised card on the dialog ground, like the KPI cards around it. */
 .takeoff-trace-region {
-  margin: 0 0 12px;
-  padding: 10px 12px;
-  border: 1px solid color-mix(in srgb, var(--jade) 45%, transparent);
-  border-radius: 5px;
+  margin: 16px 0 0;
+  padding: 14px 16px;
+  border: 0;
+  border-radius: 10px;
   background: var(--dialog-panel);
 }
 
@@ -130,6 +302,7 @@
   display: flex;
   align-items: baseline;
   gap: 4px;
+  height: auto;
   padding: 0;
   border: 0;
   background: transparent;
@@ -139,8 +312,15 @@
 }
 
 .quantity-kpi .quantity-kpi-trace {
-  display: block;
+  /* Flex column, not block: the label and the 22 px value stack at their
+     natural heights instead of overlapping the button's smaller line box
+     (the value otherwise spills past the card's bottom edge). */
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
   width: 100%;
+  height: auto;
   padding: 0;
   border: 0;
   background: transparent;
@@ -152,4 +332,101 @@
 
 .quantity-kpi .quantity-kpi-trace .quantity-kpi-label {
   text-align: left;
+}
+
+/*
+ * Order lens inside the Mängd dialog (v8, #565): the same flat language as
+ * the Objects table — a four-column filter grid, then a horizontal-line
+ * table on the dialog ground. The standalone Order dialog keeps its boxed
+ * framed table; every rule here is scoped to the Mängd dialog.
+ */
+.takeoff-dialog-modal .quantity-filters {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px 16px;
+  padding: 20px 0 0;
+  border-bottom: 0;
+}
+
+.takeoff-dialog-modal .quantity-field.quantity-field-wide {
+  grid-column: auto;
+}
+
+.takeoff-dialog-modal .quantity-layers.quantity-field-wide {
+  grid-column: auto;
+  align-self: end;
+}
+
+.takeoff-dialog-modal .quantity-layers-summary {
+  padding: 7px 10px;
+  font-size: 12px;
+}
+
+.takeoff-dialog-modal .quantity-hidden-row {
+  grid-column: span 2;
+  align-self: center;
+}
+
+.takeoff-dialog-modal .quantity-filter-actions {
+  grid-column: span 2;
+  align-self: center;
+  justify-content: flex-start;
+}
+
+.takeoff-dialog-modal .quantity-table-wrap {
+  padding: 14px 0 0;
+}
+
+.takeoff-dialog-modal .quantity-table {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.takeoff-dialog-modal .quantity-table thead th {
+  padding: 6px 10px 8px;
+  border-bottom: 1px solid var(--dialog-border-strong);
+  background: transparent;
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+}
+
+.takeoff-dialog-modal .quantity-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--dialog-border);
+}
+
+.takeoff-dialog-modal .quantity-table tbody tr:nth-child(even) {
+  background: transparent;
+}
+
+.takeoff-dialog-modal .quantity-table tbody tr:hover {
+  background: var(--dialog-head);
+}
+
+.takeoff-dialog-modal .quantity-table tbody tr:focus-within {
+  background: color-mix(in srgb, var(--accent) 12%, var(--dialog-shell));
+}
+
+.takeoff-dialog-modal .quantity-table-order {
+  color: var(--text-strong);
+}
+
+.takeoff-dialog-modal .quantity-table-total td {
+  border-top: 1px solid var(--dialog-border-strong);
+  border-bottom: 0;
+  background: transparent;
+  color: var(--text);
+}
+
+.takeoff-dialog-modal .quantity-table-total td:first-child {
+  color: var(--text-strong);
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  .takeoff-dialog-overview .schedules-cards,
+  .takeoff-dialog-modal .quantity-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }

@@ -38,7 +38,7 @@ export function openSettingsDialog(initialCategory: SettingsCategory = "project"
       {
         id: "display",
         label: t("settings.navDisplay"),
-        render: () => [displaySection(() => void openTakeoffSettingsDialog())],
+        render: () => displaySection(() => void openTakeoffSettingsDialog()),
       },
       {
         id: "stamps",
@@ -56,6 +56,6 @@ export function openSettingsDialog(initialCategory: SettingsCategory = "project"
     body: layout.body,
     wide: true,
     className: "modal-settings",
-    actions: [{ label: t("settings.close"), value: "close", primary: true }],
+    actions: [{ label: t("settings.close"), value: "close" }],
   });
 }

@@ -301,8 +301,32 @@
 :root:not([data-theme="light-green"]):not([data-theme="light-grey"]) .modal .quantity-order-trace {
   background: transparent;
   border-color: transparent;
-  color: var(--jade-bright);
-  font-weight: 700;
+  color: var(--text-strong);
+  font-weight: 600;
+}
+
+/*
+ * Configure links in the Mängd dialog (v8, #565): plain accent text buttons,
+ * not boxed pills — the trace exemption above keeps them off the raised
+ * button surface, this rule gives them the prototype's link treatment.
+ */
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"]) .modal .takeoff-dialog-link,
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"])
+  .modal
+  .schedules-card-configure {
+  background: transparent;
+  border-color: transparent;
+  color: var(--accent);
+  font-weight: 400;
+}
+
+/* Order-total trace values in the overview rows (v8 kv-list): plain text,
+   not a pill resting on the row. */
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"]) .modal .takeoff-trace-value {
+  background: transparent;
+  border-color: transparent;
+  color: var(--text);
+  font-weight: 400;
 }
 
 /* Card surfaces inside dialogs sit on the raised dialog step, not the
@@ -364,13 +388,15 @@
   border-color: color-mix(in srgb, var(--accent) 45%, var(--dialog-border));
 }
 
-/* Active Mängd lens tab: slightly raised surface, soft blue underline. */
+/* Active Mängd lens tab (v8, #565): transparent ground, white semibold
+   text and the accent underline from the tab's bottom border. */
 :root:not([data-theme="light-green"]):not([data-theme="light-grey"])
   .modal
   .takeoff-dialog-tab.is-active {
-  background: var(--dialog-head);
+  background: transparent;
   border-color: transparent;
-  box-shadow: inset 0 -2px 0 var(--accent);
+  border-bottom-color: var(--accent);
+  box-shadow: none;
   color: var(--text-strong);
 }
 

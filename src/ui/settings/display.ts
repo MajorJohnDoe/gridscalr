@@ -9,7 +9,7 @@ import { checkRow, field, section } from "../settingsControls";
  * Phase 2, so this section keeps one link row rather than a second set of card
  * controls.
  */
-export function displaySection(onOpenTakeoffSettings: () => void): HTMLElement {
+export function displaySection(onOpenTakeoffSettings: () => void): HTMLElement[] {
   const project = store.project!;
   const wrap = section(t("settings.displayTitle"));
   wrap.append(
@@ -57,6 +57,7 @@ export function displaySection(onOpenTakeoffSettings: () => void): HTMLElement {
   open.type = "button";
   open.addEventListener("click", onOpenTakeoffSettings);
   takeoff.append(open);
-  wrap.append(takeoff);
-  return wrap;
+  // Two sibling sections on the unboxed pane (v8, #565), not a boxed
+  // section nested inside the display section.
+  return [wrap, takeoff];
 }
