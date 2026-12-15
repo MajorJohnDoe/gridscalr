@@ -502,27 +502,36 @@ describe("takeoff settings Objects layout", () => {
     }
   });
 
-  it("pins the Actions column and sizes the hub as an extra-wide window", () => {
+  it("sizes the hub extra-wide with a sticky toolbar and calm table (v8)", () => {
     const dialogs = readCss("src/styles/dialogs.css");
     expect(declarationBlock(dialogs, ".modal.modal-extra-wide")).toContain(
       "width: min(1080px, calc(100vw - 16px))",
     );
     const hub = readCss("src/styles/takeoffSettings.css");
-    // The pinned column is what keeps the controls visible when the
-    // four-column table scrolls in a narrow window.
-    const pinned = declarationBlock(
-      hub,
-      ".takeoff-object-table th:last-child,\n.takeoff-object-table td:last-child",
+    // v8: no pinned Actions column and no per-cell box — the four-column
+    // table scrolls horizontally in a narrow window and the actions are
+    // quiet right-aligned icons.
+    expect(hub).not.toContain("td:last-child {\n  position: sticky");
+    expect(declarationBlock(hub, ".takeoff-object-actions")).toContain("justify-content: flex-end");
+    expect(declarationBlock(hub, ".takeoff-object-actions .category-action")).toContain(
+      "opacity: 0.55",
     );
-    expect(pinned).toContain("position: sticky");
-    expect(pinned).toContain("right: 0");
+    // The table header is not sticky and carries no band: it scrolls away
+    // with the rows, with a strong rule under it.
+    const head = declarationBlock(hub, ".takeoff-object-table thead th");
+    expect(head).not.toContain("position: sticky");
+    expect(head).not.toContain("background:");
+    expect(head).toContain("border-bottom: 1px solid var(--dialog-border-strong)");
     expect(declarationBlock(hub, ".takeoff-object-table-wrap")).toContain("overflow-x: auto");
     // The add row wraps rather than squeezing the table above it.
     expect(declarationBlock(hub, ".takeoff-object-add .input-row")).toContain("flex-wrap: wrap");
-    // The toolbar and defaults strip stay pinned while the list scrolls.
+    // The whole toolbar block (search, add controls, defaults) stays
+    // pinned while the list scrolls, as one raised bordered surface.
     const sticky = declarationBlock(hub, ".takeoff-object-sticky");
     expect(sticky).toContain("position: sticky");
     expect(sticky).toContain("top: 0");
+    expect(sticky).toContain("border: 1px solid var(--dialog-border-strong)");
+    expect(sticky).toContain("background: var(--dialog-panel)");
     // The shared section's overflow:hidden would defeat the pinning.
     expect(declarationBlock(hub, ".settings-section.takeoff-objects")).toContain(
       "overflow: visible",
@@ -533,7 +542,7 @@ describe("takeoff settings Objects layout", () => {
     );
     expect(
       declarationBlock(hub, ".takeoff-object-name .category-name:not(:read-only):hover"),
-    ).toContain("background: var(--bg-deep)");
+    ).toContain("background: var(--dialog-inset)");
     // Override inputs are wide enough for the inherited placeholder.
     expect(declarationBlock(hub, ".takeoff-object-quantity .category-override-input")).toContain(
       "width: 104px",

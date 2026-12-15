@@ -210,30 +210,41 @@
 }
 
 /*
- * Unified neutral dark dialog scheme (maintainer reference screenshot):
- * every non-light palette shares the charcoal ramp in tokens.css; this
- * block adds the matching dialog-local text, button, tab and focus colours
- * so dialogs read as one neutral dark surface set in every dark palette.
- * The light palettes (light-green, light-grey) match neither :not() and
- * keep their own dialog styling byte-untouched.
+ * Unified neutral dark dialog scheme (v8, #562): every non-light palette
+ * shares the v8 ramp in tokens.css; this block adds the matching
+ * dialog-local text, accent, button, tab and focus colours so dialogs read
+ * as one neutral dark surface set in every dark palette, whatever the
+ * palette's own accent hue is outside dialogs. The light palettes
+ * (light-green, light-grey) match neither :not() and keep their own dialog
+ * styling byte-untouched.
  */
 :root:not([data-theme="light-green"]):not([data-theme="light-grey"]) .modal {
-  --text: #e9ebee;
-  --text-strong: #f5f7f9;
-  /* Muted dialog text lightened from #9AA3AD: at 4.05:1 on the custom-card
-     field surface (#404040) and 3.79:1 on the hovered trace button (#3D454F)
-     it failed axe AA. #B2B9C2 measures 5.24:1 and 4.91:1 on those surfaces
-     and stays a clear step below primary text (#E9EBEE). */
-  --muted: #b2b9c2;
-  --modal-border: #4a515c;
-  --focus-ring: #6ea8fe;
+  --text: #dadee3;
+  --text-strong: #f0f2f5;
+  /* v8 muted text: #AFB4BF measures 6.47:1 on the shell, 5.77:1 on the
+     panel step and 5.18:1 on the head step, so it stays AA on every dialog
+     surface while keeping a clear step below the primary text. */
+  --muted: #afb4bf;
+  /* One dialog accent/danger in every dark palette (v8): pale steel blue
+     with dark ink on the solid primary, pale pink for destructive text. */
+  --jade: #b8d4f1;
+  --jade-bright: #d7e8f8;
+  --jade-dim: rgba(184, 212, 241, 0.12);
+  --accent: #b8d4f1;
+  --accent-strong: #d7e8f8;
+  --accent-soft: rgba(184, 212, 241, 0.12);
+  --on-accent: #122536;
+  --danger: #f8cdcd;
+  --status-danger: #f8cdcd;
+  --modal-border: #5a6371;
+  --focus-ring: #b8d4f1;
 }
 
 :root:not([data-theme="light-green"]):not([data-theme="light-grey"]) .modal .btn,
 :root:not([data-theme="light-green"]):not([data-theme="light-grey"]) .modal .btn-ghost {
-  background: #343a42;
-  border-color: #4a515c;
-  color: #e9ebee;
+  background: var(--dialog-panel);
+  border-color: var(--dialog-border);
+  color: var(--text);
 }
 
 :root:not([data-theme="light-green"]):not([data-theme="light-grey"])
@@ -242,9 +253,9 @@
 :root:not([data-theme="light-green"]):not([data-theme="light-grey"])
   .modal
   .btn-ghost:hover:not(:disabled) {
-  background: #3d454f;
-  border-color: #5b6470;
-  color: #f5f7f9;
+  background: var(--dialog-head);
+  border-color: var(--dialog-border-strong);
+  color: var(--text-strong);
 }
 
 /*
@@ -270,35 +281,56 @@
 }
 
 :root:not([data-theme="light-green"]):not([data-theme="light-grey"]) .modal-close:hover {
-  background: #343a42;
-  border-color: #4a515c;
+  background: var(--dialog-panel);
+  border-color: var(--dialog-border);
 }
 
 :root:not([data-theme="light-green"]):not([data-theme="light-grey"]) .modal .segmented {
-  background: #1d2025;
-  border-color: #4a515c;
+  background: var(--dialog-inset);
+  border-color: var(--dialog-border);
 }
 
 :root:not([data-theme="light-green"]):not([data-theme="light-grey"])
   .modal
   .segmented-btn[aria-pressed="true"] {
-  background: #343a42;
-  color: #f5f7f9;
+  background: var(--dialog-head);
+  color: var(--text-strong);
 }
 
 :root:not([data-theme="light-green"]):not([data-theme="light-grey"]) .modal .dialog-tab:hover {
-  background: #2e333b;
-  color: #e9ebee;
+  background: var(--dialog-panel);
+  color: var(--text);
+}
+
+/* Settings left navigation (v8 side-link): the active entry wears the accent
+   wash with a 3 px accent bar, not a boxed head band. The takeoff lens tabs
+   keep their own underline rule below (more specific selector). */
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"]) .modal .dialog-nav {
+  border-right-color: var(--dialog-border);
+}
+
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"]) .modal .dialog-tab.is-active {
+  background: var(--accent-soft);
+  border-color: transparent;
+  box-shadow: inset 3px 0 0 var(--accent);
+  color: var(--text-strong);
+}
+
+/* Switches rest on the inset step inside a dialog, like the segmented
+   control; the on state follows the v8 accent wash above. */
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"]) .modal .switch {
+  background: var(--dialog-inset);
+  border-color: var(--dialog-border);
 }
 
 /* Active Mängd lens tab: slightly raised surface, soft blue underline. */
 :root:not([data-theme="light-green"]):not([data-theme="light-grey"])
   .modal
   .takeoff-dialog-tab.is-active {
-  background: #33373f;
+  background: var(--dialog-head);
   border-color: transparent;
-  box-shadow: inset 0 -2px 0 #6ea8fe;
-  color: #f5f7f9;
+  box-shadow: inset 0 -2px 0 var(--accent);
+  color: var(--text-strong);
 }
 
 /*
@@ -315,7 +347,8 @@
 :root:not([data-theme="light-green"]):not([data-theme="light-grey"])
   .modal
   .takeoff-object-defaults {
-  background: var(--dialog-inset);
+  background: transparent;
+  border-color: transparent;
 }
 
 :root:not([data-theme="light-green"]):not([data-theme="light-grey"])
@@ -331,7 +364,9 @@
   .takeoff-object-table
   thead
   th {
-  background: var(--dialog-head);
+  /* The header is not sticky and carries no band (v8): it scrolls away
+     with the rows under the sticky toolbar block. */
+  background: transparent;
   color: var(--muted);
 }
 
@@ -366,7 +401,7 @@
   .takeoff-object-table
   tbody
   tr:hover {
-  background: rgba(255, 255, 255, 0.045);
+  background: var(--dialog-head);
 }
 
 :root:not([data-theme="light-green"]):not([data-theme="light-grey"])
@@ -374,32 +409,7 @@
   .takeoff-object-table
   tbody
   tr:focus-within {
-  background: color-mix(in srgb, #6ea8fe 10%, var(--dialog-inset));
-}
-
-:root:not([data-theme="light-green"]):not([data-theme="light-grey"])
-  .modal
-  .takeoff-object-table
-  td:last-child {
-  background: var(--dialog-inset);
-}
-
-:root:not([data-theme="light-green"]):not([data-theme="light-grey"])
-  .modal
-  .takeoff-object-table
-  tbody
-  tr:hover
-  td:last-child {
-  background: color-mix(in srgb, #ffffff 4.5%, var(--dialog-inset));
-}
-
-:root:not([data-theme="light-green"]):not([data-theme="light-grey"])
-  .modal
-  .takeoff-object-table
-  tbody
-  tr:focus-within
-  td:last-child {
-  background: color-mix(in srgb, #6ea8fe 10%, var(--dialog-inset));
+  background: color-mix(in srgb, var(--accent) 12%, var(--dialog-shell));
 }
 
 :root:not([data-theme="light-green"]):not([data-theme="light-grey"])
@@ -412,9 +422,9 @@
   tbody
   tr:nth-child(even)
   td.takeoff-object-group-cell {
-  background: rgba(255, 255, 255, 0.03);
-  color: var(--muted);
-  border-bottom-color: var(--dialog-border);
+  background: var(--dialog-panel);
+  color: var(--text-strong);
+  border-bottom-color: var(--dialog-border-strong);
 }
 
 :root:not([data-theme="light-green"]):not([data-theme="light-grey"])
@@ -427,14 +437,14 @@
   .modal
   .takeoff-object-name
   .category-name:not(:read-only):hover {
-  background: rgba(255, 255, 255, 0.05);
-  border-color: #5b6470;
+  background: var(--dialog-head);
+  border-color: var(--dialog-border-strong);
 }
 
 :root:not([data-theme="light-green"]):not([data-theme="light-grey"])
   .modal
   .takeoff-object-name
   .category-name:focus {
-  background: rgba(255, 255, 255, 0.05);
-  border-color: #6ea8fe;
+  background: var(--dialog-head);
+  border-color: var(--accent);
 }

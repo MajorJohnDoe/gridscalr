@@ -8,7 +8,7 @@
 (function () {
   var palettes = {
     steel: {
-      bg: "#535353",
+      bg: "#595959",
       text: "#e6e6e6",
       panel: "#4d4d4d",
       border: "#3f3f3f",

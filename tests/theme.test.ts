@@ -594,15 +594,15 @@ describe("shared dialog chrome (#523)", () => {
   });
 });
 
-describe("shared dark dialog ramp (#556)", () => {
-  // The phase-8 navy steps, now defined once for every shared dark palette.
+describe("shared dark dialog ramp (#556, v8 #562)", () => {
+  // The v8 steps, defined once for every shared dark palette.
   const RAMP = {
-    "--dialog-shell": "#23262b",
-    "--dialog-panel": "#2b2f36",
-    "--dialog-inset": "#1d2025",
-    "--dialog-head": "#33373f",
-    "--dialog-border": "#4a515c",
-    "--dialog-border-strong": "#5b6470",
+    "--dialog-shell": "#2b2f36",
+    "--dialog-panel": "#313740",
+    "--dialog-inset": "#1e2126",
+    "--dialog-head": "#383e48",
+    "--dialog-border": "#444b56",
+    "--dialog-border-strong": "#5a6371",
   };
   const lightness = (hex: string) => {
     const channels = [1, 3, 5].map(
@@ -686,7 +686,7 @@ describe("shared dark dialog ramp (#556)", () => {
     expect(
       issues.some(
         (issue) =>
-          issue.includes("--dialog-border on --dialog-panel") && issue.includes("needs 1.6:1"),
+          issue.includes("--dialog-border on --dialog-panel") && issue.includes("needs 1.3:1"),
       ),
     ).toBe(true);
     // The strong role has the higher bar, on the shared ramp too.
@@ -698,7 +698,7 @@ describe("shared dark dialog ramp (#556)", () => {
       checkThemeTokens("light-green", weakStrong, shared).some(
         (issue) =>
           issue.includes("--dialog-border-strong on --dialog-inset") &&
-          issue.includes("needs 2.1:1"),
+          issue.includes("needs 1.9:1"),
       ),
     ).toBe(true);
     // The light palettes define their own border values.
@@ -775,9 +775,9 @@ describe("boot theme sync (#427)", () => {
   }
 
   it("paints Steel by default and migrates Jade/Graphite before first paint (#516)", () => {
-    expect(runBootTheme(null)).toEqual({ theme: "steel", bg: "#535353" });
+    expect(runBootTheme(null)).toEqual({ theme: "steel", bg: "#595959" });
     for (const disabled of ["jade", "graphite", "default"]) {
-      expect(runBootTheme(disabled), disabled).toEqual({ theme: "steel", bg: "#535353" });
+      expect(runBootTheme(disabled), disabled).toEqual({ theme: "steel", bg: "#595959" });
     }
   });
 
@@ -786,6 +786,6 @@ describe("boot theme sync (#427)", () => {
     expect(runBootTheme("medium-grey").theme).toBe("medium-grey");
     expect(runBootTheme("system", false).theme).toBe("steel");
     expect(runBootTheme("system", true).theme).toBe("light-green");
-    expect(runBootTheme("unknown-theme")).toEqual({ theme: "steel", bg: "#535353" });
+    expect(runBootTheme("unknown-theme")).toEqual({ theme: "steel", bg: "#595959" });
   });
 });

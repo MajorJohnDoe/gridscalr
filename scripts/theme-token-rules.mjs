@@ -165,17 +165,19 @@ const PAIRS = [
   ["--muted", "--dialog-inset", 4.5],
   ["--text-strong", "--dialog-panel", 4.5],
   ["--text-strong", "--dialog-head", 4.5],
-  /* Dialog borders (#557): a border is drawn between two neighbouring
-     surfaces, so each role must stay visible against shell, panel and
-     inset alike — never only against the surface it happens to sit on in
-     one screenshot. The thresholds are the shipped minima across all
-     seven palettes; the strong role clears a higher bar everywhere. */
-  ["--dialog-border", "--dialog-shell", 1.6],
-  ["--dialog-border", "--dialog-panel", 1.6],
-  ["--dialog-border", "--dialog-inset", 1.6],
-  ["--dialog-border-strong", "--dialog-shell", 2.1],
-  ["--dialog-border-strong", "--dialog-panel", 2.1],
-  ["--dialog-border-strong", "--dialog-inset", 2.1],
+  /* Dialog borders (#557, v8 ramp #562): a border is drawn between two
+     neighbouring surfaces, so each role must stay visible against shell,
+     panel and inset alike — never only against the surface it happens to
+     sit on in one screenshot. The thresholds are the shipped v8 minima
+     across all seven palettes (border #444B56 clears the panel step at
+     1.36:1, strong #5A6371 at 1.97:1); the strong role clears a higher
+     bar everywhere. */
+  ["--dialog-border", "--dialog-shell", 1.3],
+  ["--dialog-border", "--dialog-panel", 1.3],
+  ["--dialog-border", "--dialog-inset", 1.3],
+  ["--dialog-border-strong", "--dialog-shell", 1.9],
+  ["--dialog-border-strong", "--dialog-panel", 1.9],
+  ["--dialog-border-strong", "--dialog-inset", 1.9],
   /* Scrollbar thumbs are UI-component affordances drawn over the panel and
      Markups surfaces (the track is transparent), so each state must clear
      the WCAG non-text 3:1 bar there; hover and active only get stronger. */
