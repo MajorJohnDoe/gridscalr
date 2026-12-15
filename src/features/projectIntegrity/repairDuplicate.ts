@@ -213,7 +213,12 @@ export function planDuplicateIds(project: Project, log: RepairChanges): void {
   // Schema 29 templates (F-153): the same rename-after-first rule inside each
   // snapshot. References inside the snapshot keep pointing at the shared id,
   // which still resolves to the first occurrence — the same semantics as the
-  // live entities above, so nothing is remapped.
+  // live entities above, so nothing is remapped. The template-id rename above
+  // only touches the project-level id, never snapshot contents. Snapshot
+  // contents are renamed only for a snapshot version this app understands:
+  // an unknown-version snapshot is left completely untouched here (its
+  // duplicates stay report-only), exactly like the prune guard in
+  // repairTemplates.ts — deletion is its only guided repair.
   const templates = Array.isArray(project.takeoffTemplates) ? project.takeoffTemplates : [];
   dedupe(
     {
@@ -230,6 +235,7 @@ export function planDuplicateIds(project: Project, log: RepairChanges): void {
   for (const template of templates) {
     const snapshot = template.snapshot as unknown;
     if (typeof snapshot !== "object" || snapshot === null) continue;
+    if ((snapshot as { version?: unknown }).version !== 1) continue;
     const snap = snapshot as {
       categories?: Project["categories"];
       countTypes?: Project["countTypes"];

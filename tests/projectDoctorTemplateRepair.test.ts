@@ -378,6 +378,80 @@ describe("broken template deletion repair", () => {
   });
 });
 
+describe("unknown-version snapshot protection (review P2/P3)", () => {
+  it("never renames inside a version-2 snapshot, while a version-1 control is renamed", () => {
+    const future = cleanTemplate("tpl_future_dup");
+    (future.snapshot as { version: number }).version = 2;
+    future.snapshot.categories.push({ id: "cat_floor", name: "Floor copy" });
+    const fieldCopy = structuredClone(future.snapshot.fieldDefinitions[0]);
+    fieldCopy.key = "fire_class_copy";
+    future.snapshot.fieldDefinitions.push(fieldCopy);
+    const control = cleanTemplate("tpl_control");
+    control.snapshot.categories.push({ id: "cat_floor", name: "Floor copy" });
+    const project = projectWith([future, control]);
+    const before = JSON.stringify(project);
+    const futureSnapshotBefore = JSON.stringify(project.takeoffTemplates![0].snapshot);
+
+    const run = planRepair(project, ["duplicateIds"]);
+    expect(JSON.stringify(project)).toBe(before);
+    // The unknown-version snapshot is byte-identical: no rename inside it.
+    expect(JSON.stringify(run.project.takeoffTemplates![0].snapshot)).toBe(futureSnapshotBefore);
+    // The version-1 control template's duplicate was renamed.
+    expect(run.project.takeoffTemplates![1].snapshot.categories.map((entry) => entry.id)).toEqual([
+      "cat_floor",
+      "cat_wall",
+      "cat_floor_2",
+    ]);
+    const categoryRenames = run.plan.changes.filter(
+      (change) => change.reason === "duplicateTakeoffTemplateCategoryId",
+    );
+    expect(categoryRenames).toHaveLength(1);
+    expect(
+      run.plan.changes.some((change) => change.reason === "duplicateTakeoffTemplateFieldId"),
+    ).toBe(false);
+    // Deletion is still offered for the unknown-version template.
+    expect(plannedRepairs(project, validateProject(project))).toContainEqual({
+      kind: "brokenTemplates",
+      changes: 1,
+    });
+    expect(plannedRepairs(project, validateProject(project))).toContainEqual({
+      kind: "duplicateIds",
+      changes: 1,
+    });
+    const deleted = applyRepair(project, "brokenTemplates");
+    expect(deleted.project.takeoffTemplates?.map((entry) => entry.id)).toEqual(["tpl_control"]);
+  });
+
+  it("prunes dangling applies-to on duplicate-id field copies in a dangling-only plan", () => {
+    const template = cleanTemplate("tpl_dupfield");
+    const first = template.snapshot.fieldDefinitions[0];
+    first.appliesTo = { categoryIds: ["cat_gone"], countTypes: ["ct_gone"] };
+    const copy = structuredClone(first);
+    copy.key = "fire_class_copy";
+    template.snapshot.fieldDefinitions.push(copy);
+    const project = projectWith([template]);
+    const codesBefore = templateCodes(project);
+    expect(
+      codesBefore.filter((code) => code === "missingTakeoffTemplateFieldAppliesToCategory"),
+    ).toHaveLength(2);
+
+    // Dangling-only: no duplicateIds rename runs first when only the prune
+    // kind is applied, yet its preview count covers both copies.
+    const planned = plannedRepairs(project, validateProject(project));
+    expect(planned).toContainEqual({ kind: "danglingReferences", changes: 4 });
+    const result = applyRepair(project, "danglingReferences");
+    expect(result.changed).toBe(4);
+    const fields = result.project.takeoffTemplates![0].snapshot.fieldDefinitions;
+    expect(fields[0].appliesTo).toBeUndefined();
+    expect(fields[2].appliesTo).toBeUndefined();
+    const codesAfter = templateCodes(result.project);
+    expect(codesAfter).not.toContain("missingTakeoffTemplateFieldAppliesToCategory");
+    expect(codesAfter).not.toContain("missingTakeoffTemplateFieldAppliesToCountType");
+    // The duplicate id itself is untouched by the prune repair.
+    expect(codesAfter).toEqual(["duplicateTakeoffTemplateFieldId"]);
+  });
+});
+
 describe("doctor flow for template repairs", () => {
   it("applies the previewed delete repair to the copy only and writes nothing on close", async () => {
     const versioned = cleanTemplate("tpl_future");

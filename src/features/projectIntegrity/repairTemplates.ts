@@ -161,10 +161,15 @@ export function repairTakeoffTemplateReferences(project: Project, log: RepairCha
     const countTypes = asArray<CountTypeDef>(snapshot.countTypes).filter(hasStringId);
     const categoryIds = new Set(categories.map((entry) => entry.id));
     const countTypeIds = new Set(countTypes.map((entry) => entry.id));
-    // First occurrence wins, exactly like the validator's field map.
+    // First occurrence wins for resolution, exactly like the validator's
+    // field map; applies-to pruning below still walks every field, because
+    // the validator reports dangling applies-to refs on duplicate copies too.
     const fieldById = new Map<string, FieldDefinition>();
+    const allFields: FieldDefinition[] = [];
     for (const field of asArray<FieldDefinition>(snapshot.fieldDefinitions)) {
-      if (hasStringId(field) && !fieldById.has(field.id)) fieldById.set(field.id, field);
+      if (!hasStringId(field)) continue;
+      allFields.push(field);
+      if (!fieldById.has(field.id)) fieldById.set(field.id, field);
     }
     const fields = [...fieldById.values()];
 
@@ -180,7 +185,7 @@ export function repairTakeoffTemplateReferences(project: Project, log: RepairCha
         log.rewrite(SCOPE, template.id, "invalidTakeoffTemplateCountTypeSummaryRole");
       }
     }
-    for (const field of fields) {
+    for (const field of allFields) {
       const appliesTo = field.appliesTo;
       if (!isRecord(appliesTo)) continue;
       if (Array.isArray(appliesTo.categoryIds)) {
