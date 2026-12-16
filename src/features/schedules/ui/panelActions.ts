@@ -4,7 +4,7 @@ import { icon } from "../../../ui/icons";
 import { showPopover, type PopoverItem } from "../../../ui/popover";
 import { t } from "../../../i18n";
 import type { ScheduleDefinition } from "../../../model/types";
-import { openTakeoffTemplateWizard } from "../../takeoffTemplates";
+import { openSaveAsTemplateDialog, openTakeoffTemplateWizard } from "../../takeoffTemplates";
 import { openScheduleBuilder } from "./builder";
 import { openPlacementDialog } from "./placement";
 import type { SummaryPanelHost } from "./panel";
@@ -168,7 +168,20 @@ export function scheduleActionsHead(options: ScheduleActionsOptions): HTMLElemen
     void Promise.resolve(host.openTakeoffDialog?.()).then(() => refresh());
   });
 
+  const saveTemplate = el(
+    "button",
+    "btn btn-small schedules-save-template",
+    t("takeoffTemplates.saveAs.action"),
+  );
+  saveTemplate.type = "button";
+  saveTemplate.dataset.summaryFocus = "save-template";
+  if (store.readOnly) explainDisabled(saveTemplate, readOnlyReason);
+  saveTemplate.addEventListener(
+    "click",
+    () => void openSaveAsTemplateDialog().then(() => refresh()),
+  );
+
   const wrap = el("div", "schedules-head-wrap");
-  wrap.append(wizard, workspace, head);
+  wrap.append(wizard, saveTemplate, workspace, head);
   return wrap;
 }

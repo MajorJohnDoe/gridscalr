@@ -28,12 +28,20 @@ function checkboxRow(
   return { row, input };
 }
 
+export interface PackageLocalToolSetOption {
+  id: string;
+  name: string;
+  count: number;
+  sizeBytes: number;
+}
+
 /** Options shown before a package is written. Everything optional is off. */
 export function packageOptionsDialog(
   documentCount: number,
   tifCount: number,
   desktop: boolean,
   estimateBytes?: (options: PackageOptions) => number,
+  localToolSets: readonly PackageLocalToolSetOption[] = [],
 ): Promise<PackageOptions | null> {
   const body = el("div", "form-stack");
   body.append(el("p", "modal-message", t("package.optionsIntro", { count: documentCount })));
@@ -56,11 +64,34 @@ export function packageOptionsDialog(
   );
   body.append(quantity.row, drawing.row, scans.row);
 
-  const selected = (): PackageOptions => ({
-    includeQuantityExports: quantity.input.checked,
-    includeDrawingPdf: drawing.input.checked,
-    includeSourceScans: scans.input.checked,
-  });
+  const toolSetRows: Array<{ id: string; input: HTMLInputElement }> = [];
+  if (localToolSets.length) {
+    body.append(el("p", "modal-message", t("toolChest.manager.packageNote")));
+    for (const set of localToolSets) {
+      const row = checkboxRow(
+        t("toolChest.packageSetLine", {
+          name: set.name,
+          count: t("toolChest.toolCount", { count: set.count }),
+          size: formatBytes(set.sizeBytes),
+        }),
+        t("toolChest.manager.packageInclude"),
+        false,
+      );
+      toolSetRows.push({ id: set.id, input: row.input });
+      body.append(row.row);
+    }
+  }
+
+  const selected = (): PackageOptions => {
+    const ids = toolSetRows.filter((row) => row.input.checked).map((row) => row.id);
+    return {
+      includeQuantityExports: quantity.input.checked,
+      includeDrawingPdf: drawing.input.checked,
+      includeSourceScans: scans.input.checked,
+      includeLocalToolSets: ids.length > 0,
+      localToolSetIds: ids,
+    };
+  };
 
   // The expected uncompressed size is known before anything is written, so the
   // user sees it here instead of discovering an over-limit package later (F-044).
@@ -74,7 +105,12 @@ export function packageOptionsDialog(
       });
     };
     body.append(sizeLine);
-    for (const input of [quantity.input, drawing.input, scans.input]) {
+    for (const input of [
+      quantity.input,
+      drawing.input,
+      scans.input,
+      ...toolSetRows.map((row) => row.input),
+    ]) {
       input.addEventListener("change", updateSize);
     }
     updateSize();

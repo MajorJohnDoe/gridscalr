@@ -201,6 +201,8 @@ describe("project package model", () => {
       includeQuantityExports: false,
       includeDrawingPdf: false,
       includeSourceScans: false,
+      includeLocalToolSets: false,
+      localToolSetIds: [],
     });
   });
 

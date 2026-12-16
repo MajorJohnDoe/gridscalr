@@ -34,6 +34,11 @@ import {
 } from "../features/schedules";
 import { t } from "../i18n";
 import { takeoffSubmenuItem } from "./selectionMenuTakeoff";
+import {
+  openSaveToolDialog,
+  refreshDynamicValues,
+  selectionHasDynamicText,
+} from "../features/toolChest";
 
 /** Canvas entry point that forwards the click's page point with the menu. */
 export function showCanvasSelectionMenu(
@@ -102,6 +107,29 @@ export function showSelectionMenuAt(
   );
   if (editableText) {
     items.push({ label: t("selection.editText"), icon: "text", action: actions.editSelectedText });
+  }
+  if (resolved.length === 1) {
+    items.push({
+      label: t("toolChest.saveAsTool"),
+      icon: "toolbox",
+      action: () => {
+        void openSaveToolDialog().then((saved) => {
+          if (saved) actions.refresh();
+        });
+      },
+    });
+    const dynamic = selectionHasDynamicText();
+    if (dynamic) {
+      items.push({
+        label: t("toolChest.updateDynamic"),
+        icon: "refresh",
+        action: () => {
+          void refreshDynamicValues(dynamic.layerId, dynamic.itemId).then((saved) => {
+            if (saved) actions.refresh();
+          });
+        },
+      });
+    }
   }
   if (pagePoint && resolved.length === 1 && !resolved[0].locked && isWireKind(resolved[0].item)) {
     const wire = resolved[0];

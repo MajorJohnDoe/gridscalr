@@ -17,7 +17,9 @@ import { normalizeLayers } from "./layers";
 import { normalizeSchedules } from "./schedules";
 import { migrateToSchema28 } from "./schema28";
 import { migrateToSchema29 } from "./schema29";
+import { migrateToSchema30 } from "./schema30";
 import { normalizeTakeoffTemplates } from "./takeoffTemplates";
+import { normalizeToolChest } from "./toolChest";
 import { normalizeCustomSummaryCards } from "./customSummaryCards";
 import { normalizeSpaces } from "./spaces";
 import { migrateLayerHierarchy } from "./layerHierarchy";
@@ -96,6 +98,9 @@ export function parseProjectWithReport(text: string): {
   // Schema 28 → 29: an empty template list and every item counted. Templates
   // or exclusion flags in pre-29 data are counted and ignored below.
   const schema29 = migrateToSchema29(raw as Record<string, unknown>, raw.schemaVersion);
+  // Schema 29 → 30: no tool set or dynamic text is invented; anachronistic
+  // schema-30 data in an older file is counted and ignored below.
+  const schema30 = migrateToSchema30(raw as Record<string, unknown>, raw.schemaVersion);
   const legacy = raw.document;
   const rawDocuments: unknown[] = Array.isArray(raw.documents)
     ? raw.documents
@@ -170,6 +175,10 @@ export function parseProjectWithReport(text: string): {
   load.drop("droppedTakeoffTemplate", schema29.droppedTakeoffTemplates);
   load.drop("droppedItemTakeoffExclusion", schema29.droppedItemTakeoffExclusions);
   load.drop("droppedCustomSummaryCard", schema29.droppedCustomSummaryCards);
+  load.drop("droppedToolSet", schema30.droppedToolSets);
+  load.drop("droppedTool", schema30.droppedToolChestTools);
+  load.drop("droppedDynamicText", schema30.droppedDynamicTexts);
+  const toolChest = normalizeToolChest(raw.toolChest, reportDrop);
   const takeoffTemplates = normalizeTakeoffTemplates(raw.takeoffTemplates, reportDrop);
   const customSummaryCards = normalizeCustomSummaryCards(raw.customSummaryCards, reportDrop);
   const rawDefaultCategory = (
@@ -231,6 +240,7 @@ export function parseProjectWithReport(text: string): {
     schedules,
     takeoffTemplates,
     ...(customSummaryCards.length ? { customSummaryCards } : {}),
+    ...(toolChest ? { toolChest } : {}),
     assets,
     pages: migration.records,
     metadata: normalizeProjectMetadata(raw.metadata),

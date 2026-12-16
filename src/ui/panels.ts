@@ -69,6 +69,7 @@ export interface PanelActions {
   zoomActual: () => void;
   renameSelection: () => void;
   toggleMarkups: () => void;
+  toggleToolChest: () => void;
   toggleSplitView: () => void;
   isSplitViewOpen: () => boolean;
   hasReferenceSession: () => boolean;
@@ -275,6 +276,9 @@ function renderToolRail(refs: ShellRefs): void {
   refs.markupsBtn.classList.toggle("is-active", markupsActive);
   refs.markupsBtn.setAttribute("aria-pressed", String(markupsActive));
   refs.markupsBtn.disabled = !store.project;
+  const toolChestActive = store.ui.leftTab === "toolchest";
+  refs.toolChestBtn.classList.toggle("is-active", toolChestActive);
+  refs.toolChestBtn.setAttribute("aria-pressed", String(toolChestActive));
 }
 
 /* ---------------- Inspector ---------------- */

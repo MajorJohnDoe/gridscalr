@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { parseProjectWithReport, serializeProject } from "../src/io/projectFile";
 import { compareProjectShape, projectShape, validateProject } from "../src/model/integrity";
 import type { Project } from "../src/model/types";
+import { SCHEMA_VERSION } from "../src/model/types";
 
 const SCHEMA_28 = readFileSync(
   new URL("../fixtures/legacy/schema-28.gridscalr", import.meta.url),
@@ -53,7 +54,7 @@ describe("schema 28 → 29 migration", () => {
   it("adds an empty template list and counts every item, changing nothing else", () => {
     const { project, report } = parseProjectWithReport(SCHEMA_28);
     expect(report.migratedFrom).toBe(28);
-    expect(project.schemaVersion).toBe(29);
+    expect(project.schemaVersion).toBe(SCHEMA_VERSION);
     expect(project.takeoffTemplates).toEqual([]);
     expect(
       project.layers

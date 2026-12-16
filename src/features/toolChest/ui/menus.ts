@@ -1,0 +1,260 @@
+import { t } from "../../../i18n";
+import type { ToolSet } from "../../../model/types";
+import { store } from "../../../state/store";
+import { el } from "../../../ui/dom";
+import { showPopover, type PopoverItem } from "../../../ui/popover";
+import { showModal } from "../../../ui/dialogs";
+import { toast } from "../../../ui/toast";
+import { openSaveAsTemplateDialog, openTakeoffTemplateWizard } from "../../takeoffTemplates";
+import { diffCopy, diffIsEmpty } from "../model/copyPlan";
+import { starterToolSet } from "../model/starters";
+import type { ToolChestSource } from "../model/sourceFilter";
+import { exportSetFlow, importSetFlow } from "../flows";
+import {
+  deleteSetForHome,
+  duplicateSetForHome,
+  makeStarterOwn,
+  nowIso,
+  setsForHome,
+  updateSetForHome,
+  withHomeSets,
+  type ToolChestSetSelection,
+} from "../state";
+import { copySetWithConflictChoice } from "./manager";
+import { confirmDeleteSet, openSetEditorDialog } from "./setEditor";
+
+/**
+ * Set and tile context menus for the Tool Chest panel, plus the explicit
+ * "update copy from original" preview flow. Menus receive a refresh
+ * callback instead of the panel host so this module never imports the
+ * panel (no cycle); every action goes through the controller modules.
+ */
+
+function homeLabel(home: ToolChestSource): string {
+  return t(home === "project" ? "toolChest.sources.project" : "toolChest.sources.local");
+}
+
+function isProjectReadOnly(home: ToolChestSource): boolean {
+  return home === "project" && store.readOnly;
+}
+
+/* ---------------- Menus ---------------- */
+
+export function showSetMenu(
+  anchor: HTMLElement,
+  selection: ToolChestSetSelection,
+  refresh: () => void,
+): void {
+  const items: PopoverItem[] = [];
+  if (selection.kind === "starter") {
+    for (const home of ["project", "local"] as const) {
+      items.push({
+        label: `${t("toolChest.makeOwn")} · ${homeLabel(home)}`,
+        icon: "copy",
+        disabled: home === "project" && (!store.project || store.readOnly),
+        action: () => {
+          if (makeStarterOwn(home)) {
+            toast(
+              t("toolChest.copyCreated", { source: t("toolChest.sources.starter") }),
+              "success",
+            );
+            const skipped = starterToolSet().tools.filter(
+              (tool) => tool.type === "templateRef",
+            ).length;
+            if (skipped > 0) {
+              toast(t("toolChest.templateRefsSkipped", { count: skipped }), "info");
+            }
+            refresh();
+          }
+        },
+      });
+    }
+    showPopover(anchor, items);
+    return;
+  }
+  if (selection.kind === "system") {
+    items.push(
+      {
+        label: t("toolChest.templateApply"),
+        icon: "grid",
+        action: () => void openTakeoffTemplateWizard(),
+      },
+      {
+        label: t("toolChest.templateSaveAs"),
+        icon: "copy",
+        action: () => void openSaveAsTemplateDialog(),
+      },
+    );
+    showPopover(anchor, items);
+    return;
+  }
+  if (selection.kind !== "set") {
+    showPopover(anchor, [{ label: t("toolChest.noSets"), icon: "info", disabled: true }]);
+    return;
+  }
+  const home = selection.source;
+  const setId = selection.setId;
+  const set = setsForHome(home).find((entry) => entry.id === setId);
+  if (!set) return;
+  const readOnly = isProjectReadOnly(home);
+  const otherHome: ToolChestSource = home === "project" ? "local" : "project";
+  const original =
+    set.copiedFrom && set.copiedFrom.store === otherHome
+      ? setsForHome(otherHome).find((entry) => entry.id === set.copiedFrom!.setId)
+      : undefined;
+
+  items.push(
+    {
+      label: t("toolChest.setEdit"),
+      icon: "pen",
+      disabled: readOnly,
+      action: () => {
+        void openSetEditorDialog({ set, home, canChooseHome: false }).then((edited) => {
+          if (edited) {
+            updateSetForHome(home, setId, edited);
+            refresh();
+          }
+        });
+      },
+    },
+    {
+      label: t("toolChest.setDuplicate"),
+      icon: "copy",
+      disabled: readOnly,
+      action: () => {
+        duplicateSetForHome(home, setId);
+        refresh();
+      },
+    },
+    {
+      label: home === "project" ? t("toolChest.copyToLocal") : t("toolChest.copyToProject"),
+      icon: "copy",
+      disabled: otherHome === "project" && (!store.project || store.readOnly),
+      action: () =>
+        void copySetWithConflictChoice(home, setId, otherHome).then((copy) => {
+          if (copy) refresh();
+        }),
+    },
+  );
+  if (original) {
+    items.push(
+      {
+        label: t("toolChest.updateCopyFromOriginal"),
+        icon: "refresh",
+        disabled: readOnly,
+        action: () => void updateCopyFlow(home, set, original, false, refresh),
+      },
+      {
+        label: t("toolChest.replaceWith"),
+        icon: "refresh",
+        disabled: readOnly,
+        action: () => void updateCopyFlow(home, set, original, true, refresh),
+      },
+    );
+  }
+  items.push(
+    { separator: true },
+    {
+      label: t("toolChest.exportSet"),
+      icon: "download",
+      action: () => void exportSetFlow(home, setId),
+    },
+    {
+      label: t("toolChest.importSet"),
+      icon: "plus",
+      action: () => void importSetFlow().then(() => refresh()),
+    },
+    { separator: true },
+    {
+      label: t("toolChest.setDelete"),
+      icon: "trash",
+      danger: true,
+      disabled: readOnly,
+      action: () => {
+        void confirmDeleteSet(set, homeLabel(home)).then((confirmed) => {
+          if (confirmed) {
+            deleteSetForHome(home, setId);
+            refresh();
+          }
+        });
+      },
+    },
+  );
+  showPopover(anchor, items);
+}
+
+async function updateCopyFlow(
+  home: ToolChestSource,
+  copy: ToolSet,
+  original: ToolSet,
+  replaceMeta: boolean,
+  refresh: () => void,
+): Promise<void> {
+  const diff = diffCopy(original, copy);
+  const body = el("div", "form-stack");
+  const toolName = (id: string, fromOriginal: boolean) => {
+    const list = fromOriginal ? original.tools : copy.tools;
+    return list.find((tool) => tool.id === id)?.name ?? id;
+  };
+  if (diffIsEmpty(diff)) {
+    body.append(el("p", "modal-message", t("toolChest.diffNone")));
+  } else {
+    const appendGroup = (
+      countKey: Parameters<typeof t>[0],
+      ids: string[],
+      fromOriginal: boolean,
+    ) => {
+      if (!ids.length) return;
+      body.append(el("p", "modal-message", t(countKey, { count: ids.length })));
+      for (const id of ids)
+        body.append(el("p", "settings-note", `• ${toolName(id, fromOriginal)}`));
+    };
+    appendGroup("toolChest.diffAdded", diff.addedToolIds, true);
+    appendGroup("toolChest.diffChanged", diff.changedToolIds, true);
+    appendGroup("toolChest.diffRemoved", diff.removedToolIds, false);
+    if (diff.metaChanged) body.append(el("p", "modal-message", t("toolChest.diffMetaChanged")));
+  }
+  const result = await showModal({
+    title: t("toolChest.updatePreviewTitle"),
+    body,
+    actions: diffIsEmpty(diff)
+      ? [{ label: t("common.close"), value: "close", primary: true }]
+      : [
+          { label: t("common.cancel"), value: "__cancel__", ghost: true },
+          {
+            label: replaceMeta ? t("toolChest.replaceWith") : t("toolChest.updateCopyFromOriginal"),
+            value: "apply",
+            primary: true,
+          },
+        ],
+  });
+  if (result !== "apply") return;
+  const copiedTools = original.tools.filter((tool) => tool.type !== "templateRef");
+  const skippedRefs = original.tools.length - copiedTools.length;
+  withHomeSets(home, (sets) => {
+    const target = sets.find((entry) => entry.id === copy.id);
+    if (!target) return;
+    target.tools = structuredClone(copiedTools);
+    if (replaceMeta) {
+      target.name = original.name;
+      target.icon = original.icon;
+      if (original.color) target.color = original.color;
+      else delete target.color;
+      target.tags = [...original.tags];
+      if (original.description) target.description = original.description;
+      else delete target.description;
+    }
+    target.revision += 1;
+    target.updatedAt = nowIso();
+  });
+  toast(
+    t("toolChest.copyUpdated", {
+      source: homeLabel(home === "project" ? "local" : "project"),
+    }),
+    "success",
+  );
+  if (skippedRefs > 0) {
+    toast(t("toolChest.templateRefsSkipped", { count: skippedRefs }), "info");
+  }
+  refresh();
+}

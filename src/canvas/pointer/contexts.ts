@@ -24,6 +24,7 @@ export function creationContext(
     createItem: (kind, points, options) => host.createItem(kind, points, options),
     runCalibration: (p1, p2) => host.runCalibration(p1, p2),
     startTextTool: (point) => host.startTextTool(point),
+    toolChestGhost: (point) => host.toolChestGhost?.(point) ?? null,
   };
 }
 

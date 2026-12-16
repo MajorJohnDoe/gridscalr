@@ -10,6 +10,8 @@ import type {
   SummarySettings,
   TakeoffTemplate,
 } from "./driftTypes";
+import type { DynamicText, ToolChest } from "./toolChest";
+export type * from "./toolChest";
 
 export type {
   Category,
@@ -47,8 +49,12 @@ export type {
   TakeoffTemplateSnapshot,
 } from "./driftTypes";
 
-/** Schema 29 supersedes the frozen schema 28 format; a later bump needs a deterministic migration from 29. */
-export const SCHEMA_VERSION = 29 as const;
+/**
+ * Schema 30 supersedes schema 29: additive `toolChest` (the project's own
+ * Verktygslådan sets) plus the optional per-item `dynamicText` token record
+ * (ADR 0018). A later bump needs a deterministic migration from 30.
+ */
+export const SCHEMA_VERSION = 30 as const;
 
 /**
  * How a source drawing is stored. `reference` points at the original file.
@@ -323,6 +329,11 @@ export interface MarkupItem {
   textAlign?: TextAlign;
   /** Images only. References an embedded asset and selects the draw mode. */
   image?: ImageRef;
+  /**
+   * Schema 30: canonical token template plus last resolution; `text` stays
+   * the visible snapshot and rendering/export never evaluate tokens.
+   */
+  dynamicText?: DynamicText;
   createdAt: string;
   updatedAt: string;
 }
@@ -649,6 +660,8 @@ export interface Project {
   takeoffTemplates?: TakeoffTemplate[];
   /** Schema 29: user-defined summary key figures. Absent means none. */
   customSummaryCards?: CustomSummaryCard[];
+  /** Schema 30: the project's own Tool Chest sets; absent means none (ADR 0018). */
+  toolChest?: ToolChest;
   /** Embedded image payloads keyed by asset id. Items reference these by id. */
   assets: Record<string, ImageAsset>;
   /** Canonical page order. Array position is the display page number. */

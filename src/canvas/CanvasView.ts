@@ -37,7 +37,7 @@ import { createItemInStore, type ItemOptions } from "./pointer/itemFactory";
 import { DraftLifecycle } from "./pointer/draft";
 import { capturePointer, localFromClient } from "./pointer/primitives";
 import type { PointerHost } from "./pointer/PointerHost";
-import { CALIBRATION_COLOR, drawDraft as paintDraft } from "./draftRenderer";
+import { CALIBRATION_COLOR, drawDraft as paintDraft, type Draft } from "./draftRenderer";
 import { drawLabelLayout as paintLabelLayout } from "./annotationDraw";
 import { CanvasEditorController, type LabelHit } from "./editors";
 import { type ItemRenderContext } from "./itemRenderer";
@@ -110,8 +110,8 @@ export interface CanvasHooks {
   ensurePageSize: (page: number) => void;
   onError?: (message: string) => void;
   onContextMenu?: (position: { page: Point; clientX: number; clientY: number }) => void;
+  toolChest?: { ghost?: (page: Point) => Draft | null; place?: (page: Point) => boolean };
 }
-
 export interface CanvasViewOptions {
   /** The split reference pane renders the same scene but never edits it. */
   readOnly?: boolean;
@@ -245,7 +245,6 @@ export class CanvasView {
       },
       { follow: options.gestureSignal },
     );
-
     this.loading = document.createElement("div");
     this.loading.className = "canvas-loading";
     this.loading.textContent = t("canvas.renderingPage");
@@ -288,7 +287,6 @@ export class CanvasView {
       drawContent: () => this.drawContent(),
       drawInteraction: () => this.drawInteraction(),
     });
-
     this.crop = new CropController({
       host: this.host,
       pageSize: () => this.pageSize(),
@@ -409,6 +407,8 @@ export class CanvasView {
         const page = this.toPage(this.localFromClient(clientX, clientY));
         this.hooks.onContextMenu?.({ page, clientX, clientY });
       },
+      toolChestGhost: (page) => this.hooks.toolChest?.ghost?.(page) ?? null,
+      placeToolChestCopy: (page) => this.hooks.toolChest?.place?.(page) ?? false,
     };
     this.pointers = new PointerController(this.interaction, pointerHost);
 

@@ -70,7 +70,9 @@ export async function openSaveAsTemplateDialog(): Promise<void> {
 
   const destinations = el("fieldset", "takeoff-save-template-destinations");
   destinations.append(el("legend", "", t("takeoffTemplates.saveAs.destination")));
-  let destination: TakeoffTemplateDestination = "both";
+  // Default target is the project (the shared home); the computer library
+  // and both remain one click away in the same dialog (ADR 0018 decision 5).
+  let destination: TakeoffTemplateDestination = "project";
   for (const value of ["project", "library", "both"] as const) {
     const radio = el("input");
     radio.type = "radio";

@@ -138,6 +138,10 @@ function buildMenus(actions: PanelActions): MenuDefinition[] {
           disabled: !hasProject,
           checked: isMarkupsOpen(),
         }),
+        action(t("menu.view.toolChest"), actions.toggleToolChest, {
+          shortcut: APP_SHORTCUTS.toolChest,
+          checked: store.ui.leftTab === "toolchest",
+        }),
         action(t("menu.view.quantities"), actions.openQuantities, {
           shortcut: APP_SHORTCUTS.quantities,
           disabled: !hasProject,

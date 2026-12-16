@@ -28,12 +28,7 @@ import { applyTransformState } from "./transform";
 import { beginSelection, updateHover } from "./targets";
 import type { DragState, MarqueeState } from "./pointerState";
 import type { PointerHost } from "./PointerHost";
-/**
- * Owns pointer input that is independent of a particular gesture: coordinate
- * conversion, pointer capture, cursor selection, wheel navigation, space-pan
- * state and the touch long-press timer. Gesture state moves here in later
- * pointer-controller steps.
- */
+/** Owns pointer input independent of a particular gesture (see PointerHost). */
 export class PointerController {
   private spaceDown = false;
   private drag: DragState | null = null;
@@ -201,6 +196,10 @@ export class PointerController {
   }
 
   creationDown(page: Point, event: PointerEvent, tool: ToolId): void {
+    if (this.host.placeToolChestCopy?.(this.host.snapPoint(page))) {
+      this.host.drawInteraction();
+      return;
+    }
     handleCreationDown(
       page,
       event,

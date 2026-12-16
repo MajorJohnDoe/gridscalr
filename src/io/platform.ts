@@ -211,6 +211,41 @@ export async function pickCsv(): Promise<PickedCsv | null> {
   return { name: file.name, path: null, bytes: new Uint8Array(await file.arrayBuffer()) };
 }
 
+export interface PickedToolsFile {
+  name: string;
+  path: string | null;
+  text: string;
+}
+
+/**
+ * Picks one `.gridscalr-tools` exchange file. The 20 MB cap is checked
+ * before the body is handed on; callers re-validate the parsed form.
+ */
+export async function pickToolsFile(): Promise<PickedToolsFile | null> {
+  const maxBytes = 20 * 1024 * 1024;
+  if (isTauri) {
+    const { open } = await import("@tauri-apps/plugin-dialog");
+    const path = await open({
+      multiple: false,
+      directory: false,
+      filters: [{ name: t("platform.toolChestFilter"), extensions: ["gridscalr-tools", "json"] }],
+    });
+    if (!path || Array.isArray(path)) return null;
+    const size = await fileSize(path);
+    if (size !== null && size > maxBytes) {
+      throw new Error(t("platform.projectTooLarge", { size: formatBytes(maxBytes) }));
+    }
+    const text = await readFileText(path);
+    return { name: path.split(/[\\/]/).pop() ?? "tools.gridscalr-tools", path, text };
+  }
+  const file = await browserFilePicker(".gridscalr-tools,application/json");
+  if (!file) return null;
+  if (file.size > maxBytes) {
+    throw new Error(t("platform.projectTooLarge", { size: formatBytes(maxBytes) }));
+  }
+  return { name: file.name, path: null, text: await file.text() };
+}
+
 export async function readFileBytes(path: string): Promise<Uint8Array> {
   if (!isTauri) throw new Error(t("platform.noDirectAccess"));
   const result = await tauriInvoke<ArrayBuffer | number[]>("read_binary", { path });

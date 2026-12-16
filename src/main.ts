@@ -35,6 +35,8 @@ import "./styles/markups.css";
 import "./styles/help.css";
 import "./styles/popovers.css";
 import "./styles/helpTip.css";
+import "./styles/toolChest.css";
+import "./styles/toolChestDialogs.css";
 import "./styles/themes/chrome.css";
 import "./styles/status.css";
 import "./styles/perfMonitor.css";

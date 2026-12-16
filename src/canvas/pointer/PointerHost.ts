@@ -94,4 +94,12 @@ export interface PointerHost {
   zoomAt(screen: Point, factor: number): void;
   cancelGesture(): void;
   openContextMenu(clientX: number, clientY: number): void;
+  /**
+   * Verktygslådan copy-mode ghost for an armed tool at the (already snapped)
+   * page point, or null when no copy tool is armed. Optional so read-only
+   * canvases need not implement it.
+   */
+  toolChestGhost?(page: Point): Draft | null;
+  /** Places an armed copy-mode tool; true when the pointer-down was consumed. */
+  placeToolChestCopy?(page: Point): boolean;
 }

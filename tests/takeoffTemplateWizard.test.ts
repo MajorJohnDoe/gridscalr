@@ -450,6 +450,11 @@ describe("template wizard", () => {
     await nextFrame();
     const modal = document.querySelector<HTMLElement>(".modal")!;
     setDomValue(modal.querySelector<HTMLElement>("[data-save-template-name]")!, "Office set");
+    const both = modal.querySelector<HTMLInputElement>(
+      'input[name="takeoff-template-destination"][value="both"]',
+    )!;
+    both.checked = true;
+    both.dispatchEvent(new Event("change"));
     [...modal.querySelectorAll<HTMLButtonElement>("button")]
       .find((entry) => entry.textContent?.trim() === "Save template")!
       .click();

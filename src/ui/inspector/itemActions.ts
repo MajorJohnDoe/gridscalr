@@ -4,6 +4,7 @@ import { store } from "../../state/store";
 import { el, option } from "../dom";
 import { icon } from "../icons";
 import type { InspectorContext } from "./context";
+import { openSaveToolDialog, refreshDynamicValues } from "../../features/toolChest";
 
 /**
  * Action row under the sticky header/strip (issue #503): Zoom to, Duplicate
@@ -41,8 +42,32 @@ export function appendActionRow(parent: HTMLElement, context: InspectorContext):
   });
   layerField.append(layerSelect);
 
-  row.append(zoom, duplicate, layerField);
+  const saveTool = el("button", "btn btn-small inspector-action-save-tool");
+  saveTool.type = "button";
+  saveTool.disabled = locked || store.readOnly;
+  saveTool.innerHTML = `${icon("toolbox", 13)}<span>${t("toolChest.saveAsTool")}</span>`;
+  saveTool.addEventListener("click", () => {
+    void openSaveToolDialog().then((saved) => {
+      if (saved) actions.refresh();
+    });
+  });
+  row.append(zoom, duplicate, layerField, saveTool);
   parent.append(row);
+
+  if (item.dynamicText) {
+    const refreshRow = el("div", "inspector-action-row");
+    const refresh = el("button", "btn btn-small inspector-action-refresh-dynamic");
+    refresh.type = "button";
+    refresh.disabled = locked || store.readOnly;
+    refresh.innerHTML = `${icon("refresh", 13)}<span>${t("toolChest.updateDynamic")}</span>`;
+    refresh.addEventListener("click", () => {
+      void refreshDynamicValues(layer.id, item.id).then((saved) => {
+        if (saved) actions.refresh();
+      });
+    });
+    refreshRow.append(refresh);
+    parent.append(refreshRow);
+  }
 }
 
 /** Delete item alone in a danger zone at the bottom of the scroll content. */
