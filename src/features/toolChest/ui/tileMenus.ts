@@ -5,7 +5,6 @@ import { store } from "../../../state/store";
 import { showPopover, type PopoverItem } from "../../../ui/popover";
 import { confirmDialog, textDialog } from "../../../ui/dialogs";
 import { toast } from "../../../ui/toast";
-import { openTakeoffTemplateWizard } from "../../takeoffTemplates";
 import { addTemplateRefToSet, applyTemplateRef } from "../templates";
 import { armTool } from "../placing";
 import { setsForHome } from "../state";
@@ -151,8 +150,8 @@ export function showTileMenu(
           danger: true,
         }).then((confirmed) => {
           if (confirmed) {
-            deleteToolForHome(home, hit.set.id, tool.id);
-            toast(t("toolChest.toolDeleted"), "success");
+            const deleted = deleteToolForHome(home, hit.set.id, tool.id);
+            if (deleted) toast(t("toolChest.toolDeleted"), "success");
             refresh();
           }
         });
@@ -169,11 +168,12 @@ export function showSystemTileMenu(
   entryName: string,
   refresh: () => void,
 ): void {
+  const applyHome: ToolChestSource = owner === "project" ? "project" : "local";
   const items: PopoverItem[] = [
     {
       label: t("toolChest.templateApply"),
       icon: "grid",
-      action: () => void openTakeoffTemplateWizard(),
+      action: () => void applyTemplateRef({ owner, templateId: entryId }, applyHome),
     },
   ];
   const ownSets: Array<{ home: ToolChestSource; set: ToolSet }> = [];

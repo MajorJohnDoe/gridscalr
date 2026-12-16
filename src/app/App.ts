@@ -369,7 +369,7 @@ export class App {
       ensurePageSize: (page) => void this.enqueuePageSize(page),
       onError: (message) => toast(message, "error"),
       onContextMenu: (position) => showCanvasSelectionMenu(position, this.actions),
-      toolChest: { ghost: toolChest.toolChestGhost, place: toolChest.placeToolChestCopy },
+      toolChest: toolChest.toolChestCanvasHooks,
     });
     this.search = new SearchController({
       host: this.refs.canvasArea,

@@ -35,4 +35,8 @@ export type {
 } from "./model";
 export { factoryTakeoffTemplates } from "./factory";
 export type { FactoryTakeoffTemplate } from "./factory";
-export { openSaveAsTemplateDialog, openTakeoffTemplateWizard } from "./ui";
+export {
+  openSaveAsTemplateDialog,
+  openTakeoffTemplateWizard,
+  type TakeoffTemplateWizardInitial,
+} from "./ui";

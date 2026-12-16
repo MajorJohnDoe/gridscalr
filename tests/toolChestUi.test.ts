@@ -2,8 +2,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setLanguagePreference } from "../src/i18n";
 import {
+  armTool,
   createSetForHome,
   disarmTool,
+  getLocalToolSets,
   getToolChestState,
   getProjectToolSets,
   insertToolForHome,
@@ -32,6 +34,15 @@ function nextFrame(): Promise<void> {
   return new Promise((resolve) => {
     requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
   });
+}
+
+function createdSet(
+  home: "project" | "local",
+  input: { name: string; icon?: string; color?: string; tags?: string[]; description?: string },
+) {
+  const set = createSetForHome(home, input);
+  if (!set) throw new Error("set creation failed");
+  return set;
 }
 
 function selectedMeasure(project: Project): { layerId: string; itemId: string } {
@@ -118,8 +129,8 @@ describe("tool chest panel", () => {
   });
 
   it("filters own sets by source multi-select and search, and localises in Swedish", async () => {
-    const projectSet = createSetForHome("project", { name: "Doors" });
-    const localSet = createSetForHome("local", { name: "Clips" });
+    const projectSet = createdSet("project", { name: "Doors" });
+    const localSet = createdSet("local", { name: "Clips" });
     insertToolForHome("project", projectSet.id, {
       id: "tool_door",
       name: "Door tool",
@@ -170,7 +181,7 @@ describe("tool chest panel", () => {
   });
 
   it("confirms deletion with owner, tool count and image count", async () => {
-    const set = createSetForHome("project", { name: "Site tools" });
+    const set = createdSet("project", { name: "Site tools" });
     insertToolForHome("project", set.id, {
       id: "tool_1",
       name: "Tool",
@@ -190,6 +201,78 @@ describe("tool chest panel", () => {
     expect(text).toContain("0 images");
     modalButton("Cancel").click();
     await expect(pending).resolves.toBe(false);
+  });
+  it("creates a local set without a project and disables the project home option", async () => {
+    store.closeProject();
+    const host = document.createElement("div");
+    document.body.append(host);
+    renderToolChestPanel(host);
+    const plus = [...host.querySelectorAll<HTMLButtonElement>(".toolchest-setrail-btn")].find(
+      (button) => button.title === "New tool set",
+    )!;
+    plus.click();
+    await nextFrame();
+    const modal = document.querySelector<HTMLElement>(".dialog-layer")!;
+    const projectRadio = modal.querySelector<HTMLInputElement>(
+      'input[name="toolchest-set-home"][value="project"]',
+    )!;
+    const localRadio = modal.querySelector<HTMLInputElement>(
+      'input[name="toolchest-set-home"][value="local"]',
+    )!;
+    expect(projectRadio.disabled).toBe(true);
+    expect(projectRadio.checked).toBe(false);
+    expect(localRadio.checked).toBe(true);
+    expect(modal.querySelector("[data-set-home-hint]")?.textContent).toContain("writable project");
+    const nameInput = modal.querySelector<HTMLInputElement>("input[type=text]")!;
+    setInput(nameInput, "Offline set");
+    modalButton("Create set").click();
+    await nextFrame();
+    expect(getLocalToolSets().map((set) => set.name)).toEqual(["Offline set"]);
+  });
+
+  it("marks temporary overrides and offers Reset on the armed ribbon", async () => {
+    saveDisplayName("Anna");
+    const set = createdSet("local", { name: "Stamps" });
+    insertToolForHome("local", set.id, {
+      id: "tool_stamp",
+      name: "Stamp",
+      type: "stamp",
+      mode: "copy",
+      payload: {
+        textTemplate: "Reviewed {user} {date}",
+        itemTemplate: {
+          kind: "stamp",
+          points: [{ x: 0, y: 0 }],
+          color: "#2f9e44",
+          strokeWidth: 2,
+          text: "Reviewed {user} {date}",
+          fontSize: 12,
+        },
+      },
+      tags: [],
+      favorite: false,
+      createdAt: NOW,
+      updatedAt: NOW,
+    });
+    expect(await armTool("local", set.id, "tool_stamp")).toBe(true);
+    const baseline = store.ui.stampText;
+    store.setStampText("Temporary");
+    const host = document.createElement("div");
+    document.body.append(host);
+    renderToolChestPanel(host);
+    expect(host.querySelector(".toolchest-override-marker")?.textContent).toContain(
+      "1 temporary override",
+    );
+    const tokenInput = host.querySelector<HTMLInputElement>(".toolchest-token-override")!;
+    expect(tokenInput.value).toBe("Anna");
+    tokenInput.value = "Bo";
+    tokenInput.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(host.querySelector(".toolchest-override-marker")?.textContent).toContain(
+      "temporary overrides",
+    );
+    host.querySelector<HTMLButtonElement>(".toolchest-reset-overrides")?.click();
+    expect(store.ui.stampText).toBe(baseline);
+    expect(host.querySelector(".toolchest-override-marker")).toBeNull();
   });
 });
 
@@ -282,7 +365,7 @@ describe("save tool and dynamic value dialogs", () => {
 
 describe("editing set metadata", () => {
   it("updates name, colour, tags and description in one write", () => {
-    const set = createSetForHome("project", { name: "Old" });
+    const set = createdSet("project", { name: "Old" });
     updateSetForHome("project", set.id, {
       name: "New",
       icon: "star",

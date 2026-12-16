@@ -81,6 +81,7 @@ export function itemTemplateOf(item: MarkupItem) {
     spaceId: _spaceId,
     image: _image,
     scheduleId: _scheduleId,
+    excludedFromTakeoff: _excludedFromTakeoff,
     ...rest
   } = structuredClone(item);
   return rest;
@@ -125,6 +126,16 @@ export function buildToolFromItem(
   if (item.textBoxWidth !== undefined) payload.textBoxWidth = item.textBoxWidth;
   if (item.textBoxHeight !== undefined) payload.textBoxHeight = item.textBoxHeight;
   if (item.textBackground) payload.textBackground = item.textBackground;
+  if (item.textOffset) payload.textOffset = { ...item.textOffset };
+  if (item.labelOffset) payload.labelOffset = { ...item.labelOffset };
+  if (item.labelAnchor) payload.labelAnchor = { ...item.labelAnchor };
+  if (item.labelSize !== undefined) payload.labelSize = item.labelSize;
+  if (item.labelFit) payload.labelFit = item.labelFit;
+  if (item.padding !== undefined) payload.padding = item.padding;
+  if (item.rows) payload.rows = structuredClone(item.rows);
+  if (item.rowSpacing !== undefined) payload.rowSpacing = item.rowSpacing;
+  if (item.showBadges === false) payload.showBadges = false;
+  if (item.showLegend === false) payload.showLegend = false;
 
   const templateText =
     options.textTemplate ??

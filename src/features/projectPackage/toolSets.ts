@@ -7,7 +7,7 @@ import {
   toolSetApproxBytes,
 } from "../toolChest";
 import type { PackageDataRequest } from "./ipc";
-import type { PackageManifest, PackageOptions } from "./model";
+import { uniqueArchiveName, type PackageManifest, type PackageOptions } from "./model";
 
 /**
  * Optional Verktygslådan local sets in a project package (ADR 0018 §7):
@@ -37,15 +37,12 @@ export async function buildToolSetExports(options: PackageOptions): Promise<Pack
       exportedAt: new Date().toISOString(),
       sourceHome: "local",
     });
-    const fileName = suggestedToolsFileName(set.name);
-    let archivePath = `exports/tools/${fileName}`;
-    let suffix = 2;
-    while (usedPaths.has(archivePath.toLowerCase())) {
-      const stem = fileName.replace(/\.gridscalr-tools$/, "");
-      archivePath = `exports/tools/${stem}-${suffix}.gridscalr-tools`;
-      suffix += 1;
-    }
-    usedPaths.add(archivePath.toLowerCase());
+    // Package archives allow exactly one leaf under `exports/` (Rust
+    // `validate_archive_name` and the TS manifest validator both reject a
+    // nested folder), so tool sets use a flat `exports/tool-<name>` entry.
+    const base = suggestedToolsFileName(set.name).replace(/\.gridscalr-tools$/, "");
+    const leaf = uniqueArchiveName(`tool-${base}`, ".gridscalr-tools", usedPaths, "Toolset");
+    const archivePath = `exports/${leaf}`;
     additions.push({
       archivePath,
       kind: "tool-set",

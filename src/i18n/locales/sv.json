@@ -4270,5 +4270,13 @@
   "toolChest.icon.text": "Text",
   "toolChest.icon.folder": "Mapp",
   "toolChest.icon.layers": "Lager",
-  "toolChest.icon.target": "Mål"
+  "toolChest.icon.target": "Mål",
+  "toolChest.localLimit": "Det lokala verktygsbiblioteket rymmer högst {limit} verktygsset. Ta bort ett set innan du lägger till ett nytt.",
+  "toolChest.localStorageFailed": "Det lokala verktygsbiblioteket kunde inte sparas. Kontrollera ledigt lagringsutrymme och försök igen.",
+  "toolChest.projectRequired": "Öppna ett projekt innan du skapar projektets verktygsset.",
+  "toolChest.localTruncated": "{count, plural, one {# lokalt verktygsset} other {# lokala verktygsset}} utöver bibliotekets gräns på {limit} set lästes inte in.",
+  "toolChest.overridesActive": "{count, plural, one {# tillfällig överstyrning} other {# tillfälliga överstyrningar}}",
+  "toolChest.resetOverrides": "Återställ överstyrningar",
+  "toolChest.tokenOverride": "Tillfälligt användarvärde",
+  "toolChest.setHomeProjectUnavailable": "Öppna ett skrivbart projekt för att skapa set i projektet. Det här setet sparas på den här datorn."
 }

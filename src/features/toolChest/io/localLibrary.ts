@@ -31,30 +31,58 @@ function storageOr(storage?: KeyValueStorage): KeyValueStorage | null {
   return storage ?? defaultStorage();
 }
 
-/** Loads local sets through the schema 30 normalizer; corrupt data reads empty. */
-export function loadLocalToolSets(storage?: KeyValueStorage): ToolSet[] {
+export interface LocalLibraryLoadResult {
+  sets: ToolSet[];
+  /** Sets beyond the library limit that were not loaded. */
+  dropped: number;
+}
+
+export type LocalLibrarySaveFailure = "limit" | "storage";
+export type LocalLibrarySaveResult = { ok: true } | { ok: false; reason: LocalLibrarySaveFailure };
+
+/**
+ * Loads local sets through the schema 30 normalizer and reports any entries
+ * beyond the fixed library limit; corrupt data reads empty.
+ */
+export function loadLocalToolSetsWithReport(storage?: KeyValueStorage): LocalLibraryLoadResult {
   const store = storageOr(storage);
-  if (!store) return [];
+  if (!store) return { sets: [], dropped: 0 };
   try {
     const raw = store.getItem(TOOL_CHEST_LIBRARY_KEY);
-    if (!raw) return [];
+    if (!raw) return { sets: [], dropped: 0 };
     const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return normalizeToolSets(parsed).slice(0, TOOL_CHEST_LIBRARY_LIMIT);
+    if (!Array.isArray(parsed)) return { sets: [], dropped: 0 };
+    const normalized = normalizeToolSets(parsed);
+    return {
+      sets: normalized.slice(0, TOOL_CHEST_LIBRARY_LIMIT),
+      dropped: Math.max(0, normalized.length - TOOL_CHEST_LIBRARY_LIMIT),
+    };
   } catch {
-    return [];
+    return { sets: [], dropped: 0 };
   }
 }
 
-/** Persists local sets. Returns false when storage refuses the write. */
-export function saveLocalToolSets(sets: readonly ToolSet[], storage?: KeyValueStorage): boolean {
+/** Loads local sets through the schema 30 normalizer; corrupt data reads empty. */
+export function loadLocalToolSets(storage?: KeyValueStorage): ToolSet[] {
+  return loadLocalToolSetsWithReport(storage).sets;
+}
+
+/**
+ * Persists local sets. An over-limit library is rejected rather than silently
+ * sliced, and storage/quota failures are returned for the caller to report.
+ */
+export function saveLocalToolSets(
+  sets: readonly ToolSet[],
+  storage?: KeyValueStorage,
+): LocalLibrarySaveResult {
+  if (sets.length > TOOL_CHEST_LIBRARY_LIMIT) return { ok: false, reason: "limit" };
   const store = storageOr(storage);
-  if (!store) return false;
+  if (!store) return { ok: false, reason: "storage" };
   try {
-    store.setItem(TOOL_CHEST_LIBRARY_KEY, JSON.stringify(sets.slice(0, TOOL_CHEST_LIBRARY_LIMIT)));
-    return true;
+    store.setItem(TOOL_CHEST_LIBRARY_KEY, JSON.stringify(sets));
+    return { ok: true };
   } catch {
-    return false;
+    return { ok: false, reason: "storage" };
   }
 }
 

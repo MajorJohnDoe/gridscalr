@@ -20,6 +20,7 @@ import {
   updateSetForHome,
 } from "../state";
 import { openSetEditorDialog, confirmDeleteSet } from "./setEditor";
+import { loadLocalToolSetsWithReport, TOOL_CHEST_LIBRARY_LIMIT } from "../io/localLibrary";
 
 /**
  * Manage Tool Chest dialog (the panel gear): local and project set lists
@@ -141,8 +142,21 @@ export function openManagerDialog(): void {
   };
 
   const renderHome = (host: HTMLElement, home: ToolChestSource) => {
-    const sets = home === "project" ? getProjectToolSets() : getLocalToolSets();
+    const report = home === "local" ? loadLocalToolSetsWithReport() : null;
+    const sets = home === "project" ? getProjectToolSets() : (report?.sets ?? getLocalToolSets());
     host.append(el("p", "modal-message", t("toolChest.manageHint")));
+    if (report && report.dropped > 0) {
+      host.append(
+        el(
+          "p",
+          "modal-message toolchest-warning",
+          t("toolChest.localTruncated", {
+            count: report.dropped,
+            limit: TOOL_CHEST_LIBRARY_LIMIT,
+          }),
+        ),
+      );
+    }
     if (home === "project" && store.readOnly) {
       host.append(el("p", "modal-message", t("toolChest.viewOnly")));
     }

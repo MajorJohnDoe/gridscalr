@@ -28,6 +28,7 @@ import { applyTransformState } from "./transform";
 import { beginSelection, updateHover } from "./targets";
 import type { DragState, MarqueeState } from "./pointerState";
 import type { PointerHost } from "./PointerHost";
+import { installToolChestDrop, removeToolChestDrop } from "./dropToolChest";
 /** Owns pointer input independent of a particular gesture (see PointerHost). */
 export class PointerController {
   private spaceDown = false;
@@ -130,11 +131,9 @@ export class PointerController {
   get touchBlocked(): boolean {
     return this.touchInput.touchBlocked;
   }
-
   markPenDown(event: PointerEvent): void {
     this.touchInput.markPenDown(event);
   }
-
   touchDown(event: PointerEvent): boolean {
     return this.touchInput.down(event);
   }
@@ -167,10 +166,6 @@ export class PointerController {
     this.touchInput.cancelLongPress();
   }
 
-  localPoint(event: PointerEvent | WheelEvent | MouseEvent): Point {
-    return localFromClient(this.element, event.clientX, event.clientY);
-  }
-
   updateCursor(): void {
     this.host.setHostCursor(
       cursorForState({
@@ -189,6 +184,10 @@ export class PointerController {
         hover: Boolean(store.ui.hover),
       }),
     );
+  }
+
+  localPoint(event: PointerEvent | WheelEvent | MouseEvent): Point {
+    return localFromClient(this.element, event.clientX, event.clientY);
   }
 
   doubleClick(event: MouseEvent): void {
@@ -219,6 +218,7 @@ export class PointerController {
       wheel: this.onWheelEvent,
       contextMenu: this.onContextMenu,
     });
+    installToolChestDrop(this.element, this.host);
   }
 
   detach(): void {
@@ -231,6 +231,7 @@ export class PointerController {
       wheel: this.onWheelEvent,
       contextMenu: this.onContextMenu,
     });
+    removeToolChestDrop(this.element);
   }
 
   private readonly onPointerDown = (event: PointerEvent): void => {

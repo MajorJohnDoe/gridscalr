@@ -3,6 +3,7 @@ import { t } from "../../i18n";
 import { makeId } from "../../model/ids";
 import type { ToolChestTool, ToolSet } from "../../model/types";
 import { store } from "../../state/store";
+import { toast } from "../../ui/toast";
 import {
   ensureToolChest,
   findToolSet,
@@ -26,7 +27,13 @@ import {
 } from "./model/sourceFilter";
 import { starterToolSet } from "./model/starters";
 import type { TokenValues } from "./model/tokens";
-import { loadDisplayName, loadLocalToolSets, saveLocalToolSets } from "./io/localLibrary";
+import {
+  loadDisplayName,
+  loadLocalToolSets,
+  saveLocalToolSets,
+  TOOL_CHEST_LIBRARY_LIMIT,
+  type LocalLibrarySaveFailure,
+} from "./io/localLibrary";
 import { setToolChestSidebarCollapsed, toolChestSidebarCollapsed } from "./uiHost";
 
 /**
@@ -54,6 +61,36 @@ export interface ArmedTool {
   repeat: boolean;
   /** Name entered at arm time for `{user}` when no display name is stored. */
   userOverride?: string;
+  /** Session values applied by arming; temporary overrides compare against this. */
+  baseline?: ArmedBaseline;
+  /** Effective `{user}` value when the tool was armed. */
+  baselineUser?: string;
+}
+
+export interface ArmedBaseline {
+  measureCategoryId: string | null;
+  measureRoom: string;
+  measureCountType: string;
+  measureCountQuantity: number;
+  measureAreaMode: "add" | "subtract";
+  measureAreaShape: "polygon" | "rectangle" | "ellipse";
+  symbolId: string;
+  symbolStatus: "approved" | "not-approved" | "action-required" | "missing" | null;
+  stampText: string;
+  deltaText: string;
+  style: {
+    color: string;
+    strokeWidth: number;
+    fillOpacity: number;
+    fontSize: number;
+    shapeFill: "outline" | "filled";
+    dashed: boolean;
+  };
+  highlightShape: "stroke" | "rectangle" | "polygon";
+  arrowHeads: "end" | "both";
+  lineTypeId: string;
+  cloudText: boolean;
+  cloudFill: string;
 }
 
 export interface ToolChestState {
@@ -139,37 +176,55 @@ export function getLocalToolSets(): ToolSet[] {
   return loadLocalToolSets();
 }
 
-function persistLocalSets(sets: ToolSet[]): boolean {
-  return saveLocalToolSets(sets);
-}
-
 export function setsForHome(home: ToolChestSource): ToolSet[] {
   return home === "project" ? getProjectToolSets() : getLocalToolSets();
 }
 
-export function withHomeSets<T>(home: ToolChestSource, apply: (sets: ToolSet[]) => T): T {
+export type HomeWriteFailure = LocalLibrarySaveFailure | "project";
+export type HomeWriteResult<T> = { ok: true; value: T } | { ok: false; reason: HomeWriteFailure };
+
+export function toolChestWriteFailureMessage(reason: HomeWriteFailure): string {
+  if (reason === "limit") {
+    return t("toolChest.localLimit", { limit: TOOL_CHEST_LIBRARY_LIMIT });
+  }
+  if (reason === "storage") return t("toolChest.localStorageFailed");
+  return t("toolChest.projectRequired");
+}
+
+export function reportToolChestWriteFailure(reason: HomeWriteFailure): void {
+  toast(toolChestWriteFailureMessage(reason), "warning");
+}
+
+export function withHomeSets<T>(
+  home: ToolChestSource,
+  apply: (sets: ToolSet[]) => T,
+): HomeWriteResult<T> {
   if (home === "local") {
     const sets = loadLocalToolSets();
-    const result = apply(sets);
-    persistLocalSets(sets);
-    return result;
+    const value = apply(sets);
+    const saved = saveLocalToolSets(sets);
+    return saved.ok ? { ok: true, value } : { ok: false, reason: saved.reason };
   }
   const project = store.project;
-  if (!project) throw new Error(t("toolChest.importFailed"));
-  let result!: T;
+  if (!project) return { ok: false, reason: "project" };
+  let value!: T;
   store.mutate((next) => {
-    result = apply(ensureToolChest(next).sets);
+    value = apply(ensureToolChest(next).sets);
   }, "change");
-  return result;
+  return { ok: true, value };
 }
 
 export function createSetForHome(
   home: ToolChestSource,
   input: Omit<NewToolSetInput, "id" | "now">,
-): ToolSet {
+): ToolSet | null {
   const existing = setsForHome(home);
   const set = createToolSet({ ...input, id: makeId("toolset"), now: nowIso() }, existing.length);
-  withHomeSets(home, (sets) => upsertToolSet(sets, set));
+  const result = withHomeSets(home, (sets) => upsertToolSet(sets, set));
+  if (!result.ok) {
+    reportToolChestWriteFailure(result.reason);
+    return null;
+  }
   selectToolChestSet({ kind: "set", source: home, setId: set.id });
   return set;
 }
@@ -178,10 +233,10 @@ export function updateSetForHome(
   home: ToolChestSource,
   setId: string,
   patch: Partial<Pick<ToolSet, "name" | "icon" | "color" | "tags" | "description">>,
-): void {
-  withHomeSets(home, (sets) => {
+): boolean {
+  const result = withHomeSets(home, (sets) => {
     const set = findToolSet(sets, setId);
-    if (!set) return;
+    if (!set) return false;
     if (patch.name !== undefined) set.name = patch.name.trim();
     if (patch.icon !== undefined) set.icon = patch.icon;
     if (patch.color !== undefined) {
@@ -195,14 +250,24 @@ export function updateSetForHome(
     }
     set.revision += 1;
     set.updatedAt = nowIso();
+    return true;
   });
+  if (!result.ok) {
+    reportToolChestWriteFailure(result.reason);
+    return false;
+  }
+  return result.value;
 }
 
 export function deleteSetForHome(home: ToolChestSource, setId: string): ToolSet | null {
   const existing = findToolSet(setsForHome(home), setId);
   if (!existing) return null;
   if (home === "local") {
-    withHomeSets(home, (sets) => removeToolSet(sets, setId));
+    const result = withHomeSets(home, (sets) => removeToolSet(sets, setId));
+    if (!result.ok) {
+      reportToolChestWriteFailure(result.reason);
+      return null;
+    }
   } else {
     store.mutate((next) => {
       removeProjectToolSet(next, setId);
@@ -223,17 +288,22 @@ export function duplicateSetForHome(home: ToolChestSource, setId: string): ToolS
     now: nowIso(),
     takenNames: new Set(setsForHome(home).map((set) => set.name)),
   });
-  withHomeSets(home, (sets) => upsertToolSet(sets, plan.set));
+  const result = withHomeSets(home, (sets) => upsertToolSet(sets, plan.set));
+  if (!result.ok) {
+    reportToolChestWriteFailure(result.reason);
+    return null;
+  }
   selectToolChestSet({ kind: "set", source: home, setId: plan.set.id });
   return plan.set;
 }
 
 export function reorderSetForHome(home: ToolChestSource, setId: string, step: number): void {
-  withHomeSets(home, (sets) => {
+  const result = withHomeSets(home, (sets) => {
     const moved = moveSetOrder(sets, setId, step);
     sets.length = 0;
     sets.push(...moved);
   });
+  if (!result.ok) reportToolChestWriteFailure(result.reason);
 }
 
 /**
@@ -266,12 +336,20 @@ export function copySetToHome(options: {
     if (options.choice === "replace") {
       plan.set.id = conflict.existing.id;
       plan.set.name = conflict.existing.name;
-      withHomeSets(options.toHome, (sets) => upsertToolSet(sets, plan.set));
+      const result = withHomeSets(options.toHome, (sets) => upsertToolSet(sets, plan.set));
+      if (!result.ok) {
+        reportToolChestWriteFailure(result.reason);
+        return null;
+      }
       return plan.set;
     }
     plan.set.name = resolveConflictName(plan.set.name, targets, "copy");
   }
-  withHomeSets(options.toHome, (sets) => upsertToolSet(sets, plan.set));
+  const result = withHomeSets(options.toHome, (sets) => upsertToolSet(sets, plan.set));
+  if (!result.ok) {
+    reportToolChestWriteFailure(result.reason);
+    return null;
+  }
   return plan.set;
 }
 

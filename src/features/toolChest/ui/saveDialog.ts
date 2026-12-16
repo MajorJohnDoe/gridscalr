@@ -252,7 +252,6 @@ export async function openSaveToolDialog(): Promise<boolean> {
     toast(t("toolChest.saveToolSaved"), "success");
     return true;
   }
-  toast(t("toolChest.unsupportedItem"), "warning");
   return false;
 }
 

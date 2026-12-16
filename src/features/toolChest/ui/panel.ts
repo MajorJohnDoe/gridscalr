@@ -7,6 +7,13 @@ import { icon } from "../../../ui/icons";
 import { toast } from "../../../ui/toast";
 import { disarmTool, getArmedTool, setArmedRepeat } from "../placing";
 import {
+  armedNeedsUser,
+  armedOverrideKeys,
+  armedTokenUser,
+  resetArmedOverrides,
+  setArmedTokenUser,
+} from "../overrides";
+import {
   closeToolChestPanel,
   createSetForHome,
   getLocalToolSets,
@@ -18,6 +25,7 @@ import {
   setToolChestSources,
 } from "../state";
 import { moveToolBetweenOwnSets } from "../tools";
+import { loadLocalToolSetsWithReport, TOOL_CHEST_LIBRARY_LIMIT } from "../io/localLibrary";
 import { openSetEditorDialog } from "./setEditor";
 import { renderSetRail, type SetRailSetEntry } from "./setRail";
 import { renderMain } from "./views";
@@ -116,6 +124,19 @@ export function renderToolChestPanel(host: HTMLElement): void {
           : "toolChest.showingNone",
   );
   panel.append(status);
+  const localReport = loadLocalToolSetsWithReport();
+  if (localReport.dropped > 0) {
+    const truncated = el(
+      "div",
+      "toolchest-status toolchest-warning",
+      t("toolChest.localTruncated", {
+        count: localReport.dropped,
+        limit: TOOL_CHEST_LIBRARY_LIMIT,
+      }),
+    );
+    truncated.setAttribute("role", "status");
+    panel.append(truncated);
+  }
 
   /* Search */
   const searchRow = el("div", "toolchest-search");
@@ -152,6 +173,36 @@ export function renderToolChestPanel(host: HTMLElement): void {
         }),
       ),
     );
+    const overrides = armedOverrideKeys(armed);
+    if (overrides.length) {
+      const marker = el(
+        "span",
+        "toolchest-override-marker",
+        t("toolChest.overridesActive", { count: overrides.length }),
+      );
+      marker.dataset.overrides = overrides.join(",");
+      const reset = el("button", "btn btn-small btn-ghost toolchest-reset-overrides");
+      reset.type = "button";
+      reset.textContent = t("toolChest.resetOverrides");
+      reset.addEventListener("click", () => {
+        resetArmedOverrides(armed);
+        renderToolChestPanel(host);
+      });
+      ribbon.append(marker, reset);
+    }
+    if (armedNeedsUser(armed)) {
+      const tokenInput = el("input", "input toolchest-token-override") as HTMLInputElement;
+      tokenInput.type = "text";
+      tokenInput.value = armedTokenUser(armed);
+      tokenInput.maxLength = 80;
+      tokenInput.title = t("toolChest.tokenOverride");
+      tokenInput.setAttribute("aria-label", t("toolChest.tokenOverride"));
+      tokenInput.addEventListener("change", () => {
+        setArmedTokenUser(tokenInput.value);
+        renderToolChestPanel(host);
+      });
+      ribbon.append(tokenInput);
+    }
     const repeatBtn = el("button", "btn btn-small btn-ghost") as HTMLButtonElement;
     repeatBtn.type = "button";
     repeatBtn.textContent = t("toolChest.repeat");
@@ -223,14 +274,15 @@ function searchInputRefocus(host: HTMLElement): void {
 }
 
 async function createSetFlow(host: HTMLElement): Promise<void> {
-  const home: ToolChestSource = store.project ? "project" : "local";
-  const edited = await openSetEditorDialog({ home, canChooseHome: true });
+  const projectAvailable = Boolean(store.project) && !store.readOnly;
+  const home: ToolChestSource = projectAvailable ? "project" : "local";
+  const edited = await openSetEditorDialog({ home, canChooseHome: true, projectAvailable });
   if (!edited) return;
   if (isProjectReadOnly(edited.home)) {
     toast(t("viewOnly.disabled"), "warning");
     return;
   }
-  createSetForHome(edited.home, edited);
+  if (!createSetForHome(edited.home, edited)) return;
   toast(t("toolChest.setCreated"), "success");
   renderToolChestPanel(host);
 }

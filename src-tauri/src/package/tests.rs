@@ -186,3 +186,80 @@ fn streams_a_large_file_through_the_package() {
         bytes.len() as u64
     );
 }
+
+#[test]
+fn carries_an_opt_in_local_tool_set_as_a_flat_export() {
+    use super::test_support::{project_json, request, TestDir};
+    use super::types::PackageData;
+
+    let directory = TestDir::new();
+    let source = directory.file("source/Plan.pdf");
+    write(&source, b"%PDF-1.4 plan");
+    let output = directory.file("Plan.gridscalr.zip");
+    let mut request = request(
+        &output,
+        &project_json("documents/Plan.pdf", ""),
+        vec![(&source, "documents/Plan.pdf", &sha(b"%PDF-1.4 plan"))],
+    );
+    let tool_file = br#"{"formatVersion":1,"sets":[]}"#;
+    request.exports = vec![PackageData {
+        archive_path: "exports/tool-site-tools.gridscalr-tools".to_string(),
+        kind: "tool-set".to_string(),
+        data_base64: "eyJmb3JtYXRWZXJzaW9uIjoxLCJzZXRzIjpbXX0=".to_string(),
+    }];
+
+    let created = create(&request).expect("create package with local tool set");
+    assert_eq!(created.manifest.exports.len(), 1);
+    assert_eq!(
+        created.manifest.exports[0].file,
+        "exports/tool-site-tools.gridscalr-tools"
+    );
+    assert_eq!(created.manifest.exports[0].kind, "tool-set");
+
+    let inspection = inspect_package(&output).expect("inspect package with tool set");
+    assert_eq!(inspection.manifest.exports[0].kind, "tool-set");
+    let extraction = extract_package(
+        &ExtractRequest {
+            job_id: "extract-tools".to_string(),
+            package_path: path_string(&output),
+            destination_path: path_string(&directory.file("extracted-tools")),
+            mode: "new".to_string(),
+        },
+        None,
+        &AtomicBool::new(false),
+    )
+    .expect("extract package with tool set");
+    let extracted =
+        Path::new(&extraction.extracted_to).join("exports/tool-site-tools.gridscalr-tools");
+    assert_eq!(
+        fs::read(extracted).expect("read tool set export"),
+        tool_file
+    );
+}
+
+#[test]
+fn rejects_a_nested_tool_set_export_path() {
+    use super::test_support::{project_json, request, TestDir};
+    use super::types::PackageData;
+
+    let directory = TestDir::new();
+    let source = directory.file("source/Plan.pdf");
+    write(&source, b"%PDF-1.4 plan");
+    let output = directory.file("Plan.gridscalr.zip");
+    let mut request = request(
+        &output,
+        &project_json("documents/Plan.pdf", ""),
+        vec![(&source, "documents/Plan.pdf", &sha(b"%PDF-1.4 plan"))],
+    );
+    request.exports = vec![PackageData {
+        archive_path: "exports/tools/site-tools.gridscalr-tools".to_string(),
+        kind: "tool-set".to_string(),
+        data_base64: "e30=".to_string(),
+    }];
+    let error = create(&request).expect_err("nested export path is not allowed");
+    assert!(matches!(
+        error,
+        super::error::PackageError::InvalidPackage { .. }
+    ));
+    assert!(!output.exists());
+}

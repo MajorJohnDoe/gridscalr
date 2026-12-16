@@ -33,10 +33,12 @@ export {
 export {
   armTool,
   disarmTool,
+  dropToolChestTool,
   getArmedTool,
   handleToolChestEscape,
   placeToolChestCopy,
   setArmedRepeat,
+  toolChestCanvasHooks,
   toolChestGhost,
 } from "./placing";
 export {
@@ -49,7 +51,12 @@ export {
   updateToolForHome,
   updateToolFromSelection,
 } from "./tools";
-export { exportSetFlow, importSetFlow, promptForPackagedToolSets } from "./flows";
+export {
+  applyImportedSets,
+  exportSetFlow,
+  importSetFlow,
+  promptForPackagedToolSets,
+} from "./flows";
 export { refreshDynamicValues, selectionHasDynamicText } from "./dynamic";
 export {
   addTemplateRefToSet,
@@ -59,11 +66,22 @@ export {
 } from "./templates";
 export { renderToolChestPanel } from "./ui/panel";
 export { bindToolChestUiHost } from "./uiHost";
+export {
+  armedNeedsUser,
+  armedOverrideKeys,
+  armedTokenUser,
+  hasArmedOverrides,
+  resetArmedOverrides,
+  setArmedTokenUser,
+  type ToolChestOverrideKey,
+} from "./overrides";
 export { openSaveToolDialog, openUpdateToolDialog, openAddToSetDialog } from "./ui/saveDialog";
 export { openToolChestManagerDialog } from "./ui/manager";
 export {
+  TOOL_CHEST_LIBRARY_LIMIT,
   loadDisplayName,
   loadLocalToolSets,
+  loadLocalToolSetsWithReport,
   saveDisplayName,
   saveLocalToolSets,
 } from "./io/localLibrary";

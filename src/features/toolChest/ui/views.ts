@@ -13,7 +13,7 @@ import {
 } from "../model/sourceFilter";
 import { starterToolSet } from "../model/starters";
 import { TOOL_TYPE_META } from "../model/tool";
-import { systemTemplateEntries } from "../templates";
+import { applyTemplateRef, systemTemplateEntries } from "../templates";
 import { getArmedTool } from "../placing";
 import {
   getLocalToolSets,
@@ -247,7 +247,11 @@ function renderSystem(main: HTMLElement, callbacks: PanelHostCallbacks): void {
         sourceLabel: ownerWord,
         setName: t("toolChest.sources.system"),
         armed: false,
-        onActivate: () => void openTakeoffTemplateWizard(),
+        onActivate: () =>
+          void applyTemplateRef(
+            { owner: entry.owner, templateId: entry.id },
+            entry.owner === "project" ? "project" : "local",
+          ),
         onMenu: (anchor) =>
           showSystemTileMenu(anchor, entry.owner, entry.id, entry.name, callbacks.refresh),
       }),
@@ -340,7 +344,7 @@ function toolGrid(
           hit.tool.type === "templateRef" &&
           !templateResolvesForTile(hit.tool, source === "starter" ? "project" : source),
         dragRef:
-          hit.tool.type === "templateRef" || isStarter
+          hit.tool.type === "templateRef"
             ? undefined
             : { source: hit.source, setId: hit.set.id, toolId: hit.tool.id },
         onActivate: () => void activateTile(hit, source, callbacks.refresh),

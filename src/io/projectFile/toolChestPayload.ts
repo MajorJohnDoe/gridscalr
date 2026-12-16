@@ -1,4 +1,7 @@
 import { canonicalColor } from "../../model/color";
+import { clampLabelSize } from "../../model/label";
+import { isLabelFitPosition } from "../../model/labelLayout";
+import { defaultColorForItem, isMeasurementKind } from "../../model/layers";
 import { dynamicTokenNames, isDynamicTokenKey, supportsDynamicText } from "../../model/toolChest";
 import type {
   DynamicText,
@@ -8,6 +11,7 @@ import type {
   ToolPayload,
 } from "../../model/types";
 import { ITEM_KINDS, isPoint, normalizeTextRuns } from "./shared";
+import { normalizeRailRows } from "./rail";
 
 /**
  * Schema 30 tool-payload normalization: the allow-listed style/preset
@@ -31,6 +35,12 @@ function validTime(value: unknown): string {
 
 function finiteNumber(value: unknown, min: number, max: number): number | undefined {
   return typeof value === "number" && Number.isFinite(value)
+    ? Math.max(min, Math.min(max, value))
+    : undefined;
+}
+
+function positiveNumber(value: unknown, min: number, max: number): number | undefined {
+  return typeof value === "number" && Number.isFinite(value) && value > 0
     ? Math.max(min, Math.min(max, value))
     : undefined;
 }
@@ -77,10 +87,12 @@ export function normalizeItemTemplate(
     return undefined;
   }
   const kind = raw.kind;
+  const measure = isMeasurementKind(kind);
+  const colorFallback = kind === "textbox" ? "#1a2024" : defaultColorForItem(kind);
   const template: ToolItemTemplate = {
     kind,
     points: raw.points.slice(0, 500).map((point) => ({ x: point.x, y: point.y })),
-    color: canonicalColor(raw.color) ?? "#f2a93b",
+    color: canonicalColor(raw.color) ?? colorFallback,
     strokeWidth: finiteNumber(raw.strokeWidth, 0.1, 100) ?? 2,
   };
   const fillColor = canonicalColor(raw.fillColor);
@@ -145,6 +157,39 @@ export function normalizeItemTemplate(
     template.textAlign = raw.textAlign;
   }
   if (kind === "textbox") template.runs = normalizeTextRuns(raw.runs);
+  if (kind === "cloud") {
+    const cloudRadius = positiveNumber(raw.cloudRadius, 2, 40);
+    if (cloudRadius !== undefined) template.cloudRadius = cloudRadius;
+    if (isPoint(raw.textOffset)) template.textOffset = { ...raw.textOffset };
+  }
+  if (kind === "callout" || kind === "cloud") {
+    const width = positiveNumber(raw.textBoxWidth, 20, 2000);
+    if (width !== undefined) template.textBoxWidth = width;
+    const height = positiveNumber(raw.textBoxHeight, 15, 2000);
+    if (height !== undefined) template.textBoxHeight = height;
+  }
+  if (kind === "textbox") {
+    const padding = finiteNumber(raw.padding, 0, 40);
+    if (padding !== undefined) template.padding = padding;
+  }
+  if (kind === "polyline" && typeof raw.lineTypeId === "string" && raw.lineTypeId.trim()) {
+    template.lineTypeId = raw.lineTypeId.trim().slice(0, 120);
+  }
+  if (kind === "rail") {
+    template.rows = normalizeRailRows(raw.rows);
+    const rowSpacing = finiteNumber(raw.rowSpacing, 2, 60);
+    if (rowSpacing !== undefined) template.rowSpacing = rowSpacing;
+    if (raw.showBadges === false) template.showBadges = false;
+    if (raw.showLegend === false) template.showLegend = false;
+  }
+  if (measure) {
+    if (isPoint(raw.labelOffset)) template.labelOffset = { ...raw.labelOffset };
+    if (isPoint(raw.labelAnchor)) template.labelAnchor = { ...raw.labelAnchor };
+    if (typeof raw.labelSize === "number" && Number.isFinite(raw.labelSize)) {
+      template.labelSize = clampLabelSize(raw.labelSize);
+    }
+  }
+  if (kind === "area" && isLabelFitPosition(raw.labelFit)) template.labelFit = raw.labelFit;
   template.dynamicText = normalizeDynamicText(raw.dynamicText, kind, report);
   return template;
 }
@@ -207,15 +252,29 @@ export function normalizePayload(value: unknown, report?: Report): ToolPayload |
   ) {
     payload.highlightShape = raw.highlightShape;
   }
-  const cloudRadius = finiteNumber(raw.cloudRadius, 2, 40);
+  const cloudRadius = positiveNumber(raw.cloudRadius, 2, 40);
   if (cloudRadius !== undefined) payload.cloudRadius = cloudRadius;
-  const textBoxWidth = finiteNumber(raw.textBoxWidth, 20, 2000);
+  const textBoxWidth = positiveNumber(raw.textBoxWidth, 20, 2000);
   if (textBoxWidth !== undefined) payload.textBoxWidth = textBoxWidth;
-  const textBoxHeight = finiteNumber(raw.textBoxHeight, 15, 2000);
+  const textBoxHeight = positiveNumber(raw.textBoxHeight, 15, 2000);
   if (textBoxHeight !== undefined) payload.textBoxHeight = textBoxHeight;
   if (raw.textBackground === "white" || raw.textBackground === "none") {
     payload.textBackground = raw.textBackground;
   }
+  if (isPoint(raw.textOffset)) payload.textOffset = { ...raw.textOffset };
+  if (isPoint(raw.labelOffset)) payload.labelOffset = { ...raw.labelOffset };
+  if (isPoint(raw.labelAnchor)) payload.labelAnchor = { ...raw.labelAnchor };
+  if (typeof raw.labelSize === "number" && Number.isFinite(raw.labelSize)) {
+    payload.labelSize = clampLabelSize(raw.labelSize);
+  }
+  if (isLabelFitPosition(raw.labelFit)) payload.labelFit = raw.labelFit;
+  const padding = finiteNumber(raw.padding, 0, 40);
+  if (padding !== undefined) payload.padding = padding;
+  if (raw.rows !== undefined) payload.rows = normalizeRailRows(raw.rows);
+  const rowSpacing = finiteNumber(raw.rowSpacing, 2, 60);
+  if (rowSpacing !== undefined) payload.rowSpacing = rowSpacing;
+  if (raw.showBadges === false) payload.showBadges = false;
+  if (raw.showLegend === false) payload.showLegend = false;
   if (typeof raw.rotation === "number" && Number.isFinite(raw.rotation)) {
     payload.rotation = ((raw.rotation % 360) + 360) % 360;
   }

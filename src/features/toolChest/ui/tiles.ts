@@ -6,6 +6,8 @@ import { TOOL_TYPE_META } from "../model/tool";
 import { systemTemplateEntries } from "../templates";
 import type { ToolChestSource } from "../model/sourceFilter";
 import { toolPreviewElement } from "./thumbnails";
+import { getTileDragRef, setTileDragRef, type TileDragRef } from "../dragRef";
+export { getTileDragRef, setTileDragRef, type TileDragRef };
 
 /**
  * Tool tiles in the panel grid. A tile shows the preview, the name, a small
@@ -13,22 +15,6 @@ import { toolPreviewElement } from "./thumbnails";
  * divs with roving tabindex (the panel owns arrow-key navigation);
  * activation arms the tool, long-press/right-click opens the same menu.
  */
-
-export interface TileDragRef {
-  source: "project" | "local" | "starter";
-  setId: string;
-  toolId: string;
-}
-
-let dragRef: TileDragRef | null = null;
-
-export function setTileDragRef(ref: TileDragRef | null): void {
-  dragRef = ref;
-}
-
-export function getTileDragRef(): TileDragRef | null {
-  return dragRef;
-}
 
 export interface TileOptions {
   tool: ToolChestTool;
@@ -121,8 +107,12 @@ export function renderToolTile(options: TileOptions): HTMLElement {
   tile.addEventListener("pointerup", clearLongPress);
   tile.addEventListener("pointerleave", clearLongPress);
   tile.addEventListener("dragstart", (event) => {
-    setTileDragRef(options.dragRef ?? null);
-    event.dataTransfer?.setData("application/x-gridscalr-tool", tool.id);
+    const ref = options.dragRef ?? null;
+    setTileDragRef(ref);
+    event.dataTransfer?.setData(
+      "application/x-gridscalr-tool",
+      ref ? JSON.stringify(ref) : tool.id,
+    );
     if (event.dataTransfer) event.dataTransfer.effectAllowed = "copyMove";
   });
   tile.addEventListener("dragend", () => setTileDragRef(null));

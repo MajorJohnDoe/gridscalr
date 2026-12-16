@@ -3,7 +3,7 @@ import type { ToolSet } from "../../../model/types";
 import { el } from "../../../ui/dom";
 import { icon } from "../../../ui/icons";
 import type { ToolChestSetSelection } from "../state";
-import { getTileDragRef } from "./tiles";
+import { getTileDragRef } from "../dragRef";
 
 /**
  * The vertical set icon rail: the user's own sets (with P/C owner markers),

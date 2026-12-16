@@ -51,7 +51,7 @@ export async function applyTemplateRef(
     toast(t("toolChest.templateMissing"), "warning");
     return false;
   }
-  await openTakeoffTemplateWizard();
+  await openTakeoffTemplateWizard({ template: resolved.template, owner: ref.owner });
   return true;
 }
 

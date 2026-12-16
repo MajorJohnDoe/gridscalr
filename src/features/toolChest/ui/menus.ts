@@ -15,6 +15,7 @@ import {
   duplicateSetForHome,
   makeStarterOwn,
   nowIso,
+  reportToolChestWriteFailure,
   setsForHome,
   updateSetForHome,
   withHomeSets,
@@ -231,9 +232,9 @@ async function updateCopyFlow(
   if (result !== "apply") return;
   const copiedTools = original.tools.filter((tool) => tool.type !== "templateRef");
   const skippedRefs = original.tools.length - copiedTools.length;
-  withHomeSets(home, (sets) => {
+  const updated = withHomeSets(home, (sets) => {
     const target = sets.find((entry) => entry.id === copy.id);
-    if (!target) return;
+    if (!target) return false;
     target.tools = structuredClone(copiedTools);
     if (replaceMeta) {
       target.name = original.name;
@@ -246,7 +247,13 @@ async function updateCopyFlow(
     }
     target.revision += 1;
     target.updatedAt = nowIso();
+    return true;
   });
+  if (!updated.ok) {
+    reportToolChestWriteFailure(updated.reason);
+    return;
+  }
+  if (!updated.value) return;
   toast(
     t("toolChest.copyUpdated", {
       source: homeLabel(home === "project" ? "local" : "project"),

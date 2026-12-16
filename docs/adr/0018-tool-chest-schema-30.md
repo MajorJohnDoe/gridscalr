@@ -159,8 +159,8 @@ sync or network access).
 
 Project packages (`.gridscalr.zip`) always include the project's own schema
 30 sets inside the project file. Local sets are included only by explicit
-opt-in (off by default, name/count/size shown) as `exports/tools/*.gridscalr-tools`
-manifest entries with a checksum. On opening such a package the recipient
+opt-in (off by default, name/count/size shown) as flat `exports/tool-*.gridscalr-tools`
+manifest entries (one leaf per `exports/` entry, matching the archive-name rule) with a checksum. On opening such a package the recipient
 chooses per set: import to the computer library, keep in the project, or
 skip — creating an independent copy, never an automatic import.
 

@@ -1352,7 +1352,8 @@ mätning, räkning, symbol, stämpel, text, form eller mall.
   båda eller ingen; statusraden visar valet och sökfältet **Sök namn eller
   tagg…** filtrerar direkt under. Projektets set ligger i projektfilen (schema
   30) och följer med projektet och paketet; datorns set ligger i ett lokalt
-  bibliotek utanför projektet. Projektet fungerar utan det lokala biblioteket.
+  bibliotek utanför projektet (högst 100 set; lagrings- och gränsfel rapporteras
+  i stället för att tyst tappas). Projektet fungerar utan det lokala biblioteket.
 - **+ Nytt verktygsset** skapar ett set med namn, ikon, valfri färg, taggar och
   beskrivning. Redigera, duplicera och ta bort från setmenyn; borttagning
   bekräftar ägare, antal verktyg och bilder och rör aldrig den andra källan.
@@ -1373,10 +1374,16 @@ mätning, räkning, symbol, stämpel, text, form eller mall.
   lokaliserad tokenmall. En Kopia lagrar en ögonblicksbild; att redigera ett
   placerat objekt ändrar aldrig verktyget och tvärtom. **Uppdatera verktyg från
   urval…** är alltid uttryckligt och bekräftat.
-- Klicka en ruta för att aktivera verktyget. Egenskaper använder normal
+- Klicka en ruta för att aktivera verktyget, eller dra rutan till ritningen:
+  Kopia placerar en oberoende kopia vid den fästa släppunkten och Egenskaper
+  aktiveras för nästa ritning. Egenskaper använder normal
   spökförhandsvisning, fästning och mållager; Kopia visar en spökbild och
   placerar en oberoende kopia vid den fästa punkten. **Repeat** håller verktyget
-  aktiverat och `Esc` avbryter. **Lägg i set…** kopierar verktyget till ett
+  aktiverat och `Esc` avbryter. Ändringar i kontextraden medan verktyget är
+  aktiverat är tillfälliga överstyrningar för nästa placering: en markör visar
+  antalet, det tillfälliga användarvärdet kan ändras intill den och
+  **Återställ överstyrningar** återställer verktygets inställningar utan att
+  ändra det sparade verktyget. **Lägg i set…** kopierar verktyget till ett
   annat eget set.
 - **Kopiera till Den här datorn…** / **Kopiera till Projektet…** skapar alltid
   en oberoende kopia med nytt id och `copiedFrom`; originalet ligger kvar

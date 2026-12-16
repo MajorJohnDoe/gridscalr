@@ -10,10 +10,18 @@ import {
   removeToolFromSet,
   setToolFavorite,
   updateToolInSet,
+  upsertToolSet,
 } from "./model/apply";
 import { buildToolFromItem } from "./model/fromItem";
+import { createToolSet } from "./model/set";
 import type { ToolChestSource } from "./model/sourceFilter";
-import { createSetForHome, nowIso, setsForHome, withHomeSets } from "./state";
+import {
+  nowIso,
+  reportToolChestWriteFailure,
+  selectToolChestSet,
+  setsForHome,
+  withHomeSets,
+} from "./state";
 
 /**
  * Tool-level writes inside sets plus save/update-from-selection. Project
@@ -30,7 +38,12 @@ export function insertToolForHome(
   tool: ToolChestTool,
 ): boolean {
   if (home === "local") {
-    return withHomeSets(home, (sets) => addToolToSet(sets, setId, tool, nowIso()));
+    const result = withHomeSets(home, (sets) => addToolToSet(sets, setId, tool, nowIso()));
+    if (!result.ok) {
+      reportToolChestWriteFailure(result.reason);
+      return false;
+    }
+    return result.value;
   }
   const project = store.project;
   if (!project) return false;
@@ -47,7 +60,12 @@ export function updateToolForHome(
   tool: ToolChestTool,
 ): boolean {
   if (home === "local") {
-    return withHomeSets(home, (sets) => updateToolInSet(sets, setId, tool, nowIso()));
+    const result = withHomeSets(home, (sets) => updateToolInSet(sets, setId, tool, nowIso()));
+    if (!result.ok) {
+      reportToolChestWriteFailure(result.reason);
+      return false;
+    }
+    return result.value;
   }
   const project = store.project;
   if (!project) return false;
@@ -60,7 +78,12 @@ export function updateToolForHome(
 
 export function deleteToolForHome(home: ToolChestSource, setId: string, toolId: string): boolean {
   if (home === "local") {
-    return withHomeSets(home, (sets) => removeToolFromSet(sets, setId, toolId, nowIso()));
+    const result = withHomeSets(home, (sets) => removeToolFromSet(sets, setId, toolId, nowIso()));
+    if (!result.ok) {
+      reportToolChestWriteFailure(result.reason);
+      return false;
+    }
+    return result.value;
   }
   const project = store.project;
   if (!project) return false;
@@ -79,7 +102,14 @@ export function moveToolBetweenOwnSets(
 ): boolean {
   const apply = (sets: ToolSet[]) =>
     moveToolBetweenSets(sets, fromSetId, toSetId, toolId, nowIso());
-  if (home === "local") return withHomeSets(home, apply);
+  if (home === "local") {
+    const result = withHomeSets(home, apply);
+    if (!result.ok) {
+      reportToolChestWriteFailure(result.reason);
+      return false;
+    }
+    return result.value;
+  }
   const project = store.project;
   if (!project) return false;
   let moved = false;
@@ -96,8 +126,10 @@ export function setToolFavouriteForHome(
   favorite: boolean,
 ): void {
   const apply = (sets: ToolSet[]) => setToolFavorite(sets, setId, toolId, favorite, nowIso());
-  if (home === "local") withHomeSets(home, apply);
-  else if (store.project) {
+  if (home === "local") {
+    const result = withHomeSets(home, apply);
+    if (!result.ok) reportToolChestWriteFailure(result.reason);
+  } else if (store.project) {
     store.mutate((next) => {
       apply(ensureToolChest(next).sets);
     }, "change");
@@ -135,9 +167,10 @@ export interface SaveToolRequest {
 }
 
 /**
- * Saves the primary selection as a tool. Returns the created tool ids per
- * home, or null when the selection cannot become a Phase 1 tool. The
- * dialog (name, set, mode, home) lives in the UI; this is the write.
+ * Saves the primary selection as a tool. Every home is written once: creating
+ * a new set and inserting the tool into it is one project undo step, and the
+ * local library write is one confirmed save. Returns the created tool ids per
+ * home, or null when the selection cannot become a Phase 1 tool.
  */
 export function saveSelectionAsTool(
   request: SaveToolRequest,
@@ -151,11 +184,6 @@ export function saveSelectionAsTool(
   if (!entry) return null;
   const created: Partial<Record<ToolChestSource, string>> = {};
   for (const home of request.homes) {
-    let setId = request.setIds[home];
-    if (!setId) {
-      const set = createSetForHome(home, { name: request.newSetName ?? request.name });
-      setId = set.id;
-    }
     const tool = buildToolFromItem(entry.item, {
       id: makeId("tool"),
       name: request.name,
@@ -164,7 +192,50 @@ export function saveSelectionAsTool(
       textTemplate: request.textTemplate,
     });
     if (!tool) return null;
-    if (insertToolForHome(home, setId, tool)) created[home] = tool.id;
+    let createdSetId: string | undefined;
+    if (home === "local") {
+      const result = withHomeSets("local", (sets) => {
+        let setId = request.setIds.local;
+        if (!setId || !findToolSet(sets, setId)) {
+          const set = createToolSet(
+            { id: makeId("toolset"), name: request.newSetName ?? request.name, now: nowIso() },
+            sets.length,
+          );
+          upsertToolSet(sets, set);
+          setId = set.id;
+          createdSetId = set.id;
+        }
+        return addToolToSet(sets, setId, tool, nowIso());
+      });
+      if (!result.ok) {
+        reportToolChestWriteFailure(result.reason);
+        continue;
+      }
+      if (result.value) {
+        created.local = tool.id;
+        if (createdSetId) selectToolChestSet({ kind: "set", source: "local", setId: createdSetId });
+      }
+      continue;
+    }
+    let saved = false;
+    store.mutate((next) => {
+      const sets = ensureToolChest(next).sets;
+      let setId = request.setIds.project;
+      if (!setId || !findToolSet(sets, setId)) {
+        const set = createToolSet(
+          { id: makeId("toolset"), name: request.newSetName ?? request.name, now: nowIso() },
+          sets.length,
+        );
+        upsertToolSet(sets, set);
+        setId = set.id;
+        createdSetId = set.id;
+      }
+      saved = addToolToSet(sets, setId, tool, nowIso());
+    }, "change");
+    if (saved) {
+      created.project = tool.id;
+      if (createdSetId) selectToolChestSet({ kind: "set", source: "project", setId: createdSetId });
+    }
   }
   return Object.keys(created).length ? created : null;
 }

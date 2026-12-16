@@ -4,6 +4,7 @@ import type { ToolSet } from "../../../model/types";
 import { el } from "../../../ui/dom";
 import { icon } from "../../../ui/icons";
 import { confirmDialog, showModal } from "../../../ui/dialogs";
+import { store } from "../../../state/store";
 import type { ToolChestSource } from "../model/sourceFilter";
 
 /**
@@ -27,6 +28,8 @@ export interface SetEditorOptions {
   home: ToolChestSource;
   /** Home radios are shown only when creating. */
   canChooseHome?: boolean;
+  /** False when no writable project is open; the project radio is disabled. */
+  projectAvailable?: boolean;
 }
 
 function parseTags(raw: string): string[] {
@@ -41,9 +44,11 @@ export async function openSetEditorDialog(
   options: SetEditorOptions,
 ): Promise<SetEditorResult | null> {
   const editing = options.set;
+  const projectAvailable = options.projectAvailable ?? (Boolean(store.project) && !store.readOnly);
   let iconValue = editing?.icon ?? DEFAULT_TOOL_SET_ICON;
   let colorValue = editing?.color ?? "";
-  let home: ToolChestSource = options.home;
+  let home: ToolChestSource =
+    options.home === "project" && !projectAvailable ? "local" : options.home;
 
   const body = el("div", "form-stack toolchest-set-editor");
   const nameInput = el("input", "input");
@@ -130,6 +135,7 @@ export async function openSetEditorDialog(
       radio.name = "toolchest-set-home";
       radio.value = value;
       radio.checked = value === home;
+      radio.disabled = value === "project" && !projectAvailable;
       radio.addEventListener("change", () => {
         home = value;
       });
@@ -144,6 +150,11 @@ export async function openSetEditorDialog(
       row.append(label);
     }
     homeField.append(row);
+    if (!projectAvailable) {
+      const hint = el("p", "settings-note", t("toolChest.setHomeProjectUnavailable"));
+      hint.dataset.setHomeHint = "";
+      homeField.append(hint);
+    }
     body.append(homeField);
   }
 

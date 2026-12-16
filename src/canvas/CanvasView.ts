@@ -36,8 +36,8 @@ import { PointerController } from "./pointer/PointerController";
 import { createItemInStore, type ItemOptions } from "./pointer/itemFactory";
 import { DraftLifecycle } from "./pointer/draft";
 import { capturePointer, localFromClient } from "./pointer/primitives";
-import type { PointerHost } from "./pointer/PointerHost";
-import { CALIBRATION_COLOR, drawDraft as paintDraft, type Draft } from "./draftRenderer";
+import type { PointerHost, ToolChestCanvasHooks } from "./pointer/PointerHost";
+import { CALIBRATION_COLOR, drawDraft as paintDraft } from "./draftRenderer";
 import { drawLabelLayout as paintLabelLayout } from "./annotationDraw";
 import { CanvasEditorController, type LabelHit } from "./editors";
 import { type ItemRenderContext } from "./itemRenderer";
@@ -103,14 +103,13 @@ import { calibrationDialog } from "../ui/dialogs";
 import { toast } from "../ui/toast";
 import { t } from "../i18n";
 import { describeError } from "../io/platformError";
-
 export interface CanvasHooks {
   getRenderer: () => PdfRenderer | null;
   getPageSize: (page: number) => PageSize | undefined;
   ensurePageSize: (page: number) => void;
   onError?: (message: string) => void;
   onContextMenu?: (position: { page: Point; clientX: number; clientY: number }) => void;
-  toolChest?: { ghost?: (page: Point) => Draft | null; place?: (page: Point) => boolean };
+  toolChest?: ToolChestCanvasHooks;
 }
 export interface CanvasViewOptions {
   /** The split reference pane renders the same scene but never edits it. */
@@ -409,6 +408,7 @@ export class CanvasView {
       },
       toolChestGhost: (page) => this.hooks.toolChest?.ghost?.(page) ?? null,
       placeToolChestCopy: (page) => this.hooks.toolChest?.place?.(page) ?? false,
+      dropToolChest: (ref, page) => this.hooks.toolChest?.drop?.(ref, page),
     };
     this.pointers = new PointerController(this.interaction, pointerHost);
 

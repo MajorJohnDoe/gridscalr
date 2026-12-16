@@ -1,21 +1,28 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   armTool,
   copySetToHome,
   copyToolToSetForHome,
+  applyImportedSets,
+  armedOverrideKeys,
   createSetForHome,
   deleteSetForHome,
   disarmTool,
+  dropToolChestTool,
   duplicateSetForHome,
   getLocalToolSets,
   getProjectToolSets,
   getToolChestState,
+  hasArmedOverrides,
   insertToolForHome,
   makeStarterOwn,
   moveToolBetweenOwnSets,
   placeToolChestCopy,
+  resetArmedOverrides,
+  saveLocalToolSets,
   saveSelectionAsTool,
+  setArmedTokenUser,
   setToolChestSearch,
   setToolFavouriteForHome,
   updateSetForHome,
@@ -25,7 +32,7 @@ import {
   saveDisplayName,
 } from "../src/features/toolChest";
 import { createProject, defaultDocument, layersForKind } from "../src/model/layers";
-import type { MarkupItem, Project, ToolChestTool } from "../src/model/types";
+import type { MarkupItem, Project, ToolChestTool, ToolSet } from "../src/model/types";
 import { store } from "../src/state/store";
 import { pageIdFor, withTestPageIds } from "./helpers/pages";
 
@@ -33,6 +40,29 @@ const NOW = "2026-01-01T00:00:00.000Z";
 
 function makeProject(): Project {
   return withTestPageIds(createProject(defaultDocument("Plan.pdf", 1)));
+}
+
+function createdSet(
+  home: "project" | "local",
+  input: { name: string; icon?: string; color?: string; tags?: string[]; description?: string },
+) {
+  const set = createSetForHome(home, input);
+  if (!set) throw new Error("set creation failed");
+  return set;
+}
+
+function importedSet(id: string, name: string): ToolSet {
+  return {
+    id,
+    name,
+    icon: "toolbox",
+    tags: [],
+    favorite: false,
+    order: 0,
+    revision: 1,
+    updatedAt: NOW,
+    tools: [tool(`tool_${id}`)],
+  };
 }
 
 function tool(id: string, mode: ToolChestTool["mode"] = "properties"): ToolChestTool {
@@ -105,7 +135,7 @@ afterEach(() => {
 
 describe("tool chest homes and set lifecycle", () => {
   it("creates, edits, reorders, duplicates and deletes project and local sets in one step", () => {
-    const projectSet = createSetForHome("project", { name: "Doors", icon: "star" });
+    const projectSet = createdSet("project", { name: "Doors", icon: "star" });
     expect(getProjectToolSets().map((set) => set.id)).toEqual([projectSet.id]);
     expect(store.canUndo).toBe(true);
     store.undo();
@@ -113,7 +143,7 @@ describe("tool chest homes and set lifecycle", () => {
     store.redo();
     expect(getProjectToolSets()).toHaveLength(1);
 
-    const localSet = createSetForHome("local", { name: "Doors", icon: "toolbox" });
+    const localSet = createdSet("local", { name: "Doors", icon: "toolbox" });
     expect(getLocalToolSets().map((set) => set.id)).toEqual([localSet.id]);
     updateSetForHome("local", localSet.id, {
       name: "Doors local",
@@ -128,7 +158,7 @@ describe("tool chest homes and set lifecycle", () => {
       description: "Site doors",
     });
 
-    const second = createSetForHome("project", { name: "Walls" });
+    const second = createdSet("project", { name: "Walls" });
     reorderSetForHome("project", second.id, -1);
     expect(getProjectToolSets().map((set) => set.id)).toEqual([second.id, projectSet.id]);
     const duplicate = duplicateSetForHome("project", projectSet.id)!;
@@ -142,13 +172,32 @@ describe("tool chest homes and set lifecycle", () => {
 
   it("works with no project and degrades to the local library", () => {
     store.closeProject();
-    const set = createSetForHome("local", { name: "Offline", icon: "folder" });
+    expect(createSetForHome("project", { name: "No project" })).toBeNull();
+    const set = createdSet("local", { name: "Offline", icon: "folder" });
     expect(getLocalToolSets().map((entry) => entry.id)).toEqual([set.id]);
     expect(localStorage.length).toBeGreaterThan(0);
   });
 
+  it("reports local storage and library-limit failures instead of claiming success", () => {
+    const spy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("quota");
+    });
+    try {
+      expect(createSetForHome("local", { name: "Blocked" })).toBeNull();
+      expect(getLocalToolSets()).toEqual([]);
+    } finally {
+      spy.mockRestore();
+    }
+    const hundred = Array.from({ length: 100 }, (_, index) =>
+      importedSet(`s_${index}`, `Set ${index}`),
+    );
+    expect(saveLocalToolSets(hundred)).toEqual({ ok: true });
+    expect(createSetForHome("local", { name: "One too many" })).toBeNull();
+    expect(getLocalToolSets()).toHaveLength(100);
+  });
+
   it("copies between homes as an independent deep copy with copiedFrom and conflicts", () => {
-    const source = createSetForHome("project", { name: "Shared", icon: "toolbox" });
+    const source = createdSet("project", { name: "Shared", icon: "toolbox" });
     insertToolForHome("project", source.id, tool("tool_a"));
     const copied = copySetToHome({
       fromHome: "project",
@@ -180,7 +229,7 @@ describe("tool chest homes and set lifecycle", () => {
       }),
     ).toBeNull();
     // Replace overwrites the set with the same id/name in the target.
-    const replaceSource = createSetForHome("project", { name: "Replace me" });
+    const replaceSource = createdSet("project", { name: "Replace me" });
     copySetToHome({
       fromHome: "project",
       setId: replaceSource.id,
@@ -213,8 +262,8 @@ describe("tool chest homes and set lifecycle", () => {
 
 describe("tool writes, selection saves and copy-on-place", () => {
   it("writes tools, favourites and moves as one project undo step", () => {
-    const setA = createSetForHome("project", { name: "A" });
-    const setB = createSetForHome("project", { name: "B" });
+    const setA = createdSet("project", { name: "A" });
+    const setB = createdSet("project", { name: "B" });
     store.clearHistory();
     expect(insertToolForHome("project", setA.id, tool("tool_a"))).toBe(true);
     expect(getProjectToolSets().find((set) => set.id === setA.id)?.tools).toHaveLength(1);
@@ -261,7 +310,7 @@ describe("tool writes, selection saves and copy-on-place", () => {
   it("arms a copy tool and places one independent item as one undo step", async () => {
     saveDisplayName("Anna");
     expect(loadDisplayName()).toBe("Anna");
-    const set = createSetForHome("local", { name: "Stamps" });
+    const set = createdSet("local", { name: "Stamps" });
     const copyTool = tool("tool_stamp", "copy");
     expect(insertToolForHome("local", set.id, copyTool)).toBe(true);
     const beforeItems = store.project!.layers.reduce(
@@ -289,5 +338,108 @@ describe("tool writes, selection saves and copy-on-place", () => {
       beforeItems,
     );
     expect(getLocalToolSets()[0].tools).toHaveLength(1);
+  });
+
+  it("saves a selection into a new set as one project undo step", () => {
+    const project = store.project!;
+    store.setSelection(seededItem(project));
+    store.clearHistory();
+    const saved = saveSelectionAsTool({
+      name: "One-step preset",
+      mode: "properties",
+      homes: ["project"],
+      setIds: {},
+      newSetName: "Created set",
+    })!;
+    expect(saved.project).toBeDefined();
+    expect(getProjectToolSets()).toHaveLength(1);
+    expect(getProjectToolSets()[0].tools).toHaveLength(1);
+    store.undo();
+    expect(getProjectToolSets()).toEqual([]);
+    store.redo();
+    expect(getProjectToolSets()).toHaveLength(1);
+  });
+
+  it("imports several sets into the project as one undo step", () => {
+    store.clearHistory();
+    const imported = applyImportedSets(
+      "project",
+      [importedSet("imp_a", "Alpha"), importedSet("imp_b", "Beta")],
+      "copy",
+      NOW,
+      "local",
+    );
+    expect(imported.map((set) => set.name)).toEqual(["Alpha", "Beta"]);
+    expect(getProjectToolSets()).toHaveLength(2);
+    store.undo();
+    expect(getProjectToolSets()).toEqual([]);
+    store.redo();
+    expect(getProjectToolSets().map((set) => set.name)).toEqual(["Alpha", "Beta"]);
+  });
+
+  it("disarms a copy tool when another tool is selected", async () => {
+    saveDisplayName("Anna");
+    const set = createdSet("local", { name: "Stamps" });
+    insertToolForHome("local", set.id, tool("tool_stamp", "copy"));
+    expect(await armTool("local", set.id, "tool_stamp")).toBe(true);
+    store.setTool("line");
+    expect(getToolChestState().armed).toBeNull();
+    const before = store.project!.layers.reduce((total, layer) => total + layer.items.length, 0);
+    expect(placeToolChestCopy({ x: 10, y: 10 })).toBe(false);
+    expect(store.project!.layers.reduce((total, layer) => total + layer.items.length, 0)).toBe(
+      before,
+    );
+    expect(store.ui.activeTool).toBe("line");
+  });
+
+  it("marks, resets and applies temporary overrides without touching the tool", async () => {
+    saveDisplayName("Anna");
+    const set = createdSet("local", { name: "Stamps" });
+    insertToolForHome("local", set.id, tool("tool_stamp", "copy"));
+    expect(await armTool("local", set.id, "tool_stamp")).toBe(true);
+    const baselineStamp = store.ui.stampText;
+    store.setStampText("Temporary text");
+    expect(hasArmedOverrides(getToolChestState().armed)).toBe(true);
+    expect(armedOverrideKeys(getToolChestState().armed)).toContain("stampText");
+    resetArmedOverrides();
+    expect(store.ui.stampText).toBe(baselineStamp);
+    expect(hasArmedOverrides(getToolChestState().armed)).toBe(false);
+
+    store.setStampText("Temporary text");
+    expect(placeToolChestCopy({ x: 25, y: 35 })).toBe(true);
+    const placed = store.project!.layers.flatMap((layer) => layer.items).at(-1)!;
+    expect(placed.text).toBe("Temporary text");
+    expect(store.ui.stampText).toBe(baselineStamp);
+    expect(getLocalToolSets()[0].tools[0].payload?.itemTemplate?.text).toBe(
+      "Reviewed {user} {date}",
+    );
+    store.undo();
+
+    setArmedTokenUser("Bo");
+    expect(armedOverrideKeys(getToolChestState().armed)).toContain("token");
+    expect(placeToolChestCopy({ x: 45, y: 55 })).toBe(true);
+    const tokenPlaced = store.project!.layers.flatMap((layer) => layer.items).at(-1)!;
+    expect(tokenPlaced.text?.startsWith("Reviewed Bo ")).toBe(true);
+    expect(loadDisplayName()).toBe("Anna");
+    expect(getLocalToolSets()[0].tools[0].payload?.textTemplate).toBe("Reviewed {user} {date}");
+  });
+
+  it("places a dropped tile on the canvas as an independent copy", async () => {
+    saveDisplayName("Anna");
+    const set = createdSet("local", { name: "Stamps" });
+    insertToolForHome("local", set.id, tool("tool_stamp", "copy"));
+    store.clearHistory();
+    expect(
+      await dropToolChestTool(
+        { source: "local", setId: set.id, toolId: "tool_stamp" },
+        { x: 70, y: 80 },
+      ),
+    ).toBe(true);
+    const placed = store.project!.layers.flatMap((layer) => layer.items).at(-1)!;
+    expect(placed.kind).toBe("stamp");
+    expect(placed.points).toEqual([{ x: 70, y: 80 }]);
+    expect(placed.text?.startsWith("Reviewed Anna ")).toBe(true);
+    store.undo();
+    expect(store.project!.layers.flatMap((layer) => layer.items)).toHaveLength(0);
   });
 });

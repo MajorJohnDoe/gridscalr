@@ -4270,5 +4270,13 @@
   "toolChest.icon.text": "Text",
   "toolChest.icon.folder": "Folder",
   "toolChest.icon.layers": "Layers",
-  "toolChest.icon.target": "Target"
+  "toolChest.icon.target": "Target",
+  "toolChest.localLimit": "The local tool library can hold at most {limit} tool sets. Remove a set before adding another.",
+  "toolChest.localStorageFailed": "The local tool library could not be saved. Check available storage and try again.",
+  "toolChest.projectRequired": "Open a project before creating project tool sets.",
+  "toolChest.localTruncated": "{count, plural, one {# local tool set} other {# local tool sets}} beyond the {limit}-set library limit were not loaded.",
+  "toolChest.overridesActive": "{count, plural, one {# temporary override} other {# temporary overrides}}",
+  "toolChest.resetOverrides": "Reset overrides",
+  "toolChest.tokenOverride": "Temporary user value",
+  "toolChest.setHomeProjectUnavailable": "Open a writable project to create sets in the project. This set will be saved on this computer."
 }

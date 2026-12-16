@@ -4269,6 +4269,14 @@ export type MessageKey =
   | "toolChest.icon.text"
   | "toolChest.icon.folder"
   | "toolChest.icon.layers"
-  | "toolChest.icon.target";
+  | "toolChest.icon.target"
+  | "toolChest.localLimit"
+  | "toolChest.localStorageFailed"
+  | "toolChest.projectRequired"
+  | "toolChest.localTruncated"
+  | "toolChest.overridesActive"
+  | "toolChest.resetOverrides"
+  | "toolChest.tokenOverride"
+  | "toolChest.setHomeProjectUnavailable";
 
 export type MessageCatalog = Record<MessageKey, string>;

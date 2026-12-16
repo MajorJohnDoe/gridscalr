@@ -5,9 +5,11 @@ import type {
   HighlightShape,
   InspectionStatus,
   ItemKind,
+  LabelFitPosition,
   LineStyle,
   MarkupItem,
   Point,
+  RailRow,
   TextAlign,
 } from "./types";
 
@@ -190,6 +192,17 @@ export interface ToolPayload {
   tag?: string;
   /** Line type for polyline tools. */
   lineTypeId?: string;
+  /** Cloud/callout/text box/measurement/rail configuration shared with the snapshot. */
+  textOffset?: Point;
+  labelOffset?: Point;
+  labelAnchor?: Point;
+  labelSize?: number;
+  labelFit?: LabelFitPosition;
+  padding?: number;
+  rows?: RailRow[];
+  rowSpacing?: number;
+  showBadges?: boolean;
+  showLegend?: boolean;
   // Style shared by every type.
   color?: string;
   strokeWidth?: number;

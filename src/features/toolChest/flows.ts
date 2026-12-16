@@ -15,7 +15,7 @@ import {
 } from "./model/copyPlan";
 import type { ToolChestSource } from "./model/sourceFilter";
 import { parseToolsFile, serializeToolsFile, suggestedToolsFileName } from "./io/toolsFile";
-import { nowIso, setsForHome, withHomeSets } from "./state";
+import { nowIso, reportToolChestWriteFailure, setsForHome, withHomeSets } from "./state";
 
 /**
  * Per-set `.gridscalr-tools` export/import and the package recipient prompt.
@@ -103,37 +103,60 @@ export async function exportSetFlow(home: ToolChestSource, setId: string): Promi
   }
 }
 
-function insertImportedSet(
+/**
+ * Plans and applies an imported set list into one home in a single write, so
+ * a multi-set `.gridscalr-tools` import is one project undo step (and one
+ * local-library save). Conflicts inside the target home resolve against the
+ * simulated target list deterministically.
+ */
+export function applyImportedSets(
   toHome: ToolChestSource,
-  imported: ToolSet,
+  importedSets: readonly ToolSet[],
   choice: CopyConflictChoice,
   exportedAt: string,
   sourceHome: "project" | "local" = "local",
-): ToolSet | null {
-  const plan = copySetPlan(imported, {
-    fromStore: sourceHome,
-    newSetId: makeId("toolset"),
-    createId: (prefix) => makeId(prefix),
-    now: nowIso(),
-    exportedAt: exportedAt || undefined,
-  });
-  const targets = setsForHome(toHome);
-  const conflict = findCopyConflict(plan.set, targets);
-  if (conflict) {
-    if (choice === "skip") return null;
-    if (choice === "replace") {
-      plan.set.id = conflict.existing.id;
-      plan.set.name = conflict.existing.name;
-    } else {
-      plan.set.name = resolveConflictName(plan.set.name, targets, "copy");
+): ToolSet[] {
+  if (!importedSets.length) return [];
+  const working = setsForHome(toHome).map((set) => structuredClone(set));
+  const plans: ToolSet[] = [];
+  const now = nowIso();
+  for (const imported of importedSets) {
+    const plan = copySetPlan(imported, {
+      fromStore: sourceHome,
+      newSetId: makeId("toolset"),
+      createId: (prefix) => makeId(prefix),
+      now,
+      exportedAt: exportedAt || undefined,
+    });
+    const conflict = findCopyConflict(plan.set, working);
+    if (conflict) {
+      if (choice === "skip") continue;
+      if (choice === "replace") {
+        plan.set.id = conflict.existing.id;
+        plan.set.name = conflict.existing.name;
+      } else {
+        plan.set.name = resolveConflictName(plan.set.name, working, "copy");
+      }
     }
+    const replaced = working.findIndex((entry) => entry.id === plan.set.id);
+    if (replaced >= 0) working[replaced] = structuredClone(plan.set);
+    else working.push(structuredClone(plan.set));
+    plans.push(plan.set);
   }
-  withHomeSets(toHome, (sets) => {
-    const index = sets.findIndex((entry) => entry.id === plan.set.id);
-    if (index >= 0) sets[index] = plan.set;
-    else sets.push(plan.set);
+  if (!plans.length) return [];
+  const result = withHomeSets(toHome, (sets) => {
+    for (const plan of plans) {
+      const index = sets.findIndex((entry) => entry.id === plan.id);
+      if (index >= 0) sets[index] = plan;
+      else sets.push(plan);
+    }
+    return plans;
   });
-  return plan.set;
+  if (!result.ok) {
+    reportToolChestWriteFailure(result.reason);
+    return [];
+  }
+  return result.value;
 }
 
 export async function importSetFlow(): Promise<boolean> {
@@ -237,23 +260,17 @@ export async function importSetFlow(): Promise<boolean> {
   if (result !== "import") return false;
   const toHome = (homeSelect.value === "project" ? "project" : "local") as ToolChestSource;
   const choice = choiceSelect.value as CopyConflictChoice;
-  let imported = 0;
-  for (const set of parsed.file.sets) {
-    if (
-      insertImportedSet(
-        toHome,
-        set,
-        choice,
-        parsed.file.exportedAt,
-        parsed.file.sourceHome ?? "local",
-      )
-    )
-      imported += 1;
-  }
-  if (imported > 0) {
+  const imported = applyImportedSets(
+    toHome,
+    parsed.file.sets,
+    choice,
+    parsed.file.exportedAt,
+    parsed.file.sourceHome ?? "local",
+  );
+  if (imported.length > 0) {
     toast(t("toolChest.importCreated", { target: homeLabel(toHome) }), "success");
   }
-  return imported > 0;
+  return imported.length > 0;
 }
 
 /* ---------------- Package recipient prompt ---------------- */
@@ -298,16 +315,13 @@ export async function promptForPackagedToolSets(texts: readonly string[]): Promi
         ],
       });
       if (result === "local" || result === "project") {
-        if (
-          insertImportedSet(
-            result,
-            set,
-            "copy",
-            parsed.file.exportedAt,
-            parsed.file.sourceHome ?? "local",
-          )
-        )
-          imported += 1;
+        imported += applyImportedSets(
+          result,
+          [set],
+          "copy",
+          parsed.file.exportedAt,
+          parsed.file.sourceHome ?? "local",
+        ).length;
       }
     }
   }

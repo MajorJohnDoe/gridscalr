@@ -52,10 +52,13 @@ import { validateToolSets } from "../src/features/toolChest/model/validate";
 import {
   loadDisplayName,
   loadLocalToolSets,
+  loadLocalToolSetsWithReport,
   saveDisplayName,
   saveLocalToolSets,
   TOOL_CHEST_LIBRARY_KEY,
+  TOOL_CHEST_LIBRARY_LIMIT,
 } from "../src/features/toolChest/io/localLibrary";
+import { normalizeToolSets } from "../src/io/projectFile/toolChest";
 import {
   parseToolsFile,
   serializeToolsFile,
@@ -488,7 +491,7 @@ describe("tools file and local library", () => {
       removeItem: (key: string) => void memory.delete(key),
     };
     expect(loadLocalToolSets(storage)).toEqual([]);
-    expect(saveLocalToolSets([makeSet("local_1")], storage)).toBe(true);
+    expect(saveLocalToolSets([makeSet("local_1")], storage)).toEqual({ ok: true });
     expect(loadLocalToolSets(storage).map((set) => set.id)).toEqual(["local_1"]);
     memory.set(TOOL_CHEST_LIBRARY_KEY, "{broken");
     expect(loadLocalToolSets(storage)).toEqual([]);
@@ -502,12 +505,259 @@ describe("tools file and local library", () => {
       removeItem: () => undefined,
     };
     expect(loadLocalToolSets(refusing)).toEqual([]);
-    expect(saveLocalToolSets([makeSet("x")], refusing)).toBe(false);
+    expect(saveLocalToolSets([makeSet("x")], refusing)).toEqual({
+      ok: false,
+      reason: "storage",
+    });
+    memory.set(TOOL_CHEST_LIBRARY_KEY, JSON.stringify([makeSet("local_1")]));
+    const tooMany = Array.from({ length: TOOL_CHEST_LIBRARY_LIMIT + 1 }, (_, index) =>
+      makeSet(`set_${index}`),
+    );
+    expect(saveLocalToolSets(tooMany, storage)).toEqual({ ok: false, reason: "limit" });
+    expect(loadLocalToolSets(storage).map((set) => set.id)).toEqual(["local_1"]);
+    memory.set(TOOL_CHEST_LIBRARY_KEY, JSON.stringify(tooMany));
+    const loaded = loadLocalToolSetsWithReport(storage);
+    expect(loaded.sets).toHaveLength(TOOL_CHEST_LIBRARY_LIMIT);
+    expect(loaded.dropped).toBe(1);
+    memory.set(TOOL_CHEST_LIBRARY_KEY, JSON.stringify([makeSet("local_1")]));
     expect(loadDisplayName(storage)).toBe("");
     saveDisplayName("  Anna Lind  ", storage);
     expect(loadDisplayName(storage)).toBe("Anna Lind");
     saveDisplayName("   ", storage);
     expect(loadDisplayName(storage)).toBe("");
+  });
+
+  it("preserves kind configuration through a copy-tool save/load/placement round trip", () => {
+    const project = makeProject();
+    const base: MarkupItem = {
+      id: "item_1",
+      pageId: pageIdFor(1),
+      kind: "cloud",
+      points: [
+        { x: 0, y: 0 },
+        { x: 100, y: 0 },
+        { x: 100, y: 50 },
+      ],
+      color: "#e30613",
+      strokeWidth: 2,
+      text: "Cloud",
+      cloudRadius: 12,
+      textOffset: { x: 5, y: 6 },
+      textBoxWidth: 140,
+      textBoxHeight: 80,
+      labelOffset: { x: 1, y: 2 },
+      labelAnchor: { x: 3, y: 4 },
+      labelSize: 9,
+      labelFit: "top-left",
+      padding: 7,
+      rows: [{ id: "row_a", label: "P1", legend: "Pipe" }],
+      rowSpacing: 14,
+      showBadges: false,
+      showLegend: false,
+      lineTypeId: "lt_1",
+      textBackground: "white",
+      excludedFromTakeoff: true,
+      createdAt: NOW,
+      updatedAt: NOW,
+    };
+    const cases: Array<{
+      item: MarkupItem;
+      kind: MarkupItem["kind"];
+      check: (item: MarkupItem) => void;
+    }> = [
+      {
+        item: base,
+        kind: "cloud",
+        check: (placed) => {
+          expect(placed.kind).toBe("cloud");
+          expect(placed.cloudRadius).toBe(12);
+          expect(placed.textOffset).toEqual({ x: 5, y: 6 });
+          expect(placed.textBoxWidth).toBe(140);
+          expect(placed.textBoxHeight).toBe(80);
+        },
+      },
+      {
+        item: {
+          ...base,
+          kind: "callout",
+          points: [
+            { x: 0, y: 0 },
+            { x: 60, y: -30 },
+          ],
+        },
+        kind: "callout",
+        check: (placed) => {
+          expect(placed.kind).toBe("callout");
+          expect(placed.textBoxWidth).toBe(140);
+          expect(placed.textBoxHeight).toBe(80);
+        },
+      },
+      {
+        item: {
+          ...base,
+          kind: "textbox",
+          points: [
+            { x: 0, y: 0 },
+            { x: 120, y: 60 },
+          ],
+          padding: 9,
+          textBackground: "white",
+        },
+        kind: "textbox",
+        check: (placed) => {
+          expect(placed.kind).toBe("textbox");
+          expect(placed.padding).toBe(9);
+          expect(placed.textBackground).toBe("white");
+        },
+      },
+      {
+        item: {
+          ...base,
+          kind: "polyline",
+          points: [
+            { x: 0, y: 0 },
+            { x: 50, y: 50 },
+          ],
+          lineTypeId: "lt_1",
+        },
+        kind: "polyline",
+        check: (placed) => {
+          expect(placed.kind).toBe("polyline");
+          expect(placed.lineTypeId).toBe("lt_1");
+        },
+      },
+      {
+        item: {
+          ...base,
+          kind: "rail",
+          points: [
+            { x: 0, y: 0 },
+            { x: 100, y: 0 },
+          ],
+          rows: [{ id: "row_a", label: "P1", legend: "Pipe" }],
+          rowSpacing: 14,
+          showBadges: false,
+          showLegend: false,
+        },
+        kind: "rail",
+        check: (placed) => {
+          expect(placed.kind).toBe("rail");
+          expect(placed.rows).toEqual([{ id: "row_a", label: "P1", legend: "Pipe" }]);
+          expect(placed.rowSpacing).toBe(14);
+          expect(placed.showBadges).toBe(false);
+          expect(placed.showLegend).toBe(false);
+        },
+      },
+    ];
+    for (const entry of cases) {
+      const tool = buildToolFromItem(entry.item, {
+        id: `tool_${entry.kind}`,
+        name: entry.kind,
+        mode: "copy",
+        now: NOW,
+      })!;
+      expect(tool.payload?.itemTemplate).not.toHaveProperty("excludedFromTakeoff");
+      const [loaded] = normalizeToolSets([{ ...makeSet("set_rt"), tools: [tool] }]);
+      const placed = buildPlacedCopyItem(
+        project,
+        loaded.tools[0],
+        { x: 20, y: 30 },
+        pageIdFor(1),
+        { user: "Anna", date: "16 dec 2026", time: "14:35" },
+        NOW,
+        `placed_${entry.kind}`,
+      )!;
+      entry.check(placed);
+      expect(placed.excludedFromTakeoff).toBeUndefined();
+    }
+    const measure: MarkupItem = {
+      ...base,
+      id: "item_measure",
+      kind: "length",
+      points: [
+        { x: 0, y: 0 },
+        { x: 100, y: 0 },
+      ],
+      labelOffset: { x: 4, y: 5 },
+      labelAnchor: { x: 6, y: 7 },
+      labelSize: 8,
+      color: "not-a-colour",
+    };
+    const measureTool = buildToolFromItem(measure, {
+      id: "tool_measure",
+      name: "Length",
+      mode: "copy",
+      now: NOW,
+    })!;
+    const [loadedMeasure] = normalizeToolSets([{ ...makeSet("set_rt"), tools: [measureTool] }]);
+    expect(loadedMeasure.tools[0].payload?.itemTemplate?.color).toBe("#f70808");
+    const placedMeasure = buildPlacedCopyItem(
+      project,
+      loadedMeasure.tools[0],
+      { x: 10, y: 20 },
+      pageIdFor(1),
+      { user: "", date: "", time: "" },
+      NOW,
+      "placed_measure",
+    )!;
+    expect(placedMeasure.labelOffset).toEqual({ x: 4, y: 5 });
+    expect(placedMeasure.labelAnchor).toEqual({ x: 6, y: 7 });
+    expect(placedMeasure.labelSize).toBe(8);
+  });
+
+  it("applies payload configuration fields on placement even without them in the template", () => {
+    const project = makeProject();
+    const tool: ToolChestTool = {
+      id: "tool_payload",
+      name: "Payload cloud",
+      type: "shape",
+      mode: "copy",
+      payload: {
+        cloudRadius: 16,
+        textBoxWidth: 180,
+        textBoxHeight: 95,
+        lineTypeId: "lt_payload",
+        textOffset: { x: 2, y: 3 },
+        padding: 6,
+        rows: [{ id: "row_p", label: "P1" }],
+        rowSpacing: 12,
+        showBadges: false,
+        showLegend: false,
+        itemTemplate: {
+          kind: "cloud",
+          points: [
+            { x: 0, y: 0 },
+            { x: 40, y: 0 },
+            { x: 40, y: 30 },
+          ],
+          color: "#e30613",
+          strokeWidth: 2,
+        },
+      },
+      tags: [],
+      favorite: false,
+      createdAt: NOW,
+      updatedAt: NOW,
+    };
+    const placed = buildPlacedCopyItem(
+      project,
+      tool,
+      { x: 15, y: 25 },
+      pageIdFor(1),
+      { user: "", date: "", time: "" },
+      NOW,
+      "item_payload",
+    )!;
+    expect(placed.cloudRadius).toBe(16);
+    expect(placed.textBoxWidth).toBe(180);
+    expect(placed.textBoxHeight).toBe(95);
+    expect(placed.lineTypeId).toBe("lt_payload");
+    expect(placed.textOffset).toEqual({ x: 2, y: 3 });
+    expect(placed.padding).toBe(6);
+    expect(placed.rows).toEqual([{ id: "row_p", label: "P1" }]);
+    expect(placed.rowSpacing).toBe(12);
+    expect(placed.showBadges).toBe(false);
+    expect(placed.showLegend).toBe(false);
   });
 
   it("validates local sets for duplicate ids and invalid shapes", () => {
