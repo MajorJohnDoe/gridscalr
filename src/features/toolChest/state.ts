@@ -89,6 +89,7 @@ export interface ArmedBaseline {
   highlightShape: "stroke" | "rectangle" | "polygon";
   arrowHeads: "end" | "both";
   lineTypeId: string;
+  lineStyle: { color: string; widthPt: number; dashed: boolean };
   cloudText: boolean;
   cloudFill: string;
 }

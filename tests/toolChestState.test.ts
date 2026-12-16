@@ -34,6 +34,7 @@ import {
 import { createProject, defaultDocument, layersForKind } from "../src/model/layers";
 import type { MarkupItem, Project, ToolChestTool, ToolSet } from "../src/model/types";
 import { store } from "../src/state/store";
+import { t } from "../src/i18n";
 import { pageIdFor, withTestPageIds } from "./helpers/pages";
 
 const NOW = "2026-01-01T00:00:00.000Z";
@@ -422,6 +423,187 @@ describe("tool writes, selection saves and copy-on-place", () => {
     expect(tokenPlaced.text?.startsWith("Reviewed Bo ")).toBe(true);
     expect(loadDisplayName()).toBe("Anna");
     expect(getLocalToolSets()[0].tools[0].payload?.textTemplate).toBe("Reviewed {user} {date}");
+  });
+
+  it("applies temporary cloud text and fill overrides to placed copies", async () => {
+    store.setCloudText(false);
+    store.setCloudFill("none");
+    const set = createdSet("local", { name: "Clouds" });
+    insertToolForHome("local", set.id, {
+      id: "tool_cloud",
+      name: "Cloud",
+      type: "shape",
+      mode: "copy",
+      payload: {
+        color: "#e30613",
+        strokeWidth: 2,
+        itemTemplate: {
+          kind: "cloud",
+          points: [
+            { x: 0, y: 0 },
+            { x: 40, y: 0 },
+            { x: 40, y: 30 },
+          ],
+          color: "#e30613",
+          strokeWidth: 2,
+          cloudRadius: 8,
+        },
+      },
+      tags: [],
+      favorite: false,
+      createdAt: NOW,
+      updatedAt: NOW,
+    });
+    expect(await armTool("local", set.id, "tool_cloud")).toBe(true);
+    store.setCloudText(true);
+    store.setCloudFill("blue");
+    expect(armedOverrideKeys(getToolChestState().armed)).toContain("cloud");
+    expect(placeToolChestCopy({ x: 10, y: 20 })).toBe(true);
+    const placed = store.project!.layers.flatMap((layer) => layer.items).at(-1)!;
+    expect(placed.kind).toBe("cloud");
+    expect(placed.fillColor).toBe("#4cc9f0");
+    expect(placed.color).toBe("#4cc9f0");
+    expect(placed.opacity).toBe(0.22);
+    expect(placed.text).toBe(t("reference.revision"));
+    expect(store.ui.cloudText).toBe(false);
+    expect(store.ui.cloudFill).toBe("none");
+    expect(getLocalToolSets()[0].tools[0].payload?.itemTemplate?.fillColor).toBeUndefined();
+  });
+
+  it("applies shapeFill, dashed and fillOpacity overrides to placed shapes", async () => {
+    const set = createdSet("local", { name: "Shapes" });
+    insertToolForHome("local", set.id, {
+      id: "tool_rect",
+      name: "Box",
+      type: "shape",
+      mode: "copy",
+      payload: {
+        color: "#e30613",
+        strokeWidth: 2,
+        itemTemplate: {
+          kind: "rect",
+          points: [
+            { x: 0, y: 0 },
+            { x: 50, y: 30 },
+          ],
+          color: "#e30613",
+          strokeWidth: 2,
+        },
+      },
+      tags: [],
+      favorite: false,
+      createdAt: NOW,
+      updatedAt: NOW,
+    });
+    expect(await armTool("local", set.id, "tool_rect")).toBe(true);
+    const baselineStyle = { ...store.ui.style };
+    store.setStyle({
+      shapeFill: "filled",
+      dashed: true,
+      fillOpacity: 0.4,
+      color: "#112233",
+      strokeWidth: 3.5,
+      fontSize: 18,
+    });
+    expect(armedOverrideKeys(getToolChestState().armed)).toContain("style");
+    expect(placeToolChestCopy({ x: 15, y: 25 })).toBe(true);
+    const placed = store.project!.layers.flatMap((layer) => layer.items).at(-1)!;
+    expect(placed.kind).toBe("rect");
+    expect(placed.fillColor).toBe("#112233");
+    expect(placed.opacity).toBe(0.4);
+    expect(placed.lineStyle).toBe("dashed");
+    expect(placed.color).toBe("#112233");
+    expect(placed.strokeWidth).toBe(3.5);
+    expect(placed.fontSize).toBe(18);
+    expect(store.ui.style).toEqual(baselineStyle);
+  });
+
+  it("applies line type and line style overrides with matching item lineStyle", async () => {
+    const set = createdSet("local", { name: "Pipes" });
+    insertToolForHome("local", set.id, {
+      id: "tool_pipe",
+      name: "Pipe",
+      type: "shape",
+      mode: "copy",
+      payload: {
+        color: "#e30613",
+        strokeWidth: 2,
+        lineTypeId: "supply",
+        itemTemplate: {
+          kind: "polyline",
+          points: [
+            { x: 0, y: 0 },
+            { x: 80, y: 0 },
+          ],
+          color: "#e30613",
+          strokeWidth: 2,
+          lineTypeId: "supply",
+        },
+      },
+      tags: [],
+      favorite: false,
+      createdAt: NOW,
+      updatedAt: NOW,
+    });
+    expect(await armTool("local", set.id, "tool_pipe")).toBe(true);
+    store.setLineType("control");
+    expect(armedOverrideKeys(getToolChestState().armed)).toContain("lineType");
+    expect(placeToolChestCopy({ x: 5, y: 15 })).toBe(true);
+    const placed = store.project!.layers.flatMap((layer) => layer.items).at(-1)!;
+    expect(placed.kind).toBe("polyline");
+    expect(placed.lineTypeId).toBe("control");
+    expect(placed.lineStyle).toBe("dashed");
+    expect(placed.color).toBe("#e30613");
+    expect(placed.strokeWidth).toBe(1.2);
+
+    store.clearHistory();
+    store.setLineStyle({ color: "#123456", widthPt: 4, dashed: false });
+    expect(armedOverrideKeys(getToolChestState().armed)).toContain("lineType");
+    expect(placeToolChestCopy({ x: 25, y: 35 })).toBe(true);
+    const custom = store.project!.layers.flatMap((layer) => layer.items).at(-1)!;
+    expect(custom.color).toBe("#123456");
+    expect(custom.strokeWidth).toBe(4);
+    expect(custom.lineStyle).toBeUndefined();
+  });
+
+  it("restores style, line type and cloud baselines on reset and disarm", async () => {
+    saveDisplayName("Anna");
+    const set = createdSet("local", { name: "Mixed" });
+    insertToolForHome("local", set.id, tool("tool_stamp", "copy"));
+    expect(await armTool("local", set.id, "tool_stamp")).toBe(true);
+    const baseline = {
+      style: { ...store.ui.style },
+      lineTypeId: store.ui.lineTypeId,
+      lineStyle: { ...store.ui.lineStyle },
+      cloudText: store.ui.cloudText,
+      cloudFill: store.ui.cloudFill,
+    };
+    const mutateAll = () => {
+      store.setStyle({ shapeFill: "filled", dashed: true, fillOpacity: 0.5 });
+      store.setCloudText(!baseline.cloudText);
+      store.setCloudFill("red");
+      store.setLineType("bus");
+      store.setLineStyle({ color: "#abcdef", widthPt: 5, dashed: true });
+    };
+    mutateAll();
+    expect(armedOverrideKeys(getToolChestState().armed)).toEqual(
+      expect.arrayContaining(["style", "lineType", "cloud"]),
+    );
+    resetArmedOverrides();
+    expect(store.ui.style).toEqual(baseline.style);
+    expect(store.ui.lineTypeId).toBe(baseline.lineTypeId);
+    expect(store.ui.lineStyle).toEqual(baseline.lineStyle);
+    expect(store.ui.cloudText).toBe(baseline.cloudText);
+    expect(store.ui.cloudFill).toBe(baseline.cloudFill);
+    expect(hasArmedOverrides(getToolChestState().armed)).toBe(false);
+
+    mutateAll();
+    disarmTool();
+    expect(store.ui.style).toEqual(baseline.style);
+    expect(store.ui.lineTypeId).toBe(baseline.lineTypeId);
+    expect(store.ui.lineStyle).toEqual(baseline.lineStyle);
+    expect(store.ui.cloudText).toBe(baseline.cloudText);
+    expect(store.ui.cloudFill).toBe(baseline.cloudFill);
   });
 
   it("places a dropped tile on the canvas as an independent copy", async () => {

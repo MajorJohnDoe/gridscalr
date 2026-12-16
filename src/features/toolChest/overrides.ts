@@ -1,4 +1,5 @@
-import type { CloudFillPreset } from "../../model/cloud";
+import { CLOUD_FILL_OPACITY, cloudFillColor, type CloudFillPreset } from "../../model/cloud";
+import { t } from "../../i18n";
 import { formatDate } from "../../i18n/format";
 import { isMeasurementKind } from "../../model/layers";
 import { measurementCategory, normalizeRoom } from "../../model/categories";
@@ -51,6 +52,7 @@ export function captureArmedBaseline(): ArmedBaseline {
     highlightShape: ui.highlightShape,
     arrowHeads: ui.arrowHeads,
     lineTypeId: ui.lineTypeId,
+    lineStyle: { ...ui.lineStyle },
     cloudText: ui.cloudText,
     cloudFill: ui.cloudFill,
   };
@@ -119,7 +121,14 @@ export function armedOverrideKeys(armed: ArmedTool | null): ToolChestOverrideKey
   if (JSON.stringify(ui.style) !== JSON.stringify(b.style)) keys.push("style");
   if (ui.highlightShape !== b.highlightShape) keys.push("highlightShape");
   if (ui.arrowHeads !== b.arrowHeads) keys.push("arrowHeads");
-  if (ui.lineTypeId !== b.lineTypeId) keys.push("lineType");
+  if (
+    ui.lineTypeId !== b.lineTypeId ||
+    ui.lineStyle.color !== b.lineStyle.color ||
+    ui.lineStyle.widthPt !== b.lineStyle.widthPt ||
+    ui.lineStyle.dashed !== b.lineStyle.dashed
+  ) {
+    keys.push("lineType");
+  }
   if (ui.cloudText !== b.cloudText || ui.cloudFill !== b.cloudFill) keys.push("cloud");
   if (armedNeedsUser(armed)) {
     const baselineUser = armed.baselineUser ?? "";
@@ -150,6 +159,7 @@ export function resetArmedOverrides(armed: ArmedTool | null = state.armed): void
   store.setHighlightShape(b.highlightShape);
   store.setArrowHeads(b.arrowHeads);
   store.setLineType(b.lineTypeId);
+  store.setLineStyle({ ...b.lineStyle });
   store.setCloudText(b.cloudText);
   store.setCloudFill(b.cloudFill as CloudFillPreset);
   const saved = loadDisplayName();
@@ -209,6 +219,36 @@ export function applyArmedOverridesToItem(
     if (ui.style.color !== b.style.color) item.color = ui.style.color;
     if (ui.style.strokeWidth !== b.style.strokeWidth) item.strokeWidth = ui.style.strokeWidth;
     if (ui.style.fontSize !== b.style.fontSize) item.fontSize = ui.style.fontSize;
+    const shapeLike = item.kind === "rect" || item.kind === "ellipse";
+    if (shapeLike) {
+      if (ui.style.shapeFill !== b.style.shapeFill) {
+        if (ui.style.shapeFill === "filled") {
+          item.fillColor = ui.style.color;
+          item.opacity = ui.style.fillOpacity;
+        } else {
+          delete item.fillColor;
+          delete item.opacity;
+        }
+      } else if (ui.style.fillOpacity !== b.style.fillOpacity && ui.style.shapeFill === "filled") {
+        item.opacity = ui.style.fillOpacity;
+      }
+      if (ui.style.dashed !== b.style.dashed) {
+        if (ui.style.dashed) item.lineStyle = "dashed";
+        else delete item.lineStyle;
+      }
+    }
+    if (ui.style.fillOpacity !== b.style.fillOpacity) {
+      if (item.kind === "stamp" || item.kind === "delta") {
+        item.opacity = ui.style.fillOpacity;
+      }
+      const highlightShape =
+        ui.highlightShape !== b.highlightShape
+          ? ui.highlightShape
+          : (item.highlightShape ?? ui.highlightShape);
+      if (item.kind === "highlight" && highlightShape !== "stroke") {
+        item.opacity = Math.max(0.18, ui.style.fillOpacity);
+      }
+    }
   }
   if (ui.highlightShape !== b.highlightShape && item.kind === "highlight") {
     item.highlightShape = ui.highlightShape;
@@ -216,7 +256,44 @@ export function applyArmedOverridesToItem(
   if (ui.arrowHeads !== b.arrowHeads && item.kind === "arrow") {
     item.arrowHeads = ui.arrowHeads;
   }
-  if (ui.lineTypeId !== b.lineTypeId && item.kind === "polyline") {
-    item.lineTypeId = ui.lineTypeId;
+  const lineStyleChanged =
+    ui.lineTypeId !== b.lineTypeId ||
+    ui.lineStyle.color !== b.lineStyle.color ||
+    ui.lineStyle.widthPt !== b.lineStyle.widthPt ||
+    ui.lineStyle.dashed !== b.lineStyle.dashed;
+  if (lineStyleChanged && (item.kind === "polyline" || item.kind === "line")) {
+    const definition = project.lineTypes.find((entry) => entry.id === ui.lineTypeId);
+    const useDefinition =
+      ui.lineTypeId !== b.lineTypeId &&
+      ui.lineStyle.color === b.lineStyle.color &&
+      ui.lineStyle.widthPt === b.lineStyle.widthPt &&
+      ui.lineStyle.dashed === b.lineStyle.dashed &&
+      definition !== undefined;
+    const color = useDefinition ? definition.color : ui.lineStyle.color;
+    const width = useDefinition ? definition.widthPt : ui.lineStyle.widthPt;
+    const dashed = useDefinition ? definition.style === "dashed" : ui.lineStyle.dashed;
+    item.color = color;
+    item.strokeWidth = width;
+    if (dashed) item.lineStyle = "dashed";
+    else delete item.lineStyle;
+    if (item.kind === "polyline") item.lineTypeId = ui.lineTypeId;
+  }
+  if (ui.cloudText !== b.cloudText && item.kind === "cloud") {
+    if (ui.cloudText) {
+      if (!item.text?.trim()) item.text = t("reference.revision");
+    } else {
+      delete item.text;
+    }
+  }
+  if (ui.cloudFill !== b.cloudFill && item.kind === "cloud") {
+    const preset = cloudFillColor(ui.cloudFill as CloudFillPreset);
+    if (preset) {
+      item.fillColor = preset;
+      item.color = preset;
+      item.opacity = CLOUD_FILL_OPACITY;
+    } else {
+      delete item.fillColor;
+      if (item.opacity === CLOUD_FILL_OPACITY) delete item.opacity;
+    }
   }
 }
