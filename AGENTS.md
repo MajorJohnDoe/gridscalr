@@ -982,7 +982,7 @@ so a new session starts as the conductor instead of `build`.
 
 The conductor spawns one fresh `worker` per issue and one fresh `reviewer` per
 phase. Conductor, worker and reviewer all run the same pinned model
-(`opencode/muse-ember-1.1-free` in each agent frontmatter); independence comes
+(`opencode-go/deepseek-v4.1-flash` in each agent frontmatter); independence comes
 from fresh contexts, the reviewer's separated Standards/Spec axes, and
 mechanical CI gates, not from model routing. Change that pin deliberately in
 all three files together. Permission rules, not instructions, keep them in

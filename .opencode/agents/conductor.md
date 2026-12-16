@@ -1,7 +1,7 @@
 ---
 description: GridScalr conductor. Plans phases, spawns one worker per issue, runs the independent review, merges. Never edits code.
 mode: primary
-model: opencode/muse-ember-1.1-free
+model: opencode-go/deepseek-v4.1-flash
 permissions:
   - action: edit
     resource: "*"
