@@ -216,7 +216,8 @@ export function applyArmedOverridesToItem(
   }
   if (ui.deltaText !== b.deltaText && item.kind === "delta") item.text = ui.deltaText;
   if (JSON.stringify(ui.style) !== JSON.stringify(b.style)) {
-    if (ui.style.color !== b.style.color) item.color = ui.style.color;
+    const colorChanged = ui.style.color !== b.style.color;
+    if (colorChanged) item.color = ui.style.color;
     if (ui.style.strokeWidth !== b.style.strokeWidth) item.strokeWidth = ui.style.strokeWidth;
     if (ui.style.fontSize !== b.style.fontSize) item.fontSize = ui.style.fontSize;
     const shapeLike = item.kind === "rect" || item.kind === "ellipse";
@@ -229,13 +230,19 @@ export function applyArmedOverridesToItem(
           delete item.fillColor;
           delete item.opacity;
         }
-      } else if (ui.style.fillOpacity !== b.style.fillOpacity && ui.style.shapeFill === "filled") {
-        item.opacity = ui.style.fillOpacity;
+      } else {
+        if (colorChanged && item.fillColor !== undefined) item.fillColor = ui.style.color;
+        if (ui.style.fillOpacity !== b.style.fillOpacity && ui.style.shapeFill === "filled") {
+          item.opacity = ui.style.fillOpacity;
+        }
       }
       if (ui.style.dashed !== b.style.dashed) {
         if (ui.style.dashed) item.lineStyle = "dashed";
         else delete item.lineStyle;
       }
+    }
+    if (colorChanged && (item.kind === "stamp" || item.kind === "delta")) {
+      item.fillColor = ui.style.color;
     }
     if (ui.style.fillOpacity !== b.style.fillOpacity) {
       if (item.kind === "stamp" || item.kind === "delta") {
@@ -256,27 +263,42 @@ export function applyArmedOverridesToItem(
   if (ui.arrowHeads !== b.arrowHeads && item.kind === "arrow") {
     item.arrowHeads = ui.arrowHeads;
   }
-  const lineStyleChanged =
-    ui.lineTypeId !== b.lineTypeId ||
-    ui.lineStyle.color !== b.lineStyle.color ||
-    ui.lineStyle.widthPt !== b.lineStyle.widthPt ||
-    ui.lineStyle.dashed !== b.lineStyle.dashed;
-  if (lineStyleChanged && (item.kind === "polyline" || item.kind === "line")) {
-    const definition = project.lineTypes.find((entry) => entry.id === ui.lineTypeId);
-    const useDefinition =
-      ui.lineTypeId !== b.lineTypeId &&
+  const lineTypeChanged = ui.lineTypeId !== b.lineTypeId;
+  const lineColorChanged = ui.lineStyle.color !== b.lineStyle.color;
+  const lineWidthChanged = ui.lineStyle.widthPt !== b.lineStyle.widthPt;
+  const lineDashedChanged = ui.lineStyle.dashed !== b.lineStyle.dashed;
+  if (
+    (lineTypeChanged || lineColorChanged || lineWidthChanged || lineDashedChanged) &&
+    (item.kind === "polyline" || item.kind === "line")
+  ) {
+    const definition = lineTypeChanged
+      ? project.lineTypes.find((entry) => entry.id === ui.lineTypeId)
+      : undefined;
+    const styleUnchanged =
       ui.lineStyle.color === b.lineStyle.color &&
       ui.lineStyle.widthPt === b.lineStyle.widthPt &&
-      ui.lineStyle.dashed === b.lineStyle.dashed &&
-      definition !== undefined;
-    const color = useDefinition ? definition.color : ui.lineStyle.color;
-    const width = useDefinition ? definition.widthPt : ui.lineStyle.widthPt;
-    const dashed = useDefinition ? definition.style === "dashed" : ui.lineStyle.dashed;
-    item.color = color;
-    item.strokeWidth = width;
-    if (dashed) item.lineStyle = "dashed";
-    else delete item.lineStyle;
-    if (item.kind === "polyline") item.lineTypeId = ui.lineTypeId;
+      ui.lineStyle.dashed === b.lineStyle.dashed;
+    if (lineTypeChanged) {
+      if (item.kind === "polyline") item.lineTypeId = ui.lineTypeId;
+      if (definition && styleUnchanged) {
+        item.color = definition.color;
+        item.strokeWidth = definition.widthPt;
+        if (definition.style === "dashed") item.lineStyle = "dashed";
+        else delete item.lineStyle;
+      } else {
+        item.color = ui.lineStyle.color;
+        item.strokeWidth = ui.lineStyle.widthPt;
+        if (ui.lineStyle.dashed) item.lineStyle = "dashed";
+        else delete item.lineStyle;
+      }
+    } else {
+      if (lineColorChanged) item.color = ui.lineStyle.color;
+      if (lineWidthChanged) item.strokeWidth = ui.lineStyle.widthPt;
+      if (lineDashedChanged) {
+        if (ui.lineStyle.dashed) item.lineStyle = "dashed";
+        else delete item.lineStyle;
+      }
+    }
   }
   if (ui.cloudText !== b.cloudText && item.kind === "cloud") {
     if (ui.cloudText) {
