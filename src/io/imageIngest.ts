@@ -9,6 +9,23 @@ export interface PickedImage {
 
 export type SupportedImageMime = "image/png" | "image/jpeg";
 
+export type ImageIngestErrorCode = "unsupported" | "corrupt" | "tooLarge";
+
+/** Structured reason for a rejected image without changing the user message. */
+export class ImageIngestError extends Error {
+  readonly code: ImageIngestErrorCode;
+
+  constructor(code: ImageIngestErrorCode, message: string) {
+    super(message);
+    this.name = "ImageIngestError";
+    this.code = code;
+  }
+}
+
+function failure(code: ImageIngestErrorCode, message: string): ImageIngestError {
+  return new ImageIngestError(code, message);
+}
+
 export function supportedImageMime(type: string): SupportedImageMime | null {
   if (type === "image/png" || type === "image/jpeg" || type === "image/jpg") {
     return type === "image/jpg" ? "image/jpeg" : type;
@@ -41,7 +58,7 @@ function readBlobAsDataUrl(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result ?? ""));
-    reader.onerror = () => reject(new Error(t("image.readFailed")));
+    reader.onerror = () => reject(failure("corrupt", t("image.readFailed")));
     reader.readAsDataURL(blob);
   });
 }
@@ -53,7 +70,7 @@ async function canvasToBlob(
 ): Promise<Blob> {
   return new Promise((resolve, reject) => {
     canvas.toBlob(
-      (blob) => (blob ? resolve(blob) : reject(new Error(t("image.encodeFailed")))),
+      (blob) => (blob ? resolve(blob) : reject(failure("corrupt", t("image.encodeFailed")))),
       mime,
       quality,
     );
@@ -72,7 +89,7 @@ async function encodeBitmap(
   canvas.width = Math.max(1, Math.round(width));
   canvas.height = Math.max(1, Math.round(height));
   const context = canvas.getContext("2d");
-  if (!context) throw new Error(t("image.unsupportedEnvironment"));
+  if (!context) throw failure("corrupt", t("image.unsupportedEnvironment"));
   context.imageSmoothingEnabled = true;
   context.imageSmoothingQuality = "high";
   context.drawImage(source, 0, 0, canvas.width, canvas.height);
@@ -94,7 +111,7 @@ export async function ingestImageBlob(blob: Blob, name: string): Promise<ImageAs
         : null;
   const mime = sniffImageMime(bytes) ?? supportedImageMime(blob.type) ?? byExtension;
   if (!mime) {
-    throw new Error(t("image.choose"));
+    throw failure("unsupported", t("image.choose"));
   }
 
   let source: CanvasImageSource;
@@ -112,7 +129,7 @@ export async function ingestImageBlob(blob: Blob, name: string): Promise<ImageAs
     const image = await new Promise<HTMLImageElement>((resolve, reject) => {
       const element = new Image();
       element.onload = () => resolve(element);
-      element.onerror = () => reject(new Error(t("image.decodeFailed")));
+      element.onerror = () => reject(failure("corrupt", t("image.decodeFailed")));
       element.src = url;
     });
     source = image;
@@ -122,7 +139,7 @@ export async function ingestImageBlob(blob: Blob, name: string): Promise<ImageAs
   }
 
   try {
-    if (!width || !height) throw new Error(t("image.noPixels"));
+    if (!width || !height) throw failure("corrupt", t("image.noPixels"));
     const longest = Math.max(width, height);
     const scale = Math.min(1, IMAGE_MAX_DIMENSION / longest);
     const targetWidth = Math.max(1, Math.round(width * scale));
@@ -151,7 +168,8 @@ export async function ingestImageBlob(blob: Blob, name: string): Promise<ImageAs
     }
 
     if (!result || result.size > IMAGE_MAX_BYTES) {
-      throw new Error(
+      throw failure(
+        "tooLarge",
         t("image.tooLargeAfterResize", {
           megabytes: Math.round(IMAGE_MAX_BYTES / (1024 * 1024)),
         }),

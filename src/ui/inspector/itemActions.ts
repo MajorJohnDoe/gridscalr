@@ -45,7 +45,9 @@ export function appendActionRow(parent: HTMLElement, context: InspectorContext):
   const saveTool = el("button", "btn btn-small inspector-action-save-tool");
   saveTool.type = "button";
   saveTool.disabled = locked || store.readOnly;
-  saveTool.innerHTML = `${icon("toolbox", 13)}<span>${t("toolChest.saveAsTool")}</span>`;
+  saveTool.innerHTML = `${icon("toolbox", 13)}<span>${t(
+    item.kind === "image" ? "toolChest.saveImageAsTool" : "toolChest.saveAsTool",
+  )}</span>`;
   saveTool.addEventListener("click", () => {
     void openSaveToolDialog().then((saved) => {
       if (saved) actions.refresh();

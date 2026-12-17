@@ -1,4 +1,5 @@
 import type { ToolChestTool } from "../../../model/types";
+import type { ArmedImageState } from "./imagePlacement";
 import type { ToolChestSource } from "./sourceFilter";
 
 /** Session state of one armed tool plus the overrides captured at arm time. */
@@ -13,6 +14,8 @@ export interface ArmedTool {
   baseline?: ArmedBaseline;
   /** Effective `{user}` value when the tool was armed. */
   baselineUser?: string;
+  /** Image tools: baseline defaults, temporary overrides and resource snapshot. */
+  image?: ArmedImageState;
 }
 
 export interface ArmedBaseline {

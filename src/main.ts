@@ -38,6 +38,7 @@ import "./styles/helpTip.css";
 import "./styles/toolChest.css";
 import "./styles/toolChestDialogs.css";
 import "./styles/toolChestMedia.css";
+import "./styles/toolChestImages.css";
 import "./styles/themes/chrome.css";
 import "./styles/status.css";
 import "./styles/perfMonitor.css";

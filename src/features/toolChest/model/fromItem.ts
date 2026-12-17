@@ -1,12 +1,15 @@
 import type { MarkupItem, ToolChestTool, ToolPayload, ToolType } from "../../../model/types";
 import { templateHasTokens } from "./tokens";
 
+import { imagePayloadFromItem } from "./imageTool";
+
 /**
  * Builds a tool snapshot from a drawing item (the selection being saved).
  * Measurement and count items become properties presets (no geometry);
  * symbols and stamps keep their configured state; text and shape items keep
- * style plus, in copy mode, the exact geometry as an item template.
- * Image and placed-schedule items cannot become Phase 1 tools and return
+ * style plus, in copy mode, the exact geometry as an item template. Image
+ * items become a copy-only content-addressed image tool when the caller
+ * supplies the item's final-byte resource hash; placed schedules still return
  * null so the caller can explain instead of silently dropping them.
  */
 
@@ -45,8 +48,9 @@ export function toolTypeForItem(item: MarkupItem): ToolType | null {
     case "rail":
       return "shape";
     case "image":
+      return "image";
     case "schedule":
-      return null; // Phase 2 image tools / live tables are not tool material
+      return null; // Live tables are not tool material
   }
 }
 
@@ -94,6 +98,8 @@ export interface BuildToolOptions {
   now: string;
   /** Canonical token template overriding the item's plain text (stamp/text). */
   textTemplate?: string;
+  /** Final-byte content reference for an image item; required for image tools. */
+  imageResource?: { assetHash: string; assetKind: "png" | "jpeg" };
 }
 
 export function buildToolFromItem(
@@ -102,6 +108,25 @@ export function buildToolFromItem(
 ): ToolChestTool | null {
   const type = toolTypeForItem(item);
   if (!type) return null;
+  if (type === "image") {
+    if (options.mode !== "copy" || !options.imageResource) return null;
+    const payload = imagePayloadFromItem(item, {
+      sha256: options.imageResource.assetHash,
+      kind: options.imageResource.assetKind,
+    });
+    if (!payload) return null;
+    return {
+      id: options.id,
+      name: options.name,
+      type: "image",
+      mode: "copy",
+      payload,
+      tags: [],
+      favorite: false,
+      createdAt: options.now,
+      updatedAt: options.now,
+    };
+  }
   const payload: ToolPayload = { ...styleOf(item), itemKind: item.kind };
   if (type === "measure") {
     payload.measurementKind = item.kind;

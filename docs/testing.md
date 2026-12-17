@@ -401,7 +401,7 @@ full Vitest log.
 | --- | --- |
 | `pageIdentity.test.ts` | A seeded sequence of insert, reorder, duplicate, delete, import, source replacement, bulk edit, undo/redo, save and load. After every step it checks unique IDs, live item, layer-home and layer-page-state references, display page numbers, stable `PageId` bindings, operation-accounted counts and `validateProject()` errors. One import, one reorder, one insert, one bulk duplicate and one bulk edit are each one undo step; single-page delete and duplicate clear history and write checkpoints, and bulk delete clears history once after one checkpoint. |
 | `saveConflict.test.ts` | Two writers against one project path. A stale stamp conflicts, the default conflicted copy preserves both versions, overwrite requires an explicit choice, a failed write keeps the previous file and the in-memory project valid, a deleted target is not recreated, and a no-op save does not rewrite. |
-| `migrations.test.ts` | One committed fixture per schema 1–31. Each fixture uses that version's structure, migrates to schema 31, preserves its documents, pages, measurements, categories, assets and version-specific fields, produces deterministic page IDs, reports invalid references instead of dropping them, proves schema 24 → 25 does not move source paths, schema 25 → 26 adds no hierarchy, schema 26 → 27 keeps every TIF's embedded PDF byte for byte without adding a cache marker, schema 27 → 28 adds only empty field/space/schedule arrays and default summary cards, schema 28 → 29 adds only an empty template list with every item counted, schema 29 → 30 adds no tool chest or dynamic text, and schema 30 → 31 adds no resources, Phase 2 tools or SVG artwork. `tests/schema28.test.ts`, `tests/schema29.test.ts`, `tests/schema30.test.ts` and `tests/schema31.test.ts` cover the new entities, custom values, placements, templates, tool sets, dynamic text, schema 31 resources/SVG artwork, determinism, invalid-reference reporting and doctor repairs; `tests/toolChest.test.ts`, `tests/toolChestState.test.ts`, `tests/toolChestUi.test.ts`, `tests/toolChestPackage.test.ts`, `tests/toolChestStorage.test.ts`, `tests/toolChestStorageUi.test.ts`, `tests/toolChestExchangeV2.test.ts` and `tests/toolChestPackageResources.test.ts` cover Tool Chest copy semantics, tokens, exchange v1/v2, IndexedDB migration/fallback/quota/budgets/GC/thumbnail LRU, the manager Storage view, panel and package opt-in/resources; `tests/derivedPdf.test.ts` covers the schema 27 cache marker, its key rule and its validation codes. |
+| `migrations.test.ts` | One committed fixture per schema 1–31. Each fixture uses that version's structure, migrates to schema 31, preserves its documents, pages, measurements, categories, assets and version-specific fields, produces deterministic page IDs, reports invalid references instead of dropping them, proves schema 24 → 25 does not move source paths, schema 25 → 26 adds no hierarchy, schema 26 → 27 keeps every TIF's embedded PDF byte for byte without adding a cache marker, schema 27 → 28 adds only empty field/space/schedule arrays and default summary cards, schema 28 → 29 adds only an empty template list with every item counted, schema 29 → 30 adds no tool chest or dynamic text, and schema 30 → 31 adds no resources, Phase 2 tools or SVG artwork. `tests/schema28.test.ts`, `tests/schema29.test.ts`, `tests/schema30.test.ts` and `tests/schema31.test.ts` cover the new entities, custom values, placements, templates, tool sets, dynamic text, schema 31 resources/SVG artwork, determinism, invalid-reference reporting and doctor repairs; `tests/toolChest.test.ts`, `tests/toolChestState.test.ts`, `tests/toolChestUi.test.ts`, `tests/toolChestPackage.test.ts`, `tests/toolChestStorage.test.ts`, `tests/toolChestStorageUi.test.ts`, `tests/toolChestExchangeV2.test.ts` and `tests/toolChestPackageResources.test.ts` cover Tool Chest copy semantics, tokens, exchange v1/v2, IndexedDB migration/fallback/quota/budgets/GC/thumbnail LRU, the manager Storage view, panel and package opt-in/resources; `tests/toolChestImage.test.ts`, `tests/toolChestImagePlacement.test.ts`, `tests/toolChestImageExport.test.ts`, `tests/toolChestImageUi.test.ts`, `tests/toolChestImageHistory.test.ts` and `tests/toolChestImageLookup.test.ts` cover PNG/JPEG image tools, intake/dedup, placement and temporary overrides, canvas/PDF parity and missing-resource fallbacks, UI picker/drop/thumbnails, history payload exclusion with a large image-set measurement, and snapshot-index lookup without whole-library cloning; `tests/derivedPdf.test.ts` covers the schema 27 cache marker, its key rule and its validation codes. |
 | `sourceStorage.test.ts` | Reference versus managed mode, managed-copy identity, consolidation leaving the original bytes untouched, a changed reference being reported and never auto-accepted, a managed drawing included once in a package, empty project save/load/import, and page identity through reorder, delete and source replacement. |
 | `adversarialInputs.test.ts` | The seeded path, archive, project and source-storage corpus described under [Adversarial path, archive and project corpus](#adversarial-path-archive-and-project-corpus): spelling variants, UNC, drive-relative and traversal names, case-variant duplicates, oversized and truncated input, managed-copy destinations, structured errors and the Rust guard inventory. |
 
@@ -585,11 +585,12 @@ they are part of the release checklist in [`releasing.md`](releasing.md).
 ### Automated accessibility check
 
 `npm run test:a11y` opens the demo project in the browser fallback, injects
-`axe-core` through `@axe-core/playwright` and analyses twenty-three surfaces:
+`axe-core` through `@axe-core/playwright` and analyses twenty-five surfaces:
 
 | Surface | What is opened |
 | --- | --- |
 | Main shell | The shell with the demo project, without a dialog |
+| Tool Chest panel | Seeded project set with a content-addressed image tool tile and thumbnail |
 | Measurement flyout | The Area tool, then the **New measurement options** summary |
 | Project settings dialog | `Ctrl/Cmd+,` |
 | Preferences dialog | **Settings → Preferences…** |
@@ -621,8 +622,8 @@ that each dialog receives focus when it opens, that every palette/surface pair
 ran, and that the run raises no page errors.
 
 Each of the 7 palettes — **Steel**, **Medium Gray**, **Light Green**, **Light Gray**,
-**Dark Gray**, **Navy** and **Slate** — runs the same twenty-four surfaces, so
-the gate records 168 palette/surface checks. The measurement flyout and the four Takeoff settings tabs run a second
+**Dark Gray**, **Navy** and **Slate** — runs the same twenty-five surfaces, so
+the gate records 175 palette/surface checks (180 with the five Swedish re-runs). The measurement flyout and the four Takeoff settings tabs run a second
 time in Swedish, so a localized label that clips or breaks an accessible name
 fails too. The palette is
 chosen through **Settings → Preferences…**, which is itself one of the checked
@@ -643,11 +644,11 @@ the documented surface list and the theme × surface matrix.
 `(pointer: coarse)`; the script asserts that the media query matches and measures
 the layout the real CSS produces instead of overriding `matchMedia`.
 
-Every visible control on the shell, the measurement flyout, the expanded Layers
-panel, the Markups panel, the Project settings, Preferences and Order dialogs, and
-the Custom fields, Spaces register and Custom fields inspector sections must
-measure at least **24 × 24 CSS px**, the WCAG 2.2 AA Success Criterion 2.5.8
-minimum:
+Every visible control on the shell, the Tool Chest panel and its armed image
+override controls, the measurement flyout, the expanded Layers panel, the Markups
+panel, the Project settings, Preferences and Order dialogs, and the Custom fields,
+Spaces register and Custom fields inspector sections must measure at least
+**24 × 24 CSS px**, the WCAG 2.2 AA Success Criterion 2.5.8 minimum:
 
 - a checkbox or radio is measured through its wrapping label, because the label
   is the clickable target;
@@ -837,13 +838,14 @@ Check each row in both English and Swedish, and at 100 % and 200 % UI scale.
 
 ## Visual regression
 
-`npm run test:visual` captures five stable screens from the demo project:
+`npm run test:visual` captures six stable screens from the demo project:
 
 - the main shell with a selected markup (`hero.png`);
 - the Properties panel for the selected measurement (`measurement-inspector.png`), pinning the label-size spacing;
 - the Markups and Layers panels (`markups.png`);
 - the Order dialog (`quantities.png`);
-- the Takeoff settings Objects tab with a custom counted object (`takeoff-settings-objects.png`).
+- the Takeoff settings Objects tab with a custom counted object (`takeoff-settings-objects.png`);
+- the Tool Chest panel with a seeded image tool tile and thumbnail (`toolchest.png`).
 
 The baselines live in `tests/visual/`. The script loads the bundled Liberation
 Sans regular, bold and italic faces as the UI `Inter` family, so font

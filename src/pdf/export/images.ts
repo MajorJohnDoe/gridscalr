@@ -29,7 +29,7 @@ export async function embedImages(
     }
   }
   for (const asset of assets.values()) {
-    if (!asset.data) continue;
+    if (!asset.data || asset.kind === "svg" || asset.mime === "image/svg+xml") continue;
     try {
       embedded.set(
         asset.id,

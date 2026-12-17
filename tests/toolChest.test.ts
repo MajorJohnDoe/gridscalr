@@ -448,11 +448,42 @@ describe("from item and placement", () => {
       color: "#e30613",
     });
     expect(measure.payload?.itemTemplate).toBeUndefined();
-    expect(toolTypeForItem({ ...base, kind: "image" })).toBeNull();
+    expect(toolTypeForItem({ ...base, kind: "image" })).toBe("image");
     expect(toolTypeForItem({ ...base, kind: "schedule" })).toBeNull();
     expect(
       buildToolFromItem({ ...base, kind: "image" }, { id: "t", name: "x", mode: "copy", now: NOW }),
     ).toBeNull();
+    const imageBuilt = buildToolFromItem(
+      {
+        ...base,
+        kind: "image",
+        points: [
+          { x: 0, y: 0 },
+          { x: 40, y: 20 },
+        ],
+        opacity: 0.5,
+        rotation: 30,
+        image: { assetId: "img_a", mode: "annotation" },
+      },
+      {
+        id: "t_image",
+        name: "Decal",
+        mode: "copy",
+        now: NOW,
+        imageResource: { assetHash: "a".repeat(64), assetKind: "png" },
+      },
+    )!;
+    expect(imageBuilt.type).toBe("image");
+    expect(imageBuilt.payload).toMatchObject({
+      assetHash: "a".repeat(64),
+      assetKind: "png",
+      widthPt: 40,
+      heightPt: 20,
+      imageMode: "annotation",
+      opacity: 0.5,
+      rotation: 30,
+    });
+    expect(imageBuilt.payload?.itemTemplate).toBeUndefined();
     const copy = buildToolFromItem(
       {
         ...base,

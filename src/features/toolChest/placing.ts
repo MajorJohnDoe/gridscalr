@@ -1,6 +1,7 @@
 import { t } from "../../i18n";
 import { makeId } from "../../model/ids";
 import { buildLayerHierarchy } from "../../model/layerHierarchy";
+import { addImageItem } from "../../model/images";
 import {
   addItem,
   ensureActiveLayer,
@@ -9,7 +10,7 @@ import {
   layerVisibleOnPage,
 } from "../../model/layers";
 import { currentPageId } from "../../model/pages";
-import type { Point } from "../../model/types";
+import type { ImageAsset, MarkupItem, Point } from "../../model/types";
 import { store } from "../../state/store";
 import type { Draft } from "../../canvas/draftRenderer";
 import { textDialog } from "../../ui/dialogs";
@@ -19,6 +20,16 @@ import { findToolSet } from "./model/apply";
 import { applyArmPlan } from "./armedProperties";
 import { armPlanFor, buildPlacedCopyItem, translatedCopyPoints } from "./model/place";
 import { canvasToolFor } from "./model/tool";
+import {
+  createArmedImageState,
+  effectiveImageSettings,
+  imagePlacementPoints,
+} from "./model/imagePlacement";
+import {
+  backfillPlacedImageAsset,
+  createImageArmedState,
+  prepareImagePlacement,
+} from "./placingImage";
 import {
   applyArmedOverridesToItem,
   captureArmedBaseline,
@@ -102,7 +113,10 @@ export async function armTool(
   toolId: string,
 ): Promise<boolean> {
   const project = store.project;
-  if (!project || store.readOnly) return false;
+  if (!project || store.readOnly) {
+    if (store.readOnly) toast(t("viewOnly.disabled"), "warning");
+    return false;
+  }
   const set = findToolSet(setsForHome(source), setId);
   const tool = set?.tools.find((entry) => entry.id === toolId);
   if (!tool) return false;
@@ -125,6 +139,7 @@ export async function armTool(
 
   applyArmPlan(plan, tool.mode === "properties");
 
+  const image = createImageArmedState(tool, source, project);
   state.armed = {
     source,
     setId,
@@ -133,6 +148,7 @@ export async function armTool(
     baseline: captureArmedBaseline(),
     baselineUser: userOverride ?? loadDisplayName(),
     ...(userOverride !== undefined ? { userOverride } : {}),
+    ...(image ? { image } : {}),
   };
   armedItemBaseline = totalItemCount();
   stopArmedWatcher();
@@ -185,6 +201,19 @@ export async function armTool(
 export function toolChestGhost(anchor: Point): Draft | null {
   const armed = state.armed;
   if (!armed || armed.tool.mode !== "copy") return null;
+  if (armed.tool.type === "image") {
+    const image = armed.image ?? createArmedImageState(armed.tool);
+    const settings = effectiveImageSettings(image);
+    const points = imagePlacementPoints(anchor, settings);
+    return {
+      kind: "toolChestImage",
+      points,
+      cursor: anchor,
+      imageSrc: image.resource?.data,
+      opacity: settings.opacity,
+      rotation: settings.rotation,
+    } as Draft;
+  }
   const points = translatedCopyPoints(armed.tool, anchor);
   if (!points) return null;
   return { kind: "toolChest", points, cursor: anchor } as Draft;
@@ -198,7 +227,11 @@ export function toolChestGhost(anchor: Point): Draft | null {
 export function placeToolChestCopy(anchor: Point): boolean {
   const armed = state.armed;
   const project = store.project;
-  if (!armed || !project || armed.tool.mode !== "copy" || store.readOnly) return false;
+  if (!armed || !project || armed.tool.mode !== "copy") return false;
+  if (store.readOnly) {
+    toast(t("viewOnly.disabled"), "warning");
+    return true;
+  }
   const values = currentTokenValues(armed.userOverride);
   const template = armed.tool.payload?.textTemplate;
   if (template && templateNeedsUser(template) && !values.user) {
@@ -224,17 +257,30 @@ function doPlaceCopy(anchor: Point, values: TokenValues): boolean {
   if (!armed || !project) return false;
   const pageId = currentPageId(project, store.ui.page);
   if (!pageId) return false;
-  const item = buildPlacedCopyItem(
-    project,
-    armed.tool,
-    anchor,
-    pageId,
-    values,
-    nowIso(),
-    makeId("item"),
-  );
+  let item: MarkupItem | null;
+  let newAsset: ImageAsset | undefined;
+  if (armed.tool.type === "image") {
+    const prepared = prepareImagePlacement(armed, project, anchor, pageId, nowIso());
+    if (!prepared) {
+      toast(t("toolChest.imageMissing"), "warning");
+      return true;
+    }
+    item = prepared.item;
+    newAsset = prepared.newAsset;
+  } else {
+    item = buildPlacedCopyItem(
+      project,
+      armed.tool,
+      anchor,
+      pageId,
+      values,
+      nowIso(),
+      makeId("item"),
+    );
+    if (!item) return false;
+    applyArmedOverridesToItem(armed, project, item);
+  }
   if (!item) return false;
-  applyArmedOverridesToItem(armed, project, item);
   const layerKind = isMeasurementKind(item.kind) ? "measure" : "draw";
   const hierarchy = buildLayerHierarchy(project.layers);
   const active = project.layers.find(
@@ -255,10 +301,16 @@ function doPlaceCopy(anchor: Point, values: TokenValues): boolean {
     );
     return true;
   }
+  const placedItem = item;
   let layerId = "";
   store.mutate((next) => {
     const layer = ensureActiveLayer(next, layerKind, pageId);
-    addItem(next, layer.id, item);
+    if (newAsset) {
+      addImageItem(next, layer.id, newAsset, placedItem);
+    } else {
+      backfillPlacedImageAsset(next, placedItem, armed);
+      addItem(next, layer.id, placedItem);
+    }
     layerId = layer.id;
   }, "change");
   if (layerId) {

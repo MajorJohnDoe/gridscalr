@@ -20,6 +20,7 @@ import {
 } from "../state";
 import { copySetWithConflictChoice } from "./manager";
 import { confirmDeleteSet, openSetEditorDialog } from "./setEditor";
+import { openAddImageToolsFlow } from "./imageToolDialog";
 
 /**
  * Set and tile context menus for the Tool Chest panel, plus the explicit
@@ -80,6 +81,16 @@ export function showSetMenu(
       action: () => {
         duplicateSetForHome(home, setId);
         refresh();
+      },
+    },
+    {
+      label: t("toolChest.image.addAction"),
+      icon: "image",
+      disabled: readOnly,
+      action: () => {
+        void openAddImageToolsFlow(home, setId).then((changed) => {
+          if (changed) refresh();
+        });
       },
     },
     {

@@ -45,6 +45,7 @@ import {
   resetArmedOverrides,
   setArmedRepeat,
   setArmedTokenUser,
+  imageOverrideControls,
 } from "../features/toolChest";
 
 export function renderContextBar(refs: ShellRefs, actions: PanelActions): void {
@@ -99,6 +100,8 @@ export function renderContextBar(refs: ShellRefs, actions: PanelActions): void {
       ),
       el("span", "context-hint", t("toolChest.armHint")),
     );
+    const imageControls = armedTool.tool.type === "image" ? imageOverrideControls() : null;
+    if (imageControls) chip.append(imageControls);
     const overrides = armedOverrideKeys(armedTool);
     if (overrides.length) {
       const marker = el(

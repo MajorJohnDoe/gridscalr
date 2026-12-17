@@ -16,6 +16,11 @@ import {
   templateHasTokens,
 } from "../model/tokens";
 import { copyToolToSetForHome, saveSelectionAsTool, updateToolFromSelection } from "../tools";
+import {
+  saveImageSelectionAsTool,
+  selectedImageCanBecomeTool,
+  updateImageToolFromSelection,
+} from "../imageTools";
 import { currentTokenValues, setsForHome } from "../state";
 
 /**
@@ -43,7 +48,11 @@ function tokenInsertRow(target: HTMLTextAreaElement): HTMLElement {
 export async function openSaveToolDialog(): Promise<boolean> {
   const project = store.project;
   const selection = store.primarySelection;
-  if (!project || !selection || store.readOnly) {
+  if (store.readOnly) {
+    toast(t("viewOnly.disabled"), "warning");
+    return false;
+  }
+  if (!project || !selection) {
     toast(t("toolChest.noSelection"), "warning");
     return false;
   }
@@ -56,6 +65,10 @@ export async function openSaveToolDialog(): Promise<boolean> {
   const type = toolTypeForItem(item);
   if (!type) {
     toast(t("toolChest.unsupportedItem"), "warning");
+    return false;
+  }
+  if (type === "image" && !selectedImageCanBecomeTool()) {
+    toast(t("toolChest.imageMissing"), "warning");
     return false;
   }
 
@@ -156,38 +169,43 @@ export async function openSaveToolDialog(): Promise<boolean> {
 
   let mode: "properties" | "copy" =
     type === "measure" || type === "count" || type === "symbol" ? "properties" : "copy";
-  const modeField = el("div", "field");
-  modeField.append(el("span", "field-label", t("toolChest.toolMode")));
-  const modeRow = el("div", "toolchest-mode-row");
-  const modeHint = el("p", "settings-note");
-  const modeButtons: HTMLButtonElement[] = [];
-  const paintMode = () => {
-    for (const btn of modeButtons) {
-      const selected = btn.dataset.mode === mode;
-      btn.classList.toggle("is-selected", selected);
-      btn.setAttribute("aria-pressed", String(selected));
+  if (type === "image") {
+    mode = "copy";
+    body.append(el("p", "settings-note", t("toolChest.image.copyOnlyHint")));
+  } else {
+    const modeField = el("div", "field");
+    modeField.append(el("span", "field-label", t("toolChest.toolMode")));
+    const modeRow = el("div", "toolchest-mode-row");
+    const modeHint = el("p", "settings-note");
+    const modeButtons: HTMLButtonElement[] = [];
+    const paintMode = () => {
+      for (const btn of modeButtons) {
+        const selected = btn.dataset.mode === mode;
+        btn.classList.toggle("is-selected", selected);
+        btn.setAttribute("aria-pressed", String(selected));
+      }
+      modeHint.textContent = t(
+        mode === "properties" ? "toolChest.mode.propertiesHint" : "toolChest.mode.copyHint",
+      );
+    };
+    for (const value of ["properties", "copy"] as const) {
+      const btn = el("button", "btn btn-small") as HTMLButtonElement;
+      btn.type = "button";
+      btn.dataset.mode = value;
+      btn.textContent = t(
+        value === "properties" ? "toolChest.mode.properties" : "toolChest.mode.copy",
+      );
+      btn.addEventListener("click", () => {
+        mode = value;
+        paintMode();
+      });
+      modeButtons.push(btn);
+      modeRow.append(btn);
     }
-    modeHint.textContent = t(
-      mode === "properties" ? "toolChest.mode.propertiesHint" : "toolChest.mode.copyHint",
-    );
-  };
-  for (const value of ["properties", "copy"] as const) {
-    const btn = el("button", "btn btn-small") as HTMLButtonElement;
-    btn.type = "button";
-    btn.dataset.mode = value;
-    btn.textContent = t(
-      value === "properties" ? "toolChest.mode.properties" : "toolChest.mode.copy",
-    );
-    btn.addEventListener("click", () => {
-      mode = value;
-      paintMode();
-    });
-    modeButtons.push(btn);
-    modeRow.append(btn);
+    paintMode();
+    modeField.append(modeRow, modeHint);
+    body.append(modeField);
   }
-  paintMode();
-  modeField.append(modeRow, modeHint);
-  body.append(modeField);
 
   let templateInput: HTMLTextAreaElement | null = null;
   if (type === "stamp" || type === "text") {
@@ -216,12 +234,16 @@ export async function openSaveToolDialog(): Promise<boolean> {
   }
 
   const result = await showModal({
-    title: t("toolChest.saveToolTitle"),
+    title: t(type === "image" ? "toolChest.saveImageToolTitle" : "toolChest.saveToolTitle"),
     body,
     wide: true,
     actions: [
       { label: t("common.cancel"), value: "__cancel__", ghost: true },
-      { label: t("toolChest.saveAsTool"), value: "save", primary: true },
+      {
+        label: t(type === "image" ? "toolChest.saveImageAsTool" : "toolChest.saveAsTool"),
+        value: "save",
+        primary: true,
+      },
     ],
     onValidate: (value) => {
       if (value !== "save") return null;
@@ -240,18 +262,26 @@ export async function openSaveToolDialog(): Promise<boolean> {
   const home: ToolChestSource = creating ? newHome : selectedHome;
   const setId = creating ? undefined : setSelect.value.split(":")[1];
   const both = creating && bothCheck.checked;
-  const saved = saveSelectionAsTool({
-    name: nameInput.value.replace(/\s+/g, " ").trim().slice(0, 120),
-    mode,
-    homes: both ? ["project", "local"] : [home],
-    setIds: creating ? {} : { [home]: setId },
-    newSetName: creating ? newSetInput.value.trim() : undefined,
-    textTemplate: templateInput ? canonicalizeTokenTemplate(templateInput.value) : undefined,
-  });
+  const name = nameInput.value.replace(/\s+/g, " ").trim().slice(0, 120);
+  const targetHomes = both ? (["project", "local"] as const) : [home];
+  const setIds = creating ? {} : { [home]: setId };
+  const newSetName = creating ? newSetInput.value.trim() : undefined;
+  const saved =
+    type === "image"
+      ? await saveImageSelectionAsTool({ name, homes: [...targetHomes], setIds, newSetName })
+      : saveSelectionAsTool({
+          name,
+          mode,
+          homes: [...targetHomes],
+          setIds,
+          newSetName,
+          textTemplate: templateInput ? canonicalizeTokenTemplate(templateInput.value) : undefined,
+        });
   if (saved) {
-    toast(t("toolChest.saveToolSaved"), "success");
+    toast(t(type === "image" ? "toolChest.image.saved" : "toolChest.saveToolSaved"), "success");
     return true;
   }
+  if (type === "image") toast(t("toolChest.image.saveFailed"), "warning");
   return false;
 }
 
@@ -271,7 +301,10 @@ export async function openUpdateToolDialog(
     ],
   });
   if (result !== "update") return false;
-  const saved = updateToolFromSelection(home, setId, tool.id);
+  const saved =
+    tool.type === "image"
+      ? await updateImageToolFromSelection(home, setId, tool.id)
+      : updateToolFromSelection(home, setId, tool.id);
   if (saved) toast(t("toolChest.toolUpdated"), "success");
   return saved;
 }

@@ -9,6 +9,7 @@ import { loadDisplayName } from "./io/localLibrary";
 import type { ArmedBaseline, ArmedTool } from "./state";
 import { state } from "./state";
 import { templateNeedsUser } from "./model/tokens";
+import { clearImageOverrides, imageOverrideKeys } from "./model/imagePlacement";
 
 /**
  * Temporary overrides while a Tool Chest tool is armed. Arming applies the
@@ -33,7 +34,11 @@ export type ToolChestOverrideKey =
   | "arrowHeads"
   | "lineType"
   | "cloud"
-  | "token";
+  | "token"
+  | "imageRotation"
+  | "imageOpacity"
+  | "imageMode"
+  | "imageSize";
 
 export function captureArmedBaseline(): ArmedBaseline {
   const ui = store.ui;
@@ -135,6 +140,7 @@ export function armedOverrideKeys(armed: ArmedTool | null): ToolChestOverrideKey
     const current = armed.userOverride ?? loadDisplayName();
     if (current !== baselineUser) keys.push("token");
   }
+  for (const key of imageOverrideKeys(armed)) keys.push(key);
   return keys;
 }
 
@@ -162,6 +168,7 @@ export function resetArmedOverrides(armed: ArmedTool | null = state.armed): void
   store.setLineStyle({ ...b.lineStyle });
   store.setCloudText(b.cloudText);
   store.setCloudFill(b.cloudFill as CloudFillPreset);
+  clearImageOverrides(armed);
   const saved = loadDisplayName();
   armed.userOverride = (armed.baselineUser ?? "") === saved ? undefined : armed.baselineUser;
 }

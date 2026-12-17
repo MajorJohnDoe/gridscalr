@@ -37,6 +37,7 @@ import { renderSetRail, type SetRailSetEntry } from "./setRail";
 import { renderMain } from "./views";
 import { showSetMenu } from "./menus";
 import { openToolChestManagerDialog } from "./manager";
+import { installToolChestImageDrop } from "./imageDrop";
 
 /**
  * Verktygslådan docked panel shell (v8 language): dark header with title,
@@ -91,6 +92,7 @@ export function renderToolChestPanel(host: HTMLElement): void {
   if (liveStatus.parentElement !== host) host.append(liveStatus);
 
   const panel = el("div", "toolchest-panel");
+  installToolChestImageDrop(panel, { refresh: () => renderToolChestPanel(host) });
   host.append(panel);
 
   /* Header */

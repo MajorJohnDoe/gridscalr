@@ -78,6 +78,68 @@ export {
   type ToolChestOverrideKey,
 } from "./overrides";
 export { openSaveToolDialog, openUpdateToolDialog, openAddToSetDialog } from "./ui/saveDialog";
+export {
+  addImageFilesToSet,
+  saveImageSelectionAsTool,
+  selectedImageCanBecomeTool,
+  updateImageToolFromSelection,
+  type ImageToolAddResult,
+  type ImageToolAddStatus,
+  type SaveImageToolRequest,
+} from "./imageTools";
+export {
+  addImageFilesWithDialog,
+  openAddImageToolsFlow,
+  showImageToolResults,
+} from "./ui/imageToolDialog";
+export { dropImageFilesOnToolChest, installToolChestImageDrop } from "./ui/imageDrop";
+export { imageOverrideControls } from "./ui/imageOverridesBar";
+export {
+  armedImageSettings,
+  setArmedImageMode,
+  setArmedImageOpacity,
+  setArmedImageRotation,
+  setArmedImageSize,
+} from "./imageOverrides";
+export { imageToolResourceMissing, resolveImageToolResource } from "./imageResources";
+export {
+  ingestImageToolInput,
+  resourceFromImageAsset,
+  type ImageToolIngestResult,
+  type ImageToolInput,
+} from "./io/imageToolIntake";
+export {
+  cachedImageThumbnail,
+  clearImageThumbnailMemoryForTests,
+  generateImageThumbnail,
+} from "./io/imageThumbnails";
+export {
+  buildImageToolFromItem,
+  buildImageToolFromResource,
+  clampImageToolOpacity,
+  clampImageToolRotation,
+  clampImageToolSize,
+  findProjectAssetForResource,
+  imagePayloadFromItem,
+  imageToolResourceRef,
+  isUsableImageResource,
+} from "./model/imageTool";
+export {
+  buildPlacedImageItem,
+  clearImageOverrides,
+  createArmedImageState,
+  effectiveImageSettings,
+  imagePlacementPoints,
+  imageOverrideKeys,
+  setImageModeOverride,
+  setImageOpacityOverride,
+  setImageRotationOverride,
+  setImageSizeOverride,
+  type ArmedImageState,
+  type ImageToolOverrideKey,
+  type ImageToolOverrides,
+  type ImageToolSettings,
+} from "./model/imagePlacement";
 export { openToolChestManagerDialog } from "./ui/manager";
 export { renderStoragePanel } from "./ui/storagePanel";
 export {

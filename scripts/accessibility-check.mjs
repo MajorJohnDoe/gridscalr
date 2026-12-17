@@ -29,6 +29,7 @@ import {
   seedRecentEntries,
   seedSchedules,
   seedSpaces,
+  seedToolChest,
   setLanguage,
   settlePage,
   startVite,
@@ -177,6 +178,7 @@ try {
   await seedCustomField(page);
   await seedSpaces(page);
   await seedSchedules(page);
+  await seedToolChest(page);
   await createTwoOpenPages(page);
 
   for (const theme of A11Y_THEMES) {
@@ -210,6 +212,13 @@ try {
     await preferences.waitFor({ state: "detached" });
 
     await analyze(page, checkFor(theme, "shell"));
+
+    // The Tool Chest panel with a seeded image tool tile and thumbnail.
+    await page.locator("[data-toolchest-btn]").click();
+    await page.locator(".toolchest-panel").waitFor();
+    await analyze(page, checkFor(theme, "tool-chest"), ".toolchest-panel");
+    await page.locator('.dock-tab[data-tab="pages"]').click();
+    await page.locator(".toolchest-panel").waitFor({ state: "detached" });
 
     // The measurement flyout is the one settings surface for measurement tools.
     await page.keyboard.press("a");

@@ -1,5 +1,11 @@
 import assert from "node:assert/strict";
-import { launchBrowser, openDemoProject, startVite, waitForApp } from "./ui-harness.mjs";
+import {
+  launchBrowser,
+  openDemoProject,
+  seedToolChest,
+  startVite,
+  waitForApp,
+} from "./ui-harness.mjs";
 
 const port = Number(process.env.GRIDSCALR_CANVAS_TEST_PORT ?? 1431);
 let vite;
@@ -895,9 +901,51 @@ try {
   );
 
   await waitForApp(page);
+
+  // 14. Tool Chest image tool: pointer ghost, temporary override, placement and undo.
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("v");
+  await seedToolChest(page);
+  await page.locator("[data-toolchest-btn]").click();
+  await page.locator(".toolchest-panel").waitFor();
+  await page.locator(".toolchest-tile").first().click();
+  await page.waitForTimeout(120);
+  const beforeImage = await itemIds();
+  const ghostPoint = await mousePoint({ x: 320, y: 320 });
+  await page.mouse.move(ghostPoint.x, ghostPoint.y);
+  await page.waitForTimeout(120);
+  assert.equal(
+    await page.evaluate(() => window.__gridscalr.canvas.draftKind()),
+    "toolChestImage",
+    "the armed image tool should show an image ghost",
+  );
+  const rotationInput = page.locator(".toolchest-image-override input").first();
+  await rotationInput.fill("45");
+  await rotationInput.dispatchEvent("change");
+  await clickPage({ x: 320, y: 320 });
+  const imageId = (await itemIds()).find((id) => !beforeImage.includes(id));
+  assert.ok(imageId, "the armed image tool should place an image item");
+  const placedImage = await itemById(imageId);
+  assert.equal(placedImage.kind, "image");
+  assert.equal(placedImage.rotation, 45);
+  const imageRegistered = await page.evaluate(
+    (assetId) => Boolean(window.__gridscalr.store.project.assets[assetId]),
+    placedImage.image?.assetId,
+  );
+  assert.equal(imageRegistered, true, "the placed image should reference a registered asset");
+  assert.equal(
+    await page.locator(".toolchest-image-override input").first().inputValue(),
+    "0",
+    "temporary image overrides should reset after placement",
+  );
+  await page.keyboard.press("Control+z");
+  await page.waitForTimeout(120);
+  assert.equal(await itemById(imageId), null, "undo should remove the placed image");
+  await page.keyboard.press("Escape");
+
   assert.deepEqual(pageErrors, [], `page errors: ${pageErrors.join("; ")}`);
   console.log(
-    "Canvas regression passed: edit-safe Properties render, length, area, radius, diameter, arc, angle, slope, volume, deduction, dashed lines, label dragging, label connection/reset, resize, rotate, stamp and symbol resize, text, label/callout editing, hidden/locked, crop and split view.",
+    "Canvas regression passed: edit-safe Properties render, length, area, radius, diameter, arc, angle, slope, volume, deduction, dashed lines, label dragging, label connection/reset, resize, rotate, stamp and symbol resize, text, label/callout editing, hidden/locked, crop, split view and Tool Chest image placement.",
   );
 } finally {
   await page?.close();

@@ -204,25 +204,51 @@ export interface ProjectResourcePlan {
   missing: ContentResource[];
 }
 
-/** Content-addressed dedup planning for project asset import. */
+/**
+ * Content-addressed dedup planning for project asset import. A pre-31 asset
+ * without a valid hash still matches a raster resource whose final bytes are
+ * byte-for-byte identical, so reusing it through an image tool writes the hash
+ * onto that asset instead of creating a duplicate.
+ */
 export function planProjectResourceImport(
   project: Project,
   resources: readonly ContentResource[],
 ): ProjectResourcePlan {
   const existingByHash = new Map<string, ImageAsset>();
+  const hashlessAssets: ImageAsset[] = [];
   for (const asset of Object.values(project.assets ?? {})) {
     const key = normalizeSha256(asset.sha256);
     if (key && !existingByHash.has(key)) existingByHash.set(key, asset);
+    else if (!key) hashlessAssets.push(asset);
   }
   const existing: ImageAsset[] = [];
   const missing: ContentResource[] = [];
   const seen = new Set<string>();
+  const claimed = new Set<string>();
   for (const resource of resourcesByHash(resources).values()) {
     if (seen.has(resource.sha256)) continue;
     seen.add(resource.sha256);
     const match = existingByHash.get(normalizeSha256(resource.sha256) ?? "");
-    if (match) existing.push(match);
-    else missing.push(resource);
+    if (match) {
+      existing.push(match);
+      continue;
+    }
+    const sameBytes =
+      resource.kind === "svg" || !resource.data
+        ? undefined
+        : hashlessAssets.find(
+            (asset) =>
+              !claimed.has(asset.id) &&
+              asset.mime === resource.mime &&
+              typeof asset.data === "string" &&
+              asset.data === resource.data,
+          );
+    if (sameBytes) {
+      claimed.add(sameBytes.id);
+      existing.push(sameBytes);
+    } else {
+      missing.push(resource);
+    }
   }
   return { existing, missing };
 }

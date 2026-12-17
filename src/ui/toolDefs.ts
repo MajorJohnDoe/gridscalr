@@ -244,6 +244,15 @@ export const TOOLS: ToolDef[] = [
     hint: "tool.symbol.hint",
     group: "draw",
   },
+  {
+    // Image tools arm from Verktygslådan only; there is no rail category.
+    id: "image",
+    label: "tool.image",
+    icon: "image",
+    hint: "tool.image.hint",
+    group: "draw",
+    libraryOnly: true,
+  },
 ];
 
 export const TOOL_BY_ID = new Map(TOOLS.map((tool) => [tool.id, tool]));

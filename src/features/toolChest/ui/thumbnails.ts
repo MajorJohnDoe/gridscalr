@@ -3,12 +3,14 @@ import { el } from "../../../ui/dom";
 import { icon } from "../../../ui/icons";
 import { TOOL_TYPE_META } from "../model/tool";
 import { localizeTokenTemplate } from "../model/tokens";
+import type { ToolChestSource } from "../model/sourceFilter";
+import { resolveImageToolResource } from "../imageResources";
+import { cachedImageThumbnail } from "../io/imageThumbnails";
 
 /**
- * Tile previews for Phase 1 tools: no image assets exist yet, so a preview
- * is a small vector sketch of a copy template's geometry, the resolved
- * token text for text/stamp tools, or the type icon. Rendering is pure
- * presentation over the stored snapshot.
+ * Tile previews: a small vector sketch of a copy template's geometry, the
+ * resolved token text for text/stamp tools, the type icon, or a resource-
+ * backed image thumbnail loaded lazily from the evictable thumbnail cache.
  */
 
 function normalizedPoints(tool: ToolChestTool): Array<{ x: number; y: number }> | null {
@@ -26,8 +28,40 @@ function normalizedPoints(tool: ToolChestTool): Array<{ x: number; y: number }> 
   }));
 }
 
-export function toolPreviewElement(tool: ToolChestTool): HTMLElement {
+function imagePreviewElement(
+  wrap: HTMLElement,
+  tool: ToolChestTool,
+  source?: ToolChestSource,
+): void {
+  wrap.classList.add("toolchest-tile-preview-image");
+  const resource = source ? resolveImageToolResource(tool, source) : null;
+  if (!resource) {
+    wrap.dataset.imageMissing = "true";
+    wrap.innerHTML = icon(TOOL_TYPE_META[tool.type].badgeIcon, 22);
+    return;
+  }
+  const placeholder = el("span", "toolchest-tile-thumb-placeholder");
+  placeholder.innerHTML = icon(TOOL_TYPE_META[tool.type].badgeIcon, 22);
+  wrap.append(placeholder);
+  void cachedImageThumbnail(resource)
+    .then((src) => {
+      if (!wrap.isConnected || !src) return;
+      const image = document.createElement("img");
+      image.className = "toolchest-tile-thumb";
+      image.alt = "";
+      image.setAttribute("aria-hidden", "true");
+      image.src = src;
+      wrap.replaceChildren(image);
+    })
+    .catch(() => undefined);
+}
+
+export function toolPreviewElement(tool: ToolChestTool, source?: ToolChestSource): HTMLElement {
   const wrap = el("div", "toolchest-tile-preview");
+  if (tool.type === "image") {
+    imagePreviewElement(wrap, tool, source);
+    return wrap;
+  }
   const template = tool.payload?.itemTemplate;
   const points = normalizedPoints(tool);
   const color = tool.payload?.color ?? template?.color ?? "currentColor";

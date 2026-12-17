@@ -110,7 +110,9 @@ export function showSelectionMenuAt(
   }
   if (resolved.length === 1) {
     items.push({
-      label: t("toolChest.saveAsTool"),
+      label: t(
+        resolved[0].item.kind === "image" ? "toolChest.saveImageAsTool" : "toolChest.saveAsTool",
+      ),
       icon: "toolbox",
       action: () => {
         void openSaveToolDialog().then((saved) => {
