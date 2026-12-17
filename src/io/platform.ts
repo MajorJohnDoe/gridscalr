@@ -200,6 +200,27 @@ export async function pickImages(): Promise<File[]> {
   return browserFilePickerMany("image/png,image/jpeg,.png,.jpg,.jpeg");
 }
 
+/** Picks one or more `.svg` files for Verktygslådan SVG tools. */
+export async function pickSvgs(): Promise<File[]> {
+  if (isTauri) {
+    const { open } = await import("@tauri-apps/plugin-dialog");
+    const chosen = await open({
+      multiple: true,
+      directory: false,
+      filters: [{ name: t("platform.svgFilter"), extensions: ["svg"] }],
+    });
+    const paths = Array.isArray(chosen) ? chosen : chosen ? [chosen] : [];
+    const files: File[] = [];
+    for (const path of paths) {
+      const name = path.split(/[\\/]/).pop() ?? "Artwork.svg";
+      const bytes = await readFileBytes(path);
+      files.push(new File([new Uint8Array(bytes).buffer], name, { type: "image/svg+xml" }));
+    }
+    return files;
+  }
+  return browserFilePickerMany("image/svg+xml,.svg");
+}
+
 export async function pickProject(): Promise<PickedProject | null> {
   if (isTauri) {
     const { open } = await import("@tauri-apps/plugin-dialog");

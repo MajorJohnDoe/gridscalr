@@ -14,6 +14,7 @@ import { drawMeasurementItem } from "./measurement";
 import { drawScheduleItem } from "./schedule";
 import { drawShapeItem } from "./shapes";
 import { drawSymbolItem } from "./symbols";
+import { drawSvgImageItem } from "./svgArtwork";
 import { drawTextFamilyItem } from "./text";
 
 /** Family switch shared by every exported page. */
@@ -71,6 +72,11 @@ export function drawItem(
       break;
     case "image": {
       if (item.points.length < 2 || !item.image) break;
+      const asset = project.assets[item.image.assetId];
+      if (asset && asset.mime === "image/svg+xml") {
+        drawSvgImageItem(page, viewport, project, item, layerOpacity);
+        break;
+      }
       const image = images.get(item.image.assetId);
       if (!image) break;
       const rect = pdfRectFromCorners(viewport, itemRectCorners(item));

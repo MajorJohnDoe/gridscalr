@@ -244,3 +244,68 @@ export {
 } from "./model/copyPlan";
 export { validateToolSets } from "./model/validate";
 export { TOOL_TYPE_META, canvasToolFor, layerKindForTool } from "./model/tool";
+
+export {
+  addSvgFilesToSet,
+  itemIsSvgAsset,
+  saveSvgSelectionAsTool,
+  selectedItemIsSvgAsset,
+  selectedSvgCanBecomeTool,
+  updateSvgToolFromSelection,
+  type SaveSvgToolRequest,
+  type SvgToolAddResult,
+  type SvgToolAddStatus,
+} from "./svgTools";
+export { svgRejectionMessage } from "./svgRejection";
+export { addSvgFilesWithDialog, openAddSvgToolsFlow, showSvgToolResults } from "./ui/svgToolDialog";
+export { svgArtworkPreview } from "./ui/svgPreview";
+export { svgOverrideControls } from "./ui/svgOverridesBar";
+export {
+  armedSvgSettings,
+  setArmedSvgOpacity,
+  setArmedSvgRotation,
+  setArmedSvgSize,
+} from "./svgOverrides";
+export { resolveSvgToolResource, svgToolResourceMissing } from "./svgResources";
+export {
+  ingestSvgToolInput,
+  type SvgToolInput,
+  type SvgToolIntakeResult,
+} from "./io/svgToolIntake";
+export {
+  cachedSvgThumbnail,
+  clearSvgThumbnailMemoryForTests,
+  generateSvgThumbnail,
+} from "./io/svgThumbnails";
+export {
+  buildSvgToolFromItem,
+  buildSvgToolFromResource,
+  isUsableSvgResource,
+  svgArtworkFromAsset,
+  svgPayloadFromItem,
+  svgResourceDefaultSize,
+  svgResourceFromAsset,
+  svgToolResourceRef,
+} from "./model/svgTool";
+export {
+  buildPlacedSvgItem,
+  clearSvgOverrides,
+  createArmedSvgState,
+  effectiveSvgSettings,
+  setSvgOpacityOverride,
+  setSvgRotationOverride,
+  setSvgSizeOverride,
+  svgOverrideKeys,
+  svgPlacementPoints,
+  SVG_ITEM_COLOR,
+  type ArmedSvgState,
+  type SvgToolOverrideKey,
+  type SvgToolOverrides,
+  type SvgToolSettings,
+} from "./model/svgPlacement";
+export {
+  sanitizeSvgBytes,
+  sanitizeSvgText,
+  type SvgSanitizeError,
+  type SvgSanitizeResult,
+} from "../../model/svgSanitize";

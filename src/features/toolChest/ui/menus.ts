@@ -21,6 +21,7 @@ import {
 import { copySetWithConflictChoice } from "./manager";
 import { confirmDeleteSet, openSetEditorDialog } from "./setEditor";
 import { openAddImageToolsFlow } from "./imageToolDialog";
+import { openAddSvgToolsFlow } from "./svgToolDialog";
 
 /**
  * Set and tile context menus for the Tool Chest panel, plus the explicit
@@ -89,6 +90,16 @@ export function showSetMenu(
       disabled: readOnly,
       action: () => {
         void openAddImageToolsFlow(home, setId).then((changed) => {
+          if (changed) refresh();
+        });
+      },
+    },
+    {
+      label: t("toolChest.svg.addAction"),
+      icon: "pen",
+      disabled: readOnly,
+      action: () => {
+        void openAddSvgToolsFlow(home, setId).then((changed) => {
           if (changed) refresh();
         });
       },

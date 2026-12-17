@@ -256,10 +256,10 @@ try {
   await seedToolChest(page);
   await page.locator("[data-toolchest-btn]").click();
   await page.locator(".toolchest-panel").waitFor();
-  await page.locator(".toolchest-tile-thumb").waitFor();
+  await page.locator(".toolchest-tile-thumb").first().waitFor();
   await page.waitForFunction(() => {
-    const image = document.querySelector(".toolchest-tile-thumb");
-    return Boolean(image?.complete && image.naturalWidth > 0);
+    const images = [...document.querySelectorAll(".toolchest-tile-thumb")];
+    return images.length >= 2 && images.every((image) => image.complete && image.naturalWidth > 0);
   });
   await capture("toolchest.png");
 

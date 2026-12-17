@@ -443,9 +443,9 @@ export async function seedSchedules(page) {
 }
 
 /**
- * Seeds one project Tool Chest set with a content-addressed PNG image tool, so
- * the accessibility, touch-target, UI-scale and visual gates inspect the real
- * image-tile, thumbnail and override UI.
+ * Seeds one project Tool Chest set with a content-addressed PNG image tool and
+ * a sanitized SVG tool, so the accessibility, touch-target, UI-scale, canvas
+ * and visual gates inspect the real tiles, thumbnails and override UI.
  */
 export async function seedToolChest(page) {
   await page.evaluate(async () => {
@@ -456,6 +456,40 @@ export async function seedToolChest(page) {
     const bytes = Uint8Array.from(atob(data.split(",")[1]), (char) => char.charCodeAt(0));
     const digest = await crypto.subtle.digest("SHA-256", bytes);
     const sha256 = [...new Uint8Array(digest)]
+      .map((value) => value.toString(16).padStart(2, "0"))
+      .join("");
+    const canonical = (value) => {
+      if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
+      if (value && typeof value === "object") {
+        return `{${Object.keys(value)
+          .filter((key) => value[key] !== undefined)
+          .sort()
+          .map((key) => `${JSON.stringify(key)}:${canonical(value[key])}`)
+          .join(",")}}`;
+      }
+      return JSON.stringify(value) ?? "null";
+    };
+    const svgArtwork = {
+      version: 1,
+      viewBox: { x: 0, y: 0, width: 24, height: 24 },
+      elements: [
+        {
+          type: "rect",
+          x: 2,
+          y: 2,
+          width: 20,
+          height: 20,
+          rx: 3,
+          style: { fill: "#e30613" },
+        },
+      ],
+      elementCount: 1,
+      pathPointCount: 0,
+      maxDepth: 1,
+    };
+    const svgBytes = new TextEncoder().encode(canonical(svgArtwork));
+    const svgDigest = await crypto.subtle.digest("SHA-256", svgBytes);
+    const svgHash = [...new Uint8Array(svgDigest)]
       .map((value) => value.toString(16).padStart(2, "0"))
       .join("");
     store.mutate((project) => {
@@ -470,6 +504,18 @@ export async function seedToolChest(page) {
         height: 1,
         byteSize: bytes.length,
         data,
+      };
+      project.assets.asset_harness_svg = {
+        id: "asset_harness_svg",
+        name: "Sign.svg",
+        kind: "svg",
+        mime: "image/svg+xml",
+        sha256: svgHash,
+        width: 24,
+        height: 24,
+        byteSize: svgBytes.length,
+        data: "",
+        svg: svgArtwork,
       };
       project.toolChest = {
         version: 1,
@@ -496,6 +542,22 @@ export async function seedToolChest(page) {
                   heightPt: 30,
                   imageMode: "background",
                   opacity: 0.8,
+                },
+                tags: ["media"],
+                favorite: false,
+                createdAt: now,
+                updatedAt: now,
+              },
+              {
+                id: "tool_harness_svg",
+                name: "Sign",
+                type: "svg",
+                mode: "copy",
+                payload: {
+                  assetHash: svgHash,
+                  assetKind: "svg",
+                  widthPt: 18,
+                  heightPt: 18,
                 },
                 tags: ["media"],
                 favorite: false,

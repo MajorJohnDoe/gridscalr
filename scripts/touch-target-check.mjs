@@ -135,6 +135,10 @@ try {
   await settlePage(page);
   await collect("image-overrides", ".context-bar");
   await page.keyboard.press("Escape");
+  await page.locator('.toolchest-tile[data-tool-id="tool_harness_svg"]').click();
+  await settlePage(page);
+  await collect("svg-overrides", ".context-bar");
+  await page.keyboard.press("Escape");
   await page.locator('.dock-tab[data-tab="pages"]').click();
   await page.locator(".toolchest-panel").waitFor({ state: "detached" });
 

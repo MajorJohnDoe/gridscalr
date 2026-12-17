@@ -21,6 +21,7 @@
 | [0017](0017-movable-non-modal-dialogs.md) | Movable, non-modal dialog windows | Accepted | 2026-11-18 |
 | [0018](0018-tool-chest-schema-30.md) | Verktygslådan (Tool Chest), schema 30 and two homes | Accepted | 2026-12-16 |
 | [0019](0019-tool-chest-resources-schema-31.md) | Verktygslådan resources, schema 31, IndexedDB library and exchange v2 | Accepted | 2026-12-17 |
+| [0020](0020-svg-sanitizer-and-rendering.md) | Strict SVG sanitizer, shared vector rendering and SVG tools | Accepted | 2026-12-17 |
 
 An ADR records a decision that affects the project structure, format or release
 process. Add a new ADR rather than silently changing an accepted one. A superseded

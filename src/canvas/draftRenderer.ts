@@ -27,6 +27,7 @@ import { measureLabelText } from "../model/labelFont";
 import { previewLabelLayout, type LabelLayout } from "../model/labelLayout";
 import { measurementLayerColor } from "../model/layers";
 import { TEXT_FONT_STACK } from "../model/text";
+import type { SvgArtwork } from "../model/svgArtwork";
 import type {
   AreaShape,
   ArrowHeads,
@@ -44,6 +45,7 @@ import {
   volumeUnitLabel,
 } from "../model/units";
 import { drawArrowHead, hexAlpha } from "./geometry";
+import { drawSvgGhostDraft } from "./svgGhostDraft";
 import type { PolylineContinuationTarget } from "../features/lineContinuation";
 import { t } from "../i18n";
 
@@ -85,6 +87,16 @@ export type Draft =
       points: Point[];
       cursor: Point;
       imageSrc?: string;
+      opacity: number;
+      rotation: number;
+    }
+  /** Ghost preview of an armed SVG tool: shared normalized-vector scene. */
+  | {
+      kind: "toolChestSvg";
+      points: Point[];
+      cursor: Point;
+      artwork?: SvgArtwork;
+      defaultColor?: string;
       opacity: number;
       rotation: number;
     };
@@ -564,6 +576,20 @@ export function drawDraft(ctx: CanvasRenderingContext2D, scene: DraftScene): voi
       ctx.strokeRect(first.x, first.y, second.x - first.x, second.y - first.y);
     }
     ctx.restore();
+    return;
+  }
+
+  if (draft.kind === "toolChestSvg") {
+    drawSvgGhostDraft(ctx, {
+      points: draft.points.map((p) => scene.toScreen(p)),
+      ...(draft.artwork ? { artwork: draft.artwork } : {}),
+      ...(draft.defaultColor ? { defaultColor: draft.defaultColor } : {}),
+      opacity: draft.opacity,
+      rotation: draft.rotation,
+      styleColor: scene.style.color,
+      strokeWidth: scene.style.strokeWidth,
+      zoom,
+    });
     return;
   }
 

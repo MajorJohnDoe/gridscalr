@@ -196,8 +196,8 @@ src/
   state/projectPages.ts  page, document and source-storage actions
   state/projectTaxonomy.ts category and quantity-setting actions
   state/history.ts       adaptive undo-history limits from the serialized snapshot size
-  state/snapshot.ts      undo-history text without embedded image payloads, one plain stringify per snapshot
-  state/snapshotHistory.ts undo/redo stacks, cached current text, gesture snapshot and image payload cache
+  state/snapshot.ts      undo-history text without embedded image/SVG payloads, one plain stringify per snapshot
+  state/snapshotHistory.ts undo/redo stacks, cached current text, gesture snapshot and image/SVG payload cache
   pdf/pdfRenderer.ts     PDF.js document lifecycle and progressive crop rendering
   pdf/thumbnails.ts      lazily rendered, cached page previews for the Pages panel
   pdf/pdfExport.ts       flattened vector PDF export entry point and page orchestration
@@ -333,6 +333,18 @@ src/
   model/assets.ts        schema 31 asset kinds, content descriptors, limits and canonical JSON
   model/svgArtwork.ts    normalized sanitized-SVG primitives, limits, safe paint/id and element measurement
   model/svgArtworkValidation.ts structural SVG artwork validation called by the doctor and parser
+  model/svgXml.ts        strict bounded XML tokenizer/parser for untrusted SVG input
+  model/svgPaint.ts      closed SVG paint parser and canonical hex/alpha conversion
+  model/svgNumbers.ts    strict finite coordinate/number scanner
+  model/svgPath.ts       strict path and points grammar normalized to schema commands
+  model/svgTransform.ts  affine matrices and strict SVG transform-list parser
+  model/svgGeometry.ts   primitive-to-path conversion shared by canvas/PDF/thumbnails
+  model/svgStyle.ts      presentation-attribute and style declaration allowlist
+  model/svgSanitize.ts   SVG allowlist walk, limits and deterministic SvgArtwork output
+  model/svgSanitizeRules.ts forbidden-element matrix, namespaces, IDs and attribute rules
+  model/svgSanitizeShapes.ts geometry attribute parsing and primitive construction
+  model/svgScene.ts      shared vector scene: inheritance, transforms, defaults and leaves
+  model/svgMarkup.ts     safe normalized-artwork serialization for fallback thumbnails
   model/takeoff.ts       shared takeoff inclusion predicate (schema 29)
   model/toolChest.ts     schema 30/31 Tool Chest types, Phase 2 payloads and icon/colour catalogues
   io/projectFile/schema30.ts deterministic schema 29 -> 30 migration
@@ -348,8 +360,24 @@ src/
   features/toolChest/io/imageThumbnails.ts lazy resource thumbnail generation into the evictable cache
   features/toolChest/imageTools.ts image tool intake, save/update across homes and result list
   features/toolChest/ui/imageToolDialog.ts image picker and per-file drop/picker result dialog
-  features/toolChest/ui/imageDrop.ts set icon/set-view PNG/JPEG drop target and native drop bridge
+  features/toolChest/ui/imageDrop.ts set icon/set-view PNG/JPEG and SVG drop target and native drop bridge
+  features/toolChest/model/svgTool.ts pure SVG tool payloads, content references and default size
+  features/toolChest/model/svgPlacement.ts pure SVG overrides, ghost geometry and placed item plan
+  features/toolChest/io/svgToolIntake.ts SVG raw-byte guard, strict sanitizer and canonical resource
+  features/toolChest/io/svgThumbnails.ts lazy sanitized-artwork thumbnail generation into the evictable cache
+  features/toolChest/svgResources.ts project/local SVG resource lookup split
+  features/toolChest/svgTools.ts SVG tool intake, save/update across homes and result list
+  features/toolChest/svgRejection.ts localized specific SVG rejection reasons
+  features/toolChest/placingSvg.ts SVG placement preparation, asset registration and ghost draft
+  features/toolChest/svgOverrides.ts session-only SVG rotation/opacity/size overrides
+  features/toolChest/ui/svgToolDialog.ts SVG picker and per-file drop/picker result dialog
+  features/toolChest/ui/svgPreview.ts safe normalized-artwork preview element
+  features/toolChest/ui/svgOverridesBar.ts temporary SVG override controls
+  canvas/items/svgArtwork.ts canvas/PNG vector adapter over the shared SVG scene
+  canvas/svgGhostDraft.ts SVG tool ghost drafts using the shared scene
+  pdf/export/items/svgArtwork.ts true-vector PDF adapter over the shared SVG scene
   styles/toolChestImages.css image tile thumbnails, drop feedback, results and override styles
+  styles/toolChestSvg.css SVG result previews and toolbar/touch styles
   features/layerTree/ layer tree view rows, inherited state, drag/keyboard nesting, subtree duplicate and delete plan, page-removal keep rules
   features/spaces/ space register dialog, space tree, derived room area, measurement links and room-from-text creation
   features/spaces/model/area.ts pure derived area from visible linked area measurements

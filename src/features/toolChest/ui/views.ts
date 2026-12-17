@@ -18,7 +18,9 @@ import { handleGridKeys, renderToolTile, templateResolvesForTile } from "./tiles
 import { showSetMenu } from "./menus";
 import { activateTile, showTileMenu } from "./tileMenus";
 import { imageToolResourceMissing } from "../imageResources";
+import { svgToolResourceMissing } from "../svgResources";
 import { openAddImageToolsFlow } from "./imageToolDialog";
+import { openAddSvgToolsFlow } from "./svgToolDialog";
 
 /**
  * Panel main-column views (search, favourites, recent, own sets) with the
@@ -159,6 +161,17 @@ function renderOwnSet(
       if (changed) callbacks.refresh();
     });
   });
+  const addSvgBtn = el("button", "toolchest-icon-btn toolchest-set-svg-btn") as HTMLButtonElement;
+  addSvgBtn.type = "button";
+  addSvgBtn.innerHTML = icon("pen", 15);
+  addSvgBtn.title = t("toolChest.svg.addAction");
+  addSvgBtn.setAttribute("aria-label", t("toolChest.svg.addAction"));
+  addSvgBtn.disabled = home === "project" && store.readOnly;
+  addSvgBtn.addEventListener("click", () => {
+    void openAddSvgToolsFlow(home, set.id).then((changed) => {
+      if (changed) callbacks.refresh();
+    });
+  });
   const menuBtn = el("button", "toolchest-icon-btn") as HTMLButtonElement;
   menuBtn.type = "button";
   menuBtn.innerHTML = icon("moreHorizontal", 15);
@@ -167,7 +180,7 @@ function renderOwnSet(
   menuBtn.addEventListener("click", () =>
     showSetMenu(menuBtn, { kind: "set", source: home, setId: set.id }, callbacks.refresh),
   );
-  header.append(addImageBtn, menuBtn);
+  header.append(addImageBtn, addSvgBtn, menuBtn);
   main.dataset.toolchestSource = home;
   main.dataset.toolchestSet = set.id;
   main.append(header);
@@ -220,6 +233,7 @@ function toolGrid(hits: ToolSearchHit[], callbacks: PanelHostCallbacks): HTMLEle
         missingTemplate:
           hit.tool.type === "templateRef" && !templateResolvesForTile(hit.tool, hit.source),
         missingImage: hit.tool.type === "image" && imageToolResourceMissing(hit.tool, hit.source),
+        missingSvg: hit.tool.type === "svg" && svgToolResourceMissing(hit.tool, hit.source),
         dragRef:
           hit.tool.type === "templateRef"
             ? undefined

@@ -6,6 +6,8 @@ import { localizeTokenTemplate } from "../model/tokens";
 import type { ToolChestSource } from "../model/sourceFilter";
 import { resolveImageToolResource } from "../imageResources";
 import { cachedImageThumbnail } from "../io/imageThumbnails";
+import { resolveSvgToolResource } from "../svgResources";
+import { cachedSvgThumbnail } from "../io/svgThumbnails";
 
 /**
  * Tile previews: a small vector sketch of a copy template's geometry, the
@@ -56,10 +58,38 @@ function imagePreviewElement(
     .catch(() => undefined);
 }
 
+function svgPreviewElement(wrap: HTMLElement, tool: ToolChestTool, source?: ToolChestSource): void {
+  wrap.classList.add("toolchest-tile-preview-image", "toolchest-tile-preview-svg");
+  const resource = source ? resolveSvgToolResource(tool, source) : null;
+  if (!resource) {
+    wrap.dataset.svgMissing = "true";
+    wrap.innerHTML = icon(TOOL_TYPE_META[tool.type].badgeIcon, 22);
+    return;
+  }
+  const placeholder = el("span", "toolchest-tile-thumb-placeholder");
+  placeholder.innerHTML = icon(TOOL_TYPE_META[tool.type].badgeIcon, 22);
+  wrap.append(placeholder);
+  void cachedSvgThumbnail(resource)
+    .then((src) => {
+      if (!wrap.isConnected || !src) return;
+      const image = document.createElement("img");
+      image.className = "toolchest-tile-thumb";
+      image.alt = "";
+      image.setAttribute("aria-hidden", "true");
+      image.src = src;
+      wrap.replaceChildren(image);
+    })
+    .catch(() => undefined);
+}
+
 export function toolPreviewElement(tool: ToolChestTool, source?: ToolChestSource): HTMLElement {
   const wrap = el("div", "toolchest-tile-preview");
   if (tool.type === "image") {
     imagePreviewElement(wrap, tool, source);
+    return wrap;
+  }
+  if (tool.type === "svg") {
+    svgPreviewElement(wrap, tool, source);
     return wrap;
   }
   const template = tool.payload?.itemTemplate;

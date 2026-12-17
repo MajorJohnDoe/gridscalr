@@ -1,8 +1,10 @@
+import type { SvgArtwork } from "../model/svgArtwork";
 import type { ImageAsset, Project } from "../model/types";
 
 interface DetachedPayload {
   asset: ImageAsset;
-  data: string;
+  data?: string;
+  svg?: SvgArtwork;
 }
 
 /** The opt-in span the app registers; absent means a plain passthrough. */
@@ -39,17 +41,26 @@ export function setSnapshotPerfSpan(next: SnapshotSpan | null): void {
  * either way.
  *
  * The output is byte-identical to the previous replacer form: `data` disappears
- * from each asset exactly as `return undefined` did, and no other project field
- * holds a payload string. `tests/storeSnapshot.test.ts` pins that equality
- * against fixtures with embedded PNG and JPEG payloads.
+ * from each asset exactly as `return undefined` did, and normalized SVG
+ * `svg` artwork payloads are detached the same way for the stringify (ADR
+ * 0020). `tests/storeSnapshot.test.ts` pins that equality against fixtures with
+ * embedded PNG and JPEG payloads.
  */
 export function serializeProject(project: Project): string {
   const detached: DetachedPayload[] = [];
   for (const asset of Object.values(project.assets ?? {})) {
-    if (!asset.data) continue;
-    detached.push({ asset, data: asset.data });
+    if (!asset.data && !asset.svg) continue;
+    detached.push({
+      asset,
+      ...(asset.data ? { data: asset.data } : {}),
+      ...(asset.svg ? { svg: asset.svg } : {}),
+    });
   }
-  for (const { asset } of detached) (asset as { data?: string }).data = undefined;
+  for (const { asset } of detached) {
+    const raw = asset as { data?: string; svg?: SvgArtwork };
+    if (raw.data) raw.data = undefined;
+    if (raw.svg) raw.svg = undefined;
+  }
   try {
     return span(
       "serialize",
@@ -57,6 +68,9 @@ export function serializeProject(project: Project): string {
       (text) => text.length,
     );
   } finally {
-    for (const { asset, data } of detached) asset.data = data;
+    for (const { asset, data, svg } of detached) {
+      if (data !== undefined) asset.data = data;
+      if (svg !== undefined) asset.svg = svg;
+    }
   }
 }

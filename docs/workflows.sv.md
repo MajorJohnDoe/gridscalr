@@ -645,6 +645,10 @@ mängd är kommersiellt korrekt, eller att varje extern fil fortfarande finns.
 Den skyddar projektets interna referenser och förhindrar en tyst förlust av
 sidor, objekt eller inställningar; den hittar inte på saknade data.
 
+## Använd SVG-symboler i Verktygslådan
+
+Verktygslådan kan innehålla sanerade SVG-symboler i dina egna set tillsammans med mätningar, stämplar och bilder. GridScalr hämtar inte grafik och paketerar inget externt bibliotek: ladda själv ned en `.svg`-fil, kontrollera licensen och användarrättigheterna och använd sedan **Lägg till SVG-verktyg…** eller släpp filen på ett set. Importdialogen förhandsvisar den sanerade grafiken och förklarar varför en fil som inte stöds avvisades; ritduken, PNG-kompositionen och PDF-exporten ritar den placerade symbolen som äkta vektorgeometri. Se [Var hittar jag SVG-verktyg?](user-guide.sv.md#var-hittar-jag-svg-verktyg) för lämpliga källor, licenskontrollen och ansvars- och ISO-oberoende-noten.
+
 ## Relaterad referens
 
 - [Arbetsytslistor](user-guide.sv.md#arbetsytslistor)

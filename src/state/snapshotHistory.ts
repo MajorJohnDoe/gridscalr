@@ -1,3 +1,4 @@
+import type { SvgArtwork } from "../model/svgArtwork";
 import type { ImageAsset, Project } from "../model/types";
 import { pushHistory } from "./history";
 import { serializeProject } from "./snapshot";
@@ -21,6 +22,7 @@ export class SnapshotHistory {
   private undoStack: string[] = [];
   private redoStack: string[] = [];
   private payloads = new Map<string, string>();
+  private svgPayloads = new Map<string, SvgArtwork>();
   private cachedText: string | null = null;
   private cachedProject: Project | null = null;
   private gestureText: string | null = null;
@@ -43,6 +45,7 @@ export class SnapshotHistory {
     this.redoStack = [];
     this.gestureText = null;
     this.payloads.clear();
+    this.svgPayloads.clear();
     this.cachedText = null;
     this.cachedProject = null;
     this.capture(project);
@@ -57,6 +60,7 @@ export class SnapshotHistory {
     }
     for (const asset of Object.values(project.assets ?? {})) {
       if (asset.data) this.payloads.set(asset.id, asset.data);
+      if (asset.svg) this.svgPayloads.set(asset.id, structuredClone(asset.svg));
     }
     this.cachedText = serializeProject(project);
     this.cachedProject = project;
@@ -105,6 +109,12 @@ export class SnapshotHistory {
         const data = this.payloads.get(asset.id);
         if (data) asset.data = data;
       }
+      if (asset.svg) {
+        this.svgPayloads.set(asset.id, structuredClone(asset.svg));
+      } else if (asset.mime === "image/svg+xml") {
+        const svg = this.svgPayloads.get(asset.id);
+        if (svg) asset.svg = structuredClone(svg);
+      }
     }
     this.cachedText = text;
     this.cachedProject = project;
@@ -143,16 +153,21 @@ export class SnapshotHistory {
 
   registerPayload(asset: ImageAsset): void {
     this.payloads.set(asset.id, asset.data);
+    if (asset.svg) this.svgPayloads.set(asset.id, structuredClone(asset.svg));
   }
 
   /** Forgets payloads whose asset no longer exists in the project. */
   prunePayloads(project: Project | null): void {
     if (!project) {
       this.payloads.clear();
+      this.svgPayloads.clear();
       return;
     }
     for (const id of [...this.payloads.keys()]) {
       if (!project.assets[id]) this.payloads.delete(id);
+    }
+    for (const id of [...this.svgPayloads.keys()]) {
+      if (!project.assets[id]) this.svgPayloads.delete(id);
     }
   }
 }

@@ -10,6 +10,7 @@ import type { ArmedBaseline, ArmedTool } from "./state";
 import { state } from "./state";
 import { templateNeedsUser } from "./model/tokens";
 import { clearImageOverrides, imageOverrideKeys } from "./model/imagePlacement";
+import { clearSvgOverrides, svgOverrideKeys } from "./model/svgPlacement";
 
 /**
  * Temporary overrides while a Tool Chest tool is armed. Arming applies the
@@ -38,7 +39,10 @@ export type ToolChestOverrideKey =
   | "imageRotation"
   | "imageOpacity"
   | "imageMode"
-  | "imageSize";
+  | "imageSize"
+  | "svgRotation"
+  | "svgOpacity"
+  | "svgSize";
 
 export function captureArmedBaseline(): ArmedBaseline {
   const ui = store.ui;
@@ -141,6 +145,7 @@ export function armedOverrideKeys(armed: ArmedTool | null): ToolChestOverrideKey
     if (current !== baselineUser) keys.push("token");
   }
   for (const key of imageOverrideKeys(armed)) keys.push(key);
+  for (const key of svgOverrideKeys(armed)) keys.push(key);
   return keys;
 }
 
@@ -169,6 +174,7 @@ export function resetArmedOverrides(armed: ArmedTool | null = state.armed): void
   store.setCloudText(b.cloudText);
   store.setCloudFill(b.cloudFill as CloudFillPreset);
   clearImageOverrides(armed);
+  clearSvgOverrides(armed);
   const saved = loadDisplayName();
   armed.userOverride = (armed.baselineUser ?? "") === saved ? undefined : armed.baselineUser;
 }

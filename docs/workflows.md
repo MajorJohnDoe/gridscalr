@@ -348,6 +348,10 @@ The doctor's **Sources** section checks every external drawing and reports it as
 
 The doctor cannot prove that a drawing is the right revision, that a quantity is commercially correct, or that every external file still exists. It protects the project's internal references and prevents a silent loss of pages, items or settings; it does not invent missing data.
 
+## Use SVG symbols in Tool Chest
+
+Tool Chest can hold sanitized SVG symbols in your own sets alongside measurements, stamps and images. GridScalr does not download artwork or bundle an external library: download an `.svg` file yourself, check its licence and usage rights, then use **Add SVG tool…** or drop it on a set. The import dialog previews the sanitized artwork and explains why an unsupported file was rejected; Canvas, PNG composition and PDF export draw the placed symbol as true vector geometry. See [Where can I find SVG tools?](user-guide.md#where-can-i-find-svg-tools) for suitable sources, the licence checklist and the ISO-independence and responsibility note.
+
 ## Related reference
 
 - [Workspace lists](user-guide.md#workspace-lists)
