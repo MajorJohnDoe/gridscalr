@@ -141,8 +141,22 @@ function comparableTool(
   return rest;
 }
 
+/** JSON with sorted object keys, so normalization key order never reads as a change. */
+function canonicalJson(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`;
+  if (value !== null && typeof value === "object") {
+    const record = value as Record<string, unknown>;
+    const entries = Object.keys(record)
+      .filter((key) => record[key] !== undefined)
+      .sort()
+      .map((key) => `${JSON.stringify(key)}:${canonicalJson(record[key])}`);
+    return `{${entries.join(",")}}`;
+  }
+  return JSON.stringify(value) ?? "null";
+}
+
 function toolChanged(a: ToolChestTool, b: ToolChestTool): boolean {
-  return JSON.stringify(comparableTool(a)) !== JSON.stringify(comparableTool(b));
+  return canonicalJson(comparableTool(a)) !== canonicalJson(comparableTool(b));
 }
 
 /**

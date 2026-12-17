@@ -146,6 +146,26 @@ export function translatedCopyPoints(tool: ToolChestTool, anchor: Point): Point[
   return template.points.map((point) => ({ x: point.x + dx, y: point.y + dy }));
 }
 
+/** Resolves a stored category id against the receiving project, falling back to its default. */
+export function resolvePlacementCategoryId(
+  project: Project,
+  categoryId: string,
+): string | undefined {
+  if (project.categories.some((category) => category.id === categoryId)) return categoryId;
+  return (
+    project.categories.find(
+      (category) => category.id === project.settings.quantity.defaultCategoryId,
+    )?.id ?? project.categories[0]?.id
+  );
+}
+
+/** Resolves a stored count-type id against the receiving project, falling back to `other`. */
+export function resolvePlacementCountType(project: Project, countType: string): string {
+  if (project.countTypes.some((entry) => entry.id === countType)) return countType;
+  if (project.countTypes.some((entry) => entry.id === "other")) return "other";
+  return project.countTypes[0]?.id ?? "other";
+}
+
 /**
  * Builds the independent item a copy-mode placement inserts. Returns null
  * when the tool has no usable snapshot (properties tools place through the
@@ -218,17 +238,11 @@ export function buildPlacedCopyItem(
   if (payload.depth !== undefined) item.depth = payload.depth;
   item.scale =
     layerKindForItem(item.kind) === "measure" ? (pageScale(project, pageId) ?? null) : null;
-  if (item.categoryId && !project.categories.some((c) => c.id === item.categoryId)) {
-    item.categoryId =
-      project.categories.find((c) => c.id === project.settings.quantity.defaultCategoryId)?.id ??
-      project.categories[0]?.id;
+  if (item.categoryId) {
+    item.categoryId = resolvePlacementCategoryId(project, item.categoryId);
   }
-  if (
-    item.kind === "count" &&
-    item.countType &&
-    !project.countTypes.some((c) => c.id === item.countType)
-  ) {
-    item.countType = "other";
+  if (item.kind === "count" && item.countType) {
+    item.countType = resolvePlacementCountType(project, item.countType);
   }
   const tokenTemplate =
     tool.payload?.textTemplate ?? template.dynamicText?.template ?? item.dynamicText?.template;

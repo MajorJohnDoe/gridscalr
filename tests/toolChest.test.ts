@@ -244,6 +244,68 @@ describe("copy semantics", () => {
     expect(diff.addedToolIds).toEqual(["tool_stamp"]);
     expect(diff.removedToolIds).toEqual(["tool_added"]);
   });
+
+  it("compares a normalized local copy canonically so a fresh copy has an empty diff", () => {
+    const measureTool = buildToolFromItem(
+      {
+        id: "item_measure",
+        pageId: pageIdFor(1),
+        kind: "length",
+        points: [
+          { x: 0, y: 0 },
+          { x: 80, y: 0 },
+        ],
+        color: "#e30613",
+        strokeWidth: 2,
+        categoryId: "cat_wall",
+        room: "A1",
+        lineStyle: "dashed",
+        labelSize: 6,
+        createdAt: NOW,
+        updatedAt: NOW,
+      },
+      { id: "tool_measure", name: "Wall", mode: "properties", now: NOW },
+    )!;
+    const stampTool = buildToolFromItem(
+      {
+        id: "item_stamp",
+        pageId: pageIdFor(1),
+        kind: "stamp",
+        points: [{ x: 0, y: 0 }],
+        color: "#2f9e44",
+        strokeWidth: 2,
+        fontSize: 12,
+        text: "Reviewed {user}",
+        dynamicText: { template: "Reviewed {user}", resolved: "Reviewed A", resolvedAt: NOW },
+        createdAt: NOW,
+        updatedAt: NOW,
+      },
+      { id: "tool_stamp", name: "Stamp", mode: "copy", now: NOW },
+    )!;
+    const original: ToolSet = { ...makeSet("set_src", "Doors"), tools: [measureTool, stampTool] };
+    const plan = copySetPlan(original, {
+      fromStore: "project",
+      newSetId: "set_copy",
+      createId: sequentialIds(),
+      now: "2026-02-02T00:00:00.000Z",
+    });
+    // A local home reads its copy back through the schema 30 normalizer, which
+    // writes payload keys in a different insertion order than buildToolFromItem.
+    const [normalized] = normalizeToolSets([plan.set]);
+    expect(normalized).toBeDefined();
+    expect(diffIsEmpty(diffCopy(original, normalized))).toBe(true);
+
+    normalized.tools.find((entry) => entry.name === "Wall")!.payload = {
+      ...normalized.tools.find((entry) => entry.name === "Wall")!.payload,
+      color: "#ffffff",
+    };
+    normalized.tools.push(tool("tool_added", "symbol", "properties", "Added"));
+    normalized.tools = normalized.tools.filter((entry) => entry.name !== "Stamp");
+    const diff = diffCopy(original, normalized);
+    expect(diff.changedToolIds).toEqual(["tool_measure"]);
+    expect(diff.addedToolIds).toEqual(["tool_stamp"]);
+    expect(diff.removedToolIds).toEqual(["tool_added"]);
+  });
 });
 
 describe("tokens", () => {

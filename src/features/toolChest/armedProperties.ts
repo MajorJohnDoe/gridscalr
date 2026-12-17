@@ -1,7 +1,7 @@
 import type { ItemKind, MarkupItem, ToolPayload } from "../../model/types";
 import { store } from "../../state/store";
 import type { DrawStyle } from "../../state/types";
-import type { ArmPlan } from "./model/place";
+import { resolvePlacementCategoryId, resolvePlacementCountType, type ArmPlan } from "./model/place";
 import { canvasToolFor } from "./model/tool";
 import { state } from "./state";
 
@@ -13,9 +13,21 @@ import { state } from "./state";
  */
 
 export function applyArmPlan(plan: ArmPlan, propertiesMode: boolean): void {
-  if (plan.categoryId) store.setMeasureCategory(plan.categoryId);
+  const project = store.project;
+  if (plan.categoryId) {
+    // A tool saved in another project may carry a dangling category id; place
+    // it under the receiving project's default instead of leaving stale state.
+    const categoryId = project
+      ? resolvePlacementCategoryId(project, plan.categoryId)
+      : plan.categoryId;
+    store.setMeasureCategory(categoryId ?? null);
+  }
   if (plan.room !== undefined) store.setMeasureRoom(plan.room);
-  if (plan.countType) store.setMeasureCountType(plan.countType);
+  if (plan.countType) {
+    store.setMeasureCountType(
+      project ? resolvePlacementCountType(project, plan.countType) : plan.countType,
+    );
+  }
   if (plan.countQuantity !== undefined) store.setMeasureCountQuantity(plan.countQuantity);
   if (plan.areaMode) store.setMeasureAreaMode(plan.areaMode);
   if (plan.areaShape) store.setMeasureAreaShape(plan.areaShape);
@@ -76,6 +88,12 @@ export function applyArmedPropertiesToItem(item: MarkupItem): void {
   const payload = armedPropertiesFor(item.kind);
   if (!payload) return;
   if (payload.rotation !== undefined) item.rotation = payload.rotation;
+  if (payload.color) item.color = payload.color;
+  if (payload.strokeWidth !== undefined) item.strokeWidth = payload.strokeWidth;
+  if (payload.fillColor) item.fillColor = payload.fillColor;
+  if (payload.opacity !== undefined) item.opacity = payload.opacity;
+  if (payload.lineStyle === "dashed") item.lineStyle = "dashed";
+  else if (payload.lineStyle === "solid") delete item.lineStyle;
   if (payload.textColor) item.textColor = payload.textColor;
   if (payload.textBold === true) item.textBold = true;
   if (payload.textItalic === true) item.textItalic = true;
@@ -98,11 +116,4 @@ export function applyArmedPropertiesToItem(item: MarkupItem): void {
   if (payload.depth !== undefined) item.depth = payload.depth;
   if (payload.symbolSize !== undefined) item.symbolSize = payload.symbolSize;
   if (payload.tag) item.tag = payload.tag;
-  if (
-    payload.fillColor &&
-    (item.kind === "rect" || item.kind === "ellipse") &&
-    payload.fillColor.toLowerCase() !== (payload.color ?? "").toLowerCase()
-  ) {
-    item.fillColor = payload.fillColor;
-  }
 }

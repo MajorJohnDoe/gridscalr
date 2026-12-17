@@ -36,6 +36,7 @@ import {
   saveDisplayName,
 } from "../src/features/toolChest";
 import { createItemInStore } from "../src/canvas/pointer/itemFactory";
+import { validateProject } from "../src/model/integrity";
 import { createProject, defaultDocument, layersForKind } from "../src/model/layers";
 import type { MarkupItem, Project, ToolChestTool, ToolSet } from "../src/model/types";
 import { store } from "../src/state/store";
@@ -879,6 +880,191 @@ describe("tool writes, selection saves and copy-on-place", () => {
     expect(placedSymbol.status).toBe("approved");
     expect(placedSymbol.tag).toBe("F1");
     expect(placedSymbol.rotation).toBe(10);
+  });
+
+  it("keeps measure, count, rail and custom cloud appearance on properties placement", async () => {
+    const pageId = pageIdFor(1);
+    const set = createdSet("local", { name: "Appearance" });
+    const add = (id: string, item: MarkupItem) => {
+      const built = buildToolFromItem(item, { id, name: id, mode: "properties", now: NOW })!;
+      insertToolForHome("local", set.id, built);
+    };
+    const project = store.project!;
+    const base = {
+      pageId,
+      points: [
+        { x: 0, y: 0 },
+        { x: 40, y: 20 },
+      ],
+      color: "#7a3b12",
+      strokeWidth: 2,
+      createdAt: NOW,
+      updatedAt: NOW,
+    } satisfies Partial<MarkupItem>;
+    const itemById = (itemId: string) =>
+      store.project!.layers.flatMap((layer) => layer.items).find((entry) => entry.id === itemId)!;
+
+    add("tool_measure", {
+      ...base,
+      id: "item_measure",
+      kind: "length",
+      color: "#123456",
+      strokeWidth: 3.25,
+      lineStyle: "dashed",
+      categoryId: project.categories[0].id,
+      room: "A1",
+    });
+    expect(await armTool("local", set.id, "tool_measure")).toBe(true);
+    expect(store.ui.activeTool).toBe("length");
+    const measure = createItemInStore(
+      "length",
+      [
+        { x: 0, y: 0 },
+        { x: 100, y: 0 },
+      ],
+      {},
+      pageId,
+    )!;
+    expect(itemById(measure.itemId)).toMatchObject({
+      color: "#123456",
+      strokeWidth: 3.25,
+      lineStyle: "dashed",
+      room: "A1",
+    });
+
+    add("tool_count", {
+      ...base,
+      id: "item_count",
+      kind: "count",
+      points: [{ x: 0, y: 0 }],
+      color: "#e30613",
+      strokeWidth: 1.5,
+      lineStyle: "dashed",
+      categoryId: project.categories[0].id,
+      room: "A1",
+      countType: "door",
+      countQuantity: 3,
+    });
+    expect(await armTool("local", set.id, "tool_count")).toBe(true);
+    expect(store.ui.activeTool).toBe("count");
+    const count = createItemInStore("count", [{ x: 5, y: 5 }], {}, pageId)!;
+    expect(itemById(count.itemId)).toMatchObject({
+      color: "#e30613",
+      strokeWidth: 1.5,
+      lineStyle: "dashed",
+      countType: "door",
+      countQuantity: 3,
+    });
+
+    add("tool_rail", {
+      ...base,
+      id: "item_rail",
+      kind: "rail",
+      color: "#2f9e44",
+      strokeWidth: 1.2,
+      rows: [{ id: "row_a", label: "P1", legend: "Pipe" }],
+      rowSpacing: 12,
+      showBadges: false,
+      showLegend: false,
+    });
+    expect(await armTool("local", set.id, "tool_rail")).toBe(true);
+    expect(store.ui.activeTool).toBe("rail");
+    const rail = createItemInStore(
+      "rail",
+      [
+        { x: 0, y: 0 },
+        { x: 40, y: 0 },
+      ],
+      {},
+      pageId,
+    )!;
+    expect(itemById(rail.itemId)).toMatchObject({
+      color: "#2f9e44",
+      strokeWidth: 1.2,
+      rows: [{ id: "row_a", label: "P1", legend: "Pipe" }],
+      rowSpacing: 12,
+      showBadges: false,
+      showLegend: false,
+    });
+
+    add("tool_cloud", {
+      ...base,
+      id: "item_cloud",
+      kind: "cloud",
+      points: [
+        { x: 0, y: 0 },
+        { x: 40, y: 0 },
+        { x: 40, y: 30 },
+      ],
+      color: "#f2a93b",
+      strokeWidth: 2.5,
+      fillColor: "#7a3b12",
+      opacity: 0.47,
+      cloudRadius: 8,
+    });
+    expect(await armTool("local", set.id, "tool_cloud")).toBe(true);
+    expect(store.ui.activeTool).toBe("cloud");
+    expect(store.ui.cloudFill).toBe("none");
+    const cloud = createItemInStore(
+      "cloud",
+      [
+        { x: 0, y: 0 },
+        { x: 40, y: 0 },
+        { x: 40, y: 30 },
+      ],
+      {},
+      pageId,
+    )!;
+    expect(itemById(cloud.itemId)).toMatchObject({
+      color: "#f2a93b",
+      strokeWidth: 2.5,
+      fillColor: "#7a3b12",
+      opacity: 0.47,
+      cloudRadius: 8,
+    });
+  });
+
+  it("resolves foreign category and count-type ids to project defaults for properties tools", async () => {
+    const pageId = pageIdFor(1);
+    const receiver = store.project!;
+    const expectedCategory =
+      receiver.categories.find(
+        (category) => category.id === receiver.settings.quantity.defaultCategoryId,
+      )?.id ?? receiver.categories[0].id;
+    const set = createdSet("local", { name: "Imported" });
+    const foreignTool = buildToolFromItem(
+      {
+        id: "item_foreign_count",
+        pageId,
+        kind: "count",
+        points: [{ x: 0, y: 0 }],
+        color: "#e30613",
+        strokeWidth: 2,
+        categoryId: "cat_from_other_project",
+        countType: "type_from_other_project",
+        room: "A1",
+        countQuantity: 2,
+        createdAt: NOW,
+        updatedAt: NOW,
+      },
+      { id: "tool_foreign_count", name: "Foreign count", mode: "properties", now: NOW },
+    )!;
+    insertToolForHome("local", set.id, foreignTool);
+    expect(await armTool("local", set.id, "tool_foreign_count")).toBe(true);
+    expect(store.ui.activeTool).toBe("count");
+    expect(store.ui.measureCategoryId).toBe(expectedCategory);
+    expect(store.ui.measureCountType).toBe("other");
+    const created = createItemInStore("count", [{ x: 5, y: 5 }], {}, pageId)!;
+    const placed = store
+      .project!.layers.flatMap((layer) => layer.items)
+      .find((entry) => entry.id === created.itemId)!;
+    expect(placed.categoryId).toBe(expectedCategory);
+    expect(placed.countType).toBe("other");
+    const errorCodes = validateProject(store.project!)
+      .filter((issue) => issue.severity === "error")
+      .map((issue) => issue.code);
+    expect(errorCodes).not.toContain("missingItemCategory");
+    expect(errorCodes).not.toContain("missingItemCountType");
   });
 
   it("places a dropped tile on the canvas as an independent copy", async () => {
