@@ -26,7 +26,12 @@ import {
   setToolChestSources,
 } from "../state";
 import { moveToolBetweenOwnSets } from "../tools";
-import { loadLocalToolSetsWithReport, TOOL_CHEST_LIBRARY_LIMIT } from "../io/localLibrary";
+import {
+  initializeLocalLibrary,
+  loadLocalToolSetsWithReport,
+  localLibrarySnapshotView,
+  TOOL_CHEST_LIBRARY_LIMIT,
+} from "../io/localLibrary";
 import { openSetEditorDialog } from "./setEditor";
 import { renderSetRail, type SetRailSetEntry } from "./setRail";
 import { renderMain } from "./views";
@@ -57,6 +62,11 @@ function sourceAnnouncement(sources: { project: boolean; local: boolean }): stri
 }
 
 export function renderToolChestPanel(host: HTMLElement): void {
+  if (!localLibrarySnapshotView().initialized) {
+    void initializeLocalLibrary().then(() => {
+      if (host.isConnected) renderToolChestPanel(host);
+    });
+  }
   const state = getToolChestState();
   const projectSets = getProjectToolSets();
   const localSets = getLocalToolSets();

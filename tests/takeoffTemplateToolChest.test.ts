@@ -13,6 +13,7 @@ import {
   getProjectToolSets,
   renderToolChestPanel,
   selectToolChestSet,
+  resetLocalLibraryForTests,
 } from "../src/features/toolChest";
 import { loadTakeoffTemplateLibrary } from "../src/io/takeoffTemplateLibrary";
 import { validateProject } from "../src/model/integrity";
@@ -70,6 +71,7 @@ function toolSetSelect(): HTMLSelectElement {
 
 beforeEach(async () => {
   localStorage.clear();
+  resetLocalLibraryForTests();
   closeAllDialogs();
   document.querySelectorAll(".dialog-layer").forEach((node) => node.remove());
   document.body.replaceChildren();
@@ -86,6 +88,7 @@ afterEach(() => {
     else child.remove();
   }
   localStorage.clear();
+  resetLocalLibraryForTests();
   store.closeProject();
 });
 

@@ -1352,10 +1352,17 @@ mätning, räkning, symbol, stämpel, text, form eller mall.
   **Verktyg från:** och minst en källa är alltid aktiv: att försöka slå av den
   sista behåller den aktiv och aviserar att minst en källa måste vara vald.
   Sökfältet **Sök namn eller tagg…** filtrerar direkt under. Projektets set
-  ligger i projektfilen (schema 30) och följer med projektet och paketet; datorns
+  ligger i projektfilen (schema 31) och följer med projektet och paketet; datorns
   set ligger i ett lokalt bibliotek utanför projektet (högst 100 set; lagrings-
   och gränsfel rapporteras i stället för att tyst tappas). Projektet fungerar
-  utan det lokala biblioteket.
+  utan det lokala biblioteket. Det lokala biblioteket lagras i en separat lokal
+  databas utanför varje projekt och befintliga set flyttas dit automatiskt.
+  **Hantera Verktygslådan → Lagring** visar lagringsläget (inklusive äldre
+  fallback eller otillgängligt läge), setens och resursernas storlek mot
+  gränsen 256 MiB, miniatyrcachen på 32 MiB och **Rensa oanvända
+  bildresurser…**, som bara tar bort lokala resurser och miniatyrer utan
+  referenser efter bekräftelse. Refererade resurser och projektets resurser tas
+  aldrig bort automatiskt.
 - **Egna set.** Setraden visar **Favoriter** och **Senaste**, sedan dina
   projekt- och datorset och **+ Nytt verktygsset**; ditt första egna set väljs
   som standard, eller panelen erbjuder att skapa ett när inget finns. **+ Nytt
@@ -3037,7 +3044,7 @@ infogas vid en vald position. Att ta bort en sida är en separat, explicit
 åtgärd: den sidans objekt och sidtillstånd tas bort, senare sidor behåller
 sina stabila ID:n, och åtgärden kan inte ångras.
 
-Schema version 30 är det aktuella formatet. Schema 30 lägger till det valfria projektets verktygslåda (`toolChest`) för egna verktygsset och den valfria `dynamicText`-posten på textbärande objekt; migreringen från schema 29 lägger inte till något, så äldre projekt beter sig som förut och en äldre version vägrar en schema 30-fil. Det behåller etikettstorlekarna
+Schema version 31 är det aktuella formatet. Schema 31 lägger till de sparade formerna för bild-, SVG-, fältuppsättnings- och urvalsverktyg i Verktygslådan, innehållsadresserade projektresursfält (`kind`, `sha256`) och normaliserad sanerad SVG-grafik; migreringen från schema 30 lägger inte till något, så äldre projekt beter sig som förut och en äldre version vägrar en schema 31-fil i stället för att tappa nya data. Schema 30 lade till det valfria projektets verktygslåda (`toolChest`) för egna verktygsset och den valfria `dynamicText`-posten på textbärande objekt, och migreringen från schema 29 lade inte till något av dem. Det behåller etikettstorlekarna
 och låsningarna innanför arean från schema 16, OCR-data per sida från
 schema 17, typerna radie/diameter/båge från schema 18, vinkel-, lutnings-
 och volymmätningarna med ett valfritt `depth` från schema 19,
@@ -3093,7 +3100,9 @@ formatet som 1.0 levererar; 1.0 självt förblir uppskjutet tills
 släppkvalitetsporten är uppfylld. Schema 29 lade till sparade mängdmallar och
 flaggan för att utesluta objekt från mängdning. Schema 30 lägger till det
 valfria projektets verktygslåda och `dynamicText` utan att migreringen skapar
-något innehåll.
+något innehåll. Schema 31 lägger till resursformerna för bild, SVG,
+fältuppsättning och urval, innehållsadresserade resursfält och normaliserad
+SVG-grafik; migreringen från schema 30 skapar inget innehåll.
 
 ## Tangentbord och mus
 

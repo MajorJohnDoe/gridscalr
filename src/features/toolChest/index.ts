@@ -79,14 +79,56 @@ export {
 } from "./overrides";
 export { openSaveToolDialog, openUpdateToolDialog, openAddToSetDialog } from "./ui/saveDialog";
 export { openToolChestManagerDialog } from "./ui/manager";
+export { renderStoragePanel } from "./ui/storagePanel";
 export {
   TOOL_CHEST_LIBRARY_LIMIT,
+  cleanupUnusedLocalResources,
+  flushLocalLibrary,
+  getLocalLibraryResources,
+  initializeLocalLibrary,
   loadDisplayName,
   loadLocalToolSets,
   loadLocalToolSetsWithReport,
+  localLibraryLastError,
+  localLibrarySnapshotView,
+  localLibraryStorageKind,
+  localResourceGcSummary,
+  localStorageBudgetSummary,
+  localThumbnailStats,
+  mutateLocalLibrary,
+  onLocalLibraryChange,
+  onLocalLibraryError,
+  resetLocalLibraryForTests,
   saveDisplayName,
   saveLocalToolSets,
 } from "./io/localLibrary";
+export type { LocalLibraryMutation } from "./io/libraryController";
+export type { LibraryErrorCode, LibraryStorageKind, ThumbnailRecord } from "./model/libraryPort";
+export {
+  collectSetAssetHashes,
+  collectSetsAssetHashes,
+  planResourceGc,
+  projectAssetByHash,
+  projectResourcesByHash,
+  resourceApproxPayloadBytes,
+  resourcesByHash,
+  resourcesForHashes,
+  setResources,
+  type ResourceGcPlan,
+} from "./model/resources";
+export {
+  budgetUsage,
+  setResourceBytes,
+  totalResourceBytes,
+  type BudgetUsage,
+} from "./model/storageBudget";
+export {
+  assetContentHash,
+  computeResourceHash,
+  contentResourceFromBytes,
+  contentResourceFromSvg,
+  verifyResourceHash,
+} from "./io/resourceHash";
 export {
   parseToolsFile,
   serializeToolsFile,
@@ -95,6 +137,7 @@ export {
   toolSetForExport,
   toolsFileApproxBytes,
   TOOLS_FILE_MAX_BYTES,
+  TOOLS_FILE_V2_MAX_BYTES,
   type ParsedToolsFile,
   type ToolsFile,
   type ToolSetExportSummary,

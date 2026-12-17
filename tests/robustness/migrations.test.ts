@@ -19,6 +19,7 @@ const FIXTURES: ReadonlyArray<{ version: number; file: string }> = [
   { version: 28, file: "schema-28.gridscalr" },
   { version: 29, file: "schema-29.gridscalr" },
   { version: 30, file: "schema-30.gridscalr" },
+  { version: 31, file: "schema-31.gridscalr" },
 ];
 
 function fixtureText(file: string): string {
@@ -266,7 +267,11 @@ function expectIntroducedFields(version: number, project: Project): void {
     expect(project.toolChest?.sets).toHaveLength(1);
     const set = project.toolChest!.sets[0];
     expect(set.id).toBe("toolset_fixture");
-    expect(set.tools.map((tool) => tool.type)).toEqual(["measure", "stamp", "templateRef"]);
+    expect(set.tools.map((tool) => tool.type)).toEqual(
+      version >= 31
+        ? ["measure", "stamp", "templateRef", "image", "svg", "fieldSet", "selection"]
+        : ["measure", "stamp", "templateRef"],
+    );
     expect(set.tools[2].templateRef).toEqual({
       owner: "project",
       templateId: "template_doors_floors",
@@ -278,6 +283,30 @@ function expectIntroducedFields(version: number, project: Project): void {
       resolvedAt: "2026-01-01T00:00:00.000Z",
     });
     expect(findItem(project, "item_stamp")?.text).toBe("APPROVED 2026-01-01");
+    if (version >= 31) {
+      const logo = project.assets.asset_logo;
+      expect(logo.kind).toBe("png");
+      expect(logo.sha256).toMatch(/^[0-9a-f]{64}$/);
+      const svg = project.assets.asset_svg_mark;
+      expect(svg.kind).toBe("svg");
+      expect(svg.mime).toBe("image/svg+xml");
+      expect(svg.svg?.viewBox).toEqual({ x: 0, y: 0, width: 24, height: 24 });
+      expect(svg.svg?.elementCount).toBe(3);
+      const imageTool = set.tools[3];
+      expect(imageTool.payload?.assetHash).toBe(logo.sha256);
+      expect(imageTool.payload?.assetKind).toBe("png");
+      expect(imageTool.payload?.widthPt).toBe(60);
+      expect(imageTool.payload?.imageMode).toBe("background");
+      const svgTool = set.tools[4];
+      expect(svgTool.payload?.assetHash).toBe(svg.sha256);
+      expect(svgTool.payload?.assetKind).toBe("svg");
+      expect(set.tools[5].payload?.fieldSet?.fieldSets?.[0]?.id).toBe("fset_fire");
+      expect(set.tools[6].payload?.selection?.items).toHaveLength(2);
+    } else if (version >= 30) {
+      expect(project.assets.asset_logo.kind).toBeUndefined();
+      expect(project.assets.asset_logo.sha256).toBeUndefined();
+      expect(project.assets.asset_svg_mark).toBeUndefined();
+    }
   } else {
     // A pre-30 file gains no tool chest and no dynamic text, and a 29 file
     // still gets its template expectations from the block above.
@@ -303,7 +332,7 @@ describe("migration corpus", () => {
     expect(FIXTURES.map((entry) => entry.version)).toEqual(
       Array.from({ length: SCHEMA_VERSION }, (_, index) => index + 1),
     );
-    expect(SCHEMA_VERSION).toBe(30);
+    expect(SCHEMA_VERSION).toBe(31);
   });
 
   for (const { version, file } of FIXTURES) {

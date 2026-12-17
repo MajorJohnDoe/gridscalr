@@ -105,21 +105,23 @@ continues the foundation in the 0.29.0 development line. See
 [`plan/0.28.md`](plan/0.28.md), [`plan/0.28-handover.md`](plan/0.28-handover.md)
 and epic [#261](https://github.com/MajorJohnDoe/gridscalr/issues/261).
 
-<!-- schema-freeze: 30 -->
+<!-- schema-freeze: 31 -->
 
-**Schema status:** Schema 30 is the current project-file format. Schema 28
+**Schema status:** Schema 31 is the current project-file format. Schema 28
 was the frozen 1.0 format and carries Drift Slice 1; schema 29 added stored
-takeoff templates and a per-item takeoff-exclusion flag, and schema 30 adds the
+takeoff templates and a per-item takeoff-exclusion flag, schema 30 added the
 optional project Verktygslådan tool chest (`toolChest`) plus the optional
-`dynamicText` token record on text-bearing items (ADR 0018). The migration
-ladder, the compatibility promise and the committed `schema 1–30` corpus ends
-at 30: a 1.0 project always loads in every later 1.x, and every later bump
-needs a deterministic migration from the previous schema, its own committed
-fixture, round-trip and determinism tests, and the updated status lines, not a
-routine bump. `1.0.0` shipped on schema 28; a schema 28 project opens in this
-build with no behaviour change (empty templates, no tool chest, every item
-counted), and an older build refuses a schema 30 file instead of dropping the
-new data.
+`dynamicText` token record on text-bearing items (ADR 0018), and schema 31 adds
+the Phase 2 Tool Chest resource shapes, content-addressed asset fields and
+normalized sanitized SVG artwork without changing old projects (ADR 0019). The
+migration ladder, the compatibility promise and the committed `schema 1–31`
+corpus ends at 31: a 1.0 project always loads in every later 1.x, and every
+later bump needs a deterministic migration from the previous schema, its own
+committed fixture, round-trip and determinism tests, and the updated status
+lines, not a routine bump. `1.0.0` shipped on schema 28; a schema 28 project
+opens in this build with no behaviour change (empty templates, no tool chest,
+every item counted), and an older build refuses a schema 31 file instead of
+dropping the new data.
 
 **Verktygslådan (Tool Chest) — Phase 1 core** is complete on schema 30
 ([#573](https://github.com/MajorJohnDoe/gridscalr/issues/573), epic
@@ -128,7 +130,12 @@ tool sets in the project and on this computer, takeoff-template reference
 tiles added from **Save as template…**, independent copy semantics with
 `copiedFrom`, copy-on-place tools, dynamic text tokens, per-set
 `.gridscalr-tools` export/import and opt-in local sets in project packages.
-Image and SVG tools remain Phase 2.
+**Verktygslådan Phase 2A resources foundation** adds schema 31, the
+content-addressed asset/resource model, the IndexedDB computer library with
+transactional legacy migration and fallback, resource budgets, GC and
+thumbnail LRU, `.gridscalr-tools` version 2, package resource plumbing and the
+manager Storage view; image (2B), sanitized SVG (2C), field-set (2D) and
+composition (2E) user flows remain their own phases.
 
 **Drift Slice 1 — data foundation** is complete on schema 28. It adds typed
 custom fields and field sets ([#275](https://github.com/MajorJohnDoe/gridscalr/issues/275)),
@@ -394,7 +401,7 @@ Issue [#158](https://github.com/MajorJohnDoe/gridscalr/issues/158).
 
 Implemented in Phase 7 ([#159](https://github.com/MajorJohnDoe/gridscalr/issues/159)):
 `tests/robustness/` runs as `npm run test:robustness` and in the normal suite,
-and CI names the focused step. The migration corpus covers schema 1–30.
+and CI names the focused step. The migration corpus covers schema 1–31.
 
 Related: [#52](https://github.com/MajorJohnDoe/gridscalr/issues/52),
 [#61](https://github.com/MajorJohnDoe/gridscalr/issues/61),

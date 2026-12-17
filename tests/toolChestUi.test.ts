@@ -17,6 +17,7 @@ import {
   setToolChestSearch,
   setToolChestSources,
   updateSetForHome,
+  resetLocalLibraryForTests,
 } from "../src/features/toolChest";
 import { confirmDeleteSet } from "../src/features/toolChest/ui/setEditor";
 import { altShortcut } from "../src/app/altShortcuts";
@@ -84,6 +85,7 @@ function modalButton(text: string): HTMLButtonElement {
 
 beforeEach(async () => {
   localStorage.clear();
+  resetLocalLibraryForTests();
   closeAllDialogs();
   store.closeProject();
   getToolChestState().sources = { project: true, local: true };
@@ -104,6 +106,7 @@ afterEach(() => {
   }
   disarmTool();
   localStorage.clear();
+  resetLocalLibraryForTests();
   store.closeProject();
 });
 

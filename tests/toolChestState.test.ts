@@ -34,6 +34,7 @@ import {
   reorderSetForHome,
   loadDisplayName,
   saveDisplayName,
+  resetLocalLibraryForTests,
 } from "../src/features/toolChest";
 import { createItemInStore } from "../src/canvas/pointer/itemFactory";
 import { validateProject } from "../src/model/integrity";
@@ -125,6 +126,7 @@ function seededItem(project: Project): { layerId: string; itemId: string } {
 
 beforeEach(() => {
   localStorage.clear();
+  resetLocalLibraryForTests();
   store.closeProject();
   getToolChestState().sources = { project: true, local: true };
   getToolChestState().selection = { kind: "favourites" };
@@ -137,6 +139,7 @@ beforeEach(() => {
 afterEach(() => {
   disarmTool();
   localStorage.clear();
+  resetLocalLibraryForTests();
   store.closeProject();
 });
 

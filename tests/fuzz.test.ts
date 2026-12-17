@@ -313,3 +313,126 @@ describe("archive name fuzzing", () => {
     }
   }, 15000);
 });
+
+describe("untrusted tool-chest resource fuzzing", () => {
+  it("never throws an internal error for arbitrary schema 31 assets and tool payloads", () => {
+    const rng = prng(0x5eed31);
+    const project = withTestPageIds(createProject(defaultDocument("Plan.pdf", 1)));
+    const base = JSON.parse(serializeProject(project)) as Record<string, unknown>;
+    base.schemaVersion = SCHEMA_VERSION;
+    for (let index = 0; index < 150; index += 1) {
+      const raw = structuredClone(base);
+      raw.toolChest = {
+        version: 1,
+        sets: [
+          {
+            id: `set_${index}`,
+            name: "Fuzz set",
+            icon: "toolbox",
+            tags: [],
+            favorite: false,
+            order: 0,
+            revision: 1,
+            updatedAt: "2026-01-01T00:00:00.000Z",
+            tools: [
+              {
+                id: `tool_${index}`,
+                name: "Fuzz tool",
+                type: pick(rng, ["image", "svg", "fieldSet", "selection", "measure"]),
+                mode: pick(rng, ["copy", "apply", "properties"]),
+                payload: {
+                  assetHash: randomValue(rng),
+                  assetKind: pick(rng, ["png", "jpeg", "svg", "bmp", randomValue(rng)]),
+                  widthPt: randomNumber(rng),
+                  heightPt: randomNumber(rng),
+                  imageMode: pick(rng, ["background", "annotation", "other", randomValue(rng)]),
+                  fieldSet: randomValue(rng),
+                  selection: randomValue(rng),
+                  itemTemplate: randomValue(rng),
+                },
+                tags: [],
+                favorite: false,
+                createdAt: "2026-01-01T00:00:00.000Z",
+                updatedAt: "2026-01-01T00:00:00.000Z",
+              },
+            ],
+          },
+        ],
+      };
+      raw.assets = {
+        asset_fuzz: {
+          id: "asset_fuzz",
+          name: randomString(rng) || "Fuzz",
+          kind: pick(rng, ["png", "jpeg", "svg", "bmp", randomValue(rng)]),
+          mime: pick(rng, [
+            "image/png",
+            "image/jpeg",
+            "image/svg+xml",
+            "image/bmp",
+            randomValue(rng),
+          ]),
+          sha256: pick(rng, ["a".repeat(64), "A".repeat(64), "not-a-hash", randomValue(rng)]),
+          width: randomNumber(rng),
+          height: randomNumber(rng),
+          byteSize: randomNumber(rng),
+          data: pick(rng, ["data:image/png;base64,AA==", "", randomString(rng), randomValue(rng)]),
+          svg: randomValue(rng),
+        },
+        __proto__: randomValue(rng),
+      };
+      expectNoInternalError(() => parseProject(JSON.stringify(raw)));
+    }
+  });
+
+  it("parses or rejects randomly mutated exchange v1/v2 payloads without internal errors", async () => {
+    const rng = prng(0x5eed32);
+    const baseSets = [
+      {
+        id: "set_fuzz",
+        name: "Fuzz",
+        icon: "toolbox",
+        tags: [],
+        favorite: false,
+        order: 0,
+        revision: 1,
+        updatedAt: "2026-01-01T00:00:00.000Z",
+        tools: [],
+      },
+    ];
+    const v1 = {
+      formatVersion: 1,
+      sets: baseSets,
+      manifest: { checksum: "", bytes: 0, toolCount: 0 },
+    };
+    const v2 = {
+      formatVersion: 2,
+      sets: baseSets,
+      assets: [],
+      manifest: {
+        checksum: "",
+        bytes: 0,
+        toolCount: 0,
+        assetHashes: [],
+        assetsBytes: 0,
+      },
+    };
+    const { parseToolsFile } = await import("../src/features/toolChest");
+    for (let index = 0; index < 150; index += 1) {
+      const candidate = structuredClone(index % 2 === 0 ? v1 : v2) as Record<string, unknown>;
+      const key = ["sets", "assets", "manifest", "formatVersion", "exportedWith", "sourceHome"][
+        index % 6
+      ];
+      candidate[key] = randomValue(rng);
+      try {
+        const parsed = await parseToolsFile(JSON.stringify(candidate));
+        expect(parsed === null || typeof parsed === "object").toBe(true);
+      } catch (error) {
+        expect(error).toBeInstanceOf(Error);
+        const message = error instanceof Error ? error.message : String(error);
+        expect(message).not.toMatch(
+          /Cannot read|Cannot convert|is not a function|undefined is not|Maximum call stack/i,
+        );
+      }
+    }
+  });
+});

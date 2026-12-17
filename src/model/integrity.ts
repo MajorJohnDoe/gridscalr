@@ -4,6 +4,7 @@ import { layerHierarchyIssues } from "./layerHierarchy";
 import { validateSchema28 } from "./schema28Integrity";
 import { validateSchema29 } from "./schema29Integrity";
 import { validateSchema30 } from "./schema30Integrity";
+import { validateSchema31 } from "./schema31Integrity";
 import type { ImageAsset, MarkupItem, PageRecord, Project } from "./types";
 
 /**
@@ -70,11 +71,19 @@ function checkUnique(
 }
 
 function validateAsset(asset: ImageAsset, key: string, issues: ProjectIssue[]): void {
-  const prefix = asset.mime === "image/png" ? "data:image/png;base64," : "data:image/jpeg;base64,";
-  if (asset.mime !== "image/png" && asset.mime !== "image/jpeg") {
-    issues.push(issue("error", "assetInvalidMime", { kind: "asset", id: key }));
-  } else if (!asset.data.startsWith(prefix) || asset.data.length <= prefix.length) {
-    issues.push(issue("error", "assetMimeMismatch", { kind: "asset", id: key }));
+  if (asset.mime === "image/svg+xml") {
+    // Schema 31 SVG assets carry normalized artwork instead of a data URL.
+    if (asset.data !== "") {
+      issues.push(issue("error", "invalidSvgAssetData", { kind: "asset", id: key }));
+    }
+  } else {
+    const prefix =
+      asset.mime === "image/png" ? "data:image/png;base64," : "data:image/jpeg;base64,";
+    if (asset.mime !== "image/png" && asset.mime !== "image/jpeg") {
+      issues.push(issue("error", "assetInvalidMime", { kind: "asset", id: key }));
+    } else if (!asset.data.startsWith(prefix) || asset.data.length <= prefix.length) {
+      issues.push(issue("error", "assetMimeMismatch", { kind: "asset", id: key }));
+    }
   }
   if (
     typeof asset.width !== "number" ||
@@ -387,6 +396,7 @@ export function validateProject(project: Project): ProjectIssue[] {
   issues.push(...validateSchema28(project));
   issues.push(...validateSchema29(project));
   issues.push(...validateSchema30(project));
+  issues.push(...validateSchema31(project));
   return issues;
 }
 

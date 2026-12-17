@@ -6,7 +6,11 @@ import {
   toolSetApproxBytes,
 } from "../src/features/toolChest";
 import { closeAllDialogs } from "../src/ui/dialogs";
-import { saveLocalToolSets } from "../src/features/toolChest/io/localLibrary";
+import {
+  loadLocalToolSets,
+  resetLocalLibraryForTests,
+  saveLocalToolSets,
+} from "../src/features/toolChest/io/localLibrary";
 import type { ToolSet } from "../src/model/types";
 import {
   buildToolSetExports,
@@ -67,6 +71,7 @@ function nextFrame(): Promise<void> {
 
 beforeEach(() => {
   localStorage.clear();
+  resetLocalLibraryForTests();
   closeAllDialogs();
   document.querySelectorAll(".dialog-layer").forEach((node) => node.remove());
   document.body.replaceChildren();
@@ -180,6 +185,7 @@ describe("package local tool sets", () => {
       Uint8Array.from(atob(exports[0].dataBase64), (char) => char.charCodeAt(0)),
     );
     localStorage.clear();
+    resetLocalLibraryForTests();
     const pending = promptForPackagedToolSets([text]);
     await nextFrame();
     const house = [...document.querySelectorAll<HTMLButtonElement>(".dialog-layer button")].find(
@@ -187,7 +193,7 @@ describe("package local tool sets", () => {
     )!;
     house.click();
     await expect(pending).resolves.toBe(1);
-    const imported = JSON.parse(localStorage.getItem("gridscalr.toolChest.v1")!) as ToolSet[];
+    const imported = loadLocalToolSets();
     expect(imported).toHaveLength(1);
     expect(imported[0].name).toBe("Site tools");
     expect(imported[0].copiedFrom).toMatchObject({ store: "local", setId: "set_a" });

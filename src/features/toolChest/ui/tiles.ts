@@ -45,7 +45,7 @@ export function renderToolTile(options: TileOptions): HTMLElement {
   const tile = el("div", `toolchest-tile${options.armed ? " is-armed" : ""}`) as HTMLElement;
   tile.tabIndex = -1;
   tile.setAttribute("role", "button");
-  tile.draggable = tool.type !== "templateRef";
+  tile.draggable = tool.type !== "templateRef" && tool.type !== "fieldSet";
   tile.dataset.toolId = tool.id;
   const aria = [
     tool.name,

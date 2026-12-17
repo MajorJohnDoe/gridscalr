@@ -10,6 +10,8 @@ export {
   MAX_PACKAGE_TOTAL_BYTES,
   PACKAGE_FORMAT,
   PACKAGE_FORMAT_VERSION,
+  PACKAGE_WARNING_LOCAL_SET_BYTES,
+  PACKAGE_WARNING_TOTAL_BYTES,
   desktopOnlyMessage,
 } from "./model/format";
 export type {

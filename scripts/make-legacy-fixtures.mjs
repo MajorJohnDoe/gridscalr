@@ -12,6 +12,7 @@
  * the template, line-type and provenance fields those versions introduced.
  */
 
+import { createHash } from "node:crypto";
 import { writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -25,6 +26,56 @@ const PNG_DATA =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 const FIELD_FIRE = "field_fire";
 const FIELD_CONDITION = "field_condition";
+const PNG_BYTES = Buffer.from(PNG_DATA.slice(PNG_DATA.indexOf(",") + 1), "base64");
+const PNG_SHA = createHash("sha256").update(PNG_BYTES).digest("hex");
+
+function canonicalJson(value) {
+  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`;
+  if (value !== null && typeof value === "object") {
+    return `{${Object.keys(value)
+      .filter((key) => value[key] !== undefined)
+      .sort()
+      .map((key) => `${JSON.stringify(key)}:${canonicalJson(value[key])}`)
+      .join(",")}}`;
+  }
+  return JSON.stringify(value) ?? "null";
+}
+
+const SVG_ARTWORK = {
+  version: 1,
+  viewBox: { x: 0, y: 0, width: 24, height: 24 },
+  elements: [
+    {
+      type: "group",
+      id: "mark",
+      children: [
+        {
+          type: "rect",
+          id: "frame",
+          x: 2,
+          y: 2,
+          width: 20,
+          height: 20,
+          style: { fill: "#ffffff", stroke: "#e30613", strokeWidth: 1.5 },
+        },
+        {
+          type: "path",
+          id: "tick",
+          commands: [
+            { op: "M", points: [{ x: 6, y: 12 }] },
+            { op: "L", points: [{ x: 10, y: 16 }] },
+            { op: "L", points: [{ x: 18, y: 7 }] },
+          ],
+          style: { fill: "none", stroke: "#2f9e44", strokeWidth: 2 },
+        },
+      ],
+    },
+  ],
+  elementCount: 3,
+  pathPointCount: 3,
+  maxDepth: 2,
+};
+const SVG_SHA = createHash("sha256").update(canonicalJson(SVG_ARTWORK), "utf8").digest("hex");
 
 function pageRef(version, index) {
   return version >= 24 ? `page_${version}_${index}` : index;
@@ -629,7 +680,7 @@ function lineTypesFor(version) {
 
 function assetsFor(version) {
   if (version < 5) return undefined;
-  return {
+  const assets = {
     asset_logo: {
       id: "asset_logo",
       name: "Legacy logo.png",
@@ -638,8 +689,24 @@ function assetsFor(version) {
       height: 1,
       byteSize: 68,
       data: PNG_DATA,
+      ...(version >= 31 ? { kind: "png", sha256: PNG_SHA } : {}),
     },
   };
+  if (version >= 31) {
+    assets.asset_svg_mark = {
+      id: "asset_svg_mark",
+      name: "Inspection mark.svg",
+      kind: "svg",
+      mime: "image/svg+xml",
+      sha256: SVG_SHA,
+      width: 24,
+      height: 24,
+      byteSize: Buffer.byteLength(canonicalJson(SVG_ARTWORK), "utf8"),
+      data: "",
+      svg: SVG_ARTWORK,
+    };
+  }
+  return assets;
 }
 
 function markupsViewsFor(version) {
@@ -841,6 +908,101 @@ function toolChestFor(version) {
             createdAt: NOW,
             updatedAt: NOW,
           },
+          ...(version >= 31
+            ? [
+                {
+                  id: "tool_image_logo",
+                  name: "Legacy logo decal",
+                  type: "image",
+                  mode: "copy",
+                  payload: {
+                    assetHash: PNG_SHA,
+                    assetKind: "png",
+                    widthPt: 60,
+                    heightPt: 40,
+                    rotation: 0,
+                    opacity: 0.8,
+                    imageMode: "background",
+                  },
+                  tags: ["image"],
+                  favorite: false,
+                  createdAt: NOW,
+                  updatedAt: NOW,
+                },
+                {
+                  id: "tool_svg_mark",
+                  name: "Inspection mark",
+                  type: "svg",
+                  mode: "copy",
+                  payload: {
+                    assetHash: SVG_SHA,
+                    assetKind: "svg",
+                    widthPt: 48,
+                    heightPt: 48,
+                    rotation: 0,
+                    opacity: 1,
+                  },
+                  tags: ["svg"],
+                  favorite: false,
+                  createdAt: NOW,
+                  updatedAt: NOW,
+                },
+                {
+                  id: "tool_field_set",
+                  name: "Fire fields",
+                  type: "fieldSet",
+                  mode: "apply",
+                  payload: {
+                    fieldSet: {
+                      version: 1,
+                      name: "Fire fields",
+                      fieldDefinitions: fieldDefinitionsFor(version),
+                      fieldSets: fieldSetsFor(version),
+                      defaults: { [FIELD_FIRE]: "EI30" },
+                    },
+                  },
+                  tags: ["fields"],
+                  favorite: false,
+                  createdAt: NOW,
+                  updatedAt: NOW,
+                },
+                {
+                  id: "tool_selection_mark",
+                  name: "Marked note",
+                  type: "selection",
+                  mode: "copy",
+                  payload: {
+                    selection: {
+                      version: 1,
+                      anchor: { x: 10, y: 10 },
+                      items: [
+                        {
+                          kind: "rect",
+                          points: [
+                            { x: 0, y: 0 },
+                            { x: 30, y: 20 },
+                          ],
+                          color: "#e30613",
+                          strokeWidth: 2,
+                        },
+                        {
+                          kind: "text",
+                          points: [{ x: 4, y: 6 }],
+                          color: "#1a2024",
+                          strokeWidth: 1,
+                          text: "Check",
+                          fontSize: 10,
+                        },
+                      ],
+                    },
+                  },
+                  tags: ["composition"],
+                  favorite: false,
+                  createdAt: NOW,
+                  updatedAt: NOW,
+                },
+              ]
+            : []),
         ],
       },
     ],
@@ -946,5 +1108,6 @@ write("schema-27.gridscalr", buildFixture(27, { rich: true }));
 write("schema-28.gridscalr", buildFixture(28, { rich: true }));
 write("schema-29.gridscalr", buildFixture(29, { rich: true }));
 write("schema-30.gridscalr", buildFixture(30, { rich: true }));
+write("schema-31.gridscalr", buildFixture(31, { rich: true }));
 
-console.log("Wrote schema 1-22, schema-23-full through schema-30 fixtures.");
+console.log("Wrote schema 1-22, schema-23-full through schema-31 fixtures.");

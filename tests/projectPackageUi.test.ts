@@ -184,3 +184,26 @@ describe("project package dialogs", () => {
     expect(outcome).toEqual({ status: "cancelled" });
   });
 });
+
+describe("package size warnings", () => {
+  it("warns above the total and selected-local-set thresholds without blocking the package", async () => {
+    const pending = packageOptionsDialog(
+      1,
+      0,
+      true,
+      (options) => (options.includeLocalToolSets ? 120 * 1024 * 1024 : 2 * 1024 * 1024),
+      [{ id: "set_big", name: "Large set", count: 2, sizeBytes: 60 * 1024 * 1024 }],
+    );
+    expect(document.body.textContent).not.toContain("Uncompressed package content exceeds");
+    const localCheck = document.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')[3];
+    localCheck.checked = true;
+    localCheck.dispatchEvent(new Event("change"));
+    expect(document.body.textContent).toContain("Uncompressed package content exceeds 100.0 MB.");
+    expect(document.body.textContent).toContain("Local set “Large set” exceeds 50.0 MB.");
+    button("Create package")?.click();
+    await expect(pending).resolves.toMatchObject({
+      includeLocalToolSets: true,
+      localToolSetIds: ["set_big"],
+    });
+  });
+});

@@ -9,6 +9,7 @@ import {
   insertToolForHome,
   placeToolChestCopy,
   setToolChestSearch,
+  resetLocalLibraryForTests,
 } from "../src/features/toolChest";
 import { createProject, defaultDocument } from "../src/model/layers";
 import type { Project, ToolChestTool, ToolItemTemplate } from "../src/model/types";
@@ -59,6 +60,7 @@ const polylineTemplate: ToolItemTemplate = {
 
 beforeEach(() => {
   localStorage.clear();
+  resetLocalLibraryForTests();
   store.closeProject();
   getToolChestState().sources = { project: true, local: true };
   getToolChestState().selection = { kind: "favourites" };
@@ -72,6 +74,7 @@ beforeEach(() => {
 afterEach(() => {
   disarmTool();
   localStorage.clear();
+  resetLocalLibraryForTests();
   store.closeProject();
 });
 

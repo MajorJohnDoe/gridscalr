@@ -1,0 +1,31 @@
+/* Verktygslådan storage manager and resource views (ADR 0019). */
+
+.toolchest-storage-backend[data-storage="unavailable"] {
+  color: var(--warning-text, var(--text-primary));
+}
+
+.toolchest-storage-bar {
+  width: 100%;
+  height: 8px;
+  accent-color: var(--accent);
+}
+
+.toolchest-storage-set {
+  margin: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--border-soft, var(--border));
+  border-radius: var(--radius);
+  background: var(--dialog-inset, var(--surface-sunken));
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.toolchest-storage-cleanup-btn {
+  align-self: flex-start;
+}
+
+@media (pointer: coarse) {
+  .toolchest-storage-cleanup-btn {
+    min-height: 44px;
+  }
+}
