@@ -10,6 +10,19 @@ export type Matrix = [number, number, number, number, number, number];
 
 export const IDENTITY_MATRIX: Matrix = [1, 0, 0, 1, 0, 0];
 
+/** True when all six matrix entries are finite numbers. */
+export function isFiniteMatrix(matrix: readonly number[]): matrix is Matrix {
+  return (
+    matrix.length === 6 &&
+    Number.isFinite(matrix[0]) &&
+    Number.isFinite(matrix[1]) &&
+    Number.isFinite(matrix[2]) &&
+    Number.isFinite(matrix[3]) &&
+    Number.isFinite(matrix[4]) &&
+    Number.isFinite(matrix[5])
+  );
+}
+
 export type TransformParseResult =
   { ok: true; matrix: Matrix | null } | { ok: false; code: string; detail?: string };
 
@@ -99,22 +112,28 @@ export function parseTransformList(value: string): TransformParseResult {
       next = scaleMatrix(args[0], args[1] ?? args[0]);
     } else if (name === "rotate") {
       const rotation = rotateMatrix(args[0]);
-      next =
-        args.length === 3
-          ? multiplyMatrix(
-              multiplyMatrix(translateMatrix(args[1], args[2]), rotation),
-              translateMatrix(-args[1], -args[2]),
-            )
-          : rotation;
+      if (args.length === 3) {
+        const left = multiplyMatrix(translateMatrix(args[1], args[2]), rotation);
+        if (!isFiniteMatrix(left)) {
+          return { ok: false, code: "invalidAttribute", detail: "transform" };
+        }
+        next = multiplyMatrix(left, translateMatrix(-args[1], -args[2]));
+      } else {
+        next = rotation;
+      }
     } else if (name === "skewX") {
       next = [1, 0, Math.tan((args[0] * Math.PI) / 180), 1, 0, 0];
     } else {
       next = [1, Math.tan((args[0] * Math.PI) / 180), 0, 1, 0, 0];
     }
-    if (!next.every((entry) => typeof entry === "number" && Number.isFinite(entry))) {
+    if (!isFiniteMatrix(next)) {
       return { ok: false, code: "invalidAttribute", detail: "transform" };
     }
-    matrix = multiplyMatrix(matrix, next);
+    const accumulated = multiplyMatrix(matrix, next);
+    if (!isFiniteMatrix(accumulated)) {
+      return { ok: false, code: "invalidAttribute", detail: "transform" };
+    }
+    matrix = accumulated;
   }
   return { ok: true, matrix };
 }

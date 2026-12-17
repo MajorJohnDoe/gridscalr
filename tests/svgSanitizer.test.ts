@@ -350,6 +350,41 @@ describe("strict SVG sanitizer rejection matrix", () => {
     );
   });
 
+  it("rejects non-finite transform products within a list, across nested groups and at the root", () => {
+    const thirty = Array.from({ length: 30 }, () => "scale(1000000)").join(" ");
+    const sixty = Array.from({ length: 60 }, () => "scale(1000000)").join(" ");
+
+    const single = sanitizeSvgText(
+      base(`<g transform="${sixty}"><rect width="1" height="1"/></g>`),
+    );
+    expect(single).toMatchObject({ ok: false, code: "invalidAttribute", detail: "transform" });
+
+    const nested = sanitizeSvgText(
+      base(
+        `<g transform="${thirty}"><g transform="${thirty}"><rect width="1" height="1"/></g></g>`,
+      ),
+    );
+    expect(nested).toMatchObject({ ok: false, code: "invalidAttribute", detail: "transform" });
+
+    const rootAndShape = sanitizeSvgText(
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" transform="${thirty}"><rect width="1" height="1" transform="${thirty}"/></svg>`,
+    );
+    expect(rootAndShape).toMatchObject({
+      ok: false,
+      code: "invalidAttribute",
+      detail: "transform",
+    });
+
+    // Finite moderate nested transforms remain accepted.
+    expectOk(
+      sanitizeSvgText(
+        base(
+          '<g transform="scale(2)"><g transform="scale(2)"><rect width="1" height="1"/></g></g>',
+        ),
+      ),
+    );
+  });
+
   it("never executes markup or leaves forbidden tokens in normalized output", () => {
     const artwork = expectOk(sanitizeSvgText(REALISTIC_SVG));
     const json = canonicalJson(artwork);

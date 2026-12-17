@@ -3,6 +3,7 @@ import { primitiveToPath } from "./svgGeometry";
 import { svgPaintToRgba, type SvgRgba } from "./svgPaint";
 import {
   IDENTITY_MATRIX,
+  isFiniteMatrix,
   multiplyMatrix,
   rotateMatrix,
   scaleMatrix,
@@ -149,11 +150,17 @@ export function buildSvgScene(
   const defaultColor = canonicalColor(options.defaultColor) ?? DEFAULT_COLOR;
   const baseOpacity = clampAlpha(options.opacity ?? 1);
   const rootMatrix = options.matrix ?? IDENTITY_MATRIX;
+  if (!isFiniteMatrix(rootMatrix)) return null;
   const leaves: SvgSceneLeaf[] = [];
   const visit = (primitive: SvgPrimitive, parentMatrix: Matrix, parent: EffectiveStyle): void => {
     const transform = primitive.style?.transform;
     const localMatrix = transform ? ([...transform] as Matrix) : null;
+    if (localMatrix && !isFiniteMatrix(localMatrix)) return;
     const matrix = localMatrix ? multiplyMatrix(parentMatrix, localMatrix) : parentMatrix;
+    // A crafted/hand-edited transform tree can overflow to non-finite values
+    // even though every stored transform is individually finite. Skip that
+    // subtree/leaf consistently in canvas, PNG, thumbnail and PDF.
+    if (!isFiniteMatrix(matrix)) return;
     const style = inheritStyle(parent, primitive.style);
     if (primitive.type === "group") {
       for (const child of primitive.children) visit(child, matrix, style);

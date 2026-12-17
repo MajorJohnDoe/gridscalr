@@ -3,7 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PDFArray, PDFDocument, PDFRawStream, decodePDFRawStream } from "pdf-lib";
 import { store } from "../src/state/store";
 import { createProject, defaultDocument, layersForKind } from "../src/model/layers";
-import type { SvgArtwork } from "../src/model/svgArtwork";
+import { measureSvgElements, type SvgArtwork, type SvgPrimitive } from "../src/model/svgArtwork";
+import { validateSvgArtwork } from "../src/model/svgArtworkValidation";
 import { buildSvgScene, viewBoxToRectMatrix } from "../src/model/svgScene";
 import { canonicalJson } from "../src/model/assets";
 import type { ContentResource, ImageAsset, MarkupItem, Project } from "../src/model/types";
@@ -551,6 +552,137 @@ describe("hand-edited SVG background mode PDF ordering", () => {
     expect(green).toBeGreaterThanOrEqual(0);
     expect(red).toBeGreaterThanOrEqual(0);
     expect(green).toBeLessThan(red);
+    expect(new TextDecoder("latin1").decode(bytes)).not.toContain("/Subtype /Image");
+  });
+});
+
+describe("crafted non-finite transform products", () => {
+  function overflowArtwork(includeSafeSibling = true): SvgArtwork {
+    const transform: [number, number, number, number, number, number] = [1e180, 0, 0, 1e180, 0, 0];
+    const badGroup: SvgPrimitive = {
+      type: "group",
+      style: { transform },
+      children: [
+        {
+          type: "group",
+          style: { transform },
+          children: [
+            {
+              type: "rect",
+              x: 0,
+              y: 0,
+              width: 10,
+              height: 10,
+              style: { fill: "#ff0000" },
+            },
+          ],
+        },
+      ],
+    };
+    const elements: SvgPrimitive[] = includeSafeSibling
+      ? [badGroup, { type: "rect", x: 1, y: 1, width: 5, height: 5, style: { fill: "#0000ff" } }]
+      : [badGroup];
+    return {
+      version: 1,
+      viewBox: { x: 0, y: 0, width: 10, height: 10 },
+      elements,
+      ...measureSvgElements(elements),
+    };
+  }
+
+  it("skips overflowing group subtrees in the scene, canvas/PNG and PDF without Infinity or NaN", async () => {
+    const artwork = overflowArtwork();
+    expect(validateSvgArtwork(artwork)).toEqual([]);
+    const fullScene = buildSvgScene(artwork, {
+      matrix: viewBoxToRectMatrix(artwork.viewBox, { x: 0, y: 0, width: 100, height: 100 }),
+    })!;
+    expect(fullScene.leaves).toHaveLength(1);
+    expect(fullScene.leaves[0].fill).toEqual({ r: 0, g: 0, b: 1 });
+    expect(fullScene.leaves.every((leaf) => leaf.matrix.every(Number.isFinite))).toBe(true);
+    expect(buildSvgScene(overflowArtwork(false))?.leaves ?? []).toEqual([]);
+
+    const project = makeProject();
+    await svgAsset(project, artwork);
+    addSvgItem(project, { mode: "annotation" });
+    store.setProject(project, null);
+    const pageId = project.pages[0].id;
+    const annotation = fakeContext();
+    drawVisibleItems(
+      annotation.ctx,
+      project,
+      pageId,
+      new Map(),
+      contextFor(project),
+      bounds,
+      false,
+    );
+    expect(annotation.fills).toHaveLength(1);
+    expect(annotation.fills[0].color).toBe("rgb(0, 0, 255)");
+    const background = fakeContext();
+    drawVisibleItems(background.ctx, project, pageId, new Map(), contextFor(project), bounds, true);
+    expect(background.fills).toHaveLength(0);
+
+    const renderer = await makeRenderer();
+    const bytes = await exportProjectPdf(project, renderer, {
+      pages: [1],
+      layerIds: project.layers.map((layer) => layer.id),
+      includeLabels: false,
+      includeCalibration: false,
+      includeLegend: false,
+    });
+    const content = await pdfContentText(bytes);
+    expect(content).not.toMatch(/Infinity|NaN/);
+    expect(content).toContain("0 0 1 rg");
+    expect(content).not.toContain("1 0 0 rg");
+    expect(new TextDecoder("latin1").decode(bytes)).not.toContain("/Subtype /Image");
+  });
+
+  it("guards non-finite page/viewBox matrices so PDF never writes Infinity/NaN", async () => {
+    const elements: SvgPrimitive[] = [
+      { type: "rect", x: 0, y: 0, width: 1, height: 1, style: { fill: "#00ff00" } },
+    ];
+    const artwork: SvgArtwork = {
+      version: 1,
+      viewBox: { x: 0, y: 0, width: 10, height: 10 },
+      elements,
+      ...measureSvgElements(elements),
+    };
+    expect(validateSvgArtwork(artwork)).toEqual([]);
+    expect(
+      buildSvgScene(artwork, { matrix: [Number.POSITIVE_INFINITY, 0, 0, 1, 0, 0] }),
+    ).toBeNull();
+    const project = makeProject();
+    await svgAsset(project, artwork);
+    const { item } = addSvgItem(project, { mode: "annotation" });
+    // Opposite extreme finite points make the item rect width overflow to
+    // Infinity in page space, so the page matrix is non-finite.
+    item.points = [
+      { x: -1e308, y: 10 },
+      { x: 1e308, y: 20 },
+    ];
+    store.setProject(project, null);
+    const canvas = fakeContext();
+    drawVisibleItems(
+      canvas.ctx,
+      project,
+      project.pages[0].id,
+      new Map(),
+      contextFor(project),
+      { min: { x: -Infinity, y: -Infinity }, max: { x: Infinity, y: Infinity } },
+      false,
+    );
+    expect(canvas.fills).toHaveLength(0);
+    const renderer = await makeRenderer();
+    const bytes = await exportProjectPdf(project, renderer, {
+      pages: [1],
+      layerIds: project.layers.map((layer) => layer.id),
+      includeLabels: false,
+      includeCalibration: false,
+      includeLegend: false,
+    });
+    const content = await pdfContentText(bytes);
+    expect(content).not.toMatch(/Infinity|NaN/);
+    expect(content).not.toContain("cm");
     expect(new TextDecoder("latin1").decode(bytes)).not.toContain("/Subtype /Image");
   });
 });

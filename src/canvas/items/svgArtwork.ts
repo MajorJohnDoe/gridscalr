@@ -1,4 +1,5 @@
 import type { SvgScene, SvgSceneLeaf } from "../../model/svgScene";
+import { isFiniteMatrix } from "../../model/svgTransform";
 
 /**
  * Canvas/PNG adapter over the shared SVG vector scene (ADR 0020). The item or
@@ -44,10 +45,9 @@ export function drawSvgScene(ctx: CanvasRenderingContext2D, scene: SvgScene | nu
   if (!scene) return;
   const baseAlpha = ctx.globalAlpha;
   for (const leaf of scene.leaves) {
-    const [a, b, c, d, e, f] = leaf.matrix;
-    if (![a, b, c, d, e, f].every((value) => Number.isFinite(value))) continue;
+    if (!isFiniteMatrix(leaf.matrix)) continue;
     ctx.save();
-    ctx.transform(a, b, c, d, e, f);
+    ctx.transform(...leaf.matrix);
     applyPath(ctx, leaf);
     if (leaf.fill) {
       ctx.globalAlpha = baseAlpha * leaf.fillAlpha;

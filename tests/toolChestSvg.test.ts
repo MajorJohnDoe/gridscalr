@@ -234,6 +234,22 @@ describe("SVG tool intake, dedup and batch writes", () => {
     ).toBe(true);
   });
 
+  it("rejects overflowing transform products with a specific localized reason", async () => {
+    const project = makeProject();
+    store.setProject(project, null);
+    const set = createSetForHome("project", { name: "SVG overflow" })!;
+    const thirty = Array.from({ length: 30 }, () => "scale(1000000)").join(" ");
+    const overflow = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><g transform="${thirty}"><g transform="${thirty}"><rect width="1" height="1" fill="#ff0000"/></g></g></svg>`;
+    const results = await addSvgFilesToSet("project", set.id, [
+      { name: "Overflow.svg", file: svgFile("Overflow.svg", overflow) },
+    ]);
+    expect(results[0].status).toBe("rejected");
+    expect(results[0].message).toBe("Invalid SVG attribute value: transform.");
+    expect(results[0].message).not.toContain("could not be imported");
+    expect(getProjectToolSets()[0].tools).toEqual([]);
+    expect(Object.values(store.project!.assets)).toEqual([]);
+  });
+
   it("ingests a native path input once and rejects over-limit raw bytes before parsing", async () => {
     const huge = new File(
       [`<svg viewBox="0 0 1 1">${" ".repeat(2 * 1024 * 1024)}</svg>`],

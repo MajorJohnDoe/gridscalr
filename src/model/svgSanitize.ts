@@ -1,6 +1,6 @@
 import { canonicalJson } from "./assets";
 import { PRESENTATION_ATTRIBUTES, parseStyleAttributes, parseSvgNumberAttribute } from "./svgStyle";
-import { parseTransformList, multiplyMatrix, type Matrix } from "./svgTransform";
+import { isFiniteMatrix, parseTransformList, multiplyMatrix, type Matrix } from "./svgTransform";
 import { parseStrictXml, type XmlAttribute, type XmlElement, type XmlNode } from "./svgXml";
 import {
   SHAPE_GEOMETRY,
@@ -192,8 +192,8 @@ function mergeRootStyle(
   rootStyle: SvgStyle | undefined,
   rootMatrix: Matrix | null,
   primitive: SvgPrimitive,
-): void {
-  if (!rootStyle && !rootMatrix) return;
+): SvgSanitizeError | null {
+  if (!rootStyle && !rootMatrix) return null;
   const own = primitive.style ?? {};
   const merged: SvgStyle = { ...own };
   const root = rootStyle ?? {};
@@ -221,12 +221,51 @@ function mergeRootStyle(
   }
   const ownMatrix = own.transform;
   if (ownMatrix || rootMatrix) {
-    merged.transform = rootMatrix
-      ? multiplyMatrix(rootMatrix, ownMatrix ?? [1, 0, 0, 1, 0, 0])
-      : [...(ownMatrix as Matrix)];
+    if (ownMatrix && !isFiniteMatrix(ownMatrix)) return fail("invalidAttribute", "transform");
+    if (rootMatrix && !isFiniteMatrix(rootMatrix)) {
+      return fail("invalidAttribute", "transform");
+    }
+    if (rootMatrix && ownMatrix) {
+      const combined = multiplyMatrix(rootMatrix, ownMatrix);
+      if (!isFiniteMatrix(combined)) return fail("invalidAttribute", "transform");
+      merged.transform = combined;
+    } else if (rootMatrix) {
+      merged.transform = [...rootMatrix];
+    } else {
+      merged.transform = [...(ownMatrix as Matrix)];
+    }
   }
   if (Object.keys(merged).length) primitive.style = merged;
   else delete primitive.style;
+  return null;
+}
+
+/**
+ * Rejects transform trees whose accumulated group/root/shape product
+ * overflows to a non-finite matrix even though each stored matrix is finite.
+ */
+function validateAccumulatedTransforms(elements: readonly SvgPrimitive[]): SvgSanitizeError | null {
+  const visit = (primitive: SvgPrimitive, parentMatrix: Matrix): SvgSanitizeError | null => {
+    const transform = primitive.style?.transform;
+    const localMatrix = transform ? ([...transform] as Matrix) : null;
+    if (localMatrix && !isFiniteMatrix(localMatrix)) {
+      return fail("invalidAttribute", "transform");
+    }
+    const matrix = localMatrix ? multiplyMatrix(parentMatrix, localMatrix) : parentMatrix;
+    if (!isFiniteMatrix(matrix)) return fail("invalidAttribute", "transform");
+    if (primitive.type === "group") {
+      for (const child of primitive.children) {
+        const error = visit(child, matrix);
+        if (error) return error;
+      }
+    }
+    return null;
+  };
+  for (const primitive of elements) {
+    const error = visit(primitive, [1, 0, 0, 1, 0, 0]);
+    if (error) return error;
+  }
+  return null;
 }
 
 function parseRootAttributes(attributes: readonly XmlAttribute[]): SvgSanitizeError | null {
@@ -303,8 +342,11 @@ function walkDocument(root: XmlElement): SvgSanitizeResult {
   const children = buildChildren(root.children, namespaces, 1, ctx);
   if (!children.ok) return children;
   for (const primitive of children.primitives) {
-    mergeRootStyle(parsedRootStyle.style, rootMatrix, primitive);
+    const mergeError = mergeRootStyle(parsedRootStyle.style, rootMatrix, primitive);
+    if (mergeError) return mergeError;
   }
+  const transformOverflow = validateAccumulatedTransforms(children.primitives);
+  if (transformOverflow) return transformOverflow;
   if (!children.primitives.length) return fail("emptyArtwork");
   const measured = measureSvgElements(children.primitives);
   const artwork: SvgArtwork = {

@@ -29,7 +29,7 @@ import { isSha256Hex } from "../../../model/assets";
 import { imageOpacity } from "../../../model/images";
 import { resolveItemColor } from "../../../model/layers";
 import { buildSvgScene, rotationAroundMatrix, viewBoxToRectMatrix } from "../../../model/svgScene";
-import { multiplyMatrix, type Matrix } from "../../../model/svgTransform";
+import { isFiniteMatrix, multiplyMatrix, type Matrix } from "../../../model/svgTransform";
 import type { SvgArtwork } from "../../../model/svgArtwork";
 import type { MarkupItem, Project } from "../../../model/types";
 
@@ -92,8 +92,11 @@ export function drawSvgImageItem(
   const rect = expandRect(first, second);
   const center = midpoint(first, second);
   const rectMatrix = viewBoxToRectMatrix(artwork.viewBox, rect);
+  if (!isFiniteMatrix(rectMatrix)) return;
   const pageMatrix = multiplyMatrix(rotationAroundMatrix(center, item.rotation ?? 0), rectMatrix);
+  if (!isFiniteMatrix(pageMatrix)) return;
   const pdfMatrix = multiplyMatrix(viewportMatrix(viewport), pageMatrix);
+  if (!isFiniteMatrix(pdfMatrix)) return;
   const scene = buildSvgScene(artwork, {
     matrix: pdfMatrix,
     defaultColor: resolveItemColor(item),
@@ -102,6 +105,7 @@ export function drawSvgImageItem(
   if (!scene || !scene.leaves.length) return;
 
   for (const leaf of scene.leaves) {
+    if (!isFiniteMatrix(leaf.matrix)) continue;
     const operators = [];
     operators.push(pushGraphicsState());
     operators.push(concatTransformationMatrix(...leaf.matrix));
