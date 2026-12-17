@@ -13,17 +13,19 @@ import {
   duplicateSetForHome,
   getLocalToolSets,
   getProjectToolSets,
+  ensureToolChestSelection,
   getToolChestState,
   hasArmedOverrides,
   insertToolForHome,
-  makeStarterOwn,
   moveToolBetweenOwnSets,
   placeToolChestCopy,
   resetArmedOverrides,
   saveLocalToolSets,
   saveSelectionAsTool,
   setArmedTokenUser,
+  selectToolChestSet,
   setToolChestSearch,
+  setToolChestSources,
   setToolFavouriteForHome,
   updateSetForHome,
   updateToolFromSelection,
@@ -121,7 +123,7 @@ beforeEach(() => {
   localStorage.clear();
   store.closeProject();
   getToolChestState().sources = { project: true, local: true };
-  getToolChestState().selection = { kind: "starter" };
+  getToolChestState().selection = { kind: "favourites" };
   getToolChestState().recent = [];
   setToolChestSearch("");
   disarmTool();
@@ -248,16 +250,30 @@ describe("tool chest homes and set lifecycle", () => {
     expect(getLocalToolSets().filter((set) => set.name === "Replace me")).toHaveLength(1);
   });
 
-  it("copies the Start demo into a chosen home without touching the built-in set", () => {
-    const before = getProjectToolSets();
-    const made = makeStarterOwn("project")!;
-    expect(made.copiedFrom).toMatchObject({ store: "starter", setId: "starter.start" });
-    expect(made.tools.length).toBeGreaterThan(1);
-    expect(getProjectToolSets().find((set) => set.id === made.id)).toBeDefined();
-    expect(before).toEqual([]);
-    const local = makeStarterOwn("local")!;
-    expect(local.id).not.toBe(made.id);
-    expect(getLocalToolSets().some((set) => set.id === local.id)).toBe(true);
+  it("keeps at least one active source and resolves missing selections to an own set", () => {
+    const set = createdSet("project", { name: "Doors" });
+    selectToolChestSet({ kind: "set", source: "project", setId: "" });
+    ensureToolChestSelection();
+    expect(getToolChestState().selection).toEqual({
+      kind: "set",
+      source: "project",
+      setId: set.id,
+    });
+
+    selectToolChestSet({ kind: "favourites" });
+    setToolChestSources({ project: false, local: false });
+    expect(getToolChestState().sources).toEqual({ project: true, local: true });
+    setToolChestSources({ project: true, local: false });
+    expect(getToolChestState().sources).toEqual({ project: true, local: false });
+
+    selectToolChestSet({ kind: "set", source: "project", setId: set.id });
+    setToolChestSources({ project: false, local: true });
+    expect(getToolChestState().sources).toEqual({ project: false, local: true });
+    // The selected project set now belongs to a disabled source: selection
+    // moves to an own-set fallback rather than a hidden project set.
+    expect(getToolChestState().selection).toEqual({ kind: "set", source: "local", setId: "" });
+    ensureToolChestSelection();
+    expect(getToolChestState().selection).toEqual({ kind: "set", source: "local", setId: "" });
   });
 });
 

@@ -20,7 +20,7 @@ import type { Viewport } from "../viewport";
  * instance itself.
  */
 export interface ToolChestDropRef {
-  source: "project" | "local" | "starter";
+  source: "project" | "local";
   setId: string;
   toolId: string;
 }

@@ -61,7 +61,7 @@ beforeEach(() => {
   localStorage.clear();
   store.closeProject();
   getToolChestState().sources = { project: true, local: true };
-  getToolChestState().selection = { kind: "starter" };
+  getToolChestState().selection = { kind: "favourites" };
   getToolChestState().recent = [];
   setToolChestSearch("");
   disarmTool();

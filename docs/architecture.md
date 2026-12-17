@@ -333,6 +333,8 @@ src/
   model/toolChest.ts     schema 30 Tool Chest types, icon/colour catalogues and token keys
   io/projectFile/schema30.ts deterministic schema 29 -> 30 migration
   io/projectFile/toolChest.ts schema 30 tool-chest normalization and shared parser
+  io/toolChestLibrary.ts app-local Tool Chest library and display-name storage shared with save-as-template
+  state/toolChestSession.ts session-only active Tool Chest set pointer shared across features
   features/toolChest/    Tool Chest model, controller, local library, exchange files and panel (schema 30, ADR 0018)
   features/layerTree/ layer tree view rows, inherited state, drag/keyboard nesting, subtree duplicate and delete plan, page-removal keep rules
   features/spaces/ space register dialog, space tree, derived room area, measurement links and room-from-text creation

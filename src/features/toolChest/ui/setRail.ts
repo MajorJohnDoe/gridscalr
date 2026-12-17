@@ -6,11 +6,11 @@ import type { ToolChestSetSelection } from "../state";
 import { getTileDragRef } from "../dragRef";
 
 /**
- * The vertical set icon rail: the user's own sets (with P/C owner markers),
- * the "+" new-set button, secondary Favourites/Recent entries and the
- * pinned Start and Mängdmallar system collections. One roving-tabindex
- * stop; ArrowUp/Down move, Enter/Space select, Alt+Arrow reorders an own
- * set, and tiles can be dropped onto an own set of the same home.
+ * The vertical set icon rail: Favourites and Recent first, then the user's
+ * own project and computer sets and the "+" new-set button. One
+ * roving-tabindex stop; ArrowUp/Down move, Enter/Space select, Alt+Arrow
+ * reorders an own set, and tiles can be dropped onto an own set of the same
+ * home.
  */
 
 export interface SetRailSetEntry {
@@ -36,28 +36,12 @@ export interface SetRailOptions {
   onMenu: (anchor: HTMLElement, selection: ToolChestSetSelection) => void;
 }
 
-function markerFor(kind: "project" | "local" | "starter" | "system"): string {
-  return t(
-    kind === "project"
-      ? "toolChest.marker.project"
-      : kind === "local"
-        ? "toolChest.marker.local"
-        : kind === "starter"
-          ? "toolChest.marker.starter"
-          : "toolChest.marker.system",
-  );
+function markerFor(kind: "project" | "local"): string {
+  return t(kind === "project" ? "toolChest.marker.project" : "toolChest.marker.local");
 }
 
-function homeWord(kind: "project" | "local" | "starter" | "system"): string {
-  return t(
-    kind === "project"
-      ? "toolChest.sources.project"
-      : kind === "local"
-        ? "toolChest.sources.local"
-        : kind === "starter"
-          ? "toolChest.sources.starter"
-          : "toolChest.sources.system",
-  );
+function homeWord(kind: "project" | "local"): string {
+  return t(kind === "project" ? "toolChest.sources.project" : "toolChest.sources.local");
 }
 
 export function renderSetRail(host: HTMLElement, options: SetRailOptions): void {
@@ -69,10 +53,10 @@ export function renderSetRail(host: HTMLElement, options: SetRailOptions): void 
 
   const buttons: HTMLButtonElement[] = [];
   const mkButton = (args: {
-    selection: ToolChestSetSelection;
+    selection?: ToolChestSetSelection;
     iconName: string;
     label: string;
-    marker?: "project" | "local" | "starter" | "system";
+    marker?: "project" | "local";
     color?: string;
     disabled?: boolean;
     dropTarget?: { source: "project" | "local"; setId: string };
@@ -83,11 +67,18 @@ export function renderSetRail(host: HTMLElement, options: SetRailOptions): void 
     btn.innerHTML = icon(args.iconName, 19);
     btn.title = args.label;
     btn.setAttribute("aria-label", args.label);
-    const selected = JSON.stringify(options.selection) === JSON.stringify(args.selection);
+    const selected =
+      !args.actionOnly &&
+      args.selection !== undefined &&
+      JSON.stringify(options.selection) === JSON.stringify(args.selection);
     btn.classList.toggle("is-active", selected);
-    btn.setAttribute("aria-selected", String(selected));
-    btn.setAttribute("role", "option");
-    btn.tabIndex = -1;
+    if (args.actionOnly) {
+      btn.tabIndex = 0;
+    } else {
+      btn.setAttribute("aria-selected", String(selected));
+      btn.setAttribute("role", "option");
+      btn.tabIndex = -1;
+    }
     btn.disabled = args.disabled ?? false;
     if (args.color) btn.style.setProperty("--toolchest-set-color", args.color);
     if (args.marker) {
@@ -95,11 +86,12 @@ export function renderSetRail(host: HTMLElement, options: SetRailOptions): void 
       badge.setAttribute("aria-hidden", "true");
       btn.append(badge);
     }
-    if (!args.actionOnly) btn.addEventListener("click", () => options.onSelect(args.selection));
-    if (!args.actionOnly) {
+    if (!args.actionOnly && args.selection) {
+      const selection = args.selection;
+      btn.addEventListener("click", () => options.onSelect(selection));
       btn.addEventListener("contextmenu", (event) => {
         event.preventDefault();
-        options.onMenu(btn, args.selection);
+        options.onMenu(btn, selection);
       });
     }
     if (args.dropTarget) {
@@ -124,24 +116,20 @@ export function renderSetRail(host: HTMLElement, options: SetRailOptions): void 
         }
       });
     }
-    buttons.push(btn);
+    if (!args.actionOnly) buttons.push(btn);
     rail.append(btn);
     return btn;
   };
 
-  // Pinned system collections sit at the front: the read-only Start demo and
-  // the Takeoff templates collection (ADR 0018 §5).
   mkButton({
-    selection: { kind: "starter" },
-    iconName: "sparkle",
-    label: `${t("toolChest.starter.name")}, ${homeWord("starter")}`,
-    marker: "starter",
+    selection: { kind: "favourites" },
+    iconName: "star",
+    label: `${t("toolChest.favourites")} (${options.favouriteCount})`,
   });
   mkButton({
-    selection: { kind: "system" },
-    iconName: "grid",
-    label: `${t("toolChest.sources.system")}, ${homeWord("system")}`,
-    marker: "system",
+    selection: { kind: "recent" },
+    iconName: "clock",
+    label: `${t("toolChest.recent")} (${options.recentCount})`,
   });
 
   rail.append(el("div", "toolchest-setrail-separator"));
@@ -158,33 +146,18 @@ export function renderSetRail(host: HTMLElement, options: SetRailOptions): void 
   }
 
   const plus = mkButton({
-    selection: { kind: "recent" },
     iconName: "plus",
     label: t("toolChest.newSet"),
     actionOnly: true,
   });
-  plus.removeAttribute("role");
-  plus.removeAttribute("aria-selected");
   plus.addEventListener("click", () => options.onNewSet());
 
-  rail.append(el("div", "toolchest-setrail-separator"));
-
-  mkButton({
-    selection: { kind: "favourites" },
-    iconName: "star",
-    label: `${t("toolChest.favourites")} (${options.favouriteCount})`,
-  });
-  mkButton({
-    selection: { kind: "recent" },
-    iconName: "clock",
-    label: `${t("toolChest.recent")} (${options.recentCount})`,
-  });
-
-  // Roving tabindex: exactly one stop in the tab order.
+  // Roving tabindex: exactly one option stop in the tab order. The "+" action
+  // button is skipped by arrow navigation.
   const selectedIndex = buttons.findIndex((btn) => btn.classList.contains("is-active"));
-  buttons[selectedIndex >= 0 ? selectedIndex : 0]?.classList.add("is-roving");
+  const stop = selectedIndex >= 0 ? selectedIndex : 0;
   for (const [index, btn] of buttons.entries()) {
-    btn.tabIndex = index === (selectedIndex >= 0 ? selectedIndex : 0) ? 0 : -1;
+    btn.tabIndex = index === stop ? 0 : -1;
     btn.addEventListener("keydown", (event) => {
       const move = (delta: number) => {
         const next = buttons[(index + delta + buttons.length) % buttons.length];
@@ -215,4 +188,5 @@ export function renderSetRail(host: HTMLElement, options: SetRailOptions): void 
       btn.tabIndex = 0;
     });
   }
+  buttons[stop]?.classList.add("is-roving");
 }

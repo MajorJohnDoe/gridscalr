@@ -29,7 +29,7 @@ import type {
  * Phase 1 has no image or SVG tools; those types arrive in Phase 2.
  */
 
-export type ToolChestStore = "project" | "local" | "starter";
+export type ToolChestStore = "project" | "local";
 
 export type ToolType = "measure" | "count" | "symbol" | "stamp" | "text" | "shape" | "templateRef";
 
@@ -277,8 +277,34 @@ export interface ToolChest {
 /** The canonical empty chest; normalization omits the field instead of storing it. */
 export const EMPTY_TOOL_CHEST: ToolChest = { version: 1, sets: [] };
 
-/** Starter/demo set identity. The set itself is generated in code, never stored. */
-export const STARTER_TOOL_SET_ID = "starter.start";
+/**
+ * Appends a template-reference tool to an existing set, bumping the set
+ * revision and timestamp. The reference stores id + owner only, never a
+ * snapshot copy; callers own the surrounding undo step or local write.
+ */
+export function appendTemplateRefTool(
+  set: ToolSet,
+  ref: ToolTemplateRef,
+  toolName: string,
+  toolId: string,
+  now: string,
+): ToolChestTool {
+  const tool: ToolChestTool = {
+    id: toolId,
+    name: toolName,
+    type: "templateRef",
+    mode: "apply",
+    templateRef: { owner: ref.owner, templateId: ref.templateId },
+    tags: [],
+    favorite: false,
+    createdAt: now,
+    updatedAt: now,
+  };
+  set.tools.push(tool);
+  set.revision += 1;
+  set.updatedAt = now;
+  return tool;
+}
 
 /** Anchor point of an item template: its first point. */
 export function toolTemplateAnchor(template: ToolItemTemplate): Point {

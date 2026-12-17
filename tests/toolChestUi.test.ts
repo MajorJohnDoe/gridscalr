@@ -14,6 +14,7 @@ import {
   renderToolChestPanel,
   saveDisplayName,
   setToolChestSearch,
+  setToolChestSources,
   updateSetForHome,
 } from "../src/features/toolChest";
 import { confirmDeleteSet } from "../src/features/toolChest/ui/setEditor";
@@ -84,7 +85,7 @@ beforeEach(async () => {
   closeAllDialogs();
   store.closeProject();
   getToolChestState().sources = { project: true, local: true };
-  getToolChestState().selection = { kind: "starter" };
+  getToolChestState().selection = { kind: "set", source: "project", setId: "" };
   getToolChestState().recent = [];
   setToolChestSearch("");
   disarmTool();
@@ -105,30 +106,72 @@ afterEach(() => {
 });
 
 describe("tool chest panel", () => {
-  it("renders the v8 header, source pills, search and pinned system entries", () => {
+  it("renders the header, labelled source filter, rail order and default own-set view", () => {
+    const projectSet = createdSet("project", { name: "Bottenplan" });
+    const localSet = createdSet("local", { name: "Clips" });
+    insertToolForHome("project", projectSet.id, {
+      id: "tool_measure",
+      name: "Wall",
+      type: "measure",
+      mode: "properties",
+      tags: [],
+      favorite: false,
+      createdAt: NOW,
+      updatedAt: NOW,
+    });
+    getToolChestState().selection = { kind: "set", source: "project", setId: "" };
     const host = document.createElement("div");
     document.body.append(host);
     renderToolChestPanel(host);
     expect(host.querySelector(".toolchest-title")?.textContent).toContain("Tool Chest");
+    const sourceRow = host.querySelector<HTMLElement>(".toolchest-sources")!;
+    expect(sourceRow.getAttribute("aria-label")).toBeNull();
+    expect(sourceRow.getAttribute("aria-labelledby")).toBe("toolchest-sources-label");
+    expect(sourceRow.querySelector(".toolchest-sources-label")?.textContent).toBe("Tools from:");
     const pills = [...host.querySelectorAll<HTMLButtonElement>(".toolchest-source-pill")];
     expect(pills.map((pill) => pill.textContent?.trim())).toEqual(["Project", "This computer"]);
     expect(pills[0].getAttribute("aria-pressed")).toBe("true");
     expect(host.querySelector<HTMLInputElement>(".toolchest-search-input")?.placeholder).toBe(
       "Search name or tag…",
     );
-    expect(host.querySelector(".toolchest-status")?.textContent).toContain(
-      "Project + This computer",
-    );
+    expect(host.querySelector(".toolchest-status")).toBeNull();
+    expect(host.querySelector(".toolchest-sources-off")).toBeNull();
+    const live = host.querySelector<HTMLElement>(".toolchest-sources-status")!;
+    expect(live.classList.contains("toolchest-sr-only")).toBe(true);
+    expect(live.getAttribute("role")).toBe("status");
+    expect(live.getAttribute("aria-live")).toBe("polite");
+    expect(live.textContent).toBe("Tools from: Project + This computer");
+
     const rail = [...host.querySelectorAll<HTMLButtonElement>(".toolchest-setrail-btn")];
-    expect(rail[0].title).toContain("Start");
-    expect(rail[1].title).toContain("Takeoff templates");
-    expect(rail[0].tabIndex).toBe(0);
-    expect(rail[0].getAttribute("aria-selected")).toBe("true");
+    expect(rail.map((btn) => btn.title)).toEqual([
+      "Favourites (0)",
+      "Recent (0)",
+      "Bottenplan, Project",
+      "Clips, This computer",
+      "New tool set",
+    ]);
+    expect(rail.some((btn) => btn.title?.includes("Start"))).toBe(false);
+    expect(rail.some((btn) => btn.title?.includes("Takeoff templates"))).toBe(false);
+    const active = rail[2];
+    expect(active.tabIndex).toBe(0);
+    expect(active.getAttribute("aria-selected")).toBe("true");
+    expect(rail[0].tabIndex).toBe(-1);
+    const plus = rail[4];
+    expect(plus.getAttribute("role")).toBeNull();
+    expect(plus.getAttribute("aria-selected")).toBeNull();
+    expect(plus.tabIndex).toBe(0);
+    expect(host.querySelector(".toolchest-set-header")?.textContent).toContain("Bottenplan");
+    expect(host.querySelector(".toolchest-set-header")?.textContent).toContain("Project");
+    expect(host.querySelector(".toolchest-set-header")?.textContent).toContain("1 tool");
+    expect(host.querySelector(".toolchest-main")?.textContent).not.toMatch(
+      /add.*takeoff.*template/i,
+    );
     expect(host.querySelector<HTMLElement>(".toolchest-tile")?.tabIndex).toBe(0);
     expect(host.querySelector(".toolchest-tile .toolchest-badge-type")).not.toBeNull();
+    expect(projectSet.id).not.toBe(localSet.id);
   });
 
-  it("filters own sets by source multi-select and search, and localises in Swedish", async () => {
+  it("filters own sets by source, guards the last source and localises in Swedish", async () => {
     const projectSet = createdSet("project", { name: "Doors" });
     const localSet = createdSet("local", { name: "Clips" });
     insertToolForHome("project", projectSet.id, {
@@ -144,6 +187,7 @@ describe("tool chest panel", () => {
     const host = document.createElement("div");
     document.body.append(host);
     renderToolChestPanel(host);
+    const live = host.querySelector<HTMLElement>(".toolchest-sources-status")!;
     const titles = () =>
       [...host.querySelectorAll<HTMLButtonElement>(".toolchest-setrail-btn")].map(
         (btn) => btn.title,
@@ -151,12 +195,29 @@ describe("tool chest panel", () => {
     expect(titles().some((title) => title?.includes("Doors"))).toBe(true);
     expect(titles().some((title) => title?.includes("Clips"))).toBe(true);
 
-    const pills = [...host.querySelectorAll<HTMLButtonElement>(".toolchest-source-pill")];
+    let pills = [...host.querySelectorAll<HTMLButtonElement>(".toolchest-source-pill")];
     pills[1].click();
     expect(getToolChestState().sources).toEqual({ project: true, local: false });
-    expect(host.querySelector(".toolchest-status")?.textContent).toContain("Showing: Project");
+    expect(host.querySelector<HTMLElement>(".toolchest-sources-status")).toBe(live);
+    expect(live.textContent).toBe("Tools from: Project");
+    expect(host.querySelector(".toolchest-status")).toBeNull();
     expect(titles().some((title) => title?.includes("Clips"))).toBe(false);
     expect(titles().some((title) => title?.includes("Doors"))).toBe(true);
+
+    pills = [...host.querySelectorAll<HTMLButtonElement>(".toolchest-source-pill")];
+    expect(pills[0].getAttribute("aria-pressed")).toBe("true");
+    expect(pills[0].title).toBe("At least one source must be selected");
+    pills[0].click();
+    expect(getToolChestState().sources).toEqual({ project: true, local: false });
+    expect(pills[0].getAttribute("aria-pressed")).toBe("true");
+    expect(live.textContent).toBe("At least one source must be selected");
+
+    pills[1].click();
+    expect(getToolChestState().sources).toEqual({ project: true, local: true });
+    expect(live.textContent).toBe("Tools from: Project + This computer");
+    expect(host.querySelectorAll<HTMLButtonElement>(".toolchest-source-pill")[0].title).toBe("");
+    setToolChestSources({ project: false, local: false });
+    expect(getToolChestState().sources).toEqual({ project: true, local: true });
 
     const search = host.querySelector<HTMLInputElement>(".toolchest-search-input")!;
     setInput(search, "Door");
@@ -168,12 +229,12 @@ describe("tool chest panel", () => {
     try {
       renderToolChestPanel(host);
       expect(host.querySelector(".toolchest-title")?.textContent).toContain("Verktygslådan");
+      expect(host.querySelector(".toolchest-sources-label")?.textContent).toBe("Verktyg från:");
       expect(host.querySelector<HTMLInputElement>(".toolchest-search-input")?.placeholder).toBe(
         "Sök namn eller tagg…",
       );
-      expect(host.querySelector<HTMLButtonElement>(".toolchest-setrail-btn")?.title).toContain(
-        "Start",
-      );
+      expect(titles().some((title) => title?.includes("Start"))).toBe(false);
+      expect(titles()[0]).toBe("Favoriter (0)");
     } finally {
       await setLanguagePreference("en");
     }
@@ -207,6 +268,7 @@ describe("tool chest panel", () => {
     const host = document.createElement("div");
     document.body.append(host);
     renderToolChestPanel(host);
+    expect(host.textContent).toContain("Create your first tool set");
     const plus = [...host.querySelectorAll<HTMLButtonElement>(".toolchest-setrail-btn")].find(
       (button) => button.title === "New tool set",
     )!;

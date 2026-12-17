@@ -17,14 +17,14 @@ import { insertToolForHome } from "./tools";
  * never snapshots.
  */
 
-export interface SystemTemplateEntry {
+export interface TemplateEntry {
   owner: ToolTemplateRef["owner"];
   id: string;
   name: string;
 }
 
-export function systemTemplateEntries(): SystemTemplateEntry[] {
-  const entries: SystemTemplateEntry[] = [];
+export function templateEntries(): TemplateEntry[] {
+  const entries: TemplateEntry[] = [];
   for (const template of store.project?.takeoffTemplates ?? []) {
     entries.push({ owner: "project", id: template.id, name: template.name });
   }

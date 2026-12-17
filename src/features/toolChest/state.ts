@@ -22,10 +22,12 @@ import {
 import { createToolSet, moveSetOrder, type NewToolSetInput } from "./model/set";
 import {
   DEFAULT_SOURCE_SELECTION,
+  normalizeSourceSelection,
+  setsForSource,
   type SourceSelection,
   type ToolChestSource,
 } from "./model/sourceFilter";
-import { starterToolSet } from "./model/starters";
+import { setToolChestActiveSet } from "../../state/toolChestSession";
 import type { TokenValues } from "./model/tokens";
 import {
   loadDisplayName,
@@ -37,25 +39,18 @@ import {
 import { setToolChestSidebarCollapsed, toolChestSidebarCollapsed } from "./uiHost";
 
 /**
- * Tool Chest state and homes: panel/source/selection state, the project
- * sets (schema 30) and the app-local computer library, set CRUD, reorder,
- * duplicate and explicit cross-home copies. UI modules render and dialog;
- * this module owns the decisions and the writes. Project writes go through
- * the pure model in `model/apply.ts` inside one store mutation (one undo
- * step); local writes go through the app-local library. Tool-level writes
- * live in `tools.ts`, placement in `placing.ts`, exchange flows in
- * `flows.ts`.
+ * Tool Chest state and homes: panel/source/selection state, project sets
+ * (schema 30), the app-local computer library, set CRUD and cross-home
+ * copies. Project writes are one store mutation; local writes are app-local.
  */
 
 export type ToolChestSetSelection =
   | { kind: "set"; source: ToolChestSource; setId: string }
-  | { kind: "starter" }
-  | { kind: "system" }
   | { kind: "favourites" }
   | { kind: "recent" };
 
 export interface ArmedTool {
-  source: ToolChestSource | "starter";
+  source: ToolChestSource;
   setId: string;
   tool: ToolChestTool;
   repeat: boolean;
@@ -99,12 +94,13 @@ export interface ToolChestState {
   selection: ToolChestSetSelection;
   search: string;
   armed: ArmedTool | null;
-  recent: Array<{ source: ToolChestSource | "starter"; setId: string; toolId: string }>;
+  recent: Array<{ source: ToolChestSource; setId: string; toolId: string }>;
 }
 
 export const state: ToolChestState = {
   sources: { ...DEFAULT_SOURCE_SELECTION },
-  selection: { kind: "starter" },
+  // Empty id is unset: render adopts the first active own set or shows guidance.
+  selection: { kind: "set", source: "project", setId: "" },
   search: "",
   armed: null,
   recent: [],
@@ -150,12 +146,51 @@ export function toggleToolChestPanel(): void {
   else openToolChestPanel();
 }
 
+function assignSelection(selection: ToolChestSetSelection): ToolChestSetSelection {
+  state.selection = selection;
+  setToolChestActiveSet(
+    selection.kind === "set" && selection.setId
+      ? { source: selection.source, setId: selection.setId }
+      : null,
+  );
+  return selection;
+}
+
+export function defaultToolChestSelection(
+  projectSets: readonly ToolSet[] = getProjectToolSets(),
+  localSets: readonly ToolSet[] = getLocalToolSets(),
+): ToolChestSetSelection {
+  const first = setsForSource(state.sources, projectSets, localSets)[0];
+  return first
+    ? { kind: "set", source: first.source, setId: first.set.id }
+    : { kind: "set", source: state.sources.project ? "project" : "local", setId: "" };
+}
+
+export function ensureToolChestSelection(
+  projectSets: readonly ToolSet[] = getProjectToolSets(),
+  localSets: readonly ToolSet[] = getLocalToolSets(),
+): ToolChestSetSelection {
+  const current = state.selection;
+  if (current.kind !== "set") return current;
+  const homeSets = current.source === "project" ? projectSets : localSets;
+  if (
+    current.setId &&
+    state.sources[current.source] &&
+    homeSets.some((set) => set.id === current.setId)
+  ) {
+    setToolChestActiveSet({ source: current.source, setId: current.setId });
+    return current;
+  }
+  return assignSelection(defaultToolChestSelection(projectSets, localSets));
+}
+
 export function setToolChestSources(sources: SourceSelection): void {
-  state.sources = { ...sources };
+  state.sources = normalizeSourceSelection(sources, state.sources);
+  ensureToolChestSelection();
 }
 
 export function selectToolChestSet(selection: ToolChestSetSelection): void {
-  state.selection = selection;
+  assignSelection(selection);
 }
 
 export function setToolChestSearch(query: string): void {
@@ -275,7 +310,7 @@ export function deleteSetForHome(home: ToolChestSource, setId: string): ToolSet 
     }, "change");
   }
   if (state.selection.kind === "set" && state.selection.setId === setId) {
-    selectToolChestSet({ kind: "starter" });
+    assignSelection(defaultToolChestSelection());
   }
   return existing;
 }
@@ -312,16 +347,13 @@ export function reorderSetForHome(home: ToolChestSource, setId: string, step: nu
  * already resolved any conflict choice; the original is never touched.
  */
 export function copySetToHome(options: {
-  fromHome: ToolChestSource | "starter";
+  fromHome: ToolChestSource;
   setId: string;
   toHome: ToolChestSource;
   choice?: CopyConflictChoice;
   exportedAt?: string;
 }): ToolSet | null {
-  const source =
-    options.fromHome === "starter"
-      ? starterToolSet()
-      : findToolSet(setsForHome(options.fromHome), options.setId);
+  const source = findToolSet(setsForHome(options.fromHome), options.setId);
   if (!source) return null;
   const targets = setsForHome(options.toHome);
   const plan = copySetPlan(source, {
@@ -352,17 +384,6 @@ export function copySetToHome(options: {
     return null;
   }
   return plan.set;
-}
-
-export function makeStarterOwn(home: ToolChestSource): ToolSet | null {
-  const set = copySetToHome({
-    fromHome: "starter",
-    setId: "starter.start",
-    toHome: home,
-    choice: "copy",
-  });
-  if (set) selectToolChestSet({ kind: "set", source: home, setId: set.id });
-  return set;
 }
 
 /** Repaints the rail button state after controller changes the host owns. */

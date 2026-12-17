@@ -30,10 +30,11 @@ import {
 import {
   DEFAULT_SOURCE_SELECTION,
   favouriteTools,
+  normalizeSourceSelection,
   searchTools,
   setsForSource,
+  sourceSelectionLabel,
 } from "../src/features/toolChest/model/sourceFilter";
-import { starterToolSet } from "../src/features/toolChest/model/starters";
 import {
   resolveTemplateRef,
   templateRefResolves,
@@ -249,7 +250,7 @@ describe("tokens", () => {
   });
 });
 
-describe("source filter and start set", () => {
+describe("source filter", () => {
   it("filters sources, searches names/tags and lists favourites", () => {
     const project = makeSet("p1", "Doors");
     project.tools[0].favorite = true;
@@ -272,15 +273,15 @@ describe("source filter and start set", () => {
       searchTools({ project: true, local: false }, [project], [local], "Length", typeWord).project,
     ).toHaveLength(1);
     expect(favouriteTools({ project: true, local: true }, [project], [local])).toHaveLength(2);
-  });
-
-  it("builds the read-only Start demo set with mixed tools and never writes it to a project", () => {
-    const starter = starterToolSet();
-    expect(starter.id).toBe("starter.start");
-    expect(new Set(starter.tools.map((entry) => entry.type)).size).toBeGreaterThan(2);
-    expect(starter.tools.some((entry) => entry.type === "templateRef")).toBe(true);
-    const project = makeProject();
-    expect(project.toolChest).toBeUndefined();
+    expect(sourceSelectionLabel({ project: true, local: true })).toBe("both");
+    expect(sourceSelectionLabel({ project: true, local: false })).toBe("project");
+    expect(sourceSelectionLabel({ project: false, local: true })).toBe("local");
+    expect(
+      normalizeSourceSelection({ project: false, local: false }, { project: true, local: false }),
+    ).toEqual({ project: true, local: false });
+    expect(
+      normalizeSourceSelection({ project: false, local: false }, { project: false, local: false }),
+    ).toEqual(DEFAULT_SOURCE_SELECTION);
   });
 });
 

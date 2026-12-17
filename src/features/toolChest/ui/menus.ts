@@ -5,15 +5,12 @@ import { el } from "../../../ui/dom";
 import { showPopover, type PopoverItem } from "../../../ui/popover";
 import { showModal } from "../../../ui/dialogs";
 import { toast } from "../../../ui/toast";
-import { openSaveAsTemplateDialog, openTakeoffTemplateWizard } from "../../takeoffTemplates";
 import { diffCopy, diffIsEmpty } from "../model/copyPlan";
-import { starterToolSet } from "../model/starters";
 import type { ToolChestSource } from "../model/sourceFilter";
 import { exportSetFlow, importSetFlow } from "../flows";
 import {
   deleteSetForHome,
   duplicateSetForHome,
-  makeStarterOwn,
   nowIso,
   reportToolChestWriteFailure,
   setsForHome,
@@ -47,48 +44,6 @@ export function showSetMenu(
   refresh: () => void,
 ): void {
   const items: PopoverItem[] = [];
-  if (selection.kind === "starter") {
-    for (const home of ["project", "local"] as const) {
-      items.push({
-        label: `${t("toolChest.makeOwn")} · ${homeLabel(home)}`,
-        icon: "copy",
-        disabled: home === "project" && (!store.project || store.readOnly),
-        action: () => {
-          if (makeStarterOwn(home)) {
-            toast(
-              t("toolChest.copyCreated", { source: t("toolChest.sources.starter") }),
-              "success",
-            );
-            const skipped = starterToolSet().tools.filter(
-              (tool) => tool.type === "templateRef",
-            ).length;
-            if (skipped > 0) {
-              toast(t("toolChest.templateRefsSkipped", { count: skipped }), "info");
-            }
-            refresh();
-          }
-        },
-      });
-    }
-    showPopover(anchor, items);
-    return;
-  }
-  if (selection.kind === "system") {
-    items.push(
-      {
-        label: t("toolChest.templateApply"),
-        icon: "grid",
-        action: () => void openTakeoffTemplateWizard(),
-      },
-      {
-        label: t("toolChest.templateSaveAs"),
-        icon: "copy",
-        action: () => void openSaveAsTemplateDialog(),
-      },
-    );
-    showPopover(anchor, items);
-    return;
-  }
   if (selection.kind !== "set") {
     showPopover(anchor, [{ label: t("toolChest.noSets"), icon: "info", disabled: true }]);
     return;

@@ -1348,27 +1348,34 @@ dockad vänsterpanel med en egen ikon högst upp i verktygsfältet. Egna
 verktygsset visas som en ikonrad; varje ruta har ett litet typmärke för
 mätning, räkning, symbol, stämpel, text, form eller mall.
 
-- **Projektet** och **Den här datorn** är två källor som kan visas var för sig,
-  båda eller ingen; statusraden visar valet och sökfältet **Sök namn eller
-  tagg…** filtrerar direkt under. Projektets set ligger i projektfilen (schema
-  30) och följer med projektet och paketet; datorns set ligger i ett lokalt
-  bibliotek utanför projektet (högst 100 set; lagrings- och gränsfel rapporteras
-  i stället för att tyst tappas). Projektet fungerar utan det lokala biblioteket.
-- **+ Nytt verktygsset** skapar ett set med namn, ikon, valfri färg, taggar och
+- **Projektet** och **Den här datorn** är två källor under den synliga etiketten
+  **Verktyg från:** och minst en källa är alltid aktiv: att försöka slå av den
+  sista behåller den aktiv och aviserar att minst en källa måste vara vald.
+  Sökfältet **Sök namn eller tagg…** filtrerar direkt under. Projektets set
+  ligger i projektfilen (schema 30) och följer med projektet och paketet; datorns
+  set ligger i ett lokalt bibliotek utanför projektet (högst 100 set; lagrings-
+  och gränsfel rapporteras i stället för att tyst tappas). Projektet fungerar
+  utan det lokala biblioteket.
+- **Egna set.** Setraden visar **Favoriter** och **Senaste**, sedan dina
+  projekt- och datorset och **+ Nytt verktygsset**; ditt första egna set väljs
+  som standard, eller panelen erbjuder att skapa ett när inget finns. **+ Nytt
+  verktygsset** skapar ett set med namn, ikon, valfri färg, taggar och
   beskrivning. Redigera, duplicera och ta bort från setmenyn; borttagning
   bekräftar ägare, antal verktyg och bilder och rör aldrig den andra källan.
   Ordna med `Alt+Upp`/`Alt+Ner` eller dra en ruta till ett annat set i samma
   källa.
-- **Start** är ett skrivskyddat demoset som ligger fäst först i raden och
-  aldrig skrivs in automatiskt i nya projekt. **Gör till mitt eget set…**
-  kopierar det till Projektet eller Den här datorn med nytt id och
-  `copiedFrom`.
-- **Mängdmallar** är en fäst systemkollektion som läser befintliga schema
-  29-mallar (projekt, lokalt bibliotek och fabriksmallar). **Använd mall…** och
-  **Spara som mall…** leder till samma guide och dialog som Mängd-dialogen;
-  standardmål är projektet med enkel växel till datorn. Egna set kan bara
-  innehålla en mallreferens (id och ägare); den hoppas över vid kopiering och
-  export och rapporteras av projektdiagnostiken när mallen saknas.
+- **Mängdmallar som verktyg.** Verktygslådan har ingen fäst mallkollektion. I
+  **Spara som mall…** (fliken Mängdning eller Mängdningsinställningar →
+  Tabeller) markerar du **Lägg även till som verktyg i Verktygslådan** och
+  väljer ett kompatibelt set: projektmål erbjuder projektets set, biblioteksmål
+  erbjuder datorns set och **Båda** erbjuder båda. Spårningen lagrar mallen i
+  målet och lägger till en mallreferensruta (endast id och ägare, ingen kopia av
+  ögonblicksbilden) med mallens namn; rutan behåller namnet om mallen byter namn
+  senare. En projektmall och dess projekt-set-ruta är ett ångrasteg; skrivningar
+  till mallbiblioteket och datorns set sker app-lokalt utanför projektets
+  historik. Att klicka på rutan öppnar guiden **Nytt mängdjobb** med mallen
+  förvald. Referenser hoppas över vid kopiering och export med en upplysning och
+  rapporteras av projektdiagnostiken när mallen saknas.
 - **Spara som verktyg…** finns i Egenskaper, högerklicksmenyn och panelen. Välj
   **Egenskaper** eller **Kopia**, set och hem (eller båda) och en valfri
   lokaliserad tokenmall. En Kopia lagrar en ögonblicksbild; att redigera ett
@@ -1536,7 +1543,7 @@ inbyggda tabellen utan att erbjuda ett annat standardschema.
 
 **Nytt mängdjobb…** i Mängd-flikens huvud öppnar en guide i två steg. Steg 1 erbjuder tre färdiga mallar (**Dörrar & golv**, **Betong & schakt**, **El & uttag**), dina sparade mallar — märkta **I det här projektet** eller **Mallbiblioteket** — och **Tom start (som idag)**, som stänger guiden utan att ändra något. En projektmall med trasiga referenser markeras med en varning och kan raderas där (ett ångrasteg). Steg 2, **Dina saker**, visar exakt vad mallen kommer att skapa, återanvända eller uppdatera; där projektet redan har samma sak med annat innehåll väljer du **Föredra befintlig** eller **Skapa ny** per konflikt, och Starta förblir inaktiverad tills varje val är gjort. Steget erbjuder också kompakta valfria formulär för ett eget fält, en egen kategori och en egen antalstyp samt huvudkategorins spill, avrundningssteg och tabellbredd — allt valfritt, och ingenting skrivs förrän du trycker **Starta**. Starta tillämpar definitionerna, mängdinställningarna, kortkällorna och starttabellen som ett enda ångrasteg; att tillämpa en mall två gånger skapar inga dubbletter (inbyggda objekt som golvkategorin och dörrantalstypen återanvänds via stabil identitet, aldrig via namn). En mall är ett recept, aldrig ett lås: allt den skapar är vanliga definitioner som du kan döpa om eller ta bort efteråt.
 
-Mallar sparas med **Spara som mall…** på fliken Mängdning och på fliken **Tabeller** i Mängdningsinställningar: en ögonblicksbild av aktuella mängddefinitioner går till det här projektet som standard, med enkel växel till det app-lokala mallbiblioteket på den här datorn eller till båda — en mall med samma namn ersätts bara efter uttrycklig bekräftelse. Från guiden kan du också exportera en mall som JSON-fil och importera en till biblioteket, så en mall kan färdas mellan datorer utan projektpaket.
+Mallar sparas med **Spara som mall…** på fliken Mängdning och på fliken **Tabeller** i Mängdningsinställningar: en ögonblicksbild av aktuella mängddefinitioner går till det här projektet som standard, med enkel växel till det app-lokala mallbiblioteket på den här datorn eller till båda — en mall med samma namn ersätts bara efter uttrycklig bekräftelse. Markera **Lägg även till som verktyg i Verktygslådan** för att lägga till en referensruta i ett kompatibelt set i samma sparning. Från guiden kan du också exportera en mall som JSON-fil och importera en till biblioteket, så en mall kan färdas mellan datorer utan projektpaket.
 
 ### Skapa ett mängdschema
 

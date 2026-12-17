@@ -8,10 +8,15 @@ export {
   createTakeoffTemplate,
   executeTakeoffTemplate,
   planSaveAsTemplate,
+  compatibleToolChestTargets,
+  defaultToolChestTarget,
   removeTakeoffTemplate,
   snapshotFromProject,
   storeTemplateInProject,
   takeoffTemplateConflictKey,
+  toolChestTargetFromKey,
+  toolChestTargetKey,
+  toolTemplateRefForTarget,
 } from "./model";
 export type {
   ApplyTakeoffTemplateOptions,
@@ -32,6 +37,8 @@ export type {
   TakeoffTemplateIdMap,
   TakeoffTemplateReuse,
   TakeoffTemplateSelection,
+  ToolChestTarget,
+  ToolChestTargetSource,
 } from "./model";
 export { factoryTakeoffTemplates } from "./factory";
 export type { FactoryTakeoffTemplate } from "./factory";

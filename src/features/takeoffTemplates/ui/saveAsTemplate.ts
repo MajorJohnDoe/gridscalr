@@ -1,5 +1,6 @@
 import { t } from "../../../i18n";
 import { makeId } from "../../../model/ids";
+import { appendTemplateRefTool } from "../../../model/toolChest";
 import type { TakeoffTemplate } from "../../../model/types";
 import { saveTextFile } from "../../../io/platform";
 import {
@@ -7,6 +8,11 @@ import {
   serializeTakeoffTemplate,
   upsertTakeoffTemplateLibrary,
 } from "../../../io/takeoffTemplateLibrary";
+import {
+  loadLocalToolSets,
+  saveLocalToolSets,
+  TOOL_CHEST_LIBRARY_LIMIT,
+} from "../../../io/toolChestLibrary";
 import { store } from "../../../state/store";
 import { el } from "../../../ui/dom";
 import { toast } from "../../../ui/toast";
@@ -15,14 +21,20 @@ import {
   createTakeoffTemplate,
   planSaveAsTemplate,
   storeTemplateInProject,
+  toolTemplateRefForTarget,
   type TakeoffTemplateDestination,
 } from "../model";
+import { createSaveAsToolChestSection } from "./saveAsToolChestSection";
 
 /**
  * “Spara som mall…”: snapshot the project's current takeoff definitions
- * under a free name into the project, the app library, or both. A same-name
- * entry in a destination is replaced only after an explicit confirmation;
- * nothing is ever overwritten silently.
+ * under a free name into the project, the app library, or both. The optional
+ * “Also add as a tool in Tool Chest” writes a template-reference tile into a
+ * compatible user set; a project template and its project-set reference are
+ * one store mutation (one undo step), while local library/set writes are
+ * app-local and outside project history. A same-name entry in a destination
+ * is replaced only after an explicit confirmation; nothing is overwritten
+ * silently.
  */
 
 function allDefinitionsSelection(project: NonNullable<typeof store.project>) {
@@ -73,6 +85,7 @@ export async function openSaveAsTemplateDialog(): Promise<void> {
   // Default target is the project (the shared home); the computer library
   // and both remain one click away in the same dialog (ADR 0018 decision 5).
   let destination: TakeoffTemplateDestination = "project";
+  const toolSection = createSaveAsToolChestSection();
   for (const value of ["project", "library", "both"] as const) {
     const radio = el("input");
     radio.type = "radio";
@@ -82,6 +95,7 @@ export async function openSaveAsTemplateDialog(): Promise<void> {
     radio.dataset.saveTemplateDestination = value;
     radio.addEventListener("change", () => {
       destination = value;
+      toolSection.updateDestination(value);
     });
     const labelText = t(
       value === "project"
@@ -94,6 +108,7 @@ export async function openSaveAsTemplateDialog(): Promise<void> {
     optionLabel.append(radio, el("span", "", labelText));
     destinations.append(optionLabel);
   }
+  toolSection.updateDestination(destination);
 
   const exportButton = el(
     "button",
@@ -126,6 +141,7 @@ export async function openSaveAsTemplateDialog(): Promise<void> {
     el("p", "modal-message", t("takeoffTemplates.saveAs.subtitle")),
     nameField,
     destinations,
+    toolSection.element,
     exportButton,
   );
 
@@ -136,8 +152,12 @@ export async function openSaveAsTemplateDialog(): Promise<void> {
       { label: t("common.cancel"), value: "__cancel__", ghost: true },
       { label: t("takeoffTemplates.saveAs.save"), value: "save", primary: true },
     ],
-    onValidate: (value) =>
-      value === "save" && !nameInput.value.trim() ? t("dialogs.textRequired") : null,
+    onValidate: (value) => {
+      if (value !== "save") return null;
+      if (!nameInput.value.trim()) return t("dialogs.textRequired");
+      if (!toolSection.isValid()) return t("takeoffTemplates.saveAs.toolSetRequired");
+      return null;
+    },
   });
 
   if (result !== "save") return;
@@ -145,12 +165,20 @@ export async function openSaveAsTemplateDialog(): Promise<void> {
   const name = nameInput.value.replace(/\s+/g, " ").trim().slice(0, 120);
   if (!current || !name) return;
 
+  const target = toolSection.currentTarget();
   const library = loadTakeoffTemplateLibrary();
   const plan = planSaveAsTemplate(current, library, name, destination);
   let template = freshTemplate(current, name);
   let replaced = false;
   let wroteProject = false;
   let librarySaved: boolean | null = null;
+  let addedSetName: string | null = null;
+  const now = new Date().toISOString();
+  const announceAdded = () => {
+    if (addedSetName) {
+      toast(t("takeoffTemplates.saveAs.toolAdded", { set: addedSetName }), "success");
+    }
+  };
 
   if (plan.project.action !== "none") {
     let replaceId: string | undefined;
@@ -164,8 +192,22 @@ export async function openSaveAsTemplateDialog(): Promise<void> {
       replaceId = plan.project.templateId;
       replaced = true;
     }
+    const projectTemplateId = replaceId ?? template.id;
     store.mutate((next) => {
       storeTemplateInProject(next, template, replaceId);
+      if (target?.source === "project") {
+        const set = next.toolChest?.sets.find((entry) => entry.id === target.setId);
+        if (set) {
+          appendTemplateRefTool(
+            set,
+            toolTemplateRefForTarget(target, projectTemplateId),
+            name,
+            makeId("tool"),
+            now,
+          );
+          addedSetName = target.setName;
+        }
+      }
     }, "change");
     wroteProject = true;
   }
@@ -180,6 +222,7 @@ export async function openSaveAsTemplateDialog(): Promise<void> {
       );
       if (!confirmed) {
         if (wroteProject) toast(t("takeoffTemplates.saveAs.saved"), "success");
+        announceAdded();
         return;
       }
       replaceId = plan.library.templateId;
@@ -197,7 +240,32 @@ export async function openSaveAsTemplateDialog(): Promise<void> {
         ),
         "warning",
       );
+      announceAdded();
       return;
+    }
+    if (target?.source === "local") {
+      const sets = loadLocalToolSets();
+      const set = sets.find((entry) => entry.id === target.setId);
+      if (set) {
+        appendTemplateRefTool(
+          set,
+          toolTemplateRefForTarget(target, template.id),
+          name,
+          makeId("tool"),
+          now,
+        );
+        const saved = saveLocalToolSets(sets);
+        if (!saved.ok) {
+          toast(
+            t(saved.reason === "limit" ? "toolChest.localLimit" : "toolChest.localStorageFailed", {
+              limit: TOOL_CHEST_LIBRARY_LIMIT,
+            }),
+            "warning",
+          );
+        } else {
+          addedSetName = target.setName;
+        }
+      }
     }
   }
 
@@ -207,4 +275,5 @@ export async function openSaveAsTemplateDialog(): Promise<void> {
       "success",
     );
   }
+  announceAdded();
 }

@@ -24,7 +24,6 @@ import {
   hasArmedOverrides,
   resetArmedOverrides,
 } from "./overrides";
-import { starterToolSet } from "./model/starters";
 import { localizedTokenName, templateNeedsUser, type TokenValues } from "./model/tokens";
 import { currentTokenValues, nowIso, setsForHome, state, type ArmedTool } from "./state";
 import type { ToolChestSource } from "./model/sourceFilter";
@@ -97,13 +96,13 @@ export function getArmedTool(): ArmedTool | null {
  * delegate to the template wizard from the UI layer.
  */
 export async function armTool(
-  source: ToolChestSource | "starter",
+  source: ToolChestSource,
   setId: string,
   toolId: string,
 ): Promise<boolean> {
   const project = store.project;
   if (!project || store.readOnly) return false;
-  const set = source === "starter" ? starterToolSet() : findToolSet(setsForHome(source), setId);
+  const set = findToolSet(setsForHome(source), setId);
   const tool = set?.tools.find((entry) => entry.id === toolId);
   if (!tool) return false;
 
@@ -302,16 +301,13 @@ function doPlaceCopy(anchor: Point, values: TokenValues): boolean {
  * user draw normally. Never touches the stored tool.
  */
 export async function dropToolChestTool(
-  ref: { source: ToolChestSource | "starter"; setId: string; toolId: string } | null,
+  ref: { source: ToolChestSource; setId: string; toolId: string } | null,
   page: Point,
 ): Promise<boolean> {
   const drag = ref ?? getTileDragRef();
   if (!drag) return false;
   setTileDragRef(null);
-  const set =
-    drag.source === "starter"
-      ? starterToolSet()
-      : findToolSet(setsForHome(drag.source), drag.setId);
+  const set = findToolSet(setsForHome(drag.source), drag.setId);
   const tool = set?.tools.find((entry) => entry.id === drag.toolId);
   if (!tool || tool.type === "templateRef") return false;
   const armed = await armTool(drag.source, drag.setId, drag.toolId);

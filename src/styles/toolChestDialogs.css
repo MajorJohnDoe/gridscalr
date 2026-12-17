@@ -132,15 +132,6 @@
   padding: 2px 8px;
 }
 
-.toolchest-sources-off {
-  margin: 0 0 8px;
-  padding: 8px;
-  border: 1px dashed var(--border-soft, var(--border));
-  border-radius: var(--radius);
-  color: var(--text-muted);
-  font-size: 12px;
-}
-
 .toolchest-override-marker {
   display: inline-flex;
   align-items: center;

@@ -18,9 +18,21 @@ export interface SourceSelection {
 export const DEFAULT_SOURCE_SELECTION: SourceSelection = { project: true, local: true };
 
 export interface ToolSearchHit {
-  source: ToolChestSource | "starter";
+  source: ToolChestSource;
   set: ToolSet;
   tool: ToolChestTool;
+}
+
+/** Keeps at least one source active: both-off keeps the previous selection. */
+export function normalizeSourceSelection(
+  selection: SourceSelection,
+  previous?: SourceSelection,
+): SourceSelection {
+  if (selection.project || selection.local) {
+    return { project: selection.project, local: selection.local };
+  }
+  if (previous && (previous.project || previous.local)) return { ...previous };
+  return { ...DEFAULT_SOURCE_SELECTION };
 }
 
 function normalizedQuery(query: string): string {
@@ -86,13 +98,10 @@ export function searchTools(
   return grouped;
 }
 
-export function sourceSelectionLabel(
-  selection: SourceSelection,
-): "both" | "project" | "local" | "none" {
-  if (selection.project && selection.local) return "both";
-  if (selection.project) return "project";
-  if (selection.local) return "local";
-  return "none";
+export function sourceSelectionLabel(selection: SourceSelection): "both" | "project" | "local" {
+  if (selection.project && !selection.local) return "project";
+  if (selection.local && !selection.project) return "local";
+  return "both";
 }
 
 /** Favourite tools across the enabled sources, in set order. */

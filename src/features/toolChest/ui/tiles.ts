@@ -3,7 +3,7 @@ import type { ToolChestTool } from "../../../model/types";
 import { el } from "../../../ui/dom";
 import { icon } from "../../../ui/icons";
 import { TOOL_TYPE_META } from "../model/tool";
-import { systemTemplateEntries } from "../templates";
+import { templateEntries } from "../templates";
 import type { ToolChestSource } from "../model/sourceFilter";
 import { toolPreviewElement } from "./thumbnails";
 import { getTileDragRef, setTileDragRef, type TileDragRef } from "../dragRef";
@@ -18,7 +18,7 @@ export { getTileDragRef, setTileDragRef, type TileDragRef };
 
 export interface TileOptions {
   tool: ToolChestTool;
-  /** Localized source word shown on the tile (Project / This computer / Start). */
+  /** Localized source word shown on the tile (Project / This computer). */
   sourceLabel: string;
   setName: string;
   armed: boolean;
@@ -131,7 +131,7 @@ export function renderToolTile(options: TileOptions): HTMLElement {
 export function templateResolvesForTile(tool: ToolChestTool, home: ToolChestSource): boolean {
   const ref = tool.templateRef;
   if (!ref) return false;
-  const entries = systemTemplateEntries();
+  const entries = templateEntries();
   if (ref.owner === "factory")
     return entries.some((e) => e.owner === "factory" && e.id === ref.templateId);
   return entries.some(

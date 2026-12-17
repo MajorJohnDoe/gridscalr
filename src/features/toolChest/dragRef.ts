@@ -2,7 +2,7 @@ import type { ToolChestSource } from "./model/sourceFilter";
 
 /** Shared pointer-drag reference for tile moves and drop-on-canvas placement. */
 export interface TileDragRef {
-  source: ToolChestSource | "starter";
+  source: ToolChestSource;
   setId: string;
   toolId: string;
 }

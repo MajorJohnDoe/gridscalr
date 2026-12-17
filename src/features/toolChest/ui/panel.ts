@@ -16,6 +16,7 @@ import {
 import {
   closeToolChestPanel,
   createSetForHome,
+  ensureToolChestSelection,
   getLocalToolSets,
   getProjectToolSets,
   getToolChestState,
@@ -34,10 +35,10 @@ import { openToolChestManagerDialog } from "./manager";
 
 /**
  * Verktygslådan docked panel shell (v8 language): dark header with title,
- * gear and close; source multi-select pills (Projektet / Den här datorn)
- * with a status line; search directly below; an armed-tool ribbon; then
- * the set rail and the main column from `views.ts`. Presentation and
- * events only — writes go through the controller modules.
+ * gear and close; a labelled source filter (Projektet / Den här datorn)
+ * with at least one source always active; search directly below; an armed
+ * tool ribbon; then the set rail and the main column from `views.ts`.
+ * Presentation and events only — writes go through the controller modules.
  */
 
 function homeLabel(home: ToolChestSource): string {
@@ -48,14 +49,37 @@ function isProjectReadOnly(home: ToolChestSource): boolean {
   return home === "project" && store.readOnly;
 }
 
+function sourceAnnouncement(sources: { project: boolean; local: boolean }): string {
+  const words: string[] = [];
+  if (sources.project) words.push(t("toolChest.sources.project"));
+  if (sources.local) words.push(t("toolChest.sources.local"));
+  return `${t("toolChest.sourcesLabel")} ${words.join(" + ")}`;
+}
+
 export function renderToolChestPanel(host: HTMLElement): void {
   const state = getToolChestState();
   const projectSets = getProjectToolSets();
   const localSets = getLocalToolSets();
+  ensureToolChestSelection(projectSets, localSets);
   const railSets: SetRailSetEntry[] = setsForSource(state.sources, projectSets, localSets);
   const favourites = favouriteTools(state.sources, projectSets, localSets);
 
-  host.replaceChildren();
+  // The hidden live region is a stable sibling outside the re-rendered panel
+  // subtree so an announcement survives every replaceChildren cycle.
+  let liveStatus = [...host.children].find(
+    (child): child is HTMLElement =>
+      child instanceof HTMLElement && child.classList.contains("toolchest-sources-status"),
+  );
+  if (!liveStatus) {
+    liveStatus = el("div", "toolchest-sources-status toolchest-sr-only");
+    liveStatus.setAttribute("role", "status");
+    liveStatus.setAttribute("aria-live", "polite");
+  }
+  for (const child of [...host.children]) {
+    if (child !== liveStatus) child.remove();
+  }
+  if (liveStatus.parentElement !== host) host.append(liveStatus);
+
   const panel = el("div", "toolchest-panel");
   host.append(panel);
 
@@ -79,13 +103,15 @@ export function renderToolChestPanel(host: HTMLElement): void {
   header.append(title, gear, close);
   panel.append(header);
 
-  /* Source multi-select + status */
+  /* Source multi-select with a visible label; at least one source stays on. */
   const sourceRow = el("div", "toolchest-sources");
   sourceRow.setAttribute("role", "group");
-  sourceRow.setAttribute(
-    "aria-label",
-    t("toolChest.sources.project") + " / " + t("toolChest.sources.local"),
-  );
+  const sourceLabelId = "toolchest-sources-label";
+  const sourceLabel = el("span", "toolchest-sources-label", t("toolChest.sourcesLabel"));
+  sourceLabel.id = sourceLabelId;
+  sourceRow.setAttribute("aria-labelledby", sourceLabelId);
+  sourceRow.append(sourceLabel);
+  const activeCount = Number(state.sources.project) + Number(state.sources.local);
   for (const home of ["project", "local"] as const) {
     const active = state.sources[home];
     const pill = el(
@@ -95,40 +121,29 @@ export function renderToolChestPanel(host: HTMLElement): void {
     pill.type = "button";
     pill.setAttribute("aria-pressed", String(active));
     pill.innerHTML = `${icon(active ? "check" : "plus", 12)}<span>${homeLabel(home)}</span>`;
+    if (active && activeCount === 1) pill.title = t("toolChest.sourcesMinOne");
     pill.addEventListener("click", () => {
+      if (
+        state.sources[home] &&
+        Number(state.sources.project) + Number(state.sources.local) === 1
+      ) {
+        liveStatus.textContent = t("toolChest.sourcesMinOne");
+        return;
+      }
       const next = { ...state.sources, [home]: !state.sources[home] };
       setToolChestSources(next);
-      if (
-        state.selection.kind === "set" &&
-        ((state.selection.source === "project" && !next.project) ||
-          (state.selection.source === "local" && !next.local))
-      ) {
-        selectToolChestSet({ kind: "starter" });
-      }
       renderToolChestPanel(host);
     });
     sourceRow.append(pill);
   }
   panel.append(sourceRow);
+  liveStatus.textContent = sourceAnnouncement(state.sources);
 
-  const status = el("div", "toolchest-status");
-  status.setAttribute("role", "status");
-  status.setAttribute("aria-live", "polite");
-  status.textContent = t(
-    sourceFilterLabel(state.sources) === "both"
-      ? "toolChest.showingBoth"
-      : sourceFilterLabel(state.sources) === "project"
-        ? "toolChest.showingProject"
-        : sourceFilterLabel(state.sources) === "local"
-          ? "toolChest.showingLocal"
-          : "toolChest.showingNone",
-  );
-  panel.append(status);
   const localReport = loadLocalToolSetsWithReport();
   if (localReport.dropped > 0) {
     const truncated = el(
       "div",
-      "toolchest-status toolchest-warning",
+      "toolchest-local-warning",
       t("toolChest.localTruncated", {
         count: localReport.dropped,
         limit: TOOL_CHEST_LIBRARY_LIMIT,
@@ -285,17 +300,4 @@ async function createSetFlow(host: HTMLElement): Promise<void> {
   if (!createSetForHome(edited.home, edited)) return;
   toast(t("toolChest.setCreated"), "success");
   renderToolChestPanel(host);
-}
-
-function sourceFilterLabel(selection: {
-  project: boolean;
-  local: boolean;
-}): "both" | "project" | "local" | "none" {
-  return selection.project && selection.local
-    ? "both"
-    : selection.project
-      ? "project"
-      : selection.local
-        ? "local"
-        : "none";
 }

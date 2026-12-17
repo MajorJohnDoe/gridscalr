@@ -1,7 +1,7 @@
 # ADR 0018: Verktygslådan (Tool Chest), schema 30 and two homes
 
 - Status: Accepted; Phase 1 core implemented for [#573](https://github.com/MajorJohnDoe/gridscalr/issues/573) on epic [#572](https://github.com/MajorJohnDoe/gridscalr/issues/572)
-- Date: 2026-12-16
+- Date: 2026-12-16 (updated 2026-12-17: pinned Start/Mängdmallar rail collections removed; takeoff templates become reference tools from “Save as template…”)
 - Deciders: GridScalr maintainer
 - Supersedes: none
 - Related: [0001](0001-feature-modules.md), [0010](0010-project-file-integrity.md), [0013](0013-module-first-foundation.md), [0017](0017-movable-non-modal-dialogs.md)
@@ -16,9 +16,9 @@ sharing those collections as a file. The approved Version 3 design report
 (`exports/toolchest/toolchest-report-v3.html`, kept outside the repository)
 decides the product shape: **Verktygslådan** in Swedish UI, **Tool Chest** in
 English UI, with user-created tool sets as the organising category, two
-homes (the project and this computer), a pinned read-only demo set, a pinned
-takeoff-template system collection, copy-on-place semantics and a
-`Ctrl+Alt+T` toggle. Images and sanitized SVG tools are Phase 2 and are not
+homes (the project and this computer), user sets as the only rail entries
+(no built-in demo set or pinned template collection), copy-on-place semantics
+and a `Ctrl+Alt+T` toggle. Images and sanitized SVG tools are Phase 2 and are not
 part of this ADR's Phase 1 scope.
 
 This ADR records the architecture and the module map **before** production
@@ -117,21 +117,32 @@ commands with confirmation. Temporary overrides while armed (category,
 room, stamp text, token values) change session state only and are never
 written back to the tool.
 
-### 5. Pinned system collections are not user sets
+### 5. Takeoff templates are reference tools, not a pinned collection
 
-- **Start** is a built-in, read-only demo set generated in code and
-  translated through message keys. It is pinned at the front of the set
-  rail, is never written into a project automatically, and "Gör till mitt
-  eget set…" deep-copies it into either home with a new id and
-  `copiedFrom: { store: "starter", … }`.
-- **Mängdmallar** is a pinned, non-deletable, non-renameable,
-  non-exportable system collection that reads the existing schema 29
-  storage directly — project `takeoffTemplates`, the local template library
-  and the factory templates. No template snapshot is duplicated into
-  `toolChest`. A user set may hold a template-reference tool
-  (`templateRef: { owner, templateId }`, id + owner only); references are
-  skipped with a clear notice on cross-home copy, export and package
-  inclusion, and a missing reference is reported by the project doctor.
+- The set rail is purely user-focused: **Favourites**, **Recent**, a
+  separator, the user's own project and computer sets, and **+ New tool set**.
+  There is no built-in Start demo set and no pinned Mängdmallar system
+  collection. The first render selects a user's own set when one exists and
+  otherwise shows new-set guidance; no dangling built-in fallback is stored.
+- Template storage stays in schema 29 (project `takeoffTemplates`, the local
+  template library and the factory catalogue); no template snapshot is
+  duplicated into `toolChest`. A user set may hold a template-reference tool
+  (`templateRef: { owner, templateId }`, id + owner only).
+- The only way to add a template tile to a set is **Save as template…**:
+  its **Also add as a tool in Tool Chest** checkbox and compatible set picker
+  add the reference in the same save. Project destinations offer project sets
+  (owner `project`), library-only destinations offer computer sets (owner
+  `local`), and **Both** offers both with the owner matching each set; a
+  library-only save never offers (and cannot write to) a project set. A
+  project template and its project-set reference are one store mutation (one
+  undo step); local library and local set writes are app-local and outside
+  project history, so with **Both** and a local set only the project part is
+  undoable. The tile stores the template name at creation and keeps that name
+  if the template is renamed later; resolution is always by stable id.
+- References are skipped with a clear notice on cross-home copy, export and
+  package inclusion, and a missing reference is reported by the project
+  doctor and shown as a missing-template badge; deleting a template never
+  silently removes a tile.
 
 ### 6. Dynamic tokens resolve to snapshots
 
@@ -185,7 +196,6 @@ src/features/toolChest/
   model/fromItem.ts             snapshots built from a selection
   model/place.ts                arm plans and copy-placement item building
   model/tokens.ts               canonical/localized tokens, resolution, preview
-  model/starters.ts             the read-only Start demo set
   model/templateRefs.ts         template-reference resolution without storage
   model/validate.ts             local-library validation reusing model rules
   io/localLibrary.ts            app-local library + display-name storage
@@ -194,20 +204,24 @@ src/features/toolChest/
   tools.ts                      tool-level writes, save/update from selection
   placing.ts                    arming, canvas ghost/place hooks, recent tools
   dynamic.ts                    explicit dynamic-value refresh preview flow
-  templates.ts                  Mängdmallar readers, template apply/ref actions
+  templates.ts                  template-reference readers, apply/ref actions
   flows.ts                      per-set export/import and package prompt
   uiHost.ts                     sidebar-layout callback seam (no import cycle)
   controller/public surface     index.ts re-exports the controller modules
-  ui/panel.ts                   docked panel: header, sources, search, status
-  ui/setRail.ts                 set icon rail, pinned systems, reorder keys
+  ui/panel.ts                   docked panel: header, labelled sources, search, live status
+  ui/setRail.ts                 set icon rail: favourites/recent, own sets, new set
   ui/views.ts                   panel main column views and tile grid
   ui/tiles.ts                   tool tiles, type badges, grid keyboard nav
-  ui/tileMenus.ts               tile and system-template menus
+  ui/tileMenus.ts               tile menus and template-reference activation
   ui/menus.ts                   set menu and update-copy preview flow
   ui/thumbnails.ts              tile preview rendering (no image tools in Ph. 1)
   ui/setEditor.ts               new/edit set dialog, delete confirmation
   ui/saveDialog.ts              save-from-selection/update/add-to-set dialogs
   ui/manager.ts                 manage dialog (homes, import/export, package)
+src/io/toolChestLibrary.ts      app-local tool library shared with save-as-template
+src/state/toolChestSession.ts   session-only active-set pointer shared across features
+features/takeoffTemplates/model/saveAsToolChest.ts destination/owner compatibility targets
+features/takeoffTemplates/ui/saveAsToolChestSection.ts “add as a tool” checkbox and set picker
 src/styles/toolChest.css        panel, rail, tiles, search and sources
 src/styles/toolChestDialogs.css dialogs, editor, manager and armed chip
 ```
@@ -224,7 +238,7 @@ pointer controller consults for copy-mode placement.
   existing newer-version message; no data is silently dropped by an older
   app because it never opens them.
 - Two homes with the same set name coexist; identity is always the stable
-  id plus the home, and the UI badges the home (P/D/S/M markers).
+  id plus the home, and the UI badges the home (P/D markers).
 - Excluded work stays excluded: no image/SVG tools or image-heavy local
   storage (Phase 2, epic #572), no automatic tool update setting, no cloud
   sync or network sharing, no live links between copies.
@@ -238,11 +252,11 @@ pointer controller consults for copy-mode placement.
   Version 3; user sets are the categories and type is a tile badge.
 - **Moving sets between homes** ("flytta"): rejected; every cross-home
   operation is a copy that leaves the original untouched.
-- **Storing demo sets in new projects**: rejected; the Start set is
-  app-local and read-only until the user copies it.
+- **Shipping a built-in demo set or pinned system collection in the rail**:
+  rejected in the final panel design; the rail is purely the user's own sets
+  and templates become reference tiles from **Save as template…**.
 - **Duplicating takeoff-template snapshots into `toolChest`**: rejected;
-  Mängdmallar reads the schema 29 storage directly and user sets hold
-  references only.
+  template storage stays in schema 29 and user sets hold references only.
 - **Live token evaluation at render/export**: rejected; placement resolves
   tokens to a deterministic editable snapshot.
 - **Network/cloud shared sets with locks**: rejected; explicit

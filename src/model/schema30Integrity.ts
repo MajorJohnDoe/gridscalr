@@ -147,7 +147,7 @@ function validateCopiedFrom(set: ToolSet, issues: Issue[]): void {
   const valid =
     typeof from === "object" &&
     from !== null &&
-    (from.store === "project" || from.store === "local" || from.store === "starter") &&
+    (from.store === "project" || from.store === "local") &&
     typeof from.setId === "string" &&
     from.setId.trim() !== "" &&
     typeof from.revision === "number" &&

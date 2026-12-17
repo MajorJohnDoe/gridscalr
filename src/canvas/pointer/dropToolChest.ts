@@ -26,9 +26,7 @@ export function installToolChestDrop(element: HTMLCanvasElement, host: PointerHo
       try {
         const parsed = JSON.parse(raw) as Partial<ToolChestDropRef>;
         if (
-          (parsed.source === "project" ||
-            parsed.source === "local" ||
-            parsed.source === "starter") &&
+          (parsed.source === "project" || parsed.source === "local") &&
           typeof parsed.setId === "string" &&
           typeof parsed.toolId === "string"
         ) {

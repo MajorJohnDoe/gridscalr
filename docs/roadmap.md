@@ -124,8 +124,8 @@ new data.
 **Verktygslådan (Tool Chest) — Phase 1 core** is complete on schema 30
 ([#573](https://github.com/MajorJohnDoe/gridscalr/issues/573), epic
 [#572](https://github.com/MajorJohnDoe/gridscalr/issues/572), ADR 0018): user
-tool sets in the project and on this computer, the read-only Start demo set,
-pinned Mängdmallar template references, independent copy semantics with
+tool sets in the project and on this computer, takeoff-template reference
+tiles added from **Save as template…**, independent copy semantics with
 `copiedFrom`, copy-on-place tools, dynamic text tokens, per-set
 `.gridscalr-tools` export/import and opt-in local sets in project packages.
 Image and SVG tools remain Phase 2.

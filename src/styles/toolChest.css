@@ -6,7 +6,7 @@
   flex-direction: column;
   min-height: 0;
   height: 100%;
-  background: var(--surface-panel);
+  background: var(--toolchest-panel);
   color: var(--text-primary);
 }
 
@@ -15,7 +15,7 @@
   align-items: center;
   gap: 4px;
   padding: 6px 8px 6px 10px;
-  background: var(--dialog-head);
+  background: var(--toolchest-header);
   border-bottom: 1px solid var(--border-strong, var(--border));
 }
 
@@ -59,8 +59,16 @@
 
 .toolchest-sources {
   display: flex;
-  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
   padding: 8px 10px 0;
+}
+
+.toolchest-sources-label {
+  color: var(--text-muted);
+  font-size: 11px;
+  white-space: nowrap;
 }
 
 .toolchest-source-pill {
@@ -85,10 +93,22 @@
   font-weight: 600;
 }
 
-.toolchest-status {
+.toolchest-local-warning {
   padding: 5px 12px 0;
   font-size: 11px;
   color: var(--text-muted);
+}
+
+.toolchest-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .toolchest-search {
@@ -129,6 +149,7 @@
 
 .toolchest-rail-host {
   flex: 0 0 auto;
+  background: var(--toolchest-rail);
   border-right: 1px solid var(--border-soft, var(--border));
   overflow-y: auto;
   padding: 8px 6px;
@@ -372,11 +393,4 @@
   border: 1px solid var(--border-soft, var(--border));
   border-radius: var(--radius);
   background: var(--dialog-panel, var(--surface-raised));
-}
-
-.toolchest-starter-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 10px;
 }

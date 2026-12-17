@@ -43,6 +43,10 @@
   --chrome-topbar: linear-gradient(180deg, #303337 0%, #2a2b2e 100%);
   --chrome-rail: linear-gradient(180deg, #2e3034 0%, #26272a 100%);
   --surface-tab: #2c2c2e;
+  /* Verktygslådan surfaces: darker panel, header band and set-rail host. */
+  --toolchest-panel: #2a2a2c;
+  --toolchest-header: #232325;
+  --toolchest-rail: #212123;
   --surface-sunken: #26272a;
   --surface-inset: #202123;
   --surface-inset-foot: rgb(255 255 255 / 8%);

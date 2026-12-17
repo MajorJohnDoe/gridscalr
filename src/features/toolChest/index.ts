@@ -10,13 +10,14 @@ export {
   copySetToHome,
   createSetForHome,
   currentTokenValues,
+  defaultToolChestSelection,
   deleteSetForHome,
   duplicateSetForHome,
+  ensureToolChestSelection,
   getLocalToolSets,
   getProjectToolSets,
   getToolChestState,
   isToolChestPanelOpen,
-  makeStarterOwn,
   nowIso,
   openToolChestPanel,
   selectToolChestSet,
@@ -61,8 +62,8 @@ export { refreshDynamicValues, selectionHasDynamicText } from "./dynamic";
 export {
   addTemplateRefToSet,
   applyTemplateRef,
-  systemTemplateEntries,
-  type SystemTemplateEntry,
+  templateEntries,
+  type TemplateEntry,
 } from "./templates";
 export { renderToolChestPanel } from "./ui/panel";
 export { bindToolChestUiHost } from "./uiHost";
@@ -99,8 +100,10 @@ export { createToolSet, freeSetName, moveSetOrder, orderedSets } from "./model/s
 export {
   DEFAULT_SOURCE_SELECTION,
   favouriteTools,
+  normalizeSourceSelection,
   searchTools,
   setsForSource,
+  sourceSelectionLabel,
   toolMatchesSearch,
   type SourceSelection,
   type ToolChestSource,
@@ -119,7 +122,6 @@ export {
   templateNeedsUser,
   type TokenValues,
 } from "./model/tokens";
-export { starterToolSet } from "./model/starters";
 export { resolveTemplateRef, templateRefResolves } from "./model/templateRefs";
 export {
   copySetPlan,
