@@ -40,6 +40,7 @@ import {
   presetEditor,
   section,
 } from "./settingsControls";
+import { loadDisplayName, localizedTokenName, saveDisplayName } from "../features/toolChest";
 import { autosaveSection } from "./settings/autosave";
 import { backupSection } from "./settings/backups";
 import { diagnosticsSection } from "./settings/diagnostics";
@@ -93,12 +94,24 @@ function generalSection(): HTMLElement {
     setThemePreference(themeSelect.value as ThemePreference);
   });
 
+  const displayNameInput = el("input", "input");
+  displayNameInput.type = "text";
+  displayNameInput.value = loadDisplayName();
+  displayNameInput.maxLength = 80;
+  displayNameInput.placeholder = t("preferences.toolChest.placeholder");
+  displayNameInput.setAttribute("aria-label", t("preferences.toolChest.label"));
+  displayNameInput.addEventListener("change", () => {
+    saveDisplayName(displayNameInput.value);
+  });
+
   wrap.append(
     field(t("language.label"), select),
     field(t("preferences.theme"), themeSelect),
     el("p", "settings-note", t("preferences.theme.note")),
     field(t("preferences.csv.format"), csvSelect),
     el("p", "settings-note", t("preferences.csv.note")),
+    field(t("preferences.toolChest.label"), displayNameInput),
+    el("p", "settings-note", t("preferences.toolChest.note", { user: localizedTokenName("user") })),
   );
   return wrap;
 }

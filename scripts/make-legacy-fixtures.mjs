@@ -286,7 +286,19 @@ function drawingItems(version) {
         ],
         { text: "Check valve", fontSize: 12 },
       ),
-      item(version, "item_stamp", "stamp", [{ x: 340, y: 420 }], { text: "APPROVED" }),
+      item(version, "item_stamp", "stamp", [{ x: 340, y: 420 }], {
+        text: version >= 30 ? "APPROVED 2026-01-01" : "APPROVED",
+        // Schema 30: the resolved snapshot above plus its token template.
+        ...(version >= 30
+          ? {
+              dynamicText: {
+                template: "APPROVED {date}",
+                resolved: "APPROVED 2026-01-01",
+                resolvedAt: NOW,
+              },
+            }
+          : {}),
+      }),
       item(
         version,
         "item_cloud",
@@ -753,6 +765,88 @@ function takeoffTemplatesFor(version) {
   ];
 }
 
+function toolChestFor(version) {
+  if (version < 30) return undefined;
+  // Schema 30: one project tool set with mixed tool types and a template
+  // reference (id + owner only, never a snapshot) to the fixture's own
+  // schema-29 takeoff template.
+  return {
+    version: 1,
+    sets: [
+      {
+        id: "toolset_fixture",
+        name: "Fixture tools",
+        icon: "toolbox",
+        color: "#1971c2",
+        tags: ["fixture", "legacy"],
+        description: "Migration corpus tool set.",
+        favorite: true,
+        order: 0,
+        revision: 2,
+        updatedAt: NOW,
+        tools: [
+          {
+            id: "tool_measure_length",
+            name: "Floor length",
+            type: "measure",
+            mode: "properties",
+            payload: {
+              measurementKind: "length",
+              categoryId: "cat_floor",
+              room: "Room A",
+              color: "#e30613",
+              strokeWidth: 2,
+            },
+            tags: ["measure"],
+            favorite: false,
+            createdAt: NOW,
+            updatedAt: NOW,
+          },
+          {
+            id: "tool_stamp_reviewed",
+            name: "Reviewed stamp",
+            type: "stamp",
+            mode: "copy",
+            payload: {
+              color: "#2f9e44",
+              fontSize: 12,
+              textTemplate: "Reviewed {user} {date}",
+              itemTemplate: {
+                kind: "stamp",
+                points: [{ x: 0, y: 0 }],
+                color: "#2f9e44",
+                strokeWidth: 2,
+                text: "Reviewed 2026-01-01",
+                fontSize: 12,
+                dynamicText: {
+                  template: "Reviewed {user} {date}",
+                  resolved: "Reviewed 2026-01-01",
+                  resolvedAt: NOW,
+                },
+              },
+            },
+            tags: ["stamp"],
+            favorite: true,
+            createdAt: NOW,
+            updatedAt: NOW,
+          },
+          {
+            id: "tool_template_ref",
+            name: "Doors and floors template",
+            type: "templateRef",
+            mode: "apply",
+            templateRef: { owner: "project", templateId: "template_doors_floors" },
+            tags: ["template"],
+            favorite: false,
+            createdAt: NOW,
+            updatedAt: NOW,
+          },
+        ],
+      },
+    ],
+  };
+}
+
 function metadataFor(version) {
   if (version < 22) return undefined;
   return {
@@ -795,6 +889,8 @@ function buildFixture(version, { rich = false } = {}) {
   if (schedules) project.schedules = schedules;
   const takeoffTemplates = takeoffTemplatesFor(version);
   if (takeoffTemplates) project.takeoffTemplates = takeoffTemplates;
+  const toolChest = toolChestFor(version);
+  if (toolChest) project.toolChest = toolChest;
   const assets = assetsFor(version);
   if (assets) project.assets = assets;
   if (version >= 24) {
@@ -849,5 +945,6 @@ write("schema-26.gridscalr", buildFixture(26, { rich: true }));
 write("schema-27.gridscalr", buildFixture(27, { rich: true }));
 write("schema-28.gridscalr", buildFixture(28, { rich: true }));
 write("schema-29.gridscalr", buildFixture(29, { rich: true }));
+write("schema-30.gridscalr", buildFixture(30, { rich: true }));
 
-console.log("Wrote schema 1-22, schema-23-full through schema-29 fixtures.");
+console.log("Wrote schema 1-22, schema-23-full through schema-30 fixtures.");

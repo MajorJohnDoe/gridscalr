@@ -2,6 +2,7 @@
 export interface AltShortcutActions {
   openQuantities: () => void;
   openSpaces: () => void;
+  toggleToolChest?: () => void;
 }
 
 export function altShortcut(event: KeyboardEvent, actions: AltShortcutActions): boolean {
@@ -14,6 +15,11 @@ export function altShortcut(event: KeyboardEvent, actions: AltShortcutActions): 
   if (event.code === "KeyR") {
     event.preventDefault();
     actions.openSpaces();
+    return true;
+  }
+  if (event.code === "KeyT") {
+    event.preventDefault();
+    actions.toggleToolChest?.();
     return true;
   }
   return false;

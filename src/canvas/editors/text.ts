@@ -11,10 +11,12 @@ import { t } from "../../i18n";
 import type { EditorState } from "./shared";
 import { beginTextEditSession } from "./textSession";
 import { commitTextEdit } from "./textCommit";
+import { armedPropertiesFor } from "../../features/toolChest";
 
 export function startNewText(state: EditorState, point: Point): void {
   if (state.text) void commitTextEdit(state);
   const style = store.ui.style;
+  const fromTool = armedPropertiesFor("text");
   beginTextEditSession(state, {
     mode: "text",
     itemId: null,
@@ -24,11 +26,11 @@ export function startNewText(state: EditorState, point: Point): void {
     text: "",
     color: style.color,
     fontSize: style.fontSize,
-    rotation: 0,
-    bold: false,
-    italic: false,
-    underline: false,
-    align: "left",
+    rotation: fromTool?.rotation ?? 0,
+    bold: fromTool?.textBold === true,
+    italic: fromTool?.textItalic === true,
+    underline: fromTool?.textUnderline === true,
+    align: fromTool?.textAlign ?? "left",
   });
 }
 

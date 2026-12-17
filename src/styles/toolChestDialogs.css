@@ -1,0 +1,149 @@
+/* Verktygslådan dialogs, editor, manager and armed-chip styles (ADR 0018). */
+
+.toolchest-icon-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.toolchest-icon-option {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--border-soft, var(--border));
+  border-radius: var(--radius);
+  background: var(--dialog-inset, var(--surface-sunken));
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.toolchest-icon-option.is-selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.toolchest-home-row,
+.toolchest-mode-row,
+.toolchest-token-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.toolchest-mode-row .is-selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.toolchest-manager-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.toolchest-manager-tabs .is-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.toolchest-manager-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.toolchest-manager-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--border-soft, var(--border));
+  border-radius: var(--radius);
+  background: var(--dialog-panel, var(--surface-raised));
+}
+
+.toolchest-manager-set {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.toolchest-manager-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.toolchest-armed-chip {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 2px 8px;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: var(--accent-soft);
+  font-size: 12px;
+}
+
+.toolchest-armed-chip-name {
+  font-weight: 600;
+}
+
+.toolchest-armed-chip .is-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.tool-rail .toolchest-rail-btn.is-active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--text-primary);
+}
+
+@media (pointer: coarse) {
+  .toolchest-setrail-btn,
+  .toolchest-icon-option {
+    width: 44px;
+    height: 44px;
+  }
+
+  .toolchest-source-pill {
+    min-height: 44px;
+  }
+}
+
+.toolchest-save-summary {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.toolchest-save-type {
+  position: static;
+  align-self: flex-start;
+  padding: 2px 8px;
+}
+
+.toolchest-override-marker {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--status-warning);
+  color: var(--text-on-accent, var(--text-primary));
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.toolchest-token-override {
+  width: 120px;
+  min-width: 0;
+}

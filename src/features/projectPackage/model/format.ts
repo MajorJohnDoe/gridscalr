@@ -40,12 +40,21 @@ export interface PackageOptions {
   includeQuantityExports: boolean;
   includeDrawingPdf: boolean;
   includeSourceScans: boolean;
+  /**
+   * Opt-in local Verktygslådan sets (ADR 0018): off unless the user ticks
+   * sets by stable id in the package dialog. Optional so older callers and
+   * test fixtures that build options literally keep compiling.
+   */
+  includeLocalToolSets?: boolean;
+  localToolSetIds?: string[];
 }
 
 export const DEFAULT_PACKAGE_OPTIONS: PackageOptions = {
   includeQuantityExports: false,
   includeDrawingPdf: false,
   includeSourceScans: false,
+  includeLocalToolSets: false,
+  localToolSetIds: [],
 };
 
 export interface DocumentChecksumOverride {

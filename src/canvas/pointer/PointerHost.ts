@@ -19,6 +19,19 @@ import type { Viewport } from "../viewport";
  * implements this interface; the controller never receives the CanvasView
  * instance itself.
  */
+export interface ToolChestDropRef {
+  source: "project" | "local";
+  setId: string;
+  toolId: string;
+}
+
+/** Canvas seams App hands to the feature (wiring only; logic lives in it). */
+export interface ToolChestCanvasHooks {
+  ghost?: (page: Point) => Draft | null;
+  place?: (page: Point) => boolean;
+  drop?: (ref: ToolChestDropRef | null, page: Point) => boolean | Promise<boolean> | void;
+}
+
 export interface PointerHost {
   isReadOnly(): boolean;
   /** The open project is view-only: inspect and navigate, never edit. */
@@ -94,4 +107,14 @@ export interface PointerHost {
   zoomAt(screen: Point, factor: number): void;
   cancelGesture(): void;
   openContextMenu(clientX: number, clientY: number): void;
+  /**
+   * Verktygslådan copy-mode ghost for an armed tool at the (already snapped)
+   * page point, or null when no copy tool is armed. Optional so read-only
+   * canvases need not implement it.
+   */
+  toolChestGhost?(page: Point): Draft | null;
+  /** Places an armed copy-mode tool; true when the pointer-down was consumed. */
+  placeToolChestCopy?(page: Point): boolean;
+  /** Handles a Tile dragged from the Tool Chest and dropped on the canvas. */
+  dropToolChest?(ref: ToolChestDropRef | null, page: Point): boolean | Promise<boolean> | void;
 }

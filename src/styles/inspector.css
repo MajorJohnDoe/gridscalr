@@ -127,6 +127,7 @@
 
 .inspector-action-row {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   align-items: flex-end;
   padding: 9px 12px;

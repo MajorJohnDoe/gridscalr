@@ -76,7 +76,9 @@ export type Draft =
   | { kind: "ellipse"; start: Point; current: Point }
   | { kind: "highlight-rect"; start: Point; current: Point }
   | { kind: "area-rect"; start: Point; current: Point }
-  | { kind: "area-ellipse"; start: Point; current: Point };
+  | { kind: "area-ellipse"; start: Point; current: Point }
+  /** Ghost preview of an armed Verktygslådan copy-mode tool (translated snapshot). */
+  | { kind: "toolChest"; points: Point[]; cursor: Point };
 
 export interface DraftStyle {
   color: string;
@@ -484,6 +486,29 @@ export function drawDraft(ctx: CanvasRenderingContext2D, scene: DraftScene): voi
     ctx.beginPath();
     points.forEach((p, index) => (index === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
     ctx.stroke();
+    ctx.restore();
+    return;
+  }
+
+  if (draft.kind === "toolChest") {
+    const points = draft.points.map((p) => scene.toScreen(p));
+    ctx.save();
+    ctx.globalAlpha = 0.75;
+    ctx.strokeStyle = scene.style.color;
+    ctx.lineWidth = Math.max(1, scene.style.strokeWidth * zoom);
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    points.forEach((p, index) => (index === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+    if (points.length > 2) ctx.closePath();
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "#f7fbfc";
+    for (const p of points) {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
     ctx.restore();
     return;
   }

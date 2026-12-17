@@ -56,6 +56,13 @@ import {
   uniqueSourceRequests,
 } from "./sources";
 import { t } from "../../i18n";
+import { promptForPackagedToolSets } from "../toolChest";
+import {
+  buildToolSetExports,
+  localToolSetBytes,
+  localToolSetOptions,
+  packagedToolSetTexts,
+} from "./toolSets";
 
 const packageFilters = () => [{ name: t("package.filter"), extensions: ["zip"] }];
 
@@ -82,7 +89,13 @@ async function buildOptionalExports(
   options: PackageOptions,
   host: PackageHost,
 ): Promise<PackageDataRequest[]> {
-  if (!options.includeQuantityExports && !options.includeDrawingPdf) return [];
+  if (
+    !options.includeQuantityExports &&
+    !options.includeDrawingPdf &&
+    !options.includeLocalToolSets
+  ) {
+    return [];
+  }
   const safe = safeArchiveBase(project.name.replace(/\.gridscalr$/i, "") || "Project", "Project");
   const additions: PackageDataRequest[] = [];
   if (options.includeQuantityExports) {
@@ -115,6 +128,7 @@ async function buildOptionalExports(
       });
     }
   }
+  additions.push(...(await buildToolSetExports(options)));
   return additions;
 }
 
@@ -131,11 +145,18 @@ export async function packageProjectFlow(host: PackageHost): Promise<void> {
     project.documents.length,
     tifCount(project),
     true,
-    (selection) => estimatePackageBytes(project, selection),
+    (selection) => estimatePackageBytes(project, selection, localToolSetBytes(selection)),
+    localToolSetOptions().map((set) => ({
+      id: set.id,
+      name: set.name,
+      count: set.toolCount,
+      sizeBytes: set.sizeBytes,
+      skippedTemplateRefs: set.skippedTemplateRefs,
+    })),
   );
   if (!options) return;
 
-  const knownBytes = estimatePackageBytes(project, options);
+  const knownBytes = estimatePackageBytes(project, options, localToolSetBytes(options));
   if (knownBytes > MAX_PACKAGE_TOTAL_BYTES) {
     await messageDialog(
       t("package.couldNotCreate"),
@@ -329,8 +350,10 @@ export async function openPackageFlow(host: PackageHost): Promise<void> {
   }
 
   try {
-    parsePackageManifest(outcome.value.manifestJson);
+    const manifest = parsePackageManifest(outcome.value.manifestJson);
     await host.openProject(outcome.value.projectPath, mode !== "reuse");
+    const toolTexts = await packagedToolSetTexts(manifest, outcome.value.extractedTo);
+    if (toolTexts.length) await promptForPackagedToolSets(toolTexts);
     toast(t("package.opened", { name: inspection.projectName }), "success");
   } catch (error) {
     await messageDialog(t("package.extractedNotOpened"), describeError(error), "warning");

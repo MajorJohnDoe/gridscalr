@@ -158,9 +158,22 @@ ancestor path of every hit.
 | Open Order | `Ctrl+Alt+Q` |
 | Open Takeoff | `Ctrl+Alt+S` |
 | Open space register | `Ctrl+Alt+R` |
+| Open Tool Chest | `Ctrl+Alt+T` |
 
 A wheel over the **Open** row scrolls the tabs sideways; a horizontal wheel or
 `Shift`+wheel scrolls directly. The wheel never zooms or pans the drawing.
+
+## Tool Chest
+
+| Action | Shortcut |
+| --- | --- |
+| Open or close Tool Chest | `Ctrl+Alt+T` |
+| Move focus between set rail buttons | `ArrowUp` / `ArrowDown` |
+| Reorder the selected own set | `Alt+Up` / `Alt+Down` |
+| Move focus between tool tiles | Arrow keys, `Home` / `End` |
+| Arm or place the focused tile | `Enter` or `Space` |
+| Open the focused tile menu | `Shift+F10` or the Menu key |
+| Cancel the armed tool or close the panel | `Esc` |
 
 ## Project and file
 

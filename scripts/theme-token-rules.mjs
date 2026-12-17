@@ -84,6 +84,11 @@ export const REQUIRED = [
   "--surface-sunken",
   "--surface-inset",
   "--surface-inset-foot",
+  /* Verktygslådan (Tool Chest) frame surfaces: darker panel/header/rail
+     steps, each carrying the ordinary text and muted roles. */
+  "--toolchest-panel",
+  "--toolchest-header",
+  "--toolchest-rail",
   /* Dialog surface hierarchy (#554/#556): Steel, Medium Grey and the light
      palettes define their own steps; the shared dark palettes get theirs
      from the fixed ramp block in tokens.css (merged by checkThemeTokens). */
@@ -136,6 +141,13 @@ const PAIRS = [
   ["--text", "--panel-raised", 4.5],
   ["--text", "--panel-hover", 4.5],
   ["--text-strong", "--panel-hover", 4.5],
+  /* Tool Chest frame surfaces are ordinary text and muted-text grounds. */
+  ["--text", "--toolchest-panel", 4.5],
+  ["--text", "--toolchest-header", 4.5],
+  ["--text", "--toolchest-rail", 4.5],
+  ["--muted", "--toolchest-panel", 4.5],
+  ["--muted", "--toolchest-header", 4.5],
+  ["--muted", "--toolchest-rail", 4.5],
   ["--muted", "--bg", 4.5],
   ["--muted", "--bg-deep", 4.5],
   ["--muted-2", "--panel", 4.5],

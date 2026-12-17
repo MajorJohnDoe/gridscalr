@@ -32,6 +32,8 @@ describe("project package dialogs", () => {
       includeQuantityExports: true,
       includeDrawingPdf: false,
       includeSourceScans: true,
+      includeLocalToolSets: false,
+      localToolSetIds: [],
     });
   });
 
@@ -49,6 +51,8 @@ describe("project package dialogs", () => {
       includeQuantityExports: false,
       includeDrawingPdf: false,
       includeSourceScans: true,
+      includeLocalToolSets: false,
+      localToolSetIds: [],
     });
   });
 
@@ -82,6 +86,56 @@ describe("project package dialogs", () => {
     expect(document.body.textContent).toContain("Uncompressed size: 5.0 MB");
     button("Extract here")?.click();
     await expect(pending).resolves.toBe("extract");
+  });
+
+  it("keeps local Tool Chest sets opt-in and returns the selected set ids", async () => {
+    const pending = packageOptionsDialog(1, 0, true, undefined, [
+      { id: "set_a", name: "Site tools", count: 2, sizeBytes: 512 },
+      { id: "set_b", name: "Office tools", count: 1, sizeBytes: 256 },
+    ]);
+    const checkboxes = document.querySelectorAll<HTMLInputElement>('input[type="checkbox"]');
+    expect(checkboxes).toHaveLength(5);
+    expect(checkboxes[3].checked).toBe(false);
+    expect(checkboxes[4].checked).toBe(false);
+    expect(document.body.textContent).toContain("Site tools");
+    checkboxes[4].checked = true;
+    button("Create package")?.click();
+    await expect(pending).resolves.toEqual({
+      includeQuantityExports: false,
+      includeDrawingPdf: false,
+      includeSourceScans: false,
+      includeLocalToolSets: true,
+      localToolSetIds: ["set_b"],
+    });
+  });
+
+  it("uses exportable counts and shows a notice for skipped template references", async () => {
+    const pending = packageOptionsDialog(1, 0, true, undefined, [
+      {
+        id: "set_a",
+        name: "Site tools",
+        count: 1,
+        sizeBytes: 512,
+        skippedTemplateRefs: 2,
+      },
+    ]);
+    expect(document.body.textContent).toContain("Site tools");
+    expect(document.body.textContent).toContain("1 tool");
+    expect(document.body.textContent).not.toContain("template references will be skipped");
+    const checkbox = document.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')[3];
+    checkbox.checked = true;
+    checkbox.dispatchEvent(new Event("change"));
+    expect(document.body.textContent).toContain(
+      "2 template references will be skipped — templates are stored separately.",
+    );
+    button("Create package")?.click();
+    await expect(pending).resolves.toEqual({
+      includeQuantityExports: false,
+      includeDrawingPdf: false,
+      includeSourceScans: false,
+      includeLocalToolSets: true,
+      localToolSetIds: ["set_a"],
+    });
   });
 
   it("reports progress and resolves a completed job", async () => {

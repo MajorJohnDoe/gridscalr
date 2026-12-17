@@ -47,8 +47,9 @@ GridScalr har en kompakt layout med ritningen i fokus.
   Hjälp), ångra/gör om, projektnamnet med ritningen och sidan, punkten för
   osparade ändringar och fönsterknapparna. På macOS sitter systemets
   trafikljusknappar till vänster i samma rad.
-- **Verktygsfältet** – verktyg för markera, panorera, kalibrera, mätning,
-  ritning och symboler, plus en knapp **Markeringar** längst ned. Ett vanligt
+- **Verktygsfältet** – knappen **Verktygslådan** högst upp, sedan verktyg för
+  markera, panorera, kalibrera, mätning, ritning och symboler, plus en knapp
+  **Markeringar** längst ned. Ett vanligt
   klick på en familje- eller variantknapp öppnar dess utrullningsmeny och
   aktiverar också verktyget, så den tidigare vägen med ett klick fortfarande
   fungerar; långtryck eller högerklick öppnar samma utrullningsmeny för
@@ -1340,6 +1341,75 @@ Fält som skapats med omfattningen **Utrymme** i **Visa → Mängdning –
 inställningar… → Fält** visas i utrymmesformuläret. Värden sparas med
 utrymmet i ett ångrasteg.
 
+## Verktygslådan
+
+**Visa → Verktygslådan…** eller `Ctrl/Cmd+Alt+T` öppnar Verktygslådan som en
+dockad vänsterpanel med en egen ikon högst upp i verktygsfältet. Egna
+verktygsset visas som en ikonrad; varje ruta har ett litet typmärke för
+mätning, räkning, symbol, stämpel, text, form eller mall.
+
+- **Projektet** och **Den här datorn** är två källor under den synliga etiketten
+  **Verktyg från:** och minst en källa är alltid aktiv: att försöka slå av den
+  sista behåller den aktiv och aviserar att minst en källa måste vara vald.
+  Sökfältet **Sök namn eller tagg…** filtrerar direkt under. Projektets set
+  ligger i projektfilen (schema 30) och följer med projektet och paketet; datorns
+  set ligger i ett lokalt bibliotek utanför projektet (högst 100 set; lagrings-
+  och gränsfel rapporteras i stället för att tyst tappas). Projektet fungerar
+  utan det lokala biblioteket.
+- **Egna set.** Setraden visar **Favoriter** och **Senaste**, sedan dina
+  projekt- och datorset och **+ Nytt verktygsset**; ditt första egna set väljs
+  som standard, eller panelen erbjuder att skapa ett när inget finns. **+ Nytt
+  verktygsset** skapar ett set med namn, ikon, valfri färg, taggar och
+  beskrivning. Redigera, duplicera och ta bort från setmenyn; borttagning
+  bekräftar ägare, antal verktyg och bilder och rör aldrig den andra källan.
+  Ordna med `Alt+Upp`/`Alt+Ner` eller dra en ruta till ett annat set i samma
+  källa.
+- **Mängdmallar som verktyg.** Verktygslådan har ingen fäst mallkollektion. I
+  **Spara som mall…** (fliken Mängdning eller Mängdningsinställningar →
+  Tabeller) markerar du **Lägg även till som verktyg i Verktygslådan** och
+  väljer ett kompatibelt set: projektmål erbjuder projektets set, biblioteksmål
+  erbjuder datorns set och **Båda** erbjuder båda. Spårningen lagrar mallen i
+  målet och lägger till en mallreferensruta (endast id och ägare, ingen kopia av
+  ögonblicksbilden) med mallens namn; rutan behåller namnet om mallen byter namn
+  senare. En projektmall och dess projekt-set-ruta är ett ångrasteg; skrivningar
+  till mallbiblioteket och datorns set sker app-lokalt utanför projektets
+  historik. Att klicka på rutan öppnar guiden **Nytt mängdjobb** med mallen
+  förvald. Referenser hoppas över vid kopiering och export med en upplysning och
+  rapporteras av projektdiagnostiken när mallen saknas.
+- **Spara som verktyg…** finns i Egenskaper, högerklicksmenyn och panelen. Välj
+  **Egenskaper** eller **Kopia**, set och hem (eller båda) och en valfri
+  lokaliserad tokenmall. En Kopia lagrar en ögonblicksbild; att redigera ett
+  placerat objekt ändrar aldrig verktyget och tvärtom. **Uppdatera verktyg från
+  urval…** är alltid uttryckligt och bekräftat.
+- Klicka en ruta för att aktivera verktyget, eller dra rutan till ritningen:
+  Kopia placerar en oberoende kopia vid den fästa släppunkten och Egenskaper
+  aktiveras för nästa ritning. Egenskaper använder normal
+  spökförhandsvisning, fästning och mållager; Kopia visar en spökbild och
+  placerar en oberoende kopia vid den fästa punkten. **Repeat** håller verktyget
+  aktiverat och `Esc` avbryter. Ändringar i kontextraden medan verktyget är
+  aktiverat är tillfälliga överstyrningar för nästa placering: en markör visar
+  antalet, det tillfälliga användarvärdet kan ändras intill den och
+  **Återställ överstyrningar** återställer verktygets inställningar utan att
+  ändra det sparade verktyget. **Lägg i set…** kopierar verktyget till ett
+  annat eget set.
+- **Kopiera till Den här datorn…** / **Kopiera till Projektet…** skapar alltid
+  en oberoende kopia med nytt id och `copiedFrom`; originalet ligger kvar
+  ("Kopia skapas – originalet ligger kvar i …"). Konflikter i målhemmet erbjuder
+  **Skapa kopia** med numrerat suffix, **Ersätt** eller **Hoppa över**.
+  **Uppdatera kopia från original…** och **Ersätt med…** visar en förhandsvisning
+  av tillagda, ändrade och borttagna verktyg före skrivning.
+- Text- och stämpelverktyg kan använda kanoniska `{user}`, `{date}` och `{time}`
+  (visas som `{användare}`, `{datum}` och `{tid}` på svenska). De löses vid
+  placering till vanlig redigerbar text; **Uppdatera dynamiska värden…** visar
+  gammal och ny text innan den tillämpas. Ett frivilligt lokalt visningsnamn
+  ställs in under **Inställningar → Allmänt** och läses aldrig från OS-kontot.
+- **Exportera set…** skriver en `.gridscalr-tools`-fil med kontrollsumma och
+  förhandsvisning utan att ändra källsetet; **Importera set…** läser filen
+  skrivskyddat och kopierar in i valt hem. Projektpaket innehåller alltid
+  projektets set; lokala set är opt-in avstängt som standard med namn, antal
+  och storlek, och mottagaren får välja per set: datorbibliotek, behåll i
+  projektet eller hoppa över. Bild- och SVG-verktyg ingår inte i denna version.
+
 ## Mängdningsinställningar
 
 Varje mängdningsinställning finns i ett nav: **Visa → Mängdning –
@@ -1473,7 +1543,7 @@ inbyggda tabellen utan att erbjuda ett annat standardschema.
 
 **Nytt mängdjobb…** i Mängd-flikens huvud öppnar en guide i två steg. Steg 1 erbjuder tre färdiga mallar (**Dörrar & golv**, **Betong & schakt**, **El & uttag**), dina sparade mallar — märkta **I det här projektet** eller **Mallbiblioteket** — och **Tom start (som idag)**, som stänger guiden utan att ändra något. En projektmall med trasiga referenser markeras med en varning och kan raderas där (ett ångrasteg). Steg 2, **Dina saker**, visar exakt vad mallen kommer att skapa, återanvända eller uppdatera; där projektet redan har samma sak med annat innehåll väljer du **Föredra befintlig** eller **Skapa ny** per konflikt, och Starta förblir inaktiverad tills varje val är gjort. Steget erbjuder också kompakta valfria formulär för ett eget fält, en egen kategori och en egen antalstyp samt huvudkategorins spill, avrundningssteg och tabellbredd — allt valfritt, och ingenting skrivs förrän du trycker **Starta**. Starta tillämpar definitionerna, mängdinställningarna, kortkällorna och starttabellen som ett enda ångrasteg; att tillämpa en mall två gånger skapar inga dubbletter (inbyggda objekt som golvkategorin och dörrantalstypen återanvänds via stabil identitet, aldrig via namn). En mall är ett recept, aldrig ett lås: allt den skapar är vanliga definitioner som du kan döpa om eller ta bort efteråt.
 
-Mallar sparas med **Spara som mall…** på fliken **Tabeller** i Mängdningsinställningar: en ögonblicksbild av aktuella mängddefinitioner går till det här projektet, till det app-lokala mallbiblioteket på den här datorn, eller till båda — en mall med samma namn ersätts bara efter uttrycklig bekräftelse. Från guiden kan du också exportera en mall som JSON-fil och importera en till biblioteket, så en mall kan färdas mellan datorer utan projektpaket.
+Mallar sparas med **Spara som mall…** på fliken Mängdning och på fliken **Tabeller** i Mängdningsinställningar: en ögonblicksbild av aktuella mängddefinitioner går till det här projektet som standard, med enkel växel till det app-lokala mallbiblioteket på den här datorn eller till båda — en mall med samma namn ersätts bara efter uttrycklig bekräftelse. Markera **Lägg även till som verktyg i Verktygslådan** för att lägga till en referensruta i ett kompatibelt set i samma sparning. Från guiden kan du också exportera en mall som JSON-fil och importera en till biblioteket, så en mall kan färdas mellan datorer utan projektpaket.
 
 ### Skapa ett mängdschema
 
@@ -2967,7 +3037,7 @@ infogas vid en vald position. Att ta bort en sida är en separat, explicit
 åtgärd: den sidans objekt och sidtillstånd tas bort, senare sidor behåller
 sina stabila ID:n, och åtgärden kan inte ångras.
 
-Schema version 28 är det aktuella formatet. Det behåller etikettstorlekarna
+Schema version 30 är det aktuella formatet. Schema 30 lägger till det valfria projektets verktygslåda (`toolChest`) för egna verktygsset och den valfria `dynamicText`-posten på textbärande objekt; migreringen från schema 29 lägger inte till något, så äldre projekt beter sig som förut och en äldre version vägrar en schema 30-fil. Det behåller etikettstorlekarna
 och låsningarna innanför arean från schema 16, OCR-data per sida från
 schema 17, typerna radie/diameter/båge från schema 18, vinkel-, lutnings-
 och volymmätningarna med ett valfritt `depth` från schema 19,
@@ -3020,7 +3090,10 @@ från sin definition vid renderingstid och ingenting kopieras på objektet.
 CSV-rundvandringen för scheman levererades med samma avsnitt; XLSX och
 CSV-import för andra projektdata förblir utanför det. Schema 28 är därför
 formatet som 1.0 levererar; 1.0 självt förblir uppskjutet tills
-släppkvalitetsporten är uppfylld.
+släppkvalitetsporten är uppfylld. Schema 29 lade till sparade mängdmallar och
+flaggan för att utesluta objekt från mängdning. Schema 30 lägger till det
+valfria projektets verktygslåda och `dynamicText` utan att migreringen skapar
+något innehåll.
 
 ## Tangentbord och mus
 
@@ -3036,6 +3109,8 @@ Den fullständiga listan finns i **Hjälp → Kortkommandon** och i
 - `Ctrl/Cmd+Z` ångra, `Ctrl/Cmd+Shift+Z` gör om.
 - `Ctrl/Cmd+0` anpassa till sida, `Ctrl/Cmd+1` verklig storlek.
 - `Ctrl/Cmd+L` öppnar eller stänger markeringslistan.
+- `Ctrl/Cmd+Alt+T` öppnar eller stänger Verktygslådan; `Esc` avbryter ett
+  aktiverat verktyg eller stänger panelen.
 - `Ctrl/Cmd+Alt+S` öppnar fliken Mängdning, och `Ctrl/Cmd+Alt+Q` öppnar
   Beställning.
 - `PageUp` / `PageDown` byter sida.

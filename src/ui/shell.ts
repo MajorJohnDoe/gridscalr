@@ -48,6 +48,7 @@ export interface ShellRefs {
   pageTotal: HTMLElement;
   toolRail: HTMLElement;
   railToggle: HTMLButtonElement;
+  toolChestBtn: HTMLButtonElement;
   markupsBtn: HTMLButtonElement;
   dockTabs: HTMLElement[];
   dockCollapse: HTMLButtonElement;
@@ -154,6 +155,18 @@ export function createShell(root: HTMLElement): ShellRefs {
   toolRail.append(railToggle);
   const railTools = el("div", "tool-rail-tools");
   railTools.id = "tool-rail-tools";
+  // Verktygslådan (Tool Chest) lives at the top of the rail, above the
+  // drawing tools: a dedicated panel toggle with its own active state.
+  const toolChestBtn = el("button", "tool-btn toolchest-rail-btn") as HTMLButtonElement;
+  toolChestBtn.type = "button";
+  toolChestBtn.dataset.toolchestBtn = "";
+  toolChestBtn.innerHTML = icon("toolbox", 19);
+  toolChestBtn.title = t("toolChest.railTooltip", {
+    shortcut: formatShortcut(APP_SHORTCUTS.toolChest),
+  });
+  toolChestBtn.setAttribute("aria-label", t("toolChest.title"));
+  toolChestBtn.setAttribute("aria-pressed", "false");
+  railTools.append(toolChestBtn, el("div", "tool-separator"));
   let lastGroup = "";
   for (const tool of TOOLS) {
     if (tool.libraryOnly) continue;
@@ -407,6 +420,7 @@ export function createShell(root: HTMLElement): ShellRefs {
     pageTotal,
     toolRail,
     railToggle,
+    toolChestBtn,
     markupsBtn,
     dockTabs: dockTabButtons,
     dockCollapse: collapse,
@@ -457,6 +471,10 @@ function relabelToolRail(refs: ShellRefs): void {
     button.title = `${t(family.label)} (${shortcuts})`;
     button.setAttribute("aria-label", t("tool.familyTools", { name: t(family.label) }));
   }
+  refs.toolChestBtn.title = t("toolChest.railTooltip", {
+    shortcut: formatShortcut(APP_SHORTCUTS.toolChest),
+  });
+  refs.toolChestBtn.setAttribute("aria-label", t("toolChest.title"));
   const markupsLabel = refs.markupsBtn.querySelector("span");
   if (markupsLabel) markupsLabel.textContent = t("shell.markups");
   refs.markupsBtn.title = t("shell.markupsListTitle", {

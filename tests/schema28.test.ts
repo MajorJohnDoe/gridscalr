@@ -5,6 +5,7 @@ import { planRepair } from "../src/features/projectIntegrity/repairPlan";
 import { parseProjectWithReport, serializeProject } from "../src/io/projectFile";
 import { compareProjectShape, projectShape, validateProject } from "../src/model/integrity";
 import type { Project } from "../src/model/types";
+import { SCHEMA_VERSION } from "../src/model/types";
 
 const SCHEMA_27 = readFileSync(
   new URL("../fixtures/legacy/schema-27.gridscalr", import.meta.url),
@@ -53,7 +54,7 @@ describe("schema 27 → 28 migration", () => {
   it("adds empty arrays and default summary cards without inventing data", () => {
     const { project, report } = parseProjectWithReport(SCHEMA_27);
     expect(report.migratedFrom).toBe(27);
-    expect(project.schemaVersion).toBe(29);
+    expect(project.schemaVersion).toBe(SCHEMA_VERSION);
     expect(project.fieldDefinitions).toEqual([]);
     expect(project.fieldSets).toEqual([]);
     expect(project.spaces).toEqual([]);

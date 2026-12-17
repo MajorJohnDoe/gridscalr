@@ -3,6 +3,7 @@ import { derivedPdfCacheIsCurrent, isDerivedPdfCacheRef } from "./derivedPdf";
 import { layerHierarchyIssues } from "./layerHierarchy";
 import { validateSchema28 } from "./schema28Integrity";
 import { validateSchema29 } from "./schema29Integrity";
+import { validateSchema30 } from "./schema30Integrity";
 import type { ImageAsset, MarkupItem, PageRecord, Project } from "./types";
 
 /**
@@ -385,6 +386,7 @@ export function validateProject(project: Project): ProjectIssue[] {
 
   issues.push(...validateSchema28(project));
   issues.push(...validateSchema29(project));
+  issues.push(...validateSchema30(project));
   return issues;
 }
 
@@ -405,6 +407,9 @@ export interface ProjectShape {
   schedules: number;
   takeoffTemplates: number;
   customSummaryCards: number;
+  toolChestSets: number;
+  toolChestTools: number;
+  dynamicTexts: number;
   customValues: number;
 }
 
@@ -427,6 +432,12 @@ export function projectShape(project: Project): ProjectShape {
     schedules: project.schedules.length,
     takeoffTemplates: (project.takeoffTemplates ?? []).length,
     customSummaryCards: (project.customSummaryCards ?? []).length,
+    toolChestSets: (project.toolChest?.sets ?? []).length,
+    toolChestTools: (project.toolChest?.sets ?? []).reduce(
+      (total, set) => total + (set.tools?.length ?? 0),
+      0,
+    ),
+    dynamicTexts: items.filter((item) => item.dynamicText !== undefined).length,
     customValues:
       items.reduce((total, item) => total + Object.keys(item.custom ?? {}).length, 0) +
       project.spaces.reduce((total, space) => total + Object.keys(space.custom ?? {}).length, 0),

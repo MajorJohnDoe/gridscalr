@@ -18,6 +18,7 @@ const FIXTURES: ReadonlyArray<{ version: number; file: string }> = [
   { version: 27, file: "schema-27.gridscalr" },
   { version: 28, file: "schema-28.gridscalr" },
   { version: 29, file: "schema-29.gridscalr" },
+  { version: 30, file: "schema-30.gridscalr" },
 ];
 
 function fixtureText(file: string): string {
@@ -257,14 +258,43 @@ function expectIntroducedFields(version: number, project: Project): void {
       roundingStep: 0.5,
     });
     expect(findItem(project, "item_area")?.excludedFromTakeoff).toBe(true);
+  }
+  if (version >= 30) {
+    // Schema 30: the project's own tool set with mixed types, a template
+    // reference (id + owner only) and a dynamic-text stamp snapshot.
+    expect(project.toolChest?.version).toBe(1);
+    expect(project.toolChest?.sets).toHaveLength(1);
+    const set = project.toolChest!.sets[0];
+    expect(set.id).toBe("toolset_fixture");
+    expect(set.tools.map((tool) => tool.type)).toEqual(["measure", "stamp", "templateRef"]);
+    expect(set.tools[2].templateRef).toEqual({
+      owner: "project",
+      templateId: "template_doors_floors",
+    });
+    expect(set.tools[1].payload?.textTemplate).toBe("Reviewed {user} {date}");
+    expect(findItem(project, "item_stamp")?.dynamicText).toEqual({
+      template: "APPROVED {date}",
+      resolved: "APPROVED 2026-01-01",
+      resolvedAt: "2026-01-01T00:00:00.000Z",
+    });
+    expect(findItem(project, "item_stamp")?.text).toBe("APPROVED 2026-01-01");
   } else {
-    // A pre-29 file gets an empty template list and every item counted.
-    expect(project.takeoffTemplates).toEqual([]);
+    // A pre-30 file gains no tool chest and no dynamic text, and a 29 file
+    // still gets its template expectations from the block above.
+    expect(project.toolChest).toBeUndefined();
     expect(
       project.layers
         .flatMap((layer) => layer.items)
-        .every((item) => item.excludedFromTakeoff === undefined),
+        .every((item) => item.dynamicText === undefined),
     ).toBe(true);
+    if (version < 29) {
+      expect(project.takeoffTemplates).toEqual([]);
+      expect(
+        project.layers
+          .flatMap((layer) => layer.items)
+          .every((item) => item.excludedFromTakeoff === undefined),
+      ).toBe(true);
+    }
   }
 }
 
@@ -273,7 +303,7 @@ describe("migration corpus", () => {
     expect(FIXTURES.map((entry) => entry.version)).toEqual(
       Array.from({ length: SCHEMA_VERSION }, (_, index) => index + 1),
     );
-    expect(SCHEMA_VERSION).toBe(29);
+    expect(SCHEMA_VERSION).toBe(30);
   });
 
   for (const { version, file } of FIXTURES) {
@@ -313,6 +343,7 @@ describe("migration corpus", () => {
       expect(second.spaces).toEqual(first.spaces);
       expect(second.schedules).toEqual(first.schedules);
       expect(second.takeoffTemplates).toEqual(first.takeoffTemplates);
+      expect(second.toolChest).toEqual(first.toolChest);
       expect(second.settings.summary).toEqual(first.settings.summary);
 
       // A serialized current-schema project keeps the same page identity.

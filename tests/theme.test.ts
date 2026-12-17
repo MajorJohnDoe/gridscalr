@@ -192,6 +192,32 @@ describe("layers inset surfaces", () => {
     expect(tokens.get("--surface-inset-foot")).toBe("rgb(255 255 255 / 10%)");
   });
 
+  it("drives the Tool Chest frame surfaces from theme tokens, not palette literals", () => {
+    const css = readCss("src/styles/toolChest.css");
+    expect(declarationBlock(css, ".toolchest-panel")).toContain(
+      "background: var(--toolchest-panel);",
+    );
+    expect(declarationBlock(css, ".toolchest-header")).toContain(
+      "background: var(--toolchest-header);",
+    );
+    expect(declarationBlock(css, ".toolchest-rail-host")).toContain(
+      "background: var(--toolchest-rail);",
+    );
+    expect(css).not.toMatch(/#[0-9a-f]{3,8}\b/i);
+    // Steel carries the approved prototype steps; every selectable palette
+    // and the two dormant palette files define their own tuned steps.
+    const steel = parseTokens(readCss("src/styles/themes/steel.css"));
+    expect(steel.get("--toolchest-panel")).toBe("#494949");
+    expect(steel.get("--toolchest-header")).toBe("#3d3d3d");
+    expect(steel.get("--toolchest-rail")).toBe("#3b3b3b");
+    for (const theme of [...THEMES, "graphite", "jade"]) {
+      const tokens = parseTokens(readCss(`src/styles/themes/${theme}.css`));
+      for (const token of ["--toolchest-panel", "--toolchest-header", "--toolchest-rail"]) {
+        expect(tokens.has(token), `${theme}: ${token}`).toBe(true);
+      }
+    }
+  });
+
   it("drives the Layers section surfaces from tokens, not palette literals", () => {
     const css = readCss("src/styles/layerTree.css");
     expect(declarationBlock(css, ".layer-section-rows")).toContain(
@@ -221,6 +247,13 @@ describe("layers inset surfaces", () => {
     expect(
       parseTokens(readCss("src/styles/themes/light-grey.css")).has("--selection-section-wash"),
     ).toBe(true);
+  });
+
+  it("reports a palette that forgets a Tool Chest surface token", () => {
+    const css = readCss("src/styles/themes/steel.css").replace(/\n\s*--toolchest-rail:[^;]+;/, "");
+    expect(checkThemeTokens("steel", css, sharedDialogTokens())).toContain(
+      "steel: missing --toolchest-rail",
+    );
   });
 
   it("reports a palette that forgets an inset surface token", () => {

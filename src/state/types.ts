@@ -39,7 +39,7 @@ export type ToolId =
   | "delta"
   | "symbol";
 
-export type LeftTab = "pages" | "layers" | "symbols";
+export type LeftTab = "pages" | "layers" | "symbols" | "toolchest";
 
 export interface DrawStyle {
   color: string;

@@ -165,10 +165,23 @@ befintliga platser, och en sökning öppnar förfadersvägen för varje träff.
 | Öppna Beställning               | `Ctrl+Alt+Q` |
 | Öppna Mängdning                 | `Ctrl+Alt+S` |
 | Öppna utrymmesregistret         | `Ctrl+Alt+R` |
+| Öppna verktygslådan             | `Ctrl+Alt+T` |
 
 Ett hjul över raden **Öppna** rullar flikarna i sidled; ett horisontellt hjul
 eller `Shift`+hjul rullar direkt. Hjulet zoomar eller panorerar aldrig
 ritningen.
+
+## Verktygslådan
+
+| Åtgärd | Kortkommando |
+| --- | --- |
+| Öppna eller stäng verktygslådan | `Ctrl+Alt+T` |
+| Flytta fokus mellan setknapparna | `ArrowUp` / `ArrowDown` |
+| Ordna det valda egna setet | `Alt+Up` / `Alt+Down` |
+| Flytta fokus mellan verktygsrutorna | Piltangenter, `Home` / `End` |
+| Aktivera eller placera den fokuserade rutan | `Enter` eller `Space` |
+| Öppna ruttmenyn | `Shift+F10` eller menyknappen |
+| Avbryt det aktiverade verktyget eller stäng panelen | `Esc` |
 
 ## Projekt och fil
 

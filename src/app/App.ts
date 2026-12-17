@@ -125,6 +125,7 @@ import { writeProjectConditional } from "../features/saveIntegrity";
 import type { SessionRecoveryController } from "../features/sessionRecovery";
 import { openLineTypeDialog, openRailDialog, openSheetFieldsDialog } from "../features/schematics";
 import { LANGUAGE_CHANGED_EVENT } from "../i18n";
+import * as toolChest from "../features/toolChest";
 
 interface SizeTask {
   page: number;
@@ -253,6 +254,10 @@ export class App {
         setMarkupsOpen(!isMarkupsOpen());
         this.renderAll();
       },
+      toggleToolChest: () => {
+        toolChest.toggleToolChestPanel();
+        this.renderAll();
+      },
       toggleSplitView: () => this.reference.toggleSplitView(),
       isSplitViewOpen: () => this.reference.isSplitOpen,
       hasReferenceSession: () => this.reference.hasSession,
@@ -364,6 +369,7 @@ export class App {
       ensurePageSize: (page) => void this.enqueuePageSize(page),
       onError: (message) => toast(message, "error"),
       onContextMenu: (position) => showCanvasSelectionMenu(position, this.actions),
+      toolChest: toolChest.toolChestCanvasHooks,
     });
     this.search = new SearchController({
       host: this.refs.canvasArea,
@@ -478,6 +484,7 @@ export class App {
     refs.undoBtn.addEventListener("click", () => store.undo());
     refs.redoBtn.addEventListener("click", () => store.redo());
     refs.markupsBtn.addEventListener("click", () => this.actions.toggleMarkups());
+    refs.toolChestBtn.addEventListener("click", () => this.actions.toggleToolChest());
     refs.zoomOutBtn.addEventListener("click", () => this.canvas.zoomBy(1 / 1.2));
     refs.zoomInBtn.addEventListener("click", () => this.canvas.zoomBy(1.2));
     refs.zoomFitBtn.addEventListener("click", () => {
@@ -523,11 +530,9 @@ export class App {
   private onWindowBlur = (): void => {
     this.canvas.setSpaceDown(false);
   };
-
   private onKeyUp = (event: KeyboardEvent): void => {
     if (event.code === "Space") this.canvas.setSpaceDown(false);
   };
-
   private onPaste = (event: ClipboardEvent): void => {
     if (this.disposed || store.readOnly) return;
     void pasteFromClipboard(this.hosts.imageFlowHost(), event);
@@ -677,7 +682,9 @@ export class App {
 
     if (event.key === "Escape") {
       event.preventDefault();
-      if (this.canvas.isBusy) {
+      if (toolChest.handleToolChestEscape()) {
+        this.renderAll();
+      } else if (this.canvas.isBusy) {
         this.canvas.cancelDraft();
       } else if (store.ui.selection.length) {
         store.clearSelection();

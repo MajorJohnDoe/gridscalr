@@ -28,12 +28,8 @@ import { applyTransformState } from "./transform";
 import { beginSelection, updateHover } from "./targets";
 import type { DragState, MarqueeState } from "./pointerState";
 import type { PointerHost } from "./PointerHost";
-/**
- * Owns pointer input that is independent of a particular gesture: coordinate
- * conversion, pointer capture, cursor selection, wheel navigation, space-pan
- * state and the touch long-press timer. Gesture state moves here in later
- * pointer-controller steps.
- */
+import { installToolChestDrop, removeToolChestDrop } from "./dropToolChest";
+/** Owns pointer input independent of a particular gesture (see PointerHost). */
 export class PointerController {
   private spaceDown = false;
   private drag: DragState | null = null;
@@ -135,11 +131,9 @@ export class PointerController {
   get touchBlocked(): boolean {
     return this.touchInput.touchBlocked;
   }
-
   markPenDown(event: PointerEvent): void {
     this.touchInput.markPenDown(event);
   }
-
   touchDown(event: PointerEvent): boolean {
     return this.touchInput.down(event);
   }
@@ -172,10 +166,6 @@ export class PointerController {
     this.touchInput.cancelLongPress();
   }
 
-  localPoint(event: PointerEvent | WheelEvent | MouseEvent): Point {
-    return localFromClient(this.element, event.clientX, event.clientY);
-  }
-
   updateCursor(): void {
     this.host.setHostCursor(
       cursorForState({
@@ -196,11 +186,19 @@ export class PointerController {
     );
   }
 
+  localPoint(event: PointerEvent | WheelEvent | MouseEvent): Point {
+    return localFromClient(this.element, event.clientX, event.clientY);
+  }
+
   doubleClick(event: MouseEvent): void {
     handleDoubleClick(localPoint(this.element, event), doubleClickContext(this.host));
   }
 
   creationDown(page: Point, event: PointerEvent, tool: ToolId): void {
+    if (this.host.placeToolChestCopy?.(this.host.snapPoint(page))) {
+      this.host.drawInteraction();
+      return;
+    }
     handleCreationDown(
       page,
       event,
@@ -220,6 +218,7 @@ export class PointerController {
       wheel: this.onWheelEvent,
       contextMenu: this.onContextMenu,
     });
+    installToolChestDrop(this.element, this.host);
   }
 
   detach(): void {
@@ -232,6 +231,7 @@ export class PointerController {
       wheel: this.onWheelEvent,
       contextMenu: this.onContextMenu,
     });
+    removeToolChestDrop(this.element);
   }
 
   private readonly onPointerDown = (event: PointerEvent): void => {

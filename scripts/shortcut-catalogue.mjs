@@ -126,6 +126,16 @@ export const DOC_ROWS = [
   ["shortcuts", "View and navigation", "Open Order", ["quantities"]],
   ["shortcuts", "View and navigation", "Open Takeoff", ["summary"]],
   ["shortcuts", "View and navigation", "Open space register", ["spaces"]],
+  ["shortcuts", "View and navigation", "Open Tool Chest", ["toolChest"]],
+
+  // Tool Chest panel.
+  ["shortcuts", "Tool Chest", "Open or close Tool Chest", ["toolChest"]],
+  ["shortcuts", "Tool Chest", "Move focus between set rail buttons", []],
+  ["shortcuts", "Tool Chest", "Reorder the selected own set", []],
+  ["shortcuts", "Tool Chest", "Move focus between tool tiles", []],
+  ["shortcuts", "Tool Chest", "Arm or place the focused tile", []],
+  ["shortcuts", "Tool Chest", "Open the focused tile menu", []],
+  ["shortcuts", "Tool Chest", "Cancel the armed tool or close the panel", []],
 
   // Project and file.
   ["shortcuts", "Project and file", "New project", ["newProject"]],
@@ -156,6 +166,7 @@ export const DOC_ROWS = [
   ["readme", "README", "Order", ["quantities"]],
   ["readme", "README", "Takeoff", ["summary"]],
   ["readme", "README", "Spaces", ["spaces"]],
+  ["readme", "README", "Tool Chest", ["toolChest"]],
   ["readme", "README", "Switch open-page tab", ["nextOpenTab", "previousOpenTab"]],
 
   // README list-interaction table (the Pages, Layers and Markups model).

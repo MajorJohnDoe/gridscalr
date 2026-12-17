@@ -333,6 +333,14 @@ export class SessionStore {
   }
 
   setMeasureCountType(type: CountType): void {
+    const project = this.host.project();
+    if (project && !project.countTypes.some((entry) => entry.id === type)) {
+      // Unknown ids (a tool saved in another project, or a deleted custom type)
+      // fall back to the always-present `other` type rather than an invalid ref.
+      type = project.countTypes.some((entry) => entry.id === "other")
+        ? "other"
+        : (project.countTypes[0]?.id ?? "other");
+    }
     if (this.ui.measureCountType === type) return;
     this.ui.measureCountType = type;
     this.host.notify("cursor");

@@ -24,6 +24,12 @@
   --surface-raised: var(--panel-raised);
   --surface-sunken: var(--bg-deep);
   --surface-tab: var(--panel);
+  /* Verktygslådan surfaces (Tool Chest): a darker panel/header/rail frame than
+     the surrounding dock. Themes define tuned steps; these fallbacks keep an
+     unlisted palette sane. */
+  --toolchest-panel: var(--panel);
+  --toolchest-header: var(--dialog-head);
+  --toolchest-rail: var(--surface-sunken);
   /* Inset list surfaces (Layers/measurement layer sections): body and action strip. */
   --surface-inset: var(--surface-sunken);
   --surface-inset-foot: var(--hover-soft);

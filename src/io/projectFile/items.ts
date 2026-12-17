@@ -25,6 +25,7 @@ import {
 } from "./shared";
 import { normalizeCustomValues } from "./fields";
 import { normalizeRailRows } from "./rail";
+import { normalizeDynamicText } from "./toolChest";
 
 export function normalizeItem(
   value: unknown,
@@ -435,6 +436,10 @@ export function normalizeItem(
           }
         : undefined,
     image,
+    // Schema 30: the remembered token template behind the resolved `text`
+    // snapshot. Rendering and export read only `text`; an invalid record is
+    // dropped and reported, the snapshot itself is never touched here.
+    dynamicText: normalizeDynamicText(raw.dynamicText, raw.kind, report),
     createdAt: typeof raw.createdAt === "string" ? raw.createdAt : now,
     updatedAt: typeof raw.updatedAt === "string" ? raw.updatedAt : now,
   };

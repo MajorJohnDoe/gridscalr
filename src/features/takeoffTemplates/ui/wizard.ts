@@ -83,21 +83,42 @@ function templateFileName(template: TakeoffTemplate): string {
   return `${slug}.gridscalr-template.json`;
 }
 
-/** Opens the takeoff-template wizard. Refused without a writable project. */
-export function openTakeoffTemplateWizard(): Promise<void> {
+export interface TakeoffTemplateWizardInitial {
+  template: TakeoffTemplate;
+  owner: "project" | "local" | "factory";
+}
+
+/** Opens the takeoff-template wizard, optionally with one template preselected. */
+export function openTakeoffTemplateWizard(initial?: TakeoffTemplateWizardInitial): Promise<void> {
   if (!store.project) return Promise.resolve();
   if (store.readOnly) {
     toast(t("viewOnly.disabled"), "warning");
     return Promise.resolve();
   }
 
+  const factories = factoryTakeoffTemplates();
+  const library = loadTakeoffTemplateLibrary();
+  let selection: WizardSelection | null = null;
+  if (initial) {
+    if (initial.owner === "factory") {
+      const entry = factories.find(
+        (candidate) =>
+          candidate.id === initial.template.id || candidate.template.id === initial.template.id,
+      );
+      if (entry) selection = { kind: "factory", entry };
+    } else if (initial.owner === "project") {
+      selection = { kind: "project", template: initial.template };
+    } else {
+      selection = { kind: "library", template: initial.template };
+    }
+  }
   const state: WizardState = {
-    selection: null,
+    selection,
     choices: {},
     custom: emptyWizardCustomState(),
     quantity: { waste: "", rounding: "", width: "" },
-    factories: factoryTakeoffTemplates(),
-    library: loadTakeoffTemplateLibrary(),
+    factories,
+    library,
   };
 
   const body = el("div", "takeoff-wizard");

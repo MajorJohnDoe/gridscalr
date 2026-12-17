@@ -15,6 +15,7 @@ import {
   savePanelPreferences,
 } from "./preferences";
 import type { ShellRefs } from "./shell";
+import { bindToolChestUiHost, renderToolChestPanel } from "../features/toolChest";
 
 export { PANEL_LIMITS };
 
@@ -57,6 +58,7 @@ function applyPreferences(): void {
 
 export function initPanelLayout(next: PanelLayout): void {
   layout = next;
+  bindToolChestUiHost({ isSidebarCollapsed, setSidebarCollapsed });
   applyPreferences();
 }
 
@@ -137,7 +139,7 @@ export function renderSidebar(refs: ShellRefs, actions: PanelActions): void {
   }
   clear(refs.dockBody);
   clear(refs.dockFooter);
-  if (!store.project) {
+  if (!store.project && store.ui.leftTab !== "toolchest") {
     const note = el("div", "empty-note");
     note.innerHTML = icon("folder", 26);
     note.append(el("div", "", t("sidebar.openDrawing")));
@@ -153,6 +155,9 @@ export function renderSidebar(refs: ShellRefs, actions: PanelActions): void {
       break;
     case "symbols":
       renderSymbolLibrary(refs, actions);
+      break;
+    case "toolchest":
+      renderToolChestPanel(refs.dockBody);
       break;
   }
 }

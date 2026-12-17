@@ -35,6 +35,8 @@ export interface CreationContext {
   createItem(kind: ItemKind, points: Point[], options?: CreationItemOptions): CreatedItemRef | null;
   runCalibration(p1: Point, p2: Point): Promise<void>;
   startTextTool(page: Point): void;
+  /** Armed Verktygslådan copy-tool ghost at the snapped page point, if any. */
+  toolChestGhost?(page: Point): Draft | null;
 }
 
 /**
@@ -338,6 +340,12 @@ export function updateDraftFromPointer(
   event: PointerEvent,
   context: CreationContext,
 ): boolean {
+  const chestDraft = context.toolChestGhost?.(context.snapPoint(page));
+  if (chestDraft) {
+    context.setDraft(chestDraft);
+    context.drawInteraction();
+    return true;
+  }
   const draft = context.getDraft();
   if (!draft) return false;
   if (draft.kind === "area-rect" || draft.kind === "area-ellipse") {

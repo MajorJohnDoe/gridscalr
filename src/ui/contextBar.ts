@@ -36,6 +36,16 @@ import { TOOL_BY_ID, familyForTool, hasToolVariants, isMeasurementTool } from ".
 import { openMeasurementFlyout, openToolFamilyVariants, openToolVariants } from "./toolFlyouts";
 import { toast } from "./toast";
 import { t } from "../i18n";
+import {
+  armedNeedsUser,
+  armedOverrideKeys,
+  armedTokenUser,
+  disarmTool,
+  getArmedTool,
+  resetArmedOverrides,
+  setArmedRepeat,
+  setArmedTokenUser,
+} from "../features/toolChest";
 
 export function renderContextBar(refs: ShellRefs, actions: PanelActions): void {
   clear(refs.contextBar);
@@ -69,6 +79,75 @@ export function renderContextBar(refs: ShellRefs, actions: PanelActions): void {
   }
   refs.contextBar.append(toolWrap);
   refs.contextBar.append(el("div", "context-hint", tool ? t(tool.hint) : ""));
+  const armedTool = getArmedTool();
+  if (armedTool && project) {
+    const chip = el("div", "toolchest-armed-chip");
+    chip.append(
+      el(
+        "span",
+        "toolchest-armed-chip-name",
+        t("toolChest.armed", {
+          name: armedTool.tool.name,
+          mode: t(
+            armedTool.tool.mode === "copy"
+              ? "toolChest.mode.copy"
+              : armedTool.tool.mode === "apply"
+                ? "toolChest.mode.apply"
+                : "toolChest.mode.properties",
+          ),
+        }),
+      ),
+      el("span", "context-hint", t("toolChest.armHint")),
+    );
+    const overrides = armedOverrideKeys(armedTool);
+    if (overrides.length) {
+      const marker = el(
+        "span",
+        "toolchest-override-marker",
+        t("toolChest.overridesActive", { count: overrides.length }),
+      );
+      marker.dataset.overrides = overrides.join(",");
+      const reset = el("button", "btn btn-small btn-ghost toolchest-reset-overrides");
+      reset.type = "button";
+      reset.textContent = t("toolChest.resetOverrides");
+      reset.addEventListener("click", () => {
+        resetArmedOverrides(armedTool);
+        renderContextBar(refs, actions);
+      });
+      chip.append(marker, reset);
+    }
+    if (armedNeedsUser(armedTool)) {
+      const tokenInput = el("input", "input toolchest-token-override") as HTMLInputElement;
+      tokenInput.type = "text";
+      tokenInput.value = armedTokenUser(armedTool);
+      tokenInput.maxLength = 80;
+      tokenInput.title = t("toolChest.tokenOverride");
+      tokenInput.setAttribute("aria-label", t("toolChest.tokenOverride"));
+      tokenInput.addEventListener("change", () => {
+        setArmedTokenUser(tokenInput.value);
+        renderContextBar(refs, actions);
+      });
+      chip.append(tokenInput);
+    }
+    const repeatBtn = el("button", "btn btn-small btn-ghost") as HTMLButtonElement;
+    repeatBtn.type = "button";
+    repeatBtn.textContent = t("toolChest.repeat");
+    repeatBtn.setAttribute("aria-pressed", String(armedTool.repeat));
+    repeatBtn.classList.toggle("is-active", armedTool.repeat);
+    repeatBtn.addEventListener("click", () => {
+      setArmedRepeat(!armedTool.repeat);
+      renderContextBar(refs, actions);
+    });
+    const cancelBtn = el("button", "btn btn-small btn-ghost") as HTMLButtonElement;
+    cancelBtn.type = "button";
+    cancelBtn.textContent = t("toolChest.cancelArmed");
+    cancelBtn.addEventListener("click", () => {
+      disarmTool();
+      renderContextBar(refs, actions);
+    });
+    chip.append(repeatBtn, cancelBtn);
+    refs.contextBar.append(chip);
+  }
   if (!project) return;
   if (store.readOnly) {
     const note = el("span", "context-view-only", t("viewOnly.contextHint"));

@@ -51,7 +51,11 @@ export function portableProjectJson(
  * it, and the controller refuses a known-too-large package before it asks for a
  * path (F-044). Generated PDFs, workbooks and reports are not included.
  */
-export function estimatePackageBytes(project: Project, options: PackageOptions): number {
+export function estimatePackageBytes(
+  project: Project,
+  options: PackageOptions,
+  toolSetBytes = 0,
+): number {
   const projectBytes = byteLength(portableProjectJson(project, documentArchivePaths(project)));
   const seen = new Set<string>();
   let sourceBytes = 0;
@@ -69,5 +73,5 @@ export function estimatePackageBytes(project: Project, options: PackageOptions):
     seen.add(key);
     sourceBytes += document.sizeBytes ?? 0;
   }
-  return projectBytes + sourceBytes + PACKAGE_OVERHEAD_BYTES;
+  return projectBytes + sourceBytes + toolSetBytes + PACKAGE_OVERHEAD_BYTES;
 }

@@ -31,3 +31,11 @@ export type {
   SaveAsTemplatePlan,
   TakeoffTemplateDestination,
 } from "./model/saveAsPlan";
+export {
+  compatibleToolChestTargets,
+  defaultToolChestTarget,
+  toolChestTargetFromKey,
+  toolChestTargetKey,
+  toolTemplateRefForTarget,
+} from "./model/saveAsToolChest";
+export type { ToolChestTarget, ToolChestTargetSource } from "./model/saveAsToolChest";

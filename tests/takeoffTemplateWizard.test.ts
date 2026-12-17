@@ -9,6 +9,7 @@ import {
   planSaveAsTemplate,
   removeTakeoffTemplate,
 } from "../src/features/takeoffTemplates";
+import { applyTemplateRef } from "../src/features/toolChest";
 import {
   loadTakeoffTemplateLibrary,
   parseTakeoffTemplateJson,
@@ -325,6 +326,30 @@ describe("template wizard", () => {
     }
   });
 
+  it("preselects the specific template when opened from a Tool Chest reference or system tile", async () => {
+    const project = makeProject();
+    const template = createTakeoffTemplate(project, "Project recipe");
+    project.takeoffTemplates = [template];
+    store.setProject(project, null);
+    const factory = doorsFactory().template;
+    void openTakeoffTemplateWizard({ template: factory, owner: "factory" });
+    await nextFrame();
+    const factoryCard = wizardModal().querySelector<HTMLButtonElement>(
+      '[data-template-kind="factory"][data-template-id="factory_doors_floor"]',
+    )!;
+    expect(factoryCard.getAttribute("aria-pressed")).toBe("true");
+    expect(wizardButton("next").disabled).toBe(false);
+    closeAllDialogs();
+
+    void applyTemplateRef({ owner: "project", templateId: template.id }, "project");
+    await nextFrame();
+    const row = wizardModal().querySelector<HTMLButtonElement>(
+      `button[data-template-kind="project"][data-template-id="${template.id}"]`,
+    )!;
+    expect(row.getAttribute("aria-pressed")).toBe("true");
+    expect(wizardButton("next").disabled).toBe(false);
+  });
+
   it("Tom start closes the wizard and writes nothing", async () => {
     const project = makeProject();
     store.setProject(project, null);
@@ -450,6 +475,11 @@ describe("template wizard", () => {
     await nextFrame();
     const modal = document.querySelector<HTMLElement>(".modal")!;
     setDomValue(modal.querySelector<HTMLElement>("[data-save-template-name]")!, "Office set");
+    const both = modal.querySelector<HTMLInputElement>(
+      'input[name="takeoff-template-destination"][value="both"]',
+    )!;
+    both.checked = true;
+    both.dispatchEvent(new Event("change"));
     [...modal.querySelectorAll<HTMLButtonElement>("button")]
       .find((entry) => entry.textContent?.trim() === "Save template")!
       .click();

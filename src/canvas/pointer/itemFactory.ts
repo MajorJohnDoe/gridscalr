@@ -24,6 +24,7 @@ import type {
   Point,
 } from "../../model/types";
 import { applyFieldSetDefaults } from "../../features/fields";
+import { applyArmedPropertiesToItem } from "../../features/toolChest";
 import {
   symbolCategoryColor,
   symbolCategoryOf,
@@ -178,6 +179,9 @@ export function createItemInStore(
       createdAt: now,
       updatedAt: now,
     };
+    // Properties-mode Tool Chest tools patch their non-session settings
+    // (rotation, tag, box/label configuration) before the item is inserted.
+    applyArmedPropertiesToItem(item);
     // Creation assist: applicable field-set defaults fill EMPTY fields only,
     // inside this same mutation, so one undo removes the item and its fills.
     if (isMeasure) applyFieldSetDefaults(project, item);
