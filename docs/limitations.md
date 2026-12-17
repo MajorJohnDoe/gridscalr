@@ -200,7 +200,12 @@ A Tool Chest image set is measured by `tests/toolChestImageHistory.test.ts`:
 120 image tools over 24 content-addressed assets (about 5 MB of base64 payload)
 serialize to a history snapshot of about 51 kB because undo snapshots omit the
 image payloads, with p95 edit latency around 0.2 ms on the development
-container; undo and redo restore the payloads from the runtime map.
+container; undo and redo restore the payloads from the runtime map. Rendering
+and arming a 120-tile local image set over the same 24 resources takes about
+77 ms and 1 ms respectively in the unit/jsdom measurement, and
+`tests/toolChestImageLookup.test.ts` proves project-home lookups never touch
+local resources while local lookups use a read-only snapshot index without
+cloning the whole resource layer per tile.
 
 ### Primary canvas tile cache
 

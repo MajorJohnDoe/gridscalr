@@ -1,6 +1,6 @@
 import { t } from "../../i18n";
 import { makeId } from "../../model/ids";
-import type { ContentResource, MarkupItem } from "../../model/types";
+import type { ContentResource, MarkupItem, ToolChestTool } from "../../model/types";
 import { store } from "../../state/store";
 import { addToolToSet, findToolSet, updateToolInSet, upsertToolSet } from "./model/apply";
 import {
@@ -8,7 +8,6 @@ import {
   buildImageToolFromResource,
   findProjectAssetForResource,
 } from "./model/imageTool";
-import { resourcesByHash } from "./model/resources";
 import { createToolSet } from "./model/set";
 import type { ToolChestSource } from "./model/sourceFilter";
 import {
@@ -16,11 +15,8 @@ import {
   resourceFromImageAsset,
   type ImageToolInput,
 } from "./io/imageToolIntake";
-import {
-  getLocalLibraryResources,
-  initializeLocalLibrary,
-  localLibrarySnapshotView,
-} from "./io/localLibrary";
+import { localImageResourceExists } from "./io/localResourceLookup";
+import { initializeLocalLibrary, localLibrarySnapshotView } from "./io/localLibrary";
 import {
   nowIso,
   reportToolChestWriteFailure,
@@ -73,7 +69,21 @@ async function ensureLocalReady(home: ToolChestSource): Promise<void> {
   await initializeLocalLibrary();
 }
 
-/** Adds each dropped/picked file to one set, returning one result per file. */
+interface AcceptedImageFile {
+  index: number;
+  name: string;
+  tool: ToolChestTool;
+  resource: ContentResource;
+  reused: boolean;
+}
+
+/**
+ * Adds each dropped/picked file to one set, returning one result per file.
+ * Intake and validation run first; every accepted tool and newly needed
+ * resource is then committed in one write (one project undo step or one local
+ * library mutation). If that write fails, every accepted file reports the
+ * same failure rather than a partial success.
+ */
 export async function addImageFilesToSet(
   home: ToolChestSource,
   setId: string,
@@ -91,12 +101,15 @@ export async function addImageFilesToSet(
   const set = findToolSet(setsForHome(home), setId);
   if (!set) return [];
   await ensureLocalReady(home);
-  const results: ImageToolAddResult[] = [];
-  for (const input of inputs) {
+  const results = new Array<ImageToolAddResult | undefined>(inputs.length);
+  const accepted: AcceptedImageFile[] = [];
+  const seenHashes = new Set<string>();
+  const uniqueResources = new Map<string, ContentResource>();
+  for (const [index, input] of inputs.entries()) {
     const name = input.name.trim() || t("toolChest.image.defaultName");
     const ingested = await ingestImageToolInput({ ...input, name });
     if (!ingested.ok) {
-      results.push(intakeRejection(input.name || name, ingested.code, ingested.message));
+      results[index] = intakeRejection(input.name || name, ingested.code, ingested.message);
       continue;
     }
     const now = nowIso();
@@ -106,34 +119,66 @@ export async function addImageFilesToSet(
       now,
     });
     if (!tool) {
-      results.push(intakeRejection(name, "corrupt", ""));
+      results[index] = intakeRejection(name, "corrupt", "");
       continue;
     }
-    const reused =
+    const hash = ingested.resource.sha256;
+    const existed =
       home === "project"
         ? Boolean(findProjectAssetForResource(store.project?.assets, ingested.resource))
-        : resourcesByHash(getLocalLibraryResources()).has(ingested.resource.sha256);
-    const written = withHomeSets(home, (sets) => addToolToSet(sets, setId, tool, now), [
-      ingested.resource,
-    ]);
-    if (!written.ok) {
-      results.push(rejection(name, toolChestWriteFailureMessage(written.reason)));
-      continue;
-    }
-    if (!written.value) {
-      results.push(rejection(name, t("toolChest.noSets")));
-      continue;
-    }
-    results.push({
-      name,
-      status: reused ? "reused" : "added",
-      message: t(reused ? "toolChest.image.resultReused" : "toolChest.image.resultAdded", {
-        name,
-      }),
-      toolId: tool.id,
-    });
+        : localImageResourceExists(hash, ingested.resource.kind);
+    const reused = existed || seenHashes.has(hash);
+    seenHashes.add(hash);
+    uniqueResources.set(hash, ingested.resource);
+    accepted.push({ index, name, tool, resource: ingested.resource, reused });
   }
-  return results;
+  if (accepted.length) {
+    const currentSet = findToolSet(setsForHome(home), setId);
+    if (!currentSet) {
+      for (const item of accepted) {
+        results[item.index] = rejection(item.name, t("toolChest.noSets"));
+      }
+    } else {
+      const now = nowIso();
+      const written = withHomeSets(
+        home,
+        (sets) => {
+          let added = true;
+          for (const item of accepted) {
+            if (!addToolToSet(sets, setId, item.tool, now)) added = false;
+          }
+          return added;
+        },
+        [...uniqueResources.values()],
+      );
+      if (!written.ok) {
+        const message = toolChestWriteFailureMessage(written.reason);
+        for (const item of accepted) {
+          results[item.index] = rejection(item.name, message);
+        }
+      } else if (!written.value) {
+        for (const item of accepted) {
+          results[item.index] = rejection(item.name, t("toolChest.noSets"));
+        }
+      } else {
+        for (const item of accepted) {
+          results[item.index] = {
+            name: item.name,
+            status: item.reused ? "reused" : "added",
+            message: t(
+              item.reused ? "toolChest.image.resultReused" : "toolChest.image.resultAdded",
+              { name: item.name },
+            ),
+            toolId: item.tool.id,
+          };
+        }
+      }
+    }
+  }
+  return results.map(
+    (result, index) =>
+      result ?? rejection(inputs[index].name, t("toolChest.image.rejectedCorrupt")),
+  );
 }
 
 interface SelectedImageResource {

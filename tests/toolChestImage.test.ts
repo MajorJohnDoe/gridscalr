@@ -239,6 +239,97 @@ describe("image tool model and intake", () => {
     expect(getLocalToolSets()[0].tools).toHaveLength(1);
   });
 
+  it("commits a multi-file project batch as one undo step with duplicates and rejections", async () => {
+    vi.stubGlobal(
+      "createImageBitmap",
+      vi.fn(
+        async () => ({ width: 2, height: 2, close: () => undefined }) as unknown as ImageBitmap,
+      ),
+    );
+    const project = makeProject();
+    store.setProject(project, null);
+    const set = createSetForHome("project", { name: "Batch" })!;
+    store.clearHistory();
+    const first = fileFromBytes("First.png", PNG_BYTES);
+    const second = fileFromBytes("Second.png", new Uint8Array([...PNG_BYTES, 9]));
+    const results = await addImageFilesToSet("project", set.id, [
+      { name: first.name, file: first },
+      { name: "Copy.png", file: first },
+      { name: "Second.png", file: second },
+      { name: "notes.txt", file: fileFromBytes("notes.txt", new Uint8Array([1, 2])) },
+    ]);
+    expect(results.map((entry) => entry.status)).toEqual(["added", "reused", "added", "rejected"]);
+    expect(getProjectToolSets()[0].tools).toHaveLength(3);
+    expect(Object.values(store.project!.assets)).toHaveLength(2);
+    expect(store.canUndo).toBe(true);
+
+    store.undo();
+    expect(getProjectToolSets()[0].tools).toEqual([]);
+    expect(store.project!.assets).toEqual({});
+    expect(store.canUndo).toBe(false);
+    store.redo();
+    expect(getProjectToolSets()[0].tools).toHaveLength(3);
+    expect(Object.values(store.project!.assets)).toHaveLength(2);
+    expect(store.canUndo).toBe(true);
+  });
+
+  it("commits a multi-file local batch as one library mutation", async () => {
+    vi.stubGlobal(
+      "createImageBitmap",
+      vi.fn(
+        async () => ({ width: 2, height: 2, close: () => undefined }) as unknown as ImageBitmap,
+      ),
+    );
+    const set = {
+      id: "set_batch_local",
+      name: "Batch local",
+      icon: "toolbox",
+      tags: [],
+      favorite: false,
+      order: 0,
+      revision: 1,
+      updatedAt: NOW,
+      tools: [],
+    };
+    const commits: Array<{
+      sets: readonly { tools: unknown[] }[];
+      resources?: readonly unknown[];
+    }> = [];
+    const repo = {
+      kind: () => "indexeddb" as const,
+      load: async () => ({
+        sets: [set],
+        resources: [],
+        droppedSets: 0,
+        migrated: false,
+        storage: "indexeddb" as const,
+      }),
+      commit: async (request: {
+        sets: readonly { tools: unknown[] }[];
+        resources?: readonly unknown[];
+      }) => {
+        commits.push(structuredClone(request));
+        return { ok: true as const };
+      },
+      removeResources: async () => ({ ok: true as const }),
+    };
+    resetLocalLibraryForTests();
+    await initializeLocalLibrary(repo, { reset: true });
+    const first = fileFromBytes("First.png", PNG_BYTES);
+    const second = fileFromBytes("Second.png", new Uint8Array([...PNG_BYTES, 7]));
+    const results = await addImageFilesToSet("local", set.id, [
+      { name: first.name, file: first },
+      { name: second.name, file: second },
+    ]);
+    expect(results.map((entry) => entry.status)).toEqual(["added", "added"]);
+    await expect(flushLocalLibrary()).resolves.toEqual({ ok: true });
+    expect(commits).toHaveLength(1);
+    expect(commits[0].sets[0].tools).toHaveLength(2);
+    expect(commits[0].resources).toHaveLength(2);
+    expect(getLocalToolSets()[0].tools).toHaveLength(2);
+    expect(getLocalLibraryResources()).toHaveLength(2);
+  });
+
   it("maps local budget rejection to a clear per-file reason", async () => {
     const huge: ContentResource = {
       sha256: "a".repeat(64),
@@ -301,11 +392,18 @@ describe("image tool model and intake", () => {
     );
     const results = await addImageFilesToSet("local", fullSet.id, [
       { name: "Logo.png", file: fileFromBytes("Logo.png", PNG_BYTES) },
+      {
+        name: "Other.png",
+        file: fileFromBytes("Other.png", new Uint8Array([...PNG_BYTES, 3])),
+      },
     ]);
-    expect(results[0].status).toBe("rejected");
-    expect(results[0].message).toBe(
-      "This set exceeds the 64 MiB local resource budget. Remove a resource or split the set.",
-    );
+    expect(results.map((entry) => entry.status)).toEqual(["rejected", "rejected"]);
+    for (const result of results) {
+      expect(result.message).toBe(
+        "This set exceeds the 64 MiB local resource budget. Remove a resource or split the set.",
+      );
+    }
+    expect(getLocalToolSets()[0].tools).toHaveLength(1);
   });
 });
 

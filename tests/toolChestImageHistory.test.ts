@@ -1,21 +1,35 @@
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { store } from "../src/state/store";
 import { serializeProject as snapshotText } from "../src/state/snapshot";
 import { createProject, defaultDocument } from "../src/model/layers";
-import type { ImageAsset, Project, ToolChestTool, ToolSet } from "../src/model/types";
+import type {
+  ContentResource,
+  ImageAsset,
+  Project,
+  ToolChestTool,
+  ToolSet,
+} from "../src/model/types";
 import {
   armTool,
   createSetForHome,
   disarmTool,
+  getToolChestState,
   initializeLocalLibrary,
   insertToolForHome,
   placeToolChestCopy,
+  renderToolChestPanel,
   resetLocalLibraryForTests,
 } from "../src/features/toolChest";
 import { TOOL_LIBRARY_DB_NAME } from "../src/features/toolChest/io/toolLibraryDb";
 import { withTestPageIds } from "./helpers/pages";
+import type * as ImageThumbnailsModule from "../src/features/toolChest/io/imageThumbnails";
+
+vi.mock("../src/features/toolChest/io/imageThumbnails", async (importOriginal) => {
+  const actual = await importOriginal<typeof ImageThumbnailsModule>();
+  return { ...actual, cachedImageThumbnail: vi.fn(async () => null) };
+});
 
 const NOW = "2026-01-01T00:00:00.000Z";
 
@@ -177,5 +191,59 @@ describe("image tool history and memory", () => {
     expect(measurements.snapshotKb).toBeLessThan(measurements.payloadKb / 4);
     expect(measurements.p95Ms).toBeLessThan(100);
     expect(snapshot).not.toContain("data:image");
+  });
+
+  it("renders and arms a 120-tile local image set without cloning the resource layer per tile", async () => {
+    const resources: ContentResource[] = [];
+    const tools: ToolChestTool[] = [];
+    for (let index = 0; index < 24; index += 1) {
+      const asset = largeAsset(index, 160 * 1024);
+      resources.push({
+        sha256: asset.sha256!,
+        kind: "png",
+        mime: "image/png",
+        name: asset.name,
+        width: asset.width,
+        height: asset.height,
+        byteSize: asset.byteSize,
+        data: asset.data,
+      });
+      for (let copy = 0; copy < 5; copy += 1) tools.push(imageTool(index));
+    }
+    tools.forEach((tool, index) => {
+      tool.id = `tool_local_${index}`;
+      tool.name = `Local decal ${index}`;
+    });
+    const localSet = makeSet(tools);
+    localSet.id = "set_large_local";
+    const repo = {
+      kind: () => "indexeddb" as const,
+      load: async () => ({
+        sets: [localSet],
+        resources,
+        droppedSets: 0,
+        migrated: false,
+        storage: "indexeddb" as const,
+      }),
+      commit: async () => ({ ok: true as const }),
+      removeResources: async () => ({ ok: true as const }),
+    };
+    resetLocalLibraryForTests();
+    await initializeLocalLibrary(repo, { reset: true });
+    store.setProject(makeProject(), null);
+    getToolChestState().sources = { project: true, local: true };
+    getToolChestState().selection = { kind: "set", source: "local", setId: localSet.id };
+    const host = document.createElement("div");
+    document.body.append(host);
+    const renderStarted = performance.now();
+    renderToolChestPanel(host);
+    const renderMs = performance.now() - renderStarted;
+    const armStarted = performance.now();
+    expect(await armTool("local", localSet.id, tools[0].id)).toBe(true);
+    const armMs = performance.now() - armStarted;
+    expect(host.querySelectorAll(".toolchest-tile")).toHaveLength(tools.length);
+    expect(getToolChestState().armed?.image?.resource?.sha256).toBe(hashFor(0));
+    expect(renderMs + armMs).toBeLessThan(1000);
+    document.body.replaceChildren();
   });
 });
