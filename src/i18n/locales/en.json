@@ -3320,6 +3320,7 @@
   "projectIntegrity.issue.missingItemLineType": "A polyline points at a missing line type.",
   "projectIntegrity.issue.unexpectedItemCategory": "A drawing item has a measurement category.",
   "projectIntegrity.issue.missingImageAsset": "An image points at a missing asset.",
+  "projectIntegrity.issue.invalidSvgImageMode": "An SVG image item must stay on the annotation drawing pass; the background mode is ignored.",
   "projectIntegrity.issue.invalidItemGeometry": "An item has invalid coordinates.",
   "projectIntegrity.issue.invalidImageGeometry": "An image has invalid size or coordinates.",
   "projectIntegrity.issue.invalidTextboxGeometry": "A text box has invalid size or coordinates.",

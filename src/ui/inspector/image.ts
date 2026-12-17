@@ -3,6 +3,7 @@ import { formatBytes } from "../../io/platform";
 import {
   formatImageDimensions,
   imageAssetForItem,
+  imageAssetIsSvg,
   imageModeOf,
   imageOpacity,
 } from "../../model/images";
@@ -15,20 +16,22 @@ export function appendImage(section: HTMLElement, context: InspectorContext): vo
   if (item.kind === "image") {
     const image = item.image;
     const asset = image ? imageAssetForItem(project, item) : undefined;
-    const modeField = el("label", "field");
-    modeField.append(el("span", "field-label", t("inspector.imageMode")));
-    const modeSelect = el("select", "select");
-    modeSelect.append(
-      option("background", t("inspector.backgroundMode"), imageModeOf(item) === "background"),
-      option("annotation", t("inspector.annotationMode"), imageModeOf(item) === "annotation"),
-    );
-    modeSelect.disabled = locked;
-    modeSelect.title = locked ? t("inspector.unlockImageMode") : t("inspector.backgroundNote");
-    modeSelect.addEventListener("change", () =>
-      actions.setSelectionImageMode(modeSelect.value as ImageMode),
-    );
-    modeField.append(modeSelect);
-    section.append(modeField);
+    if (!imageAssetIsSvg(project, item)) {
+      const modeField = el("label", "field");
+      modeField.append(el("span", "field-label", t("inspector.imageMode")));
+      const modeSelect = el("select", "select");
+      modeSelect.append(
+        option("background", t("inspector.backgroundMode"), imageModeOf(item) === "background"),
+        option("annotation", t("inspector.annotationMode"), imageModeOf(item) === "annotation"),
+      );
+      modeSelect.disabled = locked;
+      modeSelect.title = locked ? t("inspector.unlockImageMode") : t("inspector.backgroundNote");
+      modeSelect.addEventListener("change", () =>
+        actions.setSelectionImageMode(modeSelect.value as ImageMode),
+      );
+      modeField.append(modeSelect);
+      section.append(modeField);
+    }
 
     const opacityField = el("label", "field");
     const opacityHead = el("div", "section-head");

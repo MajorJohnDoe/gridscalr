@@ -6,7 +6,7 @@ import { createProject, defaultDocument, layersForKind } from "../src/model/laye
 import type { SvgArtwork } from "../src/model/svgArtwork";
 import { buildSvgScene, viewBoxToRectMatrix } from "../src/model/svgScene";
 import { canonicalJson } from "../src/model/assets";
-import type { ContentResource, ImageAsset, Project } from "../src/model/types";
+import type { ContentResource, ImageAsset, MarkupItem, Project } from "../src/model/types";
 import { drawVisibleItems } from "../src/canvas/items/visible";
 import type { ItemRenderContext } from "../src/canvas/items/context";
 import { drawSvgScene } from "../src/canvas/items/svgArtwork";
@@ -405,6 +405,30 @@ describe("shared SVG vector scene and canvas/PNG rendering", () => {
     expect(invalidArtwork.fills).toHaveLength(0);
   });
 
+  it("keeps a hand-edited background-mode SVG item on the annotation/draw-layer pass for canvas and PNG composition", async () => {
+    const project = makeProject();
+    await svgAsset(project);
+    addSvgItem(project, { mode: "background" });
+    store.setProject(project, null);
+    const pageId = project.pages[0].id;
+    const background = fakeContext();
+    drawVisibleItems(background.ctx, project, pageId, new Map(), contextFor(project), bounds, true);
+    expect(background.fills).toHaveLength(0);
+    expect(background.strokes).toHaveLength(0);
+    const annotation = fakeContext();
+    drawVisibleItems(
+      annotation.ctx,
+      project,
+      pageId,
+      new Map(),
+      contextFor(project),
+      bounds,
+      false,
+    );
+    expect(annotation.fills).toHaveLength(1);
+    expect(annotation.strokes).toHaveLength(2);
+  });
+
   it("draws the SVG ghost from the shared scene or a neutral dashed outline", () => {
     const artwork = artworkFromSource();
     const fake = fakeContext();
@@ -489,6 +513,45 @@ describe("SVG PDF export is true vector geometry", () => {
     });
     expect(new TextDecoder("latin1").decode(missingBytes)).not.toContain("/Subtype /Image");
     expect(await pdfContentText(missingBytes)).not.toContain("cm");
+  });
+});
+
+describe("hand-edited SVG background mode PDF ordering", () => {
+  it("keeps a background-mode SVG item in annotation layer order on PDF export", async () => {
+    const project = makeProject();
+    await svgAsset(project);
+    const { layer } = addSvgItem(project, { mode: "background" });
+    const marker: MarkupItem = {
+      id: "rect_marker",
+      pageId: project.pages[0].id,
+      kind: "rect",
+      points: [
+        { x: 5, y: 5 },
+        { x: 20, y: 20 },
+      ],
+      color: "#00ff00",
+      fillColor: "#00ff00",
+      strokeWidth: 1,
+      createdAt: NOW,
+      updatedAt: NOW,
+    };
+    layer.items.unshift(marker);
+    store.setProject(project, null);
+    const renderer = await makeRenderer();
+    const bytes = await exportProjectPdf(project, renderer, {
+      pages: [1],
+      layerIds: project.layers.map((entry) => entry.id),
+      includeLabels: false,
+      includeCalibration: false,
+      includeLegend: false,
+    });
+    const content = await pdfContentText(bytes);
+    const green = content.indexOf("0 1 0 rg");
+    const red = content.indexOf("1 0 0 rg");
+    expect(green).toBeGreaterThanOrEqual(0);
+    expect(red).toBeGreaterThanOrEqual(0);
+    expect(green).toBeLessThan(red);
+    expect(new TextDecoder("latin1").decode(bytes)).not.toContain("/Subtype /Image");
   });
 });
 

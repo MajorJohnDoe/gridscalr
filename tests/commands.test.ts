@@ -154,6 +154,38 @@ describe("item commands", () => {
 
     expect(setItemsImageMode(project, [measureRef], "background").changed).toBe(0);
   });
+
+  it("skips SVG-asset image items for image mode and keeps raster behavior", () => {
+    const { project, drawRef, drawItem } = setup();
+    project.assets.asset_svg = {
+      id: "asset_svg",
+      name: "Sign.svg",
+      kind: "svg",
+      mime: "image/svg+xml",
+      width: 24,
+      height: 24,
+      byteSize: 0,
+      data: "",
+    };
+    drawItem.kind = "image";
+    drawItem.image = { assetId: "asset_svg", mode: "background" };
+    const before = drawItem.updatedAt;
+    expect(setItemsImageMode(project, [drawRef], "annotation")).toMatchObject({
+      changed: 0,
+      skippedLocked: 0,
+    });
+    expect(drawItem.image).toEqual({ assetId: "asset_svg", mode: "background" });
+    expect(drawItem.updatedAt).toBe(before);
+    expect(setItemsImageMode(project, [drawRef], "background")).toMatchObject({ changed: 0 });
+    expect(drawItem.image).toEqual({ assetId: "asset_svg", mode: "background" });
+
+    drawItem.image = { assetId: "asset_a", mode: "background" };
+    const raster = setItemsImageMode(project, [drawRef], "annotation");
+    expect(raster.changed).toBe(1);
+    expect(drawItem.image.mode).toBe("annotation");
+    expect(setItemsImageMode(project, [drawRef], "background").changed).toBe(1);
+    expect(drawItem.image.mode).toBe("background");
+  });
 });
 
 describe("single item commands", () => {

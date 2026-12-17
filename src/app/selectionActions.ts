@@ -14,6 +14,7 @@ import {
   setItemsTakeoffExcluded,
   setItemsVisible,
 } from "../model/commands";
+import { imageAssetIsSvg } from "../model/images";
 import {
   findItem,
   isMeasurementKind,
@@ -76,7 +77,8 @@ export function setSelectionImageMode(mode: ImageMode): void {
   const project = store.project;
   if (!project || !store.ui.selection.length) return;
   const images = resolveSelection(project, store.ui.selection).filter(
-    (entry) => entry.item.kind === "image" && entry.item.image,
+    (entry) =>
+      entry.item.kind === "image" && entry.item.image && !imageAssetIsSvg(project, entry.item),
   );
   if (!images.length) return;
   const editable = images.filter((entry) => !entry.locked);
@@ -84,8 +86,9 @@ export function setSelectionImageMode(mode: ImageMode): void {
     toast(t("app.selectedImageLocked"), "warning");
     return;
   }
+  const refs = editable.map((entry) => entry.ref);
   store.mutate((project) => {
-    setItemsImageMode(project, store.ui.selection, mode);
+    setItemsImageMode(project, refs, mode);
   }, "change");
 }
 export function setSelectionOpacity(opacity: number): void {

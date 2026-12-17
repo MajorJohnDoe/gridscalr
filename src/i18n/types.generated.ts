@@ -3322,6 +3322,7 @@ export type MessageKey =
   | "projectIntegrity.issue.missingItemLineType"
   | "projectIntegrity.issue.unexpectedItemCategory"
   | "projectIntegrity.issue.missingImageAsset"
+  | "projectIntegrity.issue.invalidSvgImageMode"
   | "projectIntegrity.issue.invalidItemGeometry"
   | "projectIntegrity.issue.invalidImageGeometry"
   | "projectIntegrity.issue.invalidTextboxGeometry"

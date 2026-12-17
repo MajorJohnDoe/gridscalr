@@ -21,6 +21,24 @@ export function imageModeOf(item: MarkupItem): ImageMode {
   return item.image?.mode === "annotation" ? "annotation" : "background";
 }
 
+/** True when the item references a schema 31 SVG asset (annotation-only). */
+export function imageAssetIsSvg(project: Project | null | undefined, item: MarkupItem): boolean {
+  if (!project || item.kind !== "image" || !item.image) return false;
+  const asset = project.assets[item.image.assetId];
+  return Boolean(asset && (asset.kind === "svg" || asset.mime === "image/svg+xml"));
+}
+
+/**
+ * Effective draw pass: SVG image items are always annotation/draw-layer
+ * content, even if a hand-edited file carries `image.mode: "background"`.
+ */
+export function effectiveImageMode(
+  project: Project | null | undefined,
+  item: MarkupItem,
+): ImageMode {
+  return imageAssetIsSvg(project, item) ? "annotation" : imageModeOf(item);
+}
+
 export function imageOpacity(item: MarkupItem): number {
   if (typeof item.opacity !== "number" || !Number.isFinite(item.opacity)) return 1;
   return Math.max(0, Math.min(1, item.opacity));

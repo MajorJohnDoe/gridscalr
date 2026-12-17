@@ -326,8 +326,16 @@ export function validateProject(project: Project): ProjectIssue[] {
       }
       if (item.kind === "image") {
         const assetId = item.image?.assetId;
-        if (!assetId || !project.assets[assetId]) {
+        const asset = assetId ? project.assets[assetId] : undefined;
+        if (!asset) {
           issues.push(issue("error", "missingImageAsset", { kind: "item", id: item.id }));
+        } else if (
+          (asset.kind === "svg" || asset.mime === "image/svg+xml") &&
+          item.image?.mode === "background"
+        ) {
+          // Reported, never silently rewritten: rendering always treats an SVG
+          // image item as annotation/draw-layer content (ADR 0020).
+          issues.push(issue("warning", "invalidSvgImageMode", { kind: "item", id: item.id }));
         }
       }
       validateItemGeometry(item, issues);

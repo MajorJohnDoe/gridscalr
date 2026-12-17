@@ -512,6 +512,11 @@ describe("inspector section tabs (#512)", () => {
     expect(sectionTab(second.host, "data").textContent).toContain("Image");
     const data = tabPanel(second.host, "data");
     expect(data.textContent).toContain("Image mode");
+    const modeValues = [...data.querySelectorAll<HTMLOptionElement>("select option")].map(
+      (entry) => entry.value,
+    );
+    expect(modeValues).toContain("background");
+    expect(modeValues).toContain("annotation");
     expect(data.textContent).toContain("List label (optional)");
     expect(data.querySelector("#selection-label-input")).not.toBeNull();
     expect(data.querySelector('input[type="range"]')).not.toBeNull();
@@ -519,6 +524,39 @@ describe("inspector section tabs (#512)", () => {
     expect(
       tabPanel(second.host, "appearance").querySelector('[aria-label="Rotation in degrees"]'),
     ).not.toBeNull();
+
+    document.body.replaceChildren();
+    const svgProject = makeProject();
+    svgProject.assets.asset_svg = {
+      id: "asset_svg",
+      name: "Sign.svg",
+      kind: "svg",
+      mime: "image/svg+xml",
+      width: 24,
+      height: 24,
+      byteSize: 0,
+      data: "",
+    };
+    const svgImage = add(svgProject, "draw", {
+      id: "img_svg",
+      kind: "image",
+      points: [
+        { x: 0, y: 0 },
+        { x: 100, y: 100 },
+      ],
+      scale: undefined,
+      image: { assetId: "asset_svg", mode: "background" },
+    });
+    const svgMount = mount(svgProject, [svgImage]);
+    const svgData = tabPanel(svgMount.host, "data");
+    expect(svgData.textContent).not.toContain("Image mode");
+    expect(
+      [...svgData.querySelectorAll<HTMLOptionElement>("select option")].some(
+        (entry) => entry.value === "background" || entry.value === "annotation",
+      ),
+    ).toBe(false);
+    expect(svgData.querySelector('input[type="range"]')).not.toBeNull();
+    expect(svgData.textContent).toContain("Sign.svg");
   });
 
   it("keeps text and drawing-shape controls split across the same two tabs", () => {
