@@ -11,14 +11,16 @@ import { normalizeToolSets } from "./projectFile/toolChest";
  * (used by the migration/fallback tests and local-library unit tests).
  *
  * Schema 31 moves the computer library into a separate IndexedDB database
- * (ADR 0019); this legacy key is read once during migration and remains the
- * fallback when IndexedDB is unavailable or blocked.
+ * (ADR 0019). The old pre-migration key is a raw JSON array of sets and is read
+ * once during migration. A fallback snapshot written by the controller is a
+ * versioned envelope in the same key: one `setItem` commits the complete sets
+ * array, the cumulative deletion tombstones and the fallback marker together,
+ * so a quota failure cannot leave unmarked fallback data or lose tombstones.
  */
 
 export const TOOL_CHEST_LIBRARY_KEY = "gridscalr.toolChest.v1";
 export const TOOL_CHEST_LIBRARY_LIMIT = LOCAL_LIBRARY_MAX_SETS;
-/** Sidecar marker for a complete fallback snapshot written by the controller. */
-export const TOOL_CHEST_FALLBACK_META_KEY = "gridscalr.toolChest.v1.fallback";
+const FALLBACK_ENVELOPE_VERSION = 2;
 const DISPLAY_NAME_KEY = "gridscalr.toolChest.displayName.v1";
 
 export interface ToolLibraryKeyValueStorage {
@@ -37,6 +39,36 @@ function defaultStorage(): ToolLibraryKeyValueStorage | null {
 
 function storageOr(storage?: ToolLibraryKeyValueStorage): ToolLibraryKeyValueStorage | null {
   return storage ?? defaultStorage();
+}
+
+function storageFailureReason(error: unknown): "quota" | "storage" {
+  const name =
+    typeof error === "object" && error !== null ? (error as { name?: unknown }).name : "";
+  return name === "QuotaExceededError" ? "quota" : "storage";
+}
+
+function normalizeDeletedSetIds(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return [
+    ...new Set(
+      value
+        .filter((id): id is string => typeof id === "string" && id.trim() !== "")
+        .map((id) => id.trim()),
+    ),
+  ].sort();
+}
+
+function isFallbackEnvelope(parsed: unknown): parsed is {
+  version: number;
+  sets?: unknown;
+  deletedSetIds?: unknown;
+} {
+  return (
+    typeof parsed === "object" &&
+    parsed !== null &&
+    !Array.isArray(parsed) &&
+    (parsed as { version?: unknown }).version === FALLBACK_ENVELOPE_VERSION
+  );
 }
 
 export interface LocalLibraryLoadResult {
@@ -62,32 +94,100 @@ export interface LegacyLocalStorageRead {
   dropped: number;
   hasData: boolean;
   corrupt: boolean;
+  /** True when the key holds a marked fallback envelope written by the controller. */
+  fallback: boolean;
+  /** Set ids the fallback snapshot deleted since the library last loaded. */
+  deletedSetIds: string[];
 }
 
-/** Reads the legacy schema 30 localStorage library; corrupt data reads empty. */
+/**
+ * Reads the legacy schema 30 localStorage library (raw array) or a marked
+ * fallback envelope; corrupt data reads empty and is reported.
+ */
 export function readLegacyLocalToolSets(
   storage?: ToolLibraryKeyValueStorage,
 ): LegacyLocalStorageRead {
   const store = storageOr(storage);
-  if (!store) return { sets: [], dropped: 0, hasData: false, corrupt: false };
+  if (!store) {
+    return {
+      sets: [],
+      dropped: 0,
+      hasData: false,
+      corrupt: false,
+      fallback: false,
+      deletedSetIds: [],
+    };
+  }
   try {
     const raw = store.getItem(TOOL_CHEST_LIBRARY_KEY);
-    if (!raw) return { sets: [], dropped: 0, hasData: false, corrupt: false };
+    if (!raw) {
+      return {
+        sets: [],
+        dropped: 0,
+        hasData: false,
+        corrupt: false,
+        fallback: false,
+        deletedSetIds: [],
+      };
+    }
     const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return { sets: [], dropped: 0, hasData: true, corrupt: true };
-    const normalized = normalizeToolSets(parsed);
+    if (Array.isArray(parsed)) {
+      const normalized = normalizeToolSets(parsed);
+      return {
+        sets: normalized.slice(0, TOOL_CHEST_LIBRARY_LIMIT),
+        dropped: Math.max(0, normalized.length - TOOL_CHEST_LIBRARY_LIMIT),
+        hasData: true,
+        corrupt: false,
+        fallback: false,
+        deletedSetIds: [],
+      };
+    }
+    if (isFallbackEnvelope(parsed)) {
+      const deletedSetIds = normalizeDeletedSetIds(parsed.deletedSetIds);
+      if (
+        !Array.isArray(parsed.sets) ||
+        (parsed.deletedSetIds !== undefined && !Array.isArray(parsed.deletedSetIds))
+      ) {
+        return {
+          sets: [],
+          dropped: 0,
+          hasData: true,
+          corrupt: true,
+          fallback: true,
+          deletedSetIds,
+        };
+      }
+      const normalized = normalizeToolSets(parsed.sets);
+      return {
+        sets: normalized.slice(0, TOOL_CHEST_LIBRARY_LIMIT),
+        dropped: Math.max(0, normalized.length - TOOL_CHEST_LIBRARY_LIMIT),
+        hasData: true,
+        corrupt: false,
+        fallback: true,
+        deletedSetIds,
+      };
+    }
     return {
-      sets: normalized.slice(0, TOOL_CHEST_LIBRARY_LIMIT),
-      dropped: Math.max(0, normalized.length - TOOL_CHEST_LIBRARY_LIMIT),
+      sets: [],
+      dropped: 0,
       hasData: true,
-      corrupt: false,
+      corrupt: true,
+      fallback: false,
+      deletedSetIds: [],
     };
   } catch {
-    return { sets: [], dropped: 0, hasData: true, corrupt: true };
+    return {
+      sets: [],
+      dropped: 0,
+      hasData: true,
+      corrupt: true,
+      fallback: false,
+      deletedSetIds: [],
+    };
   }
 }
 
-/** Removes the legacy key only after a successful transactional migration. */
+/** Removes the legacy/fallback key only after a successful transactional migration. */
 export function clearLegacyLocalToolSets(storage?: ToolLibraryKeyValueStorage): void {
   const store = storageOr(storage);
   if (!store) return;
@@ -98,96 +198,55 @@ export function clearLegacyLocalToolSets(storage?: ToolLibraryKeyValueStorage): 
   }
 }
 
-export interface LegacyFallbackMetaRead {
-  /** True when the key was written by the fallback controller (complete snapshot). */
-  present: boolean;
-  /** Set ids the fallback snapshot deleted since the library last loaded. */
-  deletedSetIds: string[];
-}
-
-/** Reads the fallback snapshot marker; malformed data still marks the key as fallback. */
-export function readLegacyFallbackMeta(
-  storage?: ToolLibraryKeyValueStorage,
-): LegacyFallbackMetaRead {
-  const store = storageOr(storage);
-  if (!store) return { present: false, deletedSetIds: [] };
-  try {
-    const raw = store.getItem(TOOL_CHEST_FALLBACK_META_KEY);
-    if (raw === null) return { present: false, deletedSetIds: [] };
-    try {
-      const parsed: unknown = JSON.parse(raw);
-      if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
-        return { present: true, deletedSetIds: [] };
-      }
-      const ids = (parsed as { deletedSetIds?: unknown }).deletedSetIds;
-      return {
-        present: true,
-        deletedSetIds: Array.isArray(ids)
-          ? ids.filter((id): id is string => typeof id === "string" && id.trim() !== "")
-          : [],
-      };
-    } catch {
-      return { present: true, deletedSetIds: [] };
-    }
-  } catch {
-    return { present: false, deletedSetIds: [] };
-  }
-}
-
-export function writeLegacyFallbackMeta(
-  deletedSetIds: readonly string[],
-  storage?: ToolLibraryKeyValueStorage,
-): void {
-  const store = storageOr(storage);
-  if (!store) return;
-  const ids = [...new Set(deletedSetIds.map((id) => id.trim()).filter(Boolean))].sort();
-  try {
-    store.setItem(TOOL_CHEST_FALLBACK_META_KEY, JSON.stringify({ version: 1, deletedSetIds: ids }));
-  } catch {
-    // The fallback snapshot itself is already written; a missing marker only
-    // loses deletion tombstones, never existing sets.
-  }
-}
-
-export function clearLegacyFallbackMeta(storage?: ToolLibraryKeyValueStorage): void {
-  const store = storageOr(storage);
-  if (!store) return;
-  try {
-    store.removeItem(TOOL_CHEST_FALLBACK_META_KEY);
-  } catch {
-    // Harmless if it cannot be removed; recovery clears it again.
-  }
-}
-
 /**
- * Writes a complete fallback library snapshot and records cumulative set
- * deletions in the sidecar marker so IndexedDB recovery can apply deletions
- * deterministically without treating the array as a pre-migration key.
+ * Writes a complete fallback library snapshot as a single marked envelope in
+ * one `setItem` commit: sets, cumulative set deletions and the fallback marker
+ * cannot diverge, and a quota failure leaves the previous snapshot and
+ * tombstones intact and returns a failure instead of claiming success.
  */
 export function writeLegacyFallbackSnapshot(
   sets: readonly ToolSet[],
   newlyDeletedIds: readonly string[],
   storage?: ToolLibraryKeyValueStorage,
 ): LocalLibrarySaveResult {
-  const result = writeLegacyLocalToolSets(sets, storage);
-  if (!result.ok) return result;
-  const existing = readLegacyFallbackMeta(storage);
+  if (sets.length > TOOL_CHEST_LIBRARY_LIMIT) return { ok: false, reason: "limit" };
+  const store = storageOr(storage);
+  if (!store) return { ok: false, reason: "storage" };
+  const existing = readLegacyLocalToolSets(storage);
   const present = new Set(sets.map((set) => set.id));
-  const deleted = new Set(existing.deletedSetIds);
+  const deleted = new Set(existing.fallback ? existing.deletedSetIds : []);
   for (const id of newlyDeletedIds) deleted.add(id);
   for (const id of present) deleted.delete(id);
-  writeLegacyFallbackMeta([...deleted], storage);
-  return result;
+  const envelope = {
+    version: FALLBACK_ENVELOPE_VERSION,
+    sets,
+    deletedSetIds: normalizeDeletedSetIds([...deleted]),
+  };
+  try {
+    store.setItem(TOOL_CHEST_LIBRARY_KEY, JSON.stringify(envelope));
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, reason: storageFailureReason(error) };
+  }
 }
 
-/** Clears a fallback-written legacy snapshot (never an old pre-migration key). */
+/**
+ * Clears a marked fallback snapshot after a successful IndexedDB commit. An
+ * unmarked raw legacy key is left for the one-time migration or stale-key
+ * guard, because it may be an old pre-migration library.
+ */
 export function clearLegacyFallbackSnapshot(storage?: ToolLibraryKeyValueStorage): void {
-  if (!readLegacyFallbackMeta(storage).present) return;
-  clearLegacyLocalToolSets(storage);
-  clearLegacyFallbackMeta(storage);
+  const store = storageOr(storage);
+  if (!store) return;
+  if (!readLegacyLocalToolSets(storage).fallback) return;
+  try {
+    store.removeItem(TOOL_CHEST_LIBRARY_KEY);
+  } catch {
+    // Leaving a marked fallback snapshot is safe; recovery merges it again.
+  }
 }
 
-/** Writes the legacy localStorage library; used by fallback and migration tests. */
+/** Writes the unmarked legacy localStorage array; used by legacy tests and setup. */
 export function writeLegacyLocalToolSets(
   sets: readonly ToolSet[],
   storage?: ToolLibraryKeyValueStorage,
@@ -199,9 +258,7 @@ export function writeLegacyLocalToolSets(
     store.setItem(TOOL_CHEST_LIBRARY_KEY, JSON.stringify(sets));
     return { ok: true };
   } catch (error) {
-    const name =
-      typeof error === "object" && error !== null ? (error as { name?: unknown }).name : "";
-    return { ok: false, reason: name === "QuotaExceededError" ? "quota" : "storage" };
+    return { ok: false, reason: storageFailureReason(error) };
   }
 }
 

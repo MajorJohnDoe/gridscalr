@@ -211,11 +211,20 @@ separate IndexedDB database:
 - A single `readwrite` transaction writes sets, new assets and deleted
   resources together; a failed transaction (quota, abort) leaves the previous
   state intact and returns a deterministic error code.
-- Legacy migration: when the database has no sets and
-  `gridscalr.toolChest.v1` exists, the legacy sets are normalized (100-set
-  limit), written in one transaction, and the legacy key is removed only after
-  the transaction completes. A failed migration leaves the legacy key and
-  keeps the legacy repository active, so existing local sets are never lost.
+- Legacy migration: when the database has no sets and an unmarked raw
+  `gridscalr.toolChest.v1` array exists, the legacy sets are normalized
+  (100-set limit), written in one transaction, and the legacy key is removed
+  only after the transaction completes. A failed migration leaves the legacy
+  key and keeps the legacy repository active, so existing local sets are never
+  lost. A stale unmarked pre-migration key is cleared after the one-time
+  migration has completed, including when the IndexedDB library legitimately
+  has zero sets; a marked fallback snapshot is still recovered.
+- Fallback writes commit the complete sets array, cumulative deletion
+  tombstones and fallback marker together as one versioned envelope in one
+  localStorage `setItem`, so a quota failure returns an error and leaves the
+  previous snapshot and tombstones intact rather than yielding unmarked
+  fallback data. The fallback repository marks fresh no-IndexedDB writes the
+  same way.
 
 The feature depends on a narrow repository port in `model/libraryPort.ts`:
 

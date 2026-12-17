@@ -47,7 +47,11 @@ import {
   IndexedDbThumbnailCache,
   UnavailableThumbnailCache,
 } from "../src/features/toolChest/io/thumbnailCache";
-import { TOOL_CHEST_FALLBACK_META_KEY, TOOL_CHEST_LIBRARY_KEY } from "../src/io/toolChestLibrary";
+import {
+  TOOL_CHEST_LIBRARY_KEY,
+  readLegacyLocalToolSets,
+  writeLegacyFallbackSnapshot,
+} from "../src/io/toolChestLibrary";
 import type {
   LibraryCommitRequest,
   ThumbnailRecord,
@@ -294,7 +298,8 @@ describe("IndexedDB tool library repository and legacy migration", () => {
       spy.mockRestore();
     }
     expect(localLibrarySnapshotView().storage).toBe("localstorage");
-    expect(JSON.parse(localStorage.getItem(TOOL_CHEST_LIBRARY_KEY) ?? "[]")).toHaveLength(3);
+    expect(readLegacyLocalToolSets()).toMatchObject({ fallback: true });
+    expect(readLegacyLocalToolSets().sets).toHaveLength(3);
     // An unrelated IDB set present before recovery must survive the merge too.
     const unrelated = makeSet("set_d");
     const opened = await openToolLibraryDatabase();
@@ -557,7 +562,8 @@ describe("IndexedDB tool library repository and legacy migration", () => {
     } finally {
       spy.mockRestore();
     }
-    expect(JSON.parse(localStorage.getItem(TOOL_CHEST_LIBRARY_KEY) ?? "[]")).toHaveLength(2);
+    expect(readLegacyLocalToolSets()).toMatchObject({ fallback: true });
+    expect(readLegacyLocalToolSets().sets).toHaveLength(2);
     const unrelated = makeSet("set_unrelated");
     const opened = await openToolLibraryDatabase();
     try {
@@ -574,7 +580,6 @@ describe("IndexedDB tool library repository and legacy migration", () => {
     expect(merged.sets.map((set) => set.id).sort()).toEqual(["set_a", "set_keep", "set_unrelated"]);
     expect(merged.sets.find((set) => set.id === "set_keep")?.name).toBe("Keep edited");
     expect(localStorage.getItem(TOOL_CHEST_LIBRARY_KEY)).toBeNull();
-    expect(localStorage.getItem(TOOL_CHEST_FALLBACK_META_KEY)).toBeNull();
     const reloaded = await new IndexedDbToolLibraryRepository().load();
     expect(reloaded.sets.map((set) => set.id).sort()).toEqual([
       "set_a",
@@ -598,14 +603,41 @@ describe("IndexedDB tool library repository and legacy migration", () => {
     } finally {
       spy.mockRestore();
     }
-    expect(localStorage.getItem(TOOL_CHEST_LIBRARY_KEY)).toBe("[]");
-    expect(localStorage.getItem(TOOL_CHEST_FALLBACK_META_KEY)).not.toBeNull();
+    expect(readLegacyLocalToolSets()).toMatchObject({
+      fallback: true,
+      sets: [],
+      deletedSetIds: ["set_only"],
+    });
     resetLocalLibraryForTests();
     await initializeLocalLibrary(new IndexedDbToolLibraryRepository());
     expect(localLibrarySnapshotView().sets).toEqual([]);
     expect(localStorage.getItem(TOOL_CHEST_LIBRARY_KEY)).toBeNull();
-    expect(localStorage.getItem(TOOL_CHEST_FALLBACK_META_KEY)).toBeNull();
     expect((await new IndexedDbToolLibraryRepository().load()).sets).toEqual([]);
+  });
+
+  it("commits a fallback snapshot, marker and deletion tombstones in one storage write", () => {
+    const memory = new Map<string, string>();
+    const writes: string[] = [];
+    const storage = {
+      getItem: (key: string) => memory.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        writes.push(key);
+        memory.set(key, value);
+      },
+      removeItem: (key: string) => void memory.delete(key),
+    };
+    expect(writeLegacyFallbackSnapshot([makeSet("set_keep")], ["set_drop"], storage)).toEqual({
+      ok: true,
+    });
+    expect(writes).toEqual([TOOL_CHEST_LIBRARY_KEY]);
+    expect(readLegacyLocalToolSets(storage)).toMatchObject({
+      fallback: true,
+      sets: [expect.objectContaining({ id: "set_keep" })],
+      deletedSetIds: ["set_drop"],
+    });
+    expect(writeLegacyFallbackSnapshot([], ["set_keep"], storage)).toEqual({ ok: true });
+    expect(writes).toEqual([TOOL_CHEST_LIBRARY_KEY, TOOL_CHEST_LIBRARY_KEY]);
+    expect(readLegacyLocalToolSets(storage).deletedSetIds).toEqual(["set_drop", "set_keep"]);
   });
 
   it("clears a stale pre-migration legacy key instead of resurrecting old sets", async () => {
@@ -621,6 +653,149 @@ describe("IndexedDB tool library repository and legacy migration", () => {
     await initializeLocalLibrary(new IndexedDbToolLibraryRepository());
     expect(localLibrarySnapshotView().sets.map((set) => set.id)).toEqual(["set_current"]);
     expect(localStorage.getItem(TOOL_CHEST_LIBRARY_KEY)).toBeNull();
+  });
+
+  it("clears a stale pre-migration key when the migrated IndexedDB library is empty", async () => {
+    const repository = await initIndexedDbLibrary();
+    expect(await repository.commit({ sets: [makeSet("set_only")] })).toEqual({ ok: true });
+    // Deleting the last set leaves a legitimately empty library with the marker.
+    expect(await repository.commit({ sets: [] })).toEqual({ ok: true });
+    localStorage.setItem(TOOL_CHEST_LIBRARY_KEY, JSON.stringify([makeSet("set_stale")]));
+    resetLocalLibraryForTests();
+    await initializeLocalLibrary(new IndexedDbToolLibraryRepository());
+    const view = localLibrarySnapshotView();
+    expect(view.storage).toBe("indexeddb");
+    expect(view.sets).toEqual([]);
+    expect(view.migrated).toBe(false);
+    expect(localStorage.getItem(TOOL_CHEST_LIBRARY_KEY)).toBeNull();
+    expect((await new IndexedDbToolLibraryRepository().load()).sets).toEqual([]);
+
+    localStorage.setItem(TOOL_CHEST_LIBRARY_KEY, JSON.stringify([makeSet("set_stale_2")]));
+    resetLocalLibraryForTests();
+    await initializeLocalLibrary(new IndexedDbToolLibraryRepository());
+    expect(localLibrarySnapshotView().sets).toEqual([]);
+    expect(localStorage.getItem(TOOL_CHEST_LIBRARY_KEY)).toBeNull();
+  });
+
+  it("recovers a marked fallback envelope into an empty migrated IndexedDB library", async () => {
+    const repository = await initIndexedDbLibrary();
+    expect(await repository.commit({ sets: [] })).toEqual({ ok: true });
+    expect(writeLegacyFallbackSnapshot([makeSet("set_recovered")], ["set_gone"])).toEqual({
+      ok: true,
+    });
+    resetLocalLibraryForTests();
+    await initializeLocalLibrary(new IndexedDbToolLibraryRepository());
+    const view = localLibrarySnapshotView();
+    expect(view.storage).toBe("indexeddb");
+    expect(view.sets.map((set) => set.id)).toEqual(["set_recovered"]);
+    expect(localStorage.getItem(TOOL_CHEST_LIBRARY_KEY)).toBeNull();
+  });
+
+  it("marks and recovers genuine fallback writes from a fresh no-IndexedDB environment", async () => {
+    vi.stubGlobal("indexedDB", undefined);
+    try {
+      resetLocalLibraryForTests();
+      expect(localLibrarySnapshotView().storage).toBe("localstorage");
+      expect(mutateLocalLibrary({ sets: [makeSet("set_fresh")] })).toEqual({ ok: true });
+      expect(readLegacyLocalToolSets()).toMatchObject({
+        fallback: true,
+        sets: [expect.objectContaining({ id: "set_fresh" })],
+      });
+      resetLocalLibraryForTests();
+      expect(localLibrarySnapshotView().sets.map((set) => set.id)).toEqual(["set_fresh"]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    resetLocalLibraryForTests();
+    await initializeLocalLibrary(new IndexedDbToolLibraryRepository());
+    expect(localLibrarySnapshotView().sets.map((set) => set.id)).toEqual(["set_fresh"]);
+    expect(localStorage.getItem(TOOL_CHEST_LIBRARY_KEY)).toBeNull();
+  });
+
+  it("reports quota failures from atomic fallback envelope writes without losing data or tombstones", async () => {
+    const blocked: ToolLibraryRepository = {
+      kind: () => "indexeddb",
+      load: async () => {
+        throw Object.assign(new Error("blocked"), { code: "unavailable" });
+      },
+      commit: async () => ({ ok: false, reason: "unavailable" }),
+      removeResources: async () => ({ ok: false, reason: "unavailable" }),
+    };
+    resetLocalLibraryForTests();
+    await initializeLocalLibrary(blocked);
+    expect(mutateLocalLibrary({ sets: [makeSet("set_a"), makeSet("set_b")] })).toEqual({
+      ok: true,
+    });
+    const before = localStorage.getItem(TOOL_CHEST_LIBRARY_KEY);
+    expect(readLegacyLocalToolSets()).toMatchObject({ fallback: true, deletedSetIds: [] });
+
+    const spy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("full", "QuotaExceededError");
+    });
+    try {
+      expect(mutateLocalLibrary({ sets: [makeSet("set_a")] })).toEqual({
+        ok: false,
+        reason: "quota",
+      });
+      expect(localStorage.getItem(TOOL_CHEST_LIBRARY_KEY)).toBe(before);
+      expect(localLibrarySnapshotView().sets.map((set) => set.id)).toEqual(["set_a", "set_b"]);
+      expect(
+        await new LocalStorageToolLibraryRepository().commit({ sets: [makeSet("set_x")] }),
+      ).toEqual({ ok: false, reason: "quota" });
+    } finally {
+      spy.mockRestore();
+    }
+
+    expect(mutateLocalLibrary({ sets: [makeSet("set_a")] })).toEqual({ ok: true });
+    expect(readLegacyLocalToolSets()).toMatchObject({
+      fallback: true,
+      sets: [expect.objectContaining({ id: "set_a" })],
+      deletedSetIds: ["set_b"],
+    });
+    const withTombstone = localStorage.getItem(TOOL_CHEST_LIBRARY_KEY);
+    const spyAgain = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("full", "QuotaExceededError");
+    });
+    try {
+      expect(mutateLocalLibrary({ sets: [] })).toEqual({ ok: false, reason: "quota" });
+      expect(localStorage.getItem(TOOL_CHEST_LIBRARY_KEY)).toBe(withTombstone);
+      expect(readLegacyLocalToolSets()).toMatchObject({
+        fallback: true,
+        deletedSetIds: ["set_b"],
+      });
+    } finally {
+      spyAgain.mockRestore();
+    }
+    expect(mutateLocalLibrary({ sets: [] })).toEqual({ ok: true });
+    expect(readLegacyLocalToolSets().deletedSetIds).toEqual(["set_a", "set_b"]);
+  });
+
+  it("reverts the snapshot when IndexedDB quota and the fallback localStorage write both fail", async () => {
+    const commitFailure: ToolLibraryRepository = {
+      kind: () => "indexeddb",
+      load: async () => ({
+        sets: [],
+        resources: [],
+        droppedSets: 0,
+        migrated: false,
+        storage: "indexeddb",
+      }),
+      commit: async () => ({ ok: false, reason: "quota" }),
+      removeResources: async () => ({ ok: false, reason: "quota" }),
+    };
+    resetLocalLibraryForTests();
+    await initializeLocalLibrary(commitFailure);
+    const spy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("full", "QuotaExceededError");
+    });
+    try {
+      expect(mutateLocalLibrary({ sets: [makeSet("set_rejected")] })).toEqual({ ok: true });
+      await expect(flushLocalLibrary()).resolves.toEqual({ ok: false, reason: "quota" });
+      expect(localLibrarySnapshotView().sets).toEqual([]);
+      expect(localLibrarySnapshotView().lastError).toBe("quota");
+    } finally {
+      spy.mockRestore();
+    }
   });
 });
 

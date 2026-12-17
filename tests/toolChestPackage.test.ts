@@ -7,6 +7,7 @@ import {
 } from "../src/features/toolChest";
 import { closeAllDialogs } from "../src/ui/dialogs";
 import {
+  loadLocalToolSets,
   resetLocalLibraryForTests,
   saveLocalToolSets,
 } from "../src/features/toolChest/io/localLibrary";
@@ -192,7 +193,7 @@ describe("package local tool sets", () => {
     )!;
     house.click();
     await expect(pending).resolves.toBe(1);
-    const imported = JSON.parse(localStorage.getItem("gridscalr.toolChest.v1")!) as ToolSet[];
+    const imported = loadLocalToolSets();
     expect(imported).toHaveLength(1);
     expect(imported[0].name).toBe("Site tools");
     expect(imported[0].copiedFrom).toMatchObject({ store: "local", setId: "set_a" });

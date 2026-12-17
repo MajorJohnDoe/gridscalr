@@ -1,9 +1,4 @@
-import {
-  clearLegacyFallbackMeta,
-  clearLegacyLocalToolSets,
-  readLegacyFallbackMeta,
-  readLegacyLocalToolSets,
-} from "../../../io/toolChestLibrary";
+import { clearLegacyLocalToolSets, readLegacyLocalToolSets } from "../../../io/toolChestLibrary";
 import { normalizeToolSets } from "../../../io/projectFile/toolChest";
 import type { ToolSet } from "../../../model/types";
 import type { LibraryErrorCode } from "../model/libraryPort";
@@ -146,7 +141,10 @@ export async function readMeta(database: IDBDatabase, key: string): Promise<unkn
 /**
  * Transactionally migrates the legacy schema 30 localStorage sets into an
  * empty database. Returns whether a migration happened. A failed write leaves
- * the legacy key untouched for the fallback/migration retry.
+ * the legacy key untouched for the fallback/migration retry. A fallback
+ * snapshot is a marked envelope (sets, deletions and marker in one key), while
+ * an unmarked raw key left after the one-time migration is stale and cleared
+ * for both non-empty and legitimately empty IndexedDB libraries.
  */
 export async function migrateLegacyLibrary(database: IDBDatabase): Promise<{
   migrated: boolean;
@@ -159,84 +157,59 @@ export async function migrateLegacyLibrary(database: IDBDatabase): Promise<{
     ),
   );
   const legacy = readLegacyLocalToolSets();
-  const fallbackMeta = readLegacyFallbackMeta();
-  if (existingSets.length > 0) {
-    if (!legacy.hasData) {
-      clearLegacyFallbackMeta();
-      return { migrated: false, dropped: 0, legacyCorrupt: false };
-    }
-    if (legacy.corrupt) return { migrated: false, dropped: 0, legacyCorrupt: true };
-    const migratedMarker = await readMeta(database, LEGACY_MIGRATED_KEY);
-    if (!fallbackMeta.present && migratedMarker === true) {
-      // An old pre-migration key left behind after the one-time migration is
-      // stale: never merge it over newer IndexedDB state or resurrect deletions.
-      clearLegacyLocalToolSets();
-      clearLegacyFallbackMeta();
-      return { migrated: false, dropped: 0, legacyCorrupt: false };
-    }
-    if (!legacy.sets.length && !fallbackMeta.present) {
-      clearLegacyLocalToolSets();
-      clearLegacyFallbackMeta();
-      return { migrated: false, dropped: legacy.dropped, legacyCorrupt: false };
-    }
-    const legacyIds = new Set(legacy.sets.map((set) => set.id));
-    // Deletions recorded by the fallback controller apply only to sets still
-    // absent from the snapshot; an unrelated IndexedDB set never disappears.
-    const deleted = new Set(
-      fallbackMeta.present ? fallbackMeta.deletedSetIds.filter((id) => !legacyIds.has(id)) : [],
-    );
-    const remaining = existingSets.filter((set) => !deleted.has(set.id));
-    const merge = mergeLegacyToolSets(fallbackMeta.present ? remaining : existingSets, legacy.sets);
-    const changed = merge.changed || remaining.length !== existingSets.length;
-    if (changed) {
-      await runLibraryTransaction(
-        database,
-        [SETS_STORE, META_STORE],
-        "readwrite",
-        (transaction) => {
-          const sets = transaction.objectStore(SETS_STORE);
-          sets.clear();
-          for (const set of merge.sets as ToolSet[]) sets.put(set);
-          transaction.objectStore(META_STORE).put({ key: LEGACY_MIGRATED_KEY, value: true });
-        },
-      );
-    }
-    // Only remove the legacy key after a successful merge/transaction.
+  if (!legacy.hasData) return { migrated: false, dropped: 0, legacyCorrupt: false };
+  if (legacy.corrupt) return { migrated: false, dropped: 0, legacyCorrupt: true };
+  const migratedMarker = await readMeta(database, LEGACY_MIGRATED_KEY);
+  if (!legacy.fallback && migratedMarker === true) {
+    // An old pre-migration key left behind after the one-time migration is
+    // stale: never merge it over newer IndexedDB state (even when that
+    // library currently has zero sets after deleting its last set) or
+    // resurrect sets deleted since the migration.
     clearLegacyLocalToolSets();
-    clearLegacyFallbackMeta();
-    return {
-      migrated: changed,
-      dropped: legacy.dropped + merge.dropped,
-      legacyCorrupt: false,
-    };
-  }
-  if (!legacy.hasData) {
-    clearLegacyFallbackMeta();
     return { migrated: false, dropped: 0, legacyCorrupt: false };
   }
-  if (legacy.corrupt) {
-    return { migrated: false, dropped: 0, legacyCorrupt: true };
-  }
-  if (!legacy.sets.length) {
+  if (!existingSets.length && !legacy.fallback) {
+    if (!legacy.sets.length) {
+      clearLegacyLocalToolSets();
+      return { migrated: false, dropped: legacy.dropped, legacyCorrupt: false };
+    }
+    await runLibraryTransaction(database, [SETS_STORE, META_STORE], "readwrite", (transaction) => {
+      const sets = transaction.objectStore(SETS_STORE);
+      for (const set of legacy.sets) sets.put(set);
+      transaction.objectStore(META_STORE).put({ key: LEGACY_MIGRATED_KEY, value: true });
+    });
+    // The transaction is committed at this point; removing the legacy key is safe.
     clearLegacyLocalToolSets();
-    clearLegacyFallbackMeta();
+    return { migrated: true, dropped: legacy.dropped, legacyCorrupt: false };
+  }
+  if (!legacy.sets.length && !legacy.fallback) {
+    clearLegacyLocalToolSets();
     return { migrated: false, dropped: legacy.dropped, legacyCorrupt: false };
   }
-  await runLibraryTransaction(database, [SETS_STORE, META_STORE], "readwrite", (transaction) => {
-    const sets = transaction.objectStore(SETS_STORE);
-    for (const set of legacy.sets) sets.put(set);
-    transaction.objectStore(META_STORE).put({ key: LEGACY_MIGRATED_KEY, value: true });
-  });
-  // The transaction is committed at this point; removing the legacy key is safe.
-  clearLegacyLocalToolSets();
-  clearLegacyFallbackMeta();
-  const migrated = await readMeta(database, LEGACY_MIGRATED_KEY);
-  if (migrated !== true) {
-    await runLibraryTransaction(database, META_STORE, "readwrite", (transaction) => {
+  const legacyIds = new Set(legacy.sets.map((set) => set.id));
+  // Deletions recorded by the fallback controller apply only to sets still
+  // absent from the snapshot; an unrelated IndexedDB set never disappears.
+  const deleted = new Set(
+    legacy.fallback ? legacy.deletedSetIds.filter((id) => !legacyIds.has(id)) : [],
+  );
+  const remaining = existingSets.filter((set) => !deleted.has(set.id));
+  const merge = mergeLegacyToolSets(legacy.fallback ? remaining : existingSets, legacy.sets);
+  const changed = merge.changed || remaining.length !== existingSets.length;
+  if (changed) {
+    await runLibraryTransaction(database, [SETS_STORE, META_STORE], "readwrite", (transaction) => {
+      const sets = transaction.objectStore(SETS_STORE);
+      sets.clear();
+      for (const set of merge.sets as ToolSet[]) sets.put(set);
       transaction.objectStore(META_STORE).put({ key: LEGACY_MIGRATED_KEY, value: true });
     });
   }
-  return { migrated: true, dropped: legacy.dropped, legacyCorrupt: false };
+  // Only remove the legacy/fallback key after a successful merge/transaction.
+  clearLegacyLocalToolSets();
+  return {
+    migrated: changed,
+    dropped: legacy.dropped + merge.dropped,
+    legacyCorrupt: false,
+  };
 }
 
 /** Opens and runs the one-time legacy migration; closes the database handle. */

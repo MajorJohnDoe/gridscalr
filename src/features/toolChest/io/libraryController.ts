@@ -20,10 +20,8 @@ import { collectSetsAssetHashes, inspectSetResourceReferences } from "../model/r
 import { checkResourceBudgets } from "../model/storageBudget";
 import {
   clearLegacyFallbackSnapshot,
-  readLegacyFallbackMeta,
   readLegacyLocalToolSets,
   writeLegacyFallbackSnapshot,
-  writeLegacyLocalToolSets,
 } from "../../../io/toolChestLibrary";
 import { indexDbAvailable } from "./toolLibraryDb";
 import {
@@ -54,8 +52,6 @@ let activeRepository: ToolLibraryRepository | null = null;
 let initializePromise: Promise<void> | null = null;
 let writeChain: Promise<LibraryCommitResult> = Promise.resolve({ ok: true });
 let lastWriteResult: LibraryCommitResult = { ok: true };
-/** True when the active localStorage fallback came from an IndexedDB failure. */
-let fallbackFromIndexedDb = false;
 const changeListeners = new Set<() => void>();
 const errorListeners = new Set<(reason: LibraryErrorCode) => void>();
 
@@ -109,7 +105,6 @@ export function initializeLocalLibrary(
       writeChain = Promise.resolve({ ok: true });
       lastWriteResult = { ok: true };
     }
-    fallbackFromIndexedDb = false;
     activeRepository = repository ?? null;
     initializePromise = null;
     if (!activeRepository) bootstrapFallbackSync();
@@ -142,7 +137,6 @@ export function initializeLocalLibrary(
       const reason = errorCode(error);
       if (repo.kind() === "indexeddb") {
         const fallback = legacyFallbackRepository();
-        fallbackFromIndexedDb = true;
         try {
           const data: LibraryLoadData = await fallback.load();
           applyLibraryLoad(snapshot, data);
@@ -167,7 +161,6 @@ export function resetLocalLibraryForTests(repository?: ToolLibraryRepository): v
   initializePromise = null;
   writeChain = Promise.resolve({ ok: true });
   lastWriteResult = { ok: true };
-  fallbackFromIndexedDb = false;
   if (!repository) bootstrapFallbackSync();
   notify();
 }
@@ -354,10 +347,10 @@ export function applyLocalLibraryMutation(mutation: LocalLibraryMutation): SaveR
       return { ok: false, reason: "unavailable" };
     }
     if (snapshot.storage === "unavailable") return { ok: false, reason: "unavailable" };
-    const trackFallback = fallbackFromIndexedDb || readLegacyFallbackMeta().present;
-    const legacy = trackFallback
-      ? writeLegacyFallbackSnapshot(nextSets, deletedSetIds(snapshot.sets, nextSets))
-      : writeLegacyLocalToolSets(nextSets);
+    // Every fallback write is a marked atomic envelope, including a fresh
+    // environment without IndexedDB, so recovery can distinguish it from a
+    // stale pre-migration legacy key.
+    const legacy = writeLegacyFallbackSnapshot(nextSets, deletedSetIds(snapshot.sets, nextSets));
     if (!legacy.ok) return { ok: false, reason: legacy.reason as LibraryErrorCode };
     snapshot.sets = nextSets;
     snapshot.writeRevision += 1;
