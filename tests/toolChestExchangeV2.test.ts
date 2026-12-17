@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { createProject, defaultDocument } from "../src/model/layers";
 import type { ContentResource, Project, ToolChestTool, ToolSet } from "../src/model/types";
-import { measureSvgElements } from "../src/model/svgArtwork";
+import { measureSvgElements, type SvgPathCommand } from "../src/model/svgArtwork";
 import { store } from "../src/state/store";
 import {
   TOOLS_FILE_MAX_BYTES,
@@ -11,10 +11,12 @@ import {
   collectSetAssetHashes,
   contentResourceFromBytes,
   contentResourceFromSvg,
+  getLocalToolSets,
   parseToolsFile,
   serializeToolsFile,
   toolSetForExport,
 } from "../src/features/toolChest";
+import { parseContentResource } from "../src/features/toolChest/io/resourceHash";
 import { withTestPageIds } from "./helpers/pages";
 
 const NOW = "2026-01-01T00:00:00.000Z";
@@ -382,6 +384,182 @@ describe(".gridscalr-tools version 2", () => {
     });
     const parsed = await parseToolsFile(text);
     expect(parsed?.resources.map((resource) => resource.sha256)).toEqual([png.sha256]);
+  });
+
+  it("enforces the 2 MiB SVG byte limit on exchange resources", async () => {
+    const commands: SvgPathCommand[] = [
+      { op: "M", points: [{ x: 0, y: 0 }] },
+      ...Array.from({ length: 60000 }, () => ({
+        op: "L" as const,
+        points: [{ x: 0, y: 0 }] as [{ x: number; y: number }],
+      })),
+    ];
+    const artwork = {
+      version: 1 as const,
+      viewBox: { x: 0, y: 0, width: 10, height: 10 },
+      elements: [{ type: "path" as const, commands }],
+      elementCount: 1,
+      pathPointCount: 60001,
+      maxDepth: 1,
+    };
+    const over = {
+      sha256: "a".repeat(64),
+      kind: "svg" as const,
+      mime: "image/svg+xml" as const,
+      name: "Big.svg",
+      width: 10,
+      height: 10,
+      byteSize: 123,
+      svg: artwork,
+    };
+    expect(parseContentResource(over)).toBeNull();
+    await expect(contentResourceFromSvg({ name: "Big.svg", artwork })).rejects.toThrow(
+      "invalidSvgArtworkSize",
+    );
+    const set = setWithTools("set_svg", "SVG", [mediaTool("tool_svg", over.sha256, "svg")]);
+    await expect(
+      serializeToolsFile([set], {
+        exportedWith: "1.1.0",
+        exportedAt: NOW,
+        resources: [over],
+      }),
+    ).rejects.toThrow("invalidToolResource");
+  });
+
+  it("derives byteSize from actual content and rejects mismatched declarations", async () => {
+    const { png } = await resources();
+    const set = setWithTools("set_media", "Media", [mediaTool("tool_png", png.sha256, "png")]);
+    const text = await serializeToolsFile([set], {
+      exportedWith: "1.1.0",
+      exportedAt: NOW,
+      resources: [png],
+    });
+    const base = JSON.parse(text) as {
+      assets: Array<{ byteSize: number }>;
+      manifest: { assetsBytes: number };
+    };
+    const low = structuredClone(base);
+    low.assets[0].byteSize = 0;
+    expect(await parseToolsFile(JSON.stringify(low))).toBeNull();
+    const high = structuredClone(base);
+    high.assets[0].byteSize = png.byteSize + 1000;
+    expect(await parseToolsFile(JSON.stringify(high))).toBeNull();
+
+    const lying = { ...png, byteSize: 0 };
+    expect(parseContentResource(lying, { strictByteSize: true })).toBeNull();
+    expect(parseContentResource(lying)?.byteSize).toBe(png.byteSize);
+    const exported = await serializeToolsFile([set], {
+      exportedWith: "1.1.0",
+      exportedAt: NOW,
+      resources: [lying],
+    });
+    const exportedRaw = JSON.parse(exported) as {
+      assets: Array<{ byteSize: number }>;
+      manifest: { assetsBytes: number };
+    };
+    expect(exportedRaw.assets[0].byteSize).toBe(png.byteSize);
+    expect(exportedRaw.manifest.assetsBytes).toBe(png.byteSize);
+    const reparsed = await parseToolsFile(exported);
+    expect(reparsed?.checksumOk).toBe(true);
+    expect(reparsed?.resources[0].byteSize).toBe(png.byteSize);
+
+    // A larger valid-hash resource declaring byteSize 0 is rejected as well.
+    const bytes = new Uint8Array(1024 * 1024);
+    bytes.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    const large = await contentResourceFromBytes({
+      bytes,
+      kind: "png",
+      name: "Large.png",
+      width: 1,
+      height: 1,
+    });
+    const largeSet = setWithTools("set_large", "Large", [
+      mediaTool("tool_large", large.sha256, "png"),
+    ]);
+    const largeText = await serializeToolsFile([largeSet], {
+      exportedWith: "1.1.0",
+      exportedAt: NOW,
+      resources: [large],
+    });
+    const largeRaw = JSON.parse(largeText) as { assets: Array<{ byteSize: number }> };
+    largeRaw.assets[0].byteSize = 0;
+    expect(await parseToolsFile(JSON.stringify(largeRaw))).toBeNull();
+  });
+
+  it("rejects v1 resource references and never serializes a malformed reference", async () => {
+    const { png } = await resources();
+    const imageSet = setWithTools("set_media", "Media", [mediaTool("tool_png", png.sha256, "png")]);
+    const v1Body = (sets: ToolSet[], extra: Record<string, unknown> = {}) =>
+      JSON.stringify({
+        formatVersion: 1,
+        exportedWith: "1.1.0",
+        exportedAt: NOW,
+        sets,
+        manifest: { checksum: "x", bytes: 1, toolCount: 1 },
+        ...extra,
+      });
+    expect(await parseToolsFile(v1Body([imageSet]))).toBeNull();
+    const plain = setWithTools("set_plain", "Plain", []);
+    expect(await parseToolsFile(v1Body([plain], { assets: [] }))).toBeNull();
+    const selectionTool: ToolChestTool = {
+      id: "tool_selection",
+      name: "Selection",
+      type: "selection",
+      mode: "copy",
+      payload: {
+        selection: {
+          version: 1,
+          anchor: { x: 0, y: 0 },
+          items: [
+            {
+              kind: "text",
+              points: [{ x: 0, y: 0 }],
+              color: "#1a2024",
+              strokeWidth: 1,
+              assetHash: png.sha256,
+              assetKind: "png",
+            },
+          ],
+        },
+      },
+      tags: [],
+      favorite: false,
+      createdAt: NOW,
+      updatedAt: NOW,
+    };
+    expect(
+      await parseToolsFile(v1Body([setWithTools("set_sel", "Sel", [selectionTool])])),
+    ).toBeNull();
+
+    const missingHash = mediaTool("tool_missing", png.sha256, "png");
+    delete missingHash.payload!.assetHash;
+    await expect(
+      serializeToolsFile([setWithTools("set_missing", "Missing", [missingHash])], {
+        exportedWith: "1.1.0",
+        exportedAt: NOW,
+        resources: [png],
+      }),
+    ).rejects.toThrow("invalidToolResource");
+    await expect(
+      serializeToolsFile(
+        [setWithTools("set_bad", "Bad", [mediaTool("tool_bad", "not-a-hash", "png")])],
+        { exportedWith: "1.1.0", exportedAt: NOW, resources: [png] },
+      ),
+    ).rejects.toThrow("invalidToolResource");
+  });
+
+  it("refuses to import a set whose resources are missing from the target assets", () => {
+    const set = setWithTools("set_dangling", "Dangling", [
+      mediaTool("tool_missing", "d".repeat(64), "png"),
+    ]);
+    const project = makeProject();
+    store.setProject(project, null);
+    store.clearHistory();
+    expect(applyImportedSets("project", [set], "copy", NOW, "local", [])).toEqual([]);
+    expect(store.project!.toolChest).toBeUndefined();
+    expect(store.project!.assets).toEqual({});
+    expect(applyImportedSets("local", [set], "copy", NOW, "local", [])).toEqual([]);
+    expect(getLocalToolSets()).toEqual([]);
   });
 
   it("never throws an internal error for randomly corrupted v2 payloads", async () => {

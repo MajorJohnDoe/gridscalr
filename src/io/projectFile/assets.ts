@@ -37,7 +37,9 @@ export function normalizeAssets(value: unknown, report?: Report): Record<string,
         report?.("droppedAsset");
         continue;
       }
-      data = typeof raw.data === "string" ? raw.data : "";
+      // Raw SVG markup is never stored; the normalized artwork is the source.
+      if (raw.data !== undefined && raw.data !== "") report?.("repairedSvgAssetData");
+      data = "";
     }
     const width =
       typeof raw.width === "number" && Number.isFinite(raw.width) && raw.width > 0

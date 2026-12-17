@@ -9,7 +9,15 @@ import type { ContentResource, ToolSet } from "../../../model/types";
 export type LibraryStorageKind = "indexeddb" | "localstorage" | "unavailable";
 
 export type LibraryErrorCode =
-  "limit" | "storage" | "quota" | "unavailable" | "setBudget" | "storeBudget" | "corrupt";
+  | "limit"
+  | "storage"
+  | "quota"
+  | "unavailable"
+  | "pending"
+  | "setBudget"
+  | "storeBudget"
+  | "missingResource"
+  | "corrupt";
 
 export interface LibraryLoadData {
   sets: ToolSet[];

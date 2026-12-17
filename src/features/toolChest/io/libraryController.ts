@@ -6,7 +6,6 @@ import {
   markLibraryUnavailable,
   markLibraryPersisted,
   recordLibraryError,
-  resolveStorageFailure,
   snapshotView,
   type LibrarySnapshot,
 } from "../model/libraryState";
@@ -17,7 +16,7 @@ import type {
   LibraryLoadData,
   ToolLibraryRepository,
 } from "../model/libraryPort";
-import { collectSetsAssetHashes } from "../model/resources";
+import { collectSetsAssetHashes, inspectSetResourceReferences } from "../model/resources";
 import { checkResourceBudgets } from "../model/storageBudget";
 import { readLegacyLocalToolSets, writeLegacyLocalToolSets } from "../../../io/toolChestLibrary";
 import { indexDbAvailable } from "./toolLibraryDb";
@@ -26,6 +25,7 @@ import {
   selectToolLibraryRepository,
   type LocalStorageToolLibraryRepository,
 } from "./resourceStore";
+import { errorCode, mergeProposedResources } from "./libraryHelpers";
 
 /**
  * Async load/write boundary and in-memory snapshot for the computer Tool Chest
@@ -69,20 +69,6 @@ function emitError(reason: LibraryErrorCode): void {
       // Error reporting is best-effort; the snapshot carries lastError too.
     }
   }
-}
-
-function errorCode(error: unknown): LibraryErrorCode {
-  if (
-    typeof error === "object" &&
-    error !== null &&
-    "code" in error &&
-    typeof (error as { code?: unknown }).code === "string"
-  ) {
-    return (error as { code: LibraryErrorCode }).code;
-  }
-  const resolved = resolveStorageFailure(error);
-  if (resolved === "storage") return "storage";
-  return resolved;
 }
 
 function bootstrapFallbackSync(): void {
@@ -140,10 +126,9 @@ export function initializeLocalLibrary(
   initializePromise = (async () => {
     try {
       const data = await repo.load();
-      // A local write made while the load was in flight wins over the loaded
-      // snapshot; the queued write still commits to the repository.
-      if (snapshot.writeRevision === snapshot.persistedRevision) applyLibraryLoad(snapshot, data);
-      else snapshot.storage = data.storage;
+      // Mutations are refused until the snapshot is initialized, so the loaded
+      // sets always win over the empty pre-load snapshot.
+      applyLibraryLoad(snapshot, data);
     } catch (error) {
       const reason = errorCode(error);
       if (repo.kind() === "indexeddb") {
@@ -211,23 +196,6 @@ export function onLocalLibraryError(listener: (reason: LibraryErrorCode) => void
 export function flushLocalLibrary(): Promise<LibraryCommitResult> {
   const current = writeChain;
   return current.then(() => lastWriteResult);
-}
-
-function mergeProposedResources(
-  current: readonly ContentResource[],
-  add: readonly ContentResource[],
-  remove: ReadonlySet<string>,
-): ContentResource[] {
-  const byHash = new Map<string, ContentResource>();
-  for (const resource of current) {
-    const key = normalizeSha256(resource.sha256) ?? resource.sha256;
-    if (!remove.has(key)) byHash.set(key, resource);
-  }
-  for (const resource of add) {
-    const key = normalizeSha256(resource.sha256);
-    if (key) byHash.set(key, resource);
-  }
-  return [...byHash.values()];
 }
 
 function revertSnapshot(
@@ -330,6 +298,12 @@ export function applyLocalLibraryMutation(mutation: LocalLibraryMutation): SaveR
     if (!snapshot.initialized) bootstrapFallbackSync();
     if (!activeRepository) activeRepository = selectToolLibraryRepository();
   }
+  if (!snapshot.initialized) {
+    // Never compute or commit from the empty pre-load snapshot: an early
+    // mutation would otherwise replace the sets the load is about to return.
+    if (!initializePromise) void initializeLocalLibrary();
+    return { ok: false, reason: "pending" };
+  }
   const nextSets =
     mutation.sets !== undefined
       ? structuredClone([...mutation.sets])
@@ -350,6 +324,7 @@ export function applyLocalLibraryMutation(mutation: LocalLibraryMutation): SaveR
       addResources.length ||
       removeSet.size ||
       collectSetsAssetHashes(nextSets).length ||
+      inspectSetResourceReferences(nextSets).hasResourceReferences ||
       proposedResources.length
     ) {
       return { ok: false, reason: "unavailable" };

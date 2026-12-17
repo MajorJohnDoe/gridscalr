@@ -1,11 +1,10 @@
 import { formatDate } from "../../i18n/format";
 import { t } from "../../i18n";
 import { makeId } from "../../model/ids";
-import type { ContentResource, ToolSet } from "../../model/types";
+import type { ToolSet } from "../../model/types";
 import { store } from "../../state/store";
 import { toast } from "../../ui/toast";
 import {
-  ensureToolChest,
   findToolSet,
   projectToolSets,
   removeProjectToolSet,
@@ -33,15 +32,16 @@ import {
   getLocalLibraryResources,
   loadDisplayName,
   loadLocalToolSets,
-  mutateLocalLibrary,
   onLocalLibraryError,
   TOOL_CHEST_LIBRARY_LIMIT,
-  type LocalLibrarySaveFailure,
 } from "./io/localLibrary";
 import type { ArmedTool } from "./model/armed";
-import { addProjectResources, resourcesForSetInHome } from "./model/homeResources";
-import { planResourceGc } from "./model/resources";
+import { resourcesForSetInHome } from "./model/homeResources";
 import { setToolChestSidebarCollapsed, toolChestSidebarCollapsed } from "./uiHost";
+import { withHomeSets, type HomeWriteFailure } from "./homeWrites";
+
+export { withHomeSets } from "./homeWrites";
+export type { HomeWriteFailure, HomeWriteResult } from "./homeWrites";
 
 /**
  * Tool Chest state and homes: panel/source/selection state, project sets
@@ -183,17 +183,16 @@ export function setsForHome(home: ToolChestSource): ToolSet[] {
   return home === "project" ? getProjectToolSets() : getLocalToolSets();
 }
 
-export type HomeWriteFailure = LocalLibrarySaveFailure | "project";
-export type HomeWriteResult<T> = { ok: true; value: T } | { ok: false; reason: HomeWriteFailure };
-
 export function toolChestWriteFailureMessage(reason: HomeWriteFailure): string {
   if (reason === "limit") {
     return t("toolChest.localLimit", { limit: TOOL_CHEST_LIBRARY_LIMIT });
   }
   if (reason === "storage") return t("toolChest.localStorageFailed");
   if (reason === "quota") return t("toolChest.localQuota");
+  if (reason === "pending") return t("toolChest.localPending");
   if (reason === "setBudget") return t("toolChest.localSetBudget");
   if (reason === "storeBudget") return t("toolChest.localStoreBudget");
+  if (reason === "missingResource") return t("toolChest.localMissingResource");
   if (reason === "unavailable") return t("toolChest.localUnavailable");
   if (reason === "corrupt") return t("toolChest.localCorrupt");
   return t("toolChest.projectRequired");
@@ -201,33 +200,6 @@ export function toolChestWriteFailureMessage(reason: HomeWriteFailure): string {
 
 export function reportToolChestWriteFailure(reason: HomeWriteFailure): void {
   toast(toolChestWriteFailureMessage(reason), "warning");
-}
-
-export function withHomeSets<T>(
-  home: ToolChestSource,
-  apply: (sets: ToolSet[]) => T,
-  resources: readonly ContentResource[] = [],
-): HomeWriteResult<T> {
-  if (home === "local") {
-    const sets = loadLocalToolSets();
-    const value = apply(sets);
-    const existing = getLocalLibraryResources();
-    const gc = planResourceGc({ sets, resources: [...existing, ...resources] });
-    const saved = mutateLocalLibrary({
-      sets,
-      ...(resources.length ? { addResources: resources } : {}),
-      ...(gc.unusedHashes.length ? { removeResourceHashes: gc.unusedHashes } : {}),
-    });
-    return saved.ok ? { ok: true, value } : { ok: false, reason: saved.reason };
-  }
-  const project = store.project;
-  if (!project) return { ok: false, reason: "project" };
-  let value!: T;
-  store.mutate((next) => {
-    value = apply(ensureToolChest(next).sets);
-    if (resources.length) addProjectResources(next, resources, () => makeId("img"));
-  }, "change");
-  return { ok: true, value };
 }
 
 export function createSetForHome(

@@ -72,8 +72,10 @@ function checkUnique(
 
 function validateAsset(asset: ImageAsset, key: string, issues: ProjectIssue[]): void {
   if (asset.mime === "image/svg+xml") {
-    // Schema 31 SVG assets carry normalized artwork instead of a data URL;
-    // validateSchema31 checks the kind/hash/artwork bounds.
+    // Schema 31 SVG assets carry normalized artwork instead of a data URL.
+    if (asset.data !== "") {
+      issues.push(issue("error", "invalidSvgAssetData", { kind: "asset", id: key }));
+    }
   } else {
     const prefix =
       asset.mime === "image/png" ? "data:image/png;base64," : "data:image/jpeg;base64,";

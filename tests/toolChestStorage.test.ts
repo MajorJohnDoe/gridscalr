@@ -36,13 +36,22 @@ import {
   UnavailableToolLibraryRepository,
   IndexedDbToolLibraryRepository,
 } from "../src/features/toolChest/io/resourceStore";
-import { TOOL_LIBRARY_DB_NAME } from "../src/features/toolChest/io/toolLibraryDb";
+import {
+  ASSETS_STORE,
+  TOOL_LIBRARY_DB_NAME,
+  closeToolLibraryDatabase,
+  openToolLibraryDatabase,
+  runLibraryTransaction,
+} from "../src/features/toolChest/io/toolLibraryDb";
 import {
   IndexedDbThumbnailCache,
   UnavailableThumbnailCache,
 } from "../src/features/toolChest/io/thumbnailCache";
 import { TOOL_CHEST_LIBRARY_KEY } from "../src/io/toolChestLibrary";
-import type { ThumbnailRecord } from "../src/features/toolChest/model/libraryPort";
+import type {
+  LibraryCommitRequest,
+  ThumbnailRecord,
+} from "../src/features/toolChest/model/libraryPort";
 import type { ToolLibraryRepository } from "../src/features/toolChest/model/libraryPort";
 import {
   budgetUsage,
@@ -220,6 +229,134 @@ describe("IndexedDB tool library repository and legacy migration", () => {
         addResources: [fakeResource("b", 10)],
       }),
     ).toEqual({ ok: false, reason: "unavailable" });
+  });
+
+  it("refuses an early mutation while a delayed load is pending and keeps loaded sets", async () => {
+    const existing = makeSet("set_existing");
+    let resolveLoad!: (data: {
+      sets: ToolSet[];
+      resources: ContentResource[];
+      droppedSets: number;
+      migrated: boolean;
+      storage: "indexeddb";
+    }) => void;
+    const commits: LibraryCommitRequest[] = [];
+    const delayed: ToolLibraryRepository = {
+      kind: () => "indexeddb",
+      load: () =>
+        new Promise((resolve) => {
+          resolveLoad = resolve;
+        }),
+      commit: async (request) => {
+        commits.push(structuredClone({ sets: [...request.sets] }));
+        return { ok: true };
+      },
+      removeResources: async () => ({ ok: true }),
+    };
+    resetLocalLibraryForTests();
+    const pending = initializeLocalLibrary(delayed);
+    expect(mutateLocalLibrary({ sets: [makeSet("set_early")] })).toEqual({
+      ok: false,
+      reason: "pending",
+    });
+    expect(localLibrarySnapshotView().sets).toEqual([]);
+    resolveLoad({
+      sets: [existing],
+      resources: [],
+      droppedSets: 0,
+      migrated: false,
+      storage: "indexeddb",
+    });
+    await pending;
+    expect(localLibrarySnapshotView().sets.map((set) => set.id)).toEqual(["set_existing"]);
+    expect(commits).toEqual([]);
+    expect(mutateLocalLibrary({ sets: [existing, makeSet("set_new")] })).toEqual({ ok: true });
+    await expect(flushLocalLibrary()).resolves.toEqual({ ok: true });
+    expect(commits.at(-1)?.sets.map((set) => set.id)).toEqual(["set_existing", "set_new"]);
+  });
+
+  it("merges fallback-written sets on IndexedDB recovery without losing IDB sets", async () => {
+    const repository = await initIndexedDbLibrary();
+    const original = { ...makeSet("set_a"), name: "A" };
+    const other = makeSet("set_c");
+    expect(await repository.commit({ sets: [original, other] })).toEqual({ ok: true });
+    resetLocalLibraryForTests();
+    await initializeLocalLibrary(new IndexedDbToolLibraryRepository());
+    const edited = { ...structuredClone(original), name: "A edited", revision: 2 };
+    const added = makeSet("set_b");
+    const spy = vi.spyOn(IDBObjectStore.prototype, "put").mockImplementation(() => {
+      throw new DOMException("full", "QuotaExceededError");
+    });
+    try {
+      expect(mutateLocalLibrary({ sets: [edited, other, added] })).toEqual({ ok: true });
+      await expect(flushLocalLibrary()).resolves.toEqual({ ok: true });
+    } finally {
+      spy.mockRestore();
+    }
+    expect(localLibrarySnapshotView().storage).toBe("localstorage");
+    expect(JSON.parse(localStorage.getItem(TOOL_CHEST_LIBRARY_KEY) ?? "[]")).toHaveLength(3);
+    // An unrelated IDB set present before recovery must survive the merge too.
+    const unrelated = makeSet("set_d");
+    const opened = await openToolLibraryDatabase();
+    try {
+      await runLibraryTransaction(opened, "sets", "readwrite", (transaction) => {
+        transaction.objectStore("sets").put(unrelated);
+      });
+    } finally {
+      closeToolLibraryDatabase(opened);
+    }
+    resetLocalLibraryForTests();
+    await initializeLocalLibrary(new IndexedDbToolLibraryRepository());
+    const merged = localLibrarySnapshotView();
+    expect(merged.storage).toBe("indexeddb");
+    expect(merged.sets.map((set) => set.id).sort()).toEqual(["set_a", "set_b", "set_c", "set_d"]);
+    expect(merged.sets.find((set) => set.id === "set_a")?.name).toBe("A edited");
+    expect(localStorage.getItem(TOOL_CHEST_LIBRARY_KEY)).toBeNull();
+    const reloaded = await new IndexedDbToolLibraryRepository().load();
+    expect(reloaded.sets.map((set) => set.id).sort()).toEqual(["set_a", "set_b", "set_c", "set_d"]);
+    expect(reloaded.sets.find((set) => set.id === "set_a")?.name).toBe("A edited");
+  });
+
+  it("keeps an unreadable legacy key instead of clearing unmerged data", async () => {
+    const repository = await initIndexedDbLibrary();
+    expect(await repository.commit({ sets: [makeSet("set_keep")] })).toEqual({ ok: true });
+    localStorage.setItem(TOOL_CHEST_LIBRARY_KEY, "{broken");
+    resetLocalLibraryForTests();
+    await initializeLocalLibrary(new IndexedDbToolLibraryRepository());
+    expect(localLibrarySnapshotView().sets.map((set) => set.id)).toEqual(["set_keep"]);
+    expect(localStorage.getItem(TOOL_CHEST_LIBRARY_KEY)).toBe("{broken");
+  });
+
+  it("rejects dangling resource references and derives byteSize in repository commits", async () => {
+    const repository = await initIndexedDbLibrary();
+    const dangling = makeSet("set_dangling", [imageTool("tool_dangle", "b".repeat(64))]);
+    expect(await repository.commit({ sets: [dangling] })).toEqual({
+      ok: false,
+      reason: "missingResource",
+    });
+    expect((await repository.load()).sets).toEqual([]);
+    const { png } = await smallResources();
+    const lying = { ...png, byteSize: 0 };
+    const valid = makeSet("set_valid", [imageTool("tool_png", png.sha256)]);
+    expect(await repository.commit({ sets: [valid], resources: [lying] })).toEqual({ ok: true });
+    const opened = await openToolLibraryDatabase();
+    try {
+      const raw = await runLibraryTransaction(
+        opened,
+        ASSETS_STORE,
+        "readonly",
+        (transaction) =>
+          new Promise<Array<{ sha256: string; byteSize: number }>>((resolve, reject) => {
+            const request = transaction.objectStore(ASSETS_STORE).getAll();
+            request.onsuccess = () =>
+              resolve(request.result as Array<{ sha256: string; byteSize: number }>);
+            request.onerror = () => reject(request.error);
+          }),
+      );
+      expect(raw.find((entry) => entry.sha256 === png.sha256)?.byteSize).toBe(png.byteSize);
+    } finally {
+      closeToolLibraryDatabase(opened);
+    }
   });
 
   it("commits sets and deduplicated content-addressed resources in one transaction", async () => {

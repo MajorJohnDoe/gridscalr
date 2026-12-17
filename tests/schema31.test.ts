@@ -4,10 +4,13 @@ import { parseProject, parseProjectWithReport, serializeProject } from "../src/i
 import { normalizeToolSets } from "../src/io/projectFile/toolChest";
 import { assetContentHash } from "../src/features/toolChest";
 import { compareProjectShape, projectShape, validateProject } from "../src/model/integrity";
+import { canonicalJson } from "../src/model/assets";
 import {
+  SVG_MAX_BYTES,
   isSafeSvgPaint,
   measureSvgElements,
   type SvgArtwork,
+  type SvgPathCommand,
   type SvgPrimitive,
 } from "../src/model/svgArtwork";
 import { validateSvgArtwork } from "../src/model/svgArtworkValidation";
@@ -402,6 +405,77 @@ describe("schema 31 fixture, assets and integrity", () => {
     expect(tools[1].payload?.fieldSet?.defaults).toEqual({ unknown: "kept" });
     expect(tools[2].payload?.selection?.items).toHaveLength(1);
     expect(reports).toContain("repairedToolPayload");
+  });
+
+  it("enforces the 2 MiB SVG canonical artwork byte limit on the exact boundary", () => {
+    const artworkFor = (lines: number): SvgArtwork => {
+      const commands: SvgPathCommand[] = [
+        { op: "M", points: [{ x: 0, y: 0 }] },
+        ...Array.from({ length: lines }, () => ({
+          op: "L" as const,
+          points: [{ x: 0, y: 0 }] as [{ x: number; y: number }],
+        })),
+      ];
+      return {
+        version: 1,
+        viewBox: { x: 0, y: 0, width: 10, height: 10 },
+        elements: [{ type: "path", commands }],
+        elementCount: 1,
+        pathPointCount: lines + 1,
+        maxDepth: 1,
+      };
+    };
+    const byteSize = (lines: number) =>
+      new TextEncoder().encode(canonicalJson(artworkFor(lines))).byteLength;
+    const perLine = byteSize(2) - byteSize(1);
+    let lines = Math.max(1, Math.floor((SVG_MAX_BYTES - byteSize(1)) / perLine) + 1);
+    while (byteSize(lines) > SVG_MAX_BYTES) lines -= 1;
+    while (byteSize(lines + 1) <= SVG_MAX_BYTES) lines += 1;
+    expect(byteSize(lines)).toBeLessThanOrEqual(SVG_MAX_BYTES);
+    expect(byteSize(lines + 1)).toBeGreaterThan(SVG_MAX_BYTES);
+    expect(validateSvgArtwork(artworkFor(lines))).toEqual([]);
+    expect(validateSvgArtwork(artworkFor(lines + 1))).toContain("invalidSvgArtworkSize");
+    const oversized = artworkFor(lines + 1);
+    const project = schema31Project();
+    project.assets.asset_svg_mark.svg = oversized;
+    expect(
+      validateProject(project).some(
+        (issue) => issue.code === "invalidSvgArtwork" && issue.entity?.id === "asset_svg_mark",
+      ),
+    ).toBe(true);
+    const raw = rawFixture(SCHEMA_31);
+    (raw.assets as Record<string, Record<string, unknown>>).asset_svg_mark.svg = oversized;
+    const loaded = parseProjectWithReport(JSON.stringify(raw));
+    expect(loaded.project.assets.asset_svg_mark).toBeUndefined();
+    expect(loaded.report.dropped.map((entry) => entry.code)).toContain("droppedSvgArtwork");
+  });
+
+  it("never stores raw SVG markup in project assets and reports non-empty SVG data", () => {
+    const raw = rawFixture(SCHEMA_31);
+    const assets = raw.assets as Record<string, Record<string, unknown>>;
+    assets.asset_svg_mark.data = "<svg><script>alert(1)</script></svg>";
+    const { project, report } = parseProjectWithReport(JSON.stringify(raw));
+    expect(project.assets.asset_svg_mark.data).toBe("");
+    expect(project.assets.asset_svg_mark.svg).toEqual(schema31Project().assets.asset_svg_mark.svg);
+    expect(report.repaired).toContainEqual({ code: "repairedSvgAssetData", count: 1 });
+    expect(serializeProject(project)).not.toContain("alert(1)");
+
+    const dirty = schema31Project();
+    dirty.assets.asset_svg_mark.data = "<svg><script>alert(2)</script></svg>";
+    const issues = validateProject(dirty);
+    expect(
+      issues.some(
+        (issue) =>
+          issue.code === "invalidSvgAssetData" &&
+          issue.severity === "error" &&
+          issue.entity?.id === "asset_svg_mark",
+      ),
+    ).toBe(true);
+    const json = serializeProject(dirty);
+    expect(json).not.toContain("alert(2)");
+    const reparsed = parseProjectWithReport(json).project;
+    expect(reparsed.assets.asset_svg_mark.data).toBe("");
+    expect(reparsed.assets.asset_svg_mark.svg).toEqual(schema31Project().assets.asset_svg_mark.svg);
   });
 
   it("compares asset counts in the round-trip shape", () => {

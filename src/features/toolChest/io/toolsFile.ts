@@ -5,7 +5,7 @@ import {
 import { sha256Hex } from "../../../io/platform";
 import { normalizeToolSets } from "../../../io/projectFile/toolChest";
 import type { ContentResource, ToolSet } from "../../../model/types";
-import { collectSetsAssetHashes } from "../model/resources";
+import { collectSetsAssetHashes, inspectSetResourceReferences } from "../model/resources";
 import {
   countToolsInSets,
   TOOLS_FILE_FORMAT_VERSION,
@@ -39,6 +39,42 @@ function countTools(sets: readonly ToolSet[]): number {
 
 function payloadOf(sets: readonly ToolSet[]): string {
   return JSON.stringify({ sets });
+}
+
+function hasOwn(value: object, key: string): boolean {
+  return Object.prototype.hasOwnProperty.call(value, key);
+}
+
+/** Raw v1 guard: any resource-bearing tool type or resource field is invalid. */
+function rawSetsHaveResourceReferences(value: unknown): boolean {
+  if (!Array.isArray(value)) return false;
+  for (const set of value) {
+    if (typeof set !== "object" || set === null) continue;
+    const tools = (set as { tools?: unknown }).tools;
+    if (!Array.isArray(tools)) continue;
+    for (const tool of tools) {
+      if (typeof tool !== "object" || tool === null) continue;
+      const rawTool = tool as { type?: unknown; payload?: unknown };
+      if (rawTool.type === "image" || rawTool.type === "svg") return true;
+      if (typeof rawTool.payload !== "object" || rawTool.payload === null) continue;
+      const payload = rawTool.payload as { selection?: unknown };
+      if (hasOwn(payload, "assetHash") || hasOwn(payload, "assetKind")) return true;
+      if (typeof payload.selection !== "object" || payload.selection === null) continue;
+      const items = (payload.selection as { items?: unknown }).items;
+      if (!Array.isArray(items)) continue;
+      for (const item of items) {
+        if (typeof item !== "object" || item === null) continue;
+        if (
+          (item as { kind?: unknown }).kind === "image" ||
+          hasOwn(item, "assetHash") ||
+          hasOwn(item, "assetKind")
+        ) {
+          return true;
+        }
+      }
+    }
+  }
+  return false;
 }
 
 /** Approximate serialized size for package-size estimates (no hashing). */
@@ -96,7 +132,12 @@ export async function serializeToolsFile(
 ): Promise<string> {
   // Normalize first so the checksum is computed over exactly the objects a
   // later parse rebuilds — key order is then stable across the round trip.
+  const rawHasReferences = rawSetsHaveResourceReferences(sets);
   const normalized = normalizeToolSets(structuredClone(sets));
+  const inspection = inspectSetResourceReferences(normalized);
+  if (inspection.malformed || (rawHasReferences && !inspection.hasResourceReferences)) {
+    throw new Error("invalidToolResource");
+  }
   if (collectSetsAssetHashes(normalized).length > 0) {
     return serializeToolsFileV2(normalized, options.resources ?? [], {
       exportedWith: options.exportedWith,
@@ -123,8 +164,11 @@ export async function serializeToolsFile(
 
 function parseV1Object(raw: Record<string, unknown>, bytes: number): ParsedToolsFile | null {
   if (bytes > TOOLS_FILE_V1_MAX_BYTES) return null;
+  if (raw.assets !== undefined || raw.resources !== undefined) return null;
+  if (rawSetsHaveResourceReferences(raw.sets)) return null;
   const sets = normalizeToolSets(raw.sets);
   if (!sets.length) return null;
+  if (inspectSetResourceReferences(sets).hasResourceReferences) return null;
   const manifest = raw.manifest as Partial<ToolsFileManifest> | undefined;
   const checksum = typeof manifest?.checksum === "string" ? manifest.checksum : "";
   return {

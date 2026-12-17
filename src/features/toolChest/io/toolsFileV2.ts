@@ -54,12 +54,14 @@ export async function serializeToolsFileV2(
   }
   const assets = resourcesForHashes(referenced, [...byHash.values()]);
   if (assets.length !== referenced.length) throw new Error("missingToolResource");
+  const validated: ContentResource[] = [];
   for (const asset of assets) {
     const parsed = parseContentResource(asset);
     if (!parsed) throw new Error("invalidToolResource");
     if (!(await verifyResourceHash(parsed))) throw new Error("invalidToolResourceHash");
+    validated.push(parsed);
   }
-  const sorted = [...assets].sort((left, right) => left.sha256.localeCompare(right.sha256));
+  const sorted = [...validated].sort((left, right) => left.sha256.localeCompare(right.sha256));
   const payload = v2Payload(normalized, sorted);
   const payloadBytes = bytesOf(payload);
   const assetHashes = sorted.map((asset) => asset.sha256);
@@ -125,7 +127,7 @@ export async function parseToolsFileV2Object(
   if (!sets.length) return null;
   const assetByHash = new Map<string, ContentResource>();
   for (const entry of raw.assets) {
-    const asset = parseContentResource(entry);
+    const asset = parseContentResource(entry, { strictByteSize: true });
     if (!asset) return null;
     const key = normalizeSha256(asset.sha256);
     if (!key || assetByHash.has(key)) return null;

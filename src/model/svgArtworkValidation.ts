@@ -1,5 +1,7 @@
+import { canonicalJson } from "./assets";
 import {
   SVG_COORDINATE_LIMIT,
+  SVG_MAX_BYTES,
   SVG_MAX_DEPTH,
   SVG_MAX_ELEMENTS,
   SVG_MAX_PATH_POINTS,
@@ -216,6 +218,13 @@ export function validateSvgArtwork(value: unknown): string[] {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     return ["invalidSvgArtwork"];
   }
+  let serializedBytes: number;
+  try {
+    serializedBytes = new TextEncoder().encode(canonicalJson(value)).byteLength;
+  } catch {
+    return ["invalidSvgArtwork"];
+  }
+  if (serializedBytes > SVG_MAX_BYTES) return ["invalidSvgArtworkSize"];
   const raw = value as Partial<SvgArtwork> & Record<string, unknown>;
   if (raw.version !== 1) codes.add("invalidSvgArtwork");
   const viewBox = raw.viewBox as Partial<SvgViewBox> | undefined;

@@ -11,7 +11,7 @@ import {
   normalizeSha256,
   type AssetKind,
 } from "../../../model/assets";
-import type { SvgArtwork } from "../../../model/svgArtwork";
+import { SVG_MAX_BYTES, type SvgArtwork } from "../../../model/svgArtwork";
 import { isValidSvgArtwork } from "../../../model/svgArtworkValidation";
 import type { ContentResource, ImageAsset } from "../../../model/types";
 
@@ -102,8 +102,20 @@ export function imageAssetFromResource(resource: ContentResource, id: string): I
   return asset;
 }
 
-/** Strictly parses one stored/exchanged resource record; null on any violation. */
-export function parseContentResource(value: unknown): ContentResource | null {
+export interface ParseContentResourceOptions {
+  /** Reject a byteSize that does not match the actual canonical/decoded bytes. */
+  strictByteSize?: boolean;
+}
+
+/**
+ * Strictly parses one stored/exchanged resource record; null on any violation.
+ * `byteSize` is always derived from the actual canonical/decoded content so a
+ * lying declaration can never bypass budgets or manifest totals.
+ */
+export function parseContentResource(
+  value: unknown,
+  options: ParseContentResourceOptions = {},
+): ContentResource | null {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
   const raw = value as Record<string, unknown>;
   if (!isSha256Hex(raw.sha256)) return null;
@@ -151,6 +163,9 @@ export function parseContentResource(value: unknown): ContentResource | null {
     if (!raw.data.startsWith(prefix) || raw.data.length <= prefix.length) return null;
     resource.data = raw.data;
   }
+  const actualByteSize = resourceContentBytes(resource).byteLength;
+  if (options.strictByteSize && Math.round(byteSize) !== actualByteSize) return null;
+  resource.byteSize = actualByteSize;
   return resource;
 }
 
@@ -188,6 +203,7 @@ export async function contentResourceFromSvg(input: {
   artwork: SvgArtwork;
 }): Promise<ContentResource> {
   const bytes = new TextEncoder().encode(canonicalJson(input.artwork));
+  if (bytes.byteLength > SVG_MAX_BYTES) throw new Error("invalidSvgArtworkSize");
   const sha256 = await sha256Hex(bytes);
   return {
     sha256,

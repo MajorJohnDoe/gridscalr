@@ -1,4 +1,6 @@
+import { canonicalJson } from "../../model/assets";
 import {
+  SVG_MAX_BYTES,
   SVG_MAX_DEPTH,
   SVG_MAX_ELEMENTS,
   SVG_MAX_PATH_POINTS,
@@ -228,7 +230,7 @@ export function normalizeSvgArtwork(value: unknown, report?: Report): SvgArtwork
   const rawCount = finite(value.elementCount);
   const rawPoints = finite(value.pathPointCount);
   const rawDepth = finite(value.maxDepth);
-  return {
+  const artwork: SvgArtwork = {
     version: 1,
     viewBox,
     elements,
@@ -238,4 +240,9 @@ export function normalizeSvgArtwork(value: unknown, report?: Report): SvgArtwork
       rawPoints !== null && Number.isInteger(rawPoints) ? rawPoints : measured.pathPointCount,
     maxDepth: rawDepth !== null && Number.isInteger(rawDepth) ? rawDepth : measured.maxDepth,
   };
+  if (new TextEncoder().encode(canonicalJson(artwork)).byteLength > SVG_MAX_BYTES) {
+    emit("droppedSvgArtwork");
+    return undefined;
+  }
+  return artwork;
 }

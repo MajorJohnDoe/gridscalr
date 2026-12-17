@@ -1,6 +1,9 @@
 import { clearLegacyLocalToolSets, readLegacyLocalToolSets } from "../../../io/toolChestLibrary";
+import { normalizeToolSets } from "../../../io/projectFile/toolChest";
+import type { ToolSet } from "../../../model/types";
 import type { LibraryErrorCode } from "../model/libraryPort";
 import { resolveStorageFailure } from "../model/libraryState";
+import { mergeLegacyToolSets } from "./legacyMerge";
 
 /**
  * IndexedDB database for the computer Tool Chest library (ADR 0019): one
@@ -145,15 +148,40 @@ export async function migrateLegacyLibrary(database: IDBDatabase): Promise<{
   dropped: number;
   legacyCorrupt: boolean;
 }> {
-  const count = await runLibraryTransaction(database, SETS_STORE, "readonly", (transaction) =>
-    requestResult(transaction.objectStore(SETS_STORE).count()),
+  const existingSets = normalizeToolSets(
+    await runLibraryTransaction(database, SETS_STORE, "readonly", (transaction) =>
+      requestResult(transaction.objectStore(SETS_STORE).getAll()),
+    ),
   );
-  if (count > 0) {
-    const migrated = await readMeta(database, LEGACY_MIGRATED_KEY);
-    if (migrated === true) clearLegacyLocalToolSets();
-    return { migrated: false, dropped: 0, legacyCorrupt: false };
-  }
   const legacy = readLegacyLocalToolSets();
+  if (existingSets.length > 0) {
+    if (!legacy.hasData) return { migrated: false, dropped: 0, legacyCorrupt: false };
+    if (legacy.corrupt) return { migrated: false, dropped: 0, legacyCorrupt: true };
+    if (!legacy.sets.length) {
+      return { migrated: false, dropped: legacy.dropped, legacyCorrupt: false };
+    }
+    const merge = mergeLegacyToolSets(existingSets, legacy.sets);
+    if (merge.changed) {
+      await runLibraryTransaction(
+        database,
+        [SETS_STORE, META_STORE],
+        "readwrite",
+        (transaction) => {
+          const sets = transaction.objectStore(SETS_STORE);
+          sets.clear();
+          for (const set of merge.sets as ToolSet[]) sets.put(set);
+          transaction.objectStore(META_STORE).put({ key: LEGACY_MIGRATED_KEY, value: true });
+        },
+      );
+    }
+    // Only remove the legacy key after a successful merge/transaction.
+    clearLegacyLocalToolSets();
+    return {
+      migrated: merge.changed,
+      dropped: legacy.dropped + merge.dropped,
+      legacyCorrupt: false,
+    };
+  }
   if (!legacy.hasData) {
     return { migrated: false, dropped: 0, legacyCorrupt: false };
   }
@@ -213,8 +241,10 @@ export function toolLibraryErrorCode(error: unknown): LibraryErrorCode {
       code === "storage" ||
       code === "quota" ||
       code === "unavailable" ||
+      code === "pending" ||
       code === "setBudget" ||
       code === "storeBudget" ||
+      code === "missingResource" ||
       code === "corrupt"
     ) {
       return code;

@@ -2,6 +2,8 @@ import {
   LOCAL_LIBRARY_MAX_SETS,
   assetKindForMime,
   contentAssetKey,
+  isAssetKind,
+  isSha256Hex,
   normalizeSha256,
   type AssetKind,
 } from "../../../model/assets";
@@ -50,6 +52,74 @@ export function collectSetsAssetHashes(sets: readonly ToolSet[]): string[] {
     for (const hash of collectSetAssetHashes(set)) hashes.add(hash);
   }
   return [...hashes].sort();
+}
+
+export interface ResourceReferenceInspection {
+  /** True when any tool or selection item carries a resource reference. */
+  hasResourceReferences: boolean;
+  /** True when a reference is missing a valid hash/kind pairing. */
+  malformed: boolean;
+  /** Valid referenced hashes, sorted and deduplicated. */
+  referencedHashes: string[];
+}
+
+/**
+ * Inspects resource references without dropping malformed values: exchange v1
+ * rejection, clean export failure and repository/import validation share this.
+ */
+export function inspectSetResourceReferences(
+  sets: readonly ToolSet[],
+): ResourceReferenceInspection {
+  let hasResourceReferences = false;
+  let malformed = false;
+  const hashes = new Set<string>();
+  const record = (hash: unknown, kind: unknown, allowed?: readonly AssetKind[]): void => {
+    hasResourceReferences = true;
+    if (!isSha256Hex(hash) || !isAssetKind(kind) || (allowed && !allowed.includes(kind))) {
+      malformed = true;
+      return;
+    }
+    hashes.add(hash);
+  };
+  for (const set of sets) {
+    for (const tool of set.tools ?? []) {
+      const payload = tool.payload;
+      if (tool.type === "image" || tool.type === "svg") {
+        record(
+          payload?.assetHash,
+          payload?.assetKind,
+          tool.type === "svg" ? ["svg"] : ["png", "jpeg"],
+        );
+      } else if (payload?.assetHash !== undefined || payload?.assetKind !== undefined) {
+        record(payload.assetHash, payload.assetKind);
+      }
+      const items = payload?.selection?.items;
+      if (!Array.isArray(items)) continue;
+      for (const rawItem of items) {
+        if (typeof rawItem !== "object" || rawItem === null) continue;
+        const item = rawItem as { kind?: unknown; assetHash?: unknown; assetKind?: unknown };
+        if (item.assetHash !== undefined || item.assetKind !== undefined || item.kind === "image") {
+          record(item.assetHash, item.assetKind);
+        }
+      }
+    }
+  }
+  return { hasResourceReferences, malformed, referencedHashes: [...hashes].sort() };
+}
+
+/**
+ * Returns the deterministic write failure when a set list references a
+ * malformed resource or a hash absent from the available resources.
+ */
+export function resourceReferenceFailure(
+  sets: readonly ToolSet[],
+  available: readonly ContentResource[],
+): "missingResource" | "corrupt" | null {
+  const inspection = inspectSetResourceReferences(sets);
+  if (inspection.malformed) return "corrupt";
+  if (!inspection.hasResourceReferences) return null;
+  const keys = new Set(resourcesByHash(available).keys());
+  return inspection.referencedHashes.every((hash) => keys.has(hash)) ? null : "missingResource";
 }
 
 /** Dedup map keyed by lowercase content hash; the first record wins. */

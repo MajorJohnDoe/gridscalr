@@ -44,7 +44,15 @@ export interface LocalLibraryLoadResult {
 }
 
 export type LocalLibrarySaveFailure =
-  "limit" | "storage" | "quota" | "unavailable" | "setBudget" | "storeBudget" | "corrupt";
+  | "limit"
+  | "storage"
+  | "quota"
+  | "unavailable"
+  | "pending"
+  | "setBudget"
+  | "storeBudget"
+  | "missingResource"
+  | "corrupt";
 export type LocalLibrarySaveResult = { ok: true } | { ok: false; reason: LocalLibrarySaveFailure };
 
 export interface LegacyLocalStorageRead {

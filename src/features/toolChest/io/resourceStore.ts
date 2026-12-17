@@ -14,7 +14,11 @@ import type {
   LibraryStorageKind,
   ToolLibraryRepository,
 } from "../model/libraryPort";
-import { collectSetsAssetHashes } from "../model/resources";
+import {
+  collectSetsAssetHashes,
+  inspectSetResourceReferences,
+  resourceReferenceFailure,
+} from "../model/resources";
 import { checkResourceBudgets } from "../model/storageBudget";
 import { parseContentResource } from "./resourceHash";
 import {
@@ -95,11 +99,13 @@ export class IndexedDbToolLibraryRepository implements ToolLibraryRepository {
 
   async commit(request: LibraryCommitRequest): Promise<LibraryCommitResult> {
     if (request.sets.length > LOCAL_LIBRARY_MAX_SETS) return failure("limit");
-    const incomingResources = request.resources ?? [];
-    const removeHashes = new Set(request.removeResourceHashes ?? []);
-    for (const resource of incomingResources) {
-      if (!parseContentResource(resource)) return failure("corrupt");
+    const incomingResources: ContentResource[] = [];
+    for (const resource of request.resources ?? []) {
+      const parsed = parseContentResource(resource);
+      if (!parsed) return failure("corrupt");
+      incomingResources.push(parsed);
     }
+    const removeHashes = new Set(request.removeResourceHashes ?? []);
     let opened;
     try {
       opened = await openMigratedToolLibraryDatabase();
@@ -120,6 +126,8 @@ export class IndexedDbToolLibraryRepository implements ToolLibraryRepository {
       }
       for (const resource of incomingResources) merged.set(resource.sha256, resource);
       const allResources = [...merged.values()];
+      const referenceFailure = resourceReferenceFailure(request.sets, allResources);
+      if (referenceFailure) return failure(referenceFailure);
       const violation = checkResourceBudgets(request.sets, allResources);
       if (violation) return failure(violation.code);
       await runLibraryTransaction(
@@ -195,7 +203,11 @@ export class LocalStorageToolLibraryRepository implements ToolLibraryRepository 
 
   async commit(request: LibraryCommitRequest): Promise<LibraryCommitResult> {
     if (request.sets.length > LOCAL_LIBRARY_MAX_SETS) return failure("limit");
-    if (request.resources?.length || collectSetsAssetHashes(request.sets).length) {
+    if (
+      request.resources?.length ||
+      collectSetsAssetHashes(request.sets).length ||
+      inspectSetResourceReferences(request.sets).hasResourceReferences
+    ) {
       // The localStorage fallback cannot store content-addressed resources;
       // refuse rather than write a set with dangling resources.
       return failure("unavailable");
