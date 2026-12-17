@@ -1,5 +1,6 @@
 import type { ToolChestTool } from "../../../model/types";
 import type { ArmedImageState } from "./imagePlacement";
+import type { ArmedSvgState } from "./svgPlacement";
 import type { ToolChestSource } from "./sourceFilter";
 
 /** Session state of one armed tool plus the overrides captured at arm time. */
@@ -16,6 +17,8 @@ export interface ArmedTool {
   baselineUser?: string;
   /** Image tools: baseline defaults, temporary overrides and resource snapshot. */
   image?: ArmedImageState;
+  /** SVG tools: baseline defaults, temporary overrides, artwork and resource snapshot. */
+  svg?: ArmedSvgState;
 }
 
 export interface ArmedBaseline {

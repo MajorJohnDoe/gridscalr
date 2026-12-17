@@ -1,5 +1,5 @@
 import { itemBounds, type Bounds } from "../../model/geometry";
-import { imageModeOf } from "../../model/images";
+import { effectiveImageMode } from "../../model/images";
 import type { LabelLayout } from "../../model/labelLayout";
 import { itemIsVisible, layerVisibleOnPage } from "../../model/layers";
 import { buildLayerHierarchy } from "../../model/layerHierarchy";
@@ -59,7 +59,8 @@ export function drawVisibleItems(
     ctx.globalAlpha = layer.opacity;
     for (const item of layer.items) {
       if (item.pageId !== pageId || !itemIsVisible(item, layer, hierarchy)) continue;
-      const isBackground = item.kind === "image" && imageModeOf(item) === "background";
+      const isBackground =
+        item.kind === "image" && effectiveImageMode(project, item) === "background";
       if (isBackground !== background) continue;
       if (!boundsIntersect(itemRenderBounds(item, labels.get(item.id)), visible)) continue;
       dispatchItem(ctx, item, labels, context);

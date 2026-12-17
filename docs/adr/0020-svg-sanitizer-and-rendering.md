@@ -1,0 +1,386 @@
+# ADR 0020: Strict SVG sanitizer, shared vector rendering and SVG tools
+
+- Status: Accepted; Phase 2C foundation implemented for [#583](https://github.com/MajorJohnDoe/gridscalr/issues/583) on epic [#572](https://github.com/MajorJohnDoe/gridscalr/issues/572)
+- Date: 2026-12-17
+- Deciders: GridScalr maintainer
+- Supersedes: none
+- Related: [0013](0013-module-first-foundation.md), [0018](0018-tool-chest-schema-30.md), [0019](0019-tool-chest-resources-schema-31.md)
+
+## Context
+
+Phase 2A ([ADR 0019](0019-tool-chest-resources-schema-31.md), issue #577) fixed
+the schema 31 SVG contract: `Project.assets` and local `ContentResource` records
+carry normalized `SvgArtwork` primitives and a lowercase SHA-256 of the canonical
+sorted-key JSON, and the `svg` tool payload references an asset by `assetHash`
+and `assetKind: "svg"`. `src/model/svgArtwork.ts` and
+`src/model/svgArtworkValidation.ts` define and validate the primitive model, but
+no untrusted `.svg` file is parsed by the app yet and no renderer consumes the
+primitives.
+
+Phase 2C adds the sanitizer boundary and the shared renderer. An SVG file is
+untrusted input that can request network access, execute script or exhaust
+resources if handed to a browser or DOM parser. GridScalr must never hand raw
+markup to an HTML/SVG engine, never store or render it, and must render the same
+sanitized artwork as true vector geometry on the canvas, in PNG composition and
+in PDF export. This ADR records the parser, allowlist, normalization, limits,
+error model, renderer pipeline and module map **before** production code, as
+ADR 0013 requires. The schema stays 31; no persistent field is added.
+
+## Decision
+
+### 1. Strict XML parsing, never a browser parser
+
+`src/model/svgXml.ts` is a small, pure, strict XML tokenizer/parser written for
+this purpose. It does not use `DOMParser`, `innerHTML`, an HTML parser, a network
+API or a third-party XML library, so it behaves identically in WebView2, the
+browser fallback, Node and Vitest, and never resolves an external entity.
+
+It accepts:
+
+- one root element preceded by an optional UTF-8 BOM, an optional XML
+  declaration (`<?xml version="1.0" ...?>`) and whitespace/comments;
+- comments `<!-- ... -->` (ignored; `--` inside is malformed);
+- standard start/end/self-closing tags with quoted attributes and XML name
+  syntax, and namespace declarations (`xmlns`, `xmlns:prefix`);
+- only the five predefined XML entities (`&amp;`, `&lt;`, `&gt;`, `&quot;`,
+  `&apos;`) in attribute values and ignored text.
+
+It always rejects, with a specific error code:
+
+- `<!DOCTYPE ...>`, `<!ENTITY ...>` and every other `<!...>` declaration
+  (XXE and billion-laughs are impossible because no DTD or custom entity is ever
+  read);
+- CDATA sections, processing instructions other than the leading XML
+  declaration (in particular `<?xml-stylesheet ...?>`), unknown or numeric entity
+  references, raw `&` not forming a known entity, mismatched or unclosed tags,
+  duplicate attributes, trailing content after the root and non-whitespace text
+  outside ignored elements;
+- a tree deeper than 64 levels or with more than 20,000 XML nodes while parsing,
+  before any sanitizer walk (the artwork limits below are stricter);
+- invalid UTF-8 bytes at the intake boundary (`TextDecoder(..., { fatal: true })`).
+
+The parser returns a small element/text tree; it never executes, fetches,
+decodes a URL or interprets markup.
+
+### 2. Element, attribute and namespace allowlist
+
+The root must be `svg` with no namespace or the SVG namespace
+(`http://www.w3.org/2000/svg`), optionally prefixed when that prefix is bound to
+the SVG namespace. Only unprefixed attributes and `xmlns`/`xmlns:*` declarations
+are read; any other prefixed attribute, including `xlink:href`, is rejected as
+an unsupported/external reference. `href`, `src` and every attribute whose local
+name starts with `on` (case-insensitive) are rejected anywhere in the document,
+including inside ignored subtrees.
+
+Allowed SVG elements:
+
+| Element | Handling |
+| --- | --- |
+| `svg` | Root only; provides `viewBox` (or numeric `width`/`height`), inherited presentation attributes and an optional root `transform`. Nested `svg` is rejected. |
+| `g` | Group primitive with `id`, `transform` and inherited presentation/`style` attributes. |
+| `rect`, `circle`, `ellipse`, `line`, `polyline`, `polygon`, `path` | Shape primitives with their geometry attributes plus `id`, `transform` and presentation/`style` attributes. |
+| `title`, `desc` | Ignored (text content only; nested markup is rejected). |
+| `metadata` | Ignored subtree: well-formed XML content is parsed and skipped, while forbidden tags and attributes are still rejected. |
+
+No other element is emitted. Forbidden constructs are rejected with their own
+specific codes rather than a generic one:
+
+- `script` — scripts;
+- `foreignObject` — foreign/HTML content;
+- `image` — raster/remote images;
+- `text`, `tspan`, `textPath`, `tref` — text (unsupported in v1);
+- `linearGradient`, `radialGradient`, `meshGradient`, `pattern` — gradients and
+  paint servers;
+- `filter` and every `fe*` primitive — filters;
+- `mask`, `clipPath` — masks and clipping;
+- `animate`, `animateTransform`, `animateMotion`, `animateColor`, `set`,
+  `discard`, `mpath` — animation/SMIL;
+- `style` — embedded CSS (use presets or a safe `style` attribute);
+- `font`, `font-face`, `font-face-src`, `font-face-uri`, `glyph`,
+  `missing-glyph`, `hkern`, `vkern` — fonts;
+- `use`, `a`, `symbol`, `defs`, `switch`, `view`, `marker`, `solidColor`,
+  `hatch` and every other safe-but-unsupported or unknown element — rejected by
+  name. Nothing is silently dropped, rasterized or guessed.
+
+Presentation attributes and safe `style` declarations are limited to:
+`fill`, `stroke`, `stroke-width`, `opacity`, `fill-opacity`, `stroke-opacity`,
+`fill-rule`, `stroke-linecap`, `stroke-linejoin`, `stroke-dasharray`, and the
+`transform` attribute (not CSS `transform`). `style` is split on `;` into
+`property: value` after rejecting CSS comments, backslash escapes, `@`,
+`!important`, control characters and any `url(` (with optional whitespace),
+`expression(`, `javascript:`, `vbscript:` or `data:`. Only the listed properties
+are accepted; unknown properties are rejected with the property name. `fill` and
+`stroke` accept `none`, `currentColor`, the 16 basic CSS colour names,
+`transparent`, `#rgb`, `#rrggbb` (optionally `#rgba`/`#rrggbbaa`, folded into the
+corresponding opacity) and `rgb()`/`rgba()`. Other colour syntax (including
+`hsl()`, references and external fonts) is rejected clearly. Colours are
+canonicalized to `none`, `currentColor` or lowercase `#rrggbb`; alpha is folded
+into `fill-opacity`/`stroke-opacity`. Numeric values are finite unitless (or
+`px` on root `width`/`height`) values with bounded ranges; percentages and
+physical units are rejected in v1.
+
+`viewBox` (or numeric root `width`/`height`) establishes the positive finite
+viewBox within the schema bounds (`SVG_VIEWBOX_LIMIT`, coordinate limit). A
+`preserveAspectRatio` attribute is accepted only as `none`; other values are
+rejected because GridScalr maps the viewBox to the item rectangle. Omitted
+`preserveAspectRatio` is also mapped to the item rectangle.
+
+`transform` supports the SVG transform list grammar with `matrix`, `translate`,
+`scale`, `rotate` (about a point too), `skewX` and `skewY`, composed in list
+order into one affine `[a, b, c, d, e, f]`. Any other function or non-finite
+value is rejected.
+
+Path data supports absolute and relative `M/m`, `L/l`, `H/h`, `V/v`, `Q/q`, `T/t`,
+`C/c`, `S/s` and `Z/z`, normalized to the schema's absolute `M`, `L`, `Q`, `C`,
+`Z` commands (smooth curves expand to their reflected control point, `H`/`V` to
+`L`, implicit `L` after `M`). Elliptical arcs (`A`/`a`) cannot be represented
+exactly by the schema and are rejected with `unsupportedPathCommand` rather than
+approximated or dropped. Polygon/polyline points use the same finite number
+lexer.
+
+### 3. Normalization, IDs, canonical output and content hash
+
+Sanitizer output is deterministic:
+
+- elements are emitted in document order with fixed key order;
+- colours and keywords are canonicalized; numbers are normalized (`-0` to `0`);
+  optional empty styles and trailing optional fields are omitted;
+- `title`, `desc`, `metadata`, comments and the XML prolog are removed;
+- root presentation attributes are merged as inherited defaults onto top-level
+  primitives and a root `transform` is composed onto each top-level primitive's
+  transform, so no synthetic wrapper changes the element count;
+- IDs are normalized to the schema pattern `[A-Za-z][A-Za-z0-9_-]{0,63}`: valid
+  unique IDs are kept, otherwise invalid characters are replaced with `_`,
+  a leading non-letter gets an `id` prefix, length is bounded to 64 and a
+  deterministic `-2`, `-3`, … suffix resolves collisions in document order.
+  Because no internal references (`url()`, `href`, `use`) are accepted, rewriting
+  an ID cannot break artwork geometry or paint;
+- element count counts every emitted primitive (`g` and shapes/path) and excludes
+  the root and ignored elements; depth starts at 1 for top-level primitives and
+  increments for group children; path points count every command point (M/L 1,
+  Q 2, C 3, Z 0) and every polyline/polygon point, matching
+  `measureSvgElements` in `src/model/svgArtwork.ts`;
+- the canonical JSON is `canonicalJson(artwork)` from `src/model/assets.ts`;
+  its lowercase SHA-256 is the content hash and its UTF-8 byte length is the
+  resource `byteSize`. `SvgArtwork` from the sanitizer must pass
+  `validateSvgArtwork()`; the sanitizer checks this before returning.
+
+### 4. Limits and rejection model
+
+Limits are the schema 31 limits in `src/model/svgArtwork.ts`:
+
+| Limit | Value |
+| --- | --- |
+| Raw `.svg` bytes | 2 MiB (`SVG_MAX_BYTES`), checked before parsing |
+| Canonical `SvgArtwork` JSON | 2 MiB, checked before returning |
+| Emitted elements | 4,000 |
+| Nesting depth | 32 (top-level primitive = 1) |
+| Path points (paths, polylines, polygons) | 100,000 total |
+
+The sanitizer returns a discriminated result: `{ ok: true, artwork }` or
+`{ ok: false, code, detail? }`. `code` is a stable lowercase technical code
+(`tooLarge`, `invalidEncoding`, `malformedXml`, `doctypeForbidden`,
+`entityForbidden`, `processingInstructionForbidden`, `cdataForbidden`,
+`scriptForbidden`, `eventAttributeForbidden`, `foreignObjectForbidden`,
+`externalReferenceForbidden`, `imageForbidden`, `cssUrlForbidden`,
+`cssImportForbidden`, `cssForbidden`, `styleElementForbidden`, `fontForbidden`,
+`animationForbidden`, `textForbidden`, `gradientForbidden`, `filterForbidden`,
+`maskForbidden`, `unsupportedElement`, `unsupportedAttribute`,
+`unsupportedStyleProperty`, `unsupportedPathCommand`, `unsupportedTransform`,
+`invalidAttribute`, `invalidPaint`, `invalidPath`, `invalidPoints`,
+`invalidViewBox`, `elementLimit`, `depthLimit`, `pathPointLimit`,
+`canonicalTooLarge`, `emptyArtwork`, `noRootSvg`, `namespaceForbidden`).
+`detail` carries only a technical element/attribute/property name or path
+command, never markup or a file path. The feature layer maps codes to localized
+English/Swedish messages through `t()`, so rejection copy is always specific and
+translated. A rejected file produces no resource, tool or asset.
+
+### 5. Shared vector scene and rendering
+
+`src/model/svgScene.ts` is the single rendering vocabulary for canvas and PDF.
+`buildSvgScene(artwork, { defaultColor, opacity })` validates the artwork and
+walks it once, producing ordered **leaves** in document/layer order. Each leaf
+contains:
+
+- the local viewBox-space path commands (shapes are converted in the shared
+  model: rect/polygon/polyline to lines, circles/ellipses and rounded rect
+  corners to four cubic Béziers per curve using the standard
+  `0.5522847498` constant);
+- an affine matrix mapping viewBox coordinates to the destination (the
+  viewBox-to-item-rectangle map composed with inherited element transforms);
+- the effective fill and stroke paints, fill rule, stroke width, caps, joins,
+  dash array and cumulative opacity/fill/stroke alpha.
+
+Style rules are identical in both renderers:
+
+- `fill`, `stroke`, `stroke-width`, `fill-opacity`, `stroke-opacity`,
+  `fill-rule`, `stroke-linecap`, `stroke-linejoin`, `stroke-dasharray` inherit
+  from ancestor groups and are overridden by a child; defaults are
+  `fill = currentColor` (the placed item/layer colour), `stroke = none`,
+  `stroke-width = 1`, `fill-rule = nonzero`, `linecap = butt`,
+  `linejoin = miter`, opacities `1`;
+- `opacity` multiplies down the tree (group opacity is applied as a cumulative
+  alpha rather than isolated group compositing; deterministic and identical on
+  canvas and PDF);
+- `currentColor` and an omitted fill resolve to the item's resolved layer/item
+  colour (never black); an explicit authored `#000` is honored as a colour;
+  an omitted stroke draws nothing; invalid/missing artwork resolves to no scene
+  and draws nothing;
+- `viewBox` is scaled to the item rectangle defined by the image item's two
+  points (matching image placement/resize); item rotation, item opacity, layer
+  opacity, layer order, hidden/locked layer rules and background/annotation
+  passes follow the existing image-item rules. SVG items are placed only in
+  `image.mode = "annotation"` on draw layers.
+
+`src/canvas/items/svgArtwork.ts` draws the leaves with `ctx.transform(matrix)`,
+path commands, `fill`/`stroke`, dash and per-leaf alpha. It branches from the
+existing image item renderer (`src/canvas/items/images.ts`), so canvas,
+selection, hit-testing and PNG composition reuse the same path.
+
+`src/pdf/export/items/svgArtwork.ts` draws the same leaves as true PDF vector
+geometry with raw pdf-lib page operators: `q`/`Q`, the leaf `cm` matrix,
+`rg`/`RG`, `w`, `J`, `j`, `d`, `m`/`l`/`c`/`h`, `f`/`f*`/`S`/`B`/`B*`, and a
+page `ExtGState` carrying `ca`/`CA` for fill and stroke opacity. It never embeds
+an image or rasterizes a supported element. The existing `embedImages` step
+continues to skip SVG assets, and an invalid/missing SVG asset produces no PDF
+drawing rather than a placeholder image or black fill. Canvas PNG composition
+uses the same canvas renderer.
+
+The ghost preview for an armed SVG tool is a `toolChestSvg` draft rendered by
+`src/canvas/draftRenderer.ts` from the same shared scene (neutral dashed
+outline when the artwork is unavailable), with the same rotation and opacity
+as the placed item.
+
+### 6. Thumbnails
+
+`src/features/toolChest/io/svgThumbnails.ts` generates a thumbnail **from the
+sanitized `SvgArtwork`**, using the shared scene on a 96 px canvas and storing
+the resulting PNG data URL in the existing evictable 32 MiB thumbnail cache,
+keyed by content hash, with a small in-memory session cache. Generation is lazy
+(`void` promise after the tile renders its placeholder) and never blocks panel
+opening. If a 2D canvas is unavailable, the fallback is an SVG data URL emitted
+by `src/model/svgMarkup.ts` solely from the normalized primitives (escaped,
+allowlisted serialization of the sanitized data — never the source markup and
+never an `<img src>` of the source file). Resource lookup keeps the Phase 2B
+split: project tiles read `project.assets` only and never read or clone the
+local resource layer; local tiles use the read-only local snapshot index and
+clone only the matched record.
+
+### 7. Placed-item and tool representation (schema stays 31)
+
+An SVG tool is `type: "svg"`, `mode: "copy"`, with payload
+`{ assetHash, assetKind: "svg", widthPt, heightPt, opacity?, rotation? }`.
+There is no `imageMode` and no background SVG mode in this phase. Default size
+is the viewBox size at the existing 96 DPI convention (`0.75 pt` per viewBox
+unit), clamped to `0.5 … 1,000,000 pt`; rotation/opacity use the existing
+image-tool clamping.
+
+Placing an SVG tool creates an ordinary image item
+(`kind: "image"`, `image.mode: "annotation"`) whose `image.assetId` references a
+project asset with `kind: "svg"`, `mime: "image/svg+xml"`, `sha256` = canonical
+hash, `data: ""` and `svg: SvgArtwork`. The item and a newly needed project asset
+are written in the same store mutation (one undo step); an existing project asset
+with the same hash is reused. A local tool's placement copies the normalized
+artwork into the project asset in that same mutation. No new `ItemKind` and no
+schema bump are needed.
+
+Entry paths are “Add SVG tool…” in the set menu/header picker, dropping `.svg`
+files on a set (batch results with per-file reasons and sanitized previews; one
+project undo step or one local write; source files are read once and never
+modified or referenced), and saving a placed SVG item as a tool through the
+existing selection save dialog. Intake dedups by content hash against project
+assets or local resources and uses the existing exchange v2 and package flows
+(no raw markup is written; only normalized artwork and tool references persist).
+Editing a placed SVG never mutates the tool, updating a tool never changes
+placed items, and there are no live links or automatic updates. View-only
+sessions refuse arming/placement and project writes; hidden or locked target
+layers refuse placement as for any image item.
+
+Undo snapshots omit both raster `data` payloads and SVG `svg` artwork, and the
+history runtime map restores them on undo/redo. Large SVG sets therefore keep a
+small history snapshot and resource payloads are measured separately in the
+performance test.
+
+### 8. Security and CSP invariant
+
+Raw SVG markup is never stored in the project, local library, exchange file,
+package, undo snapshot or DOM; it is never passed to `innerHTML`, `DOMParser`,
+`<img src>` of a source file, `eval` or a URL loader. No script, event attribute,
+`foreignObject`, external reference, image, CSS URL/import, font, animation,
+`DOCTYPE` or custom entity survives sanitization, and unsupported elements fail
+with a specific reason. The sanitizer and renderers make no network requests,
+do not add any CSP source, capability or Tauri command, and keep the existing
+`security/policy.json` CSP unchanged. The rejected matrix is pinned by unit
+tests with synthetic realistic SVG files (XML prolog, metadata, `style`,
+namespace/mixed-case/whitespace obfuscation), and `check:security` and
+`test:csp` remain green.
+
+### 9. Module map (recorded before code)
+
+```text
+src/model/svgXml.ts                    strict XML tokenizer/parser with bounded tree
+src/model/svgPaint.ts                  paint parser/canonicalizer and colour-to-RGBA
+src/model/svgNumbers.ts                strict finite number scanner shared by path/transform/style
+src/model/svgPath.ts                   path/points grammar normalized to schema commands
+src/model/svgTransform.ts              affine matrices and strict transform-list parser
+src/model/svgGeometry.ts               primitive-to-path conversion shared by all renderers
+src/model/svgStyle.ts                  presentation-attribute and style declaration allowlist
+src/model/svgSanitizeRules.ts          forbidden elements, namespaces, IDs, ignored scans, attribute/style classification
+src/model/svgSanitizeShapes.ts         geometry attribute parsing and primitive construction
+src/model/svgSanitize.ts               allowlist walk, root/limits, deterministic SvgArtwork
+src/model/svgScene.ts                  shared scene: inheritance, transforms, defaults, leaves
+src/model/svgMarkup.ts                 safe serialization of normalized artwork for fallback thumbnails
+src/features/toolChest/
+  model/svgTool.ts                     SVG tool payload/resource ref/default size/from item
+  model/svgPlacement.ts                armed SVG defaults/overrides and placed item plan
+  io/svgToolIntake.ts                  raw-byte guard, UTF-8 decode, sanitize, canonical resource
+  io/svgThumbnails.ts                  sanitized scene thumbnail render and evictable cache
+  svgResources.ts                      home-scoped SVG resource lookup and missing check
+  svgTools.ts                          batch add, save/update selected SVG across homes
+  svgRejection.ts                      localized specific SVG rejection reasons
+  placingSvg.ts                        armed resource snapshot, placement plan, asset registration and ghost draft
+  svgOverrides.ts                      session-only SVG rotation/opacity/size overrides
+  ui/svgToolDialog.ts                  picker/results dialog with per-file reasons and previews
+  ui/svgPreview.ts                     safe DOM preview built from normalized primitives
+  ui/svgOverridesBar.ts                temporary SVG override controls
+  ui/imageDrop.ts                      extended `.svg` drop routing (no new drop module)
+src/canvas/items/svgArtwork.ts         canvas/PNG vector adapter over the shared scene
+src/canvas/svgGhostDraft.ts            SVG tool ghost preview from the shared scene
+src/pdf/export/items/svgArtwork.ts     PDF true-vector adapter over the shared scene
+src/styles/toolChestSvg.css            SVG result/preview styles
+src/i18n/locales/en.json, sv.json      localized labels, rejection reasons and help keys
+```
+
+The existing Phase 2A asset/validation, exchange v2, package and storage modules
+are reused without schema changes; only thin wiring is added to `placing.ts`,
+`overrides.ts`, `ui/saveDialog.ts`, `ui/panel.ts`, `ui/views.ts`, `ui/menus.ts`,
+`ui/thumbnails.ts`, `ui/tiles.ts`, `canvas/items/images.ts`,
+`canvas/draftRenderer.ts`, `pdf/export/items/dispatch.ts` and the snapshot
+history. `App.ts` and `CanvasView.ts` receive no new business logic.
+
+## Consequences
+
+- Unsupported but safe SVG constructs are refused with a precise reason instead
+  of being approximated or rasterized; users can simplify the file or use a
+  supported shape/group subset.
+- Canvas, PNG composition and PDF export share one leaf pipeline, so vector
+  output, style inheritance, order and opacity match and PDF stays vector.
+- Schema 31, exchange v2, packages and the local library carry SVG tools with
+  content-addressed dedup, no raw markup and no new CSP or Tauri surface.
+- Large SVG sets keep resource artwork out of undo snapshots; thumbnails are
+  regenerated lazily from sanitized data.
+
+## Alternatives rejected
+
+- **Using `DOMParser` or an `<img>`/`<iframe>` sandbox to sanitize**: rejected;
+  performance, entity and mutation-XSS differences across WebView/browser
+  engines, and raw markup would still reach a parser we do not own.
+- **Rasterizing unsupported SVG elements**: rejected; silently changing vector
+  artwork to a bitmap or guessing a gradient/filter loses fidelity and hides
+  what was rejected.
+- **Adding a new `ItemKind` or schema field for SVG items**: rejected; the
+  schema 31 image asset + annotation image item already represent it safely.
+- **Embedding PDF images or form XObjects from raw SVG**: rejected; PDF must
+  emit true vector operators from the normalized scene.
+- **Allowing `url()`, local `defs`/`use` or gradients in a first version**:
+  rejected in v1; the allowlist stays small and the rejection is explicit.

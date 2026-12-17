@@ -2,6 +2,7 @@ import type { PDFPage } from "pdf-lib";
 import type { PageViewport } from "pdfjs-dist";
 import { isReferenceCalibration, pageCalibration } from "../../model/calibration";
 import { CALIBRATION_LABEL_ID, type LabelLayout } from "../../model/labelLayout";
+import { effectiveImageMode } from "../../model/images";
 import { itemIsVisible, layerVisibleOnPage } from "../../model/layers";
 import { buildLayerHierarchy } from "../../model/layerHierarchy";
 import type { Layer, MarkupItem, PageId, Project } from "../../model/types";
@@ -46,8 +47,8 @@ export function drawPageContent(options: PageContentOptions): void {
     for (const item of layer.items) {
       if (item.pageId !== pageId || !itemIsVisible(item, layer, hierarchy)) continue;
       if (background) {
-        if (item.kind !== "image" || item.image?.mode === "annotation") continue;
-      } else if (item.kind === "image" && item.image?.mode !== "annotation") {
+        if (item.kind !== "image" || effectiveImageMode(project, item) === "annotation") continue;
+      } else if (item.kind === "image" && effectiveImageMode(project, item) !== "annotation") {
         continue;
       }
       drawable.push(item);

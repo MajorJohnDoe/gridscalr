@@ -1346,7 +1346,7 @@ utrymmet i ett ångrasteg.
 **Visa → Verktygslådan…** eller `Ctrl/Cmd+Alt+T` öppnar Verktygslådan som en
 dockad vänsterpanel med en egen ikon högst upp i verktygsfältet. Egna
 verktygsset visas som en ikonrad; varje ruta har ett litet typmärke för
-mätning, räkning, symbol, stämpel, text, form, mall eller bild.
+mätning, räkning, symbol, stämpel, text, form, mall, bild eller SVG.
 
 - **Projektet** och **Den här datorn** är två källor under den synliga etiketten
   **Verktyg från:** och minst en källa är alltid aktiv: att försöka slå av den
@@ -1430,15 +1430,55 @@ mätning, räkning, symbol, stämpel, text, form, mall eller bild.
   för synlighet, lagerordning och låsning på ritduken, PNG-kompositionen och
   PDF-exporten. För stora bilder, ett otillgängligt datorbibliotek eller ett
   set över budget avvisas med orsaken; bildverktyg saknar beskärning och
-  filter, och SVG-, fältuppsättnings- och urvalsverktyg kommer i senare faser.
+  filter, och fältuppsättnings- och urvalsverktyg kommer i senare faser.
+- **SVG-verktyg.** Sanerad SVG-grafik kan ligga i vilket eget set som helst som
+  ett SVG-verktyg i kopialäge, endast på ritlager (inget bakgrundsläge och
+  ingen separat knapp i verktygsfältet). Skapa ett med **Lägg till
+  SVG-verktyg…** i setets huvud eller meny, genom att släppa `.svg`-filer på en
+  setikon eller setvyn, eller genom att markera ett placerat SVG-objekt och
+  välja **Spara som SVG-verktyg…**. Resultatdialogen visar varje fil med en
+  förhandsvisning av den sanerade grafiken och en tydlig orsak till varje
+  avvisning. Importen använder strikt XML-tolkning och en allowlist:
+  grundformer (`rect`, `circle`, `ellipse`, `line`, `polyline`, `polygon`),
+  `path`, `g`, transformeringar och säkra presentations- och
+  `style`-attribut normaliseras till schema 31-grafik; XML-prolog, kommentarer,
+  `title`, `desc` och `metadata` ignoreras. Skript, händelseattribut,
+  `foreignObject`, `image`, alla `href`/`xlink:href`, `use`/`symbol`/`defs`,
+  CSS `@import`/`url()`, externa typsnitt, animationer, `<text>`, gradienter,
+  filter, masker och andra ej stödda element avvisas med egen orsak; felaktig
+  XML och gränserna (2 MiB rå/normaliserad, 4 000 element, djup 32,
+  100 000 path-punkter) avvisas också. Normaliserad grafik hashas med SHA-256
+  och dedupliceras mot projektets resurser och datorns resurslager; källfilen
+  läses en gång och ändras, refereras eller lagras aldrig. Rutorna visar ett
+  SVG-märke och en miniatyr skapad från den sanerade grafiken. Placering visar
+  en vektorspökbild med fästning och Repeat och skapar ett vanligt
+  annoteringsbildobjekt i ett ångrasteg; tillfälliga överstyrningar för
+  rotation, opacitet och storlek i pt återställs efter placeringen, och det
+  placerade objektet flyttas, skalas, roteras, låses och döljs som vanligt.
+  Ritduken, PNG-kompositionen och PDF-exporten ritar äkta vektorgeometri
+  (aldrig en inbäddad rasterbild), och en saknad eller ogiltig resurs ritar
+  ingenting i stället för svart. Att redigera en placerad SVG ändrar aldrig
+  verktyget och att uppdatera verktyget ändrar aldrig placerade objekt.
 - **Exportera set…** skriver en `.gridscalr-tools`-fil med kontrollsumma och
   förhandsvisning utan att ändra källsetet; **Importera set…** läser filen
-  skrivskyddat och kopierar in i valt hem. Ett set med bildresurser skrivs som
+  skrivskyddat och kopierar in i valt hem. Ett set med bild- eller SVG-resurser skrivs som
   formatversion 2 med resurserna en gång. Projektpaket innehåller alltid
   projektets set och resurser; lokala set är opt-in avstängt som standard med
   namn, antal och storlek, och mottagaren får välja per set: datorbibliotek,
-  behåll i projektet eller hoppa över. Sanitized SVG, fältuppsättningar och
-  urvalskompositioner ingår inte i denna version.
+  behåll i projektet eller hoppa över. Fältuppsättningar och urvalskompositioner ingår inte i denna version.
+
+### Var hittar jag SVG-verktyg?
+
+GridScalr innehåller inget externt SVG-bibliotek och gör inga nätverksanrop eller automatiska nedladdningar. Vanliga källor till lokalt sparad SVG-grafik är:
+
+- Wikimedia Commons, som innehåller många filer för säkerhetsskyltar och symboler med fri licens eller allmän egendom, bland annat filer kopplade till ISO 7010;
+- standardiseringsorganisationer och myndigheter som publicerar information om säkerhetsskyltar och symboler;
+- leverantörer och tillverkare som tillhandahåller produktsymboler till sina kunder; och
+- din egen vektorgrafik exporterad från ett rit- eller designprogram.
+
+Ladda själv ned `.svg`-filen, kontrollera licensen och användarrättigheterna för ditt ändamål och importera den sedan med **Lägg till SVG-verktyg…** eller genom att släppa den på ett set i Verktygslådan. GridScalr läser bara den lokala fil du väljer; appen hämtar inga filer och kontaktar inga webbplatser.
+
+GridScalr paketerar inte externa bibliotek, har ingen anknytning till eller godkännande från Wikimedia, Wikipedia eller ISO och certifierar inte ISO-efterlevnad eller riktigheten i en tredjepartssymbol. Det inbyggda symbolbiblioteket består av GridScalrs egna tolkningar och är separat från SVG-verktyg. Du ansvarar för att kontrollera att symbolens betydelse, licens och användning passar ditt projekt.
 
 ## Mängdningsinställningar
 

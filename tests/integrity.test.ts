@@ -176,6 +176,41 @@ describe("project integrity validator", () => {
     );
   });
 
+  it("reports an SVG image item stored in background mode without dropping it", () => {
+    const project = makeProject();
+    project.assets.asset_svg = {
+      id: "asset_svg",
+      name: "Sign.svg",
+      kind: "svg",
+      mime: "image/svg+xml",
+      width: 24,
+      height: 24,
+      byteSize: 0,
+      data: "",
+    };
+    const draw = project.layers.find((layer) => layer.kind === "draw")!;
+    draw.items.push(
+      item("item_svg_background", pageIdFor(1), {
+        kind: "image",
+        points: [
+          { x: 0, y: 0 },
+          { x: 40, y: 30 },
+        ],
+        image: { assetId: "asset_svg", mode: "background" },
+      }),
+    );
+    const issues = validateProject(project);
+    expect(issues).toContainEqual(
+      expect.objectContaining({
+        severity: "warning",
+        code: "invalidSvgImageMode",
+        entity: { kind: "item", id: "item_svg_background" },
+      }),
+    );
+    expect(validateProject(project).some((entry) => entry.severity === "error")).toBe(false);
+    expect(draw.items[0].image?.mode).toBe("background");
+  });
+
   it("reports count presets, views, excluded pages, copiedFrom and OCR mismatches", () => {
     const project = makeProject();
     project.countPresets.push({

@@ -1,5 +1,6 @@
 import { canonicalColor } from "../color";
 import { buildLayerHierarchy, layerEffectiveState } from "../layerHierarchy";
+import { imageAssetIsSvg } from "../images";
 import { findItem } from "../layers";
 import { resolveSelection } from "../selection";
 import { translatePoints } from "../geometry";
@@ -203,6 +204,9 @@ export function setItemsImageMode(
   const result = emptyResult();
   for (const entry of resolveSelection(project, refs)) {
     if (entry.item.kind !== "image" || !entry.item.image) continue;
+    // SVG items are annotation/draw-layer only (ADR 0020); never switch them
+    // to the background decal pass, even from a generic image command.
+    if (imageAssetIsSvg(project, entry.item)) continue;
     if (entry.locked) {
       result.skippedLocked += 1;
       continue;

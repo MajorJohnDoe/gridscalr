@@ -115,11 +115,12 @@ and [macOS Gatekeeper](#macos-gatekeeper) before the first launch.
 - Keep reusable tools in **Verktygslådan / Tool Chest** (`Ctrl+Alt+T`): user
   tool sets with icons, tags and optional colours across the project (schema
   31) and this computer, mixed tool types with copy-on-place placement, PNG/JPEG
-  image tools with cached thumbnails and resource-backed placement, takeoff
-  template reference tiles added from **Save as template…**, dynamic
-  `{user}`/`{date}`/`{time}` text tokens, per-set `.gridscalr-tools`
-  export/import and opt-in local sets in project packages. Copies are
-  independent; the original always stays in its home.
+  image tools with cached thumbnails and resource-backed placement, sanitized
+  SVG tools with a strict XML allowlist, cached previews and true-vector
+  canvas/PNG/PDF rendering, takeoff template reference tiles added from
+  **Save as template…**, dynamic `{user}`/`{date}`/`{time}` text tokens, per-set
+  `.gridscalr-tools` export/import and opt-in local sets in project packages.
+  Copies are independent; the original always stays in its home.
 - Snap to endpoints, midpoints and intersections between visible markup
   segments, with an adjustable screen-pixel threshold.
 - Draw pen strokes, lines, arrows, rectangles, ellipses, highlights, revision

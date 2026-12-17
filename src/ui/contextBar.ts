@@ -46,6 +46,7 @@ import {
   setArmedRepeat,
   setArmedTokenUser,
   imageOverrideControls,
+  svgOverrideControls,
 } from "../features/toolChest";
 
 export function renderContextBar(refs: ShellRefs, actions: PanelActions): void {
@@ -100,7 +101,12 @@ export function renderContextBar(refs: ShellRefs, actions: PanelActions): void {
       ),
       el("span", "context-hint", t("toolChest.armHint")),
     );
-    const imageControls = armedTool.tool.type === "image" ? imageOverrideControls() : null;
+    const imageControls =
+      armedTool.tool.type === "image"
+        ? imageOverrideControls()
+        : armedTool.tool.type === "svg"
+          ? svgOverrideControls()
+          : null;
     if (imageControls) chip.append(imageControls);
     const overrides = armedOverrideKeys(armedTool);
     if (overrides.length) {

@@ -7,9 +7,9 @@ import { t } from "../../i18n";
 import { formatBytes } from "../../io/platform";
 import {
   IMAGE_MODE_LABELS,
+  effectiveImageMode,
   formatImageDimensions,
   imageAssetForItem,
-  imageModeOf,
 } from "../../model/images";
 import { layerLockedOnPage, layerVisibleOnPage } from "../../model/layers";
 import { buildLayerHierarchy } from "../../model/layerHierarchy";
@@ -130,7 +130,7 @@ export function appendSelectionHeader(parent: HTMLElement, context: InspectorCon
       el(
         "div",
         "inspector-selection-meta",
-        `${IMAGE_MODE_LABELS[imageModeOf(item)]} image${asset ? ` · ${formatImageDimensions(asset)}` : ""}`,
+        `${IMAGE_MODE_LABELS[effectiveImageMode(project, item)]} image${asset ? ` · ${formatImageDimensions(asset)}` : ""}`,
       ),
     );
     if (asset) {

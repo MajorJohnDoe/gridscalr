@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   createImageItem,
+  effectiveImageMode,
+  imageAssetIsSvg,
   imageModeOf,
   imageOpacity,
   initialImageSize,
@@ -58,6 +60,28 @@ describe("images", () => {
     expect(imageModeOf(item)).toBe("background");
     expect(imageOpacity(item)).toBe(1);
     expect(layerKindForItem(item.kind)).toBe("draw");
+  });
+
+  it("forces SVG assets to annotation mode even when a file stores background", () => {
+    const projectValue = project();
+    projectValue.assets.img_svg = {
+      id: "img_svg",
+      name: "Sign.svg",
+      kind: "svg",
+      mime: "image/svg+xml",
+      width: 24,
+      height: 24,
+      byteSize: 0,
+      data: "",
+    };
+    const item = createImageItem(asset, pageIdFor(1), { width: 400, height: 300 });
+    expect(effectiveImageMode(projectValue, item)).toBe("background");
+    item.image = { assetId: "img_svg", mode: "background" };
+    expect(imageAssetIsSvg(projectValue, item)).toBe(true);
+    expect(imageModeOf(item)).toBe("background");
+    expect(effectiveImageMode(projectValue, item)).toBe("annotation");
+    item.image = { assetId: "img_svg", mode: "annotation" };
+    expect(effectiveImageMode(projectValue, item)).toBe("annotation");
   });
 
   it("clamps an oversized image center to the page", () => {

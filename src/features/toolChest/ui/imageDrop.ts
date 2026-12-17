@@ -4,6 +4,8 @@ import type { ImageToolInput } from "../io/imageToolIntake";
 import type { ToolChestSource } from "../model/sourceFilter";
 import { getToolChestState } from "../state";
 import { addImageFilesWithDialog } from "./imageToolDialog";
+import { addSvgFilesWithDialog } from "./svgToolDialog";
+import type { SvgToolInput } from "../io/svgToolIntake";
 
 /**
  * PNG/JPEG drop target for the Tool Chest panel: a set rail icon, the active
@@ -48,6 +50,10 @@ function clearDropMarks(root: ParentNode): void {
   }
 }
 
+function isSvgFile(name: string, type?: string): boolean {
+  return /\.svg$/i.test(name) || (type ?? "").toLowerCase() === "image/svg+xml";
+}
+
 export function installToolChestImageDrop(
   panel: HTMLElement,
   options: { refresh?: () => void } = {},
@@ -87,14 +93,22 @@ export function installToolChestImageDrop(
       toast(t("toolChest.image.dropNoSet"), "warning");
       return;
     }
-    const inputs: ImageToolInput[] = [];
+    const imageInputs: ImageToolInput[] = [];
+    const svgInputs: SvgToolInput[] = [];
     for (const file of event.dataTransfer?.files ?? []) {
-      inputs.push({ name: file.name, file });
+      if (isSvgFile(file.name, file.type)) svgInputs.push({ name: file.name, file });
+      else imageInputs.push({ name: file.name, file });
     }
-    if (!inputs.length) return;
-    void addImageFilesWithDialog(target.source, target.setId, inputs).then((changed) => {
+    if (!imageInputs.length && !svgInputs.length) return;
+    void (async () => {
+      let changed = false;
+      if (imageInputs.length)
+        changed =
+          (await addImageFilesWithDialog(target.source, target.setId, imageInputs)) || changed;
+      if (svgInputs.length)
+        changed = (await addSvgFilesWithDialog(target.source, target.setId, svgInputs)) || changed;
       if (changed) options.refresh?.();
-    });
+    })();
   };
   panel.addEventListener("dragover", dragover);
   panel.addEventListener("dragleave", dragleave);
@@ -115,9 +129,17 @@ export function dropImageFilesOnToolChest(
   if (!files.length) return true;
   const target = targetAtPoint(point);
   if (!target) {
-    toast(t("toolChest.image.dropNoSet"), "warning");
+    const allSvg = files.every((file) => isSvgFile(file.name));
+    toast(t(allSvg ? "toolChest.svg.dropNoSet" : "toolChest.image.dropNoSet"), "warning");
     return true;
   }
-  void addImageFilesWithDialog(target.source, target.setId, files);
+  const imageInputs: ImageToolInput[] = [];
+  const svgInputs: SvgToolInput[] = [];
+  for (const file of files) {
+    if (isSvgFile(file.name)) svgInputs.push(file);
+    else imageInputs.push(file);
+  }
+  if (imageInputs.length) void addImageFilesWithDialog(target.source, target.setId, imageInputs);
+  if (svgInputs.length) void addSvgFilesWithDialog(target.source, target.setId, svgInputs);
   return true;
 }

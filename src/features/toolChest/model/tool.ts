@@ -70,9 +70,9 @@ export function canvasToolFor(tool: ToolChestTool): ToolId | null {
     case "shape":
       return shapeKindToTool(templateKind) ?? "line";
     case "image":
+    case "svg":
       return "image";
     case "templateRef":
-    case "svg":
     case "fieldSet":
     case "selection":
       return null;

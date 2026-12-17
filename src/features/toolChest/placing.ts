@@ -31,6 +31,12 @@ import {
   prepareImagePlacement,
 } from "./placingImage";
 import {
+  backfillPlacedSvgAsset,
+  buildSvgGhostDraft,
+  createSvgArmedState,
+  prepareSvgPlacement,
+} from "./placingSvg";
+import {
   applyArmedOverridesToItem,
   captureArmedBaseline,
   hasArmedOverrides,
@@ -140,6 +146,7 @@ export async function armTool(
   applyArmPlan(plan, tool.mode === "properties");
 
   const image = createImageArmedState(tool, source, project);
+  const svg = createSvgArmedState(tool, source, project);
   state.armed = {
     source,
     setId,
@@ -149,6 +156,7 @@ export async function armTool(
     baselineUser: userOverride ?? loadDisplayName(),
     ...(userOverride !== undefined ? { userOverride } : {}),
     ...(image ? { image } : {}),
+    ...(svg ? { svg } : {}),
   };
   armedItemBaseline = totalItemCount();
   stopArmedWatcher();
@@ -214,6 +222,7 @@ export function toolChestGhost(anchor: Point): Draft | null {
       rotation: settings.rotation,
     } as Draft;
   }
+  if (armed.tool.type === "svg") return buildSvgGhostDraft(armed, anchor) as Draft | null;
   const points = translatedCopyPoints(armed.tool, anchor);
   if (!points) return null;
   return { kind: "toolChest", points, cursor: anchor } as Draft;
@@ -267,6 +276,14 @@ function doPlaceCopy(anchor: Point, values: TokenValues): boolean {
     }
     item = prepared.item;
     newAsset = prepared.newAsset;
+  } else if (armed.tool.type === "svg") {
+    const prepared = prepareSvgPlacement(armed, project, anchor, pageId, nowIso());
+    if (!prepared) {
+      toast(t("toolChest.svg.resourceMissing"), "warning");
+      return true;
+    }
+    item = prepared.item;
+    newAsset = prepared.newAsset;
   } else {
     item = buildPlacedCopyItem(
       project,
@@ -309,6 +326,7 @@ function doPlaceCopy(anchor: Point, values: TokenValues): boolean {
       addImageItem(next, layer.id, newAsset, placedItem);
     } else {
       backfillPlacedImageAsset(next, placedItem, armed);
+      backfillPlacedSvgAsset(next, placedItem, armed);
       addItem(next, layer.id, placedItem);
     }
     layerId = layer.id;

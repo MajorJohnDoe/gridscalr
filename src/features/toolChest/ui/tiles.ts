@@ -26,6 +26,7 @@ export interface TileOptions {
   armed: boolean;
   missingTemplate?: boolean;
   missingImage?: boolean;
+  missingSvg?: boolean;
   onActivate: () => void;
   onMenu: (anchor: HTMLElement) => void;
   onToggleFavorite?: () => void;
@@ -58,6 +59,7 @@ export function renderToolTile(options: TileOptions): HTMLElement {
     options.setName,
     options.missingTemplate ? t("toolChest.templateMissing") : "",
     options.missingImage ? t("toolChest.imageMissing") : "",
+    options.missingSvg ? t("toolChest.svgMissing") : "",
   ]
     .filter(Boolean)
     .join(", ");
@@ -82,12 +84,16 @@ export function renderToolTile(options: TileOptions): HTMLElement {
       el("span", "toolchest-badge toolchest-badge-missing", t("toolChest.imageMissing")),
     );
   }
+  if (options.missingSvg) {
+    badges.append(el("span", "toolchest-badge toolchest-badge-missing", t("toolChest.svgMissing")));
+  }
   tile.append(badges);
   const supplemental = [
     options.sourceLabel,
     options.setName,
     options.missingTemplate ? t("toolChest.templateMissing") : "",
     options.missingImage ? t("toolChest.imageMissing") : "",
+    options.missingSvg ? t("toolChest.svgMissing") : "",
   ]
     .filter(Boolean)
     .join(", ");

@@ -5,6 +5,7 @@ import { closeAllDialogs } from "../src/ui/dialogs";
 import { store } from "../src/state/store";
 import { createProject, defaultDocument } from "../src/model/layers";
 import type { ContentResource, Project, ToolChestTool, ToolSet } from "../src/model/types";
+import { measureSvgElements } from "../src/model/svgArtwork";
 import {
   PACKAGE_WARNING_LOCAL_SET_BYTES,
   PACKAGE_WARNING_TOTAL_BYTES,
@@ -20,6 +21,7 @@ import {
 import {
   applyImportedSets,
   contentResourceFromBytes,
+  contentResourceFromSvg,
   flushLocalLibrary,
   getLocalLibraryResources,
   getLocalToolSets,
@@ -298,5 +300,82 @@ describe("package resources for local sets and project assets", () => {
   it("exposes package warning thresholds above 100 MiB total and 50 MiB per selected local set", () => {
     expect(PACKAGE_WARNING_TOTAL_BYTES).toBe(100 * 1024 * 1024);
     expect(PACKAGE_WARNING_LOCAL_SET_BYTES).toBe(50 * 1024 * 1024);
+  });
+  it("includes SVG tool resources once in local-set packages without raw markup and imports deduped", async () => {
+    const elements = [
+      { type: "rect" as const, x: 0, y: 0, width: 20, height: 10, style: { fill: "#e30613" } },
+    ];
+    const svg = await contentResourceFromSvg({
+      name: "Sign.svg",
+      artwork: {
+        version: 1,
+        viewBox: { x: 0, y: 0, width: 20, height: 10 },
+        elements,
+        ...measureSvgElements(elements),
+      },
+    });
+    const tool: ToolChestTool = {
+      id: "tool_svg_pkg",
+      name: "Sign",
+      type: "svg",
+      mode: "copy",
+      payload: { assetHash: svg.sha256, assetKind: "svg", widthPt: 15, heightPt: 7.5 },
+      tags: [],
+      favorite: false,
+      createdAt: NOW,
+      updatedAt: NOW,
+    };
+    const set: ToolSet = {
+      id: "set_svg_pkg",
+      name: "SVG package",
+      icon: "toolbox",
+      tags: [],
+      favorite: false,
+      order: 0,
+      revision: 1,
+      updatedAt: NOW,
+      tools: [tool, { ...tool, id: "tool_svg_pkg_2", name: "Sign two" }],
+    };
+    expect(mutateLocalLibrary({ sets: [set], addResources: [svg] })).toEqual({ ok: true });
+    await expect(flushLocalLibrary()).resolves.toEqual({ ok: true });
+    const options = localToolSetOptions();
+    expect(options[0].sizeBytes).toBeGreaterThan(toolSetApproxBytes(set));
+    const exports = await buildToolSetExports({
+      ...DEFAULT_PACKAGE_OPTIONS,
+      includeLocalToolSets: true,
+      localToolSetIds: ["set_svg_pkg"],
+    });
+    expect(exports).toHaveLength(1);
+    const text = new TextDecoder().decode(
+      Uint8Array.from(atob(exports[0].dataBase64), (char) => char.charCodeAt(0)),
+    );
+    expect(text).not.toContain("<svg");
+    const parsed = await parseToolsFile(text);
+    expect(parsed?.checksumOk).toBe(true);
+    expect(parsed?.file.formatVersion).toBe(2);
+    expect(parsed?.resources).toHaveLength(1);
+    expect(parsed?.resources[0]).toMatchObject({
+      kind: "svg",
+      mime: "image/svg+xml",
+      sha256: svg.sha256,
+    });
+    expect(parsed?.resources[0].data).toBeUndefined();
+    expect(parsed?.resources[0].svg?.elements).toHaveLength(1);
+
+    const project = makeProject();
+    store.setProject(project, null);
+    const imported = applyImportedSets(
+      "project",
+      parsed!.file.sets,
+      "copy",
+      parsed!.file.exportedAt,
+      "local",
+      parsed!.resources,
+    );
+    expect(imported).toHaveLength(1);
+    const assets = Object.values(store.project!.assets);
+    expect(assets).toHaveLength(1);
+    expect(assets[0]).toMatchObject({ kind: "svg", mime: "image/svg+xml", data: "" });
+    expect(assets[0].svg?.elements).toHaveLength(1);
   });
 });

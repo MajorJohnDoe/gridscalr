@@ -943,9 +943,48 @@ try {
   assert.equal(await itemById(imageId), null, "undo should remove the placed image");
   await page.keyboard.press("Escape");
 
+  // 15. Tool Chest SVG tool: vector ghost, temporary override, placement and undo.
+  await page.keyboard.press("Escape");
+  await page.locator("[data-toolchest-btn]").click();
+  await page.locator(".toolchest-panel").waitFor();
+  await page.locator('.toolchest-tile[data-tool-id="tool_harness_svg"]').click();
+  await page.waitForTimeout(120);
+  const beforeSvg = await itemIds();
+  const svgPoint = await mousePoint({ x: 380, y: 280 });
+  await page.mouse.move(svgPoint.x, svgPoint.y);
+  await page.waitForTimeout(120);
+  assert.equal(
+    await page.evaluate(() => window.__gridscalr.canvas.draftKind()),
+    "toolChestSvg",
+    "the armed SVG tool should show a shared-scene vector ghost",
+  );
+  const svgRotationInput = page.locator(".toolchest-svg-overrides input").first();
+  await svgRotationInput.fill("30");
+  await svgRotationInput.dispatchEvent("change");
+  await clickPage({ x: 380, y: 280 });
+  const svgId = (await itemIds()).find((id) => !beforeSvg.includes(id));
+  assert.ok(svgId, "the armed SVG tool should place an image item");
+  const placedSvg = await itemById(svgId);
+  assert.equal(placedSvg.kind, "image");
+  assert.equal(placedSvg.image?.mode, "annotation");
+  assert.equal(placedSvg.rotation, 30);
+  const svgAsset = await page.evaluate((assetId) => {
+    const asset = window.__gridscalr.store.project.assets[assetId];
+    return asset ? { kind: asset.kind, mime: asset.mime, hasArtwork: Boolean(asset.svg) } : null;
+  }, placedSvg.image?.assetId);
+  assert.deepEqual(svgAsset, {
+    kind: "svg",
+    mime: "image/svg+xml",
+    hasArtwork: true,
+  });
+  await page.keyboard.press("Control+z");
+  await page.waitForTimeout(120);
+  assert.equal(await itemById(svgId), null, "undo should remove the placed SVG");
+  await page.keyboard.press("Escape");
+
   assert.deepEqual(pageErrors, [], `page errors: ${pageErrors.join("; ")}`);
   console.log(
-    "Canvas regression passed: edit-safe Properties render, length, area, radius, diameter, arc, angle, slope, volume, deduction, dashed lines, label dragging, label connection/reset, resize, rotate, stamp and symbol resize, text, label/callout editing, hidden/locked, crop, split view and Tool Chest image placement.",
+    "Canvas regression passed: edit-safe Properties render, length, area, radius, diameter, arc, angle, slope, volume, deduction, dashed lines, label dragging, label connection/reset, resize, rotate, stamp and symbol resize, text, label/callout editing, hidden/locked, crop, split view and Tool Chest image/SVG placement.",
   );
 } finally {
   await page?.close();

@@ -21,6 +21,12 @@ import {
   selectedImageCanBecomeTool,
   updateImageToolFromSelection,
 } from "../imageTools";
+import {
+  saveSvgSelectionAsTool,
+  selectedItemIsSvgAsset,
+  selectedSvgCanBecomeTool,
+  updateSvgToolFromSelection,
+} from "../svgTools";
 import { currentTokenValues, setsForHome } from "../state";
 
 /**
@@ -62,13 +68,17 @@ export async function openSaveToolDialog(): Promise<boolean> {
     toast(t("toolChest.noSelection"), "warning");
     return false;
   }
-  const type = toolTypeForItem(item);
+  const baseType = toolTypeForItem(item);
+  const type = baseType === "image" && selectedSvgCanBecomeTool() ? "svg" : baseType;
   if (!type) {
     toast(t("toolChest.unsupportedItem"), "warning");
     return false;
   }
   if (type === "image" && !selectedImageCanBecomeTool()) {
-    toast(t("toolChest.imageMissing"), "warning");
+    toast(
+      t(selectedItemIsSvgAsset() ? "toolChest.svg.invalid" : "toolChest.imageMissing"),
+      "warning",
+    );
     return false;
   }
 
@@ -169,9 +179,15 @@ export async function openSaveToolDialog(): Promise<boolean> {
 
   let mode: "properties" | "copy" =
     type === "measure" || type === "count" || type === "symbol" ? "properties" : "copy";
-  if (type === "image") {
+  if (type === "image" || type === "svg") {
     mode = "copy";
-    body.append(el("p", "settings-note", t("toolChest.image.copyOnlyHint")));
+    body.append(
+      el(
+        "p",
+        "settings-note",
+        t(type === "svg" ? "toolChest.svg.copyOnlyHint" : "toolChest.image.copyOnlyHint"),
+      ),
+    );
   } else {
     const modeField = el("div", "field");
     modeField.append(el("span", "field-label", t("toolChest.toolMode")));
@@ -234,13 +250,25 @@ export async function openSaveToolDialog(): Promise<boolean> {
   }
 
   const result = await showModal({
-    title: t(type === "image" ? "toolChest.saveImageToolTitle" : "toolChest.saveToolTitle"),
+    title: t(
+      type === "svg"
+        ? "toolChest.saveSvgToolTitle"
+        : type === "image"
+          ? "toolChest.saveImageToolTitle"
+          : "toolChest.saveToolTitle",
+    ),
     body,
     wide: true,
     actions: [
       { label: t("common.cancel"), value: "__cancel__", ghost: true },
       {
-        label: t(type === "image" ? "toolChest.saveImageAsTool" : "toolChest.saveAsTool"),
+        label: t(
+          type === "svg"
+            ? "toolChest.saveSvgAsTool"
+            : type === "image"
+              ? "toolChest.saveImageAsTool"
+              : "toolChest.saveAsTool",
+        ),
         value: "save",
         primary: true,
       },
@@ -267,21 +295,35 @@ export async function openSaveToolDialog(): Promise<boolean> {
   const setIds = creating ? {} : { [home]: setId };
   const newSetName = creating ? newSetInput.value.trim() : undefined;
   const saved =
-    type === "image"
-      ? await saveImageSelectionAsTool({ name, homes: [...targetHomes], setIds, newSetName })
-      : saveSelectionAsTool({
-          name,
-          mode,
-          homes: [...targetHomes],
-          setIds,
-          newSetName,
-          textTemplate: templateInput ? canonicalizeTokenTemplate(templateInput.value) : undefined,
-        });
+    type === "svg"
+      ? await saveSvgSelectionAsTool({ name, homes: [...targetHomes], setIds, newSetName })
+      : type === "image"
+        ? await saveImageSelectionAsTool({ name, homes: [...targetHomes], setIds, newSetName })
+        : saveSelectionAsTool({
+            name,
+            mode,
+            homes: [...targetHomes],
+            setIds,
+            newSetName,
+            textTemplate: templateInput
+              ? canonicalizeTokenTemplate(templateInput.value)
+              : undefined,
+          });
   if (saved) {
-    toast(t(type === "image" ? "toolChest.image.saved" : "toolChest.saveToolSaved"), "success");
+    toast(
+      t(
+        type === "svg"
+          ? "toolChest.svg.saved"
+          : type === "image"
+            ? "toolChest.image.saved"
+            : "toolChest.saveToolSaved",
+      ),
+      "success",
+    );
     return true;
   }
-  if (type === "image") toast(t("toolChest.image.saveFailed"), "warning");
+  if (type === "svg") toast(t("toolChest.svg.saveFailed"), "warning");
+  else if (type === "image") toast(t("toolChest.image.saveFailed"), "warning");
   return false;
 }
 
@@ -302,9 +344,11 @@ export async function openUpdateToolDialog(
   });
   if (result !== "update") return false;
   const saved =
-    tool.type === "image"
-      ? await updateImageToolFromSelection(home, setId, tool.id)
-      : updateToolFromSelection(home, setId, tool.id);
+    tool.type === "svg"
+      ? await updateSvgToolFromSelection(home, setId, tool.id)
+      : tool.type === "image"
+        ? await updateImageToolFromSelection(home, setId, tool.id)
+        : updateToolFromSelection(home, setId, tool.id);
   if (saved) toast(t("toolChest.toolUpdated"), "success");
   return saved;
 }
