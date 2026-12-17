@@ -159,6 +159,7 @@ export class App {
 
   constructor(root: HTMLElement) {
     loadLayerColorDefaults();
+    void toolChest.initializeLocalLibrary();
     this.hosts = createFlowHosts({
       renderer: () => this.renderer,
       thumbnails: () => this.thumbnails,
@@ -193,9 +194,8 @@ export class App {
       }),
     });
     // A summary refresh arrives after every autosave and every checkpoint. With a
-    // project open the shell already renders for the action that caused it; a
-    // whole-shell render here would replace the focused field every interval.
-    // The welcome screen still needs the update so its recovery button appears.
+    // project open the shell already renders for the action that caused it; the
+    // welcome screen still needs the update so its recovery button appears.
     this.recovery = createSessionRecovery(this.session, this.refs.canvasArea, () => {
       if (!store.project) this.renderAll();
     });

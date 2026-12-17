@@ -1,43 +1,86 @@
+import { assetKindForMime, isAssetMime, type AssetKind } from "../../model/assets";
 import type { ImageAsset } from "../../model/types";
+import { normalizeSvgArtwork } from "./svgArtwork";
 
-export function normalizeAssets(value: unknown): Record<string, ImageAsset> {
+type Report = (code: string) => void;
+
+function defaultName(mime: string): string {
+  if (mime === "image/png") return "Image.png";
+  if (mime === "image/jpeg") return "Image.jpg";
+  return "Artwork.svg";
+}
+
+/**
+ * Normalizes the embedded project assets map. Schema 31 adds optional `kind`,
+ * `sha256` and normalized `svg` artwork to the schema 5 image shape; pre-31
+ * assets keep their existing fields and have no hash. Invalid hash strings are
+ * preserved for the project doctor instead of being rewritten.
+ */
+export function normalizeAssets(value: unknown, report?: Report): Record<string, ImageAsset> {
   const assets: Record<string, ImageAsset> = {};
   if (typeof value !== "object" || value === null) return assets;
   for (const [id, entry] of Object.entries(value)) {
     if (!id || id === "__proto__" || id === "constructor" || id === "prototype") continue;
     if (typeof entry !== "object" || entry === null) continue;
-    const raw = entry as Partial<ImageAsset>;
-    const mime: ImageAsset["mime"] | null =
-      raw.mime === "image/png" || raw.mime === "image/jpeg" ? raw.mime : null;
+    const raw = entry as Partial<ImageAsset> & { kind?: unknown; sha256?: unknown };
+    const mime = isAssetMime(raw.mime) ? raw.mime : null;
     if (!mime) continue;
-    if (typeof raw.data !== "string") continue;
-    const prefix = mime === "image/png" ? "data:image/png;base64," : "data:image/jpeg;base64,";
-    if (!raw.data.startsWith(prefix) || raw.data.length <= prefix.length) continue;
+    const svg = raw.svg !== undefined ? normalizeSvgArtwork(raw.svg, report) : undefined;
+    let data: string;
+    if (mime === "image/png" || mime === "image/jpeg") {
+      if (typeof raw.data !== "string") continue;
+      const prefix = mime === "image/png" ? "data:image/png;base64," : "data:image/jpeg;base64,";
+      if (!raw.data.startsWith(prefix) || raw.data.length <= prefix.length) continue;
+      data = raw.data;
+    } else {
+      if (!svg) {
+        report?.("droppedAsset");
+        continue;
+      }
+      data = typeof raw.data === "string" ? raw.data : "";
+    }
+    const width =
+      typeof raw.width === "number" && Number.isFinite(raw.width) && raw.width > 0
+        ? raw.width
+        : svg?.viewBox.width;
+    const height =
+      typeof raw.height === "number" && Number.isFinite(raw.height) && raw.height > 0
+        ? raw.height
+        : svg?.viewBox.height;
     if (
-      typeof raw.width !== "number" ||
-      !Number.isFinite(raw.width) ||
-      raw.width <= 0 ||
-      typeof raw.height !== "number" ||
-      !Number.isFinite(raw.height) ||
-      raw.height <= 0
+      typeof width !== "number" ||
+      !Number.isFinite(width) ||
+      width <= 0 ||
+      typeof height !== "number" ||
+      !Number.isFinite(height) ||
+      height <= 0
     ) {
       continue;
     }
-    assets[id] = {
+    const asset: ImageAsset = {
       id,
       name:
         typeof raw.name === "string" && raw.name.trim()
           ? raw.name.trim().slice(0, 260)
-          : `Image.${mime === "image/png" ? "png" : "jpg"}`,
+          : defaultName(mime),
       mime,
-      width: Math.round(raw.width),
-      height: Math.round(raw.height),
+      width: Math.round(width),
+      height: Math.round(height),
       byteSize:
         typeof raw.byteSize === "number" && Number.isFinite(raw.byteSize)
           ? Math.max(0, Math.round(raw.byteSize))
           : 0,
-      data: raw.data,
+      data,
     };
+    if (typeof raw.kind === "string") {
+      // Preserve an explicit value even when unknown so the doctor reports it.
+      asset.kind = raw.kind as AssetKind;
+    } else if (assetKindForMime(mime)) {
+      // Pre-31 assets omit kind; kind is inferred from mime on read.
+    }
+    if (typeof raw.sha256 === "string") asset.sha256 = raw.sha256;
+    if (svg) asset.svg = svg;
+    assets[id] = asset;
   }
   return assets;
 }

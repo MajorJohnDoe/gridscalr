@@ -12,6 +12,7 @@ import type {
 } from "../../model/types";
 import { ITEM_KINDS, isPoint, normalizeTextRuns } from "./shared";
 import { normalizeRailRows } from "./rail";
+import { normalizePhase2Payload } from "./toolChestResources";
 
 /**
  * Schema 30 tool-payload normalization: the allow-listed style/preset
@@ -75,10 +76,16 @@ export function normalizeDynamicText(
 export function normalizeItemTemplate(
   value: unknown,
   report?: Report,
+  options: { allowImage?: boolean } = {},
 ): ToolItemTemplate | undefined {
   if (typeof value !== "object" || value === null) return undefined;
   const raw = value as Partial<MarkupItem>;
-  if (!raw.kind || !ITEM_KINDS.has(raw.kind) || raw.kind === "image" || raw.kind === "schedule") {
+  if (
+    !raw.kind ||
+    !ITEM_KINDS.has(raw.kind) ||
+    raw.kind === "schedule" ||
+    (raw.kind === "image" && options.allowImage !== true)
+  ) {
     report?.("droppedToolItemTemplate");
     return undefined;
   }
@@ -88,7 +95,8 @@ export function normalizeItemTemplate(
   }
   const kind = raw.kind;
   const measure = isMeasurementKind(kind);
-  const colorFallback = kind === "textbox" ? "#1a2024" : defaultColorForItem(kind);
+  const colorFallback =
+    kind === "textbox" ? "#1a2024" : kind === "image" ? "#7aa2f7" : defaultColorForItem(kind);
   const template: ToolItemTemplate = {
     kind,
     points: raw.points.slice(0, 500).map((point) => ({ x: point.x, y: point.y })),
@@ -290,5 +298,12 @@ export function normalizePayload(value: unknown, report?: Report): ToolPayload |
     payload.textTemplate = raw.textTemplate.slice(0, TEXT_MAX_LENGTH);
   }
   payload.itemTemplate = normalizeItemTemplate(raw.itemTemplate, report);
+  normalizePhase2Payload(
+    raw,
+    payload,
+    (templateRaw, templateReport, allowImage) =>
+      normalizeItemTemplate(templateRaw, templateReport, { allowImage }),
+    report,
+  );
   return Object.keys(payload).length ? payload : undefined;
 }

@@ -3,6 +3,8 @@ import { showModal } from "../../ui/dialogs";
 import { el } from "../../ui/dom";
 import {
   DEFAULT_PACKAGE_OPTIONS,
+  PACKAGE_WARNING_LOCAL_SET_BYTES,
+  PACKAGE_WARNING_TOTAL_BYTES,
   desktopOnlyMessage,
   normalizePackageFailure,
   type PackageFailure,
@@ -115,15 +117,33 @@ export function packageOptionsDialog(
   // The expected uncompressed size is known before anything is written, so the
   // user sees it here instead of discovering an over-limit package later (F-044).
   let sizeLine: HTMLElement | null = null;
+  const warningLine = el("p", "modal-message toolchest-warning package-size-warning", "");
+  warningLine.hidden = true;
   const updateSize = () => {
     if (!sizeLine || !estimateBytes) return;
-    sizeLine.textContent = t("package.expectedSize", {
-      size: formatBytes(estimateBytes(selected())),
-    });
+    const current = selected();
+    const totalBytes = estimateBytes(current);
+    sizeLine.textContent = t("package.expectedSize", { size: formatBytes(totalBytes) });
+    const warnings: string[] = [];
+    if (totalBytes > PACKAGE_WARNING_TOTAL_BYTES) {
+      warnings.push(t("package.warningTotal", { limit: formatBytes(PACKAGE_WARNING_TOTAL_BYTES) }));
+    }
+    const selectedIds = new Set(current.localToolSetIds ?? []);
+    for (const set of localToolSets) {
+      if (!selectedIds.has(set.id) || set.sizeBytes <= PACKAGE_WARNING_LOCAL_SET_BYTES) continue;
+      warnings.push(
+        t("package.warningLocalSet", {
+          name: set.name,
+          limit: formatBytes(PACKAGE_WARNING_LOCAL_SET_BYTES),
+        }),
+      );
+    }
+    warningLine.hidden = warnings.length === 0;
+    warningLine.textContent = warnings.join(" ");
   };
   if (estimateBytes) {
     sizeLine = el("p", "modal-message package-estimated-size", "");
-    body.append(sizeLine);
+    body.append(sizeLine, warningLine);
   }
   for (const input of [
     quantity.input,

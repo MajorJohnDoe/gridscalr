@@ -192,7 +192,7 @@ export async function confirmDeleteSet(set: ToolSet, ownerLabel: string): Promis
       name: set.name,
       owner: ownerLabel,
       count: set.tools.length,
-      images: 0,
+      images: set.tools.filter((tool) => tool.type === "image" || tool.type === "svg").length,
     }),
     t("toolChest.setDelete"),
     { danger: true },

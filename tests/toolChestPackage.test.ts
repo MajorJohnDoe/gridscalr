@@ -6,7 +6,10 @@ import {
   toolSetApproxBytes,
 } from "../src/features/toolChest";
 import { closeAllDialogs } from "../src/ui/dialogs";
-import { saveLocalToolSets } from "../src/features/toolChest/io/localLibrary";
+import {
+  resetLocalLibraryForTests,
+  saveLocalToolSets,
+} from "../src/features/toolChest/io/localLibrary";
 import type { ToolSet } from "../src/model/types";
 import {
   buildToolSetExports,
@@ -67,6 +70,7 @@ function nextFrame(): Promise<void> {
 
 beforeEach(() => {
   localStorage.clear();
+  resetLocalLibraryForTests();
   closeAllDialogs();
   document.querySelectorAll(".dialog-layer").forEach((node) => node.remove());
   document.body.replaceChildren();
@@ -180,6 +184,7 @@ describe("package local tool sets", () => {
       Uint8Array.from(atob(exports[0].dataBase64), (char) => char.charCodeAt(0)),
     );
     localStorage.clear();
+    resetLocalLibraryForTests();
     const pending = promptForPackagedToolSets([text]);
     await nextFrame();
     const house = [...document.querySelectorAll<HTMLButtonElement>(".dialog-layer button")].find(

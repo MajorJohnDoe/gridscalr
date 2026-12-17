@@ -10,8 +10,11 @@ import type {
   SummarySettings,
   TakeoffTemplate,
 } from "./driftTypes";
+import type { AssetKind, AssetMime } from "./assets";
+import type { SvgArtwork } from "./svgArtwork";
 import type { DynamicText, ToolChest } from "./toolChest";
 export type * from "./toolChest";
+export type { ContentResource } from "./assets";
 
 export type {
   Category,
@@ -49,12 +52,8 @@ export type {
   TakeoffTemplateSnapshot,
 } from "./driftTypes";
 
-/**
- * Schema 30 supersedes schema 29: additive `toolChest` (the project's own
- * Verktygslådan sets) plus the optional per-item `dynamicText` token record
- * (ADR 0018). A later bump needs a deterministic migration from 30.
- */
-export const SCHEMA_VERSION = 30 as const;
+/** Schema 31 supersedes schema 30: additive Phase 2 Tool Chest resources (ADR 0018, ADR 0019). */
+export const SCHEMA_VERSION = 31 as const;
 
 /**
  * How a source drawing is stored. `reference` points at the original file.
@@ -128,14 +127,14 @@ export type ImageMode = "background" | "annotation";
 export interface ImageAsset {
   id: string;
   name: string;
-  mime: "image/png" | "image/jpeg";
-  /** Natural pixel size after any downscaling. */
+  kind?: AssetKind;
+  mime: AssetMime;
+  sha256?: string;
   width: number;
   height: number;
-  /** Encoded byte size of the embedded image. */
   byteSize: number;
-  /** data:image/png;base64,... or data:image/jpeg;base64,... */
   data: string;
+  svg?: SvgArtwork;
 }
 
 export interface ImageRef {
@@ -662,7 +661,7 @@ export interface Project {
   customSummaryCards?: CustomSummaryCard[];
   /** Schema 30: the project's own Tool Chest sets; absent means none (ADR 0018). */
   toolChest?: ToolChest;
-  /** Embedded image payloads keyed by asset id. Items reference these by id. */
+  /** Embedded content-addressed resources keyed by asset id (schema 31; ADR 0019). */
   assets: Record<string, ImageAsset>;
   /** Canonical page order. Array position is the display page number. */
   pages: PageRecord[];

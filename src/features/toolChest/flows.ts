@@ -1,21 +1,23 @@
 import { t } from "../../i18n";
-import { makeId } from "../../model/ids";
 import type { ToolSet } from "../../model/types";
-import { pickToolsFile, saveTextFile } from "../../io/platform";
+import { formatBytes, pickToolsFile, saveTextFile } from "../../io/platform";
 import { sourceDocumentPaths } from "../../io/projectFile";
 import { store } from "../../state/store";
 import { showModal } from "../../ui/dialogs";
 import { el } from "../../ui/dom";
 import { toast } from "../../ui/toast";
-import {
-  copySetPlan,
-  findCopyConflict,
-  resolveConflictName,
-  type CopyConflictChoice,
-} from "./model/copyPlan";
+import type { CopyConflictChoice } from "./model/copyPlan";
 import type { ToolChestSource } from "./model/sourceFilter";
 import { parseToolsFile, serializeToolsFile, suggestedToolsFileName } from "./io/toolsFile";
-import { nowIso, reportToolChestWriteFailure, setsForHome, withHomeSets } from "./state";
+import {
+  applyImportedSets,
+  importedResourceSummary,
+  resourcePreviewSummary,
+  resourcesForExport,
+} from "./flowsResources";
+import { nowIso, setsForHome } from "./state";
+
+export { applyImportedSets } from "./flowsResources";
 
 /**
  * Per-set `.gridscalr-tools` export/import and the package recipient prompt.
@@ -37,15 +39,30 @@ function strippedForExport(set: ToolSet): { set: ToolSet; skipped: number } {
   return { set: copy, skipped: before - copy.tools.length };
 }
 
+function exportErrorMessage(error: unknown): string {
+  const code = error instanceof Error ? error.message : "";
+  if (code === "missingToolResource") return t("toolChest.exportMissingResource");
+  if (code === "toolsFileTooLarge") return t("toolChest.exportTooLarge");
+  return t("toolChest.exportFailed");
+}
+
 export async function exportSetFlow(home: ToolChestSource, setId: string): Promise<boolean> {
   const source = setsForHome(home).find((set) => set.id === setId);
   if (!source) return false;
   const { set, skipped } = strippedForExport(source);
-  const text = await serializeToolsFile([set], {
-    exportedWith: __APP_VERSION__,
-    exportedAt: nowIso(),
-    sourceHome: home,
-  });
+  const resources = resourcesForExport(home, set);
+  let text: string;
+  try {
+    text = await serializeToolsFile([set], {
+      exportedWith: __APP_VERSION__,
+      exportedAt: nowIso(),
+      sourceHome: home,
+      resources,
+    });
+  } catch (error) {
+    toast(exportErrorMessage(error), "warning");
+    return false;
+  }
   const body = el("div", "form-stack");
   body.append(el("p", "modal-message", t("toolChest.exportCreated", { source: homeLabel(home) })));
   body.append(
@@ -59,6 +76,19 @@ export async function exportSetFlow(home: ToolChestSource, setId: string): Promi
       }),
     ),
   );
+  const resourceSummary = resourcePreviewSummary(set, resources);
+  if (resourceSummary.count > 0) {
+    body.append(
+      el(
+        "p",
+        "settings-note",
+        t("toolChest.exportResources", {
+          count: resourceSummary.count,
+          size: formatBytes(resourceSummary.bytes),
+        }),
+      ),
+    );
+  }
   const parsedPreview = await parseToolsFile(text);
   if (parsedPreview?.file.manifest.checksum) {
     body.append(
@@ -103,62 +133,6 @@ export async function exportSetFlow(home: ToolChestSource, setId: string): Promi
   }
 }
 
-/**
- * Plans and applies an imported set list into one home in a single write, so
- * a multi-set `.gridscalr-tools` import is one project undo step (and one
- * local-library save). Conflicts inside the target home resolve against the
- * simulated target list deterministically.
- */
-export function applyImportedSets(
-  toHome: ToolChestSource,
-  importedSets: readonly ToolSet[],
-  choice: CopyConflictChoice,
-  exportedAt: string,
-  sourceHome: "project" | "local" = "local",
-): ToolSet[] {
-  if (!importedSets.length) return [];
-  const working = setsForHome(toHome).map((set) => structuredClone(set));
-  const plans: ToolSet[] = [];
-  const now = nowIso();
-  for (const imported of importedSets) {
-    const plan = copySetPlan(imported, {
-      fromStore: sourceHome,
-      newSetId: makeId("toolset"),
-      createId: (prefix) => makeId(prefix),
-      now,
-      exportedAt: exportedAt || undefined,
-    });
-    const conflict = findCopyConflict(plan.set, working);
-    if (conflict) {
-      if (choice === "skip") continue;
-      if (choice === "replace") {
-        plan.set.id = conflict.existing.id;
-        plan.set.name = conflict.existing.name;
-      } else {
-        plan.set.name = resolveConflictName(plan.set.name, working, "copy");
-      }
-    }
-    const replaced = working.findIndex((entry) => entry.id === plan.set.id);
-    if (replaced >= 0) working[replaced] = structuredClone(plan.set);
-    else working.push(structuredClone(plan.set));
-    plans.push(plan.set);
-  }
-  if (!plans.length) return [];
-  const result = withHomeSets(toHome, (sets) => {
-    for (const plan of plans) {
-      const index = sets.findIndex((entry) => entry.id === plan.id);
-      if (index >= 0) sets[index] = plan;
-      else sets.push(plan);
-    }
-    return plans;
-  });
-  if (!result.ok) {
-    reportToolChestWriteFailure(result.reason);
-    return [];
-  }
-  return result.value;
-}
-
 export async function importSetFlow(): Promise<boolean> {
   let picked;
   try {
@@ -184,6 +158,19 @@ export async function importSetFlow(): Promise<boolean> {
           name: set.name,
           count: t("toolChest.toolCount", { count: set.tools.length }),
           size: "",
+        }),
+      ),
+    );
+  }
+  const resourceSummary = importedResourceSummary(parsed.resources);
+  if (resourceSummary.count > 0) {
+    body.append(
+      el(
+        "p",
+        "settings-note",
+        t("toolChest.importResources", {
+          count: resourceSummary.count,
+          size: formatBytes(resourceSummary.bytes),
         }),
       ),
     );
@@ -266,6 +253,7 @@ export async function importSetFlow(): Promise<boolean> {
     choice,
     parsed.file.exportedAt,
     parsed.file.sourceHome ?? "local",
+    parsed.resources,
   );
   if (imported.length > 0) {
     toast(t("toolChest.importCreated", { target: homeLabel(toHome) }), "success");
@@ -287,6 +275,7 @@ export async function promptForPackagedToolSets(texts: readonly string[]): Promi
     if (!parsed) continue;
     for (const set of parsed.file.sets) {
       const body = el("div", "form-stack");
+      const resourceSummary = resourcePreviewSummary(set, parsed.resources);
       body.append(
         el(
           "p",
@@ -303,6 +292,18 @@ export async function promptForPackagedToolSets(texts: readonly string[]): Promi
           }),
         ),
       );
+      if (resourceSummary.count > 0) {
+        body.append(
+          el(
+            "p",
+            "settings-note",
+            t("toolChest.importResources", {
+              count: resourceSummary.count,
+              size: formatBytes(resourceSummary.bytes),
+            }),
+          ),
+        );
+      }
       const result = await showModal({
         title: t("toolChest.packagePromptTitle"),
         body,
@@ -321,6 +322,7 @@ export async function promptForPackagedToolSets(texts: readonly string[]): Promi
           "copy",
           parsed.file.exportedAt,
           parsed.file.sourceHome ?? "local",
+          parsed.resources,
         ).length;
       }
     }

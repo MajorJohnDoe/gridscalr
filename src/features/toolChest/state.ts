@@ -1,7 +1,7 @@
 import { formatDate } from "../../i18n/format";
 import { t } from "../../i18n";
 import { makeId } from "../../model/ids";
-import type { ToolChestTool, ToolSet } from "../../model/types";
+import type { ContentResource, ToolSet } from "../../model/types";
 import { store } from "../../state/store";
 import { toast } from "../../ui/toast";
 import {
@@ -30,12 +30,17 @@ import {
 import { setToolChestActiveSet } from "../../state/toolChestSession";
 import type { TokenValues } from "./model/tokens";
 import {
+  getLocalLibraryResources,
   loadDisplayName,
   loadLocalToolSets,
-  saveLocalToolSets,
+  mutateLocalLibrary,
+  onLocalLibraryError,
   TOOL_CHEST_LIBRARY_LIMIT,
   type LocalLibrarySaveFailure,
 } from "./io/localLibrary";
+import type { ArmedTool } from "./model/armed";
+import { addProjectResources, resourcesForSetInHome } from "./model/homeResources";
+import { planResourceGc } from "./model/resources";
 import { setToolChestSidebarCollapsed, toolChestSidebarCollapsed } from "./uiHost";
 
 /**
@@ -49,45 +54,7 @@ export type ToolChestSetSelection =
   | { kind: "favourites" }
   | { kind: "recent" };
 
-export interface ArmedTool {
-  source: ToolChestSource;
-  setId: string;
-  tool: ToolChestTool;
-  repeat: boolean;
-  /** Name entered at arm time for `{user}` when no display name is stored. */
-  userOverride?: string;
-  /** Session values applied by arming; temporary overrides compare against this. */
-  baseline?: ArmedBaseline;
-  /** Effective `{user}` value when the tool was armed. */
-  baselineUser?: string;
-}
-
-export interface ArmedBaseline {
-  measureCategoryId: string | null;
-  measureRoom: string;
-  measureCountType: string;
-  measureCountQuantity: number;
-  measureAreaMode: "add" | "subtract";
-  measureAreaShape: "polygon" | "rectangle" | "ellipse";
-  symbolId: string;
-  symbolStatus: "approved" | "not-approved" | "action-required" | "missing" | null;
-  stampText: string;
-  deltaText: string;
-  style: {
-    color: string;
-    strokeWidth: number;
-    fillOpacity: number;
-    fontSize: number;
-    shapeFill: "outline" | "filled";
-    dashed: boolean;
-  };
-  highlightShape: "stroke" | "rectangle" | "polygon";
-  arrowHeads: "end" | "both";
-  lineTypeId: string;
-  lineStyle: { color: string; widthPt: number; dashed: boolean };
-  cloudText: boolean;
-  cloudFill: string;
-}
+export type { ArmedBaseline, ArmedTool } from "./model/armed";
 
 export interface ToolChestState {
   sources: SourceSelection;
@@ -224,6 +191,11 @@ export function toolChestWriteFailureMessage(reason: HomeWriteFailure): string {
     return t("toolChest.localLimit", { limit: TOOL_CHEST_LIBRARY_LIMIT });
   }
   if (reason === "storage") return t("toolChest.localStorageFailed");
+  if (reason === "quota") return t("toolChest.localQuota");
+  if (reason === "setBudget") return t("toolChest.localSetBudget");
+  if (reason === "storeBudget") return t("toolChest.localStoreBudget");
+  if (reason === "unavailable") return t("toolChest.localUnavailable");
+  if (reason === "corrupt") return t("toolChest.localCorrupt");
   return t("toolChest.projectRequired");
 }
 
@@ -234,11 +206,18 @@ export function reportToolChestWriteFailure(reason: HomeWriteFailure): void {
 export function withHomeSets<T>(
   home: ToolChestSource,
   apply: (sets: ToolSet[]) => T,
+  resources: readonly ContentResource[] = [],
 ): HomeWriteResult<T> {
   if (home === "local") {
     const sets = loadLocalToolSets();
     const value = apply(sets);
-    const saved = saveLocalToolSets(sets);
+    const existing = getLocalLibraryResources();
+    const gc = planResourceGc({ sets, resources: [...existing, ...resources] });
+    const saved = mutateLocalLibrary({
+      sets,
+      ...(resources.length ? { addResources: resources } : {}),
+      ...(gc.unusedHashes.length ? { removeResourceHashes: gc.unusedHashes } : {}),
+    });
     return saved.ok ? { ok: true, value } : { ok: false, reason: saved.reason };
   }
   const project = store.project;
@@ -246,6 +225,7 @@ export function withHomeSets<T>(
   let value!: T;
   store.mutate((next) => {
     value = apply(ensureToolChest(next).sets);
+    if (resources.length) addProjectResources(next, resources, () => makeId("img"));
   }, "change");
   return { ok: true, value };
 }
@@ -355,6 +335,12 @@ export function copySetToHome(options: {
 }): ToolSet | null {
   const source = findToolSet(setsForHome(options.fromHome), options.setId);
   if (!source) return null;
+  const resources = resourcesForSetInHome(
+    options.fromHome,
+    source,
+    store.project,
+    getLocalLibraryResources(),
+  );
   const targets = setsForHome(options.toHome);
   const plan = copySetPlan(source, {
     fromStore: options.fromHome,
@@ -369,7 +355,11 @@ export function copySetToHome(options: {
     if (options.choice === "replace") {
       plan.set.id = conflict.existing.id;
       plan.set.name = conflict.existing.name;
-      const result = withHomeSets(options.toHome, (sets) => upsertToolSet(sets, plan.set));
+      const result = withHomeSets(
+        options.toHome,
+        (sets) => upsertToolSet(sets, plan.set),
+        resources,
+      );
       if (!result.ok) {
         reportToolChestWriteFailure(result.reason);
         return null;
@@ -378,7 +368,7 @@ export function copySetToHome(options: {
     }
     plan.set.name = resolveConflictName(plan.set.name, targets, "copy");
   }
-  const result = withHomeSets(options.toHome, (sets) => upsertToolSet(sets, plan.set));
+  const result = withHomeSets(options.toHome, (sets) => upsertToolSet(sets, plan.set), resources);
   if (!result.ok) {
     reportToolChestWriteFailure(result.reason);
     return null;
@@ -394,3 +384,7 @@ export function refreshToolChestRailButton(): void {
   btn.classList.toggle("is-active", open);
   btn.setAttribute("aria-pressed", String(open));
 }
+
+onLocalLibraryError((reason) => {
+  reportToolChestWriteFailure(reason);
+});

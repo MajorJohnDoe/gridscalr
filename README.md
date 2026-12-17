@@ -114,7 +114,7 @@ and [macOS Gatekeeper](#macos-gatekeeper) before the first launch.
   read-only.
 - Keep reusable tools in **Verktygslådan / Tool Chest** (`Ctrl+Alt+T`): user
   tool sets with icons, tags and optional colours across the project (schema
-  30) and this computer, mixed tool types with copy-on-place placement, takeoff
+  31) and this computer, mixed tool types with copy-on-place placement, takeoff
   template reference tiles added from **Save as template…**, dynamic
   `{user}`/`{date}`/`{time}` text tokens, per-set `.gridscalr-tools`
   export/import and opt-in local sets in project packages. Copies are
@@ -529,7 +529,7 @@ deletion and page-removal rules.
 writes review-only annotation dictionaries, and `src/features/saveIntegrity/compare.ts`
 builds the read-only conflict comparison. None of them writes project data or a
 source drawing. The `tests/robustness/` gate exercises seeded page and save
-sequences, competing writers, the committed `fixtures/legacy/` schema 1–30
+sequences, competing writers, the committed `fixtures/legacy/` schema 1–31
 corpus and source storage; run it alone with `npm run test:robustness`.
 
 The desktop shell enforces one production Content Security Policy as an HTML
@@ -586,13 +586,17 @@ unverified until that changes.
 
 ## Project status
 
-<!-- schema-freeze: 30 -->
+<!-- schema-freeze: 31 -->
 
-GridScalr is pre-1.0 and uses schema 30 for project files. Schema 30 adds the
-optional project Verktygslådan tool chest (`toolChest`) and the optional
-per-item `dynamicText` token record on top of schema 29, which added stored
-takeoff templates and a per-item takeoff-exclusion flag. Schema 28 is the
-frozen 1.0 format: a project written by the 1.0 release or any later 1.x
+GridScalr is pre-1.0 and uses schema 31 for project files. Schema 31 adds the
+Phase 2 Verktygslådan resource contract on top of schema 30: image, SVG,
+field-set and selection tool shapes, content-addressed asset descriptors
+(`kind`, `sha256`) and normalized sanitized-SVG primitive artwork, with an
+additive 30 → 31 migration that adds nothing to existing projects. Schema 30
+added the optional project Verktygslådan tool chest (`toolChest`) and the
+optional per-item `dynamicText` token record on top of schema 29, which added
+stored takeoff templates and a per-item takeoff-exclusion flag. Schema 28 is
+the frozen 1.0 format: a project written by the 1.0 release or any later 1.x
 always loads in every later 1.x, older projects migrate automatically, and
 every later schema bump ships a deterministic migration.
 Schema changes are migrated automatically when an older
@@ -621,7 +625,7 @@ cargo check --manifest-path src-tauri/Cargo.toml
 ```
 
 `npm run test:robustness` is the focused gate for page identity, competing
-saves, the schema 1–30 migration corpus and source storage; the normal test
+saves, the schema 1–31 migration corpus and source storage; the normal test
 suite includes the same files. See [docs/testing.md](docs/testing.md).
 
 Never attach real customer drawings to an issue or a pull request.

@@ -114,9 +114,12 @@ function normalizeTools(value: unknown, report?: Report): ToolChestTool[] {
       tool.templateRef = ref;
     } else {
       tool.payload = normalizePayload(raw.payload, report);
-      if (tool.mode === "copy" && !tool.payload?.itemTemplate) {
-        // A copy tool without a usable snapshot would place nothing; Phase 1
-        // has no image tools, so image templates are reported and dropped.
+      const snapshotDefined =
+        raw.type === "image" || raw.type === "svg" || raw.type === "selection";
+      if (tool.mode === "copy" && !snapshotDefined && !tool.payload?.itemTemplate) {
+        // A copy tool without a usable snapshot would place nothing. Image,
+        // SVG and selection tools (schema 31) define their content through a
+        // resource hash or composition snapshot instead of itemTemplate.
         report?.("droppedTool");
         continue;
       }

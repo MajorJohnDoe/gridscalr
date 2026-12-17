@@ -1,4 +1,8 @@
 import { t } from "../../../i18n";
+export {
+  PACKAGE_WARNING_LOCAL_SET_BYTES,
+  PACKAGE_WARNING_TOTAL_BYTES,
+} from "../../../model/assets";
 
 export const PACKAGE_FORMAT = "gridscalr-package";
 export const PACKAGE_FORMAT_VERSION = 1;

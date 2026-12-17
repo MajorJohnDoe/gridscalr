@@ -15,7 +15,11 @@ export interface ToolTypeMeta {
     | "toolChest.type.stamp"
     | "toolChest.type.text"
     | "toolChest.type.shape"
-    | "toolChest.type.templateRef";
+    | "toolChest.type.templateRef"
+    | "toolChest.type.image"
+    | "toolChest.type.svg"
+    | "toolChest.type.fieldSet"
+    | "toolChest.type.selection";
   badgeIcon: string;
   layerKind: LayerKind | null;
 }
@@ -28,6 +32,10 @@ export const TOOL_TYPE_META: Record<ToolType, ToolTypeMeta> = {
   text: { labelKey: "toolChest.type.text", badgeIcon: "text", layerKind: "draw" },
   shape: { labelKey: "toolChest.type.shape", badgeIcon: "rect", layerKind: "draw" },
   templateRef: { labelKey: "toolChest.type.templateRef", badgeIcon: "grid", layerKind: null },
+  image: { labelKey: "toolChest.type.image", badgeIcon: "image", layerKind: "draw" },
+  svg: { labelKey: "toolChest.type.svg", badgeIcon: "pen", layerKind: "draw" },
+  fieldSet: { labelKey: "toolChest.type.fieldSet", badgeIcon: "grid", layerKind: null },
+  selection: { labelKey: "toolChest.type.selection", badgeIcon: "copy", layerKind: "draw" },
 };
 
 const MEASUREMENT_TOOL_IDS: ReadonlySet<string> = new Set([
@@ -62,6 +70,10 @@ export function canvasToolFor(tool: ToolChestTool): ToolId | null {
     case "shape":
       return shapeKindToTool(templateKind) ?? "line";
     case "templateRef":
+    case "image":
+    case "svg":
+    case "fieldSet":
+    case "selection":
       return null;
   }
 }
@@ -136,7 +148,7 @@ function shapeKindToTool(kind: ItemKind | undefined): ToolId | null {
 
 /** Layer kind a copy-mode placement targets (the template item's own kind). */
 export function layerKindForTool(tool: ToolChestTool): LayerKind | null {
-  if (tool.type === "templateRef") return null;
+  if (tool.type === "templateRef" || tool.type === "fieldSet") return null;
   const kind = tool.payload?.itemKind ?? tool.payload?.itemTemplate?.kind;
   if (kind) {
     switch (kind) {

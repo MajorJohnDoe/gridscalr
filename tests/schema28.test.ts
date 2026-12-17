@@ -25,7 +25,11 @@ function stableJson(project: Project): string {
 }
 
 function codes(project: Project): string[] {
-  return validateProject(project).map((issue) => issue.code);
+  // Pre-31 fixture assets legitimately have no content hash yet; the doctor
+  // reports that additive schema 31 warning until a later edit/export hashes it.
+  return validateProject(project)
+    .map((issue) => issue.code)
+    .filter((code) => code !== "missingAssetHash");
 }
 
 function findItem(project: Project, id: string) {

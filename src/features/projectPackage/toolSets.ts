@@ -1,7 +1,11 @@
 import { readFileText, joinPath } from "../../io/platform";
 import { bytesToBase64 } from "../../io/base64";
 import {
+  collectSetAssetHashes,
+  getLocalLibraryResources,
   getLocalToolSets,
+  resourceApproxPayloadBytes,
+  resourcesForHashes,
   serializeToolsFile,
   suggestedToolsFileName,
   toolSetApproxBytes,
@@ -23,6 +27,19 @@ function selectedLocalToolSets(options: PackageOptions) {
   return getLocalToolSets().filter((set) => wanted.has(set.id));
 }
 
+/** Export bytes for one local set, including its referenced v2 resources once. */
+export function localSetExportSize(set: ReturnType<typeof toolSetForExport>["set"]): number {
+  const summary = toolSetForExport(set);
+  const resources = resourcesForHashes(
+    collectSetAssetHashes(summary.set),
+    getLocalLibraryResources(),
+  );
+  return (
+    toolSetApproxBytes(summary.set) +
+    resources.reduce((total, resource) => total + resourceApproxPayloadBytes(resource), 0)
+  );
+}
+
 /** What each local set will actually contribute to a package. */
 export interface LocalToolSetPackageSummary {
   id: string;
@@ -39,17 +56,14 @@ export function localToolSetOptions(): LocalToolSetPackageSummary[] {
       id: set.id,
       name: set.name,
       toolCount: summary.toolCount,
-      sizeBytes: toolSetApproxBytes(summary.set),
+      sizeBytes: localSetExportSize(set),
       skippedTemplateRefs: summary.skippedTemplateRefs,
     };
   });
 }
 
 export function localToolSetBytes(options: PackageOptions): number {
-  return selectedLocalToolSets(options).reduce(
-    (total, set) => total + toolSetApproxBytes(toolSetForExport(set).set),
-    0,
-  );
+  return selectedLocalToolSets(options).reduce((total, set) => total + localSetExportSize(set), 0);
 }
 
 export async function buildToolSetExports(options: PackageOptions): Promise<PackageDataRequest[]> {
@@ -57,10 +71,15 @@ export async function buildToolSetExports(options: PackageOptions): Promise<Pack
   const usedPaths = new Set<string>();
   for (const set of selectedLocalToolSets(options)) {
     const stripped = toolSetForExport(set).set;
+    const resources = resourcesForHashes(
+      collectSetAssetHashes(stripped),
+      getLocalLibraryResources(),
+    );
     const text = await serializeToolsFile([stripped], {
       exportedWith: __APP_VERSION__,
       exportedAt: new Date().toISOString(),
       sourceHome: "local",
+      resources,
     });
     // Package archives allow exactly one leaf under `exports/` (Rust
     // `validate_archive_name` and the TS manifest validator both reject a

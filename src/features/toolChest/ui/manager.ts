@@ -20,7 +20,12 @@ import {
   updateSetForHome,
 } from "../state";
 import { openSetEditorDialog, confirmDeleteSet } from "./setEditor";
-import { loadLocalToolSetsWithReport, TOOL_CHEST_LIBRARY_LIMIT } from "../io/localLibrary";
+import {
+  initializeLocalLibrary,
+  loadLocalToolSetsWithReport,
+  TOOL_CHEST_LIBRARY_LIMIT,
+} from "../io/localLibrary";
+import { renderStoragePanel } from "./storagePanel";
 
 /**
  * Manage Tool Chest dialog (the panel gear): local and project set lists
@@ -124,7 +129,8 @@ function homeLabel(home: ToolChestSource): string {
 }
 
 export function openManagerDialog(): void {
-  let tab: "local" | "project" | "exchange" | "package" = "local";
+  void initializeLocalLibrary();
+  let tab: "local" | "project" | "exchange" | "package" | "storage" = "local";
   const body = el("div", "form-stack toolchest-manager");
   const tabs = el("div", "toolchest-manager-tabs");
   const content = el("div", "toolchest-manager-content");
@@ -138,6 +144,7 @@ export function openManagerDialog(): void {
     content.replaceChildren();
     if (tab === "exchange") renderExchange(content);
     else if (tab === "package") renderPackage(content);
+    else if (tab === "storage") renderStoragePanel(content, render);
     else renderHome(content, tab);
   };
 
@@ -292,7 +299,7 @@ export function openManagerDialog(): void {
     host.append(list);
   };
 
-  for (const value of ["local", "project", "exchange", "package"] as const) {
+  for (const value of ["local", "project", "exchange", "package", "storage"] as const) {
     const btn = el("button", "btn btn-small btn-ghost") as HTMLButtonElement;
     btn.type = "button";
     btn.dataset.tab = value;
@@ -303,7 +310,9 @@ export function openManagerDialog(): void {
           ? "toolChest.manager.projectTab"
           : value === "exchange"
             ? "toolChest.manager.exchangeTab"
-            : "toolChest.manager.packageTab",
+            : value === "package"
+              ? "toolChest.manager.packageTab"
+              : "toolChest.manager.storageTab",
     );
     btn.addEventListener("click", () => {
       tab = value;

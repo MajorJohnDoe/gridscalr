@@ -1,8 +1,11 @@
+import type { AssetKind } from "./assets";
+import type { CustomValue, FieldDefinition, FieldSet } from "./driftTypes";
 import type {
   AreaMode,
   AreaShape,
   ArrowHeads,
   HighlightShape,
+  ImageMode,
   InspectionStatus,
   ItemKind,
   LabelFitPosition,
@@ -31,7 +34,18 @@ import type {
 
 export type ToolChestStore = "project" | "local";
 
-export type ToolType = "measure" | "count" | "symbol" | "stamp" | "text" | "shape" | "templateRef";
+export type ToolType =
+  | "measure"
+  | "count"
+  | "symbol"
+  | "stamp"
+  | "text"
+  | "shape"
+  | "templateRef"
+  | "image"
+  | "svg"
+  | "fieldSet"
+  | "selection";
 
 /** Properties reuses style/settings; copy places the stored snapshot; apply runs a template. */
 export type ToolMode = "properties" | "copy" | "apply";
@@ -44,7 +58,25 @@ export const TOOL_TYPES: readonly ToolType[] = [
   "text",
   "shape",
   "templateRef",
+  "image",
+  "svg",
+  "fieldSet",
+  "selection",
 ];
+
+/** Schema 31 tool types; a pre-31 file carrying one is counted and ignored. */
+export const PHASE2_TOOL_TYPES: readonly ToolType[] = ["image", "svg", "fieldSet", "selection"];
+
+/** Types defined by a content-addressed `assetHash` reference. */
+export const RESOURCE_TOOL_TYPES: readonly ToolType[] = ["image", "svg"];
+
+export function isPhase2ToolType(value: unknown): boolean {
+  return typeof value === "string" && (PHASE2_TOOL_TYPES as readonly string[]).includes(value);
+}
+
+export function isResourceToolType(value: unknown): boolean {
+  return typeof value === "string" && (RESOURCE_TOOL_TYPES as readonly string[]).includes(value);
+}
 
 export const TOOL_MODES: readonly ToolMode[] = ["properties", "copy", "apply"];
 
@@ -170,6 +202,31 @@ export interface ToolTemplateRef {
  */
 export type ToolItemTemplate = Omit<MarkupItem, "id" | "pageId" | "createdAt" | "updatedAt">;
 
+/** Schema 31: one composition item; image items carry a content-addressed resource. */
+export type ToolSelectionItem = ToolItemTemplate & {
+  assetHash?: string;
+  assetKind?: AssetKind;
+};
+
+/**
+ * Schema 31: by-value snapshot for a field-set tool (Phase 2D applies it).
+ * It stores definitions, sets and default values, never live project links.
+ */
+export interface ToolFieldSetSnapshot {
+  version: 1;
+  name: string;
+  fieldDefinitions: FieldDefinition[];
+  fieldSets: FieldSet[];
+  defaults: Record<string, CustomValue>;
+}
+
+/** Schema 31: composition snapshot for a selection tool (always copy mode). */
+export interface ToolSelectionSnapshot {
+  version: 1;
+  anchor: Point;
+  items: ToolSelectionItem[];
+}
+
 /** Stored intent for one tool. Every field is optional except what its type requires. */
 export interface ToolPayload {
   /**
@@ -236,6 +293,19 @@ export interface ToolPayload {
   textTemplate?: string;
   /** Copy-mode tools: the exact item snapshot to translate into place. */
   itemTemplate?: ToolItemTemplate;
+  /** Schema 31: content-addressed resource reference (image and svg tools). */
+  assetHash?: string;
+  /** Schema 31: `png`, `jpeg` or `svg`, matching the referenced resource. */
+  assetKind?: AssetKind;
+  /** Schema 31: default placed width/height in PDF points. */
+  widthPt?: number;
+  heightPt?: number;
+  /** Schema 31: image decal draw mode. */
+  imageMode?: ImageMode;
+  /** Schema 31: field-set tool snapshot. */
+  fieldSet?: ToolFieldSetSnapshot;
+  /** Schema 31: composition snapshot for a selection tool. */
+  selection?: ToolSelectionSnapshot;
 }
 
 export interface ToolChestTool {
