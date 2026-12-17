@@ -606,4 +606,93 @@ describe(".gridscalr-tools version 2", () => {
       expect(result === null || typeof result === "object").toBe(true);
     }
   });
+
+  it("returns null instead of throwing on malformed base64 resource data", async () => {
+    const { png } = await resources();
+    const malformed = {
+      ...png,
+      data: "data:image/png;base64,!!!!",
+    };
+    expect(() => parseContentResource(malformed)).not.toThrow();
+    expect(parseContentResource(malformed)).toBeNull();
+    expect(parseContentResource(malformed, { strictByteSize: true })).toBeNull();
+    expect(
+      parseContentResource({
+        ...png,
+        mime: "image/jpeg",
+        kind: "jpeg",
+        data: "data:image/jpeg;base64,@@@",
+      }),
+    ).toBeNull();
+    const set = setWithTools("set_media", "Media", [mediaTool("tool_png", png.sha256, "png")]);
+    const text = await serializeToolsFile([set], {
+      exportedWith: "1.1.0",
+      exportedAt: NOW,
+      resources: [png],
+    });
+    const tampered = JSON.parse(text) as { assets: Array<Record<string, unknown>> };
+    tampered.assets[0].data = "data:image/png;base64,!!!!";
+    await expect(parseToolsFile(JSON.stringify(tampered))).resolves.toBeNull();
+  });
+
+  it("rejects SVG artwork carrying unknown top-level, element or style keys", async () => {
+    const { svg } = await resources();
+    expect(parseContentResource(svg)).not.toBeNull();
+    const baseArtwork = svg.svg as unknown as Record<string, unknown>;
+    const elements = baseArtwork.elements as Array<Record<string, unknown>>;
+    const style = elements[0].style as Record<string, unknown>;
+    expect(parseContentResource({ ...svg, svg: { ...baseArtwork, extra: "x" } })).toBeNull();
+    expect(
+      parseContentResource({
+        ...svg,
+        svg: {
+          ...baseArtwork,
+          elements: [{ ...elements[0], extra: true }, ...elements.slice(1)],
+        },
+      }),
+    ).toBeNull();
+    expect(
+      parseContentResource({
+        ...svg,
+        svg: {
+          ...baseArtwork,
+          elements: [{ ...elements[0], style: { ...style, extra: "y" } }, ...elements.slice(1)],
+        },
+      }),
+    ).toBeNull();
+    await expect(
+      contentResourceFromSvg({
+        name: "Mark.svg",
+        artwork: { ...baseArtwork, extra: "x" } as never,
+      }),
+    ).rejects.toThrow("invalidSvgArtwork");
+    const set = setWithTools("set_svg", "SVG", [mediaTool("tool_svg", svg.sha256, "svg")]);
+    const text = await serializeToolsFile([set], {
+      exportedWith: "1.1.0",
+      exportedAt: NOW,
+      resources: [svg],
+    });
+    for (const mutate of [
+      (asset: Record<string, unknown>) => {
+        asset.svg = { ...(asset.svg as Record<string, unknown>), extra: "x" };
+      },
+      (asset: Record<string, unknown>) => {
+        const artwork = structuredClone(asset.svg) as Record<string, unknown>;
+        const list = artwork.elements as Array<Record<string, unknown>>;
+        list[0] = { ...list[0], extra: "x" };
+        asset.svg = artwork;
+      },
+      (asset: Record<string, unknown>) => {
+        const artwork = structuredClone(asset.svg) as Record<string, unknown>;
+        const list = artwork.elements as Array<Record<string, unknown>>;
+        const firstStyle = list[0].style as Record<string, unknown>;
+        list[0] = { ...list[0], style: { ...firstStyle, extra: "x" } };
+        asset.svg = artwork;
+      },
+    ]) {
+      const tampered = JSON.parse(text) as { assets: Array<Record<string, unknown>> };
+      mutate(tampered.assets[0]);
+      await expect(parseToolsFile(JSON.stringify(tampered))).resolves.toBeNull();
+    }
+  });
 });

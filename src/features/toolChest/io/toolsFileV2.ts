@@ -127,12 +127,18 @@ export async function parseToolsFileV2Object(
   if (!sets.length) return null;
   const assetByHash = new Map<string, ContentResource>();
   for (const entry of raw.assets) {
-    const asset = parseContentResource(entry, { strictByteSize: true });
-    if (!asset) return null;
-    const key = normalizeSha256(asset.sha256);
-    if (!key || assetByHash.has(key)) return null;
-    if (!(await verifyResourceHash(asset))) return null;
-    assetByHash.set(key, asset);
+    let asset: ContentResource | null;
+    try {
+      asset = parseContentResource(entry, { strictByteSize: true });
+      if (!asset) return null;
+      const key = normalizeSha256(asset.sha256);
+      if (!key || assetByHash.has(key)) return null;
+      if (!(await verifyResourceHash(asset))) return null;
+      assetByHash.set(key, asset);
+    } catch {
+      // A malformed payload must parse to null instead of rejecting import.
+      return null;
+    }
   }
   const referenced = collectSetsAssetHashes(sets);
   if (!referenced.length) return null;

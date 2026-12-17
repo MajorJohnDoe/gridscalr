@@ -11,6 +11,14 @@ import {
   type SvgStyle,
   type SvgViewBox,
 } from "../../model/svgArtwork";
+import {
+  SVG_COMMAND_KEYS,
+  SVG_POINT_KEYS,
+  SVG_PRIMITIVE_KEYS,
+  SVG_STYLE_KEYS,
+  SVG_TOP_LEVEL_KEYS,
+  SVG_VIEWBOX_KEYS,
+} from "../../model/svgArtworkValidation";
 
 /**
  * Normalization for stored schema 31 SVG artwork (ADR 0019). The model layer
@@ -25,12 +33,17 @@ function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+function hasUnknownKeys(value: Record<string, unknown>, allowed: ReadonlySet<string>): boolean {
+  return Object.keys(value).some((key) => !allowed.has(key));
+}
+
 function finite(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
-function point(value: unknown): { x: number; y: number } | null {
+function point(value: unknown, report: Report): { x: number; y: number } | null {
   if (!isObject(value)) return null;
+  if (hasUnknownKeys(value, SVG_POINT_KEYS)) report("repairedSvgArtwork");
   const x = finite(value.x);
   const y = finite(value.y);
   return x === null || y === null ? null : { x, y };
@@ -38,6 +51,7 @@ function point(value: unknown): { x: number; y: number } | null {
 
 function coerceStyle(value: unknown, report: Report): SvgStyle | undefined {
   if (!isObject(value)) return undefined;
+  if (hasUnknownKeys(value, SVG_STYLE_KEYS)) report("repairedSvgArtwork");
   const style: SvgStyle = {};
   if (typeof value.fill === "string") style.fill = value.fill.slice(0, 64);
   if (typeof value.stroke === "string") style.stroke = value.stroke.slice(0, 64);
@@ -86,6 +100,7 @@ function coerceCommands(value: unknown, report: Report): SvgPathCommand[] {
       report("droppedSvgElement");
       continue;
     }
+    if (hasUnknownKeys(entry, SVG_COMMAND_KEYS)) report("repairedSvgArtwork");
     const op = entry.op;
     const expected =
       op === "M" || op === "L" ? 1 : op === "Q" ? 2 : op === "C" ? 3 : op === "Z" ? 0 : -1;
@@ -93,7 +108,7 @@ function coerceCommands(value: unknown, report: Report): SvgPathCommand[] {
       report("droppedSvgElement");
       continue;
     }
-    const points = entry.points.map(point);
+    const points = entry.points.map((value) => point(value, report));
     if (points.some((entry) => entry === null)) {
       report("droppedSvgElement");
       continue;
@@ -114,6 +129,8 @@ function coercePrimitive(value: unknown, depth: number, report: Report): SvgPrim
   const style = coerceStyle(value.style, report);
   if (style) base.style = style;
   const type = value.type;
+  const allowedKeys = typeof type === "string" ? SVG_PRIMITIVE_KEYS[type] : undefined;
+  if (allowedKeys && hasUnknownKeys(value, allowedKeys)) report("repairedSvgArtwork");
   if (type === "group") {
     if (!Array.isArray(value.children)) {
       report("droppedSvgElement");
@@ -191,7 +208,7 @@ function coercePrimitive(value: unknown, depth: number, report: Report): SvgPrim
       report("droppedSvgElement");
       return null;
     }
-    const points = value.points.slice(0, SVG_MAX_PATH_POINTS).map(point);
+    const points = value.points.slice(0, SVG_MAX_PATH_POINTS).map((entry) => point(entry, report));
     if (points.some((entry) => entry === null)) {
       report("droppedSvgElement");
       return null;
@@ -209,6 +226,10 @@ export function normalizeSvgArtwork(value: unknown, report?: Report): SvgArtwork
   if (!isObject(value) || value.version !== 1) {
     emit("droppedSvgArtwork");
     return undefined;
+  }
+  if (hasUnknownKeys(value, SVG_TOP_LEVEL_KEYS)) emit("repairedSvgArtwork");
+  if (isObject(value.viewBox) && hasUnknownKeys(value.viewBox, SVG_VIEWBOX_KEYS)) {
+    emit("repairedSvgArtwork");
   }
   const rawViewBox = isObject(value.viewBox) ? value.viewBox : {};
   const viewBox: SvgViewBox = {

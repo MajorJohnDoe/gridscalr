@@ -18,6 +18,50 @@ import {
  * schema31Integrity and the exchange parser call `validateSvgArtwork`.
  */
 
+export const SVG_TOP_LEVEL_KEYS: ReadonlySet<string> = new Set([
+  "version",
+  "viewBox",
+  "elements",
+  "elementCount",
+  "pathPointCount",
+  "maxDepth",
+]);
+export const SVG_VIEWBOX_KEYS: ReadonlySet<string> = new Set(["x", "y", "width", "height"]);
+export const SVG_STYLE_KEYS: ReadonlySet<string> = new Set([
+  "fill",
+  "stroke",
+  "strokeWidth",
+  "opacity",
+  "fillOpacity",
+  "strokeOpacity",
+  "fillRule",
+  "lineCap",
+  "lineJoin",
+  "dashArray",
+  "transform",
+]);
+export const SVG_POINT_KEYS: ReadonlySet<string> = new Set(["x", "y"]);
+export const SVG_COMMAND_KEYS: ReadonlySet<string> = new Set(["op", "points"]);
+export const SVG_PRIMITIVE_KEYS: Readonly<Record<string, ReadonlySet<string>>> = {
+  group: new Set(["type", "id", "style", "children"]),
+  path: new Set(["type", "id", "style", "commands"]),
+  rect: new Set(["type", "id", "style", "x", "y", "width", "height", "rx", "ry"]),
+  circle: new Set(["type", "id", "style", "cx", "cy", "r"]),
+  ellipse: new Set(["type", "id", "style", "cx", "cy", "rx", "ry"]),
+  line: new Set(["type", "id", "style", "x1", "y1", "x2", "y2"]),
+  polyline: new Set(["type", "id", "style", "points"]),
+  polygon: new Set(["type", "id", "style", "points"]),
+};
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** Strict allowlist: an unknown key is never accepted or silently hashed. */
+function hasOnlyKeys(value: Record<string, unknown>, allowed: ReadonlySet<string>): boolean {
+  return Object.keys(value).every((key) => allowed.has(key));
+}
+
 function isFiniteNumber(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value);
 }
@@ -41,6 +85,7 @@ function validateStyle(style: unknown, codes: Set<string>): void {
     return;
   }
   const raw = style as Record<string, unknown>;
+  if (!hasOnlyKeys(raw, SVG_STYLE_KEYS)) codes.add("invalidSvgStyle");
   if (raw.fill !== undefined && !isSafeSvgPaint(raw.fill)) codes.add("invalidSvgStyle");
   if (raw.stroke !== undefined && !isSafeSvgPaint(raw.stroke)) codes.add("invalidSvgStyle");
   if (raw.strokeWidth !== undefined && !isNonNegative(raw.strokeWidth)) {
@@ -89,11 +134,12 @@ function validateStyle(style: unknown, codes: Set<string>): void {
 }
 
 function validatePoint(value: unknown, codes: Set<string>): boolean {
-  if (typeof value !== "object" || value === null) {
+  if (!isRecord(value)) {
     codes.add("invalidSvgGeometry");
     return false;
   }
   const point = value as { x?: unknown; y?: unknown };
+  if (!hasOnlyKeys(value, SVG_POINT_KEYS)) codes.add("invalidSvgGeometry");
   const ok = isCoordinate(point.x) && isCoordinate(point.y);
   if (!ok) codes.add("invalidSvgGeometry");
   return ok;
@@ -119,6 +165,8 @@ function validatePrimitive(
   if (raw.id !== undefined && !isSafeSvgId(raw.id)) codes.add("invalidSvgStyle");
   validateStyle(raw.style, codes);
   const type = raw.type;
+  const allowedKeys = typeof type === "string" ? SVG_PRIMITIVE_KEYS[type] : undefined;
+  if (allowedKeys && !hasOnlyKeys(raw, allowedKeys)) codes.add("invalidSvgArtwork");
   if (type === "group") {
     if (!Array.isArray(raw.children)) {
       codes.add("invalidSvgArtwork");
@@ -135,10 +183,11 @@ function validatePrimitive(
       return;
     }
     for (const command of raw.commands) {
-      if (typeof command !== "object" || command === null) {
+      if (!isRecord(command)) {
         codes.add("invalidSvgGeometry");
         continue;
       }
+      if (!hasOnlyKeys(command, SVG_COMMAND_KEYS)) codes.add("invalidSvgGeometry");
       const entry = command as { op?: unknown; points?: unknown };
       const expected =
         entry.op === "M" || entry.op === "L"
@@ -226,8 +275,10 @@ export function validateSvgArtwork(value: unknown): string[] {
   }
   if (serializedBytes > SVG_MAX_BYTES) return ["invalidSvgArtworkSize"];
   const raw = value as Partial<SvgArtwork> & Record<string, unknown>;
+  if (!hasOnlyKeys(raw, SVG_TOP_LEVEL_KEYS)) codes.add("invalidSvgArtwork");
   if (raw.version !== 1) codes.add("invalidSvgArtwork");
   const viewBox = raw.viewBox as Partial<SvgViewBox> | undefined;
+  if (isRecord(viewBox) && !hasOnlyKeys(viewBox, SVG_VIEWBOX_KEYS)) codes.add("invalidSvgViewBox");
   if (
     typeof viewBox !== "object" ||
     viewBox === null ||

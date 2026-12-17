@@ -142,7 +142,12 @@ export async function importSetFlow(): Promise<boolean> {
     return false;
   }
   if (!picked) return false;
-  const parsed = await parseToolsFile(picked.text);
+  let parsed;
+  try {
+    parsed = await parseToolsFile(picked.text);
+  } catch {
+    parsed = null;
+  }
   if (!parsed) {
     toast(t("toolChest.importInvalid"), "warning");
     return false;

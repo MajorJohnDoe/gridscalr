@@ -18,7 +18,13 @@ import type {
 } from "../model/libraryPort";
 import { collectSetsAssetHashes, inspectSetResourceReferences } from "../model/resources";
 import { checkResourceBudgets } from "../model/storageBudget";
-import { readLegacyLocalToolSets, writeLegacyLocalToolSets } from "../../../io/toolChestLibrary";
+import {
+  clearLegacyFallbackSnapshot,
+  readLegacyFallbackMeta,
+  readLegacyLocalToolSets,
+  writeLegacyFallbackSnapshot,
+  writeLegacyLocalToolSets,
+} from "../../../io/toolChestLibrary";
 import { indexDbAvailable } from "./toolLibraryDb";
 import {
   legacyFallbackRepository,
@@ -48,6 +54,8 @@ let activeRepository: ToolLibraryRepository | null = null;
 let initializePromise: Promise<void> | null = null;
 let writeChain: Promise<LibraryCommitResult> = Promise.resolve({ ok: true });
 let lastWriteResult: LibraryCommitResult = { ok: true };
+/** True when the active localStorage fallback came from an IndexedDB failure. */
+let fallbackFromIndexedDb = false;
 const changeListeners = new Set<() => void>();
 const errorListeners = new Set<(reason: LibraryErrorCode) => void>();
 
@@ -101,6 +109,7 @@ export function initializeLocalLibrary(
       writeChain = Promise.resolve({ ok: true });
       lastWriteResult = { ok: true };
     }
+    fallbackFromIndexedDb = false;
     activeRepository = repository ?? null;
     initializePromise = null;
     if (!activeRepository) bootstrapFallbackSync();
@@ -133,6 +142,7 @@ export function initializeLocalLibrary(
       const reason = errorCode(error);
       if (repo.kind() === "indexeddb") {
         const fallback = legacyFallbackRepository();
+        fallbackFromIndexedDb = true;
         try {
           const data: LibraryLoadData = await fallback.load();
           applyLibraryLoad(snapshot, data);
@@ -157,6 +167,7 @@ export function resetLocalLibraryForTests(repository?: ToolLibraryRepository): v
   initializePromise = null;
   writeChain = Promise.resolve({ ok: true });
   lastWriteResult = { ok: true };
+  fallbackFromIndexedDb = false;
   if (!repository) bootstrapFallbackSync();
   notify();
 }
@@ -198,6 +209,11 @@ export function flushLocalLibrary(): Promise<LibraryCommitResult> {
   return current.then(() => lastWriteResult);
 }
 
+function deletedSetIds(previous: readonly ToolSet[], next: readonly ToolSet[]): string[] {
+  const nextIds = new Set(next.map((set) => set.id));
+  return previous.map((set) => set.id).filter((id) => !nextIds.has(id));
+}
+
 function revertSnapshot(
   previous: { sets: ToolSet[]; resources: ContentResource[]; writeRevision: number },
   opRevision: number,
@@ -232,7 +248,10 @@ function enqueuePersist(
         revertSnapshot(previous, opRevision, "unavailable");
         return { ok: false, reason: "unavailable" };
       }
-      const legacy = writeLegacyLocalToolSets(request.sets);
+      const legacy = writeLegacyFallbackSnapshot(
+        request.sets,
+        deletedSetIds(previous.sets, request.sets),
+      );
       if (!legacy.ok) {
         const reason = legacy.reason as LibraryErrorCode;
         revertSnapshot(previous, opRevision, reason);
@@ -255,7 +274,10 @@ function enqueuePersist(
         !hasResources &&
         !(request.resources?.length ?? 0)
       ) {
-        const legacy = writeLegacyLocalToolSets(request.sets);
+        const legacy = writeLegacyFallbackSnapshot(
+          request.sets,
+          deletedSetIds(previous.sets, request.sets),
+        );
         if (legacy.ok) {
           snapshot.storage = "localstorage";
           snapshot.lastError = result.reason;
@@ -267,6 +289,8 @@ function enqueuePersist(
       revertSnapshot(previous, opRevision, result.reason);
       return result;
     }
+    // A successful commit makes any fallback snapshot stale; clear it.
+    clearLegacyFallbackSnapshot();
     snapshot.persistedRevision = Math.max(snapshot.persistedRevision, opRevision);
     if (snapshot.writeRevision === opRevision) snapshot.lastError = null;
     notify();
@@ -330,7 +354,10 @@ export function applyLocalLibraryMutation(mutation: LocalLibraryMutation): SaveR
       return { ok: false, reason: "unavailable" };
     }
     if (snapshot.storage === "unavailable") return { ok: false, reason: "unavailable" };
-    const legacy = writeLegacyLocalToolSets(nextSets);
+    const trackFallback = fallbackFromIndexedDb || readLegacyFallbackMeta().present;
+    const legacy = trackFallback
+      ? writeLegacyFallbackSnapshot(nextSets, deletedSetIds(snapshot.sets, nextSets))
+      : writeLegacyLocalToolSets(nextSets);
     if (!legacy.ok) return { ok: false, reason: legacy.reason as LibraryErrorCode };
     snapshot.sets = nextSets;
     snapshot.writeRevision += 1;

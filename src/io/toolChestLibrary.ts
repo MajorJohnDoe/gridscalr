@@ -17,6 +17,8 @@ import { normalizeToolSets } from "./projectFile/toolChest";
 
 export const TOOL_CHEST_LIBRARY_KEY = "gridscalr.toolChest.v1";
 export const TOOL_CHEST_LIBRARY_LIMIT = LOCAL_LIBRARY_MAX_SETS;
+/** Sidecar marker for a complete fallback snapshot written by the controller. */
+export const TOOL_CHEST_FALLBACK_META_KEY = "gridscalr.toolChest.v1.fallback";
 const DISPLAY_NAME_KEY = "gridscalr.toolChest.displayName.v1";
 
 export interface ToolLibraryKeyValueStorage {
@@ -94,6 +96,95 @@ export function clearLegacyLocalToolSets(storage?: ToolLibraryKeyValueStorage): 
   } catch {
     // Leaving the key is safe; migration will retry on the next open.
   }
+}
+
+export interface LegacyFallbackMetaRead {
+  /** True when the key was written by the fallback controller (complete snapshot). */
+  present: boolean;
+  /** Set ids the fallback snapshot deleted since the library last loaded. */
+  deletedSetIds: string[];
+}
+
+/** Reads the fallback snapshot marker; malformed data still marks the key as fallback. */
+export function readLegacyFallbackMeta(
+  storage?: ToolLibraryKeyValueStorage,
+): LegacyFallbackMetaRead {
+  const store = storageOr(storage);
+  if (!store) return { present: false, deletedSetIds: [] };
+  try {
+    const raw = store.getItem(TOOL_CHEST_FALLBACK_META_KEY);
+    if (raw === null) return { present: false, deletedSetIds: [] };
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+        return { present: true, deletedSetIds: [] };
+      }
+      const ids = (parsed as { deletedSetIds?: unknown }).deletedSetIds;
+      return {
+        present: true,
+        deletedSetIds: Array.isArray(ids)
+          ? ids.filter((id): id is string => typeof id === "string" && id.trim() !== "")
+          : [],
+      };
+    } catch {
+      return { present: true, deletedSetIds: [] };
+    }
+  } catch {
+    return { present: false, deletedSetIds: [] };
+  }
+}
+
+export function writeLegacyFallbackMeta(
+  deletedSetIds: readonly string[],
+  storage?: ToolLibraryKeyValueStorage,
+): void {
+  const store = storageOr(storage);
+  if (!store) return;
+  const ids = [...new Set(deletedSetIds.map((id) => id.trim()).filter(Boolean))].sort();
+  try {
+    store.setItem(TOOL_CHEST_FALLBACK_META_KEY, JSON.stringify({ version: 1, deletedSetIds: ids }));
+  } catch {
+    // The fallback snapshot itself is already written; a missing marker only
+    // loses deletion tombstones, never existing sets.
+  }
+}
+
+export function clearLegacyFallbackMeta(storage?: ToolLibraryKeyValueStorage): void {
+  const store = storageOr(storage);
+  if (!store) return;
+  try {
+    store.removeItem(TOOL_CHEST_FALLBACK_META_KEY);
+  } catch {
+    // Harmless if it cannot be removed; recovery clears it again.
+  }
+}
+
+/**
+ * Writes a complete fallback library snapshot and records cumulative set
+ * deletions in the sidecar marker so IndexedDB recovery can apply deletions
+ * deterministically without treating the array as a pre-migration key.
+ */
+export function writeLegacyFallbackSnapshot(
+  sets: readonly ToolSet[],
+  newlyDeletedIds: readonly string[],
+  storage?: ToolLibraryKeyValueStorage,
+): LocalLibrarySaveResult {
+  const result = writeLegacyLocalToolSets(sets, storage);
+  if (!result.ok) return result;
+  const existing = readLegacyFallbackMeta(storage);
+  const present = new Set(sets.map((set) => set.id));
+  const deleted = new Set(existing.deletedSetIds);
+  for (const id of newlyDeletedIds) deleted.add(id);
+  for (const id of present) deleted.delete(id);
+  writeLegacyFallbackMeta([...deleted], storage);
+  return result;
+}
+
+/** Clears a fallback-written legacy snapshot (never an old pre-migration key). */
+export function clearLegacyFallbackSnapshot(storage?: ToolLibraryKeyValueStorage): void {
+  if (!readLegacyFallbackMeta(storage).present) return;
+  clearLegacyLocalToolSets(storage);
+  clearLegacyFallbackMeta(storage);
 }
 
 /** Writes the legacy localStorage library; used by fallback and migration tests. */

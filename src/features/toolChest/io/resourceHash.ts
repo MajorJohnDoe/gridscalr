@@ -12,7 +12,7 @@ import {
   type AssetKind,
 } from "../../../model/assets";
 import { SVG_MAX_BYTES, type SvgArtwork } from "../../../model/svgArtwork";
-import { isValidSvgArtwork } from "../../../model/svgArtworkValidation";
+import { isValidSvgArtwork, validateSvgArtwork } from "../../../model/svgArtworkValidation";
 import type { ContentResource, ImageAsset } from "../../../model/types";
 
 /**
@@ -163,7 +163,14 @@ export function parseContentResource(
     if (!raw.data.startsWith(prefix) || raw.data.length <= prefix.length) return null;
     resource.data = raw.data;
   }
-  const actualByteSize = resourceContentBytes(resource).byteLength;
+  let actualByteSize: number;
+  try {
+    actualByteSize = resourceContentBytes(resource).byteLength;
+  } catch {
+    // Malformed base64 data (or any decode failure) is an invalid resource,
+    // never an unhandled import or library-load crash.
+    return null;
+  }
   if (options.strictByteSize && Math.round(byteSize) !== actualByteSize) return null;
   resource.byteSize = actualByteSize;
   return resource;
@@ -202,6 +209,9 @@ export async function contentResourceFromSvg(input: {
   name: string;
   artwork: SvgArtwork;
 }): Promise<ContentResource> {
+  const codes = validateSvgArtwork(input.artwork);
+  if (codes.includes("invalidSvgArtworkSize")) throw new Error("invalidSvgArtworkSize");
+  if (codes.length) throw new Error("invalidSvgArtwork");
   const bytes = new TextEncoder().encode(canonicalJson(input.artwork));
   if (bytes.byteLength > SVG_MAX_BYTES) throw new Error("invalidSvgArtworkSize");
   const sha256 = await sha256Hex(bytes);

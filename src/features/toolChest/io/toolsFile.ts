@@ -210,7 +210,11 @@ export async function parseToolsFile(text: string): Promise<ParsedToolsFile | nu
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
   const raw = parsed as Record<string, unknown>;
   if (raw.formatVersion === TOOLS_FILE_FORMAT_VERSION_V2) {
-    return parseToolsFileV2Object(raw, bytes);
+    try {
+      return await parseToolsFileV2Object(raw, bytes);
+    } catch {
+      return null;
+    }
   }
   if (raw.formatVersion !== TOOLS_FILE_FORMAT_VERSION) return null;
   const result = parseV1Object(raw, bytes);

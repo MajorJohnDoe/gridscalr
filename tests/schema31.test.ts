@@ -2,7 +2,12 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { parseProject, parseProjectWithReport, serializeProject } from "../src/io/projectFile";
 import { normalizeToolSets } from "../src/io/projectFile/toolChest";
-import { assetContentHash } from "../src/features/toolChest";
+import {
+  assetContentHash,
+  parseToolsFile,
+  projectResourcesByHash,
+  serializeToolsFile,
+} from "../src/features/toolChest";
 import { compareProjectShape, projectShape, validateProject } from "../src/model/integrity";
 import { canonicalJson } from "../src/model/assets";
 import {
@@ -487,6 +492,79 @@ describe("schema 31 fixture, assets and integrity", () => {
     delete stripped.assets.asset_svg_mark;
     const codes = compareProjectShape(project, stripped).map((issue) => issue.code);
     expect(codes).toEqual(["roundTripAssets"]);
+  });
+
+  it("rejects unknown SVG keys in validation and reports them to the project doctor", () => {
+    const valid = validArtwork();
+    expect(validateSvgArtwork({ ...valid, extra: 1 })).toContain("invalidSvgArtwork");
+    expect(validateSvgArtwork({ ...valid, viewBox: { ...valid.viewBox, extra: 1 } })).toContain(
+      "invalidSvgViewBox",
+    );
+    expect(
+      validateSvgArtwork({
+        ...valid,
+        elements: [{ ...valid.elements[0], extra: 1 }, ...valid.elements.slice(1)],
+      }),
+    ).toContain("invalidSvgArtwork");
+    expect(
+      validateSvgArtwork({
+        ...valid,
+        elements: [
+          { type: "rect", x: 0, y: 0, width: 1, height: 1, style: { fill: "#fff", extra: 1 } },
+        ],
+        elementCount: 1,
+        pathPointCount: 0,
+        maxDepth: 1,
+      }),
+    ).toContain("invalidSvgStyle");
+    const dirty = schema31Project();
+    const svg = dirty.assets.asset_svg_mark.svg as unknown as Record<string, unknown>;
+    svg.extra = "x";
+    expect(
+      validateProject(dirty).some(
+        (issue) => issue.code === "invalidSvgArtwork" && issue.entity?.id === "asset_svg_mark",
+      ),
+    ).toBe(true);
+  });
+
+  it("sanitizes and reports unknown SVG keys on project load and re-exports the canonical hash", async () => {
+    const raw = rawFixture(SCHEMA_31);
+    const asset = (raw.assets as Record<string, Record<string, unknown>>).asset_svg_mark;
+    const svg = asset.svg as Record<string, unknown>;
+    svg.extraTop = "x";
+    (svg.viewBox as Record<string, unknown>).extraBox = "x";
+    const group = (svg.elements as Array<Record<string, unknown>>)[0];
+    group.extraGroup = true;
+    const children = group.children as Array<Record<string, unknown>>;
+    const rect = children[0];
+    rect.extraRect = true;
+    (rect.style as Record<string, unknown>).extraStyle = "y";
+    const path = children[1];
+    const commands = path.commands as Array<Record<string, unknown>>;
+    const points = commands[0].points as Array<Record<string, unknown>>;
+    points[0].extraPoint = 1;
+
+    const { project, report } = parseProjectWithReport(JSON.stringify(raw));
+    expect(report.repaired.some((entry) => entry.code === "repairedSvgArtwork")).toBe(true);
+    expect(project.assets.asset_svg_mark.svg).toEqual(schema31Project().assets.asset_svg_mark.svg);
+    expect(
+      validateProject(project).filter(
+        (issue) => issue.code === "invalidSvgArtwork" && issue.entity?.id === "asset_svg_mark",
+      ),
+    ).toEqual([]);
+    const exportSet = structuredClone(project.toolChest!.sets[0]);
+    exportSet.tools = exportSet.tools.filter((tool) => tool.type !== "templateRef");
+    const text = await serializeToolsFile([exportSet], {
+      exportedWith: "1.1.0",
+      exportedAt: NOW,
+      sourceHome: "project",
+      resources: [...projectResourcesByHash(project).values()],
+    });
+    const parsed = await parseToolsFile(text);
+    expect(parsed?.checksumOk).toBe(true);
+    expect(parsed?.resources.map((resource) => resource.sha256).sort()).toEqual(
+      [project.assets.asset_logo.sha256!, project.assets.asset_svg_mark.sha256!].sort(),
+    );
   });
 });
 

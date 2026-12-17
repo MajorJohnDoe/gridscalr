@@ -1,7 +1,7 @@
 import {
   clearLegacyLocalToolSets,
   readLegacyLocalToolSets,
-  writeLegacyLocalToolSets,
+  writeLegacyFallbackSnapshot,
 } from "../../../io/toolChestLibrary";
 import { LOCAL_LIBRARY_MAX_SETS } from "../../../model/assets";
 import type { ContentResource, ToolSet } from "../../../model/types";
@@ -212,7 +212,12 @@ export class LocalStorageToolLibraryRepository implements ToolLibraryRepository 
       // refuse rather than write a set with dangling resources.
       return failure("unavailable");
     }
-    const result = writeLegacyLocalToolSets(request.sets);
+    const previousIds = readLegacyLocalToolSets().sets.map((set) => set.id);
+    const nextIds = new Set(request.sets.map((set) => set.id));
+    const result = writeLegacyFallbackSnapshot(
+      request.sets,
+      previousIds.filter((id) => !nextIds.has(id)),
+    );
     if (!result.ok) return failure(result.reason as LibraryErrorCode);
     return { ok: true };
   }
