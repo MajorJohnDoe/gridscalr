@@ -33,6 +33,8 @@ export interface PackageLocalToolSetOption {
   name: string;
   count: number;
   sizeBytes: number;
+  /** Template references stripped from this set before export. */
+  skippedTemplateRefs?: number;
 }
 
 /** Options shown before a package is written. Everything optional is off. */
@@ -65,6 +67,7 @@ export function packageOptionsDialog(
   body.append(quantity.row, drawing.row, scans.row);
 
   const toolSetRows: Array<{ id: string; input: HTMLInputElement }> = [];
+  let skippedNotice: HTMLElement | null = null;
   if (localToolSets.length) {
     body.append(el("p", "modal-message", t("toolChest.manager.packageNote")));
     for (const set of localToolSets) {
@@ -80,6 +83,9 @@ export function packageOptionsDialog(
       toolSetRows.push({ id: set.id, input: row.input });
       body.append(row.row);
     }
+    skippedNotice = el("p", "modal-message package-tool-skipped");
+    skippedNotice.hidden = true;
+    body.append(skippedNotice);
   }
 
   const selected = (): PackageOptions => {
@@ -93,28 +99,45 @@ export function packageOptionsDialog(
     };
   };
 
+  const updateSkippedNotice = () => {
+    if (!skippedNotice) return;
+    const selectedIds = new Set(
+      toolSetRows.filter((row) => row.input.checked).map((row) => row.id),
+    );
+    const skipped = localToolSets
+      .filter((set) => selectedIds.has(set.id))
+      .reduce((total, set) => total + (set.skippedTemplateRefs ?? 0), 0);
+    skippedNotice.hidden = skipped === 0;
+    skippedNotice.textContent =
+      skipped > 0 ? t("toolChest.templateRefsSkipped", { count: skipped }) : "";
+  };
+
   // The expected uncompressed size is known before anything is written, so the
   // user sees it here instead of discovering an over-limit package later (F-044).
   let sizeLine: HTMLElement | null = null;
+  const updateSize = () => {
+    if (!sizeLine || !estimateBytes) return;
+    sizeLine.textContent = t("package.expectedSize", {
+      size: formatBytes(estimateBytes(selected())),
+    });
+  };
   if (estimateBytes) {
     sizeLine = el("p", "modal-message package-estimated-size", "");
-    const updateSize = () => {
-      if (!sizeLine) return;
-      sizeLine.textContent = t("package.expectedSize", {
-        size: formatBytes(estimateBytes(selected())),
-      });
-    };
     body.append(sizeLine);
-    for (const input of [
-      quantity.input,
-      drawing.input,
-      scans.input,
-      ...toolSetRows.map((row) => row.input),
-    ]) {
-      input.addEventListener("change", updateSize);
-    }
-    updateSize();
   }
+  for (const input of [
+    quantity.input,
+    drawing.input,
+    scans.input,
+    ...toolSetRows.map((row) => row.input),
+  ]) {
+    input.addEventListener("change", () => {
+      updateSize();
+      updateSkippedNotice();
+    });
+  }
+  updateSize();
+  updateSkippedNotice();
 
   if (!desktop) {
     body.append(el("p", "form-error", desktopOnlyMessage()));

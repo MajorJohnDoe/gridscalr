@@ -172,6 +172,11 @@ export type ToolItemTemplate = Omit<MarkupItem, "id" | "pageId" | "createdAt" | 
 
 /** Stored intent for one tool. Every field is optional except what its type requires. */
 export interface ToolPayload {
+  /**
+   * The underlying item/canvas kind a properties tool arms without storing
+   * geometry (schema 30 payload field, additive and optional).
+   */
+  itemKind?: ItemKind;
   /** Measure tools: which measurement kind the properties arm uses. */
   measurementKind?: ItemKind;
   /** Measure/count tools: category id in the owning project, when known. */

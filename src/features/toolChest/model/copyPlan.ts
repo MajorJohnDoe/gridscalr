@@ -134,8 +134,15 @@ export interface UpdateCopyDiff {
   metaChanged: boolean;
 }
 
+function comparableTool(
+  tool: ToolChestTool,
+): Omit<ToolChestTool, "id" | "createdAt" | "updatedAt"> {
+  const { id: _id, createdAt: _createdAt, updatedAt: _updatedAt, ...rest } = tool;
+  return rest;
+}
+
 function toolChanged(a: ToolChestTool, b: ToolChestTool): boolean {
-  return JSON.stringify({ ...a, id: undefined }) !== JSON.stringify({ ...b, id: undefined });
+  return JSON.stringify(comparableTool(a)) !== JSON.stringify(comparableTool(b));
 }
 
 /**

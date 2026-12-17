@@ -109,6 +109,35 @@ describe("project package dialogs", () => {
     });
   });
 
+  it("uses exportable counts and shows a notice for skipped template references", async () => {
+    const pending = packageOptionsDialog(1, 0, true, undefined, [
+      {
+        id: "set_a",
+        name: "Site tools",
+        count: 1,
+        sizeBytes: 512,
+        skippedTemplateRefs: 2,
+      },
+    ]);
+    expect(document.body.textContent).toContain("Site tools");
+    expect(document.body.textContent).toContain("1 tool");
+    expect(document.body.textContent).not.toContain("template references will be skipped");
+    const checkbox = document.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')[3];
+    checkbox.checked = true;
+    checkbox.dispatchEvent(new Event("change"));
+    expect(document.body.textContent).toContain(
+      "2 template references will be skipped — templates are stored separately.",
+    );
+    button("Create package")?.click();
+    await expect(pending).resolves.toEqual({
+      includeQuantityExports: false,
+      includeDrawingPdf: false,
+      includeSourceScans: false,
+      includeLocalToolSets: true,
+      localToolSetIds: ["set_a"],
+    });
+  });
+
   it("reports progress and resolves a completed job", async () => {
     const outcome = await runPackageJob(
       "Test package",

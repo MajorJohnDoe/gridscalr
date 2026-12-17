@@ -1,10 +1,18 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from "vitest";
-import { parseToolsFile, promptForPackagedToolSets } from "../src/features/toolChest";
+import {
+  parseToolsFile,
+  promptForPackagedToolSets,
+  toolSetApproxBytes,
+} from "../src/features/toolChest";
 import { closeAllDialogs } from "../src/ui/dialogs";
 import { saveLocalToolSets } from "../src/features/toolChest/io/localLibrary";
 import type { ToolSet } from "../src/model/types";
-import { buildToolSetExports } from "../src/features/projectPackage/toolSets";
+import {
+  buildToolSetExports,
+  localToolSetBytes,
+  localToolSetOptions,
+} from "../src/features/projectPackage/toolSets";
 import {
   DEFAULT_PACKAGE_OPTIONS,
   PACKAGE_FORMAT,
@@ -90,6 +98,39 @@ describe("package local tool sets", () => {
     }
     // Exporting never changes the computer library.
     expect(localStorage.length).toBe(1);
+  });
+
+  it("summarises exportable counts and bytes and counts skipped template references", async () => {
+    const full = set("set_a", "Site tools");
+    saveLocalToolSets([full]);
+    const options = localToolSetOptions();
+    expect(options).toHaveLength(1);
+    expect(options[0]).toMatchObject({
+      id: "set_a",
+      name: "Site tools",
+      toolCount: 1,
+      skippedTemplateRefs: 1,
+    });
+    expect(options[0].sizeBytes).toBeLessThan(toolSetApproxBytes(full));
+    expect(
+      localToolSetBytes({
+        ...DEFAULT_PACKAGE_OPTIONS,
+        includeLocalToolSets: true,
+        localToolSetIds: ["set_a"],
+      }),
+    ).toBe(options[0].sizeBytes);
+    expect(localToolSetBytes(DEFAULT_PACKAGE_OPTIONS)).toBe(0);
+
+    const exports = await buildToolSetExports({
+      ...DEFAULT_PACKAGE_OPTIONS,
+      includeLocalToolSets: true,
+      localToolSetIds: ["set_a"],
+    });
+    const text = new TextDecoder().decode(
+      Uint8Array.from(atob(exports[0].dataBase64), (char) => char.charCodeAt(0)),
+    );
+    const parsed = await parseToolsFile(text);
+    expect(parsed?.file.sets[0].tools.map((tool) => tool.type)).toEqual(["measure"]);
   });
 
   it("produces export paths accepted by the package manifest validator", async () => {

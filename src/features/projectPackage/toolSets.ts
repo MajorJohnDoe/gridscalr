@@ -5,6 +5,7 @@ import {
   serializeToolsFile,
   suggestedToolsFileName,
   toolSetApproxBytes,
+  toolSetForExport,
 } from "../toolChest";
 import type { PackageDataRequest } from "./ipc";
 import { uniqueArchiveName, type PackageManifest, type PackageOptions } from "./model";
@@ -22,16 +23,40 @@ function selectedLocalToolSets(options: PackageOptions) {
   return getLocalToolSets().filter((set) => wanted.has(set.id));
 }
 
+/** What each local set will actually contribute to a package. */
+export interface LocalToolSetPackageSummary {
+  id: string;
+  name: string;
+  toolCount: number;
+  sizeBytes: number;
+  skippedTemplateRefs: number;
+}
+
+export function localToolSetOptions(): LocalToolSetPackageSummary[] {
+  return getLocalToolSets().map((set) => {
+    const summary = toolSetForExport(set);
+    return {
+      id: set.id,
+      name: set.name,
+      toolCount: summary.toolCount,
+      sizeBytes: toolSetApproxBytes(summary.set),
+      skippedTemplateRefs: summary.skippedTemplateRefs,
+    };
+  });
+}
+
 export function localToolSetBytes(options: PackageOptions): number {
-  return selectedLocalToolSets(options).reduce((total, set) => total + toolSetApproxBytes(set), 0);
+  return selectedLocalToolSets(options).reduce(
+    (total, set) => total + toolSetApproxBytes(toolSetForExport(set).set),
+    0,
+  );
 }
 
 export async function buildToolSetExports(options: PackageOptions): Promise<PackageDataRequest[]> {
   const additions: PackageDataRequest[] = [];
   const usedPaths = new Set<string>();
   for (const set of selectedLocalToolSets(options)) {
-    const stripped = structuredClone(set);
-    stripped.tools = stripped.tools.filter((tool) => tool.type !== "templateRef");
+    const stripped = toolSetForExport(set).set;
     const text = await serializeToolsFile([stripped], {
       exportedWith: __APP_VERSION__,
       exportedAt: new Date().toISOString(),

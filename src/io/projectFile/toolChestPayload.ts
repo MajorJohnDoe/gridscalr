@@ -198,6 +198,14 @@ export function normalizePayload(value: unknown, report?: Report): ToolPayload |
   if (typeof value !== "object" || value === null) return undefined;
   const raw = value as ToolPayload;
   const payload: ToolPayload = {};
+  if (
+    typeof raw.itemKind === "string" &&
+    ITEM_KINDS.has(raw.itemKind as ItemKind) &&
+    raw.itemKind !== "image" &&
+    raw.itemKind !== "schedule"
+  ) {
+    payload.itemKind = raw.itemKind;
+  }
   if (typeof raw.measurementKind === "string" && ITEM_KINDS.has(raw.measurementKind as ItemKind)) {
     payload.measurementKind = raw.measurementKind;
   }

@@ -8,7 +8,7 @@ import { showModal } from "../../../ui/dialogs";
 import { toast } from "../../../ui/toast";
 import { copySetPlan, findCopyConflict, type CopyConflictChoice } from "../model/copyPlan";
 import type { ToolChestSource } from "../model/sourceFilter";
-import { toolSetApproxBytes } from "../io/toolsFile";
+import { toolSetApproxBytes, toolSetForExport } from "../io/toolsFile";
 import { exportSetFlow, importSetFlow } from "../flows";
 import {
   copySetToHome,
@@ -265,17 +265,29 @@ export function openManagerDialog(): void {
     }
     const list = el("div", "toolchest-manager-list");
     for (const set of local) {
-      list.append(
+      const summary = toolSetForExport(set);
+      const row = el("div", "toolchest-manager-row");
+      row.append(
         el(
-          "div",
-          "toolchest-manager-row",
+          "span",
+          "",
           t("toolChest.packageSetLine", {
             name: set.name,
-            count: t("toolChest.toolCount", { count: set.tools.length }),
-            size: formatBytes(toolSetApproxBytes(set)),
+            count: t("toolChest.toolCount", { count: summary.toolCount }),
+            size: formatBytes(toolSetApproxBytes(summary.set)),
           }),
         ),
       );
+      if (summary.skippedTemplateRefs > 0) {
+        row.append(
+          el(
+            "p",
+            "settings-note",
+            t("toolChest.templateRefsSkipped", { count: summary.skippedTemplateRefs }),
+          ),
+        );
+      }
+      list.append(row);
     }
     host.append(list);
   };

@@ -118,7 +118,7 @@ export function showSelectionMenuAt(
         });
       },
     });
-    const dynamic = selectionHasDynamicText();
+    const dynamic = resolved[0].locked ? null : selectionHasDynamicText();
     if (dynamic) {
       items.push({
         label: t("toolChest.updateDynamic"),

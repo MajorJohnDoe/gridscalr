@@ -12,6 +12,7 @@ import {
   openSaveToolDialog,
   refreshDynamicValues,
   renderToolChestPanel,
+  selectionHasDynamicText,
   saveDisplayName,
   setToolChestSearch,
   setToolChestSources,
@@ -23,6 +24,7 @@ import { addItem, createProject, defaultDocument, layersForKind } from "../src/m
 import type { MarkupItem, Project, ToolChestTool } from "../src/model/types";
 import { store } from "../src/state/store";
 import { closeAllDialogs } from "../src/ui/dialogs";
+import { showSelectionMenuAt } from "../src/ui/selectionMenu";
 import { pageIdFor, withTestPageIds } from "./helpers/pages";
 
 const NOW = "2026-01-01T00:00:00.000Z";
@@ -404,6 +406,84 @@ describe("save tool and dynamic value dialogs", () => {
       .find((entry) => entry.id === "item_stamp")!;
     expect(undone.text).toBe("Reviewed Old");
     expect(undone.dynamicText?.resolved).toBe("Reviewed Old");
+  });
+
+  it("hides and refuses dynamic value updates for item-locked and parent-layer-locked items", async () => {
+    const addDynamic = (project: Project, layerId: string, id: string, locked: boolean) => {
+      const layer = project.layers.find((entry) => entry.id === layerId)!;
+      const item: MarkupItem = {
+        id,
+        pageId: pageIdFor(1),
+        kind: "stamp",
+        points: [{ x: 0, y: 0 }],
+        color: "#2f9e44",
+        strokeWidth: 2,
+        text: "Reviewed Old",
+        dynamicText: {
+          template: "Reviewed {user}",
+          resolved: "Reviewed Old",
+          resolvedAt: NOW,
+        },
+        ...(locked ? { locked: true } : {}),
+        createdAt: NOW,
+        updatedAt: NOW,
+      };
+      layer.items.push(item);
+      return item;
+    };
+
+    const first = makeProject();
+    const drawLayer = layersForKind(first, "draw")[0];
+    const lockedItem = addDynamic(first, drawLayer.id, "item_locked", true);
+    store.setProject(first, null);
+    saveDisplayName("Anna");
+    store.setSelection({ layerId: drawLayer.id, itemId: lockedItem.id });
+    expect(selectionHasDynamicText()).toBeNull();
+    showSelectionMenuAt(10, 10, {} as never);
+    expect(document.querySelector(".popover")?.textContent ?? "").not.toContain(
+      "Update dynamic values",
+    );
+    await expect(refreshDynamicValues(drawLayer.id, lockedItem.id)).resolves.toBe(false);
+    expect(document.querySelector(".dialog-layer")).toBeNull();
+    const firstItem = store
+      .project!.layers.flatMap((layer) => layer.items)
+      .find((entry) => entry.id === "item_locked")!;
+    expect(firstItem.text).toBe("Reviewed Old");
+    expect(firstItem.dynamicText?.resolved).toBe("Reviewed Old");
+    document.querySelector(".popover")?.remove();
+
+    const second = makeProject();
+    const parent = layersForKind(second, "draw")[0];
+    parent.locked = true;
+    const child = {
+      id: "layer_child_dynamic",
+      name: "Child",
+      kind: "draw" as const,
+      visible: true,
+      locked: false,
+      opacity: 1,
+      color: "#f2a93b",
+      items: [],
+      parentId: parent.id,
+      homePageId: pageIdFor(1),
+    };
+    second.layers.push(child);
+    const parentLocked = addDynamic(second, child.id, "item_parent_locked", false);
+    store.setProject(second, null);
+    store.setSelection({ layerId: child.id, itemId: parentLocked.id });
+    expect(selectionHasDynamicText()).toBeNull();
+    showSelectionMenuAt(10, 10, {} as never);
+    expect(document.querySelector(".popover")?.textContent ?? "").not.toContain(
+      "Update dynamic values",
+    );
+    await expect(refreshDynamicValues(child.id, parentLocked.id)).resolves.toBe(false);
+    expect(document.querySelector(".dialog-layer")).toBeNull();
+    const secondItem = store
+      .project!.layers.flatMap((layer) => layer.items)
+      .find((entry) => entry.id === "item_parent_locked")!;
+    expect(secondItem.text).toBe("Reviewed Old");
+    expect(secondItem.dynamicText?.resolved).toBe("Reviewed Old");
+    document.querySelector(".popover")?.remove();
   });
 
   it("toggles Tool Chest from Ctrl/Cmd+Alt+T", () => {

@@ -102,7 +102,7 @@ export function buildToolFromItem(
 ): ToolChestTool | null {
   const type = toolTypeForItem(item);
   if (!type) return null;
-  const payload: ToolPayload = { ...styleOf(item) };
+  const payload: ToolPayload = { ...styleOf(item), itemKind: item.kind };
   if (type === "measure") {
     payload.measurementKind = item.kind;
     if (item.categoryId) payload.categoryId = item.categoryId;
@@ -137,10 +137,13 @@ export function buildToolFromItem(
   if (item.showBadges === false) payload.showBadges = false;
   if (item.showLegend === false) payload.showLegend = false;
 
+  const plainStampText =
+    item.text && (item.kind === "stamp" || item.kind === "delta") ? item.text : undefined;
   const templateText =
     options.textTemplate ??
     item.dynamicText?.template ??
-    (item.text && templateHasTokens(item.text) ? item.text : undefined);
+    (item.text && templateHasTokens(item.text) ? item.text : undefined) ??
+    plainStampText;
   if (templateText && (type === "stamp" || type === "text")) {
     payload.textTemplate = templateText;
   }

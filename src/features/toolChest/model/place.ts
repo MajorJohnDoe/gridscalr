@@ -1,6 +1,18 @@
+import { CLOUD_FILL_PRESETS, type CloudFillPreset } from "../../../model/cloud";
 import { isMeasurementKind, layerKindForItem } from "../../../model/layers";
 import { pageScale } from "../../../model/calibration";
-import type { MarkupItem, Point, Project, ToolChestTool } from "../../../model/types";
+import type {
+  ArrowHeads,
+  HighlightShape,
+  LabelFitPosition,
+  LineStyle,
+  MarkupItem,
+  Point,
+  Project,
+  RailRow,
+  TextAlign,
+  ToolChestTool,
+} from "../../../model/types";
 import type { TokenValues } from "./tokens";
 import { dynamicTextForPlacement, templateHasTokens } from "./tokens";
 import { canvasToolFor } from "./tool";
@@ -18,21 +30,50 @@ export type { ToolId } from "../../../state/store";
 
 export interface ArmPlan {
   canvasTool: ReturnType<typeof canvasToolFor>;
-  /** Session defaults the arm applies before activating the canvas tool. */
+  /** Session defaults and stored settings the arm applies for the canvas tool. */
   categoryId?: string | null;
   room?: string;
   countType?: string;
   countQuantity?: number;
   areaMode?: "add" | "subtract";
   areaShape?: "polygon" | "rectangle" | "ellipse";
+  depth?: number;
   symbolId?: string;
+  symbolSize?: number;
   symbolStatus?: "approved" | "not-approved" | "action-required" | "missing" | null;
-  stampText?: string;
+  tag?: string;
+  lineTypeId?: string;
+  lineStyle?: LineStyle;
+  textOffset?: Point;
+  labelOffset?: Point;
+  labelAnchor?: Point;
+  labelSize?: number;
+  labelFit?: LabelFitPosition;
+  padding?: number;
+  rows?: RailRow[];
+  rowSpacing?: number;
+  showBadges?: boolean;
+  showLegend?: boolean;
   color?: string;
   strokeWidth?: number;
+  fillColor?: string;
+  opacity?: number;
   fontSize?: number;
-  highlightShape?: "stroke" | "rectangle" | "polygon";
-  arrowHeads?: "end" | "both";
+  textColor?: string;
+  textBold?: boolean;
+  textItalic?: boolean;
+  textUnderline?: boolean;
+  textAlign?: TextAlign;
+  arrowHeads?: ArrowHeads;
+  highlightShape?: HighlightShape;
+  cloudRadius?: number;
+  textBoxWidth?: number;
+  textBoxHeight?: number;
+  textBackground?: "none" | "white";
+  rotation?: number;
+  stampText?: string;
+  deltaText?: string;
+  cloudFill?: CloudFillPreset;
 }
 
 export function armPlanFor(tool: ToolChestTool, values: TokenValues): ArmPlan {
@@ -44,19 +85,54 @@ export function armPlanFor(tool: ToolChestTool, values: TokenValues): ArmPlan {
   if (payload.countQuantity !== undefined) plan.countQuantity = payload.countQuantity;
   if (payload.areaMode) plan.areaMode = payload.areaMode;
   if (payload.areaShape) plan.areaShape = payload.areaShape;
+  if (payload.depth !== undefined) plan.depth = payload.depth;
   if (payload.symbolId) plan.symbolId = payload.symbolId;
+  if (payload.symbolSize !== undefined) plan.symbolSize = payload.symbolSize;
   if (payload.status) plan.symbolStatus = payload.status;
+  if (payload.tag) plan.tag = payload.tag;
+  if (payload.lineTypeId) plan.lineTypeId = payload.lineTypeId;
+  if (payload.lineStyle) plan.lineStyle = payload.lineStyle;
+  if (payload.textOffset) plan.textOffset = { ...payload.textOffset };
+  if (payload.labelOffset) plan.labelOffset = { ...payload.labelOffset };
+  if (payload.labelAnchor) plan.labelAnchor = { ...payload.labelAnchor };
+  if (payload.labelSize !== undefined) plan.labelSize = payload.labelSize;
+  if (payload.labelFit) plan.labelFit = payload.labelFit;
+  if (payload.padding !== undefined) plan.padding = payload.padding;
+  if (payload.rows) plan.rows = structuredClone(payload.rows);
+  if (payload.rowSpacing !== undefined) plan.rowSpacing = payload.rowSpacing;
+  if (payload.showBadges === false) plan.showBadges = false;
+  if (payload.showLegend === false) plan.showLegend = false;
   if (payload.color) plan.color = payload.color;
   if (payload.strokeWidth !== undefined) plan.strokeWidth = payload.strokeWidth;
+  if (payload.fillColor) plan.fillColor = payload.fillColor;
+  if (payload.opacity !== undefined) plan.opacity = payload.opacity;
   if (payload.fontSize !== undefined) plan.fontSize = payload.fontSize;
+  if (payload.textColor) plan.textColor = payload.textColor;
+  if (payload.textBold === true) plan.textBold = true;
+  if (payload.textItalic === true) plan.textItalic = true;
+  if (payload.textUnderline === true) plan.textUnderline = true;
+  if (payload.textAlign) plan.textAlign = payload.textAlign;
   if (payload.highlightShape) plan.highlightShape = payload.highlightShape;
   if (payload.arrowHeads) plan.arrowHeads = payload.arrowHeads;
-  if (payload.textTemplate) {
-    plan.stampText = templateHasTokens(payload.textTemplate)
+  if (payload.cloudRadius !== undefined) plan.cloudRadius = payload.cloudRadius;
+  if (payload.textBoxWidth !== undefined) plan.textBoxWidth = payload.textBoxWidth;
+  if (payload.textBoxHeight !== undefined) plan.textBoxHeight = payload.textBoxHeight;
+  if (payload.textBackground) plan.textBackground = payload.textBackground;
+  if (payload.rotation !== undefined) plan.rotation = payload.rotation;
+  const kind = payload.itemKind ?? payload.itemTemplate?.kind;
+  if (kind === "cloud") {
+    const fill = payload.fillColor?.toLowerCase();
+    plan.cloudFill = (CLOUD_FILL_PRESETS.find((preset) => preset.color?.toLowerCase() === fill)
+      ?.id ?? "none") as CloudFillPreset;
+  }
+  const tokenText = payload.textTemplate
+    ? templateHasTokens(payload.textTemplate)
       ? dynamicTextForPlacement(payload.textTemplate, values, "").text
-      : payload.textTemplate;
-  } else if (payload.itemTemplate?.text && tool.type === "stamp") {
-    plan.stampText = payload.itemTemplate.text;
+      : payload.textTemplate
+    : payload.itemTemplate?.text;
+  if (tokenText !== undefined) {
+    if (kind === "delta") plan.deltaText = tokenText;
+    else if (kind === "stamp" || tool.type === "stamp") plan.stampText = tokenText;
   }
   return plan;
 }

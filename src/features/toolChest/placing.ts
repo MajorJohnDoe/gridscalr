@@ -16,6 +16,7 @@ import { textDialog } from "../../ui/dialogs";
 import { setToolChestSidebarCollapsed } from "./uiHost";
 import { toast } from "../../ui/toast";
 import { findToolSet } from "./model/apply";
+import { applyArmPlan } from "./armedProperties";
 import { armPlanFor, buildPlacedCopyItem, translatedCopyPoints } from "./model/place";
 import { canvasToolFor } from "./model/tool";
 import {
@@ -122,24 +123,7 @@ export async function armTool(
   const plan = armPlanFor(tool, values);
   if (!plan.canvasTool) return false;
 
-  if (plan.categoryId) store.setMeasureCategory(plan.categoryId);
-  if (plan.room !== undefined) store.setMeasureRoom(plan.room);
-  if (plan.countType) store.setMeasureCountType(plan.countType);
-  if (plan.countQuantity !== undefined) store.setMeasureCountQuantity(plan.countQuantity);
-  if (plan.areaMode) store.setMeasureAreaMode(plan.areaMode);
-  if (plan.areaShape) store.setMeasureAreaShape(plan.areaShape);
-  if (plan.symbolId && plan.canvasTool === "symbol") store.selectSymbol(plan.symbolId);
-  if (plan.symbolStatus !== undefined) store.setSymbolStatus(plan.symbolStatus);
-  if (plan.stampText) store.setStampText(plan.stampText);
-  if (plan.color || plan.strokeWidth !== undefined || plan.fontSize !== undefined) {
-    store.setStyle({
-      ...(plan.color ? { color: plan.color } : {}),
-      ...(plan.strokeWidth !== undefined ? { strokeWidth: plan.strokeWidth } : {}),
-      ...(plan.fontSize !== undefined ? { fontSize: plan.fontSize } : {}),
-    });
-  }
-  if (plan.highlightShape) store.setHighlightShape(plan.highlightShape);
-  if (plan.arrowHeads) store.setArrowHeads(plan.arrowHeads);
+  applyArmPlan(plan, tool.mode === "properties");
 
   state.armed = {
     source,

@@ -2,6 +2,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   armTool,
+  armedPropertiesFor,
+  buildToolFromItem,
   copySetToHome,
   copyToolToSetForHome,
   applyImportedSets,
@@ -33,6 +35,7 @@ import {
   loadDisplayName,
   saveDisplayName,
 } from "../src/features/toolChest";
+import { createItemInStore } from "../src/canvas/pointer/itemFactory";
 import { createProject, defaultDocument, layersForKind } from "../src/model/layers";
 import type { MarkupItem, Project, ToolChestTool, ToolSet } from "../src/model/types";
 import { store } from "../src/state/store";
@@ -620,6 +623,262 @@ describe("tool writes, selection saves and copy-on-place", () => {
     expect(store.ui.lineStyle).toEqual(baseline.lineStyle);
     expect(store.ui.cloudText).toBe(baseline.cloudText);
     expect(store.ui.cloudFill).toBe(baseline.cloudFill);
+  });
+
+  it("arms a properties shape tool with its stored settings and patches the created item", async () => {
+    const pageId = pageIdFor(1);
+    const set = createdSet("local", { name: "Shapes" });
+    const item: MarkupItem = {
+      id: "item_rect",
+      pageId,
+      kind: "rect",
+      points: [
+        { x: 0, y: 0 },
+        { x: 40, y: 20 },
+      ],
+      color: "#e30613",
+      strokeWidth: 3,
+      fillColor: "#445566",
+      opacity: 0.35,
+      lineStyle: "dashed",
+      rotation: 25,
+      createdAt: NOW,
+      updatedAt: NOW,
+    };
+    insertToolForHome(
+      "local",
+      set.id,
+      buildToolFromItem(item, { id: "tool_rect", name: "Rect", mode: "properties", now: NOW })!,
+    );
+    expect(await armTool("local", set.id, "tool_rect")).toBe(true);
+    expect(store.ui.activeTool).toBe("rect");
+    expect(store.ui.style).toMatchObject({
+      color: "#e30613",
+      strokeWidth: 3,
+      shapeFill: "filled",
+      dashed: true,
+      fillOpacity: 0.35,
+    });
+    const created = createItemInStore(
+      "rect",
+      [
+        { x: 10, y: 10 },
+        { x: 50, y: 30 },
+      ],
+      {},
+      pageId,
+    )!;
+    const placed = store
+      .project!.layers.flatMap((layer) => layer.items)
+      .find((entry) => entry.id === created.itemId)!;
+    expect(placed.kind).toBe("rect");
+    expect(placed.color).toBe("#e30613");
+    expect(placed.fillColor).toBe("#445566");
+    expect(placed.opacity).toBe(0.35);
+    expect(placed.lineStyle).toBe("dashed");
+    expect(placed.rotation).toBe(25);
+  });
+
+  it("arms properties line, callout, text, cloud, rail and symbol tools with their settings", async () => {
+    const pageId = pageIdFor(1);
+    store.setLineType("supply");
+    const set = createdSet("local", { name: "Mixed properties" });
+    const add = (id: string, mode: "properties" | "copy", item: MarkupItem) => {
+      const built = buildToolFromItem(item, { id, name: id, mode, now: NOW })!;
+      insertToolForHome("local", set.id, built);
+    };
+    const base = {
+      pageId,
+      points: [
+        { x: 0, y: 0 },
+        { x: 30, y: 20 },
+      ],
+      color: "#7a3b12",
+      strokeWidth: 2,
+      createdAt: NOW,
+      updatedAt: NOW,
+    } satisfies Partial<MarkupItem>;
+
+    add("tool_polyline", "properties", {
+      ...base,
+      id: "item_polyline",
+      kind: "polyline",
+      lineTypeId: "control",
+      lineStyle: "dashed",
+      strokeWidth: 1.2,
+    });
+    expect(await armTool("local", set.id, "tool_polyline")).toBe(true);
+    expect(store.ui.activeTool).toBe("polyline");
+    expect(store.ui.lineTypeId).toBe("control");
+    expect(store.ui.lineStyle).toEqual({ color: "#7a3b12", widthPt: 1.2, dashed: true });
+    const polyline = createItemInStore(
+      "polyline",
+      [
+        { x: 0, y: 0 },
+        { x: 30, y: 0 },
+      ],
+      {},
+      pageId,
+    )!;
+    const placedPolyline = store
+      .project!.layers.flatMap((layer) => layer.items)
+      .find((entry) => entry.id === polyline.itemId)!;
+    expect(placedPolyline.lineTypeId).toBe("control");
+    expect(placedPolyline.lineStyle).toBe("dashed");
+    expect(placedPolyline.color).toBe("#7a3b12");
+    expect(placedPolyline.strokeWidth).toBe(1.2);
+
+    add("tool_callout", "properties", {
+      ...base,
+      id: "item_callout",
+      kind: "callout",
+      color: "#123456",
+      strokeWidth: 2.5,
+      textBoxWidth: 160,
+      textBoxHeight: 90,
+      textBold: true,
+      textAlign: "center",
+      rotation: 15,
+      fontSize: 14,
+    });
+    expect(await armTool("local", set.id, "tool_callout")).toBe(true);
+    expect(store.ui.activeTool).toBe("callout");
+    const callout = createItemInStore(
+      "callout",
+      [
+        { x: 0, y: 0 },
+        { x: 20, y: -20 },
+      ],
+      { text: "Hi" },
+      pageId,
+    )!;
+    const placedCallout = store
+      .project!.layers.flatMap((layer) => layer.items)
+      .find((entry) => entry.id === callout.itemId)!;
+    expect(placedCallout.textBoxWidth).toBe(160);
+    expect(placedCallout.textBoxHeight).toBe(90);
+    expect(placedCallout.textBold).toBe(true);
+    expect(placedCallout.textAlign).toBe("center");
+    expect(placedCallout.rotation).toBe(15);
+    expect(placedCallout.fontSize).toBe(14);
+    expect(placedCallout.color).toBe("#123456");
+
+    add("tool_text", "properties", {
+      ...base,
+      id: "item_text",
+      kind: "text",
+      points: [{ x: 0, y: 0 }],
+      color: "#112233",
+      fontSize: 18,
+      rotation: 30,
+      textBold: true,
+      textItalic: true,
+      textUnderline: true,
+      textAlign: "right",
+      text: "Note",
+    });
+    expect(await armTool("local", set.id, "tool_text")).toBe(true);
+    expect(store.ui.activeTool).toBe("text");
+    expect(store.ui.style.color).toBe("#112233");
+    expect(store.ui.style.fontSize).toBe(18);
+    expect(armedPropertiesFor("text")).toMatchObject({
+      rotation: 30,
+      textBold: true,
+      textItalic: true,
+      textUnderline: true,
+      textAlign: "right",
+    });
+
+    add("tool_cloud", "properties", {
+      ...base,
+      id: "item_cloud",
+      kind: "cloud",
+      points: [
+        { x: 0, y: 0 },
+        { x: 40, y: 0 },
+        { x: 40, y: 30 },
+      ],
+      color: "#4cc9f0",
+      fillColor: "#4cc9f0",
+      opacity: 0.22,
+      cloudRadius: 8,
+    });
+    expect(await armTool("local", set.id, "tool_cloud")).toBe(true);
+    expect(store.ui.activeTool).toBe("cloud");
+    expect(store.ui.cloudFill).toBe("blue");
+    const cloud = createItemInStore(
+      "cloud",
+      [
+        { x: 0, y: 0 },
+        { x: 40, y: 0 },
+        { x: 40, y: 30 },
+      ],
+      {},
+      pageId,
+    )!;
+    const placedCloud = store
+      .project!.layers.flatMap((layer) => layer.items)
+      .find((entry) => entry.id === cloud.itemId)!;
+    expect(placedCloud.fillColor).toBe("#4cc9f0");
+    expect(placedCloud.opacity).toBe(0.22);
+    expect(placedCloud.cloudRadius).toBe(8);
+
+    add("tool_rail", "properties", {
+      ...base,
+      id: "item_rail",
+      kind: "rail",
+      rows: [{ id: "row_a", label: "P1", legend: "Pipe" }],
+      rowSpacing: 12,
+      showBadges: false,
+      showLegend: false,
+    });
+    expect(await armTool("local", set.id, "tool_rail")).toBe(true);
+    expect(store.ui.activeTool).toBe("rail");
+    const rail = createItemInStore(
+      "rail",
+      [
+        { x: 0, y: 0 },
+        { x: 40, y: 0 },
+      ],
+      {},
+      pageId,
+    )!;
+    const placedRail = store
+      .project!.layers.flatMap((layer) => layer.items)
+      .find((entry) => entry.id === rail.itemId)!;
+    expect(placedRail.rows).toEqual([{ id: "row_a", label: "P1", legend: "Pipe" }]);
+    expect(placedRail.rowSpacing).toBe(12);
+    expect(placedRail.showBadges).toBe(false);
+    expect(placedRail.showLegend).toBe(false);
+
+    const symbolId = store.ui.symbolId;
+    add("tool_symbol", "properties", {
+      ...base,
+      id: "item_symbol",
+      kind: "symbol",
+      points: [{ x: 0, y: 0 }],
+      symbolId,
+      symbolSize: 36,
+      status: "approved",
+      tag: "F1",
+      rotation: 10,
+    });
+    expect(await armTool("local", set.id, "tool_symbol")).toBe(true);
+    expect(store.ui.activeTool).toBe("symbol");
+    const symbol = createItemInStore(
+      "symbol",
+      [{ x: 5, y: 5 }],
+      { symbolId, status: store.ui.symbolStatus ?? undefined },
+      pageId,
+    )!;
+    const placedSymbol = store
+      .project!.layers.flatMap((layer) => layer.items)
+      .find((entry) => entry.id === symbol.itemId)!;
+    expect(placedSymbol.symbolId).toBe(symbolId);
+    expect(placedSymbol.symbolSize).toBe(36);
+    expect(placedSymbol.status).toBe("approved");
+    expect(placedSymbol.tag).toBe("F1");
+    expect(placedSymbol.rotation).toBe(10);
   });
 
   it("places a dropped tile on the canvas as an independent copy", async () => {

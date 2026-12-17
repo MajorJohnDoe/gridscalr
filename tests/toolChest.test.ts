@@ -222,6 +222,28 @@ describe("copy semantics", () => {
     expect(diffCopy(original, copy).metaChanged).toBe(true);
     expect(diffIsEmpty(diffCopy(original, structuredClone(original)))).toBe(true);
   });
+
+  it("ignores housekeeping timestamps in an actual copySetPlan diff and still detects changes", () => {
+    const original = makeSet("set_src", "Doors");
+    const plan = copySetPlan(original, {
+      fromStore: "project",
+      newSetId: "set_copy",
+      createId: sequentialIds(),
+      now: "2026-02-02T00:00:00.000Z",
+    });
+    expect(plan.set.tools.every((entry) => entry.updatedAt === "2026-02-02T00:00:00.000Z")).toBe(
+      true,
+    );
+    expect(diffIsEmpty(diffCopy(original, plan.set))).toBe(true);
+
+    plan.set.tools[0].payload = { ...plan.set.tools[0].payload, color: "#ffffff" };
+    plan.set.tools.push(tool("tool_added", "symbol", "properties", "Added"));
+    plan.set.tools = plan.set.tools.filter((entry) => entry.name !== "Stamp");
+    const diff = diffCopy(original, plan.set);
+    expect(diff.changedToolIds).toEqual(["tool_a"]);
+    expect(diff.addedToolIds).toEqual(["tool_stamp"]);
+    expect(diff.removedToolIds).toEqual(["tool_added"]);
+  });
 });
 
 describe("tokens", () => {
@@ -759,6 +781,148 @@ describe("tools file and local library", () => {
     expect(placed.rowSpacing).toBe(12);
     expect(placed.showBadges).toBe(false);
     expect(placed.showLegend).toBe(false);
+  });
+
+  it("preserves the underlying canvas tool kind and reusable settings for properties tools", () => {
+    const kinds = [
+      "rect",
+      "ellipse",
+      "arrow",
+      "line",
+      "polyline",
+      "pen",
+      "highlight",
+      "rail",
+      "text",
+      "textbox",
+      "callout",
+      "cloud",
+      "delta",
+      "stamp",
+    ] as const;
+    for (const kind of kinds) {
+      const item: MarkupItem = {
+        id: `item_${kind}`,
+        pageId: pageIdFor(1),
+        kind,
+        points: [
+          { x: 0, y: 0 },
+          { x: 40, y: 20 },
+        ],
+        color: "#e30613",
+        strokeWidth: 2,
+        text: "Note",
+        createdAt: NOW,
+        updatedAt: NOW,
+      };
+      const properties = buildToolFromItem(item, {
+        id: `tool_${kind}`,
+        name: kind,
+        mode: "properties",
+        now: NOW,
+      })!;
+      expect(properties.payload?.itemKind).toBe(kind);
+      expect(properties.payload?.itemTemplate).toBeUndefined();
+      expect(canvasToolFor(properties)).toBe(kind);
+      expect(layerKindForTool(properties)).toBe("draw");
+      const copy = buildToolFromItem(item, {
+        id: `copy_${kind}`,
+        name: kind,
+        mode: "copy",
+        now: NOW,
+      })!;
+      expect(copy.payload?.itemTemplate?.kind).toBe(kind);
+      expect(canvasToolFor(copy)).toBe(kind);
+    }
+
+    const rect: MarkupItem = {
+      id: "item_rect",
+      pageId: pageIdFor(1),
+      kind: "rect",
+      points: [
+        { x: 0, y: 0 },
+        { x: 50, y: 30 },
+      ],
+      color: "#e30613",
+      strokeWidth: 3,
+      fillColor: "#445566",
+      opacity: 0.4,
+      lineStyle: "dashed",
+      rotation: 25,
+      createdAt: NOW,
+      updatedAt: NOW,
+    };
+    const rectTool = buildToolFromItem(rect, {
+      id: "tool_rect",
+      name: "Rect",
+      mode: "properties",
+      now: NOW,
+    })!;
+    expect(armPlanFor(rectTool, { user: "", date: "", time: "" })).toMatchObject({
+      canvasTool: "rect",
+      color: "#e30613",
+      strokeWidth: 3,
+      fillColor: "#445566",
+      opacity: 0.4,
+      lineStyle: "dashed",
+      rotation: 25,
+    });
+    const [normalized] = normalizeToolSets([{ ...makeSet("set_props"), tools: [rectTool] }]);
+    expect(normalized.tools[0].payload?.itemKind).toBe("rect");
+
+    const callout: MarkupItem = {
+      ...rect,
+      id: "item_callout",
+      kind: "callout",
+      textBoxWidth: 160,
+      textBoxHeight: 90,
+      textBold: true,
+      textAlign: "center",
+      rotation: 15,
+    };
+    const calloutTool = buildToolFromItem(callout, {
+      id: "tool_callout",
+      name: "Callout",
+      mode: "properties",
+      now: NOW,
+    })!;
+    expect(armPlanFor(calloutTool, { user: "", date: "", time: "" })).toMatchObject({
+      canvasTool: "callout",
+      textBoxWidth: 160,
+      textBoxHeight: 90,
+      textBold: true,
+      textAlign: "center",
+      rotation: 15,
+    });
+
+    const stampTool = buildToolFromItem(
+      {
+        ...rect,
+        id: "item_stamp_prop",
+        kind: "stamp",
+        points: [{ x: 0, y: 0 }],
+        text: "APPROVED",
+      },
+      { id: "tool_stamp_prop", name: "Stamp", mode: "properties", now: NOW },
+    )!;
+    expect(armPlanFor(stampTool, { user: "", date: "", time: "" })).toMatchObject({
+      canvasTool: "stamp",
+      stampText: "APPROVED",
+    });
+    const deltaTool = buildToolFromItem(
+      {
+        ...rect,
+        id: "item_delta_prop",
+        kind: "delta",
+        points: [{ x: 0, y: 0 }],
+        text: "B",
+      },
+      { id: "tool_delta_prop", name: "Delta", mode: "properties", now: NOW },
+    )!;
+    expect(armPlanFor(deltaTool, { user: "", date: "", time: "" })).toMatchObject({
+      canvasTool: "delta",
+      deltaText: "B",
+    });
   });
 
   it("validates local sets for duplicate ids and invalid shapes", () => {

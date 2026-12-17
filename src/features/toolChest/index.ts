@@ -31,6 +31,7 @@ export {
   type ToolChestSetSelection,
   type ToolChestState,
 } from "./state";
+export { armedPropertiesFor, applyArmedPropertiesToItem } from "./armedProperties";
 export {
   armTool,
   disarmTool,
@@ -91,10 +92,12 @@ export {
   serializeToolsFile,
   suggestedToolsFileName,
   toolSetApproxBytes,
+  toolSetForExport,
   toolsFileApproxBytes,
   TOOLS_FILE_MAX_BYTES,
   type ParsedToolsFile,
   type ToolsFile,
+  type ToolSetExportSummary,
 } from "./io/toolsFile";
 export { createToolSet, freeSetName, moveSetOrder, orderedSets } from "./model/set";
 export {

@@ -1,4 +1,5 @@
 import { t } from "../../i18n";
+import { resolveSelection } from "../../model/selection";
 import type { DynamicText, Project } from "../../model/types";
 import { store } from "../../state/store";
 import { showModal } from "../../ui/dialogs";
@@ -18,9 +19,10 @@ function applyRefreshedDynamicText(
   itemId: string,
   record: DynamicText,
 ): boolean {
-  const layer = project.layers.find((entry) => entry.id === layerId);
-  const item = layer?.items.find((entry) => entry.id === itemId);
-  if (!item) return false;
+  const resolved = resolveSelection(project, [{ layerId, itemId }]);
+  const entry = resolved[0];
+  if (!entry || entry.locked || !entry.item.dynamicText) return false;
+  const item = entry.item;
   item.text = record.resolved;
   if (item.kind === "textbox" && item.runs) item.runs = [{ text: record.resolved }];
   item.dynamicText = record;
@@ -32,13 +34,14 @@ function applyRefreshedDynamicText(
 export async function refreshDynamicValues(layerId: string, itemId: string): Promise<boolean> {
   const project = store.project;
   if (!project || store.readOnly) return false;
-  const item = project.layers.flatMap((layer) => layer.items).find((entry) => entry.id === itemId);
-  if (!item?.dynamicText) return false;
-  const refreshed = refreshedDynamicText(item.dynamicText, currentTokenValues(), nowIso());
-  if (
-    refreshed.resolved === item.dynamicText.resolved &&
-    refreshed.resolved === (item.text ?? "")
-  ) {
+  const resolved = resolveSelection(project, [{ layerId, itemId }]);
+  const entry = resolved[0];
+  if (!entry || entry.locked) return false;
+  const item = entry.item;
+  const dynamicText = item.dynamicText;
+  if (!dynamicText) return false;
+  const refreshed = refreshedDynamicText(dynamicText, currentTokenValues(), nowIso());
+  if (refreshed.resolved === dynamicText.resolved && refreshed.resolved === (item.text ?? "")) {
     toast(t("toolChest.diffNone"), "info");
     return false;
   }
@@ -63,13 +66,13 @@ export async function refreshDynamicValues(layerId: string, itemId: string): Pro
   return saved;
 }
 
-/** True when the selected item carries a dynamic-text record worth refreshing. */
+/** The selected item carries an unlocked dynamic-text record worth refreshing. */
 export function selectionHasDynamicText(): { layerId: string; itemId: string } | null {
   const project = store.project;
   const selection = store.primarySelection;
   if (!project || !selection) return null;
-  const item = project.layers
-    .flatMap((layer) => layer.items.map((entry) => ({ layer, entry })))
-    .find(({ layer, entry }) => layer.id === selection.layerId && entry.id === selection.itemId);
-  return item?.entry.dynamicText ? { layerId: item.layer.id, itemId: item.entry.id } : null;
+  const resolved = resolveSelection(project, [selection]);
+  const entry = resolved[0];
+  if (!entry || entry.locked || !entry.item.dynamicText) return null;
+  return { layerId: entry.layer.id, itemId: entry.item.id };
 }

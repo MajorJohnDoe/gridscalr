@@ -56,8 +56,13 @@ import {
   uniqueSourceRequests,
 } from "./sources";
 import { t } from "../../i18n";
-import { getLocalToolSets, promptForPackagedToolSets, toolSetApproxBytes } from "../toolChest";
-import { buildToolSetExports, localToolSetBytes, packagedToolSetTexts } from "./toolSets";
+import { promptForPackagedToolSets } from "../toolChest";
+import {
+  buildToolSetExports,
+  localToolSetBytes,
+  localToolSetOptions,
+  packagedToolSetTexts,
+} from "./toolSets";
 
 const packageFilters = () => [{ name: t("package.filter"), extensions: ["zip"] }];
 
@@ -141,11 +146,12 @@ export async function packageProjectFlow(host: PackageHost): Promise<void> {
     tifCount(project),
     true,
     (selection) => estimatePackageBytes(project, selection, localToolSetBytes(selection)),
-    getLocalToolSets().map((set) => ({
+    localToolSetOptions().map((set) => ({
       id: set.id,
       name: set.name,
-      count: set.tools.length,
-      sizeBytes: toolSetApproxBytes(set),
+      count: set.toolCount,
+      sizeBytes: set.sizeBytes,
+      skippedTemplateRefs: set.skippedTemplateRefs,
     })),
   );
   if (!options) return;

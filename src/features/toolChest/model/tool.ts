@@ -45,7 +45,7 @@ const MEASUREMENT_TOOL_IDS: ReadonlySet<string> = new Set([
 /** The canvas tool a properties-mode arm activates for this tool. */
 export function canvasToolFor(tool: ToolChestTool): ToolId | null {
   const payload = tool.payload;
-  const templateKind = payload?.itemTemplate?.kind;
+  const templateKind = payload?.itemKind ?? payload?.itemTemplate?.kind;
   switch (tool.type) {
     case "measure": {
       const kind = payload?.measurementKind;
@@ -137,7 +137,7 @@ function shapeKindToTool(kind: ItemKind | undefined): ToolId | null {
 /** Layer kind a copy-mode placement targets (the template item's own kind). */
 export function layerKindForTool(tool: ToolChestTool): LayerKind | null {
   if (tool.type === "templateRef") return null;
-  const kind = tool.payload?.itemTemplate?.kind;
+  const kind = tool.payload?.itemKind ?? tool.payload?.itemTemplate?.kind;
   if (kind) {
     switch (kind) {
       case "length":

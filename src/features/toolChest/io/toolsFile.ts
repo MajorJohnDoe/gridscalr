@@ -53,6 +53,21 @@ export function toolSetApproxBytes(set: ToolSet): number {
   return toolsFileApproxBytes([set]);
 }
 
+export interface ToolSetExportSummary {
+  /** The set as it is written to a `.gridscalr-tools` file (refs stripped). */
+  set: ToolSet;
+  toolCount: number;
+  skippedTemplateRefs: number;
+}
+
+/** Template references never travel in a tools file; count what is skipped. */
+export function toolSetForExport(set: ToolSet): ToolSetExportSummary {
+  const copy = structuredClone(set);
+  const skippedTemplateRefs = copy.tools.filter((tool) => tool.type === "templateRef").length;
+  copy.tools = copy.tools.filter((tool) => tool.type !== "templateRef");
+  return { set: copy, toolCount: copy.tools.length, skippedTemplateRefs };
+}
+
 /** A filesystem-safe suggested file name for one set. */
 export function suggestedToolsFileName(setName: string): string {
   const slug =
