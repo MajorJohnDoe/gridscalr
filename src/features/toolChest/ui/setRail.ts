@@ -47,7 +47,7 @@ function homeWord(kind: "project" | "local"): string {
 export function renderSetRail(host: HTMLElement, options: SetRailOptions): void {
   host.replaceChildren();
   const rail = el("div", "toolchest-setrail");
-  rail.setAttribute("role", "listbox");
+  rail.setAttribute("role", "group");
   rail.setAttribute("aria-label", t("toolChest.toolSetLabel"));
   host.append(rail);
 
@@ -75,14 +75,14 @@ export function renderSetRail(host: HTMLElement, options: SetRailOptions): void 
     if (args.actionOnly) {
       btn.tabIndex = 0;
     } else {
-      btn.setAttribute("aria-selected", String(selected));
-      btn.setAttribute("role", "option");
+      btn.setAttribute("aria-pressed", String(selected));
       btn.tabIndex = -1;
     }
     btn.disabled = args.disabled ?? false;
     if (args.color) btn.style.setProperty("--toolchest-set-color", args.color);
     if (args.marker) {
-      const badge = el("span", "toolchest-setrail-marker", markerFor(args.marker));
+      const badge = el("span", "toolchest-setrail-marker");
+      badge.dataset.marker = markerFor(args.marker);
       badge.setAttribute("aria-hidden", "true");
       btn.append(badge);
     }
@@ -95,6 +95,8 @@ export function renderSetRail(host: HTMLElement, options: SetRailOptions): void 
       });
     }
     if (args.dropTarget) {
+      btn.dataset.toolchestSource = args.dropTarget.source;
+      btn.dataset.toolchestSet = args.dropTarget.setId;
       btn.addEventListener("dragover", (event) => {
         if (getTileDragRef()) {
           event.preventDefault();

@@ -37,7 +37,8 @@ export type ToolId =
   | "callout"
   | "stamp"
   | "delta"
-  | "symbol";
+  | "symbol"
+  | "image";
 
 export type LeftTab = "pages" | "layers" | "symbols" | "toolchest";
 

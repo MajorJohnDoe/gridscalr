@@ -20,9 +20,12 @@ export interface TileOptions {
   tool: ToolChestTool;
   /** Localized source word shown on the tile (Project / This computer). */
   sourceLabel: string;
+  /** Home used to resolve a resource-backed thumbnail. */
+  source?: ToolChestSource;
   setName: string;
   armed: boolean;
   missingTemplate?: boolean;
+  missingImage?: boolean;
   onActivate: () => void;
   onMenu: (anchor: HTMLElement) => void;
   onToggleFavorite?: () => void;
@@ -42,25 +45,25 @@ export function modeLabelKey(
 export function renderToolTile(options: TileOptions): HTMLElement {
   const { tool } = options;
   const typeMeta = TOOL_TYPE_META[tool.type];
+  const cell = el("div", "toolchest-tile-cell");
   const tile = el("div", `toolchest-tile${options.armed ? " is-armed" : ""}`) as HTMLElement;
   tile.tabIndex = -1;
   tile.setAttribute("role", "button");
   tile.draggable = tool.type !== "templateRef" && tool.type !== "fieldSet";
   tile.dataset.toolId = tool.id;
   const aria = [
-    tool.name,
+    `${tool.name} ${t(modeLabelKey(tool.mode))}`,
     t(typeMeta.labelKey),
-    t(modeLabelKey(tool.mode)),
     options.sourceLabel,
     options.setName,
     options.missingTemplate ? t("toolChest.templateMissing") : "",
+    options.missingImage ? t("toolChest.imageMissing") : "",
   ]
     .filter(Boolean)
     .join(", ");
-  tile.setAttribute("aria-label", aria);
   tile.title = aria;
 
-  tile.append(toolPreviewElement(tool));
+  tile.append(toolPreviewElement(tool, options.source));
   tile.append(el("div", "toolchest-tile-name", tool.name));
   const badges = el("div", "toolchest-tile-badges");
   const typeBadge = el("span", "toolchest-badge toolchest-badge-type") as HTMLElement;
@@ -74,7 +77,21 @@ export function renderToolTile(options: TileOptions): HTMLElement {
       el("span", "toolchest-badge toolchest-badge-missing", t("toolChest.templateMissing")),
     );
   }
+  if (options.missingImage) {
+    badges.append(
+      el("span", "toolchest-badge toolchest-badge-missing", t("toolChest.imageMissing")),
+    );
+  }
   tile.append(badges);
+  const supplemental = [
+    options.sourceLabel,
+    options.setName,
+    options.missingTemplate ? t("toolChest.templateMissing") : "",
+    options.missingImage ? t("toolChest.imageMissing") : "",
+  ]
+    .filter(Boolean)
+    .join(", ");
+  tile.append(el("span", "toolchest-sr-only", supplemental));
 
   if (tool.favorite || options.onToggleFavorite) {
     const star = el("button", "toolchest-tile-star") as HTMLButtonElement;
@@ -88,7 +105,7 @@ export function renderToolTile(options: TileOptions): HTMLElement {
       event.stopPropagation();
       options.onToggleFavorite?.();
     });
-    tile.append(star);
+    cell.append(star);
   }
 
   tile.addEventListener("click", () => options.onActivate());
@@ -125,7 +142,8 @@ export function renderToolTile(options: TileOptions): HTMLElement {
       options.onMenu(tile);
     }
   });
-  return tile;
+  cell.prepend(tile);
+  return cell;
 }
 
 export function templateResolvesForTile(tool: ToolChestTool, home: ToolChestSource): boolean {

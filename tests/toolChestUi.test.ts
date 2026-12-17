@@ -159,11 +159,11 @@ describe("tool chest panel", () => {
     expect(rail.some((btn) => btn.title?.includes("Takeoff templates"))).toBe(false);
     const active = rail[2];
     expect(active.tabIndex).toBe(0);
-    expect(active.getAttribute("aria-selected")).toBe("true");
+    expect(active.getAttribute("aria-pressed")).toBe("true");
     expect(rail[0].tabIndex).toBe(-1);
     const plus = rail[4];
     expect(plus.getAttribute("role")).toBeNull();
-    expect(plus.getAttribute("aria-selected")).toBeNull();
+    expect(plus.getAttribute("aria-pressed")).toBeNull();
     expect(plus.tabIndex).toBe(0);
     expect(host.querySelector(".toolchest-set-header")?.textContent).toContain("Bottenplan");
     expect(host.querySelector(".toolchest-set-header")?.textContent).toContain("Project");

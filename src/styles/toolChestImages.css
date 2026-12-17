@@ -1,0 +1,132 @@
+/* Verktygslådan PNG/JPEG image tools: thumbnails, drop feedback, result list
+   and temporary override controls. Theme tokens only. */
+
+.toolchest-tile-cell {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+
+.toolchest-tile-cell .toolchest-tile {
+  flex: 1;
+  min-width: 0;
+}
+
+.toolchest-tile-cell > .toolchest-tile-star {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+}
+
+.toolchest-tile-preview-image {
+  min-height: 54px;
+}
+
+.toolchest-tile-thumb {
+  display: block;
+  max-width: 100%;
+  max-height: 48px;
+  border-radius: var(--radius);
+  background: var(--surface-sunken);
+  object-fit: contain;
+}
+
+.toolchest-tile-thumb-placeholder {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  min-height: 36px;
+  color: var(--text-muted);
+}
+
+.toolchest-setrail-btn.is-drop-target,
+.toolchest-main.is-drop-target,
+.toolchest-panel.is-drop-target {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.toolchest-image-overrides {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.toolchest-image-override {
+  gap: 4px;
+}
+
+.toolchest-image-override .context-number-input {
+  width: 64px;
+  min-height: 24px;
+}
+
+.toolchest-image-override .context-select {
+  min-height: 24px;
+}
+
+.toolchest-image-results {
+  gap: 8px;
+}
+
+.toolchest-image-result-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.toolchest-image-result {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 6px 8px;
+  border: 1px solid var(--border-soft, var(--border));
+  border-radius: var(--radius);
+  background: var(--dialog-panel, var(--surface-raised));
+  color: var(--text-primary);
+  font-size: 12px;
+}
+
+.toolchest-image-result.is-rejected {
+  border-color: var(--status-warning);
+}
+
+.toolchest-image-result-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  color: var(--accent);
+}
+
+.toolchest-image-result.is-rejected .toolchest-image-result-icon {
+  color: var(--status-warning);
+}
+
+.toolchest-image-result-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.toolchest-set-image-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+@media (pointer: coarse) {
+  .toolchest-image-override .context-number-input,
+  .toolchest-image-override .context-select,
+  .toolchest-set-image-btn {
+    min-height: 44px;
+  }
+
+  .toolchest-set-image-btn {
+    min-width: 44px;
+  }
+}

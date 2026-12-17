@@ -114,7 +114,8 @@ and [macOS Gatekeeper](#macos-gatekeeper) before the first launch.
   read-only.
 - Keep reusable tools in **Verktygslådan / Tool Chest** (`Ctrl+Alt+T`): user
   tool sets with icons, tags and optional colours across the project (schema
-  31) and this computer, mixed tool types with copy-on-place placement, takeoff
+  31) and this computer, mixed tool types with copy-on-place placement, PNG/JPEG
+  image tools with cached thumbnails and resource-backed placement, takeoff
   template reference tiles added from **Save as template…**, dynamic
   `{user}`/`{date}`/`{time}` text tokens, per-set `.gridscalr-tools`
   export/import and opt-in local sets in project packages. Copies are
@@ -505,6 +506,13 @@ undo step. `src/app/exportFlows.ts` writes the schedule CSV;
 snapshot/apply/execute model, the factory catalogue, the **New takeoff job…** wizard in the
 Takeoff tab and save-as-template into the project or the app-local template
 library, including the optional reference tile in a compatible Tool Chest set.
+`src/features/toolChest/model/imageTool.ts` and `model/imagePlacement.ts` own
+image-tool payloads, content references, placement geometry and temporary
+session overrides; `io/imageToolIntake.ts` reuses the image import limits and
+hashes final bytes, `io/imageThumbnails.ts` lazily fills the evictable
+thumbnail cache, and `imageTools.ts` drives intake/save placement across both
+homes. Image tools place ordinary embedded image items through the shared
+canvas, PNG and PDF visibility, layer-order and lock paths.
 `src/features/openPages/` owns the session-only open-page tab strip: the single
 preview tab, pinning, the ordered open set with its prune and neighbour rules,
 the tab and page-card menu entries, roving keyboard focus, and the 35 px row

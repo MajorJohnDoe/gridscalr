@@ -192,6 +192,10 @@
   background: var(--accent-soft);
 }
 
+.toolchest-setrail-marker::before {
+  content: attr(data-marker);
+}
+
 .toolchest-setrail-marker {
   position: absolute;
   right: 2px;

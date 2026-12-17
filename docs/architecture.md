@@ -342,6 +342,14 @@ src/
   io/toolChestLibrary.ts legacy Tool Chest localStorage storage and save-as-template facade
   state/toolChestSession.ts session-only active Tool Chest set pointer shared across features
   features/toolChest/    Tool Chest model, controller, IndexedDB local library, exchange v1/v2, storage manager and panel (schema 31, ADR 0018/0019)
+  features/toolChest/model/imageTool.ts pure image tool payloads, content references and size/default rules
+  features/toolChest/model/imagePlacement.ts pure image overrides, ghost geometry and placed image item
+  features/toolChest/io/imageToolIntake.ts reuse of image import limits, final-byte SHA-256 and resource conversion
+  features/toolChest/io/imageThumbnails.ts lazy resource thumbnail generation into the evictable cache
+  features/toolChest/imageTools.ts image tool intake, save/update across homes and result list
+  features/toolChest/ui/imageToolDialog.ts image picker and per-file drop/picker result dialog
+  features/toolChest/ui/imageDrop.ts set icon/set-view PNG/JPEG drop target and native drop bridge
+  styles/toolChestImages.css image tile thumbnails, drop feedback, results and override styles
   features/layerTree/ layer tree view rows, inherited state, drag/keyboard nesting, subtree duplicate and delete plan, page-removal keep rules
   features/spaces/ space register dialog, space tree, derived room area, measurement links and room-from-text creation
   features/spaces/model/area.ts pure derived area from visible linked area measurements

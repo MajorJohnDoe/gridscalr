@@ -19,6 +19,7 @@ import {
   seedCustomField,
   seedSchedules,
   seedSpaces,
+  seedToolChest,
   setLanguage,
   settlePage,
   startVite,
@@ -221,7 +222,35 @@ try {
     await seedCustomField(page);
     await seedSpaces(page);
     await seedSchedules(page);
+    await seedToolChest(page);
     const shell = await readShell(page, viewport.label);
+    await page.locator("[data-toolchest-btn]").click();
+    await page.locator(".toolchest-panel").waitFor();
+    const toolChest = await page.evaluate(() => {
+      const node = document.querySelector(".toolchest-panel");
+      if (!node) return null;
+      const rect = node.getBoundingClientRect();
+      return {
+        left: Math.round(rect.left),
+        top: Math.round(rect.top),
+        right: Math.round(rect.right),
+        bottom: Math.round(rect.bottom),
+        overflow: node.scrollWidth - node.clientWidth,
+      };
+    });
+    assert.ok(toolChest, `${viewport.label}: the Tool Chest panel is missing`);
+    assert.ok(
+      toolChest.left >= 0 &&
+        toolChest.top >= 0 &&
+        toolChest.right <= viewport.width &&
+        toolChest.bottom <= viewport.height,
+      `${viewport.label}: the Tool Chest panel sits outside the window`,
+    );
+    assert.ok(
+      toolChest.overflow <= 1,
+      `${viewport.label}: the Tool Chest panel clips ${toolChest.overflow}px horizontally`,
+    );
+    await page.locator('.dock-tab[data-tab="pages"]').click();
     await assertMenusFit(page, viewport.label);
     const measureFlyout = await assertDialogFits(
       page,

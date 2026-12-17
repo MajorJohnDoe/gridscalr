@@ -1346,7 +1346,7 @@ utrymmet i ett ångrasteg.
 **Visa → Verktygslådan…** eller `Ctrl/Cmd+Alt+T` öppnar Verktygslådan som en
 dockad vänsterpanel med en egen ikon högst upp i verktygsfältet. Egna
 verktygsset visas som en ikonrad; varje ruta har ett litet typmärke för
-mätning, räkning, symbol, stämpel, text, form eller mall.
+mätning, räkning, symbol, stämpel, text, form, mall eller bild.
 
 - **Projektet** och **Den här datorn** är två källor under den synliga etiketten
   **Verktyg från:** och minst en källa är alltid aktiv: att försöka slå av den
@@ -1410,12 +1410,35 @@ mätning, räkning, symbol, stämpel, text, form eller mall.
   placering till vanlig redigerbar text; **Uppdatera dynamiska värden…** visar
   gammal och ny text innan den tillämpas. Ett frivilligt lokalt visningsnamn
   ställs in under **Inställningar → Allmänt** och läses aldrig från OS-kontot.
+- **Bildverktyg.** En PNG/JPEG-dekal kan ligga i vilket eget set som helst som
+  ett bildverktyg i kopialäge (ingen separat bildkategori i railen). Skapa ett
+  genom att markera ett bildobjekt och välja **Spara som bildverktyg…** i
+  Egenskaper eller högerklicksmenyn (Projektet, Den här datorn eller Båda),
+  med **Lägg till bildverktyg…** i setets huvud eller meny, eller genom att
+  släppa PNG/JPEG-filer på en setikon eller setvyn; släpp- och väljarlistorna
+  visar varje fil och orsaken till en avvisning. Intaget återanvänder
+  bildimportens gränser (20 MB, 4000 px längsta sida, proportionell
+  nedskalning), hashar de slutliga lagrade bytena med SHA-256 och
+  deduplicerar mot projektets resurser och datorns resurslager utan att ändra
+  källfilen. Rutorna visar typmärket och en cachad miniatyr; en saknad resurs
+  markeras i stället för att ritas som svart. Placering följer pekaren med en
+  bildspökbild, fästning och Repeat och lägger in ett vanligt inbäddat
+  bildobjekt i ett ångrasteg; tillfälliga överstyrningar för rotation,
+  opacitet, bakgrunds-/annoteringsläge och storlek i pt återställs efter
+  placeringen och skrivs aldrig tillbaka till verktyget. Placerade bilder
+  flyttas, skalas och roteras som vanliga bildobjekt och följer samma regler
+  för synlighet, lagerordning och låsning på ritduken, PNG-kompositionen och
+  PDF-exporten. För stora bilder, ett otillgängligt datorbibliotek eller ett
+  set över budget avvisas med orsaken; bildverktyg saknar beskärning och
+  filter, och SVG-, fältuppsättnings- och urvalsverktyg kommer i senare faser.
 - **Exportera set…** skriver en `.gridscalr-tools`-fil med kontrollsumma och
   förhandsvisning utan att ändra källsetet; **Importera set…** läser filen
-  skrivskyddat och kopierar in i valt hem. Projektpaket innehåller alltid
-  projektets set; lokala set är opt-in avstängt som standard med namn, antal
-  och storlek, och mottagaren får välja per set: datorbibliotek, behåll i
-  projektet eller hoppa över. Bild- och SVG-verktyg ingår inte i denna version.
+  skrivskyddat och kopierar in i valt hem. Ett set med bildresurser skrivs som
+  formatversion 2 med resurserna en gång. Projektpaket innehåller alltid
+  projektets set och resurser; lokala set är opt-in avstängt som standard med
+  namn, antal och storlek, och mottagaren får välja per set: datorbibliotek,
+  behåll i projektet eller hoppa över. Sanitized SVG, fältuppsättningar och
+  urvalskompositioner ingår inte i denna version.
 
 ## Mängdningsinställningar
 

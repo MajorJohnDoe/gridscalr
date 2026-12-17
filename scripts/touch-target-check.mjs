@@ -22,6 +22,7 @@ import {
   seedCustomField,
   seedSchedules,
   seedSpaces,
+  seedToolChest,
   setLanguage,
   settlePage,
   startVite,
@@ -103,6 +104,7 @@ try {
   await seedCustomField(page);
   await seedSpaces(page);
   await seedSchedules(page);
+  await seedToolChest(page);
   await createTwoOpenPages(page);
 
   const coarse = await page.evaluate(() => ({
@@ -125,6 +127,16 @@ try {
   };
 
   await collect("shell");
+
+  await page.locator("[data-toolchest-btn]").click();
+  await page.locator(".toolchest-panel").waitFor();
+  await collect("tool-chest", ".toolchest-panel");
+  await page.locator(".toolchest-tile").first().click();
+  await settlePage(page);
+  await collect("image-overrides", ".context-bar");
+  await page.keyboard.press("Escape");
+  await page.locator('.dock-tab[data-tab="pages"]').click();
+  await page.locator(".toolchest-panel").waitFor({ state: "detached" });
 
   await page.keyboard.press("a");
   await page.getByRole("button", { name: /New measurement options/ }).click();

@@ -1,3 +1,4 @@
+import { normalizeSha256 } from "../../../model/assets";
 import type { ContentResource, ImageAsset, Project, ToolSet } from "../../../model/types";
 import {
   collectSetAssetHashes,
@@ -37,6 +38,10 @@ export function resourcesForImportedSets(
   return resourcesForHashes(collectSetsAssetHashes(plans), resources);
 }
 
+function normalizeAssetHash(asset: Pick<ImageAsset, "sha256">): string {
+  return normalizeSha256(asset.sha256) ?? "";
+}
+
 /**
  * Adds missing content-addressed resources to a project's assets map in the
  * caller's mutation (one undo step), deduping against existing hashes.
@@ -47,6 +52,21 @@ export function addProjectResources(
   newAssetId: () => string,
 ): ImageAsset[] {
   const plan = planProjectResourceImport(project, resources);
+  // A matched pre-31 asset may lack its content address; record the final-byte
+  // hash and kind so every later lookup deduplicates by hash alone.
+  for (const asset of plan.existing) {
+    const resource = resources.find(
+      (candidate) =>
+        (candidate.kind !== "svg" &&
+          candidate.data &&
+          asset.mime === candidate.mime &&
+          asset.data === candidate.data) ||
+        normalizeAssetHash(asset) === normalizeAssetHash(candidate),
+    );
+    if (!resource) continue;
+    if (normalizeAssetHash(asset) !== resource.sha256) asset.sha256 = resource.sha256;
+    if (asset.kind !== resource.kind) asset.kind = resource.kind;
+  }
   const added: ImageAsset[] = [];
   for (const resource of plan.missing) {
     const id = newAssetId();

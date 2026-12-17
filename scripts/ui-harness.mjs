@@ -443,6 +443,75 @@ export async function seedSchedules(page) {
 }
 
 /**
+ * Seeds one project Tool Chest set with a content-addressed PNG image tool, so
+ * the accessibility, touch-target, UI-scale and visual gates inspect the real
+ * image-tile, thumbnail and override UI.
+ */
+export async function seedToolChest(page) {
+  await page.evaluate(async () => {
+    const store = window.__gridscalr?.store;
+    if (!store?.project) return;
+    const data =
+      "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
+    const bytes = Uint8Array.from(atob(data.split(",")[1]), (char) => char.charCodeAt(0));
+    const digest = await crypto.subtle.digest("SHA-256", bytes);
+    const sha256 = [...new Uint8Array(digest)]
+      .map((value) => value.toString(16).padStart(2, "0"))
+      .join("");
+    store.mutate((project) => {
+      const now = new Date().toISOString();
+      project.assets.asset_harness_decal = {
+        id: "asset_harness_decal",
+        name: "Decal.png",
+        kind: "png",
+        mime: "image/png",
+        sha256,
+        width: 1,
+        height: 1,
+        byteSize: bytes.length,
+        data,
+      };
+      project.toolChest = {
+        version: 1,
+        sets: [
+          {
+            id: "set_harness_media",
+            name: "Site media",
+            icon: "toolbox",
+            tags: ["media"],
+            favorite: false,
+            order: 0,
+            revision: 1,
+            updatedAt: now,
+            tools: [
+              {
+                id: "tool_harness_decal",
+                name: "Decal",
+                type: "image",
+                mode: "copy",
+                payload: {
+                  assetHash: sha256,
+                  assetKind: "png",
+                  widthPt: 30,
+                  heightPt: 30,
+                  imageMode: "background",
+                  opacity: 0.8,
+                },
+                tags: ["media"],
+                favorite: false,
+                createdAt: now,
+                updatedAt: now,
+              },
+            ],
+          },
+        ],
+      };
+    }, "change");
+  });
+  await settlePage(page);
+}
+
+/**
  * Removes every saved takeoff table and its placements so the Takeoff tab
  * renders the no-table preview. Only the documentation capture uses it: the demo
  * project ships one table, and the preview state must be documented from the

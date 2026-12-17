@@ -6,6 +6,7 @@ import {
   openDemoProject,
   openMarkupsItem,
   repoRoot,
+  seedToolChest,
   settlePage,
   startVite,
   waitForToastsGone,
@@ -249,12 +250,24 @@ try {
   await hub.getByLabel("Count type name: Socket").waitFor();
   await page.waitForTimeout(300);
   await capture("count-types.png");
+  await page.keyboard.press("Escape");
+  await hub.waitFor({ state: "detached" });
+
+  await seedToolChest(page);
+  await page.locator("[data-toolchest-btn]").click();
+  await page.locator(".toolchest-panel").waitFor();
+  await page.locator(".toolchest-tile-thumb").waitFor();
+  await page.waitForFunction(() => {
+    const image = document.querySelector(".toolchest-tile-thumb");
+    return Boolean(image?.complete && image.naturalWidth > 0);
+  });
+  await capture("toolchest.png");
 
   assert.equal(failed, false, "Visual regression differences were found.");
   console.log(
     update
-      ? "Visual baselines updated: 5 screens."
-      : `Visual regression passed: 5 screens, tolerance ${tolerance.maxDiffPixels} px / ${tolerance.maxChannelDelta} channel.`,
+      ? "Visual baselines updated: 6 screens."
+      : `Visual regression passed: 6 screens, tolerance ${tolerance.maxDiffPixels} px / ${tolerance.maxChannelDelta} channel.`,
   );
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);

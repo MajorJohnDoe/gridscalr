@@ -46,6 +46,7 @@ import type {
   RecoveryRecord,
 } from "../features/sessionRecovery";
 import type { DroppedFile } from "../features/pageFileDrop";
+import { dropImageFilesOnToolChest } from "../features/toolChest";
 
 export interface ProjectSessionHost {
   resetProject(): Promise<void>;
@@ -621,6 +622,7 @@ export class ProjectSession {
     files: readonly DroppedFile[],
     point: { x: number; y: number },
   ): Promise<void> {
+    if (dropImageFilesOnToolChest(files, point)) return;
     const handled = await this.host.pageDrop.drop(files, point);
     if (!handled && files.length) await this.openPath(files[0].path ?? files[0].name);
   }

@@ -531,6 +531,14 @@ src/features/toolChest/io/libraryController.ts async load/write boundary and sna
 src/features/toolChest/io/toolsFileV2.ts .gridscalr-tools format version 2 with resource manifest
 src/features/toolChest/ui/storagePanel.ts manager storage view, budgets and confirmed cleanup action
 src/styles/toolChestMedia.css Tool Chest storage manager and resource styles
+src/features/toolChest/model/imageTool.ts pure image-tool payloads, references and defaults
+src/features/toolChest/model/imagePlacement.ts pure image overrides, ghost geometry and placed item
+src/features/toolChest/io/imageToolIntake.ts image-tool import limits, final-byte hash and resource conversion
+src/features/toolChest/io/imageThumbnails.ts lazy stored-resource thumbnails in the evictable cache
+src/features/toolChest/imageTools.ts image-tool intake and save/update across homes
+src/features/toolChest/ui/imageToolDialog.ts image picker and per-file result dialog
+src/features/toolChest/ui/imageDrop.ts set PNG/JPEG drop target and native drop bridge
+src/styles/toolChestImages.css image-tool thumbnails, results, drop and override styles
 src/model/assets.ts          schema 31 asset kinds, content descriptors, limits and canonical JSON
 src/model/svgArtwork.ts      normalized sanitized-SVG primitives, limits, safe paint/id and element measurement
 src/model/svgArtworkValidation.ts structural SVG artwork validation called by the doctor and parser

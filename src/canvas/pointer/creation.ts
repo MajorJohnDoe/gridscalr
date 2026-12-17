@@ -327,6 +327,7 @@ const SNAP_TOOLS: ReadonlySet<ToolId> = new Set([
   "arrow",
   "count",
   "symbol",
+  "image",
 ]);
 
 export function toolUsesSnapping(tool: ToolId): boolean {

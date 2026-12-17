@@ -17,6 +17,8 @@ import { openSaveToolDialog } from "./saveDialog";
 import { handleGridKeys, renderToolTile, templateResolvesForTile } from "./tiles";
 import { showSetMenu } from "./menus";
 import { activateTile, showTileMenu } from "./tileMenus";
+import { imageToolResourceMissing } from "../imageResources";
+import { openAddImageToolsFlow } from "./imageToolDialog";
 
 /**
  * Panel main-column views (search, favourites, recent, own sets) with the
@@ -41,6 +43,8 @@ function typeWord(type: ToolChestTool["type"]): string {
 
 export function renderMain(main: HTMLElement, callbacks: PanelHostCallbacks): void {
   main.replaceChildren();
+  delete main.dataset.toolchestSet;
+  delete main.dataset.toolchestSource;
   const state = getToolChestState();
   const projectSets = getProjectToolSets();
   const localSets = getLocalToolSets();
@@ -141,6 +145,20 @@ function renderOwnSet(
     el("span", "settings-badge", homeLabel(home)),
     el("span", "toolchest-set-count", t("toolChest.toolCount", { count: set.tools.length })),
   );
+  const addImageBtn = el(
+    "button",
+    "toolchest-icon-btn toolchest-set-image-btn",
+  ) as HTMLButtonElement;
+  addImageBtn.type = "button";
+  addImageBtn.innerHTML = icon("image", 15);
+  addImageBtn.title = t("toolChest.image.addAction");
+  addImageBtn.setAttribute("aria-label", t("toolChest.image.addAction"));
+  addImageBtn.disabled = home === "project" && store.readOnly;
+  addImageBtn.addEventListener("click", () => {
+    void openAddImageToolsFlow(home, set.id).then((changed) => {
+      if (changed) callbacks.refresh();
+    });
+  });
   const menuBtn = el("button", "toolchest-icon-btn") as HTMLButtonElement;
   menuBtn.type = "button";
   menuBtn.innerHTML = icon("moreHorizontal", 15);
@@ -149,7 +167,9 @@ function renderOwnSet(
   menuBtn.addEventListener("click", () =>
     showSetMenu(menuBtn, { kind: "set", source: home, setId: set.id }, callbacks.refresh),
   );
-  header.append(menuBtn);
+  header.append(addImageBtn, menuBtn);
+  main.dataset.toolchestSource = home;
+  main.dataset.toolchestSet = set.id;
   main.append(header);
   if (set.description) main.append(el("p", "toolchest-set-description", set.description));
   if (store.readOnly && home === "project") {
@@ -181,7 +201,7 @@ function renderOwnSet(
 
 function toolGrid(hits: ToolSearchHit[], callbacks: PanelHostCallbacks): HTMLElement {
   const grid = el("div", "toolchest-grid");
-  grid.setAttribute("role", "grid");
+  grid.setAttribute("role", "group");
   grid.setAttribute("aria-label", t("toolChest.title"));
   const armed = getArmedTool();
   hits.forEach((hit) => {
@@ -194,10 +214,12 @@ function toolGrid(hits: ToolSearchHit[], callbacks: PanelHostCallbacks): HTMLEle
       renderToolTile({
         tool: hit.tool,
         sourceLabel: homeLabel(hit.source),
+        source: hit.source,
         setName: hit.set.name,
         armed: isArmed,
         missingTemplate:
           hit.tool.type === "templateRef" && !templateResolvesForTile(hit.tool, hit.source),
+        missingImage: hit.tool.type === "image" && imageToolResourceMissing(hit.tool, hit.source),
         dragRef:
           hit.tool.type === "templateRef"
             ? undefined

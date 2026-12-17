@@ -27,6 +27,7 @@ function browserFilePicker(accept: string): Promise<File | null> {
       return;
     }
     input.value = "";
+    input.multiple = false;
     input.accept = accept;
     const cleanup = () => {
       input.removeEventListener("change", onChange);
@@ -146,6 +147,57 @@ export async function pickImage(): Promise<File | null> {
     return new File([new Uint8Array(bytes).buffer], name, { type: mime });
   }
   return browserFilePicker("image/png,image/jpeg,.png,.jpg,.jpeg");
+}
+
+function browserFilePickerMany(accept: string): Promise<File[]> {
+  return new Promise((resolve) => {
+    const input = document.querySelector<HTMLInputElement>("#browser-file-input");
+    if (!input) {
+      resolve([]);
+      return;
+    }
+    input.value = "";
+    input.multiple = true;
+    input.accept = accept;
+    const cleanup = () => {
+      input.removeEventListener("change", onChange);
+      input.removeEventListener("cancel", onCancel);
+    };
+    const onChange = () => {
+      const files = [...(input.files ?? [])];
+      cleanup();
+      resolve(files);
+    };
+    const onCancel = () => {
+      cleanup();
+      resolve([]);
+    };
+    input.addEventListener("change", onChange, { once: true });
+    input.addEventListener("cancel", onCancel, { once: true });
+    input.click();
+  });
+}
+
+/** Picks one or more PNG/JPEG files for Verktygslådan image tools. */
+export async function pickImages(): Promise<File[]> {
+  if (isTauri) {
+    const { open } = await import("@tauri-apps/plugin-dialog");
+    const chosen = await open({
+      multiple: true,
+      directory: false,
+      filters: [{ name: t("platform.imageFilter"), extensions: ["png", "jpg", "jpeg"] }],
+    });
+    const paths = Array.isArray(chosen) ? chosen : chosen ? [chosen] : [];
+    const files: File[] = [];
+    for (const path of paths) {
+      const name = path.split(/[\\/]/).pop() ?? "Image.png";
+      const mime = /\.png$/i.test(name) ? "image/png" : "image/jpeg";
+      const bytes = await readFileBytes(path);
+      files.push(new File([new Uint8Array(bytes).buffer], name, { type: mime }));
+    }
+    return files;
+  }
+  return browserFilePickerMany("image/png,image/jpeg,.png,.jpg,.jpeg");
 }
 
 export async function pickProject(): Promise<PickedProject | null> {

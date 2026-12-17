@@ -78,7 +78,16 @@ export type Draft =
   | { kind: "area-rect"; start: Point; current: Point }
   | { kind: "area-ellipse"; start: Point; current: Point }
   /** Ghost preview of an armed Verktygslådan copy-mode tool (translated snapshot). */
-  | { kind: "toolChest"; points: Point[]; cursor: Point };
+  | { kind: "toolChest"; points: Point[]; cursor: Point }
+  /** Ghost preview of an armed image tool: filled image or a safe outline. */
+  | {
+      kind: "toolChestImage";
+      points: Point[];
+      cursor: Point;
+      imageSrc?: string;
+      opacity: number;
+      rotation: number;
+    };
 
 export interface DraftStyle {
   color: string;
@@ -182,6 +191,24 @@ function drawMeasurePreviewLabel(
       secondary,
     ),
   );
+}
+
+const draftPreviewImages = new Map<string, HTMLImageElement>();
+const draftPreviewFailures = new Set<string>();
+
+function draftPreviewImage(src: string | undefined): HTMLImageElement | null {
+  if (!src || typeof Image === "undefined" || draftPreviewFailures.has(src)) return null;
+  const existing = draftPreviewImages.get(src);
+  if (existing) return existing.complete && existing.naturalWidth > 0 ? existing : null;
+  const image = new Image();
+  image.onload = () => draftPreviewImages.set(src, image);
+  image.onerror = () => {
+    draftPreviewImages.delete(src);
+    draftPreviewFailures.add(src);
+  };
+  image.src = src;
+  draftPreviewImages.set(src, image);
+  return image.complete && image.naturalWidth > 0 ? image : null;
 }
 
 /** Paints every draft kind in screen space. Pointer state stays in CanvasView. */
@@ -508,6 +535,33 @@ export function drawDraft(ctx: CanvasRenderingContext2D, scene: DraftScene): voi
       ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
+    }
+    ctx.restore();
+    return;
+  }
+
+  if (draft.kind === "toolChestImage") {
+    const points = draft.points.map((p) => scene.toScreen(p));
+    if (points.length < 2) return;
+    const [first, second] = points;
+    const center = midpoint(first, second);
+    const opacity = Math.max(0, Math.min(1, draft.opacity));
+    const image = draftPreviewImage(draft.imageSrc);
+    ctx.save();
+    ctx.translate(center.x, center.y);
+    ctx.rotate((draft.rotation * Math.PI) / 180);
+    ctx.translate(-center.x, -center.y);
+    if (image) {
+      ctx.globalAlpha *= opacity;
+      ctx.drawImage(image, first.x, first.y, second.x - first.x, second.y - first.y);
+    } else {
+      // No decoded bitmap yet (or a missing resource): a neutral dashed
+      // outline, never a black rectangle.
+      ctx.globalAlpha = 0.55;
+      ctx.strokeStyle = scene.style.color;
+      ctx.lineWidth = Math.max(1, scene.style.strokeWidth * zoom);
+      ctx.setLineDash([5, 4]);
+      ctx.strokeRect(first.x, first.y, second.x - first.x, second.y - first.y);
     }
     ctx.restore();
     return;

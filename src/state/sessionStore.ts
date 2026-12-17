@@ -64,6 +64,7 @@ export function toolLayerKind(tool: ToolId): LayerKind | null {
     case "stamp":
     case "delta":
     case "symbol":
+    case "image":
       return "draw";
     case "pan":
     case "select":

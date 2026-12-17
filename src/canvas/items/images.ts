@@ -13,7 +13,22 @@ export function drawImageItem(
   if (points.length < 2) return;
   const project = context.project;
   const asset = project ? imageAssetForItem(project, item) : undefined;
-  if (!asset) return;
+  const prefix =
+    asset?.mime === "image/png"
+      ? "data:image/png;base64,"
+      : asset?.mime === "image/jpeg"
+        ? "data:image/jpeg;base64,"
+        : null;
+  if (
+    !asset ||
+    !prefix ||
+    asset.kind === "svg" ||
+    typeof asset.data !== "string" ||
+    !asset.data.startsWith(prefix) ||
+    asset.data.length <= prefix.length
+  ) {
+    return;
+  }
   const image = context.imageElement(asset);
   if (!image) return;
   const rect = expandRect(points[0], points[1]);
