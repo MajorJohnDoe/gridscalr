@@ -4251,7 +4251,7 @@
   "toolChest.svg.rejectedRead": "SVG-filen kunde inte läsas.",
   "toolChest.svg.rejectedEncoding": "SVG-filen är inte giltig UTF-8-text.",
   "toolChest.svg.rejectedMalformed": "Filen är inte välformad XML.",
-  "toolChest.svg.rejectedDoctype": "DOCTYPE och egna entiteter är inte tillåtna i SVG-filer.",
+  "toolChest.svg.rejectedDoctype": "Endast standard-DOCTYPE för SVG 1.1 är tillåten; andra DOCTYPE-deklarationer och egna entiteter är inte tillåtna.",
   "toolChest.svg.rejectedEntity": "Egna eller numeriska XML-entiteter är inte tillåtna.",
   "toolChest.svg.rejectedProcessingInstruction": "XML-instruktioner (processing instructions) är inte tillåtna.",
   "toolChest.svg.rejectedCdata": "CDATA-avsnitt är inte tillåtna.",

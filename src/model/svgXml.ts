@@ -31,6 +31,15 @@ const MAX_XML_DEPTH = 64;
 const MAX_XML_ELEMENTS = 20000;
 const MAX_XML_TEXT = 2 * 1024 * 1024;
 
+/**
+ * The only DOCTYPE accepted: the exact standard SVG 1.1 PUBLIC header, with
+ * whitespace and single/double quote spelling tolerated. It is literal
+ * metadata; no DTD is fetched, parsed or expanded and no internal subset or
+ * entity is allowed.
+ */
+const STANDARD_SVG_DOCTYPE =
+  /^<!DOCTYPE\s+svg\s+PUBLIC\s+(?:"-\/\/W3C\/\/DTD SVG 1\.1\/\/EN"|'-\/\/W3C\/\/DTD SVG 1\.1\/\/EN')\s+(?:"http:\/\/www\.w3\.org\/Graphics\/SVG\/1\.1\/DTD\/svg11\.dtd"|'http:\/\/www\.w3\.org\/Graphics\/SVG\/1\.1\/DTD\/svg11\.dtd')\s*>$/;
+
 const ENTITY_MAP: Readonly<Record<string, string>> = {
   amp: "&",
   lt: "<",
@@ -90,7 +99,7 @@ class Parser {
 
   parse(): XmlElement {
     this.parseXmlDeclaration();
-    this.skipMisc();
+    this.skipProlog();
     if (this.index >= this.source.length) fail("noRootSvg");
     if (this.source.startsWith("<!", this.index)) this.rejectDeclaration();
     if (this.source.startsWith("<?", this.index)) fail("processingInstructionForbidden");
@@ -115,6 +124,35 @@ class Parser {
 
   private skipWhitespace(): void {
     while (isWhitespace(this.source[this.index])) this.index += 1;
+  }
+
+  private skipProlog(): void {
+    let doctypeSeen = false;
+    for (;;) {
+      this.skipWhitespace();
+      if (this.source.startsWith("<!--", this.index)) {
+        this.skipComment();
+        continue;
+      }
+      if (this.source.startsWith("<!", this.index)) {
+        if (doctypeSeen || !this.source.startsWith("<!DOCTYPE", this.index)) {
+          this.rejectDeclaration();
+        }
+        this.parseStandardDoctype();
+        doctypeSeen = true;
+        continue;
+      }
+      if (this.source.startsWith("<?", this.index)) fail("processingInstructionForbidden");
+      return;
+    }
+  }
+
+  private parseStandardDoctype(): void {
+    const end = this.source.indexOf(">", this.index + 9);
+    if (end < 0) fail("doctypeForbidden");
+    const raw = this.source.slice(this.index, end + 1);
+    if (raw.includes("[") || !STANDARD_SVG_DOCTYPE.test(raw)) fail("doctypeForbidden");
+    this.index = end + 1;
   }
 
   private skipMisc(): void {

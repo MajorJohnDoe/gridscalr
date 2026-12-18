@@ -4251,7 +4251,7 @@
   "toolChest.svg.rejectedRead": "The SVG file could not be read.",
   "toolChest.svg.rejectedEncoding": "The SVG file is not valid UTF-8 text.",
   "toolChest.svg.rejectedMalformed": "The file is not well-formed XML.",
-  "toolChest.svg.rejectedDoctype": "DOCTYPE and custom entities are not allowed in SVG files.",
+  "toolChest.svg.rejectedDoctype": "Only the standard SVG 1.1 DOCTYPE is allowed; other DOCTYPE declarations and custom entities are not.",
   "toolChest.svg.rejectedEntity": "Custom or numeric XML entities are not allowed.",
   "toolChest.svg.rejectedProcessingInstruction": "XML processing instructions are not allowed.",
   "toolChest.svg.rejectedCdata": "CDATA sections are not allowed.",

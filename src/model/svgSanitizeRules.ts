@@ -22,12 +22,22 @@ export interface SvgSanitizeError {
 
 export const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
 export const SODIPODI_NAMESPACE = "http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd";
+export const OLD_SODIPODI_NAMESPACE = "http://inkscape.sourceforge.net/DTD/sodipodi-0.dtd";
+
+const SODIPODI_NAMESPACES: ReadonlySet<string> = new Set([
+  SODIPODI_NAMESPACE,
+  OLD_SODIPODI_NAMESPACE,
+]);
+
+const INKSCAPE_NAMESPACES: ReadonlySet<string> = new Set([
+  "http://www.inkscape.org/namespaces/inkscape",
+  "http://www.inkscape.org/namespaces/inkscape/",
+]);
 
 /** Closed harmless editor metadata namespaces (Inkscape and Sodipodi). */
 export const EDITOR_NAMESPACES: ReadonlySet<string> = new Set([
-  SODIPODI_NAMESPACE,
-  "http://www.inkscape.org/namespaces/inkscape",
-  "http://www.inkscape.org/namespaces/inkscape/",
+  ...SODIPODI_NAMESPACES,
+  ...INKSCAPE_NAMESPACES,
 ]);
 
 export const SHAPE_GEOMETRY: Readonly<Record<string, ReadonlySet<string>>> = {
@@ -143,20 +153,38 @@ function isEditorAttribute(
   return uri !== undefined && EDITOR_NAMESPACES.has(uri);
 }
 
-/** True for the closed `<sodipodi:namedview>` editor metadata element. */
+function isXmlSpace(value: string): boolean {
+  const normalized = value.trim();
+  return normalized === "default" || normalized === "preserve";
+}
+
+/** True for the closed ignored Inkscape/Sodipodi editor metadata elements. */
 export function isIgnoredEditorElement(
   name: string,
   namespaces: ReadonlyMap<string, string>,
 ): boolean {
   const parts = localName(name);
-  if (!parts?.prefix || parts.local.toLowerCase() !== "namedview") return false;
-  return namespaces.get(parts.prefix) === SODIPODI_NAMESPACE;
+  if (!parts?.prefix) return false;
+  const uri = namespaces.get(parts.prefix);
+  if (uri === undefined) return false;
+  const local = parts.local.toLowerCase();
+  if (local === "namedview") return SODIPODI_NAMESPACES.has(uri);
+  if (local === "perspective") return INKSCAPE_NAMESPACES.has(uri);
+  return false;
 }
 
-/** `<defs>` with no element children and no non-whitespace text. */
-export function isEmptyDefs(node: XmlElement): boolean {
+/** Empty `<defs>` or one whose only element children are ignored editor metadata. */
+export function isIgnorableDefs(
+  node: XmlElement,
+  namespaces: ReadonlyMap<string, string>,
+): boolean {
   for (const child of node.children) {
-    if (child.kind === "element" || child.value.trim()) return false;
+    if (child.kind === "text") {
+      if (child.value.trim()) return false;
+      continue;
+    }
+    const childNamespaces = namespaceMap(child.attributes, namespaces);
+    if (!isIgnoredEditorElement(child.name, childNamespaces)) return false;
   }
   return true;
 }
@@ -245,6 +273,7 @@ export function parseElementStyle(attributes: readonly XmlAttribute[]):
       ok: true;
       style?: SvgStyle;
       color?: SvgColorContext;
+      displayNone?: boolean;
       matrix: Matrix | null;
       id?: string;
     }
@@ -278,6 +307,7 @@ export function parseElementStyle(attributes: readonly XmlAttribute[]):
     ok: true,
     ...(parsedStyle.style ? { style: parsedStyle.style } : {}),
     ...(parsedStyle.color ? { color: parsedStyle.color } : {}),
+    ...(parsedStyle.displayNone ? { displayNone: true } : {}),
     matrix,
     ...(rawId !== undefined ? { id: rawId } : {}),
   };
@@ -302,6 +332,10 @@ export function checkAttributeNames(
     if (attrLocal === "href" || attrLocal === "src") {
       return fail("externalReferenceForbidden", attribute.name.slice(0, 40));
     }
+    if (attribute.name === "xml:space") {
+      if (!isXmlSpace(attribute.value)) return fail("invalidAttribute", "xml:space");
+      continue;
+    }
     if (attribute.name.includes(":")) {
       if (isEditorAttribute(attribute.name, namespaces)) continue;
       return fail("namespaceForbidden", attribute.name.slice(0, 40));
@@ -321,7 +355,10 @@ export function parseRootAttributes(
       attribute.name === "viewBox" ||
       attribute.name === "width" ||
       attribute.name === "height" ||
+      attribute.name === "x" ||
+      attribute.name === "y" ||
       attribute.name === "version" ||
+      attribute.name === "zoomAndPan" ||
       attribute.name === "preserveAspectRatio" ||
       attribute.name === "id" ||
       attribute.name === "transform" ||
@@ -336,6 +373,10 @@ export function parseRootAttributes(
       return fail("eventAttributeForbidden", attribute.name.slice(0, 40));
     if (attrLocal === "href" || attrLocal === "src") {
       return fail("externalReferenceForbidden", attribute.name.slice(0, 40));
+    }
+    if (attribute.name === "xml:space") {
+      if (!isXmlSpace(attribute.value)) return fail("invalidAttribute", "xml:space");
+      continue;
     }
     if (attribute.name.includes(":")) {
       if (isEditorAttribute(attribute.name, namespaces)) continue;
