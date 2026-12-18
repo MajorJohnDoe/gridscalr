@@ -1,5 +1,10 @@
 import { parseTransformList, type Matrix } from "./svgTransform";
-import { PRESENTATION_ATTRIBUTES, parseStyleAttributes, unsafeCssValue } from "./svgStyle";
+import {
+  PRESENTATION_ATTRIBUTES,
+  parseStyleAttributes,
+  unsafeCssValue,
+  type SvgColorContext,
+} from "./svgStyle";
 import type { XmlAttribute, XmlElement } from "./svgXml";
 import type { SvgStyle } from "./svgArtwork";
 
@@ -16,6 +21,14 @@ export interface SvgSanitizeError {
 }
 
 export const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
+export const SODIPODI_NAMESPACE = "http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd";
+
+/** Closed harmless editor metadata namespaces (Inkscape and Sodipodi). */
+export const EDITOR_NAMESPACES: ReadonlySet<string> = new Set([
+  SODIPODI_NAMESPACE,
+  "http://www.inkscape.org/namespaces/inkscape",
+  "http://www.inkscape.org/namespaces/inkscape/",
+]);
 
 export const SHAPE_GEOMETRY: Readonly<Record<string, ReadonlySet<string>>> = {
   rect: new Set(["x", "y", "width", "height", "rx", "ry"]),
@@ -120,12 +133,39 @@ export function checkSvgNamespaces(
   return { ok: true, local: parts.local };
 }
 
+function isEditorAttribute(
+  name: string,
+  namespaces: ReadonlyMap<string, string> | undefined,
+): boolean {
+  const parts = localName(name);
+  if (!parts?.prefix || !namespaces) return false;
+  const uri = namespaces.get(parts.prefix);
+  return uri !== undefined && EDITOR_NAMESPACES.has(uri);
+}
+
+/** True for the closed `<sodipodi:namedview>` editor metadata element. */
+export function isIgnoredEditorElement(
+  name: string,
+  namespaces: ReadonlyMap<string, string>,
+): boolean {
+  const parts = localName(name);
+  if (!parts?.prefix || parts.local.toLowerCase() !== "namedview") return false;
+  return namespaces.get(parts.prefix) === SODIPODI_NAMESPACE;
+}
+
+/** `<defs>` with no element children and no non-whitespace text. */
+export function isEmptyDefs(node: XmlElement): boolean {
+  for (const child of node.children) {
+    if (child.kind === "element" || child.value.trim()) return false;
+  }
+  return true;
+}
+
 export function scanIgnoredAttributes(
   attributes: readonly XmlAttribute[],
 ): SvgSanitizeError | null {
   for (const attribute of attributes) {
     if (attribute.name === "xmlns" || attribute.name.startsWith("xmlns:")) continue;
-    const lower = attribute.name.toLowerCase();
     const parts = localName(attribute.name);
     const attrLocal = (parts?.local ?? attribute.name).toLowerCase();
     if (attrLocal.startsWith("on"))
@@ -133,7 +173,7 @@ export function scanIgnoredAttributes(
     if (attrLocal === "href" || attrLocal === "src") {
       return fail("externalReferenceForbidden", attribute.name.slice(0, 40));
     }
-    if (lower === "style") {
+    if (attrLocal === "style") {
       const unsafe = unsafeCssValue(attribute.value);
       if (unsafe) return fail(unsafe, "style");
     }
@@ -200,9 +240,15 @@ export function styleWithTransform(
   return Object.keys(next).length ? next : undefined;
 }
 
-export function parseElementStyle(
-  attributes: readonly XmlAttribute[],
-): { ok: true; style?: SvgStyle; matrix: Matrix | null; id?: string } | SvgSanitizeError {
+export function parseElementStyle(attributes: readonly XmlAttribute[]):
+  | {
+      ok: true;
+      style?: SvgStyle;
+      color?: SvgColorContext;
+      matrix: Matrix | null;
+      id?: string;
+    }
+  | SvgSanitizeError {
   const styleAttributes: XmlAttribute[] = [];
   let transformValue: string | undefined;
   let rawId: string | undefined;
@@ -231,6 +277,7 @@ export function parseElementStyle(
   return {
     ok: true,
     ...(parsedStyle.style ? { style: parsedStyle.style } : {}),
+    ...(parsedStyle.color ? { color: parsedStyle.color } : {}),
     matrix,
     ...(rawId !== undefined ? { id: rawId } : {}),
   };
@@ -239,6 +286,7 @@ export function parseElementStyle(
 export function checkAttributeNames(
   attributes: readonly XmlAttribute[],
   geometry: ReadonlySet<string> | null,
+  namespaces: ReadonlyMap<string, string>,
 ): SvgSanitizeError | null {
   for (const attribute of attributes) {
     if (attribute.name === "xmlns" || attribute.name.startsWith("xmlns:")) continue;
@@ -254,8 +302,45 @@ export function checkAttributeNames(
     if (attrLocal === "href" || attrLocal === "src") {
       return fail("externalReferenceForbidden", attribute.name.slice(0, 40));
     }
-    if (attribute.name.includes(":"))
+    if (attribute.name.includes(":")) {
+      if (isEditorAttribute(attribute.name, namespaces)) continue;
       return fail("namespaceForbidden", attribute.name.slice(0, 40));
+    }
+    return fail("unsupportedAttribute", attribute.name.slice(0, 40));
+  }
+  return null;
+}
+
+export function parseRootAttributes(
+  attributes: readonly XmlAttribute[],
+  namespaces: ReadonlyMap<string, string>,
+): SvgSanitizeError | null {
+  for (const attribute of attributes) {
+    if (attribute.name === "xmlns" || attribute.name.startsWith("xmlns:")) continue;
+    if (
+      attribute.name === "viewBox" ||
+      attribute.name === "width" ||
+      attribute.name === "height" ||
+      attribute.name === "version" ||
+      attribute.name === "preserveAspectRatio" ||
+      attribute.name === "id" ||
+      attribute.name === "transform" ||
+      attribute.name === "style" ||
+      PRESENTATION_ATTRIBUTES.has(attribute.name)
+    ) {
+      continue;
+    }
+    const parts = localName(attribute.name);
+    const attrLocal = (parts?.local ?? attribute.name).toLowerCase();
+    if (attrLocal.startsWith("on"))
+      return fail("eventAttributeForbidden", attribute.name.slice(0, 40));
+    if (attrLocal === "href" || attrLocal === "src") {
+      return fail("externalReferenceForbidden", attribute.name.slice(0, 40));
+    }
+    if (attribute.name.includes(":")) {
+      if (isEditorAttribute(attribute.name, namespaces)) continue;
+      return fail("namespaceForbidden", attribute.name.slice(0, 40));
+    }
     return fail("unsupportedAttribute", attribute.name.slice(0, 40));
   }
   return null;

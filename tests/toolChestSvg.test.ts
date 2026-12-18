@@ -54,6 +54,15 @@ import { withTestPageIds } from "./helpers/pages";
 const NOW = "2026-01-01T00:00:00.000Z";
 const SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g><rect x="2" y="2" width="20" height="20" rx="3" fill="#e30613"/><circle cx="12" cy="12" r="5" fill="#ffffff" fill-opacity="0.5"/></g></svg>`;
 const SVG_TWO = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><polygon points="0,0 10,0 5,9" fill="blue"/></svg>`;
+const INKSCAPE_SVG = `<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg xmlns="http://www.w3.org/2000/svg"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   width="200" height="200" version="1.0" sodipodi:docname="Sign.svg" inkscape:version="1.0">
+  <defs id="defs26" />
+  <sodipodi:namedview inkscape:zoom="1" inkscape:pageopacity="0" />
+  <rect style="enable-background:accumulate;color:#000000;" x="10" y="10" width="20" height="20" fill="#9B2423" id="rect1" />
+</svg>`;
 
 function deleteToolLibraryDb(): Promise<void> {
   return new Promise((resolve) => {
@@ -192,6 +201,32 @@ describe("SVG tool intake, dedup and batch writes", () => {
       [tools[0].payload!.assetHash!, tools[2].payload!.assetHash!].sort(),
     );
     expect(SVG).toBe(before);
+  });
+
+  it("ingests Inkscape/Wikimedia editor metadata as a normalized SVG resource", async () => {
+    const result = await ingestSvgToolInput({
+      name: "Sign.svg",
+      file: svgFile("Sign.svg", INKSCAPE_SVG),
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.artwork.viewBox).toEqual({ x: 0, y: 0, width: 200, height: 200 });
+    expect(result.artwork.elements).toHaveLength(1);
+    expect(result.artwork.elements[0]).toMatchObject({
+      type: "rect",
+      id: "rect1",
+      style: { fill: "#9b2423" },
+    });
+    expect(result.resource).toMatchObject({
+      kind: "svg",
+      mime: "image/svg+xml",
+      width: 200,
+      height: 200,
+    });
+    expect(canonicalJson(result.resource.svg)).toBe(canonicalJson(result.artwork));
+    expect(canonicalJson(result.resource.svg)).not.toMatch(
+      /namedview|defs|inkscape|sodipodi|http:\/\/|enable-background/i,
+    );
   });
 
   it("commits a project batch as one undo step and a local batch as one library write", async () => {

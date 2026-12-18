@@ -1446,12 +1446,17 @@ fältuppsättning eller urval.
   grundformer (`rect`, `circle`, `ellipse`, `line`, `polyline`, `polygon`),
   `path`, `g`, transformeringar och säkra presentations- och
   `style`-attribut normaliseras till schema 31-grafik; XML-prolog, kommentarer,
-  `title`, `desc` och `metadata` ignoreras. Skript, händelseattribut,
-  `foreignObject`, `image`, alla `href`/`xlink:href`, `use`/`symbol`/`defs`,
-  CSS `@import`/`url()`, externa typsnitt, animationer, `<text>`, gradienter,
-  filter, masker och andra ej stödda element avvisas med egen orsak; felaktig
-  XML och gränserna (2 MiB rå/normaliserad, 4 000 element, djup 32,
-  100 000 path-punkter) avvisas också. Normaliserad grafik hashas med SHA-256
+  `title`, `desc`, `metadata`, tomma `<defs/>` och ofarlig redigeringsmetadata
+  från Inkscape/Sodipodi (namnrymdsattribut och `<sodipodi:namedview>`)
+  ignoreras efter genomsökning efter förbjudet innehåll, säkra
+  `color`/`currentColor`-värden löses in i den normaliserade fyllningen/linjen
+  och `enable-background` godtas som en validerad no-op. Skript,
+  händelseattribut, `foreignObject`, `image`, alla `href`/`xlink:href`,
+  `use`/`symbol`/icke-tomma `defs`, okända eller fientliga namnrymder, obundna
+  prefix, `xml:base`, CSS `@import`/`url()`, externa typsnitt, animationer,
+  `<text>`, gradienter, filter, masker och andra ej stödda element avvisas med
+  egen orsak; felaktig XML och gränserna (2 MiB rå/normaliserad, 4 000 element,
+  djup 32, 100 000 path-punkter) avvisas också. Normaliserad grafik hashas med SHA-256
   och dedupliceras mot projektets resurser och datorns resurslager; källfilen
   läses en gång och ändras, refereras eller lagras aldrig. Rutorna visar ett
   SVG-märke och en miniatyr skapad från den sanerade grafiken. Placering visar
