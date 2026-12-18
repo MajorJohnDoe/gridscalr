@@ -94,7 +94,7 @@ describe("schematic symbol colour (#112)", () => {
     ]);
     const parsed = parseProject(serializeProject(project));
 
-    expect(SCHEMA_VERSION).toBe(32);
+    expect(SCHEMA_VERSION).toBe(33);
     expect(parsed.schemaVersion).toBe(SCHEMA_VERSION);
     expect(findItem(parsed, "item_custom").fillColor).toBe("#1f6fb2");
     expect(schematicSymbolColor(findItem(parsed, "item_custom"))).toBe("#1f6fb2");

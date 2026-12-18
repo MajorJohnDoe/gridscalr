@@ -4467,6 +4467,7 @@
   "projectIntegrity.issue.missingAssetHash": "An asset has no content hash yet.",
   "projectIntegrity.issue.duplicateAssetHash": "Two assets share the same content hash.",
   "projectIntegrity.issue.invalidSvgAssetData": "An SVG asset contains raw markup data.",
+  "projectIntegrity.issue.invalidRawSvgAsset": "A raw SVG asset has invalid or out-of-bounds stored data or dimensions.",
   "projectIntegrity.issue.invalidSvgArtwork": "An SVG artwork is malformed or out of bounds.",
   "projectIntegrity.issue.invalidSvgViewBox": "An SVG viewBox is invalid.",
   "projectIntegrity.issue.invalidSvgElementCount": "An SVG artwork has an invalid element count.",

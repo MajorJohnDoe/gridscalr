@@ -97,6 +97,13 @@ const SVG_ARTWORK_32 = {
 };
 const SVG_SHA_32 = createHash("sha256").update(canonicalJson(SVG_ARTWORK_32), "utf8").digest("hex");
 
+// Schema 33 raw SVG fallback source: synthetic inline markup only, never a
+// corpus file. The content hash and byte size cover the decoded raw bytes.
+const RAW_SVG_SOURCE = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 10"><text x="1" y="9">Raw</text></svg>`;
+const RAW_SVG_BYTES = Buffer.from(RAW_SVG_SOURCE, "utf8");
+const RAW_SVG_DATA = `data:image/svg+xml;base64,${RAW_SVG_BYTES.toString("base64")}`;
+const RAW_SVG_SHA = createHash("sha256").update(RAW_SVG_BYTES).digest("hex");
+
 function svgArtworkFor(version) {
   return version >= 32 ? SVG_ARTWORK_32 : SVG_ARTWORK;
 }
@@ -735,6 +742,19 @@ function assetsFor(version) {
       svg: artwork,
     };
   }
+  if (version >= 33) {
+    assets.asset_raw_svg_badge = {
+      id: "asset_raw_svg_badge",
+      name: "Raw badge.svg",
+      kind: "rawSvg",
+      mime: "image/svg+xml",
+      sha256: RAW_SVG_SHA,
+      width: 12,
+      height: 10,
+      byteSize: RAW_SVG_BYTES.length,
+      data: RAW_SVG_DATA,
+    };
+  }
   return assets;
 }
 
@@ -1030,6 +1050,28 @@ function toolChestFor(version) {
                   createdAt: NOW,
                   updatedAt: NOW,
                 },
+                ...(version >= 33
+                  ? [
+                      {
+                        id: "tool_raw_svg_badge",
+                        name: "Raw SVG badge",
+                        type: "svg",
+                        mode: "copy",
+                        payload: {
+                          assetHash: RAW_SVG_SHA,
+                          assetKind: "rawSvg",
+                          widthPt: 9,
+                          heightPt: 7.5,
+                          rotation: 0,
+                          opacity: 1,
+                        },
+                        tags: ["raw-svg"],
+                        favorite: false,
+                        createdAt: NOW,
+                        updatedAt: NOW,
+                      },
+                    ]
+                  : []),
               ]
             : []),
         ],
@@ -1139,5 +1181,6 @@ write("schema-29.gridscalr", buildFixture(29, { rich: true }));
 write("schema-30.gridscalr", buildFixture(30, { rich: true }));
 write("schema-31.gridscalr", buildFixture(31, { rich: true }));
 write("schema-32.gridscalr", buildFixture(32, { rich: true }));
+write("schema-33.gridscalr", buildFixture(33, { rich: true }));
 
-console.log("Wrote schema 1-22, schema-23-full through schema-32 fixtures.");
+console.log("Wrote schema 1-22, schema-23-full through schema-33 fixtures.");

@@ -52,8 +52,8 @@ export type {
   TakeoffTemplateSnapshot,
 } from "./driftTypes";
 
-/** Schema 31 supersedes schema 30: additive Phase 2 Tool Chest resources (ADR 0018, ADR 0019). */
-export const SCHEMA_VERSION = 32 as const;
+/** Schema 33 supersedes schema 32: additive raw SVG asset/resource storage (ADR 0021). */
+export const SCHEMA_VERSION = 33 as const;
 
 /**
  * How a source drawing is stored. `reference` points at the original file.
@@ -133,6 +133,7 @@ export interface ImageAsset {
   width: number;
   height: number;
   byteSize: number;
+  /** PNG/JPEG data URL, `""` for normalized SVG, or the bounded rawSvg data URL. */
   data: string;
   svg?: SvgArtwork;
 }

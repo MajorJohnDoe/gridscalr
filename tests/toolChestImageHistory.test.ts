@@ -68,6 +68,24 @@ function largeAsset(index: number, payloadChars: number): ImageAsset {
   };
 }
 
+/** One schema 33 rawSvg asset with a deliberately large raw data URL. */
+function largeRawSvgAsset(index: number, payloadChars: number): ImageAsset {
+  const body = btoa(
+    `<svg xmlns="http://www.w3.org/2000/svg"><text>${"x".repeat(payloadChars)}</text></svg>`,
+  );
+  return {
+    id: `raw_${index}`,
+    name: `Raw-${index}.svg`,
+    kind: "rawSvg",
+    mime: "image/svg+xml",
+    sha256: hashFor(index),
+    width: 640,
+    height: 480,
+    byteSize: Math.ceil((body.length * 3) / 4),
+    data: `data:image/svg+xml;base64,${body}`,
+  };
+}
+
 function imageTool(index: number): ToolChestTool {
   return {
     id: `tool_image_${index}`,
@@ -155,6 +173,8 @@ describe("image tool history and memory", () => {
       assets[asset.id] = asset;
       for (let copy = 0; copy < 5; copy += 1) tools.push(imageTool(index));
     }
+    const raw = largeRawSvgAsset(99, 160 * 1024);
+    assets[raw.id] = raw;
     tools.forEach((tool, index) => {
       tool.id = `tool_image_${index}`;
       tool.name = `Decal ${index}`;
@@ -191,6 +211,7 @@ describe("image tool history and memory", () => {
     expect(measurements.snapshotKb).toBeLessThan(measurements.payloadKb / 4);
     expect(measurements.p95Ms).toBeLessThan(100);
     expect(snapshot).not.toContain("data:image");
+    expect(snapshot).not.toContain("svg+xml;base64");
   });
 
   it("renders and arms a 120-tile local image set without cloning the resource layer per tile", async () => {

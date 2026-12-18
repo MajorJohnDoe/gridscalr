@@ -4467,6 +4467,7 @@
   "projectIntegrity.issue.missingAssetHash": "En resurs saknar innehållshash ännu.",
   "projectIntegrity.issue.duplicateAssetHash": "Två resurser har samma innehållshash.",
   "projectIntegrity.issue.invalidSvgAssetData": "En SVG-resurs innehåller rå markupdata.",
+  "projectIntegrity.issue.invalidRawSvgAsset": "En rå SVG-resurs har ogiltig eller utanför gränserna lagrad data eller storlek.",
   "projectIntegrity.issue.invalidSvgArtwork": "En SVG-grafik är felaktig eller utanför gränserna.",
   "projectIntegrity.issue.invalidSvgViewBox": "En SVG-viewBox är ogiltig.",
   "projectIntegrity.issue.invalidSvgElementCount": "En SVG-grafik har ett ogiltigt elementantal.",

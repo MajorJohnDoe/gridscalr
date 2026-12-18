@@ -20,7 +20,9 @@ import {
 } from "../src/features/projectPackage/toolSets";
 import {
   applyImportedSets,
+  buildRawSvgToolFromResource,
   contentResourceFromBytes,
+  contentResourceFromRawSvg,
   contentResourceFromSvg,
   flushLocalLibrary,
   getLocalLibraryResources,
@@ -377,5 +379,95 @@ describe("package resources for local sets and project assets", () => {
     expect(assets).toHaveLength(1);
     expect(assets[0]).toMatchObject({ kind: "svg", mime: "image/svg+xml", data: "" });
     expect(assets[0].svg?.elements).toHaveLength(1);
+  });
+
+  it("includes rawSvg resources in local-set exports and project packages with decoded byte accounting", async () => {
+    const bytes = new TextEncoder().encode(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 10"><text>Raw</text></svg>',
+    );
+    const raw = await contentResourceFromRawSvg({
+      bytes,
+      name: "Raw badge.svg",
+      width: 12,
+      height: 10,
+    });
+    const tool = buildRawSvgToolFromResource(raw, {
+      id: "tool_raw_pkg",
+      name: "Raw badge",
+      now: NOW,
+    })!;
+    const set = mediaSet("set_raw_pkg", "Raw package", raw.sha256);
+    set.tools = [tool, { ...tool, id: "tool_raw_pkg_2", name: "Raw badge 2" }];
+    expect(mutateLocalLibrary({ sets: [set], addResources: [raw] })).toEqual({ ok: true });
+    await expect(flushLocalLibrary()).resolves.toEqual({ ok: true });
+    const options = localToolSetOptions();
+    expect(options[0].sizeBytes).toBeGreaterThan(toolSetApproxBytes(set));
+    expect(options[0].sizeBytes).toBeGreaterThanOrEqual(raw.data!.length);
+
+    const exports = await buildToolSetExports({
+      ...DEFAULT_PACKAGE_OPTIONS,
+      includeLocalToolSets: true,
+      localToolSetIds: ["set_raw_pkg"],
+    });
+    expect(exports).toHaveLength(1);
+    const text = new TextDecoder().decode(
+      Uint8Array.from(atob(exports[0].dataBase64), (char) => char.charCodeAt(0)),
+    );
+    expect(text).not.toContain("<svg");
+    const parsed = await parseToolsFile(text);
+    expect(parsed?.checksumOk).toBe(true);
+    expect(parsed?.file.formatVersion).toBe(2);
+    expect(parsed?.resources[0]).toMatchObject({
+      kind: "rawSvg",
+      mime: "image/svg+xml",
+      sha256: raw.sha256,
+      byteSize: bytes.byteLength,
+      data: raw.data,
+    });
+    expect(parsed?.resources[0].svg).toBeUndefined();
+
+    const project = makeProject();
+    project.toolChest = { version: 1, sets: [set] };
+    project.assets = {
+      asset_raw_pkg: {
+        id: "asset_raw_pkg",
+        name: raw.name,
+        kind: "rawSvg",
+        mime: "image/svg+xml",
+        sha256: raw.sha256,
+        width: raw.width,
+        height: raw.height,
+        byteSize: raw.byteSize,
+        data: raw.data ?? "",
+      },
+    };
+    const json = portableProjectJson(project, new Map());
+    const packaged = JSON.parse(json) as {
+      assets: Record<string, { kind?: string; data?: string; svg?: unknown }>;
+    };
+    expect(packaged.assets.asset_raw_pkg).toMatchObject({
+      kind: "rawSvg",
+      data: raw.data,
+    });
+    expect(packaged.assets.asset_raw_pkg.svg).toBeUndefined();
+    expect(() => validatePackagedProjectJson(json)).not.toThrow();
+    const withAsset = estimatePackageBytes(project, DEFAULT_PACKAGE_OPTIONS, 0);
+    const stripped = structuredClone(project);
+    stripped.assets = {};
+    expect(withAsset).toBeGreaterThan(estimatePackageBytes(stripped, DEFAULT_PACKAGE_OPTIONS, 0));
+
+    store.setProject(project, null);
+    const imported = applyImportedSets(
+      "project",
+      parsed!.file.sets,
+      "copy",
+      parsed!.file.exportedAt,
+      "local",
+      parsed!.resources,
+    );
+    expect(imported).toHaveLength(1);
+    const assets = Object.values(store.project!.assets);
+    expect(assets.find((asset) => asset.id !== "asset_raw_pkg")).toBeUndefined();
+    expect(store.project!.assets.asset_raw_pkg.data).toBe(raw.data);
   });
 });

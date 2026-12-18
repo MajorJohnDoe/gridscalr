@@ -186,14 +186,20 @@ function selectedSvgItem(): { item: MarkupItem; assetId: string } | null {
   return { item, assetId: item.image.assetId };
 }
 
-/** True when the selected image item points at an SVG project asset. */
+/** True when the asset kind is normalized sanitized SVG artwork (never rawSvg). */
+function isNormalizedSvgAsset(asset: { mime?: string; kind?: string } | undefined): boolean {
+  if (!asset) return false;
+  if (asset.kind !== undefined) return asset.kind === "svg";
+  return asset.mime === "image/svg+xml";
+}
+
+/** True when the selected image item points at a normalized SVG project asset. */
 export function itemIsSvgAsset(
   project: { assets: Record<string, { mime?: string; kind?: string }> } | null,
   item: MarkupItem,
 ): boolean {
   if (!item || item.kind !== "image" || !item.image) return false;
-  const asset = project?.assets?.[item.image.assetId];
-  return Boolean(asset && (asset.mime === "image/svg+xml" || asset.kind === "svg"));
+  return isNormalizedSvgAsset(project?.assets?.[item.image.assetId]);
 }
 
 /** True when the selected placed SVG item has valid artwork to become a tool. */
@@ -205,13 +211,12 @@ export function selectedSvgCanBecomeTool(): boolean {
   return Boolean(svgArtworkFromAsset(asset));
 }
 
-/** True when the selected image item references an SVG asset (even if broken). */
+/** True when the selected image item references a normalized SVG asset (even if broken). */
 export function selectedItemIsSvgAsset(): boolean {
   const project = store.project;
   const selected = selectedSvgItem();
   if (!project || !selected) return false;
-  const asset = project.assets[selected.assetId];
-  return Boolean(asset && (asset.mime === "image/svg+xml" || asset.kind === "svg"));
+  return isNormalizedSvgAsset(project.assets[selected.assetId]);
 }
 
 async function selectedSvgResource(): Promise<{

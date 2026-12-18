@@ -21,6 +21,7 @@ const FIXTURES: ReadonlyArray<{ version: number; file: string }> = [
   { version: 30, file: "schema-30.gridscalr" },
   { version: 31, file: "schema-31.gridscalr" },
   { version: 32, file: "schema-32.gridscalr" },
+  { version: 33, file: "schema-33.gridscalr" },
 ];
 
 function fixtureText(file: string): string {
@@ -269,9 +270,11 @@ function expectIntroducedFields(version: number, project: Project): void {
     const set = project.toolChest!.sets[0];
     expect(set.id).toBe("toolset_fixture");
     expect(set.tools.map((tool) => tool.type)).toEqual(
-      version >= 31
-        ? ["measure", "stamp", "templateRef", "image", "svg", "fieldSet", "selection"]
-        : ["measure", "stamp", "templateRef"],
+      version >= 33
+        ? ["measure", "stamp", "templateRef", "image", "svg", "fieldSet", "selection", "svg"]
+        : version >= 31
+          ? ["measure", "stamp", "templateRef", "image", "svg", "fieldSet", "selection"]
+          : ["measure", "stamp", "templateRef"],
     );
     expect(set.tools[2].templateRef).toEqual({
       owner: "project",
@@ -324,6 +327,20 @@ function expectIntroducedFields(version: number, project: Project): void {
       expect(svgTool.payload?.assetKind).toBe("svg");
       expect(set.tools[5].payload?.fieldSet?.fieldSets?.[0]?.id).toBe("fset_fire");
       expect(set.tools[6].payload?.selection?.items).toHaveLength(2);
+      if (version >= 33) {
+        const raw = project.assets.asset_raw_svg_badge;
+        expect(raw.kind).toBe("rawSvg");
+        expect(raw.mime).toBe("image/svg+xml");
+        expect(raw.svg).toBeUndefined();
+        expect(raw.data.startsWith("data:image/svg+xml;base64,")).toBe(true);
+        expect(raw.sha256).toMatch(/^[0-9a-f]{64}$/);
+        expect(raw.byteSize).toBeGreaterThan(0);
+        expect([raw.width, raw.height]).toEqual([12, 10]);
+        const rawTool = set.tools[7];
+        expect(rawTool.type).toBe("svg");
+        expect(rawTool.payload?.assetHash).toBe(raw.sha256);
+        expect(rawTool.payload?.assetKind).toBe("rawSvg");
+      }
     } else if (version >= 30) {
       expect(project.assets.asset_logo.kind).toBeUndefined();
       expect(project.assets.asset_logo.sha256).toBeUndefined();
@@ -354,7 +371,7 @@ describe("migration corpus", () => {
     expect(FIXTURES.map((entry) => entry.version)).toEqual(
       Array.from({ length: SCHEMA_VERSION }, (_, index) => index + 1),
     );
-    expect(SCHEMA_VERSION).toBe(32);
+    expect(SCHEMA_VERSION).toBe(33);
   });
 
   for (const { version, file } of FIXTURES) {

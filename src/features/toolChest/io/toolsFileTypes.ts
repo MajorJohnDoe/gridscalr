@@ -60,6 +60,8 @@ export function wireToolsAsset(resource: ContentResource): ContentResource {
   if (resource.kind === "svg") {
     if (resource.svg) wire.svg = structuredClone(resource.svg);
   } else {
+    // Raster data URLs and schema 33 rawSvg data URLs travel in `data`; a
+    // rawSvg wire record never carries an `svg` artwork property.
     wire.data = resource.data ?? "";
   }
   return wire;

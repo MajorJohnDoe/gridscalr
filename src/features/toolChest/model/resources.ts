@@ -15,6 +15,7 @@ import type {
   ToolChestTool,
   ToolSet,
 } from "../../../model/types";
+import { RAW_SVG_DATA_URL_PREFIX } from "../../../model/rawSvg";
 import type { ThumbnailRecord } from "./libraryPort";
 
 /**
@@ -89,7 +90,7 @@ export function inspectSetResourceReferences(
         record(
           payload?.assetHash,
           payload?.assetKind,
-          tool.type === "svg" ? ["svg"] : ["png", "jpeg"],
+          tool.type === "svg" ? ["svg", "rawSvg"] : ["png", "jpeg"],
         );
       } else if (payload?.assetHash !== undefined || payload?.assetKind !== undefined) {
         record(payload.assetHash, payload.assetKind);
@@ -160,10 +161,9 @@ export function setResources(
 export function resourceFromImageAsset(asset: ImageAsset): ContentResource | undefined {
   const hash = normalizeSha256(asset.sha256);
   const kind: AssetKind | null =
-    asset.kind && (asset.kind === "png" || asset.kind === "jpeg" || asset.kind === "svg")
-      ? asset.kind
-      : assetKindForMime(asset.mime);
+    asset.kind && isAssetKind(asset.kind) ? asset.kind : assetKindForMime(asset.mime);
   if (!hash || !kind) return undefined;
+  if (kind === "rawSvg" && (asset.mime !== "image/svg+xml" || !asset.data)) return undefined;
   const resource: ContentResource = {
     sha256: hash,
     kind,
@@ -330,7 +330,12 @@ export function resourceApproxPayloadBytes(resource: ContentResource): number {
     const artwork = resource.svg ? JSON.stringify(resource.svg) : "";
     return artwork.length + 256;
   }
-  const prefix = resource.kind === "png" ? "data:image/png;base64," : "data:image/jpeg;base64,";
+  const prefix =
+    resource.kind === "png"
+      ? "data:image/png;base64,"
+      : resource.kind === "jpeg"
+        ? "data:image/jpeg;base64,"
+        : RAW_SVG_DATA_URL_PREFIX;
   const encoded = resource.data
     ? resource.data.length
     : prefix.length + Math.ceil(Math.max(0, resource.byteSize) / 3) * 4;

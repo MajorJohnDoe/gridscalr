@@ -1,11 +1,15 @@
 import type { ImageAsset, Project } from "../../model/types";
 
-/** SVG assets never serialize raw markup; normalized `svg` artwork is the source. */
+/**
+ * Normalized SVG assets never serialize raw markup; their `svg` artwork is the
+ * source. Schema 33 `rawSvg` assets keep their bounded opaque data URL
+ * verbatim (ADR 0021); only non-rawSvg SVG assets are cleared.
+ */
 function sanitizeSvgAssets(assets: Record<string, ImageAsset>): Record<string, ImageAsset> {
   let changed = false;
   const next: Record<string, ImageAsset> = {};
   for (const [id, asset] of Object.entries(assets)) {
-    if (asset.mime === "image/svg+xml" && asset.data !== "") {
+    if (asset.mime === "image/svg+xml" && asset.kind !== "rawSvg" && asset.data !== "") {
       changed = true;
       next[id] = { ...asset, data: "" };
     } else {

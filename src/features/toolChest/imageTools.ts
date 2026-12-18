@@ -295,5 +295,7 @@ export function selectedImageCanBecomeTool(): boolean {
     ?.items.find((entry) => entry.id === selection.itemId);
   if (!item || item.kind !== "image" || !item.image) return false;
   const asset = project.assets[item.image.assetId];
-  return Boolean(asset && asset.mime !== "image/svg+xml");
+  return Boolean(
+    asset && asset.kind !== "rawSvg" && asset.kind !== "svg" && asset.mime !== "image/svg+xml",
+  );
 }

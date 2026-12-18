@@ -1,6 +1,7 @@
 import { isMeasurementKind } from "./layers";
 import { derivedPdfCacheIsCurrent, isDerivedPdfCacheRef } from "./derivedPdf";
 import { layerHierarchyIssues } from "./layerHierarchy";
+import { isValidRawSvgAssetFields } from "./rawSvg";
 import { validateSchema28 } from "./schema28Integrity";
 import { validateSchema29 } from "./schema29Integrity";
 import { validateSchema30 } from "./schema30Integrity";
@@ -71,8 +72,27 @@ function checkUnique(
 }
 
 function validateAsset(asset: ImageAsset, key: string, issues: ProjectIssue[]): void {
+  if (asset.kind === "rawSvg") {
+    // Schema 33 raw SVG assets store bounded opaque raw bytes (ADR 0021) and
+    // never artwork. Kind/mime pairing is checked by schema31Integrity; the
+    // data-URL channel, byte size equality and intrinsic size are checked here
+    // for the validated raw SVG mime only (a wrong-mime rawSvg is reported as
+    // invalidAssetKind and preserved for the doctor).
+    if (
+      asset.mime === "image/svg+xml" &&
+      !isValidRawSvgAssetFields({
+        data: asset.data,
+        byteSize: asset.byteSize,
+        width: asset.width,
+        height: asset.height,
+      })
+    ) {
+      issues.push(issue("error", "invalidRawSvgAsset", { kind: "asset", id: key }));
+    }
+    return;
+  }
   if (asset.mime === "image/svg+xml") {
-    // Schema 31 SVG assets carry normalized artwork instead of a data URL.
+    // Schema 31 normalized SVG assets carry artwork instead of a data URL.
     if (asset.data !== "") {
       issues.push(issue("error", "invalidSvgAssetData", { kind: "asset", id: key }));
     }
@@ -330,7 +350,7 @@ export function validateProject(project: Project): ProjectIssue[] {
         if (!asset) {
           issues.push(issue("error", "missingImageAsset", { kind: "item", id: item.id }));
         } else if (
-          (asset.kind === "svg" || asset.mime === "image/svg+xml") &&
+          (asset.kind === "svg" || asset.kind === "rawSvg" || asset.mime === "image/svg+xml") &&
           item.image?.mode === "background"
         ) {
           // Reported, never silently rewritten: rendering always treats an SVG

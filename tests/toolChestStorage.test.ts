@@ -13,7 +13,9 @@ import { measureSvgElements } from "../src/model/svgArtwork";
 import {
   cleanupUnusedLocalResources,
   collectSetAssetHashes,
+  buildRawSvgToolFromResource,
   contentResourceFromBytes,
+  contentResourceFromRawSvg,
   contentResourceFromSvg,
   copySetToHome,
   deleteSetForHome,
@@ -388,6 +390,59 @@ describe("IndexedDB tool library repository and legacy migration", () => {
         .map((resource) => resource.sha256)
         .sort(),
     ).toEqual([png.sha256, svg.sha256].sort());
+  });
+
+  it("round-trips schema 33 rawSvg resources, deduplicates by hash and garbage-collects unused bytes", async () => {
+    const repository = await initIndexedDbLibrary();
+    const bytes = new TextEncoder().encode(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 10"><text>Raw</text></svg>',
+    );
+    const raw = await contentResourceFromRawSvg({
+      bytes,
+      name: "Raw badge.svg",
+      width: 12,
+      height: 10,
+    });
+    const tool = buildRawSvgToolFromResource(raw, {
+      id: "tool_raw",
+      name: "Raw badge",
+      now: NOW,
+    })!;
+    const set = makeSet("set_raw_svg", [tool]);
+    expect(
+      await repository.commit({
+        sets: [set],
+        resources: [raw, { ...raw, byteSize: 1 }],
+      }),
+    ).toEqual({ ok: true });
+    const loaded = await repository.load();
+    expect(loaded.resources).toHaveLength(1);
+    expect(loaded.resources[0]).toMatchObject({
+      sha256: raw.sha256,
+      kind: "rawSvg",
+      mime: "image/svg+xml",
+      name: "Raw badge.svg",
+      width: 12,
+      height: 10,
+      byteSize: bytes.byteLength,
+      data: raw.data,
+    });
+    expect(loaded.resources[0].svg).toBeUndefined();
+    expect(setResourceBytes(set, loaded.resources)).toBe(bytes.byteLength);
+    expect(resourceApproxPayloadBytes(raw)).toBe(raw.data!.length + 256);
+
+    const gc = planResourceGc({ sets: [], resources: loaded.resources });
+    expect(gc.unusedHashes).toEqual([raw.sha256]);
+    expect(gc.unusedBytes).toBe(bytes.byteLength);
+
+    expect(
+      await repository.commit({
+        sets: [set],
+        resources: [{ ...raw, data: `${raw.data}!` }],
+      }),
+    ).toEqual({ ok: false, reason: "corrupt" });
+    expect(await repository.removeResources([raw.sha256])).toEqual({ ok: true });
+    expect((await repository.load()).resources).toEqual([]);
   });
 
   it("returns quota results, reverts the snapshot and reports the failure", async () => {

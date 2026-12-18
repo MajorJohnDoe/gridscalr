@@ -115,6 +115,29 @@ describe("snapshot text is byte-identical without the replacer", () => {
     expect(project.assets.asset_jpeg.data).toBe(JPEG_DATA);
     expect(serializeProject(project)).not.toContain("base64");
   });
+
+  it("matches for a schema 33 rawSvg payload added in memory, omits it and restores it", () => {
+    const project = demoProject();
+    const rawData = "data:image/svg+xml;base64,PHN2Zy8+";
+    project.assets.asset_raw_svg = {
+      id: "asset_raw_svg",
+      name: "Raw.svg",
+      kind: "rawSvg",
+      mime: "image/svg+xml",
+      sha256: "a".repeat(64),
+      width: 12,
+      height: 10,
+      byteSize: 4,
+      data: rawData,
+    };
+
+    const expected = legacySnapshot(project);
+    expect(serializeProject(project)).toBe(expected);
+    expect(serializeProject(project)).not.toContain(rawData);
+    expect(serializeProject(project)).toContain("a".repeat(64));
+    expect(project.assets.asset_raw_svg.data).toBe(rawData);
+    expect(project.assets.asset_raw_svg.svg).toBeUndefined();
+  });
 });
 
 describe("history serialisation count", () => {

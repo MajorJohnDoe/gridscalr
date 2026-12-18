@@ -1,6 +1,6 @@
 # ADR 0021: Raw SVG fallback via a trusted native renderer
 
-- Status: Accepted; Phase 0 spike and decision for [#611](https://github.com/MajorJohnDoe/gridscalr/issues/611) on epic [#610](https://github.com/MajorJohnDoe/gridscalr/issues/610); schema 33 is Phase 1 ([#612](https://github.com/MajorJohnDoe/gridscalr/issues/612)), the native command Phase 2 ([#613](https://github.com/MajorJohnDoe/gridscalr/issues/613)), the raster cache/canvas/PDF pipeline Phase 3 ([#614](https://github.com/MajorJohnDoe/gridscalr/issues/614)) and the explicit fallback UX Phase 4 ([#615](https://github.com/MajorJohnDoe/gridscalr/issues/615))
+- Status: Accepted; Phase 0 spike and decision for [#611](https://github.com/MajorJohnDoe/gridscalr/issues/611) on epic [#610](https://github.com/MajorJohnDoe/gridscalr/issues/610); schema 33 storage Phase 1 implemented for [#612](https://github.com/MajorJohnDoe/gridscalr/issues/612); the native command Phase 2 ([#613](https://github.com/MajorJohnDoe/gridscalr/issues/613)), the raster cache/canvas/PDF pipeline Phase 3 ([#614](https://github.com/MajorJohnDoe/gridscalr/issues/614)) and the explicit fallback UX Phase 4 ([#615](https://github.com/MajorJohnDoe/gridscalr/issues/615))
 - Date: 2026-12-18
 - Deciders: GridScalr maintainer
 - Supersedes: none

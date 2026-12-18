@@ -60,7 +60,9 @@ export class SnapshotHistory {
     }
     for (const asset of Object.values(project.assets ?? {})) {
       if (asset.data) this.payloads.set(asset.id, asset.data);
-      if (asset.svg) this.svgPayloads.set(asset.id, structuredClone(asset.svg));
+      if (asset.svg && asset.kind !== "rawSvg") {
+        this.svgPayloads.set(asset.id, structuredClone(asset.svg));
+      }
     }
     this.cachedText = serializeProject(project);
     this.cachedProject = project;
@@ -109,9 +111,12 @@ export class SnapshotHistory {
         const data = this.payloads.get(asset.id);
         if (data) asset.data = data;
       }
-      if (asset.svg) {
+      // Raw SVG assets keep their raw data URL from `payloads` and never read
+      // restored artwork; normalized kind `svg` and legacy pre-31 SVG assets
+      // restore their detached `svg` artwork from `svgPayloads`.
+      if (asset.svg && asset.kind !== "rawSvg") {
         this.svgPayloads.set(asset.id, structuredClone(asset.svg));
-      } else if (asset.mime === "image/svg+xml") {
+      } else if (asset.kind !== "rawSvg" && asset.mime === "image/svg+xml") {
         const svg = this.svgPayloads.get(asset.id);
         if (svg) asset.svg = structuredClone(svg);
       }
@@ -153,7 +158,9 @@ export class SnapshotHistory {
 
   registerPayload(asset: ImageAsset): void {
     this.payloads.set(asset.id, asset.data);
-    if (asset.svg) this.svgPayloads.set(asset.id, structuredClone(asset.svg));
+    if (asset.svg && asset.kind !== "rawSvg") {
+      this.svgPayloads.set(asset.id, structuredClone(asset.svg));
+    }
   }
 
   /** Forgets payloads whose asset no longer exists in the project. */

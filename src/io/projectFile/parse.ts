@@ -20,6 +20,7 @@ import { migrateToSchema29 } from "./schema29";
 import { migrateToSchema30 } from "./schema30";
 import { migrateToSchema31 } from "./schema31";
 import { migrateToSchema32 } from "./schema32";
+import { migrateToSchema33 } from "./schema33";
 import { normalizeTakeoffTemplates } from "./takeoffTemplates";
 import { normalizeToolChest } from "./toolChest";
 import { normalizeCustomSummaryCards } from "./customSummaryCards";
@@ -111,6 +112,10 @@ export function parseProjectWithReport(text: string): {
   // clip definition or reference is invented; schema-32-only clip fields in a
   // pre-32 file are counted and ignored because the version did not exist yet.
   const schema32 = migrateToSchema32(raw as Record<string, unknown>, raw.schemaVersion);
+  // Schema 32 → 33: raw SVG assets/resources are additive. No rawSvg asset,
+  // tool or data is invented; pre-33-only raw data in an older file is counted
+  // and ignored because the version it names did not exist yet.
+  const schema33 = migrateToSchema33(raw as Record<string, unknown>, raw.schemaVersion);
   const legacy = raw.document;
   const rawDocuments: unknown[] = Array.isArray(raw.documents)
     ? raw.documents
@@ -192,6 +197,9 @@ export function parseProjectWithReport(text: string): {
   load.drop("droppedSchema31ToolPayload", schema31.droppedPhase2ToolPayloads);
   load.drop("droppedSchema31AssetField", schema31.droppedPhase2AssetFields);
   load.drop("droppedSchema32ClipField", schema32.droppedSvgClipFields);
+  load.drop("droppedSchema33RawSvgAsset", schema33.droppedRawSvgAssets);
+  load.drop("droppedSchema33RawSvgData", schema33.droppedRawSvgData);
+  load.drop("droppedSchema33RawSvgTool", schema33.droppedRawSvgTools);
   const toolChest = normalizeToolChest(raw.toolChest, reportDrop);
   const takeoffTemplates = normalizeTakeoffTemplates(raw.takeoffTemplates, reportDrop);
   const customSummaryCards = normalizeCustomSummaryCards(raw.customSummaryCards, reportDrop);

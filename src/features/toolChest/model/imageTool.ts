@@ -95,7 +95,7 @@ export function isUsableImageResource(
 
 /** Converts a project asset into a validated raster ContentResource. */
 export function imageResourceFromAsset(asset: ImageAsset): ContentResource | null {
-  if (asset.mime === "image/svg+xml") return null;
+  if (asset.kind === "rawSvg" || asset.mime === "image/svg+xml") return null;
   const explicitKind = asset.kind && isAssetKind(asset.kind) ? asset.kind : null;
   const kind: AssetKind | null =
     explicitKind && assetKindMatchesMime(explicitKind, asset.mime)
@@ -230,6 +230,7 @@ export function findProjectAssetForResource(
     (asset) =>
       !normalizeSha256(asset.sha256) &&
       asset.mime === resource.mime &&
-      asset.data === resource.data,
+      asset.data === resource.data &&
+      (asset.kind === undefined || asset.kind === resource.kind),
   );
 }

@@ -43,7 +43,9 @@ export function setSnapshotPerfSpan(next: SnapshotSpan | null): void {
  * The output is byte-identical to the previous replacer form: `data` disappears
  * from each asset exactly as `return undefined` did, and normalized SVG
  * `svg` artwork payloads are detached the same way for the stringify (ADR
- * 0020). `tests/storeSnapshot.test.ts` pins that equality against fixtures with
+ * 0020), and schema 33 `rawSvg` data URLs are detached with every other
+ * `asset.data` payload without a kind-specific branch (ADR 0021).
+ * `tests/storeSnapshot.test.ts` pins that equality against fixtures with
  * embedded PNG and JPEG payloads.
  */
 export function serializeProject(project: Project): string {
