@@ -59,8 +59,29 @@ describe("harmless default and hint SVG style properties", () => {
     ["marker-mid", ["none"]],
     ["marker-end", ["none"]],
     ["vector-effect", ["none"]],
-    ["stroke-miterlimit", ["4", "4.0", "+4"]],
-    ["stroke-dashoffset", ["0", "0.0", "-0"]],
+    [
+      "stroke-miterlimit",
+      ["1", "2.613", "3.4", "4", "4.0", "+4", "7.6", "10", "10.43299961", "22.926", "1000000"],
+    ],
+    [
+      "stroke-dashoffset",
+      ["0", "0.0", "-0", "7", "20", "72", "22.272", "2.39055", "-7", "1000000", "-1000000"],
+    ],
+    [
+      "paint-order",
+      [
+        "normal",
+        "NORMAL",
+        "fill",
+        "stroke",
+        "markers",
+        "fill stroke",
+        "stroke fill markers",
+        "markers stroke fill",
+        "STROKE Fill",
+      ],
+    ],
+    ["clip-rule", ["nonzero", "evenodd", "NONZERO"]],
     ["font-style", ["normal", "italic", "oblique"]],
     ["font-variant", ["normal", "common-ligatures", "small-caps tabular-nums"]],
     ["font-weight", ["normal", "bold", "bolder", "lighter", "700", "1000"]],
@@ -196,8 +217,41 @@ describe("inert SVG style rejection rules", () => {
       ["marker-mid", ["#arrow", "inherit"]],
       ["marker-end", ["#arrow", "inherit"]],
       ["vector-effect", ["non-scaling-stroke", "inherit"]],
-      ["stroke-miterlimit", ["2.613", "10", "22.926", "0", "-4", "4px", "abc", "inherit"]],
-      ["stroke-dashoffset", ["7", "22.272", "0.5", "-1", "0px", "1em", "abc", "inherit"]],
+      [
+        "stroke-miterlimit",
+        ["0", "-0", "-4", "1e999", "1000000.1", "1e7", "4px", "4foo", "abc", "inherit", "+"],
+      ],
+      [
+        "stroke-dashoffset",
+        [
+          "1e999",
+          "-1e999",
+          "1000000.1",
+          "-1000000.1",
+          "0px",
+          "7px",
+          "1em",
+          "50%",
+          "7 px",
+          "7foo",
+          "abc",
+          "inherit",
+        ],
+      ],
+      [
+        "paint-order",
+        [
+          "fill fill",
+          "stroke fill stroke",
+          "fill stroke markers markers",
+          "fill stroke markers extra",
+          "fill,stroke",
+          "normal fill",
+          "inherit",
+          "bogus",
+        ],
+      ],
+      ["clip-rule", ["even-odd", "inherit", "nonzero evenodd", "bogus"]],
       ["font-style", ["bold", "italic 10deg", "inherit"]],
       ["font-variant", ["bogus", "normal small-caps", "inherit"]],
       ["font-weight", ["0", "1001", "-400", "heavy", "700px", "normal bold", "inherit"]],
@@ -235,7 +289,7 @@ describe("inert SVG style rejection rules", () => {
   });
 
   it("still rejects unknown properties and every text/font element boundary", () => {
-    for (const property of ["paint-order", "clip-rule", "stop-color", "font-variant-unknown"]) {
+    for (const property of ["mix-blend-mode", "stop-color", "font-variant-unknown"]) {
       expectReject(shapeWith(`style="${property}:normal"`), "unsupportedStyleProperty", property);
     }
     expectReject(shapeWith('font-family="Arial;serif"'), "invalidAttribute", "font-family");
