@@ -4357,6 +4357,8 @@
   "toolChest.selection.invalid": "The selection tool snapshot is invalid or has an unsupported version.",
   "toolChest.selection.invalidSnapshot": "Invalid selection snapshot",
   "toolChest.selection.resourceMissing": "Composition resource missing",
+  "toolChest.selection.invalidResource": "An image or SVG resource in the selection tool could not be read.",
+  "toolChest.selection.problemInvalidResource": "An image or SVG item in the selection could not be read, so it cannot be saved as a selection tool.",
   "toolChest.selection.viewOnlyLocalHint": "View-only: the tool can only be saved to This computer.",
   "toolChest.selection.problemTooFew": "Select at least two items on the same page and layer kind to save a selection tool.",
   "toolChest.selection.problemHidden": "Hidden items cannot be saved in a selection tool.",

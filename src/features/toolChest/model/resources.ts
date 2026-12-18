@@ -1,6 +1,7 @@
 import {
   LOCAL_LIBRARY_MAX_SETS,
   assetKindForMime,
+  canonicalJson,
   contentAssetKey,
   isAssetKind,
   isSha256Hex,
@@ -243,9 +244,21 @@ export function planProjectResourceImport(
               typeof asset.data === "string" &&
               asset.data === resource.data,
           );
-    if (sameBytes) {
-      claimed.add(sameBytes.id);
-      existing.push(sameBytes);
+    const sameArtwork =
+      resource.kind === "svg" && resource.svg
+        ? hashlessAssets.find(
+            (asset) =>
+              !claimed.has(asset.id) &&
+              (asset.kind === undefined || asset.kind === "svg") &&
+              asset.mime === "image/svg+xml" &&
+              asset.svg !== undefined &&
+              canonicalJson(asset.svg) === canonicalJson(resource.svg),
+          )
+        : undefined;
+    const sameLegacy = sameBytes ?? sameArtwork;
+    if (sameLegacy) {
+      claimed.add(sameLegacy.id);
+      existing.push(sameLegacy);
     } else {
       missing.push(resource);
     }

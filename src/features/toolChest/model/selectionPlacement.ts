@@ -1,4 +1,9 @@
-import { assetKindForMime, normalizeSha256, type AssetKind } from "../../../model/assets";
+import {
+  assetKindForMime,
+  canonicalJson,
+  normalizeSha256,
+  type AssetKind,
+} from "../../../model/assets";
 import { pageScale } from "../../../model/calibration";
 import { isMeasurementKind } from "../../../model/layers";
 import type {
@@ -12,11 +17,10 @@ import type {
   ToolSelectionItem,
   ToolSelectionSnapshot,
 } from "../../../model/types";
-import { findProjectAssetForResource } from "./imageTool";
 import { resolvePlacementCategoryId, resolvePlacementCountType } from "./place";
 import { isValidSelectionSnapshot, selectionSnapshotLayerKind } from "./selectionTool";
-import { isUsableSvgResource } from "./svgTool";
 import { isUsableImageResource } from "./imageTool";
+import { isUsableSvgResource } from "./svgTool";
 import { dynamicTextForPlacement, templateHasTokens, type TokenValues } from "./tokens";
 
 /**
@@ -27,7 +31,7 @@ import { dynamicTextForPlacement, templateHasTokens, type TokenValues } from "./
  * the controller applies the plan in one store mutation.
  */
 
-export type SelectionPlacementFailure = "invalidSnapshot" | "missingResource";
+export type SelectionPlacementFailure = "invalidSnapshot" | "missingResource" | "invalidResource";
 
 export interface SelectionPlacementPlan {
   items: MarkupItem[];
@@ -42,10 +46,13 @@ export interface SelectionPlacementPlan {
 export type SelectionPlacementResult =
   { ok: true; plan: SelectionPlacementPlan } | { ok: false; reason: SelectionPlacementFailure };
 
+export type SelectionResourceResolution =
+  { ok: true; resource: ContentResource } | { ok: false; reason: "missing" | "invalid" };
+
 export type SelectionResourceResolver = (
   assetHash: string,
   assetKind: AssetKind,
-) => ContentResource | null;
+) => SelectionResourceResolution;
 
 export interface SelectionPlacementInput {
   project: Project;
@@ -56,6 +63,8 @@ export interface SelectionPlacementInput {
   now: string;
   newId: (prefix: string) => string;
   resolveResource: SelectionResourceResolver;
+  /** Home the tool belongs to: project resources must exist there; local ones may register. */
+  sourceHome: "project" | "local";
 }
 
 function assetKindMatches(asset: ImageAsset, resource: ContentResource): boolean {
@@ -63,7 +72,10 @@ function assetKindMatches(asset: ImageAsset, resource: ContentResource): boolean
   return assetKindForMime(asset.mime) === resource.kind;
 }
 
-function projectAssetFor(project: Project, resource: ContentResource): ImageAsset | undefined {
+export function findProjectAssetForSelectionResource(
+  project: Project,
+  resource: ContentResource,
+): ImageAsset | undefined {
   const hash = normalizeSha256(resource.sha256);
   if (!hash) return undefined;
   const values = Object.values(project.assets ?? {});
@@ -71,8 +83,21 @@ function projectAssetFor(project: Project, resource: ContentResource): ImageAsse
     (asset) => normalizeSha256(asset.sha256) === hash && assetKindMatches(asset, resource),
   );
   if (byHash) return byHash;
-  const legacy = findProjectAssetForResource(project.assets, resource);
-  return legacy && assetKindMatches(legacy, resource) ? legacy : undefined;
+  return values.find((asset) => {
+    if (normalizeSha256(asset.sha256)) return false;
+    if (!assetKindMatches(asset, resource)) return false;
+    if (resource.kind === "svg") {
+      return (
+        asset.mime === "image/svg+xml" &&
+        asset.svg !== undefined &&
+        resource.svg !== undefined &&
+        canonicalJson(asset.svg) === canonicalJson(resource.svg)
+      );
+    }
+    return (
+      asset.mime === resource.mime && typeof asset.data === "string" && asset.data === resource.data
+    );
+  });
 }
 
 function usableResource(
@@ -124,6 +149,7 @@ export function planSelectionPlacement(input: SelectionPlacementInput): Selectio
   const resources: ContentResource[] = [];
   const resourceByHash = new Map<string, ContentResource>();
   const missingResourceHashes: string[] = [];
+  const invalidResourceHashes: string[] = [];
   const assetIdByHash = new Map<string, string>();
   for (const item of snapshot.items) {
     if (item.kind !== "image") continue;
@@ -134,9 +160,15 @@ export function planSelectionPlacement(input: SelectionPlacementInput): Selectio
     }
     let resource = resourceByHash.get(hash);
     if (!resource) {
-      const resolved = input.resolveResource(hash, item.assetKind);
-      if (!usableResource(resolved, item.assetKind)) {
-        missingResourceHashes.push(hash);
+      const resolution = input.resolveResource(hash, item.assetKind);
+      if (!resolution.ok) {
+        if (resolution.reason === "invalid") invalidResourceHashes.push(hash);
+        else missingResourceHashes.push(hash);
+        continue;
+      }
+      const resolved = resolution.resource;
+      if (!usableResource(resolved, item.assetKind) || normalizeSha256(resolved.sha256) !== hash) {
+        invalidResourceHashes.push(hash);
         continue;
       }
       resource = { ...resolved, sha256: hash };
@@ -144,14 +176,18 @@ export function planSelectionPlacement(input: SelectionPlacementInput): Selectio
       resources.push(resource);
     }
     if (!assetIdByHash.has(hash)) {
-      const existing = projectAssetFor(project, resource);
+      const existing = findProjectAssetForSelectionResource(project, resource);
+      if (!existing && input.sourceHome === "project") {
+        missingResourceHashes.push(hash);
+        continue;
+      }
       assetIdByHash.set(hash, existing?.id ?? newId("img"));
     }
   }
-  if (missingResourceHashes.length) {
+  if (missingResourceHashes.length || invalidResourceHashes.length) {
     return {
       ok: false,
-      reason: "missingResource",
+      reason: invalidResourceHashes.length ? "invalidResource" : "missingResource",
     };
   }
   const items: MarkupItem[] = [];

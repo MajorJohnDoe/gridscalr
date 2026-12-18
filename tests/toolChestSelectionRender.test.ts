@@ -386,6 +386,97 @@ describe("selection composition canvas, PNG and PDF parity", () => {
     expect(background.draws).toHaveLength(0);
   });
 
+  it("places and renders a selection whose resource matches only a pre-31 hashless project asset", async () => {
+    const resource = await contentResourceFromBytes({
+      bytes: PNG_BYTES,
+      kind: "png",
+      name: "Legacy.png",
+      width: 2,
+      height: 2,
+    });
+    const project = makeProject();
+    project.assets["legacy_png"] = {
+      id: "legacy_png",
+      name: "Legacy.png",
+      mime: "image/png",
+      width: 2,
+      height: 2,
+      byteSize: resource.byteSize,
+      data: resource.data ?? "",
+    };
+    const tool = buildSelectionTool(
+      {
+        version: 1,
+        anchor: { x: 20, y: 20 },
+        items: [
+          {
+            kind: "image",
+            points: [
+              { x: 20, y: 20 },
+              { x: 60, y: 50 },
+            ],
+            color: "#7aa2f7",
+            strokeWidth: 1,
+            label: "Legacy.png",
+            assetHash: resource.sha256,
+            assetKind: "png",
+          },
+          {
+            kind: "rect",
+            points: [
+              { x: 70, y: 20 },
+              { x: 100, y: 50 },
+            ],
+            color: "#e30613",
+            strokeWidth: 2,
+          },
+        ],
+      },
+      { id: "tool_legacy_render", name: "Legacy render", now: NOW },
+    )!;
+    store.setProject(project, null);
+    const set = createSetForHome("project", { name: "Legacy render" })!;
+    insertToolForHome("project", set.id, tool);
+    store.setSelectionMany([]);
+    store.clearHistory();
+    expect(await armTool("project", set.id, tool.id)).toBe(true);
+    expect(placeToolChestCopy({ x: 200, y: 200 })).toBe(true);
+    const placed = store.project!.layers.flatMap((layer) => layer.items);
+    expect(placed).toHaveLength(2);
+    const placedImage = placed.find((item) => item.kind === "image")!;
+    expect(placedImage.image).toEqual({ assetId: "legacy_png", mode: "annotation" });
+    expect(Object.keys(store.project!.assets)).toEqual(["legacy_png"]);
+    expect(store.project!.assets.legacy_png).toMatchObject({
+      sha256: resource.sha256,
+      kind: "png",
+    });
+    const annotation = fakeContext();
+    drawVisibleItems(
+      annotation.ctx,
+      store.project!,
+      pageIdFor(1),
+      new Map(),
+      contextFor(store.project!),
+      bounds,
+      false,
+    );
+    expect(annotation.draws).toHaveLength(1);
+    const renderer = await makeRenderer();
+    const bytes = await exportProjectPdf(store.project!, renderer, {
+      pages: [1],
+      layerIds: store.project!.layers.map((layer) => layer.id),
+      includeLabels: false,
+      includeCalibration: false,
+      includeLegend: false,
+    });
+    expect(new TextDecoder("latin1").decode(bytes)).toContain("/Subtype /Image");
+    store.undo();
+    expect(store.project!.layers.flatMap((layer) => layer.items)).toHaveLength(0);
+    expect(store.project!.assets.legacy_png.sha256).toBeUndefined();
+    store.redo();
+    expect(store.project!.assets.legacy_png.sha256).toBe(resource.sha256);
+  });
+
   it("exports the composition to drawing PDF, keeps missing resources safe and does not throw", async () => {
     const project = await placedCompositionProject();
     const renderer = await makeRenderer();

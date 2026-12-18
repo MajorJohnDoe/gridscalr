@@ -4359,6 +4359,8 @@ export type MessageKey =
   | "toolChest.selection.invalid"
   | "toolChest.selection.invalidSnapshot"
   | "toolChest.selection.resourceMissing"
+  | "toolChest.selection.invalidResource"
+  | "toolChest.selection.problemInvalidResource"
   | "toolChest.selection.viewOnlyLocalHint"
   | "toolChest.selection.problemTooFew"
   | "toolChest.selection.problemHidden"

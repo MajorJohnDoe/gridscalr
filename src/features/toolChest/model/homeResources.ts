@@ -1,4 +1,4 @@
-import { normalizeSha256 } from "../../../model/assets";
+import { canonicalJson, normalizeSha256 } from "../../../model/assets";
 import type { ContentResource, ImageAsset, Project, ToolSet } from "../../../model/types";
 import {
   collectSetAssetHashes,
@@ -61,11 +61,19 @@ export function addProjectResources(
           candidate.data &&
           asset.mime === candidate.mime &&
           asset.data === candidate.data) ||
+        (candidate.kind === "svg" &&
+          candidate.svg !== undefined &&
+          asset.mime === "image/svg+xml" &&
+          asset.svg !== undefined &&
+          canonicalJson(asset.svg) === canonicalJson(candidate.svg)) ||
         normalizeAssetHash(asset) === normalizeAssetHash(candidate),
     );
     if (!resource) continue;
     if (normalizeAssetHash(asset) !== resource.sha256) asset.sha256 = resource.sha256;
     if (asset.kind !== resource.kind) asset.kind = resource.kind;
+    if (resource.kind === "svg" && resource.svg && !asset.svg) {
+      asset.svg = structuredClone(resource.svg);
+    }
   }
   const added: ImageAsset[] = [];
   for (const resource of plan.missing) {

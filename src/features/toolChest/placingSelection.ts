@@ -19,7 +19,7 @@ import { planSelectionPlacement, selectionPreviewItems } from "./model/selection
 import type { TokenValues } from "./model/tokens";
 import type { ArmedTool } from "./model/armed";
 import { nowIso, state } from "./state";
-import { resolveSelectionToolResource } from "./selectionTools";
+import { resolveArmedSelectionResource } from "./selectionResources";
 
 /**
  * Phase 2E selection/composition arming and placement helpers, kept out of
@@ -30,6 +30,7 @@ import { resolveSelectionToolResource } from "./selectionTools";
  */
 
 export { selectionToolUserTemplate };
+export { createSelectionArmedState } from "./selectionResources";
 
 export function buildSelectionGhostDraft(armed: ArmedTool, anchor: Point): Draft | null {
   if (armed.tool.type !== "selection" || !armed.tool.payload?.selection) return null;
@@ -91,14 +92,17 @@ export function placeSelectionComposition(
     now: nowIso(),
     newId: (prefix) => makeId(prefix),
     resolveResource: (assetHash, assetKind) =>
-      resolveSelectionToolResource(armed.tool, armed.source, assetHash, assetKind, project),
+      resolveArmedSelectionResource(armed, project, assetHash, assetKind),
+    sourceHome: armed.source,
   });
   if (!result.ok) {
     toast(
       t(
         result.reason === "missingResource"
           ? "toolChest.selection.resourceMissing"
-          : "toolChest.selection.invalid",
+          : result.reason === "invalidResource"
+            ? "toolChest.selection.invalidResource"
+            : "toolChest.selection.invalid",
       ),
       "warning",
     );

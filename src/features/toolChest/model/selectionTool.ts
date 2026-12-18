@@ -24,7 +24,6 @@ import { templateNeedsUser } from "./tokens";
  * bounds-origin anchor. It stores content hashes for image/SVG items and
  * never item/page ids, timestamps or asset data URLs. Pure values only.
  */
-
 export type SelectionSnapshotProblem =
   | "empty"
   | "tooFew"
@@ -33,8 +32,8 @@ export type SelectionSnapshotProblem =
   | "unsupported"
   | "crossPage"
   | "mixedKinds"
-  | "missingResource";
-
+  | "missingResource"
+  | "invalidResource";
 export interface SelectionComposition {
   snapshot: ToolSelectionSnapshot;
   layerKind: LayerKind;
@@ -42,14 +41,17 @@ export interface SelectionComposition {
   resources: ContentResource[];
   counts: Record<string, number>;
 }
-
 export type SelectionCompositionResult =
   | { ok: true; composition: SelectionComposition }
   | { ok: false; problem: SelectionSnapshotProblem };
-
+export interface SelectionAnalysisOptions {
+  /** Resources resolved asynchronously for legacy hashless assets, keyed by asset id. */
+  resolvedResources?: ReadonlyMap<string, ContentResource>;
+  /** Asset ids that exist in the project but could not be read as a usable resource. */
+  invalidAssetIds?: ReadonlySet<string>;
+}
 const SNAPSHOT_MAX_ITEMS = 500;
 const POINT_MAX_ITEMS = 500;
-
 function finitePoint(value: unknown): value is { x: number; y: number } {
   if (typeof value !== "object" || value === null) return false;
   const point = value as { x?: unknown; y?: unknown };
@@ -60,24 +62,20 @@ function finitePoint(value: unknown): value is { x: number; y: number } {
     Number.isFinite(point.y)
   );
 }
-
 const DRAW_KINDS = new Set(
   "pen line arrow rect ellipse highlight text image cloud callout stamp delta symbol textbox polyline rail".split(
     " ",
   ),
 );
-
 function isSupportedKind(kind: unknown): boolean {
   return (
     typeof kind === "string" &&
     (isMeasurementKind(kind as MarkupItem["kind"]) || DRAW_KINDS.has(kind))
   );
 }
-
 function isSvgAsset(asset: { mime?: string; kind?: string } | undefined): boolean {
   return Boolean(asset && (asset.mime === "image/svg+xml" || asset.kind === "svg"));
 }
-
 function resourceForItem(project: Project, item: MarkupItem): ContentResource | null {
   if (item.kind !== "image" || !item.image) return null;
   const asset = project.assets?.[item.image.assetId];
@@ -89,11 +87,9 @@ function resourceForItem(project: Project, item: MarkupItem): ContentResource | 
     resource.kind === "svg" ? isUsableSvgResource(resource) : isUsableImageResource(resource);
   return usable ? resource : null;
 }
-
 function sortKey(bounds: ReturnType<typeof itemSelectionBounds>, item: ToolSelectionItem): string {
   return `${bounds.min.x}|${bounds.min.y}|${bounds.max.x}|${bounds.max.y}|${item.kind}|${JSON.stringify(item)}`;
 }
-
 /**
  * Analyzes the current selection as a composition without mutating anything.
  * Returns a deterministic snapshot (sorted items, bounds-origin anchor) and the
@@ -102,6 +98,7 @@ function sortKey(bounds: ReturnType<typeof itemSelectionBounds>, item: ToolSelec
 export function analyzeSelectionComposition(
   project: Project,
   refs: readonly SelectionRef[],
+  options: SelectionAnalysisOptions = {},
 ): SelectionCompositionResult {
   const resolved = resolveSelection(project, [...refs]);
   if (!resolved.length) return { ok: false, problem: "empty" };
@@ -153,7 +150,13 @@ export function analyzeSelectionComposition(
     delete (template as { visible?: boolean }).visible;
     delete (template as { locked?: boolean }).locked;
     if (entry.item.kind === "image") {
-      const resource = resourceForItem(project, entry.item);
+      const assetId = entry.item.image?.assetId;
+      if (assetId && options.invalidAssetIds?.has(assetId)) {
+        return { ok: false, problem: "invalidResource" };
+      }
+      const resource =
+        (assetId ? options.resolvedResources?.get(assetId) : undefined) ??
+        resourceForItem(project, entry.item);
       if (!resource) return { ok: false, problem: "missingResource" };
       const hash = normalizeSha256(resource.sha256) as string;
       template.assetHash = hash;
@@ -195,7 +198,6 @@ export function analyzeSelectionComposition(
     },
   };
 }
-
 /** Builds a copy-only selection tool carrying an independent snapshot copy. */
 export function buildSelectionTool(
   snapshot: ToolSelectionSnapshot,

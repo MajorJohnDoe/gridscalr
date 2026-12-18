@@ -4357,6 +4357,8 @@
   "toolChest.selection.invalid": "Urvalsverktygets ögonblicksbild är felaktig eller har en version som inte stöds.",
   "toolChest.selection.invalidSnapshot": "Ogiltig urvalssammansättning",
   "toolChest.selection.resourceMissing": "Kompositionsresurs saknas",
+  "toolChest.selection.invalidResource": "En bild- eller SVG-resurs i urvalsverktyget kunde inte läsas.",
+  "toolChest.selection.problemInvalidResource": "Ett bild- eller SVG-objekt i urvalet kunde inte läsas, så det kan inte sparas som ett urvalsverktyg.",
   "toolChest.selection.viewOnlyLocalHint": "Skrivskyddat: verktyget kan bara sparas på Den här datorn.",
   "toolChest.selection.problemTooFew": "Markera minst två objekt på samma sida och lagertyp för att spara ett urvalsverktyg.",
   "toolChest.selection.problemHidden": "Dolda objekt kan inte sparas i ett urvalsverktyg.",

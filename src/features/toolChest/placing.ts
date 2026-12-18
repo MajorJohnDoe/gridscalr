@@ -45,6 +45,7 @@ import {
 import { localizedTokenName, templateNeedsUser, type TokenValues } from "./model/tokens";
 import {
   buildSelectionGhostDraft,
+  createSelectionArmedState,
   placeSelectionComposition,
   selectionToolUserTemplate,
 } from "./placingSelection";
@@ -52,7 +53,6 @@ import { currentTokenValues, nowIso, setsForHome, state, type ArmedTool } from "
 import type { ToolChestSource } from "./model/sourceFilter";
 import { loadDisplayName } from "./io/localLibrary";
 import { getTileDragRef, setTileDragRef } from "./dragRef";
-
 /**
  * Arming and placing tools. Properties tools activate the matching canvas
  * tool with the stored settings applied as session defaults, so the normal
@@ -61,9 +61,7 @@ import { getTileDragRef, setTileDragRef } from "./dragRef";
  * snapshot armed for the canvas ghost/place hooks: placing creates one
  * independent item in one undo step.
  */
-
 /* ---------------- Arming and placing ---------------- */
-
 let armedItemBaseline = 0;
 let armedWatcher: (() => void) | null = null;
 let restoringOverrides = false;
@@ -152,6 +150,7 @@ export async function armTool(
 
   const image = createImageArmedState(tool, source, project);
   const svg = createSvgArmedState(tool, source, project);
+  const selection = await createSelectionArmedState(tool, source, project);
   state.armed = {
     source,
     setId,
@@ -162,6 +161,7 @@ export async function armTool(
     ...(userOverride !== undefined ? { userOverride } : {}),
     ...(image ? { image } : {}),
     ...(svg ? { svg } : {}),
+    ...(selection ? { selection } : {}),
   };
   armedItemBaseline = totalItemCount();
   stopArmedWatcher();

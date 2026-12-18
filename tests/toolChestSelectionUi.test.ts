@@ -21,12 +21,14 @@ import {
   insertToolForHome,
   openSaveToolDialog,
   openSelectionToolSaveDialog,
+  contentResourceFromBytes,
   renderToolChestPanel,
   resetLocalLibraryForTests,
   saveDisplayName,
   selectionProblemMessage,
 } from "../src/features/toolChest";
 import { TOOL_LIBRARY_DB_NAME } from "../src/features/toolChest/io/toolLibraryDb";
+import { base64ToBytes } from "../src/io/base64";
 import { pageIdFor, withTestPageIds } from "./helpers/pages";
 
 const NOW = "2026-01-01T00:00:00.000Z";
@@ -287,6 +289,64 @@ describe("selection tool tile presentation", () => {
 });
 
 describe("multi-selection save entry points and dialog", () => {
+  it("opens the dialog and saves when a selected image asset is a pre-31 hashless asset", async () => {
+    const resource = await contentResourceFromBytes({
+      bytes: base64ToBytes(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+      ),
+      kind: "png",
+      name: "Legacy.png",
+      width: 1,
+      height: 1,
+    });
+    const project = makeProject();
+    project.assets["legacy_png"] = {
+      id: "legacy_png",
+      name: "Legacy.png",
+      mime: "image/png",
+      width: 1,
+      height: 1,
+      byteSize: resource.byteSize,
+      data: resource.data ?? "",
+    };
+    const layer = layersForKind(project, "draw")[0];
+    addItem(project, layer.id, {
+      id: "item_legacy",
+      pageId: pageIdFor(1),
+      kind: "image",
+      points: [
+        { x: 10, y: 10 },
+        { x: 30, y: 30 },
+      ],
+      color: "#7aa2f7",
+      strokeWidth: 1,
+      image: { assetId: "legacy_png", mode: "annotation" },
+      createdAt: NOW,
+      updatedAt: NOW,
+    });
+    const rect = addDraw(project, "item_rect");
+    store.setProject(project, null);
+    store.setSelectionMany([{ layerId: layer.id, itemId: "item_legacy" }, rect]);
+    const pending = openSelectionToolSaveDialog();
+    const dialog = await waitFor(modal);
+    expect(dialog.textContent).toContain("2 items · Drawing");
+    setInput(dialog.querySelector<HTMLInputElement>("[data-selection-name]")!, "Legacy dialog");
+    const setSelect = dialog.querySelector<HTMLSelectElement>("[data-selection-tool-set]")!;
+    setSelect.value = "__new__";
+    setSelect.dispatchEvent(new Event("change", { bubbles: true }));
+    setInput(
+      dialog.querySelector<HTMLInputElement>("[data-selection-new-set-name]")!,
+      "Legacy dialog sets",
+    );
+    buttonByText(dialog, "Save selection tool").click();
+    await expect(pending).resolves.toBe(true);
+    expect(getProjectToolSets()[0].tools[0].name).toBe("Legacy dialog");
+    expect(store.project!.assets.legacy_png).toMatchObject({
+      sha256: resource.sha256,
+      kind: "png",
+    });
+  });
+
   it("offers the context-menu action and saves through the dialog with summary, focus and Escape", async () => {
     const project = makeProject();
     const refs = [

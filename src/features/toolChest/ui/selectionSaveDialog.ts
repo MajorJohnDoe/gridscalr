@@ -5,7 +5,8 @@ import { store } from "../../../state/store";
 import { showModal } from "../../../ui/dialogs";
 import { el } from "../../../ui/dom";
 import { toast } from "../../../ui/toast";
-import { analyzeSelectionComposition, type SelectionSnapshotProblem } from "../model/selectionTool";
+import type { SelectionSnapshotProblem } from "../model/selectionTool";
+import { analyzeSelectionCompositionAsync } from "../selectionResources";
 import { TOOL_TYPE_META } from "../model/tool";
 import type { ToolChestSource } from "../model/sourceFilter";
 import { saveCompositionAsTool } from "../selectionTools";
@@ -28,6 +29,7 @@ const PROBLEM_KEYS: Record<SelectionSnapshotProblem, MessageKey> = {
   crossPage: "toolChest.selection.problemCrossPage",
   mixedKinds: "toolChest.selection.problemMixedKinds",
   missingResource: "toolChest.selection.problemMissingResource",
+  invalidResource: "toolChest.selection.problemInvalidResource",
 };
 
 export function selectionProblemMessage(problem: SelectionSnapshotProblem): string {
@@ -40,7 +42,7 @@ export async function openSelectionToolSaveDialog(): Promise<boolean> {
     toast(t("toolChest.noSelection"), "warning");
     return false;
   }
-  const analysis = analyzeSelectionComposition(project, store.ui.selection);
+  const analysis = await analyzeSelectionCompositionAsync(project, store.ui.selection);
   if (!analysis.ok) {
     toast(selectionProblemMessage(analysis.problem), "warning");
     return false;
