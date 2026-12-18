@@ -39,7 +39,6 @@ export class PointerController {
   private labelConnect: { itemId: string; layerId: string } | null = null;
   private readonly navigation: NavigationGesture;
   private readonly touchInput: TouchInput;
-
   constructor(
     private readonly element: HTMLCanvasElement,
     private readonly host: PointerHost,
@@ -75,17 +74,14 @@ export class PointerController {
         ),
     });
   }
-
   cancelGesture(): void {
     this.cancelDrag();
     this.cancelPanAndMarquee();
     store.cancelGesture();
   }
-
   get labelConnectActive(): boolean {
     return this.labelConnect !== null;
   }
-
   contextMenu(event: MouseEvent): void {
     event.preventDefault();
     if (this.touchInput.longPressFired) return;
@@ -266,6 +262,8 @@ export class PointerController {
     const page = this.host.toPage(screen);
     const tool = store.ui.activeTool;
     if (tool === "select") {
+      if (this.host.placeToolChestCopy?.(this.host.snapPoint(page)))
+        return void this.host.drawInteraction();
       this.beginSelection(page, screen, event);
       return;
     }

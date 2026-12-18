@@ -1,4 +1,5 @@
 import type { ItemKind, LayerKind, ToolChestTool, ToolType } from "../../../model/types";
+import { selectionSnapshotLayerKind } from "./selectionTool";
 import type { ToolId } from "../../../state/store";
 
 /**
@@ -72,9 +73,10 @@ export function canvasToolFor(tool: ToolChestTool): ToolId | null {
     case "image":
     case "svg":
       return "image";
+    case "selection":
+      return "select";
     case "templateRef":
     case "fieldSet":
-    case "selection":
       return null;
   }
 }
@@ -150,6 +152,11 @@ function shapeKindToTool(kind: ItemKind | undefined): ToolId | null {
 /** Layer kind a copy-mode placement targets (the template item's own kind). */
 export function layerKindForTool(tool: ToolChestTool): LayerKind | null {
   if (tool.type === "templateRef" || tool.type === "fieldSet") return null;
+  if (tool.type === "selection") {
+    return (
+      selectionSnapshotLayerKind(tool.payload?.selection) ?? TOOL_TYPE_META.selection.layerKind
+    );
+  }
   const kind = tool.payload?.itemKind ?? tool.payload?.itemTemplate?.kind;
   if (kind) {
     switch (kind) {

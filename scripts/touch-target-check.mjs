@@ -16,6 +16,7 @@ import {
   openScheduleBuilder,
   openScheduleCsvImport,
   openSchedulePlacementDialog,
+  openSelectionToolSaveDialog,
   openSpacesRegister,
   openSummaryTab,
   openTakeoffSettings,
@@ -141,6 +142,12 @@ try {
   await page.keyboard.press("Escape");
   await page.locator('.dock-tab[data-tab="pages"]').click();
   await page.locator(".toolchest-panel").waitFor({ state: "detached" });
+
+  const selectionSave = await openSelectionToolSaveDialog(page);
+  await collect("selection-save-dialog", ".modal");
+  await page.keyboard.press("Escape");
+  await selectionSave.waitFor({ state: "detached" });
+  await page.evaluate(() => window.__gridscalr.store.clearSelection());
 
   await page.keyboard.press("a");
   await page.getByRole("button", { name: /New measurement options/ }).click();

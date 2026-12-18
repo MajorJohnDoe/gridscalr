@@ -20,6 +20,7 @@ import { showSetMenu } from "./menus";
 import { activateTile, showTileMenu } from "./tileMenus";
 import { imageToolResourceMissing } from "../imageResources";
 import { svgToolResourceMissing } from "../svgResources";
+import { selectionToolResourceMissing } from "../selectionResources";
 import { openAddImageToolsFlow } from "./imageToolDialog";
 import { openAddSvgToolsFlow } from "./svgToolDialog";
 import { openFieldSetToolSaveDialog } from "./fieldSetSaveDialog";
@@ -252,6 +253,9 @@ function toolGrid(hits: ToolSearchHit[], callbacks: PanelHostCallbacks): HTMLEle
         missingImage: hit.tool.type === "image" && imageToolResourceMissing(hit.tool, hit.source),
         missingSvg: hit.tool.type === "svg" && svgToolResourceMissing(hit.tool, hit.source),
         missingFieldSet: hit.tool.type === "fieldSet" && !fieldSetToolSummary(hit.tool),
+        missingSelectionResource:
+          hit.tool.type === "selection" &&
+          selectionToolResourceMissing(hit.tool, hit.source, store.project),
         dragRef:
           hit.tool.type === "templateRef" || hit.tool.type === "fieldSet"
             ? undefined

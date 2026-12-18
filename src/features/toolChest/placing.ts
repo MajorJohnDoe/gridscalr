@@ -43,11 +43,16 @@ import {
   resetArmedOverrides,
 } from "./overrides";
 import { localizedTokenName, templateNeedsUser, type TokenValues } from "./model/tokens";
+import {
+  buildSelectionGhostDraft,
+  createSelectionArmedState,
+  placeSelectionComposition,
+  selectionToolUserTemplate,
+} from "./placingSelection";
 import { currentTokenValues, nowIso, setsForHome, state, type ArmedTool } from "./state";
 import type { ToolChestSource } from "./model/sourceFilter";
 import { loadDisplayName } from "./io/localLibrary";
 import { getTileDragRef, setTileDragRef } from "./dragRef";
-
 /**
  * Arming and placing tools. Properties tools activate the matching canvas
  * tool with the stored settings applied as session defaults, so the normal
@@ -56,9 +61,7 @@ import { getTileDragRef, setTileDragRef } from "./dragRef";
  * snapshot armed for the canvas ghost/place hooks: placing creates one
  * independent item in one undo step.
  */
-
 /* ---------------- Arming and placing ---------------- */
-
 let armedItemBaseline = 0;
 let armedWatcher: (() => void) | null = null;
 let restoringOverrides = false;
@@ -128,7 +131,7 @@ export async function armTool(
   if (!tool) return false;
 
   let userOverride: string | undefined;
-  const template = tool.payload?.textTemplate;
+  const template = tool.payload?.textTemplate ?? selectionToolUserTemplate(tool);
   if (template && templateNeedsUser(template) && !loadDisplayName()) {
     const entered = await textDialog(
       t("toolChest.dynamicUser"),
@@ -147,6 +150,7 @@ export async function armTool(
 
   const image = createImageArmedState(tool, source, project);
   const svg = createSvgArmedState(tool, source, project);
+  const selection = await createSelectionArmedState(tool, source, project);
   state.armed = {
     source,
     setId,
@@ -157,6 +161,7 @@ export async function armTool(
     ...(userOverride !== undefined ? { userOverride } : {}),
     ...(image ? { image } : {}),
     ...(svg ? { svg } : {}),
+    ...(selection ? { selection } : {}),
   };
   armedItemBaseline = totalItemCount();
   stopArmedWatcher();
@@ -223,6 +228,7 @@ export function toolChestGhost(anchor: Point): Draft | null {
     } as Draft;
   }
   if (armed.tool.type === "svg") return buildSvgGhostDraft(armed, anchor) as Draft | null;
+  if (armed.tool.type === "selection") return buildSelectionGhostDraft(armed, anchor);
   const points = translatedCopyPoints(armed.tool, anchor);
   if (!points) return null;
   return { kind: "toolChest", points, cursor: anchor } as Draft;
@@ -242,7 +248,7 @@ export function placeToolChestCopy(anchor: Point): boolean {
     return true;
   }
   const values = currentTokenValues(armed.userOverride);
-  const template = armed.tool.payload?.textTemplate;
+  const template = armed.tool.payload?.textTemplate ?? selectionToolUserTemplate(armed.tool);
   if (template && templateNeedsUser(template) && !values.user) {
     void textDialog(
       t("toolChest.dynamicUser"),
@@ -264,6 +270,7 @@ function doPlaceCopy(anchor: Point, values: TokenValues): boolean {
   const armed = state.armed;
   const project = store.project;
   if (!armed || !project) return false;
+  if (armed.tool.type === "selection") return placeSelectionComposition(armed, anchor, values);
   const pageId = currentPageId(project, store.ui.page);
   if (!pageId) return false;
   let item: MarkupItem | null;

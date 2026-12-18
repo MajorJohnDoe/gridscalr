@@ -29,6 +29,7 @@ import { icon } from "../icons";
 import type { PanelActions } from "../panels";
 import { commonSchematicSymbolColor, schematicSymbolColorField } from "../symbolColor";
 import { toast } from "../toast";
+import { openSaveToolDialog } from "../../features/toolChest";
 
 export function multiSelectionSection(
   project: NonNullable<typeof store.project>,
@@ -424,6 +425,14 @@ export function multiSelectionSection(
 
   const actionsWrap = el("div", "selection-actions");
   const allLocked = lockedCount === resolved.length;
+  const saveSelection = el("button", "btn btn-small inspector-action-save-selection");
+  saveSelection.type = "button";
+  saveSelection.innerHTML = `${icon("toolbox", 13)}<span>${t("toolChest.saveSelectionAsTool")}</span>`;
+  saveSelection.addEventListener("click", () => {
+    void openSaveToolDialog().then((saved) => {
+      if (saved) actions.refresh();
+    });
+  });
   const duplicate = el("button", "btn btn-small", t("layer.duplicate"));
   duplicate.type = "button";
   duplicate.disabled = allLocked;
@@ -434,7 +443,7 @@ export function multiSelectionSection(
   remove.disabled = allLocked;
   remove.innerHTML = `${icon("trash", 13)}<span>${t("common.delete")}</span>`;
   remove.addEventListener("click", actions.deleteSelection);
-  actionsWrap.append(duplicate, remove);
+  actionsWrap.append(saveSelection, duplicate, remove);
   section.append(actionsWrap);
 
   return section;

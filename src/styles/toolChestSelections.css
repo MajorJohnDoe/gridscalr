@@ -1,0 +1,58 @@
+/* Verktygslådan selection/composition tools (Phase 2E): tile preview and the
+   composition save dialog. Theme tokens only — no fixed colours. */
+
+.toolchest-tile-preview-selection {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 54px;
+  padding: 4px;
+  text-align: center;
+  color: var(--text-primary);
+}
+
+.toolchest-tile-selection-icon {
+  display: inline-flex;
+  color: var(--accent);
+}
+
+.toolchest-tile-selection-kind {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 11px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.toolchest-tile-selection-count {
+  color: var(--text-muted);
+  font-size: 10px;
+}
+
+.toolchest-selection-save-dialog {
+  gap: 10px;
+}
+
+.toolchest-selection-summary,
+.toolchest-selection-kinds {
+  margin: 0;
+}
+
+.toolchest-selection-kinds {
+  color: var(--text-muted);
+}
+
+.inspector-action-save-selection {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+@media (pointer: coarse) {
+  .toolchest-selection-save-dialog .check-row {
+    min-height: 44px;
+  }
+}

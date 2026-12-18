@@ -4,6 +4,7 @@ import { el } from "../../../ui/dom";
 import { icon } from "../../../ui/icons";
 import { TOOL_TYPE_META } from "../model/tool";
 import { fieldSetToolSummary } from "../model/fieldSetTool";
+import { selectionToolSummary } from "../model/selectionTool";
 import { localizeTokenTemplate } from "../model/tokens";
 import type { ToolChestSource } from "../model/sourceFilter";
 import { resolveImageToolResource } from "../imageResources";
@@ -92,6 +93,36 @@ export function toolPreviewElement(tool: ToolChestTool, source?: ToolChestSource
   }
   if (tool.type === "svg") {
     svgPreviewElement(wrap, tool, source);
+    return wrap;
+  }
+  if (tool.type === "selection") {
+    wrap.classList.add("toolchest-tile-preview-selection");
+    const summary = selectionToolSummary(tool);
+    if (!summary) {
+      wrap.dataset.selectionMissing = "true";
+      wrap.innerHTML = icon(TOOL_TYPE_META[tool.type].badgeIcon, 22);
+      return wrap;
+    }
+    const glyph = el("span", "toolchest-tile-selection-icon");
+    glyph.innerHTML = icon(TOOL_TYPE_META[tool.type].badgeIcon, 18);
+    glyph.setAttribute("aria-hidden", "true");
+    wrap.append(
+      glyph,
+      el(
+        "span",
+        "toolchest-tile-selection-kind",
+        t(
+          summary.layerKind === "measure"
+            ? "toolChest.selection.kindMeasure"
+            : "toolChest.selection.kindDraw",
+        ),
+      ),
+      el(
+        "span",
+        "toolchest-tile-selection-count",
+        t("toolChest.selection.itemCount", { count: summary.count }),
+      ),
+    );
     return wrap;
   }
   if (tool.type === "fieldSet") {

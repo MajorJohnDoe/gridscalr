@@ -656,6 +656,19 @@ sidor, objekt eller inställningar; den hittar inte på saknade data.
 
 Verktygslådan kan innehålla sanerade SVG-symboler i dina egna set tillsammans med mätningar, stämplar och bilder. GridScalr hämtar inte grafik och paketerar inget externt bibliotek: ladda själv ned en `.svg`-fil, kontrollera licensen och användarrättigheterna och använd sedan **Lägg till SVG-verktyg…** eller släpp filen på ett set. Importdialogen förhandsvisar den sanerade grafiken och förklarar varför en fil som inte stöds avvisades; ritduken, PNG-kompositionen och PDF-exporten ritar den placerade symbolen som äkta vektorgeometri. Se [Var hittar jag SVG-verktyg?](user-guide.sv.md#var-hittar-jag-svg-verktyg) för lämpliga källor, licenskontrollen och ansvars- och ISO-oberoende-noten.
 
+## Återanvänd en grupp objekt som urvalsverktyg
+
+Använd det här när en återkommande anteckning består av flera objekt tillsammans — till exempel en notis med ram, en symbol med etikett eller ett inspektionsfoto med en skylt.
+
+1. Markera två eller flera objekt på samma sida och samma lagertyp (alla mätningar eller alla ritobjekt).
+2. Högerklicka på urvalet och välj **Spara som urvalsverktyg…**, eller använd samma åtgärd i Egenskaper för flermarkeringen.
+3. Kontrollera objekttyper, antal och lagertyp i dialogen, namnge verktyget, välj ett eget set eller skapa ett nytt och välj **Projektet**, **Den här datorn** eller **Båda**.
+4. I Verktygslådan aktiverar du rutan med ett klick. En spökbild av hela kompositionen följer pekaren; fästning fungerar som vanligt och **Repeat** håller verktyget aktiverat för nästa placering.
+5. Klicka eller släpp på ritningen. Varje objekt placeras med nytt id i det aktiva eller skapade lagret för sorten som ett ångra-steg. De placerade objekten markeras tillsammans som en vanlig flermarkering: flytta eller skala med grupprutan, eller markera ett objekt eller tom yta för att lösa upp gruppen.
+6. Redigera de placerade objekten som vanliga oberoende objekt. Senare ändringar av källurvalet eller verktyget ändrar aldrig varandra; använd **Spara som urvalsverktyg…** igen för att skapa en ny värdeögonblicksbild.
+
+Blandade mätnings- och ritobjekt, objekt från mer än en sida, placerade mängdtabeller, dolda objekt och saknade bild-/SVG-resurser avvisas med en förklaring. Spara varje lagertyp för sig. Låsta källobjekt läses som olåsta kopior; skrivskyddade sessioner kan spara på **Den här datorn** men aldrig i projektet.
+
 ## Relaterad referens
 
 - [Arbetsytslistor](user-guide.sv.md#arbetsytslistor)

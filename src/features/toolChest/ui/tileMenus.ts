@@ -115,7 +115,7 @@ export function showTileMenu(
         refresh();
       },
     },
-    ...(tool.type === "fieldSet"
+    ...(tool.type === "fieldSet" || tool.type === "selection"
       ? []
       : [
           {

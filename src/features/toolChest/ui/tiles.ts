@@ -4,6 +4,7 @@ import { el } from "../../../ui/dom";
 import { icon } from "../../../ui/icons";
 import { TOOL_TYPE_META } from "../model/tool";
 import { fieldSetToolSummary } from "../model/fieldSetTool";
+import { selectionToolSummary } from "../model/selectionTool";
 import { templateEntries } from "../templates";
 import type { ToolChestSource } from "../model/sourceFilter";
 import { toolPreviewElement } from "./thumbnails";
@@ -29,6 +30,7 @@ export interface TileOptions {
   missingImage?: boolean;
   missingSvg?: boolean;
   missingFieldSet?: boolean;
+  missingSelectionResource?: boolean;
   onActivate: () => void;
   onMenu: (anchor: HTMLElement) => void;
   onToggleFavorite?: () => void;
@@ -58,16 +60,31 @@ export function renderToolTile(options: TileOptions): HTMLElement {
   const fieldSetWords = fieldSetSummary
     ? `${fieldSetSummary.name} ${t("toolChest.fieldSet.fieldCount", { count: fieldSetSummary.fieldCount })}`
     : "";
+  const selectionSummary = selectionToolSummary(tool);
+  const selectionWords = selectionSummary
+    ? t("toolChest.selection.summary", {
+        count: selectionSummary.count,
+        kind: t(
+          selectionSummary.layerKind === "measure"
+            ? "toolChest.selection.kindMeasure"
+            : "toolChest.selection.kindDraw",
+        ),
+      })
+    : "";
+  const invalidSelection = tool.type === "selection" && !selectionSummary;
   const aria = [
     `${tool.name} ${t(modeLabelKey(tool.mode))}`,
     t(typeMeta.labelKey),
     fieldSetWords,
+    selectionWords,
+    invalidSelection ? t("toolChest.selection.invalidSnapshot") : "",
     options.sourceLabel,
     options.setName,
     options.missingTemplate ? t("toolChest.templateMissing") : "",
     options.missingImage ? t("toolChest.imageMissing") : "",
     options.missingSvg ? t("toolChest.svgMissing") : "",
     options.missingFieldSet ? t("toolChest.fieldSet.missingSnapshot") : "",
+    options.missingSelectionResource ? t("toolChest.selection.resourceMissing") : "",
   ]
     .filter(Boolean)
     .join(", ");
@@ -104,15 +121,36 @@ export function renderToolTile(options: TileOptions): HTMLElement {
       ),
     );
   }
+  if (invalidSelection) {
+    badges.append(
+      el(
+        "span",
+        "toolchest-badge toolchest-badge-missing",
+        t("toolChest.selection.invalidSnapshot"),
+      ),
+    );
+  }
+  if (options.missingSelectionResource) {
+    badges.append(
+      el(
+        "span",
+        "toolchest-badge toolchest-badge-missing",
+        t("toolChest.selection.resourceMissing"),
+      ),
+    );
+  }
   tile.append(badges);
   const supplemental = [
     fieldSetWords,
+    selectionWords,
+    invalidSelection ? t("toolChest.selection.invalidSnapshot") : "",
     options.sourceLabel,
     options.setName,
     options.missingTemplate ? t("toolChest.templateMissing") : "",
     options.missingImage ? t("toolChest.imageMissing") : "",
     options.missingSvg ? t("toolChest.svgMissing") : "",
     options.missingFieldSet ? t("toolChest.fieldSet.missingSnapshot") : "",
+    options.missingSelectionResource ? t("toolChest.selection.resourceMissing") : "",
   ]
     .filter(Boolean)
     .join(", ");

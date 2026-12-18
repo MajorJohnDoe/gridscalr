@@ -87,6 +87,8 @@ export const CAPTURE_LABEL_KEYS = {
   importCsvDialog: "schedulesCsv.title",
   expandLayer: "layer.expandLayer",
   collapseLayer: "layer.collapseLayer",
+  saveSelectionAsTool: "toolChest.saveSelectionAsTool",
+  selectionSaveDialog: "toolChest.selection.saveTitle",
 };
 
 export const CAPTURE_LOCALES = Object.keys(catalogs);

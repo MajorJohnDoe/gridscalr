@@ -9,6 +9,7 @@ import { loadDisplayName } from "./io/localLibrary";
 import type { ArmedBaseline, ArmedTool } from "./state";
 import { state } from "./state";
 import { templateNeedsUser } from "./model/tokens";
+import { selectionToolUserTemplate } from "./model/selectionTool";
 import { clearImageOverrides, imageOverrideKeys } from "./model/imagePlacement";
 import { clearSvgOverrides, svgOverrideKeys } from "./model/svgPlacement";
 
@@ -69,6 +70,7 @@ export function captureArmedBaseline(): ArmedBaseline {
 
 export function armedNeedsUser(armed: ArmedTool | null): boolean {
   if (!armed) return false;
+  if (selectionToolUserTemplate(armed.tool)) return true;
   const template =
     armed.tool.payload?.textTemplate ?? armed.tool.payload?.itemTemplate?.dynamicText?.template;
   return Boolean(template && templateNeedsUser(template));
@@ -85,7 +87,10 @@ export function setArmedTokenUser(value: string): void {
   const saved = loadDisplayName();
   armed.userOverride = value === saved ? undefined : value;
   const template =
-    armed.tool.payload?.textTemplate ?? armed.tool.payload?.itemTemplate?.dynamicText?.template;
+    armed.tool.payload?.textTemplate ??
+    armed.tool.payload?.itemTemplate?.dynamicText?.template ??
+    selectionToolUserTemplate(armed.tool) ??
+    undefined;
   if (
     template &&
     armedNeedsUser(armed) &&

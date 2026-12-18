@@ -61,17 +61,30 @@ export function showSelectionMenuAt(
   const refs = store.ui.selection;
   const resolved = resolveSelection(project, refs);
   if (store.readOnly) {
-    showPopoverAt(
-      x,
-      y,
-      resolved.length
-        ? [
-            { label: t("menu.edit.copy"), icon: "copy", action: actions.copySelection },
-            { separator: true },
-            { label: t("viewOnly.disabled"), icon: "info", disabled: true },
-          ]
-        : [{ label: t("viewOnly.disabled"), icon: "info", disabled: true }],
-    );
+    const readOnlyItems: PopoverItem[] = [];
+    if (resolved.length) {
+      readOnlyItems.push({
+        label: t("menu.edit.copy"),
+        icon: "copy",
+        action: actions.copySelection,
+      });
+    }
+    if (resolved.length > 1) {
+      readOnlyItems.push({
+        label: t("toolChest.saveSelectionAsTool"),
+        icon: "toolbox",
+        action: () => {
+          void openSaveToolDialog().then((saved) => {
+            if (saved) actions.refresh();
+          });
+        },
+      });
+    }
+    showPopoverAt(x, y, [
+      ...readOnlyItems,
+      ...(readOnlyItems.length ? [{ separator: true }] : []),
+      { label: t("viewOnly.disabled"), icon: "info", disabled: true },
+    ]);
     return;
   }
   const kind = selectionKind(project, refs);
@@ -137,6 +150,16 @@ export function showSelectionMenuAt(
         },
       });
     }
+  } else if (resolved.length > 1) {
+    items.push({
+      label: t("toolChest.saveSelectionAsTool"),
+      icon: "toolbox",
+      action: () => {
+        void openSaveToolDialog().then((saved) => {
+          if (saved) actions.refresh();
+        });
+      },
+    });
   }
   if (pagePoint && resolved.length === 1 && !resolved[0].locked && isWireKind(resolved[0].item)) {
     const wire = resolved[0];

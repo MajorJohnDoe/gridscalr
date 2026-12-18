@@ -66,6 +66,43 @@ export {
   templateEntries,
   type TemplateEntry,
 } from "./templates";
+export {
+  analyzeSelectionComposition,
+  buildSelectionTool,
+  isValidSelectionSnapshot,
+  selectionSnapshotLayerKind,
+  selectionSnapshotResourceRefs,
+  selectionToolSummary,
+  selectionToolUserTemplate,
+  type SelectionAnalysisOptions,
+  type SelectionComposition,
+  type SelectionCompositionResult,
+  type SelectionSnapshotProblem,
+} from "./model/selectionTool";
+export {
+  findProjectAssetForSelectionResource,
+  planSelectionPlacement,
+  selectionPreviewItems,
+  type SelectionPlacementFailure,
+  type SelectionPlacementInput,
+  type SelectionPlacementPlan,
+  type SelectionPlacementResult,
+  type SelectionResourceResolution,
+  type SelectionResourceResolver,
+} from "./model/selectionPlacement";
+export {
+  analyzeSelectionCompositionAsync,
+  createSelectionArmedState,
+  localSelectionResourceSync,
+  projectSelectionResourceAsync,
+  projectSelectionResourceSync,
+  resolveArmedSelectionResource,
+  resolveSelectionAssetResource,
+  resolveSelectionToolResource,
+  selectionToolResourceMissing,
+} from "./selectionResources";
+export { saveCompositionAsTool, type SaveSelectionToolRequest } from "./selectionTools";
+export { openSelectionToolSaveDialog, selectionProblemMessage } from "./ui/selectionSaveDialog";
 export { renderToolChestPanel } from "./ui/panel";
 export { bindToolChestUiHost } from "./uiHost";
 export {

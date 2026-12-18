@@ -117,8 +117,9 @@ and [macOS Gatekeeper](#macos-gatekeeper) before the first launch.
   31) and this computer, mixed tool types with copy-on-place placement, PNG/JPEG
   image tools with cached thumbnails and resource-backed placement, sanitized
   SVG tools with a strict XML allowlist, cached previews and true-vector
-  canvas/PNG/PDF rendering, field-set tools with an explicit conflict preview,
-  takeoff template reference tiles added from
+  canvas/PNG/PDF rendering, field-set tools with an explicit conflict preview, copy-only selection
+  composition tools with a pointer group ghost, one-step multi-item placement
+  and normal multi-selection editing, takeoff template reference tiles added from
   **Save as template…**, dynamic `{user}`/`{date}`/`{time}` text tokens, per-set
   `.gridscalr-tools` export/import and opt-in local sets in project packages.
   Copies are independent; the original always stays in its home.
@@ -600,7 +601,8 @@ unverified until that changes.
 
 GridScalr is pre-1.0 and uses schema 31 for project files. Schema 31 adds the
 Phase 2 Verktygslådan resource contract on top of schema 30: image, SVG,
-field-set and selection tool shapes, content-addressed asset descriptors
+field-set and selection tool shapes, copy-only selection composition placement
+with content-addressed image/SVG references, content-addressed asset descriptors
 (`kind`, `sha256`) and normalized sanitized-SVG primitive artwork, with an
 additive 30 → 31 migration that adds nothing to existing projects. Schema 30
 added the optional project Verktygslådan tool chest (`toolChest`) and the

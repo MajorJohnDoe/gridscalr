@@ -13,6 +13,7 @@ import {
   openScheduleBuilder,
   openScheduleCsvImport,
   openSchedulePlacementDialog,
+  openSelectionToolSaveDialog,
   openSpacesRegister,
   openSummaryTab,
   openTakeoffSettings,
@@ -251,6 +252,14 @@ try {
       `${viewport.label}: the Tool Chest panel clips ${toolChest.overflow}px horizontally`,
     );
     await page.locator('.dock-tab[data-tab="pages"]').click();
+    const selectionSave = await assertDialogFits(
+      page,
+      `${viewport.label} Selection tool save dialog`,
+      () => openSelectionToolSaveDialog(page),
+      "Save as selection tool",
+    );
+    await page.evaluate(() => window.__gridscalr.store.clearSelection());
+    void selectionSave;
     await assertMenusFit(page, viewport.label);
     const measureFlyout = await assertDialogFits(
       page,

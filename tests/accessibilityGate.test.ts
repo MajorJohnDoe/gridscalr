@@ -100,6 +100,7 @@ describe("accessibility gate rules", () => {
       "spaces",
       "help",
       "fields",
+      "selection-save-dialog",
       "fields-inspector",
       "summary",
       "schedule-placement",

@@ -22,6 +22,7 @@ export const A11Y_SURFACES = [
   { id: "spaces", label: "Spaces register dialog" },
   { id: "help", label: "Help dialog" },
   { id: "fields", label: "Custom fields dialog" },
+  { id: "selection-save-dialog", label: "Selection tool save dialog" },
   { id: "fields-inspector", label: "Custom fields inspector section" },
   { id: "summary", label: "Takeoff dock tab" },
   { id: "schedule-placement", label: "Place takeoff table dialog" },

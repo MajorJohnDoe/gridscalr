@@ -28,6 +28,7 @@ import {
   updateSvgToolFromSelection,
 } from "../svgTools";
 import { currentTokenValues, setsForHome } from "../state";
+import { openSelectionToolSaveDialog } from "./selectionSaveDialog";
 
 /**
  * Save-from-selection, update-from-selection and add-to-set dialogs. The
@@ -52,6 +53,7 @@ function tokenInsertRow(target: HTMLTextAreaElement): HTMLElement {
 }
 
 export async function openSaveToolDialog(): Promise<boolean> {
+  if (store.ui.selection.length > 1) return openSelectionToolSaveDialog();
   const project = store.project;
   const selection = store.primarySelection;
   if (store.readOnly) {

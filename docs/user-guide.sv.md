@@ -1349,8 +1349,8 @@ utrymmet i ett ångrasteg.
 **Visa → Verktygslådan…** eller `Ctrl/Cmd+Alt+T` öppnar Verktygslådan som en
 dockad vänsterpanel med en egen ikon högst upp i verktygsfältet. Egna
 verktygsset visas som en ikonrad; varje ruta har ett litet typmärke för
-mätning, räkning, symbol, stämpel, text, form, mall, bild, SVG eller
-fältuppsättning.
+mätning, räkning, symbol, stämpel, text, form, mall, bild, SVG,
+fältuppsättning eller urval.
 
 - **Projektet** och **Den här datorn** är två källor under den synliga etiketten
   **Verktyg från:** och minst en källa är alltid aktiv: att försöka slå av den
@@ -1491,14 +1491,42 @@ fältuppsättning.
   befintliga objekt. Att tillämpa samma verktyg igen återanvänder matchande
   definitioner och ändrar ingenting. Fältuppsättningsverktyg följer med i
   `.gridscalr-tools` version 1 (eller version 2 blandat med bild- eller
-  SVG-resurser) och i projektpaket; urvalskompositioner kommer i en senare fas.
+  SVG-resurser) och i projektpaket.
+- **Urvalsverktyg.** Markera två eller flera objekt på en sida och en
+  lagertyp (mätningar eller ritobjekt) och välj **Spara som urvalsverktyg…** i
+  urvalets högerklicksmeny eller i Egenskaper för flera markerade objekt. Ge
+  verktyget ett namn, välj ett eget set eller skapa ett nytt och välj
+  **Projektet**, **Den här datorn** eller **Båda**; sparningen till projektet är
+  ett ångra-steg, sparningen till datorn en app-lokal skrivning och båda hemmen
+  får oberoende kopior. Dialogen visar objekttyper, antal och lagertyp och
+  beskriver vad som fångas. Blandade mätnings-/ritobjekt, urval över flera
+  sidor, placerade mängdtabeller, dolda objekt och saknade resurser avvisas med
+  en förklaring; spara varje lagertyp som ett eget urvalsverktyg. Låsta
+  källobjekt sparas som olåsta kopior, och senare ändringar av källan eller
+  verktyget påverkar aldrig varandra. Ögonblicksbilden lagrar inbördes
+  placering, stilar, text och textspann, rotation, kategori-/rums-/antalstyp-
+  referenser, etiketter, dynamiska textmallar och innehållshashar för bild- och
+  SVG-objekt — aldrig objekt-id:n, sid-id:n, tidsstämplar eller resursdata. Ett
+  klick på rutan aktiverar en spökbild av kompositionen som följer pekaren med
+  fästning och Repeat; ett klick eller släpp på ritningen placerar alla objekt
+  med nya id:n i det aktiva eller skapade lagret av kompositionens sort i ett
+  ångra-steg, registrerar eller återanvänder refererade projektresurser i samma
+  steg, löser kategorier, antalstyper, mål sidans skala och dynamiska värden,
+  och vägrar låsta eller dolda mållager, skrivskyddade sessioner och saknade
+  resurser. SVG-objekt förblir endast annoteringsritobjekt och rasterbilder
+  placeras som annoteringsritobjekt. Alla placerade objekt markeras tillsammans
+  som en vanlig flermarkering (gruppruta, hörnhandtag för skalning och
+  gruppflytt) och löses upp när du markerar ett objekt, klickar någon
+  annanstans eller rensar markeringen. Urvalsverktyg följer med i
+  `.gridscalr-tools` version 1 (eller version 2 med bild-/SVG-resurser) och i
+  projektpaket.
 - **Exportera set…** skriver en `.gridscalr-tools`-fil med kontrollsumma och
   förhandsvisning utan att ändra källsetet; **Importera set…** läser filen
   skrivskyddat och kopierar in i valt hem. Ett set med bild- eller SVG-resurser skrivs som
   formatversion 2 med resurserna en gång. Projektpaket innehåller alltid
   projektets set och resurser; lokala set är opt-in avstängt som standard med
   namn, antal och storlek, och mottagaren får välja per set: datorbibliotek,
-  behåll i projektet eller hoppa över. Fältuppsättningsverktyg följer med utan resurser; urvalskompositioner ingår inte i denna version.
+  behåll i projektet eller hoppa över. Fältuppsättningsverktyg och urvalsverktyg följer med i respektive formatversion; urvalsverktyg tar med sina bild- och SVG-resurser i version 2.
 
 ### Var hittar jag SVG-verktyg?
 
@@ -3141,7 +3169,7 @@ infogas vid en vald position. Att ta bort en sida är en separat, explicit
 åtgärd: den sidans objekt och sidtillstånd tas bort, senare sidor behåller
 sina stabila ID:n, och åtgärden kan inte ångras.
 
-Schema version 31 är det aktuella formatet. Schema 31 lägger till de sparade formerna för bild-, SVG-, fältuppsättnings- och urvalsverktyg i Verktygslådan, innehållsadresserade projektresursfält (`kind`, `sha256`) och normaliserad sanerad SVG-grafik; migreringen från schema 30 lägger inte till något, så äldre projekt beter sig som förut och en äldre version vägrar en schema 31-fil i stället för att tappa nya data. Flödena för bild-, SVG- och fältuppsättningsverktyg använder dessa sparade ögonblicksbilder; urvalskompositioner kommer i en senare fas. Schema 30 lade till det valfria projektets verktygslåda (`toolChest`) för egna verktygsset och den valfria `dynamicText`-posten på textbärande objekt, och migreringen från schema 29 lade inte till något av dem. Det behåller etikettstorlekarna
+Schema version 31 är det aktuella formatet. Schema 31 lägger till de sparade formerna för bild-, SVG-, fältuppsättnings- och urvalsverktyg i Verktygslådan, innehållsadresserade projektresursfält (`kind`, `sha256`) och normaliserad sanerad SVG-grafik; migreringen från schema 30 lägger inte till något, så äldre projekt beter sig som förut och en äldre version vägrar en schema 31-fil i stället för att tappa nya data. Flödena för bild-, SVG-, fältuppsättnings- och urvalsverktyg använder dessa sparade ögonblicksbilder. Schema 30 lade till det valfria projektets verktygslåda (`toolChest`) för egna verktygsset och den valfria `dynamicText`-posten på textbärande objekt, och migreringen från schema 29 lade inte till något av dem. Det behåller etikettstorlekarna
 och låsningarna innanför arean från schema 16, OCR-data per sida från
 schema 17, typerna radie/diameter/båge från schema 18, vinkel-, lutnings-
 och volymmätningarna med ett valfritt `depth` från schema 19,

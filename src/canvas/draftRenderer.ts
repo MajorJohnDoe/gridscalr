@@ -46,6 +46,7 @@ import {
 } from "../model/units";
 import { drawArrowHead, hexAlpha } from "./geometry";
 import { drawSvgGhostDraft } from "./svgGhostDraft";
+import { drawSelectionGhost, drawToolChestGhostPath } from "./selectionGhostDraft";
 import type { PolylineContinuationTarget } from "../features/lineContinuation";
 import { t } from "../i18n";
 
@@ -80,7 +81,7 @@ export type Draft =
   | { kind: "area-rect"; start: Point; current: Point }
   | { kind: "area-ellipse"; start: Point; current: Point }
   /** Ghost preview of an armed Verktygslådan copy-mode tool (translated snapshot). */
-  | { kind: "toolChest"; points: Point[]; cursor: Point }
+  | { kind: "toolChest"; points: Point[]; cursor: Point; items?: MarkupItem[] }
   /** Ghost preview of an armed image tool: filled image or a safe outline. */
   | {
       kind: "toolChestImage";
@@ -530,25 +531,14 @@ export function drawDraft(ctx: CanvasRenderingContext2D, scene: DraftScene): voi
   }
 
   if (draft.kind === "toolChest") {
-    const points = draft.points.map((p) => scene.toScreen(p));
-    ctx.save();
-    ctx.globalAlpha = 0.75;
-    ctx.strokeStyle = scene.style.color;
-    ctx.lineWidth = Math.max(1, scene.style.strokeWidth * zoom);
-    ctx.setLineDash([5, 4]);
-    ctx.beginPath();
-    points.forEach((p, index) => (index === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
-    if (points.length > 2) ctx.closePath();
-    ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.fillStyle = "#f7fbfc";
-    for (const p of points) {
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-    }
-    ctx.restore();
+    const ghostScene = {
+      toScreen: scene.toScreen,
+      styleColor: scene.style.color,
+      strokeWidth: scene.style.strokeWidth,
+      zoom,
+    };
+    if (draft.items?.length) drawSelectionGhost(ctx, draft.items, ghostScene);
+    else drawToolChestGhostPath(ctx, draft.points, ghostScene);
     return;
   }
 
