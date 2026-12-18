@@ -225,6 +225,7 @@ export {
   assetContentHash,
   computeResourceHash,
   contentResourceFromBytes,
+  contentResourceFromRawSvg,
   contentResourceFromSvg,
   verifyResourceHash,
 } from "./io/resourceHash";
@@ -324,6 +325,17 @@ export {
   svgResourceFromAsset,
   svgToolResourceRef,
 } from "./model/svgTool";
+export {
+  buildRawSvgToolFromItem,
+  buildRawSvgToolFromResource,
+  isUsableRawSvgResource,
+  rawSvgPayloadFromItem,
+  rawSvgResourceDefaultSize,
+  rawSvgResourceFromAsset,
+  rawSvgToolResourceRef,
+  type BuildRawSvgToolOptions,
+  type RawSvgToolResourceRef,
+} from "./model/rawSvgTool";
 export {
   buildPlacedSvgItem,
   clearSvgOverrides,

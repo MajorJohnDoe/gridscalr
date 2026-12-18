@@ -2,6 +2,7 @@ import type { ContentResource, MarkupItem, Point, ToolChestTool } from "../../..
 import type { SvgArtwork } from "../../../model/svgArtwork";
 import { clampImageToolOpacity, clampImageToolRotation, clampImageToolSize } from "./imageTool";
 import { imagePlacementPoints } from "./imagePlacement";
+import { rawSvgResourceDefaultSize } from "./rawSvgTool";
 import { svgResourceDefaultSize } from "./svgTool";
 
 /**
@@ -48,7 +49,11 @@ export function createArmedSvgState(
 ): ArmedSvgState {
   const payload = tool.payload ?? {};
   const artwork = resource?.kind === "svg" ? resource.svg : undefined;
-  const natural = artwork ? svgResourceDefaultSize(artwork) : { widthPt: 72, heightPt: 72 };
+  const natural = artwork
+    ? svgResourceDefaultSize(artwork)
+    : resource?.kind === "rawSvg"
+      ? rawSvgResourceDefaultSize(resource)
+      : { widthPt: 72, heightPt: 72 };
   const baseline: SvgToolSettings = {
     rotation: clampImageToolRotation(payload.rotation),
     opacity: clampImageToolOpacity(payload.opacity),

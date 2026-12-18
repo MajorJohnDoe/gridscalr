@@ -42,9 +42,9 @@ function schema30Project(): Project {
 describe("schema 29 → 30 migration", () => {
   it("adds no tool chest and no dynamic text to a schema 29 project", () => {
     const { project, report } = parseProjectWithReport(SCHEMA_29);
-    expect(SCHEMA_VERSION).toBe(32);
+    expect(SCHEMA_VERSION).toBe(33);
     expect(report.migratedFrom).toBe(29);
-    expect(project.schemaVersion).toBe(32);
+    expect(project.schemaVersion).toBe(33);
     expect(project.toolChest).toBeUndefined();
     expect(project.layers.flatMap((layer) => layer.items).every((item) => !item.dynamicText)).toBe(
       true,

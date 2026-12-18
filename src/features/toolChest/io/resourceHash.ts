@@ -11,14 +11,21 @@ import {
   normalizeSha256,
   type AssetKind,
 } from "../../../model/assets";
+import {
+  RAW_SVG_MAX_BYTES,
+  RAW_SVG_MAX_INTRINSIC_SIDE,
+  RAW_SVG_DATA_URL_PREFIX,
+  rawSvgDataUrlByteLength,
+} from "../../../model/rawSvg";
 import { SVG_MAX_BYTES, type SvgArtwork } from "../../../model/svgArtwork";
 import { isValidSvgArtwork, validateSvgArtwork } from "../../../model/svgArtworkValidation";
 import type { ContentResource, ImageAsset } from "../../../model/types";
 
 /**
- * Content-addressed resource hashing and conversion (ADR 0019). The hash is
- * SHA-256 over the final stored bytes: decoded PNG/JPEG bytes, or the
- * canonical JSON of the normalized SVG artwork.
+ * Content-addressed resource hashing and conversion (ADR 0019, ADR 0021). The
+ * hash is SHA-256 over the final stored bytes: decoded PNG/JPEG bytes, the
+ * canonical JSON of normalized SVG artwork, or the decoded RAW source bytes for
+ * schema 33 rawSvg resources.
  */
 
 export function resourceContentBytes(
@@ -28,6 +35,9 @@ export function resourceContentBytes(
     return new TextEncoder().encode(canonicalJson(resource.svg ?? null));
   }
   if (typeof resource.data !== "string" || !resource.data) return new Uint8Array();
+  if (resource.kind === "rawSvg" && !resource.data.startsWith(RAW_SVG_DATA_URL_PREFIX)) {
+    return new Uint8Array();
+  }
   return base64ToBytes(resource.data);
 }
 
@@ -49,6 +59,9 @@ export function assetContentBytes(
     return new TextEncoder().encode(canonicalJson(asset.svg ?? null));
   }
   if (typeof asset.data !== "string" || !asset.data) return new Uint8Array();
+  if (kind === "rawSvg" && !asset.data.startsWith(RAW_SVG_DATA_URL_PREFIX)) {
+    return new Uint8Array();
+  }
   return base64ToBytes(asset.data);
 }
 
@@ -124,7 +137,7 @@ export function parseContentResource(
   const name =
     typeof raw.name === "string" && raw.name.trim()
       ? raw.name.trim().slice(0, 260)
-      : raw.kind === "svg"
+      : raw.kind === "svg" || raw.kind === "rawSvg"
         ? "Artwork.svg"
         : raw.kind === "png"
           ? "Image.png"
@@ -145,6 +158,16 @@ export function parseContentResource(
   ) {
     return null;
   }
+  if (raw.kind === "rawSvg") {
+    if (
+      !Number.isInteger(width) ||
+      width > RAW_SVG_MAX_INTRINSIC_SIDE ||
+      !Number.isInteger(height) ||
+      height > RAW_SVG_MAX_INTRINSIC_SIDE
+    ) {
+      return null;
+    }
+  }
   const resource: ContentResource = {
     sha256: raw.sha256,
     kind: raw.kind,
@@ -157,6 +180,11 @@ export function parseContentResource(
   if (raw.kind === "svg") {
     if (!isValidSvgArtwork(raw.svg)) return null;
     resource.svg = structuredClone(raw.svg);
+  } else if (raw.kind === "rawSvg") {
+    if (raw.svg !== undefined) return null;
+    if (typeof raw.data !== "string") return null;
+    if (rawSvgDataUrlByteLength(raw.data) === null) return null;
+    resource.data = raw.data;
   } else {
     if (typeof raw.data !== "string") return null;
     const prefix = raw.kind === "png" ? "data:image/png;base64," : "data:image/jpeg;base64,";
@@ -169,6 +197,9 @@ export function parseContentResource(
   } catch {
     // Malformed base64 data (or any decode failure) is an invalid resource,
     // never an unhandled import or library-load crash.
+    return null;
+  }
+  if (raw.kind === "rawSvg" && (actualByteSize < 1 || actualByteSize > RAW_SVG_MAX_BYTES)) {
     return null;
   }
   if (options.strictByteSize && Math.round(byteSize) !== actualByteSize) return null;
@@ -201,6 +232,44 @@ export async function contentResourceFromBytes(input: {
     height: input.height,
     byteSize: input.bytes.byteLength,
     data: `${prefix}${bytesToBase64(input.bytes)}`,
+  };
+}
+
+/** Builds a content-addressed schema 33 rawSvg resource from raw source bytes. */
+export async function contentResourceFromRawSvg(input: {
+  bytes: Uint8Array;
+  name: string;
+  width: number;
+  height: number;
+}): Promise<ContentResource> {
+  if (input.bytes.byteLength < 1 || input.bytes.byteLength > RAW_SVG_MAX_BYTES) {
+    throw new Error("rawSvgTooLarge");
+  }
+  const width = Math.round(input.width);
+  const height = Math.round(input.height);
+  if (
+    !Number.isFinite(input.width) ||
+    input.width <= 0 ||
+    !Number.isFinite(input.height) ||
+    input.height <= 0 ||
+    width < 1 ||
+    width > RAW_SVG_MAX_INTRINSIC_SIDE ||
+    height < 1 ||
+    height > RAW_SVG_MAX_INTRINSIC_SIDE
+  ) {
+    throw new Error("invalidRawSvgSize");
+  }
+  const sha256 = await sha256Hex(input.bytes);
+  const data = `${RAW_SVG_DATA_URL_PREFIX}${bytesToBase64(input.bytes)}`;
+  return {
+    sha256,
+    kind: "rawSvg",
+    mime: "image/svg+xml",
+    name: input.name.trim().slice(0, 260) || "Artwork.svg",
+    width,
+    height,
+    byteSize: input.bytes.byteLength,
+    data,
   };
 }
 

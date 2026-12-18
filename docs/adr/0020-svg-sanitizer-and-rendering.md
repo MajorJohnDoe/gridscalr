@@ -1,6 +1,6 @@
 # ADR 0020: Strict SVG sanitizer, shared vector rendering and SVG tools
 
-- Status: Accepted; Phase 2C foundation implemented for [#583](https://github.com/MajorJohnDoe/gridscalr/issues/583) on epic [#572](https://github.com/MajorJohnDoe/gridscalr/issues/572); closed editor-metadata compatibility amended for [#592](https://github.com/MajorJohnDoe/gridscalr/issues/592); elliptical-arc conversion amended for [#596](https://github.com/MajorJohnDoe/gridscalr/issues/596); standard SVG 1.1 DOCTYPE, `xml:space` and root viewport compatibility amended for [#597](https://github.com/MajorJohnDoe/gridscalr/issues/597); harmless default/hint style properties amended for [#598](https://github.com/MajorJohnDoe/gridscalr/issues/598); unit-suffixed `stroke-width` and CSS percentage `rgb()`/`rgba()` channels amended for [#599](https://github.com/MajorJohnDoe/gridscalr/issues/599); bounded miter-limit/dash-offset, `paint-order` and `clip-rule` hints amended for [#600](https://github.com/MajorJohnDoe/gridscalr/issues/600); local `clipPath` support, schema 32 clip data and shared vector clipping amended for [#601](https://github.com/MajorJohnDoe/gridscalr/issues/601)
+- Status: Accepted; Phase 2C foundation implemented for [#583](https://github.com/MajorJohnDoe/gridscalr/issues/583) on epic [#572](https://github.com/MajorJohnDoe/gridscalr/issues/572); closed editor-metadata compatibility amended for [#592](https://github.com/MajorJohnDoe/gridscalr/issues/592); elliptical-arc conversion amended for [#596](https://github.com/MajorJohnDoe/gridscalr/issues/596); standard SVG 1.1 DOCTYPE, `xml:space` and root viewport compatibility amended for [#597](https://github.com/MajorJohnDoe/gridscalr/issues/597); harmless default/hint style properties amended for [#598](https://github.com/MajorJohnDoe/gridscalr/issues/598); unit-suffixed `stroke-width` and CSS percentage `rgb()`/`rgba()` channels amended for [#599](https://github.com/MajorJohnDoe/gridscalr/issues/599); bounded miter-limit/dash-offset, `paint-order` and `clip-rule` hints amended for [#600](https://github.com/MajorJohnDoe/gridscalr/issues/600); local `clipPath` support, schema 32 clip data and shared vector clipping amended for [#601](https://github.com/MajorJohnDoe/gridscalr/issues/601); schema 33 raw SVG fallback storage exception amended (ADR 0021, [#612](https://github.com/MajorJohnDoe/gridscalr/issues/612))
 - Date: 2026-12-17 (editor metadata amendment 2026-12-18; arc conversion amendment 2026-12-18; DOCTYPE and viewport amendment 2026-12-18; default/hint style amendment 2026-12-18; stroke-width and percentage RGB channel amendment 2026-12-18; stroke hint grammar amendment 2026-12-18; clipPath and schema 32 amendment 2026-12-18)
 - Deciders: GridScalr maintainer
 - Supersedes: none
@@ -547,15 +547,24 @@ validated artwork, and the project doctor reports invalid, duplicate or
 dangling clip data rather than dropping or remapping it.
 
 Undo snapshots omit both raster `data` payloads and SVG `svg` artwork, and the
-history runtime map restores them on undo/redo. Large SVG sets therefore keep a
-small history snapshot and resource payloads are measured separately in the
-performance test.
+history runtime map restores them on undo/redo. Schema 33 `rawSvg` data URLs
+are omitted from history snapshots the same way and restored from the runtime
+payload map; rawSvg assets never restore or read normalized artwork. Large SVG
+sets therefore keep a small history snapshot and resource payloads are measured
+separately in the performance test.
 
 ### 8. Security and CSP invariant
 
-Raw SVG markup is never stored in the project, local library, exchange file,
-package, undo snapshot or DOM; it is never passed to `innerHTML`, `DOMParser`,
-`<img src>` of a source file, `eval` or a URL loader. Only the closed harmless
+Raw SVG markup is never stored as normalized artwork in the project, local
+library, exchange file, package, undo snapshot or DOM; it is never passed to
+`innerHTML`, `DOMParser`, `<img src>` of a source file, `eval` or a URL loader.
+Schema 33 adds the explicit exception from ADR
+[0021](0021-raw-svg-fallback-renderer.md): a content-addressed `kind: "rawSvg"`
+asset/resource may store bounded opaque raw SVG bytes in the existing base64
+data channel for the native Rust renderer. The frontend keeps those bytes
+opaque, never parses, renders or inserts them into DOM/WebView, and never mixes
+them with normalized `svg` artwork; the explicit fallback UI, native renderer
+and raster pipeline are separate phases. Only the closed harmless
 Inkscape/Sodipodi metadata attributes/elements, `sodipodi:namedview`,
 `<inkscape:perspective>`, empty or editor-only `defs`, local `<defs><clipPath>`
 definitions and local `clip-path="url(#id)"`/`none` references, `xml:space`,
@@ -691,6 +700,11 @@ history. `App.ts` and `CanvasView.ts` receive no new business logic.
   content-addressed dedup, no raw markup and no new CSP or Tauri surface; its
   deterministic 31 → 32 migration adds nothing and invalid/duplicate/dangling
   clip data is reported by the doctor, never silently dropped or remapped.
+- Schema 33 (additive on schema 32, ADR 0021) adds only the explicit opaque
+  `rawSvg` content-addressed asset/resource kind for the deferred native
+  renderer; normalized SVG tools, sanitizer output and vector rendering are
+  unchanged, its deterministic 32 → 33 migration adds nothing, and raw SVG
+  markup never reaches the WebView, DOM or a browser SVG engine.
 - Large SVG sets keep resource artwork out of undo snapshots; thumbnails are
   regenerated lazily from sanitized data.
 

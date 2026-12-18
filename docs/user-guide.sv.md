@@ -1356,7 +1356,7 @@ fältuppsättning eller urval.
   **Verktyg från:** och minst en källa är alltid aktiv: att försöka slå av den
   sista behåller den aktiv och aviserar att minst en källa måste vara vald.
   Sökfältet **Sök namn eller tagg…** filtrerar direkt under. Projektets set
-  ligger i projektfilen (schema 32) och följer med projektet och paketet; datorns
+  ligger i projektfilen (schema 33) och följer med projektet och paketet; datorns
   set ligger i ett lokalt bibliotek utanför projektet (högst 100 set; lagrings-
   och gränsfel rapporteras i stället för att tyst tappas). Projektet fungerar
   utan det lokala biblioteket. Det lokala biblioteket lagras i en separat lokal
@@ -3226,7 +3226,7 @@ infogas vid en vald position. Att ta bort en sida är en separat, explicit
 åtgärd: den sidans objekt och sidtillstånd tas bort, senare sidor behåller
 sina stabila ID:n, och åtgärden kan inte ångras.
 
-Schema version 32 är det aktuella formatet. Schema 32 utökar den normaliserade sanerade SVG-grafiken med valfria lokala `clipPath`-definitioner och referenser; migreringen från schema 31 lägger inte till något, så äldre projekt beter sig som förut och en äldre version vägrar en schema 32-fil i stället för att tappa nya data. Schema 31 lade till de sparade formerna för bild-, SVG-, fältuppsättnings- och urvalsverktyg i Verktygslådan, innehållsadresserade projektresursfält (`kind`, `sha256`) och normaliserad sanerad SVG-grafik; migreringen från schema 30 lägger inte till något. Flödena för bild-, SVG-, fältuppsättnings- och urvalsverktyg använder dessa sparade ögonblicksbilder. Schema 30 lade till det valfria projektets verktygslåda (`toolChest`) för egna verktygsset och den valfria `dynamicText`-posten på textbärande objekt, och migreringen från schema 29 lade inte till något av dem. Det behåller etikettstorlekarna
+Schema version 33 är det aktuella formatet. Schema 33 lägger till den additiva resurstypen `rawSvg` för projektresurser och Verktygslådan: avgränsade ogenomskinliga råa SVG-källbytes i den befintliga base64-datakanalen, innehållsadresserade med SHA-256 över de avkodade byten och med betrodda inbyggda bredd- och höjdvärden, aldrig blandade med normaliserad `svg`-grafik och aldrig tolkade eller renderade av webbläsargränssnittet. Migreringen från schema 32 lägger inte till något, så äldre projekt beter sig som förut och en äldre version vägrar en schema 33-fil i stället för att tappa nya data. Den inbyggda renderaren, rasterpipelinen för visning/export och de explicita valen för rå källa kommer i senare faser. Schema 32 utökade den normaliserade sanerade SVG-grafiken med valfria lokala `clipPath`-definitioner och referenser; migreringen från schema 31 lägger inte till något. Schema 31 lade till de sparade formerna för bild-, SVG-, fältuppsättnings- och urvalsverktyg i Verktygslådan, innehållsadresserade projektresursfält (`kind`, `sha256`) och normaliserad sanerad SVG-grafik; migreringen från schema 30 lägger inte till något. Flödena för bild-, SVG-, fältuppsättnings- och urvalsverktyg använder dessa sparade ögonblicksbilder. Schema 30 lade till det valfria projektets verktygslåda (`toolChest`) för egna verktygsset och den valfria `dynamicText`-posten på textbärande objekt, och migreringen från schema 29 lade inte till något av dem. Det behåller etikettstorlekarna
 och låsningarna innanför arean från schema 16, OCR-data per sida från
 schema 17, typerna radie/diameter/båge från schema 18, vinkel-, lutnings-
 och volymmätningarna med ett valfritt `depth` från schema 19,
@@ -3284,6 +3284,8 @@ flaggan för att utesluta objekt från mängdning. Schema 30 lägger till det
 valfria projektets verktygslåda och `dynamicText` utan att migreringen skapar
 något innehåll. Schema 32 lägger till lokal `clipPath`-data i den
 normaliserade SVG-grafiken; migreringen från schema 31 skapar inget innehåll.
+Schema 33 lägger till den additiva `rawSvg`-resurstypen för den uppskjutna
+inbyggda renderaren; migreringen från schema 32 skapar inget innehåll.
 Schema 31 lade till resursformerna för bild, SVG, fältuppsättning och urval,
 innehållsadresserade resursfält och normaliserad SVG-grafik; migreringen från
 schema 30 skapar inget innehåll.

@@ -1,4 +1,10 @@
-import { assetKindForMime, isAssetKind, normalizeSha256, type AssetKind } from "../../model/assets";
+import {
+  assetKindForMime,
+  assetKindMatchesMime,
+  isAssetKind,
+  normalizeSha256,
+  type AssetKind,
+} from "../../model/assets";
 import { resolveSelection } from "../../model/selection";
 import type {
   ContentResource,
@@ -9,9 +15,10 @@ import type {
 } from "../../model/types";
 import { resourceFromImageAsset } from "./io/imageToolIntake";
 import { findLocalImageResource } from "./io/localResourceLookup";
-import { contentResourceFromSvg } from "./io/resourceHash";
+import { assetContentHash, contentResourceFromSvg } from "./io/resourceHash";
 import type { ArmedSelectionState, ArmedTool } from "./model/armed";
 import { imageResourceFromAsset, isUsableImageResource } from "./model/imageTool";
+import { isUsableRawSvgResource, rawSvgResourceFromAsset } from "./model/rawSvgTool";
 import {
   findProjectAssetForSelectionResource,
   type SelectionResourceResolution,
@@ -36,24 +43,36 @@ import { isUsableSvgResource, svgArtworkFromAsset, svgResourceFromAsset } from "
 export type SelectionAssetResolution =
   { ok: true; resource: ContentResource } | { ok: false; reason: "invalid" };
 
-function isSvgAsset(asset: { mime?: string; kind?: string }): boolean {
-  return asset.mime === "image/svg+xml" || asset.kind === "svg";
+function isRawSvgAsset(asset: { kind?: string }): boolean {
+  return asset.kind === "rawSvg";
+}
+
+function isNormalizedSvgAsset(asset: { mime?: string; kind?: string }): boolean {
+  return asset.kind === "svg" || (asset.kind === undefined && asset.mime === "image/svg+xml");
 }
 
 function usable(resource: ContentResource | null | undefined, kind: AssetKind): boolean {
   if (!resource || resource.kind !== kind) return false;
   if (!normalizeSha256(resource.sha256)) return false;
+  if (kind === "rawSvg") return isUsableRawSvgResource(resource);
   return kind === "svg" ? isUsableSvgResource(resource) : isUsableImageResource(resource);
 }
 
 function resourceForAssetSync(asset: ImageAsset): ContentResource | null {
-  const resource = isSvgAsset(asset) ? svgResourceFromAsset(asset) : imageResourceFromAsset(asset);
+  const resource = isRawSvgAsset(asset)
+    ? rawSvgResourceFromAsset(asset)
+    : isNormalizedSvgAsset(asset)
+      ? svgResourceFromAsset(asset)
+      : imageResourceFromAsset(asset);
   if (!resource || !normalizeSha256(resource.sha256)) return null;
   return usable(resource, resource.kind) ? resource : null;
 }
 
 function assetSupportsKind(asset: ImageAsset, kind: AssetKind): boolean {
-  if (asset.kind !== undefined && isAssetKind(asset.kind) && asset.kind !== kind) return false;
+  if (asset.kind !== undefined) {
+    if (!isAssetKind(asset.kind)) return false;
+    return asset.kind === kind && assetKindMatchesMime(asset.kind, asset.mime);
+  }
   return assetKindForMime(asset.mime) === kind;
 }
 
@@ -61,12 +80,20 @@ function assetSupportsKind(asset: ImageAsset, kind: AssetKind): boolean {
 export async function resolveSelectionAssetResource(
   asset: ImageAsset,
 ): Promise<SelectionAssetResolution> {
-  const svg = isSvgAsset(asset);
   if (normalizeSha256(asset.sha256)) {
     const sync = resourceForAssetSync(asset);
     return sync ? { ok: true, resource: sync } : { ok: false, reason: "invalid" };
   }
-  if (svg) {
+  if (isRawSvgAsset(asset)) {
+    try {
+      const hash = await assetContentHash(asset);
+      const resource = rawSvgResourceFromAsset(asset, hash);
+      return resource ? { ok: true, resource } : { ok: false, reason: "invalid" };
+    } catch {
+      return { ok: false, reason: "invalid" };
+    }
+  }
+  if (isNormalizedSvgAsset(asset)) {
     const artwork = svgArtworkFromAsset(asset);
     if (!artwork) return { ok: false, reason: "invalid" };
     try {

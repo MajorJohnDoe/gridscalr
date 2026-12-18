@@ -21,11 +21,13 @@ export function imageModeOf(item: MarkupItem): ImageMode {
   return item.image?.mode === "annotation" ? "annotation" : "background";
 }
 
-/** True when the item references a schema 31 SVG asset (annotation-only). */
+/** True when the item references a normalized or schema 33 raw SVG asset (annotation-only). */
 export function imageAssetIsSvg(project: Project | null | undefined, item: MarkupItem): boolean {
   if (!project || item.kind !== "image" || !item.image) return false;
   const asset = project.assets[item.image.assetId];
-  return Boolean(asset && (asset.kind === "svg" || asset.mime === "image/svg+xml"));
+  return Boolean(
+    asset && (asset.kind === "svg" || asset.kind === "rawSvg" || asset.mime === "image/svg+xml"),
+  );
 }
 
 /**

@@ -1,6 +1,6 @@
 # ADR 0019: Verktygslådan resources, schema 31, IndexedDB library and exchange v2
 
-- Status: Accepted; Phase 2A foundation implemented for [#577](https://github.com/MajorJohnDoe/gridscalr/issues/577) on epic [#572](https://github.com/MajorJohnDoe/gridscalr/issues/572); normalized SVG artwork additively extended with schema 32 local clipPath data (ADR 0020, issue [#601](https://github.com/MajorJohnDoe/gridscalr/issues/601))
+- Status: Accepted; Phase 2A foundation implemented for [#577](https://github.com/MajorJohnDoe/gridscalr/issues/577) on epic [#572](https://github.com/MajorJohnDoe/gridscalr/issues/572); normalized SVG artwork additively extended with schema 32 local clipPath data (ADR 0020, issue [#601](https://github.com/MajorJohnDoe/gridscalr/issues/601)); schema 33 raw SVG fallback asset/resource kind amended (ADR 0021, issue [#612](https://github.com/MajorJohnDoe/gridscalr/issues/612))
 - Date: 2026-12-17
 - Deciders: GridScalr maintainer
 - Supersedes: none
@@ -133,8 +133,14 @@ bump.
 
 #### Normalized sanitized-SVG artwork
 
-Raw SVG markup is never stored as artwork. Schema 31 defines a normalized
-primitive model in `src/model/svgArtwork.ts`:
+Raw SVG markup is never stored as normalized artwork. Schema 33 (ADR
+[0021](0021-raw-svg-fallback-renderer.md), issue #612) adds one explicit
+exception: a content-addressed `rawSvg` asset/resource stores bounded opaque
+raw SVG source bytes in the existing base64 data channel, keyed by the SHA-256
+of the decoded bytes and never mixed with normalized `svg` artwork. Model, UI
+and browser code never parse, render or insert that markup into DOM/WebView;
+only the deferred native Rust renderer may consume it. Schema 31 defines the
+normalized primitive model in `src/model/svgArtwork.ts`:
 
 ```ts
 SvgArtwork {
@@ -426,7 +432,9 @@ src/styles/toolChestMedia.css   storage manager styles (new file; toolChest.css 
   changes the security scope and breaks the web fallback. IndexedDB is used.
 - **A second `Project.resources` map next to `assets`**: rejected; reusing and
   extending `assets` keeps existing image items and content hashes together.
-- **Storing raw SVG markup**: rejected; normalized primitives are validated
-  before any renderer exists and raw markup never reaches the canvas or export.
+- **Storing raw SVG markup as normalized artwork or rendering it in the
+  browser**: rejected; schema 33 adds only the explicit opaque `rawSvg`
+  content-addressed fallback record for the native Rust renderer (ADR 0021),
+  never parsed by WebView/DOM and never mixed with normalized artwork.
 - **Silently trimming over-budget sets or resources**: rejected; budgets and
   caps refuse the write/export with an error instead of losing data.

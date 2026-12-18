@@ -20,6 +20,7 @@ import type {
 import { resolvePlacementCategoryId, resolvePlacementCountType } from "./place";
 import { isValidSelectionSnapshot, selectionSnapshotLayerKind } from "./selectionTool";
 import { isUsableImageResource } from "./imageTool";
+import { isUsableRawSvgResource } from "./rawSvgTool";
 import { isUsableSvgResource } from "./svgTool";
 import { dynamicTextForPlacement, templateHasTokens, type TokenValues } from "./tokens";
 
@@ -106,6 +107,7 @@ function usableResource(
 ): resource is ContentResource {
   if (!resource || resource.kind !== kind) return false;
   if (!normalizeSha256(resource.sha256)) return false;
+  if (kind === "rawSvg") return isUsableRawSvgResource(resource);
   return kind === "svg" ? isUsableSvgResource(resource) : isUsableImageResource(resource);
 }
 

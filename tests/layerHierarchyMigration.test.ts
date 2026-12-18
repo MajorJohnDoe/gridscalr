@@ -39,7 +39,7 @@ describe("schema 25 → 26 layer hierarchy migration", () => {
   it("keeps every schema 25 layer as a root with unchanged identity", () => {
     const raw = rawFixture(SCHEMA_25);
     const { project, report } = parseProjectWithReport(SCHEMA_25);
-    expect(SCHEMA_VERSION).toBe(32);
+    expect(SCHEMA_VERSION).toBe(33);
     expect(report.migratedFrom).toBe(25);
     expect(project.schemaVersion).toBe(SCHEMA_VERSION);
     expect(project.layers.map((layer) => layer.id)).toEqual(

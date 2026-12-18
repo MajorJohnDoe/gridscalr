@@ -152,7 +152,9 @@ function validateAssets(project: Project, issues: Issue[]): void {
       const codes =
         rawAsset.svg === undefined ? ["invalidSvgArtwork"] : validateSvgArtwork(rawAsset.svg);
       if (codes.length) push(issues, "warning", "invalidSvgArtwork", id, "asset");
-    } else if (rawAsset.svg !== undefined) {
+    } else if (kind !== "rawSvg" && rawAsset.svg !== undefined) {
+      // Raw SVG assets never carry artwork; normalization strips a stray `svg`
+      // property with repairedRawSvgAsset, so there is no doctor case for it.
       push(issues, "warning", "invalidSvgArtwork", id, "asset");
     }
   }
@@ -168,10 +170,10 @@ function validateResourceRef(
   const kind = payload.assetKind;
   const allowed: readonly AssetKind[] =
     tool.type === "svg"
-      ? ["svg"]
+      ? ["svg", "rawSvg"]
       : tool.type === "image"
         ? ["png", "jpeg"]
-        : ["png", "jpeg", "svg"];
+        : ["png", "jpeg", "svg", "rawSvg"];
   if (hash === undefined && kind === undefined && !isResourceToolType(tool.type)) return;
   const hashValid = typeof hash === "string" && isSha256Hex(hash);
   const kindValid = isAssetKind(kind) && allowed.includes(kind);
@@ -344,6 +346,7 @@ function validateSelectionSnapshot(
         continue;
       }
       if (!kinds.includes(kind)) {
+        push(issues, "warning", "invalidToolResourceRef", toolId, "tool");
         ok = false;
         continue;
       }

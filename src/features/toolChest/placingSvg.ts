@@ -12,6 +12,7 @@ import {
   type ArmedSvgState,
 } from "./model/svgPlacement";
 import type { Draft } from "../../canvas/draftRenderer";
+import { isUsableRawSvgResource } from "./model/rawSvgTool";
 import { findProjectAssetForResource, isUsableSvgResource } from "./model/svgTool";
 import type { ToolChestSource } from "./model/sourceFilter";
 import type { ArmedTool } from "./model/armed";
@@ -47,7 +48,12 @@ export function prepareSvgPlacement(
   if (armed.tool.type !== "svg") return null;
   const svgState = armed.svg ?? createArmedSvgState(armed.tool);
   const resource = svgState.resource;
-  if (!resource || !isUsableSvgResource(resource) || !resource.svg) return null;
+  if (!resource) return null;
+  if (resource.kind === "rawSvg") {
+    if (!isUsableRawSvgResource(resource)) return null;
+  } else if (!isUsableSvgResource(resource) || !resource.svg) {
+    return null;
+  }
   const existing = findProjectAssetForResource(project.assets, resource);
   const assetId = existing?.id ?? makeId("img");
   const item = buildPlacedSvgItem({
@@ -68,11 +74,16 @@ export function backfillPlacedSvgAsset(project: Project, item: MarkupItem, armed
   if (item.kind !== "image" || !item.image || armed.tool.type !== "svg") return;
   const existing = project.assets[item.image.assetId];
   const resource = armed.svg?.resource;
-  if (!existing || !resource || !resource.svg) return;
+  if (!existing || !resource) return;
   if (normalizeSha256(existing.sha256) !== normalizeSha256(resource.sha256)) {
     existing.sha256 = resource.sha256;
-    if (existing.kind !== "svg") existing.kind = "svg";
-    if (!existing.svg) existing.svg = structuredClone(resource.svg);
+  }
+  if (existing.kind !== resource.kind) existing.kind = resource.kind;
+  if (resource.kind === "svg" && resource.svg && !existing.svg) {
+    existing.svg = structuredClone(resource.svg);
+  }
+  if (resource.kind === "rawSvg" && resource.data && !existing.data) {
+    existing.data = resource.data;
   }
 }
 

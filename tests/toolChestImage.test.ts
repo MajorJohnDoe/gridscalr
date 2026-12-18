@@ -530,7 +530,7 @@ describe("save image selection across homes", () => {
 
     const text = serializeProjectFile(store.project!);
     const parsed = parseProject(text);
-    expect(parsed.schemaVersion).toBe(32);
+    expect(parsed.schemaVersion).toBe(33);
     expect(parsed.toolChest?.sets[0].tools[0].type).toBe("image");
     expect(parsed.toolChest?.sets[0].tools[0].payload?.assetHash).toBe(updated.payload?.assetHash);
     expect(validateProject(parsed).filter((issue) => issue.severity === "error")).toEqual([]);

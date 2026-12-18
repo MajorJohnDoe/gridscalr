@@ -342,7 +342,7 @@ describe("untrusted tool-chest resource fuzzing", () => {
                 mode: pick(rng, ["copy", "apply", "properties"]),
                 payload: {
                   assetHash: randomValue(rng),
-                  assetKind: pick(rng, ["png", "jpeg", "svg", "bmp", randomValue(rng)]),
+                  assetKind: pick(rng, ["png", "jpeg", "svg", "rawSvg", "bmp", randomValue(rng)]),
                   widthPt: randomNumber(rng),
                   heightPt: randomNumber(rng),
                   imageMode: pick(rng, ["background", "annotation", "other", randomValue(rng)]),
@@ -363,7 +363,7 @@ describe("untrusted tool-chest resource fuzzing", () => {
         asset_fuzz: {
           id: "asset_fuzz",
           name: randomString(rng) || "Fuzz",
-          kind: pick(rng, ["png", "jpeg", "svg", "bmp", randomValue(rng)]),
+          kind: pick(rng, ["png", "jpeg", "svg", "rawSvg", "bmp", randomValue(rng)]),
           mime: pick(rng, [
             "image/png",
             "image/jpeg",
@@ -375,7 +375,14 @@ describe("untrusted tool-chest resource fuzzing", () => {
           width: randomNumber(rng),
           height: randomNumber(rng),
           byteSize: randomNumber(rng),
-          data: pick(rng, ["data:image/png;base64,AA==", "", randomString(rng), randomValue(rng)]),
+          data: pick(rng, [
+            "data:image/png;base64,AA==",
+            "data:image/svg+xml;base64,PHN2Zy8+",
+            "data:image/svg+xml;base64,",
+            "",
+            randomString(rng),
+            randomValue(rng),
+          ]),
           svg: randomValue(rng),
         },
         __proto__: randomValue(rng),
@@ -435,4 +442,118 @@ describe("untrusted tool-chest resource fuzzing", () => {
       }
     }
   });
+});
+
+describe("untrusted raw SVG fallback fuzzing", () => {
+  it("never throws an internal error for arbitrary rawSvg assets, resources and tools", async () => {
+    const rng = prng(0x5eed33);
+    const { parseContentResource } = await import("../src/features/toolChest/io/resourceHash");
+    const { parseToolsFile } = await import("../src/features/toolChest");
+    const { validateProject } = await import("../src/model/integrity");
+    const project = withTestPageIds(createProject(defaultDocument("Plan.pdf", 1)));
+    const base = JSON.parse(serializeProject(project)) as Record<string, unknown>;
+    base.schemaVersion = SCHEMA_VERSION;
+    for (let index = 0; index < 120; index += 1) {
+      const raw = structuredClone(base);
+      const rawAsset = {
+        id: `asset_raw_${index}`,
+        name: randomString(rng) || "Raw.svg",
+        kind: pick(rng, ["rawSvg", "rawSvg", "svg", randomValue(rng)]),
+        mime: pick(rng, [
+          "image/svg+xml",
+          "image/png",
+          "application/octet-stream",
+          randomValue(rng),
+        ]),
+        sha256: pick(rng, ["a".repeat(64), "not-a-hash", randomValue(rng)]),
+        width: randomNumber(rng),
+        height: randomNumber(rng),
+        byteSize: randomNumber(rng),
+        data: pick(rng, [
+          "data:image/svg+xml;base64,PHN2Zy8+",
+          "data:image/svg+xml;base64,",
+          "data:image/png;base64,AA==",
+          randomString(rng),
+          randomValue(rng),
+        ]),
+        svg: pick(rng, [undefined, randomValue(rng)]),
+      };
+      raw.assets = { asset_raw: rawAsset };
+      raw.toolChest = {
+        version: 1,
+        sets: [
+          {
+            id: `set_raw_${index}`,
+            name: "Raw fuzz set",
+            icon: "toolbox",
+            tags: [],
+            favorite: false,
+            order: 0,
+            revision: 1,
+            updatedAt: "2026-01-01T00:00:00.000Z",
+            tools: [
+              {
+                id: `tool_raw_${index}`,
+                name: "Raw fuzz tool",
+                type: "svg",
+                mode: "copy",
+                payload: {
+                  assetHash: pick(rng, ["a".repeat(64), randomValue(rng)]),
+                  assetKind: pick(rng, ["rawSvg", "svg", randomValue(rng)]),
+                  widthPt: randomNumber(rng),
+                  heightPt: randomNumber(rng),
+                  selection: randomValue(rng),
+                },
+                tags: [],
+                favorite: false,
+                createdAt: "2026-01-01T00:00:00.000Z",
+                updatedAt: "2026-01-01T00:00:00.000Z",
+              },
+            ],
+          },
+        ],
+      };
+      expectNoInternalError(() => {
+        const parsed = parseProject(JSON.stringify(raw));
+        validateProject(parsed);
+      });
+      expectNoInternalError(() => parseContentResource(rawAsset, { strictByteSize: true }));
+      expectNoInternalError(() =>
+        parseContentResource({
+          ...rawAsset,
+          kind: "rawSvg",
+          mime: "image/svg+xml",
+          svg: undefined,
+        }),
+      );
+      const exchange = JSON.stringify({
+        formatVersion: 2,
+        sets: raw.toolChest,
+        assets: [
+          {
+            ...rawAsset,
+            sha256: "a".repeat(64),
+            kind: "rawSvg",
+            mime: "image/svg+xml",
+          },
+        ],
+        manifest: {
+          checksum: "a".repeat(64),
+          bytes: randomNumber(rng),
+          toolCount: 1,
+          assetHashes: ["a".repeat(64)],
+          assetsBytes: randomNumber(rng),
+        },
+      });
+      try {
+        await parseToolsFile(exchange);
+      } catch (error) {
+        expect(error).toBeInstanceOf(Error);
+        const message = error instanceof Error ? error.message : String(error);
+        expect(message).not.toMatch(
+          /Cannot read|Cannot convert|is not a function|undefined is not|Maximum call stack/i,
+        );
+      }
+    }
+  }, 15000);
 });

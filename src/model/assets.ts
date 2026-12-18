@@ -7,17 +7,25 @@ import type { SvgArtwork } from "./svgArtwork";
  * the byte budgets so features and IO never define a second copy.
  */
 
-export type AssetKind = "png" | "jpeg" | "svg";
+export type AssetKind = "png" | "jpeg" | "svg" | "rawSvg";
 export type AssetMime = "image/png" | "image/jpeg" | "image/svg+xml";
 
-export const ASSET_KINDS: readonly AssetKind[] = ["png", "jpeg", "svg"];
+export const ASSET_KINDS: readonly AssetKind[] = ["png", "jpeg", "svg", "rawSvg"];
 
 export const ASSET_MIME_BY_KIND: Readonly<Record<AssetKind, AssetMime>> = {
   png: "image/png",
   jpeg: "image/jpeg",
   svg: "image/svg+xml",
+  rawSvg: "image/svg+xml",
 };
 
+/**
+ * Legacy inference for a mime without an explicit kind. Schema 33 adds the
+ * explicit `rawSvg` kind; `image/svg+xml` without a kind still infers the
+ * normalized `svg` value so pre-33 assets and resources stay readable. New
+ * resources always carry their kind, and `assetKindMatchesMime` accepts both
+ * SVG kinds for `image/svg+xml`.
+ */
 export const ASSET_KIND_BY_MIME: Readonly<Record<AssetMime, AssetKind>> = {
   "image/png": "png",
   "image/jpeg": "jpeg",
@@ -82,8 +90,10 @@ export function contentAssetKey(sha256: string): string {
 
 /**
  * A content-addressed local resource record. Raster resources store the final
- * bytes as a data URL; SVG resources store normalized primitives and no raw
- * markup. `byteSize` is the byte length represented by the stored content.
+ * bytes as a data URL; normalized `svg` resources store primitives and no raw
+ * markup; schema 33 `rawSvg` resources store the bounded raw SVG data URL as
+ * opaque bytes for the native renderer (ADR 0021). `byteSize` is the byte
+ * length represented by the stored content (decoded raw bytes for `rawSvg`).
  */
 export interface ContentResourceDescriptor {
   sha256: string;
@@ -96,9 +106,9 @@ export interface ContentResourceDescriptor {
 }
 
 export interface ContentResource extends ContentResourceDescriptor {
-  /** PNG/JPEG data URL. Absent for an SVG resource. */
+  /** PNG/JPEG data URL or schema 33 rawSvg data URL. Absent for normalized `svg`. */
   data?: string;
-  /** Normalized sanitized artwork. Present for kind `svg`. */
+  /** Normalized sanitized artwork. Present for kind `svg` only. */
   svg?: SvgArtwork;
 }
 

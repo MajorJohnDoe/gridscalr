@@ -3,6 +3,11 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { createProject, defaultDocument } from "../src/model/layers";
 import type { ContentResource, Project, ToolChestTool, ToolSet } from "../src/model/types";
 import { measureSvgElements, type SvgPathCommand } from "../src/model/svgArtwork";
+import {
+  RAW_SVG_DATA_URL_MAX_CHARS,
+  RAW_SVG_DATA_URL_PREFIX,
+  RAW_SVG_MAX_BYTES,
+} from "../src/model/rawSvg";
 import { store } from "../src/state/store";
 import {
   TOOLS_FILE_MAX_BYTES,
@@ -10,6 +15,7 @@ import {
   applyImportedSets,
   collectSetAssetHashes,
   contentResourceFromBytes,
+  contentResourceFromRawSvg,
   contentResourceFromSvg,
   getLocalToolSets,
   parseToolsFile,
@@ -484,6 +490,123 @@ describe(".gridscalr-tools version 2", () => {
     const largeRaw = JSON.parse(largeText) as { assets: Array<{ byteSize: number }> };
     largeRaw.assets[0].byteSize = 0;
     expect(await parseToolsFile(JSON.stringify(largeRaw))).toBeNull();
+  });
+
+  it("round-trips schema 33 rawSvg resources in exchange v2 and rejects invalid data, artwork and hash mismatches", async () => {
+    const bytes = new TextEncoder().encode(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 10"><text>Raw</text></svg>',
+    );
+    const raw = await contentResourceFromRawSvg({
+      bytes,
+      name: "Raw.svg",
+      width: 12,
+      height: 10,
+    });
+    const tool: ToolChestTool = {
+      id: "tool_raw_svg",
+      name: "Raw SVG",
+      type: "svg",
+      mode: "copy",
+      payload: {
+        assetHash: raw.sha256,
+        assetKind: "rawSvg",
+        widthPt: 9,
+        heightPt: 7.5,
+      },
+      tags: [],
+      favorite: false,
+      createdAt: NOW,
+      updatedAt: NOW,
+    };
+    const set = setWithTools("set_raw_svg", "Raw SVG", [tool]);
+    const text = await serializeToolsFile([set], {
+      exportedWith: "1.1.0",
+      exportedAt: NOW,
+      sourceHome: "local",
+      resources: [raw],
+    });
+    const wire = JSON.parse(text) as {
+      formatVersion: number;
+      assets: Array<Record<string, unknown>>;
+      manifest: { assetsBytes: number; assetHashes: string[] };
+    };
+    expect(wire.formatVersion).toBe(2);
+    expect(wire.assets).toHaveLength(1);
+    expect(wire.assets[0]).toMatchObject({
+      sha256: raw.sha256,
+      kind: "rawSvg",
+      mime: "image/svg+xml",
+      name: "Raw.svg",
+      width: 12,
+      height: 10,
+      byteSize: bytes.byteLength,
+      data: raw.data,
+    });
+    expect(wire.assets[0].svg).toBeUndefined();
+    expect(wire.manifest.assetHashes).toEqual([raw.sha256]);
+    expect(wire.manifest.assetsBytes).toBe(bytes.byteLength);
+
+    const parsed = await parseToolsFile(text);
+    expect(parsed?.checksumOk).toBe(true);
+    expect(parsed?.resources[0]).toMatchObject({
+      sha256: raw.sha256,
+      kind: "rawSvg",
+      mime: "image/svg+xml",
+      data: raw.data,
+    });
+    expect(parsed?.resources[0].svg).toBeUndefined();
+    expect(parsed?.resources[0].byteSize).toBe(bytes.byteLength);
+    expect(parsed?.file.sets[0].tools[0].payload).toMatchObject({
+      assetHash: raw.sha256,
+      assetKind: "rawSvg",
+    });
+
+    const tamperedData = structuredClone(wire);
+    tamperedData.assets[0].data = `data:image/svg+xml;base64,${btoa("<svg/>")}`;
+    expect(await parseToolsFile(JSON.stringify(tamperedData))).toBeNull();
+    const lyingSize = structuredClone(wire);
+    lyingSize.assets[0].byteSize = 0;
+    expect(await parseToolsFile(JSON.stringify(lyingSize))).toBeNull();
+    const withArtwork = structuredClone(wire);
+    withArtwork.assets[0].svg = { version: 1 };
+    expect(await parseToolsFile(JSON.stringify(withArtwork))).toBeNull();
+    const wrongPrefix = structuredClone(wire);
+    wrongPrefix.assets[0].data = "data:image/png;base64,AAAA";
+    expect(await parseToolsFile(JSON.stringify(wrongPrefix))).toBeNull();
+    const badBase64 = structuredClone(wire);
+    badBase64.assets[0].data = `${raw.data}!`;
+    expect(await parseToolsFile(JSON.stringify(badBase64))).toBeNull();
+
+    expect(parseContentResource(raw, { strictByteSize: true })).toEqual(raw);
+    expect(parseContentResource({ ...raw, byteSize: 0 }, { strictByteSize: true })).toBeNull();
+    expect(parseContentResource({ ...raw, byteSize: 0 })?.byteSize).toBe(bytes.byteLength);
+    expect(parseContentResource({ ...raw, svg: { version: 1 } })).toBeNull();
+    expect(parseContentResource({ ...raw, data: "data:image/png;base64,AAAA" })).toBeNull();
+    expect(parseContentResource({ ...raw, data: `${raw.data}!` })).toBeNull();
+    const units = Math.floor(RAW_SVG_MAX_BYTES / 3) + 1;
+    const oversizedData = `${RAW_SVG_DATA_URL_PREFIX}${"A".repeat(units * 4)}`;
+    expect(parseContentResource({ ...raw, data: oversizedData, byteSize: units * 3 })).toBeNull();
+    const longData = `${RAW_SVG_DATA_URL_PREFIX}${"A".repeat(RAW_SVG_DATA_URL_MAX_CHARS)}`;
+    expect(parseContentResource({ ...raw, data: longData, byteSize: 1 })).toBeNull();
+    expect(parseContentResource({ ...raw, width: 0 })).toBeNull();
+    expect(parseContentResource({ ...raw, width: 1_000_001 })).toBeNull();
+    expect(parseContentResource({ ...raw, height: 1.5 })).toBeNull();
+    await expect(
+      contentResourceFromRawSvg({
+        bytes: new Uint8Array(RAW_SVG_MAX_BYTES + 1),
+        name: "Huge.svg",
+        width: 12,
+        height: 10,
+      }),
+    ).rejects.toThrow("rawSvgTooLarge");
+    await expect(
+      contentResourceFromRawSvg({
+        bytes,
+        name: "Bad.svg",
+        width: 0,
+        height: 10,
+      }),
+    ).rejects.toThrow("invalidRawSvgSize");
   });
 
   it("rejects v1 resource references and never serializes a malformed reference", async () => {

@@ -67,9 +67,9 @@ function validArtwork(): SvgArtwork {
 describe("schema 30 → 31 migration", () => {
   it("adds no tool chest, resources, tools, snapshots or artwork to a schema 30 project", () => {
     const { project, report } = parseProjectWithReport(SCHEMA_30);
-    expect(SCHEMA_VERSION).toBe(32);
+    expect(SCHEMA_VERSION).toBe(33);
     expect(report.migratedFrom).toBe(30);
-    expect(project.schemaVersion).toBe(32);
+    expect(project.schemaVersion).toBe(33);
     expect(report.dropped).toEqual([]);
     expect(project.toolChest?.sets[0].tools.map((tool) => tool.type)).toEqual([
       "measure",
@@ -265,7 +265,7 @@ describe("schema 31 fixture, assets and integrity", () => {
         (issue) => issue.code === "invalidToolResourceRef" && issue.entity?.id === loadedImage.id,
       ),
     ).toBe(true);
-    expect(parseProject(JSON.stringify(raw)).schemaVersion).toBe(32);
+    expect(parseProject(JSON.stringify(raw)).schemaVersion).toBe(33);
   });
 
   it("validates SVG artwork bounds, limits, style safety and element counts", () => {
@@ -462,7 +462,7 @@ describe("schema 31 fixture, assets and integrity", () => {
     const { project, report } = parseProjectWithReport(JSON.stringify(raw));
     expect(project.assets.asset_svg_mark.data).toBe("");
     expect(project.assets.asset_svg_mark.svg).toEqual(schema31Project().assets.asset_svg_mark.svg);
-    expect(report.repaired).toContainEqual({ code: "repairedSvgAssetData", count: 1 });
+    expect(report.dropped).toContainEqual({ code: "droppedSchema33RawSvgData", count: 1 });
     expect(serializeProject(project)).not.toContain("alert(1)");
 
     const dirty = schema31Project();

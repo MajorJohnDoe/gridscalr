@@ -4469,6 +4469,7 @@ export type MessageKey =
   | "projectIntegrity.issue.missingAssetHash"
   | "projectIntegrity.issue.duplicateAssetHash"
   | "projectIntegrity.issue.invalidSvgAssetData"
+  | "projectIntegrity.issue.invalidRawSvgAsset"
   | "projectIntegrity.issue.invalidSvgArtwork"
   | "projectIntegrity.issue.invalidSvgViewBox"
   | "projectIntegrity.issue.invalidSvgElementCount"
