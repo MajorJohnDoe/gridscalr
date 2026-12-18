@@ -363,7 +363,7 @@ export async function dropToolChestTool(
   setTileDragRef(null);
   const set = findToolSet(setsForHome(drag.source), drag.setId);
   const tool = set?.tools.find((entry) => entry.id === drag.toolId);
-  if (!tool || tool.type === "templateRef") return false;
+  if (!tool || tool.type === "templateRef" || tool.type === "fieldSet") return false;
   const armed = await armTool(drag.source, drag.setId, drag.toolId);
   if (!armed) return false;
   if (state.armed?.tool.mode === "copy") return placeToolChestCopy(page);

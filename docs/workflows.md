@@ -227,6 +227,12 @@ Choose the **Scope** first: **Measurement** fields are filled on the selected
 drawing item, and **Space** fields are filled in the space form. A field's
 **Key** is permanent because takeoff tables and CSV use it, while the label can
 change. Group fields that are usually filled together into a **field set**.
+To reuse a field set in another project, choose **Save as field-set tool…** on
+its row in **Takeoff settings → Fields** (or **Add field-set tool…** in Tool
+Chest), save it to the project or this computer, and apply the tile from Tool
+Chest there. The preview asks per conflicting field or field set whether to
+keep the existing definition or create a new copy, and it never overwrites
+existing field definitions or item values.
 
 ### 2. Build the room register
 

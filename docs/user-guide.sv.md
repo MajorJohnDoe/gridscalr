@@ -1236,7 +1236,10 @@ Mängdning – inställningar… → Fält → Hantera fält…**.
 - En **fältuppsättning** grupperar fält du ofta fyller i tillsammans. Välj i
   Egenskaper uppsättningen och klicka på **Tillämpa fältuppsättning** för
   att fylla i varje medlems standardvärde. Befintliga värden skrivs aldrig
-  över, och mätningen kopplas inte till uppsättningen.
+  över, och mätningen kopplas inte till uppsättningen. En fältuppsättning kan
+  också sparas som ett återanvändbart **fältuppsättningsverktyg** i
+  Verktygslådan med **Spara som fältuppsättningsverktyg…** på raden här eller
+  i fältredigeraren; se [Verktygslådan](#verktygslådan).
 
 I **Egenskaper** listar avsnittet **Fält** på objektets egen flik de fält
 som gäller för den markerade mätningen. Varje typad inmatning valideras när du lämnar den: ett
@@ -1346,7 +1349,8 @@ utrymmet i ett ångrasteg.
 **Visa → Verktygslådan…** eller `Ctrl/Cmd+Alt+T` öppnar Verktygslådan som en
 dockad vänsterpanel med en egen ikon högst upp i verktygsfältet. Egna
 verktygsset visas som en ikonrad; varje ruta har ett litet typmärke för
-mätning, räkning, symbol, stämpel, text, form, mall, bild eller SVG.
+mätning, räkning, symbol, stämpel, text, form, mall, bild, SVG eller
+fältuppsättning.
 
 - **Projektet** och **Den här datorn** är två källor under den synliga etiketten
   **Verktyg från:** och minst en källa är alltid aktiv: att försöka slå av den
@@ -1430,7 +1434,7 @@ mätning, räkning, symbol, stämpel, text, form, mall, bild eller SVG.
   för synlighet, lagerordning och låsning på ritduken, PNG-kompositionen och
   PDF-exporten. För stora bilder, ett otillgängligt datorbibliotek eller ett
   set över budget avvisas med orsaken; bildverktyg saknar beskärning och
-  filter, och fältuppsättnings- och urvalsverktyg kommer i senare faser.
+  filter, och urvalsverktyg kommer i en senare fas.
 - **SVG-verktyg.** Sanerad SVG-grafik kan ligga i vilket eget set som helst som
   ett SVG-verktyg i kopialäge, endast på ritlager (inget bakgrundsläge och
   ingen separat knapp i verktygsfältet). Skapa ett med **Lägg till
@@ -1459,13 +1463,42 @@ mätning, räkning, symbol, stämpel, text, form, mall, bild eller SVG.
   (aldrig en inbäddad rasterbild), och en saknad eller ogiltig resurs ritar
   ingenting i stället för svart. Att redigera en placerad SVG ändrar aldrig
   verktyget och att uppdatera verktyget ändrar aldrig placerade objekt.
+- **Fältuppsättningsverktyg.** En sparad projektfältuppsättning kan ligga i
+  vilket eget set som helst som ett fältuppsättningsverktyg i tillämpningsläge
+  (ingen separat kategori i verktygsfältet). Spara ett med **Spara som
+  fältuppsättningsverktyg…** på en rad i **Mängdning – inställningar → Fält**
+  eller i fältredigeraren, eller med **Lägg till fältuppsättningsverktyg…** i
+  ett sets huvud eller meny: välj projektets fältuppsättning, namnge verktyget,
+  välj ett befintligt eget set eller skapa ett nytt och välj **Projektet**,
+  **Den här datorn** eller **Båda**. Verktyget lagrar en värdeögonblicksbild av
+  fältuppsättningen, dess fältdefinitioner, alternativ, gäller-regler och
+  standardvärden; senare ändringar i projektet ändrar aldrig det sparade
+  verktyget, att redigera verktyget ändrar aldrig projektets definitioner eller
+  värden, och de två hemmen håller oberoende kopior. Sparning till projektet är
+  ett ångra-steg; en session med endast visning kan bara spara på **Den här
+  datorn**. Ett klick på rutan öppnar en konfliktförhandsvisning som inte
+  ändrar något förrän **Tillämpa** bekräftas. Den listar vad som skapas eller
+  återanvänds och visar ett svar per konflikt — **Använd befintligt** behåller
+  projektets fält eller fältuppsättning helt oförändrat, medan **Skapa nytt**
+  lägger till en kopia med nytt id och unikt namn och nyckel. **Tillämpa** är
+  inaktiverat tills varje konflikt är besvarad; referenser i gäller-regler till
+  saknade kategorier eller antalstyper, en ogiltig ögonblicksbild och
+  projektets gräns på 500 fält förklaras och blockerar tillämpningen utan att
+  mappa om eller tappa något. Tillämpningen skapar bara de bekräftade saknade
+  fältdefinitionerna och fältuppsättningarna i ett ångra-steg, skriver aldrig
+  anpassade värden på objekt eller utrymmen, byter aldrig typ eller etikett på
+  ett befintligt fält och fyller aldrig i fältuppsättningens standardvärden på
+  befintliga objekt. Att tillämpa samma verktyg igen återanvänder matchande
+  definitioner och ändrar ingenting. Fältuppsättningsverktyg följer med i
+  `.gridscalr-tools` version 1 (eller version 2 blandat med bild- eller
+  SVG-resurser) och i projektpaket; urvalskompositioner kommer i en senare fas.
 - **Exportera set…** skriver en `.gridscalr-tools`-fil med kontrollsumma och
   förhandsvisning utan att ändra källsetet; **Importera set…** läser filen
   skrivskyddat och kopierar in i valt hem. Ett set med bild- eller SVG-resurser skrivs som
   formatversion 2 med resurserna en gång. Projektpaket innehåller alltid
   projektets set och resurser; lokala set är opt-in avstängt som standard med
   namn, antal och storlek, och mottagaren får välja per set: datorbibliotek,
-  behåll i projektet eller hoppa över. Fältuppsättningar och urvalskompositioner ingår inte i denna version.
+  behåll i projektet eller hoppa över. Fältuppsättningsverktyg följer med utan resurser; urvalskompositioner ingår inte i denna version.
 
 ### Var hittar jag SVG-verktyg?
 
@@ -1502,8 +1535,9 @@ Navet har fyra flikar, och varje begrepp har ett hem:
   räknat objekt flyttas dess räkningar till **Övrigt**, med en bekräftelse
   som namnger antalet när räkningar använder det.
 - **Fält** – mät- och utrymmesfälten med deras gäller-regler, plus
-  fältuppsättningarna. **Hantera fält…** öppnar samma fältredigerare som
-  inspektören använder.
+  fältuppsättningarna. Varje fältuppsättningsrad har **Spara som
+  fältuppsättningsverktyg…** för en ögonblicksbild i Verktygslådan, och
+  **Hantera fält…** öppnar samma fältredigerare som inspektören använder.
 - **Schema** – de sparade mängdscheman med **Redigera mängdschema…**,
   **Duplicera**, **Ta bort** och **Nytt mängdschema…**. Om du öppnar fliken
   skapas aldrig ett schema.
@@ -3107,7 +3141,7 @@ infogas vid en vald position. Att ta bort en sida är en separat, explicit
 åtgärd: den sidans objekt och sidtillstånd tas bort, senare sidor behåller
 sina stabila ID:n, och åtgärden kan inte ångras.
 
-Schema version 31 är det aktuella formatet. Schema 31 lägger till de sparade formerna för bild-, SVG-, fältuppsättnings- och urvalsverktyg i Verktygslådan, innehållsadresserade projektresursfält (`kind`, `sha256`) och normaliserad sanerad SVG-grafik; migreringen från schema 30 lägger inte till något, så äldre projekt beter sig som förut och en äldre version vägrar en schema 31-fil i stället för att tappa nya data. Schema 30 lade till det valfria projektets verktygslåda (`toolChest`) för egna verktygsset och den valfria `dynamicText`-posten på textbärande objekt, och migreringen från schema 29 lade inte till något av dem. Det behåller etikettstorlekarna
+Schema version 31 är det aktuella formatet. Schema 31 lägger till de sparade formerna för bild-, SVG-, fältuppsättnings- och urvalsverktyg i Verktygslådan, innehållsadresserade projektresursfält (`kind`, `sha256`) och normaliserad sanerad SVG-grafik; migreringen från schema 30 lägger inte till något, så äldre projekt beter sig som förut och en äldre version vägrar en schema 31-fil i stället för att tappa nya data. Flödena för bild-, SVG- och fältuppsättningsverktyg använder dessa sparade ögonblicksbilder; urvalskompositioner kommer i en senare fas. Schema 30 lade till det valfria projektets verktygslåda (`toolChest`) för egna verktygsset och den valfria `dynamicText`-posten på textbärande objekt, och migreringen från schema 29 lade inte till något av dem. Det behåller etikettstorlekarna
 och låsningarna innanför arean från schema 16, OCR-data per sida från
 schema 17, typerna radie/diameter/båge från schema 18, vinkel-, lutnings-
 och volymmätningarna med ett valfritt `depth` från schema 19,

@@ -10,6 +10,7 @@ import {
   type ToolChestSource,
 } from "../model/sourceFilter";
 import { TOOL_TYPE_META } from "../model/tool";
+import { fieldSetToolSummary } from "../model/fieldSetTool";
 import { getArmedTool } from "../placing";
 import { getProjectToolSets, getLocalToolSets, getToolChestState, setsForHome } from "../state";
 import { setToolFavouriteForHome } from "../tools";
@@ -21,6 +22,7 @@ import { imageToolResourceMissing } from "../imageResources";
 import { svgToolResourceMissing } from "../svgResources";
 import { openAddImageToolsFlow } from "./imageToolDialog";
 import { openAddSvgToolsFlow } from "./svgToolDialog";
+import { openFieldSetToolSaveDialog } from "./fieldSetSaveDialog";
 
 /**
  * Panel main-column views (search, favourites, recent, own sets) with the
@@ -172,6 +174,21 @@ function renderOwnSet(
       if (changed) callbacks.refresh();
     });
   });
+  const addFieldSetBtn = el(
+    "button",
+    "toolchest-icon-btn toolchest-set-fieldset-btn",
+  ) as HTMLButtonElement;
+  addFieldSetBtn.type = "button";
+  addFieldSetBtn.innerHTML = icon("grid", 15);
+  addFieldSetBtn.title = t("toolChest.fieldSet.addAction");
+  addFieldSetBtn.setAttribute("aria-label", t("toolChest.fieldSet.addAction"));
+  addFieldSetBtn.disabled =
+    !store.project || !store.project.fieldSets.length || (home === "project" && store.readOnly);
+  addFieldSetBtn.addEventListener("click", () => {
+    void openFieldSetToolSaveDialog({ home, setId: set.id }).then((changed) => {
+      if (changed) callbacks.refresh();
+    });
+  });
   const menuBtn = el("button", "toolchest-icon-btn") as HTMLButtonElement;
   menuBtn.type = "button";
   menuBtn.innerHTML = icon("moreHorizontal", 15);
@@ -180,7 +197,7 @@ function renderOwnSet(
   menuBtn.addEventListener("click", () =>
     showSetMenu(menuBtn, { kind: "set", source: home, setId: set.id }, callbacks.refresh),
   );
-  header.append(addImageBtn, addSvgBtn, menuBtn);
+  header.append(addImageBtn, addSvgBtn, addFieldSetBtn, menuBtn);
   main.dataset.toolchestSource = home;
   main.dataset.toolchestSet = set.id;
   main.append(header);
@@ -234,8 +251,9 @@ function toolGrid(hits: ToolSearchHit[], callbacks: PanelHostCallbacks): HTMLEle
           hit.tool.type === "templateRef" && !templateResolvesForTile(hit.tool, hit.source),
         missingImage: hit.tool.type === "image" && imageToolResourceMissing(hit.tool, hit.source),
         missingSvg: hit.tool.type === "svg" && svgToolResourceMissing(hit.tool, hit.source),
+        missingFieldSet: hit.tool.type === "fieldSet" && !fieldSetToolSummary(hit.tool),
         dragRef:
-          hit.tool.type === "templateRef"
+          hit.tool.type === "templateRef" || hit.tool.type === "fieldSet"
             ? undefined
             : { source: hit.source, setId: hit.set.id, toolId: hit.tool.id },
         onActivate: () => void activateTile(hit, hit.source, callbacks.refresh),

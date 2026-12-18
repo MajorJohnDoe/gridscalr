@@ -1,14 +1,22 @@
-import type { FieldAppliesTo, FieldDefinition, FieldSet, Project } from "../../../model/types";
-import { fieldContent, fieldSetContent, labelEquals } from "./applyContent";
+import type { FieldAppliesTo, FieldDefinition, FieldSet } from "./types";
+import {
+  cloneValue,
+  fieldContent,
+  fieldSetContent,
+  labelEquals,
+  sameContent,
+  uniqueLabel,
+} from "./fieldApplyContent";
 import type {
-  TakeoffTemplateConflict,
-  TakeoffTemplateConflictChoice,
-  TakeoffTemplateReuse,
-} from "./applyTypes";
-import { cloneValue, sameContent, uniqueLabel } from "./clone";
+  FieldApplyConflict,
+  FieldApplyReuse,
+  FieldPlanContext,
+  FieldPlanResult,
+} from "./fieldApplyTypes";
 
 /**
- * Field and field-set step of the apply plan.
+ * Shared field and field-set step of an apply plan (takeoff templates and
+ * field-set tools).
  *
  * A field's identity is its immutable (scope, key): the same key with the
  * same content reuses, a different content is a conflict answered per
@@ -20,32 +28,10 @@ import { cloneValue, sameContent, uniqueLabel } from "./clone";
  * `unresolved-reference` conflicts with no valid answer.
  */
 
-export interface FieldPlanContext {
-  project: Project;
-  fieldDefinitions: readonly FieldDefinition[];
-  fieldSets: readonly FieldSet[];
-  resolveCategoryRef: (id: string) => string | undefined;
-  resolveCountTypeRef: (id: string) => string | undefined;
-  freshId: (kind: "fieldDefinition" | "fieldSet", prefix: string) => string;
-  choiceFor: (
-    kind: "fieldDefinition" | "fieldSet",
-    snapshotId: string,
-  ) => TakeoffTemplateConflictChoice | undefined;
-}
-
-export interface FieldPlanResult {
-  reuse: TakeoffTemplateReuse[];
-  conflicts: TakeoffTemplateConflict[];
-  createdFieldDefinitions: FieldDefinition[];
-  createdFieldSets: FieldSet[];
-  idMap: { fieldDefinitions: Record<string, string>; fieldSets: Record<string, string> };
-  resolveFieldRef: (fieldId: string, scope: string) => string | undefined;
-}
-
 export function planFieldsAndSets(context: FieldPlanContext): FieldPlanResult {
   const { project } = context;
-  const reuse: TakeoffTemplateReuse[] = [];
-  const conflicts: TakeoffTemplateConflict[] = [];
+  const reuse: FieldApplyReuse[] = [];
+  const conflicts: FieldApplyConflict[] = [];
   const createdFields: FieldDefinition[] = [];
   const createdSets: FieldSet[] = [];
   const idMap = {
@@ -57,7 +43,7 @@ export function planFieldsAndSets(context: FieldPlanContext): FieldPlanResult {
   function conflict(
     kind: "fieldDefinition" | "fieldSet",
     snapshotId: string,
-    reason: TakeoffTemplateConflict["reason"],
+    reason: FieldApplyConflict["reason"],
     label: string,
     projectId?: string,
   ): void {

@@ -1,0 +1,118 @@
+/* Verktygslådan field-set tools (Phase 2D): tile preview, save/apply dialogs
+   and conflict choices. Theme tokens only — no fixed colours. */
+
+.toolchest-tile-preview-fieldset {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 54px;
+  padding: 4px;
+  text-align: center;
+  color: var(--text-primary);
+}
+
+.toolchest-tile-fieldset-icon {
+  display: inline-flex;
+  color: var(--accent);
+}
+
+.toolchest-tile-fieldset-name {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 11px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.toolchest-tile-fieldset-count {
+  color: var(--text-muted);
+  font-size: 10px;
+}
+
+.toolchest-fieldset-apply-dialog,
+.toolchest-fieldset-save-dialog {
+  gap: 10px;
+}
+
+.toolchest-fieldset-apply-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 55vh;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.toolchest-fieldset-subtitle {
+  margin: 0 0 4px;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.toolchest-fieldset-preview-lines {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 12px;
+}
+
+.toolchest-fieldset-conflict {
+  margin: 0 0 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--border-strong, var(--border));
+  border-radius: var(--radius);
+  background: var(--dialog-inset, var(--surface-sunken));
+  color: var(--text-primary);
+}
+
+.toolchest-fieldset-conflict-kind {
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.toolchest-fieldset-conflict-label {
+  font-weight: 650;
+}
+
+.toolchest-fieldset-conflict-reason,
+.toolchest-fieldset-conflict-existing {
+  margin: 4px 0;
+  font-size: 12px;
+}
+
+.toolchest-fieldset-conflict-option {
+  min-height: 24px;
+  align-items: center;
+  margin-top: 2px;
+}
+
+.toolchest-fieldset-conflict-option input {
+  margin: 0;
+}
+
+.toolchest-fieldset-blockers {
+  padding: 6px 8px;
+  border: 1px solid var(--warning-border, var(--border-strong, var(--border)));
+  border-radius: var(--radius);
+  background: var(--warning-surface, var(--surface-sunken));
+}
+
+.toolchest-fieldset-apply-modal .modal-footer .btn-primary:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.field-set-save-tool-btn {
+  flex: 0 0 auto;
+}
+
+@media (pointer: coarse) {
+  .toolchest-fieldset-conflict-option,
+  .field-set-save-tool-btn {
+    min-height: 44px;
+  }
+}

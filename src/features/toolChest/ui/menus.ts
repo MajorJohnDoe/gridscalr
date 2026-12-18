@@ -22,6 +22,7 @@ import { copySetWithConflictChoice } from "./manager";
 import { confirmDeleteSet, openSetEditorDialog } from "./setEditor";
 import { openAddImageToolsFlow } from "./imageToolDialog";
 import { openAddSvgToolsFlow } from "./svgToolDialog";
+import { openFieldSetToolSaveDialog } from "./fieldSetSaveDialog";
 
 /**
  * Set and tile context menus for the Tool Chest panel, plus the explicit
@@ -100,6 +101,17 @@ export function showSetMenu(
       disabled: readOnly,
       action: () => {
         void openAddSvgToolsFlow(home, setId).then((changed) => {
+          if (changed) refresh();
+        });
+      },
+    },
+    {
+      label: t("toolChest.fieldSet.addAction"),
+      icon: "grid",
+      disabled:
+        !store.project || !store.project.fieldSets.length || (home === "project" && store.readOnly),
+      action: () => {
+        void openFieldSetToolSaveDialog({ home, setId }).then((changed) => {
           if (changed) refresh();
         });
       },

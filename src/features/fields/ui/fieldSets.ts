@@ -17,6 +17,7 @@ import {
   validateFieldSetDraft,
 } from "../model";
 import type { FieldProblem, FieldSetDraft } from "../model";
+import { openFieldSetToolSaveDialog } from "../../toolChest";
 import { fieldProblemText } from "./messages";
 
 /** Named field sets in Project settings → Fields. */
@@ -170,13 +171,23 @@ export function fieldSetsPanel(options: FieldSetsPanelOptions): HTMLElement {
       edit.type = "button";
       edit.setAttribute("aria-label", t("fields.editSetAria", { name: set.name }));
       edit.addEventListener("click", () => openEditor(fieldSetDraftFor(set)));
+      const saveAsTool = el(
+        "button",
+        "btn btn-small btn-ghost field-set-save-tool-btn",
+        t("fields.saveAsTool"),
+      );
+      saveAsTool.type = "button";
+      saveAsTool.setAttribute("aria-label", t("fields.saveAsToolAria", { name: set.name }));
+      saveAsTool.addEventListener("click", () => {
+        void openFieldSetToolSaveDialog({ fieldSetId: set.id });
+      });
       const remove = iconButton(
         icon("trash", 13),
         t("fields.deleteSetAria", { name: set.name }),
         () => removeSet(set.id),
         "icon-btn category-action",
       );
-      actions.append(edit, remove);
+      actions.append(edit, saveAsTool, remove);
       row.append(main, actions);
       item.append(row);
       list.append(item);
