@@ -320,7 +320,7 @@ describe("strict SVG sanitizer rejection matrix", () => {
     ["radial gradient", base('<radialGradient id="g"/>'), "gradientForbidden"],
     ["filter", base('<filter id="f"/><rect width="1" height="1"/>'), "filterForbidden"],
     ["mask", base('<mask id="m"></mask>'), "maskForbidden"],
-    ["clipPath", base('<clipPath id="c"></clipPath>'), "maskForbidden"],
+    ["clipPath outside defs", base('<clipPath id="c"></clipPath>'), "clipPathOutsideDefs"],
     ["use reference", base('<use href="#x"/>'), "externalReferenceForbidden"],
     ["symbol", base('<symbol id="s"></symbol>'), "externalReferenceForbidden"],
     ["unknown element", base("<foobar/>"), "unsupportedElement"],

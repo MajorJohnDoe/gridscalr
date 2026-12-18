@@ -1,5 +1,11 @@
 import { DEFAULT_COLOR, canonicalColor } from "./color";
-import type { SvgArtwork, SvgPrimitive, SvgStyle } from "./svgArtwork";
+import type {
+  SvgArtwork,
+  SvgClipDefinition,
+  SvgPathCommand,
+  SvgPrimitive,
+  SvgStyle,
+} from "./svgArtwork";
 import { isValidSvgArtwork } from "./svgArtworkValidation";
 
 /**
@@ -49,24 +55,39 @@ function idAttribute(primitive: SvgPrimitive): string {
   return primitive.id ? ` id="${escapeAttribute(primitive.id)}"` : "";
 }
 
+function clipPathAttribute(primitive: SvgPrimitive): string {
+  return primitive.clipPath ? ` clip-path="url(#${escapeAttribute(primitive.clipPath)})"` : "";
+}
+
+function commandsData(commands: readonly SvgPathCommand[]): string {
+  return commands
+    .map((command) => {
+      if (command.op === "Z") return "Z";
+      return `${command.op} ${command.points
+        .map((point) => `${number(point.x)} ${number(point.y)}`)
+        .join(" ")}`;
+    })
+    .join(" ");
+}
+
 function pathData(
   primitive: Extract<SvgPrimitive, { type: "path" | "polyline" | "polygon" }>,
 ): string {
-  if (primitive.type === "path") {
-    return primitive.commands
-      .map((command) => {
-        if (command.op === "Z") return "Z";
-        return `${command.op} ${command.points
-          .map((point) => `${number(point.x)} ${number(point.y)}`)
-          .join(" ")}`;
-      })
-      .join(" ");
-  }
+  if (primitive.type === "path") return commandsData(primitive.commands);
   return primitive.points.map((point) => `${number(point.x)},${number(point.y)}`).join(" ");
 }
 
+function serializeClip(clip: SvgClipDefinition): string {
+  const rule = clip.clipRule === "evenodd" ? "evenodd" : "nonzero";
+  return (
+    `<clipPath id="${escapeAttribute(clip.id)}" clipPathUnits="userSpaceOnUse">` +
+    `<path d="${escapeAttribute(commandsData(clip.commands))}" clip-rule="${rule}"/>` +
+    "</clipPath>"
+  );
+}
+
 function serializePrimitive(primitive: SvgPrimitive): string {
-  const common = `${idAttribute(primitive)}${styleAttributes(primitive.style)}`;
+  const common = `${idAttribute(primitive)}${clipPathAttribute(primitive)}${styleAttributes(primitive.style)}`;
   switch (primitive.type) {
     case "group":
       return `<g${common}>${primitive.children.map(serializePrimitive).join("")}</g>`;
@@ -107,6 +128,11 @@ export function svgArtworkToSvgText(
   const viewBox = `${number(artwork.viewBox.x)} ${number(artwork.viewBox.y)} ${number(
     artwork.viewBox.width,
   )} ${number(artwork.viewBox.height)}`;
+  const clips = artwork.clips ?? [];
+  const defs = clips.length ? `<defs>${clips.map(serializeClip).join("")}</defs>` : "";
+  const rootClip = artwork.clipPath
+    ? ` clip-path="url(#${escapeAttribute(artwork.clipPath)})"`
+    : "";
   return (
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' +
     viewBox +
@@ -114,7 +140,10 @@ export function svgArtworkToSvgText(
     color +
     '" color="' +
     color +
-    '">' +
+    '"' +
+    rootClip +
+    ">" +
+    defs +
     artwork.elements.map(serializePrimitive).join("") +
     "</svg>"
   );

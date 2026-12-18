@@ -540,7 +540,7 @@ deletion and page-removal rules.
 writes review-only annotation dictionaries, and `src/features/saveIntegrity/compare.ts`
 builds the read-only conflict comparison. None of them writes project data or a
 source drawing. The `tests/robustness/` gate exercises seeded page and save
-sequences, competing writers, the committed `fixtures/legacy/` schema 1–31
+sequences, competing writers, the committed `fixtures/legacy/` schema 1–32
 corpus and source storage; run it alone with `npm run test:robustness`.
 
 The desktop shell enforces one production Content Security Policy as an HTML
@@ -597,20 +597,23 @@ unverified until that changes.
 
 ## Project status
 
-<!-- schema-freeze: 31 -->
+<!-- schema-freeze: 32 -->
 
-GridScalr is pre-1.0 and uses schema 31 for project files. Schema 31 adds the
-Phase 2 Verktygslådan resource contract on top of schema 30: image, SVG,
-field-set and selection tool shapes, copy-only selection composition placement
-with content-addressed image/SVG references, content-addressed asset descriptors
-(`kind`, `sha256`) and normalized sanitized-SVG primitive artwork, with an
-additive 30 → 31 migration that adds nothing to existing projects. Schema 30
-added the optional project Verktygslådan tool chest (`toolChest`) and the
-optional per-item `dynamicText` token record on top of schema 29, which added
-stored takeoff templates and a per-item takeoff-exclusion flag. Schema 28 is
-the frozen 1.0 format: a project written by the 1.0 release or any later 1.x
-always loads in every later 1.x, older projects migrate automatically, and
-every later schema bump ships a deterministic migration.
+GridScalr is pre-1.0 and uses schema 32 for project files. Schema 32 extends
+the normalized sanitized SVG artwork from schema 31 with optional local
+`clipPath` definitions and references, with an additive 31 → 32 migration that
+adds nothing to existing projects. Schema 31 adds the Phase 2 Verktygslådan
+resource contract on top of schema 30: image, SVG, field-set and selection tool
+shapes, copy-only selection composition placement with content-addressed
+image/SVG references, content-addressed asset descriptors (`kind`, `sha256`)
+and normalized sanitized-SVG primitive artwork, with an additive 30 → 31
+migration that adds nothing to existing projects. Schema 30 added the optional
+project Verktygslådan tool chest (`toolChest`) and the optional per-item
+`dynamicText` token record on top of schema 29, which added stored takeoff
+templates and a per-item takeoff-exclusion flag. Schema 28 is the frozen 1.0
+format: a project written by the 1.0 release or any later 1.x always loads in
+every later 1.x, older projects migrate automatically, and every later schema
+bump ships a deterministic migration.
 Schema changes are migrated automatically when an older
 project is opened. Interfaces can still change between minor versions. The
 [roadmap](docs/roadmap.md) lists what is done and what is
@@ -637,7 +640,7 @@ cargo check --manifest-path src-tauri/Cargo.toml
 ```
 
 `npm run test:robustness` is the focused gate for page identity, competing
-saves, the schema 1–31 migration corpus and source storage; the normal test
+saves, the schema 1–32 migration corpus and source storage; the normal test
 suite includes the same files. See [docs/testing.md](docs/testing.md).
 
 Never attach real customer drawings to an issue or a pull request.

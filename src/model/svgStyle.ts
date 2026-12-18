@@ -2,6 +2,7 @@ import { canonicalSvgPaint, parseSvgPaint } from "./svgPaint";
 import { finiteInCoordinateBounds, readNumber, skipSpaces } from "./svgNumbers";
 import { SVG_COORDINATE_LIMIT, type SvgStyle } from "./svgArtwork";
 import { INERT_STYLE_PROPERTIES, validateInertStyleValue } from "./svgInertStyle";
+import { parseClipPathValue } from "./svgClip";
 import { parseSvgLength, svgLengthToPx } from "./svgUnits";
 import type { XmlAttribute } from "./svgXml";
 
@@ -12,7 +13,8 @@ import type { XmlAttribute } from "./svgXml";
  * values and relative units are rejected with specific codes. `stroke-width`
  * accepts unitless/px/absolute CSS lengths at 96 DPI through `svgUnits.ts`.
  * Harmless default/hint properties are validated in `svgInertStyle.ts` and
- * never persisted into `SvgStyle`.
+ * never persisted into `SvgStyle`; `clip-rule` and local `clip-path` ids are
+ * returned separately for clip definitions only.
  */
 
 export interface SvgColorContext {
@@ -21,7 +23,14 @@ export interface SvgColorContext {
 }
 
 export type StyleParseResult =
-  | { ok: true; style?: SvgStyle; color?: SvgColorContext; displayNone?: boolean }
+  | {
+      ok: true;
+      style?: SvgStyle;
+      color?: SvgColorContext;
+      displayNone?: boolean;
+      clipPath?: string;
+      clipRule?: "nonzero" | "evenodd";
+    }
   | { ok: false; code: string; detail?: string };
 
 export const PRESENTATION_ATTRIBUTES: ReadonlySet<string> = new Set([
@@ -45,6 +54,8 @@ export const PRESENTATION_ATTRIBUTES: ReadonlySet<string> = new Set([
 export const FORBIDDEN_CSS_PATTERN =
   /(?:url\s*\(|expression\s*\(|javascript\s*:|vbscript\s*:|data\s*:)/i;
 
+const NON_URL_CSS_PATTERN = /(?:expression\s*\(|javascript\s*:|vbscript\s*:|data\s*:)/i;
+
 const STYLE_PROPERTIES: ReadonlySet<string> = new Set(PRESENTATION_ATTRIBUTES);
 
 function controlCharacter(value: string): boolean {
@@ -67,10 +78,66 @@ export function unsafeCssValue(value: string): string | null {
   return null;
 }
 
+/** Unsafe CSS scan without the url() check; clip-path validates its own URL. */
+export function unsafeCssShell(value: string): string | null {
+  if (controlCharacter(value) || value.includes("\\") || value.includes("/*"))
+    return "cssForbidden";
+  if (/@import\b/i.test(value) || /@/i.test(value)) return "cssImportForbidden";
+  if (NON_URL_CSS_PATTERN.test(value)) return "cssForbidden";
+  if (value.includes("!")) return "cssForbidden";
+  return null;
+}
+
+function unsafeClipPathDeclaration(value: string): string | null {
+  const parsed = parseClipPathValue(value);
+  if (parsed.ok) return null;
+  if (/url\s*\(/i.test(value)) return "cssUrlForbidden";
+  return unsafeCssValue(value);
+}
+
+/** Every raw declaration is checked; a later override never hides unsafe CSS. */
+function unsafeDeclarationValue(property: string, value: string): string | null {
+  if (property === "clip-path") return unsafeClipPathDeclaration(value);
+  return unsafeCssValue(value);
+}
+
+/**
+ * Style-attribute scan for the global/ignored subtree pass. Any raw
+ * declaration with `url()` is rejected unless this is a rendered context that
+ * permits the exact local `clip-path:url(#id)` (validated later by the property
+ * parser); ignored metadata/editor subtrees pass `allowLocalClipPath = false`,
+ * and external, malformed, escaped or whitespace URL text stays
+ * `cssUrlForbidden`.
+ */
+export function unsafeStyleAttribute(value: string, allowLocalClipPath = false): string | null {
+  const shell = unsafeCssShell(value);
+  if (shell) return shell;
+  for (const raw of value.split(";")) {
+    const declaration = raw.trim();
+    if (!declaration) continue;
+    const colon = declaration.indexOf(":");
+    const property = colon > 0 ? declaration.slice(0, colon).trim().toLowerCase() : "";
+    const propertyValue = colon > 0 ? declaration.slice(colon + 1) : declaration;
+    if (/url\s*\(/i.test(propertyValue)) {
+      if (allowLocalClipPath && property === "clip-path" && parseClipPathValue(propertyValue).ok) {
+        continue;
+      }
+      return "cssUrlForbidden";
+    }
+    const unsafe = unsafeDeclarationValue(property, propertyValue);
+    if (unsafe) return unsafe;
+  }
+  return null;
+}
+
+function createWorkingStyle(): WorkingStyle {
+  return { fillAlpha: 1, strokeAlpha: 1 };
+}
+
 function parseDeclarations(
   value: string,
 ): { ok: true; map: Map<string, string> } | { ok: false; code: string; detail?: string } {
-  const unsafe = unsafeCssValue(value);
+  const unsafe = unsafeCssShell(value);
   if (unsafe) return { ok: false, code: unsafe };
   const map = new Map<string, string>();
   for (const raw of value.split(";")) {
@@ -81,9 +148,15 @@ function parseDeclarations(
     const property = declaration.slice(0, colon).trim().toLowerCase();
     const propertyValue = declaration.slice(colon + 1).trim();
     if (!STYLE_PROPERTIES.has(property)) {
+      const valueUnsafe = unsafeCssValue(propertyValue);
+      if (valueUnsafe) return { ok: false, code: valueUnsafe, detail: property.slice(0, 32) };
       return { ok: false, code: "unsupportedStyleProperty", detail: property.slice(0, 32) };
     }
     if (!propertyValue) return { ok: false, code: "invalidAttribute", detail: property };
+    const rawUnsafe = unsafeDeclarationValue(property, propertyValue);
+    if (rawUnsafe) return { ok: false, code: rawUnsafe, detail: property.slice(0, 32) };
+    const checked = applyProperty(createWorkingStyle(), property, propertyValue);
+    if (!checked.ok) return checked;
     map.set(property, propertyValue);
   }
   return { ok: true, map };
@@ -162,6 +235,8 @@ interface WorkingStyle {
   dashArray?: number[];
   color?: SvgColorContext;
   displayNone?: boolean;
+  clipPath?: string;
+  clipRule?: "nonzero" | "evenodd";
 }
 
 function applyProperty(
@@ -169,8 +244,22 @@ function applyProperty(
   property: string,
   value: string,
 ): { ok: true } | { ok: false; code: string; detail?: string } {
+  if (property === "clip-path") {
+    const parsed = parseClipPathValue(value);
+    if (!parsed.ok) return parsed;
+    if (parsed.id !== undefined) working.clipPath = parsed.id;
+    return { ok: true };
+  }
   const unsafe = unsafeCssValue(value);
   if (unsafe) return { ok: false, code: unsafe, detail: property };
+  if (property === "clip-rule") {
+    const lowered = value.trim().toLowerCase();
+    if (lowered !== "nonzero" && lowered !== "evenodd") {
+      return { ok: false, code: "invalidAttribute", detail: property };
+    }
+    working.clipRule = lowered;
+    return { ok: true };
+  }
   if (INERT_STYLE_PROPERTIES.has(property)) {
     if (!validateInertStyleValue(property, value)) {
       return { ok: false, code: "invalidAttribute", detail: property };
@@ -185,12 +274,6 @@ function applyProperty(
       return { ok: true };
     }
     return { ok: false, code: "invalidAttribute", detail: "display" };
-  }
-  if (property === "clip-path") {
-    if (value.trim().toLowerCase() !== "none") {
-      return { ok: false, code: "invalidAttribute", detail: "clip-path" };
-    }
-    return { ok: true };
   }
   if (property === "enable-background") {
     if (!parseEnableBackground(value)) {
@@ -277,6 +360,10 @@ export function parseStyleAttributes(attributes: readonly XmlAttribute[]): Style
     if (attribute.name === "style") {
       styleValue = attribute.value;
     } else if (PRESENTATION_ATTRIBUTES.has(attribute.name)) {
+      // Validate each presentation attribute independently so a style override
+      // cannot hide unsafe or malformed raw attribute values.
+      const checked = applyProperty(createWorkingStyle(), attribute.name, attribute.value);
+      if (!checked.ok) return checked;
       declarative.set(attribute.name, attribute.value);
     }
   }
@@ -285,7 +372,7 @@ export function parseStyleAttributes(attributes: readonly XmlAttribute[]): Style
     if (!parsed.ok) return parsed;
     for (const [property, value] of parsed.map) declarative.set(property, value);
   }
-  const working: WorkingStyle = { fillAlpha: 1, strokeAlpha: 1 };
+  const working = createWorkingStyle();
   for (const [property, value] of declarative) {
     const applied = applyProperty(working, property, value);
     if (!applied.ok) return applied;
@@ -308,6 +395,8 @@ export function parseStyleAttributes(attributes: readonly XmlAttribute[]): Style
     ...(Object.keys(style).length ? { style } : {}),
     ...(working.color ? { color: working.color } : {}),
     ...(working.displayNone ? { displayNone: true } : {}),
+    ...(working.clipPath !== undefined ? { clipPath: working.clipPath } : {}),
+    ...(working.clipRule ? { clipRule: working.clipRule } : {}),
   };
 }
 

@@ -217,7 +217,7 @@ describe("editor-only defs and harmless no-op attributes", () => {
     expect(canonicalJson(boundOnDefs)).toBe(CLEAN_JSON);
   });
 
-  it("rejects non-empty defs with paths, clipPath, gradients or other children with specific codes", () => {
+  it("rejects non-empty defs with paths, gradients or other children and accepts clipPath definitions", () => {
     expectReject(
       base(
         `<defs ${INKSCAPE_NS}><inkscape:perspective/><path d="M0 0 L1 1"/></defs><rect width="1" height="1"/>`,
@@ -229,7 +229,7 @@ describe("editor-only defs and harmless no-op attributes", () => {
       base(
         `<defs ${INKSCAPE_NS}><inkscape:perspective/><clipPath id="c"><rect width="1" height="1"/></clipPath></defs>`,
       ),
-      "maskForbidden",
+      "emptyArtwork",
     );
     expectReject(
       base(`<defs ${INKSCAPE_NS}><inkscape:perspective/><linearGradient id="g"/></defs>`),
@@ -262,7 +262,7 @@ describe("editor-only defs and harmless no-op attributes", () => {
     );
   });
 
-  it("accepts clip-path none as a validated no-op only", () => {
+  it("keeps clip-path none as a validated no-op and rejects other values without definitions", () => {
     const artwork = expectOk(
       sanitizeSvgText(
         `<svg ${SVG_NS} viewBox="0 0 10 10" clip-path="none"><g clip-path="none"><rect id="kept" width="1" height="1" fill="#112233" clip-path="none" style="clip-path:none"/></g></svg>`,
@@ -274,23 +274,19 @@ describe("editor-only defs and harmless no-op attributes", () => {
     expect(canonicalJson(artwork)).toBe(canonicalJson(cleanGroup));
     expect(canonicalJson(artwork)).not.toContain("clip-path");
 
-    expectReject(
-      base('<rect width="1" height="1" clip-path="url(#c)"/>'),
-      "cssUrlForbidden",
-      "clip-path",
-    );
+    expectReject(base('<rect width="1" height="1" clip-path="url(#c)"/>'), "unknownClipPath");
     expectReject(
       base('<rect width="1" height="1" clip-path="inset(0)"/>'),
       "invalidAttribute",
       "clip-path",
     );
-    expectReject(base('<rect width="1" height="1" style="clip-path:url(#c)"/>'), "cssUrlForbidden");
+    expectReject(base('<rect width="1" height="1" style="clip-path:url(#c)"/>'), "unknownClipPath");
     expectReject(
       base('<rect width="1" height="1" style="clip-path:inset(0)"/>'),
       "invalidAttribute",
       "clip-path",
     );
-    expectReject(base('<clipPath id="c"></clipPath>'), "maskForbidden");
+    expectReject(base('<clipPath id="c"></clipPath>'), "clipPathOutsideDefs");
   });
 });
 

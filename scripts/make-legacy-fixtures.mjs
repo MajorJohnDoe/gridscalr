@@ -77,6 +77,34 @@ const SVG_ARTWORK = {
 };
 const SVG_SHA = createHash("sha256").update(canonicalJson(SVG_ARTWORK), "utf8").digest("hex");
 
+const SVG_CLIP_COMMANDS = [
+  { op: "M", points: [{ x: 2, y: 2 }] },
+  { op: "L", points: [{ x: 22, y: 2 }] },
+  { op: "L", points: [{ x: 22, y: 22 }] },
+  { op: "L", points: [{ x: 2, y: 22 }] },
+  { op: "Z", points: [] },
+];
+const SVG_ARTWORK_32 = {
+  ...SVG_ARTWORK,
+  clips: [{ id: "frameClip", clipRule: "nonzero", commands: SVG_CLIP_COMMANDS }],
+  elements: SVG_ARTWORK.elements.map((element) =>
+    element.type === "group" && element.id === "mark"
+      ? { ...element, clipPath: "frameClip", children: element.children }
+      : element,
+  ),
+  elementCount: 4,
+  pathPointCount: 7,
+};
+const SVG_SHA_32 = createHash("sha256").update(canonicalJson(SVG_ARTWORK_32), "utf8").digest("hex");
+
+function svgArtworkFor(version) {
+  return version >= 32 ? SVG_ARTWORK_32 : SVG_ARTWORK;
+}
+
+function svgShaFor(version) {
+  return version >= 32 ? SVG_SHA_32 : SVG_SHA;
+}
+
 function pageRef(version, index) {
   return version >= 24 ? `page_${version}_${index}` : index;
 }
@@ -693,17 +721,18 @@ function assetsFor(version) {
     },
   };
   if (version >= 31) {
+    const artwork = svgArtworkFor(version);
     assets.asset_svg_mark = {
       id: "asset_svg_mark",
       name: "Inspection mark.svg",
       kind: "svg",
       mime: "image/svg+xml",
-      sha256: SVG_SHA,
+      sha256: svgShaFor(version),
       width: 24,
       height: 24,
-      byteSize: Buffer.byteLength(canonicalJson(SVG_ARTWORK), "utf8"),
+      byteSize: Buffer.byteLength(canonicalJson(artwork), "utf8"),
       data: "",
-      svg: SVG_ARTWORK,
+      svg: artwork,
     };
   }
   return assets;
@@ -935,7 +964,7 @@ function toolChestFor(version) {
                   type: "svg",
                   mode: "copy",
                   payload: {
-                    assetHash: SVG_SHA,
+                    assetHash: svgShaFor(version),
                     assetKind: "svg",
                     widthPt: 48,
                     heightPt: 48,
@@ -1109,5 +1138,6 @@ write("schema-28.gridscalr", buildFixture(28, { rich: true }));
 write("schema-29.gridscalr", buildFixture(29, { rich: true }));
 write("schema-30.gridscalr", buildFixture(30, { rich: true }));
 write("schema-31.gridscalr", buildFixture(31, { rich: true }));
+write("schema-32.gridscalr", buildFixture(32, { rich: true }));
 
-console.log("Wrote schema 1-22, schema-23-full through schema-31 fixtures.");
+console.log("Wrote schema 1-22, schema-23-full through schema-32 fixtures.");

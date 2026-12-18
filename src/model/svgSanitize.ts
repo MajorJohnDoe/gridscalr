@@ -21,23 +21,25 @@ import {
   checkAttributeNames,
   styleWithTransform,
   isIgnoredEditorElement,
-  isIgnorableDefs,
   parseRootAttributes,
   type SvgSanitizeError,
 } from "./svgSanitizeRules";
+import { collectSvgClips } from "./svgSanitizeClip";
+import { validateRootMetadata } from "./svgSanitizeRoot";
 import {
-  SVG_COORDINATE_LIMIT,
   SVG_MAX_BYTES,
   SVG_MAX_DEPTH,
   SVG_MAX_ELEMENTS,
+  SVG_MAX_PATH_POINTS,
   measureSvgElements,
   type SvgArtwork,
+  type SvgClipDefinition,
   type SvgPrimitive,
   type SvgStyle,
 } from "./svgArtwork";
 import { validateSvgArtwork } from "./svgArtworkValidation";
-import { buildShape, geometryAttribute } from "./svgSanitizeShapes";
-import { parseSvgLength, parseSvgRootViewBox, svgLengthToPx } from "./svgUnits";
+import { buildShape } from "./svgSanitizeShapes";
+import { parseSvgRootViewBox } from "./svgUnits";
 
 export type { SvgSanitizeError } from "./svgSanitizeRules";
 export type SvgSanitizeResult = { ok: true; artwork: SvgArtwork } | SvgSanitizeError;
@@ -45,8 +47,8 @@ export type SvgSanitizeResult = { ok: true; artwork: SvgArtwork } | SvgSanitizeE
 /**
  * Strict SVG allowlist sanitizer (ADR 0020): parses untrusted SVG text with
  * the strict XML parser, rejects every forbidden/unsupported/malformed or
- * over-limit construct with a specific code, and emits deterministic schema 31
- * `SvgArtwork` primitives. Never executes, fetches, stores or renders raw
+ * over-limit construct with a specific code, and emits deterministic schema 32
+ * `SvgArtwork` primitives and local clip data. Never executes, fetches, stores or renders raw
  * markup.
  */
 
@@ -54,6 +56,17 @@ interface WalkContext {
   elements: number;
   pathPoints: number;
   usedIds: Set<string>;
+  clips: SvgClipDefinition[];
+  clipIds: Map<string, string>;
+}
+
+function resolveClipRef(
+  raw: string,
+  ctx: WalkContext,
+): { ok: true; id: string } | SvgSanitizeError {
+  const id = ctx.clipIds.get(raw);
+  if (!id) return fail("unknownClipPath", raw.slice(0, 64));
+  return { ok: true, id };
 }
 
 function buildElement(
@@ -69,6 +82,7 @@ function buildElement(
   const lower = resolved.local.toLowerCase();
   const forbidden = forbiddenElementCode(lower);
   if (forbidden) return fail(forbidden, resolved.local.slice(0, 40));
+  if (resolved.local === "clipPath") return fail("clipPathOutsideDefs", "clipPath");
   if (resolved.local !== lower) return fail("unsupportedElement", resolved.local.slice(0, 40));
   if (resolved.local === "svg") return fail("unsupportedElement", "svg");
   if (resolved.local !== "g" && !(resolved.local in SHAPE_GEOMETRY)) {
@@ -79,6 +93,12 @@ function buildElement(
   if (attrError) return attrError;
   const parsedStyle = parseElementStyle(node.attributes);
   if (!parsedStyle.ok) return parsedStyle;
+  let clipPath: string | undefined;
+  if (parsedStyle.clipPath !== undefined) {
+    const ref = resolveClipRef(parsedStyle.clipPath, ctx);
+    if (!ref.ok) return ref;
+    clipPath = ref.id;
+  }
   if (parsedStyle.displayNone) return { ok: true, primitive: null };
   ctx.elements += 1;
   if (ctx.elements > SVG_MAX_ELEMENTS) return fail("elementLimit");
@@ -96,6 +116,7 @@ function buildElement(
       primitive: {
         ...(id ? { id } : {}),
         ...(style ? { style } : {}),
+        ...(clipPath ? { clipPath } : {}),
         type: "group",
         children: children.primitives,
       },
@@ -108,7 +129,10 @@ function buildElement(
       return fail("malformedXml", "shapeChildren");
     }
   }
-  return shape;
+  return {
+    ok: true,
+    primitive: clipPath ? { ...shape.primitive, clipPath } : shape.primitive,
+  };
 }
 
 function buildChildren(
@@ -138,9 +162,9 @@ function buildChildren(
       if (ignored) return ignored;
       continue;
     }
-    if (resolved.local === "defs" && isIgnorableDefs(child, childNamespaces)) {
-      const ignored = scanIgnored(child);
-      if (ignored) return ignored;
+    if (resolved.local === "defs") {
+      // Every defs subtree was validated by collectSvgClips after the global
+      // forbidden-content scan; clip definitions are normalized separately.
       continue;
     }
     const built = buildElement(child, childNamespaces, depth, ctx, inheritedColor);
@@ -230,49 +254,6 @@ function validateAccumulatedTransforms(elements: readonly SvgPrimitive[]): SvgSa
   return null;
 }
 
-const ROOT_VERSIONS: ReadonlySet<string> = new Set(["1", "1.0", "1.1", "1.2"]);
-
-function validateRootOffset(
-  attributes: readonly XmlAttribute[],
-  name: string,
-): SvgSanitizeError | null {
-  const raw = geometryAttribute(attributes, name);
-  if (raw === undefined) return null;
-  const parsed = parseSvgLength(raw);
-  if (!parsed) return fail("invalidAttribute", name);
-  const px = parsed.unit === "percent" ? parsed.value : svgLengthToPx(parsed);
-  if (px === null || !Number.isFinite(px) || Math.abs(px) > SVG_COORDINATE_LIMIT) {
-    return fail("invalidAttribute", name);
-  }
-  return null;
-}
-
-function validateRootMetadata(attributes: readonly XmlAttribute[]): SvgSanitizeError | null {
-  const version = geometryAttribute(attributes, "version");
-  if (version !== undefined && !ROOT_VERSIONS.has(version.trim())) {
-    return fail("unsupportedAttribute", "version");
-  }
-  const aspect = geometryAttribute(attributes, "preserveAspectRatio");
-  if (aspect !== undefined) {
-    const normalized = aspect.trim().replace(/\s+/g, " ").toLowerCase();
-    if (normalized !== "none" && normalized !== "xmidymid meet") {
-      return fail("unsupportedAttribute", "preserveAspectRatio");
-    }
-  }
-  const zoomAndPan = geometryAttribute(attributes, "zoomAndPan");
-  if (zoomAndPan !== undefined) {
-    const normalized = zoomAndPan.trim().toLowerCase();
-    if (normalized !== "magnify" && normalized !== "disable") {
-      return fail("invalidAttribute", "zoomAndPan");
-    }
-  }
-  for (const offset of ["x", "y"]) {
-    const error = validateRootOffset(attributes, offset);
-    if (error) return error;
-  }
-  return null;
-}
-
 function walkDocument(root: XmlElement): SvgSanitizeResult {
   const namespaces = namespaceMap(root.attributes);
   const resolved = checkSvgNamespaces(root.name, namespaces);
@@ -309,7 +290,23 @@ function walkDocument(root: XmlElement): SvgSanitizeResult {
   const forbidden = scanForbiddenTree(root);
   if (forbidden) return forbidden;
   if (parsedRootStyle.displayNone) return fail("emptyArtwork");
-  const ctx: WalkContext = { elements: 0, pathPoints: 0, usedIds: new Set() };
+  const ctx: WalkContext = {
+    elements: 0,
+    pathPoints: 0,
+    usedIds: new Set(),
+    clips: [],
+    clipIds: new Map(),
+  };
+  const collected = collectSvgClips(root, namespaces, parsedRootStyle.clipRule, ctx);
+  if (!collected.ok) return collected;
+  ctx.clips = collected.clips;
+  ctx.clipIds = collected.rawToNormalized;
+  let rootClipPath: string | undefined;
+  if (parsedRootStyle.clipPath !== undefined) {
+    const ref = resolveClipRef(parsedRootStyle.clipPath, ctx);
+    if (!ref.ok) return ref;
+    rootClipPath = ref.id;
+  }
   const children = buildChildren(root.children, namespaces, 1, ctx, parsedRootStyle.color);
   if (!children.ok) return children;
   for (const primitive of children.primitives) {
@@ -319,10 +316,13 @@ function walkDocument(root: XmlElement): SvgSanitizeResult {
   const transformOverflow = validateAccumulatedTransforms(children.primitives);
   if (transformOverflow) return transformOverflow;
   if (!children.primitives.length) return fail("emptyArtwork");
-  const measured = measureSvgElements(children.primitives);
+  const measured = measureSvgElements(children.primitives, ctx.clips);
+  if (measured.pathPointCount > SVG_MAX_PATH_POINTS) return fail("pathPointLimit");
   const artwork: SvgArtwork = {
     version: 1,
     viewBox: viewBox.viewBox,
+    ...(ctx.clips.length ? { clips: ctx.clips } : {}),
+    ...(rootClipPath ? { clipPath: rootClipPath } : {}),
     elements: children.primitives,
     elementCount: measured.elementCount,
     pathPointCount: measured.pathPointCount,
