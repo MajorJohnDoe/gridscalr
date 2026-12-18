@@ -358,6 +358,19 @@ The doctor cannot prove that a drawing is the right revision, that a quantity is
 
 Tool Chest can hold sanitized SVG symbols in your own sets alongside measurements, stamps and images. GridScalr does not download artwork or bundle an external library: download an `.svg` file yourself, check its licence and usage rights, then use **Add SVG tool…** or drop it on a set. The import dialog previews the sanitized artwork and explains why an unsupported file was rejected; Canvas, PNG composition and PDF export draw the placed symbol as true vector geometry. See [Where can I find SVG tools?](user-guide.md#where-can-i-find-svg-tools) for suitable sources, the licence checklist and the ISO-independence and responsibility note.
 
+## Reuse a group of items as a selection tool
+
+Use this when a repeated annotation is several items together — for example a note with a frame, a symbol with a tag, or an inspection photo with a sign.
+
+1. Select two or more items on the same page and the same layer kind (all measurements or all drawing items).
+2. Right-click the selection and choose **Save as selection tool…**, or use the same action in Properties for the multi-selection.
+3. Check the item kinds, count and layer kind in the dialog, name the tool, pick an own set or create a new one, and choose **Project**, **This computer** or **Both**.
+4. In Tool Chest, click the tile to arm it. A ghost of the whole composition follows the pointer; snapping works as usual and **Repeat** keeps it armed for the next placement.
+5. Click or drop on the drawing. Every item is placed with a fresh id in the active or created layer for that kind as one undo step. The placed items are selected together as a normal multi-selection group: use the group box to move or scale them, or select one item or empty canvas to dissolve it.
+6. Edit the placed items as ordinary independent objects. Later edits to the source selection or the tool never change each other; use **Save as selection tool…** again to create a new value snapshot.
+
+Mixed measurement and drawing selections, items from more than one page, placed takeoff tables, hidden items and missing image/SVG resources are refused with an explanation. Save each layer kind separately. Locked source items are read as unlocked copies; view-only sessions may save to **This computer** but never to the project.
+
 ## Related reference
 
 - [Workspace lists](user-guide.md#workspace-lists)

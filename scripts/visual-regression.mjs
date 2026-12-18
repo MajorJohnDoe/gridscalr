@@ -6,6 +6,7 @@ import {
   openDemoProject,
   openMarkupsItem,
   repoRoot,
+  openSelectionToolSaveDialog,
   seedToolChest,
   settlePage,
   startVite,
@@ -263,11 +264,18 @@ try {
   });
   await capture("toolchest.png");
 
+  const selectionSave = await openSelectionToolSaveDialog(page);
+  await selectionSave.waitFor();
+  await page.waitForTimeout(200);
+  await capture("selection-tool.png");
+  await page.keyboard.press("Escape");
+  await selectionSave.waitFor({ state: "detached" });
+
   assert.equal(failed, false, "Visual regression differences were found.");
   console.log(
     update
-      ? "Visual baselines updated: 6 screens."
-      : `Visual regression passed: 6 screens, tolerance ${tolerance.maxDiffPixels} px / ${tolerance.maxChannelDelta} channel.`,
+      ? "Visual baselines updated: 7 screens."
+      : `Visual regression passed: 7 screens, tolerance ${tolerance.maxDiffPixels} px / ${tolerance.maxChannelDelta} channel.`,
   );
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);

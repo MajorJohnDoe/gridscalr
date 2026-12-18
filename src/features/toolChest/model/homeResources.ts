@@ -49,7 +49,7 @@ function normalizeAssetHash(asset: Pick<ImageAsset, "sha256">): string {
 export function addProjectResources(
   project: Project,
   resources: readonly ContentResource[],
-  newAssetId: () => string,
+  newAssetId: (resource: ContentResource) => string,
 ): ImageAsset[] {
   const plan = planProjectResourceImport(project, resources);
   // A matched pre-31 asset may lack its content address; record the final-byte
@@ -69,7 +69,7 @@ export function addProjectResources(
   }
   const added: ImageAsset[] = [];
   for (const resource of plan.missing) {
-    const id = newAssetId();
+    const id = newAssetId(resource);
     const asset: ImageAsset = {
       id,
       name: resource.name,

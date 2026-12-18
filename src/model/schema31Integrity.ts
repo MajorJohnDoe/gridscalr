@@ -8,6 +8,7 @@ import {
   type AssetKind,
 } from "./assets";
 import { validateSvgArtwork } from "./svgArtworkValidation";
+import { isMeasurementKind } from "./layers";
 import {
   isResourceToolType,
   type ToolChestTool,
@@ -301,6 +302,7 @@ function validateSelectionSnapshot(
     return;
   }
   let ok = true;
+  let layerKind: "measure" | "draw" | null = null;
   for (const entry of raw.items as unknown[]) {
     if (!isObject(entry)) {
       ok = false;
@@ -310,6 +312,9 @@ function validateSelectionSnapshot(
       ok = false;
       continue;
     }
+    const itemLayerKind = isMeasurementKind(entry.kind as never) ? "measure" : "draw";
+    if (layerKind && layerKind !== itemLayerKind) ok = false;
+    else layerKind = itemLayerKind;
     if (
       !Array.isArray(entry.points) ||
       entry.points.length === 0 ||
@@ -322,7 +327,12 @@ function validateSelectionSnapshot(
     const hash = entry.assetHash;
     const kind = entry.assetKind;
     if (entry.kind === "image") {
-      if (typeof hash !== "string" || !isSha256Hex(hash) || !isAssetKind(kind)) {
+      if (
+        (entry.points as unknown[]).length < 2 ||
+        typeof hash !== "string" ||
+        !isSha256Hex(hash) ||
+        !isAssetKind(kind)
+      ) {
         ok = false;
         continue;
       }

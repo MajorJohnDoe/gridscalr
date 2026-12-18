@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { captureLabels } from "./docs-capture-labels.mjs";
 import AxeBuilder from "@axe-core/playwright";
 import {
   A11Y_FAIL_IMPACTS,
@@ -20,6 +21,7 @@ import {
   openScheduleBuilder,
   openScheduleCsvImport,
   openSchedulePlacementDialog,
+  openSelectionToolSaveDialog,
   openSpacesRegister,
   openSummaryTab,
   openTakeoffDialog,
@@ -219,6 +221,15 @@ try {
     await analyze(page, checkFor(theme, "tool-chest"), ".toolchest-panel");
     await page.locator('.dock-tab[data-tab="pages"]').click();
     await page.locator(".toolchest-panel").waitFor({ state: "detached" });
+
+    // Selection composition save dialog with a real two-item drawing selection.
+    const selectionSave = await openSelectionToolSaveDialog(page, captureLabels("en"));
+    const selectionSaveCheck = checkFor(theme, "selection-save-dialog");
+    await expectFocusInside(page, ".modal", selectionSaveCheck);
+    await analyze(page, selectionSaveCheck, ".modal");
+    await page.keyboard.press("Escape");
+    await selectionSave.waitFor({ state: "detached" });
+    await page.evaluate(() => window.__gridscalr.store.clearSelection());
 
     // The measurement flyout is the one settings surface for measurement tools.
     await page.keyboard.press("a");

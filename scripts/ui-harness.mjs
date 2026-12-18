@@ -564,6 +564,41 @@ export async function seedToolChest(page) {
                 createdAt: now,
                 updatedAt: now,
               },
+              {
+                id: "tool_harness_selection",
+                name: "Combined note",
+                type: "selection",
+                mode: "copy",
+                payload: {
+                  selection: {
+                    version: 1,
+                    anchor: { x: 0, y: 0 },
+                    items: [
+                      {
+                        kind: "rect",
+                        points: [
+                          { x: 0, y: 0 },
+                          { x: 30, y: 20 },
+                        ],
+                        color: "#e30613",
+                        strokeWidth: 2,
+                      },
+                      {
+                        kind: "text",
+                        points: [{ x: 4, y: 6 }],
+                        color: "#1a2024",
+                        strokeWidth: 1,
+                        text: "Note",
+                        fontSize: 10,
+                      },
+                    ],
+                  },
+                },
+                tags: ["composition"],
+                favorite: false,
+                createdAt: now,
+                updatedAt: now,
+              },
             ],
           },
         ],
@@ -571,6 +606,57 @@ export async function seedToolChest(page) {
     }, "change");
   });
   await settlePage(page);
+}
+
+/**
+ * Selects two visible drawing items on the same page and opens the
+ * “Save as selection tool…” dialog through the real context menu, so the
+ * accessibility, touch-target, UI-scale and visual gates inspect the dialog.
+ */
+export async function openSelectionToolSaveDialog(page, labels = captureLabels("en")) {
+  await page.evaluate(() => {
+    const store = window.__gridscalr?.store;
+    const project = store?.project;
+    if (!store || !project) return;
+    const drawLayers = project.layers.filter(
+      (layer) => layer.kind === "draw" && layer.visible !== false,
+    );
+    for (const layer of drawLayers) {
+      for (const item of layer.items) {
+        if (item.kind === "schedule" || item.visible === false) continue;
+        const pageIndex = project.pages.findIndex((record) => record.id === item.pageId);
+        if (pageIndex < 0) continue;
+        const others = drawLayers.flatMap((candidate) =>
+          candidate.items
+            .filter(
+              (entry) =>
+                entry.pageId === item.pageId &&
+                entry.id !== item.id &&
+                entry.kind !== "schedule" &&
+                entry.visible !== false,
+            )
+            .map((entry) => ({ layerId: candidate.id, itemId: entry.id })),
+        );
+        if (!others.length) continue;
+        store.setPage(pageIndex + 1);
+        store.setTool("select");
+        store.clearSelection();
+        store.setSelectionMany([{ layerId: layer.id, itemId: item.id }, others[0]]);
+        return;
+      }
+    }
+  });
+  await settlePage(page);
+  const canvas = page.locator("#canvas-interaction");
+  const box = await canvas.boundingBox();
+  if (!box) throw new Error("the interaction canvas should have a bounding box");
+  await page.mouse.click(box.x + 8, box.y + 8, { button: "right" });
+  const menu = page.locator(".popover:not(.popover-submenu)").last();
+  await menu.waitFor();
+  await menu.locator(".popover-item").filter({ hasText: labels.saveSelectionAsTool }).click();
+  const dialog = page.getByRole("dialog", { name: labels.selectionSaveDialog });
+  await dialog.waitFor();
+  return dialog;
 }
 
 /**

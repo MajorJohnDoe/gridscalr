@@ -388,6 +388,13 @@ src/
   pdf/export/items/svgArtwork.ts true-vector PDF adapter over the shared SVG scene
   styles/toolChestImages.css image tile thumbnails, drop feedback, results and override styles
   styles/toolChestSvg.css SVG result previews and toolbar/touch styles
+  features/toolChest/model/selectionTool.ts pure selection composition validation, deterministic snapshot/anchor and tile summary
+  features/toolChest/model/selectionPlacement.ts pure composition translation, resource resolution, token/scale/fallback placement plan
+  features/toolChest/selectionTools.ts selection tool save across homes, resource lookup and missing-resource checks
+  features/toolChest/placingSelection.ts selection arm/ghost/placement and same-mutation asset registration
+  features/toolChest/ui/selectionSaveDialog.ts multi-selection save dialog, summary and localized refusals
+  canvas/selectionGhostDraft.ts canvas composition and copy-template ghost outline rendering
+  styles/toolChestSelections.css selection tile preview, save dialog and inspector action styles
   features/layerTree/ layer tree view rows, inherited state, drag/keyboard nesting, subtree duplicate and delete plan, page-removal keep rules
   features/spaces/ space register dialog, space tree, derived room area, measurement links and room-from-text creation
   features/spaces/model/area.ts pure derived area from visible linked area measurements
