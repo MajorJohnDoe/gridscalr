@@ -1,7 +1,7 @@
 # ADR 0020: Strict SVG sanitizer, shared vector rendering and SVG tools
 
-- Status: Accepted; Phase 2C foundation implemented for [#583](https://github.com/MajorJohnDoe/gridscalr/issues/583) on epic [#572](https://github.com/MajorJohnDoe/gridscalr/issues/572); closed editor-metadata compatibility amended for [#592](https://github.com/MajorJohnDoe/gridscalr/issues/592); elliptical-arc conversion amended for [#596](https://github.com/MajorJohnDoe/gridscalr/issues/596); standard SVG 1.1 DOCTYPE, `xml:space` and root viewport compatibility amended for [#597](https://github.com/MajorJohnDoe/gridscalr/issues/597); harmless default/hint style properties amended for [#598](https://github.com/MajorJohnDoe/gridscalr/issues/598)
-- Date: 2026-12-17 (editor metadata amendment 2026-12-18; arc conversion amendment 2026-12-18; DOCTYPE and viewport amendment 2026-12-18; default/hint style amendment 2026-12-18)
+- Status: Accepted; Phase 2C foundation implemented for [#583](https://github.com/MajorJohnDoe/gridscalr/issues/583) on epic [#572](https://github.com/MajorJohnDoe/gridscalr/issues/572); closed editor-metadata compatibility amended for [#592](https://github.com/MajorJohnDoe/gridscalr/issues/592); elliptical-arc conversion amended for [#596](https://github.com/MajorJohnDoe/gridscalr/issues/596); standard SVG 1.1 DOCTYPE, `xml:space` and root viewport compatibility amended for [#597](https://github.com/MajorJohnDoe/gridscalr/issues/597); harmless default/hint style properties amended for [#598](https://github.com/MajorJohnDoe/gridscalr/issues/598); unit-suffixed `stroke-width` and CSS percentage `rgb()`/`rgba()` channels amended for [#599](https://github.com/MajorJohnDoe/gridscalr/issues/599)
+- Date: 2026-12-17 (editor metadata amendment 2026-12-18; arc conversion amendment 2026-12-18; DOCTYPE and viewport amendment 2026-12-18; default/hint style amendment 2026-12-18; stroke-width and percentage RGB channel amendment 2026-12-18)
 - Deciders: GridScalr maintainer
 - Supersedes: none
 - Related: [0013](0013-module-first-foundation.md), [0018](0018-tool-chest-schema-30.md), [0019](0019-tool-chest-resources-schema-31.md)
@@ -172,12 +172,21 @@ Only the listed properties are accepted; unknown properties are rejected with
 the property name. `fill` and `stroke` accept `none`, `currentColor`, the 16
 basic CSS colour names, `transparent`, `#rgb`, `#rrggbb` (optionally
 `#rgba`/`#rrggbbaa`, folded into the corresponding opacity) and
-`rgb()`/`rgba()`. Other colour syntax (including `hsl()`, references and
-external fonts) is rejected clearly. Colours are canonicalized to `none`,
-`currentColor` or lowercase `#rrggbb`; alpha is folded into
-`fill-opacity`/`stroke-opacity`. Numeric values are finite unitless (or `px` on
-root `width`/`height`) values with bounded ranges; percentages and physical
-units are rejected in v1 except for root viewport `width`/`height` as below.
+`rgb()`/`rgba()`. `rgb()`/`rgba()` accept either three integer channels 0–255
+or three CSS Color 3 percentage channels 0–100 % (fractional, converted to
+8-bit by deterministic rounding and clamped to 0–255), keeping the comma/space
+channel separators and comma/slash alpha forms (alpha numeric 0–1 or
+percentage 0–100 %). Mixed integer/percentage channels, out-of-range values and
+other/mixed syntax are rejected, as are `hsl()`, references and external fonts.
+Colours are canonicalized to `none`, `currentColor` or lowercase `#rrggbb`;
+alpha is folded into `fill-opacity`/`stroke-opacity`. `stroke-width` accepts
+finite non-negative unitless, `px` (user units) and absolute CSS lengths (`mm`,
+`cm`, `pt`, `pc`, `in`) converted at 96 DPI to user units by the shared
+`svgUnits.ts` helper and bounded by `SVG_COORDINATE_LIMIT`; percentages,
+relative units (`em`/`ex`), negative, non-finite, malformed and over-limit
+values reject with `invalidAttribute`. The opacity values stay finite unitless
+0–1 values. Percentages and physical units remain rejected for every other
+numeric style value except root viewport `width`/`height` as below.
 
 `display` is validated in both the presentation attribute and `style`
 declaration: `inline` is a harmless default no-op; `none` skips that element
@@ -275,7 +284,9 @@ lexer.
 Sanitizer output is deterministic:
 
 - elements are emitted in document order with fixed key order;
-- colours and keywords are canonicalized; numbers are normalized (`-0` to `0`);
+- colours and keywords are canonicalized (including percentage `rgb()`/`rgba()`
+  channels to 8-bit lowercase hex); numbers are normalized (`-0` to `0`) and
+  unit-suffixed `stroke-width` lengths are stored as converted user units;
   optional empty styles and trailing optional fields are omitted;
 - `title`, `desc`, `metadata`, `sodipodi:namedview`, `<inkscape:perspective>`,
   editor-only `defs`, `display:none` subtrees, ignored editor attributes,
@@ -471,14 +482,14 @@ obfuscation), and `check:security` and `test:csp` remain green.
 
 ```text
 src/model/svgXml.ts                    strict XML tokenizer/parser with bounded tree and standard SVG 1.1 DOCTYPE allowlist
-src/model/svgPaint.ts                  paint parser/canonicalizer and colour-to-RGBA
+src/model/svgPaint.ts                  paint parser/canonicalizer (basic/hex/rgb with integer or percentage channels) and colour-to-RGBA
 src/model/svgNumbers.ts                strict finite number scanner shared by path/transform/style
 src/model/svgArc.ts                    elliptical-arc parameterization and cubic Bézier conversion
-src/model/svgUnits.ts                  absolute CSS length parsing/conversion at 96 DPI and root viewBox parsing
+src/model/svgUnits.ts                  absolute CSS length parsing/conversion at 96 DPI shared by root viewBox and stroke-width, and root viewBox parsing
 src/model/svgPath.ts                   path/points grammar normalized to schema commands
 src/model/svgTransform.ts              affine matrices and strict transform-list parser
 src/model/svgGeometry.ts               primitive-to-path conversion shared by all renderers
-src/model/svgStyle.ts                  presentation/style allowlist, no-op enable-background/display/clip-path, color context/currentColor resolution, unsafe CSS scan
+src/model/svgStyle.ts                  presentation/style allowlist, stroke-width unit conversion, no-op enable-background/display/clip-path, color context/currentColor resolution, unsafe CSS scan
 src/model/svgInertStyle.ts             closed harmless default/hint property validators (safe keywords, exact defaults, bounded lengths/font families), never persisted
 src/model/svgSanitizeRules.ts          forbidden elements, closed editor/metadata allowlist, xml:space, editor-only defs, IDs, ignored scans, root/attribute classification
 src/model/svgSanitizeShapes.ts         geometry attribute parsing and primitive construction
@@ -535,6 +546,12 @@ history. `App.ts` and `CanvasView.ts` receive no new business logic.
   without a `viewBox` they derive the viewBox deterministically at 96 DPI
   through the shared `svgUnits.ts` helper; hidden `display:none` subtrees are
   omitted only after the full forbidden-content scan.
+- Unit-suffixed `stroke-width` values (`px` and absolute CSS units at 96 DPI)
+  and CSS Color 3 percentage `rgb()`/`rgba()` channels normalize to the same
+  canonical user-unit numbers and 8-bit lowercase hex as their unitless or
+  integer equivalents; percentages/relative units on `stroke-width`, mixed or
+  out-of-range channel forms and all other unknown paint syntax remain
+  rejected with no renderer or schema change.
 - Unsupported but safe SVG constructs are refused with a precise reason instead
   of being approximated or rasterized; users can simplify the file or use a
   supported shape/group subset.

@@ -2,14 +2,17 @@ import { canonicalSvgPaint, parseSvgPaint } from "./svgPaint";
 import { finiteInCoordinateBounds, readNumber, skipSpaces } from "./svgNumbers";
 import { SVG_COORDINATE_LIMIT, type SvgStyle } from "./svgArtwork";
 import { INERT_STYLE_PROPERTIES, validateInertStyleValue } from "./svgInertStyle";
+import { parseSvgLength, svgLengthToPx } from "./svgUnits";
 import type { XmlAttribute } from "./svgXml";
 
 /**
  * Strict SVG presentation-attribute and `style` declaration parser (ADR 0020).
  * Only the closed property allowlist is accepted; CSS escapes, comments,
- * `@import`, `url()`, expressions, unknown properties and percentages are
- * rejected with specific codes. Harmless default/hint properties are
- * validated in `svgInertStyle.ts` and never persisted into `SvgStyle`.
+ * `@import`, `url()`, expressions, unknown properties, percentages on numeric
+ * values and relative units are rejected with specific codes. `stroke-width`
+ * accepts unitless/px/absolute CSS lengths at 96 DPI through `svgUnits.ts`.
+ * Harmless default/hint properties are validated in `svgInertStyle.ts` and
+ * never persisted into `SvgStyle`.
  */
 
 export interface SvgColorContext {
@@ -92,6 +95,20 @@ function parseNumberValue(value: string, allowPx = true): number | null {
   if (!text || !/^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(text)) return null;
   const number = Number(text);
   return Number.isFinite(number) ? number : null;
+}
+
+/**
+ * Parses a stroke width through the shared 96 DPI length helper: unitless and
+ * px values are user units, absolute CSS units convert deterministically, and
+ * percentages, relative units, non-finite/negative/over-limit values reject.
+ */
+function parseStrokeWidthValue(value: string): number | null {
+  const parsed = parseSvgLength(value);
+  if (!parsed) return null;
+  const width = svgLengthToPx(parsed);
+  if (width === null || !Number.isFinite(width)) return null;
+  if (width < 0 || width > SVG_COORDINATE_LIMIT) return null;
+  return width === 0 ? 0 : width;
 }
 
 /** Closed harmless grammar for the ignored SVG 1.1 `enable-background`. */
@@ -202,11 +219,11 @@ function applyProperty(
     return { ok: true };
   }
   if (property === "stroke-width") {
-    const number = parseNumberValue(value, false);
-    if (number === null || number < 0 || number > SVG_COORDINATE_LIMIT) {
+    const width = parseStrokeWidthValue(value);
+    if (width === null) {
       return { ok: false, code: "invalidAttribute", detail: property };
     }
-    working.strokeWidth = number;
+    working.strokeWidth = width;
     return { ok: true };
   }
   if (property === "opacity" || property === "fill-opacity" || property === "stroke-opacity") {
