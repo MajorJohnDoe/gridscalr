@@ -22,14 +22,25 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function stripPrimitiveClipPaths(elements: unknown[]): boolean {
   let changed = false;
-  for (const entry of elements) {
+  // Iterative depth-first walk: raw project JSON can carry arbitrarily deep
+  // `children` trees, and a recursive strip would overflow the call stack before
+  // the normalizer's depth bound can report them.
+  const stack: Array<{ entries: unknown[]; index: number }> = [{ entries: elements, index: 0 }];
+  while (stack.length) {
+    const frame = stack[stack.length - 1];
+    if (frame.index >= frame.entries.length) {
+      stack.pop();
+      continue;
+    }
+    const entry = frame.entries[frame.index];
+    frame.index += 1;
     if (!isRecord(entry)) continue;
     if (entry.clipPath !== undefined) {
       delete entry.clipPath;
       changed = true;
     }
     if (Array.isArray(entry.children)) {
-      if (stripPrimitiveClipPaths(entry.children)) changed = true;
+      stack.push({ entries: entry.children, index: 0 });
     }
   }
   return changed;

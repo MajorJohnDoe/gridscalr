@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { parseProject, parseProjectWithReport, serializeProject } from "../src/io/projectFile";
+import { migrateToSchema32 } from "../src/io/projectFile/schema32";
 import {
   assetContentHash,
   computeResourceHash,
@@ -78,6 +79,78 @@ describe("schema 31 → 32 migration and SVG clip data", () => {
     expect(migrated.clipPath).toBeUndefined();
     expect(migrated.elements[0].clipPath).toBeUndefined();
     expect(migrated).toEqual(parseProjectWithReport(SCHEMA_31).project.assets.asset_svg_mark.svg);
+  });
+
+  it("strips nested clip fields iteratively without overflowing on a deeply nested pre-32 asset", () => {
+    const depth = 10_000;
+    const deepest: Record<string, unknown> = {
+      type: "rect",
+      x: 0,
+      y: 0,
+      width: 1,
+      height: 1,
+      clipPath: "deep",
+    };
+    let root: Record<string, unknown> = deepest;
+    for (let index = 0; index < depth; index += 1) {
+      root = { type: "group", clipPath: `c${index}`, children: [root] };
+    }
+    const raw = {
+      assets: {
+        asset_deep: {
+          svg: {
+            version: 1,
+            viewBox: { x: 0, y: 0, width: 1, height: 1 },
+            clips: [{ id: "deep", clipRule: "nonzero", commands: [] }],
+            clipPath: "deep",
+            elements: [root],
+            elementCount: depth + 1,
+            pathPointCount: 0,
+            maxDepth: depth + 1,
+          },
+        },
+      },
+    };
+    let result: ReturnType<typeof migrateToSchema32> | undefined;
+    expect(() => {
+      result = migrateToSchema32(raw, 31);
+    }).not.toThrow();
+    expect(result).toEqual({ droppedSvgClipFields: 1 });
+    expect(deepest.clipPath).toBeUndefined();
+    expect(root.clipPath).toBeUndefined();
+    const svg = (raw.assets.asset_deep as { svg: Record<string, unknown> }).svg;
+    expect(svg.clips).toBeUndefined();
+    expect(svg.clipPath).toBeUndefined();
+  });
+
+  it("loads a bounded report for a deeply nested pre-32 asset chain without RangeError", () => {
+    const depth = 10_000;
+    const raw = rawFixture(SCHEMA_31);
+    const assets = raw.assets as Record<string, Record<string, unknown>>;
+    assets.asset_svg_mark.svg = "__DEEP_SVG__";
+    let inner = '{"type":"rect","x":0,"y":0,"width":1,"height":1,"clipPath":"deep"}';
+    for (let index = 0; index < depth; index += 1) {
+      inner = `{"type":"group","clipPath":"c${index}","children":[${inner}]}`;
+    }
+    const deepSvg =
+      '{"version":1,"viewBox":{"x":0,"y":0,"width":1,"height":1},' +
+      '"clips":[{"id":"deep","clipRule":"nonzero","commands":[]}],"clipPath":"deep",' +
+      `"elements":[${inner}],"elementCount":9999,"pathPointCount":0,"maxDepth":9999}`;
+    const text = JSON.stringify(raw).replace('"__DEEP_SVG__"', deepSvg);
+    let result: ReturnType<typeof parseProjectWithReport> | undefined;
+    expect(() => {
+      result = parseProjectWithReport(text);
+    }).not.toThrow();
+    expect(result).toBeDefined();
+    expect(result!.report.dropped).toContainEqual({
+      code: "droppedSchema32ClipField",
+      count: 1,
+    });
+    expect(
+      result!.project.assets.asset_svg_mark.svg?.elements.every(
+        (element) => element.clipPath === undefined,
+      ),
+    ).toBe(true);
   });
 
   it("loads the schema 32 fixture clips, hashes and tool references cleanly", async () => {
