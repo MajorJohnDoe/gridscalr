@@ -1,11 +1,12 @@
 import type { SvgPathCommand } from "./svgArtwork";
+import { convertArcToCubics } from "./svgArc";
 import { finiteInCoordinateBounds, readNumber, skipSpaces } from "./svgNumbers";
 import type { Point } from "./types";
 
 /**
  * Strict SVG path and points grammar (ADR 0020). Path data normalizes to the
- * schema's absolute M/L/Q/C/Z commands; elliptical arcs are rejected because
- * the schema cannot represent them without guessing.
+ * schema's absolute M/L/Q/C/Z commands; elliptical arcs are converted to
+ * bounded cubic Bézier `C` segments.
  */
 
 export interface PathParseOk {
@@ -30,11 +31,30 @@ const PARAM_COUNTS: Readonly<Record<string, number>> = {
   S: 4,
   Q: 4,
   T: 2,
+  A: 7,
   Z: 0,
 };
 
 function point(x: number, y: number): Point | null {
   return finiteInCoordinateBounds(x) && finiteInCoordinateBounds(y) ? { x, y } : null;
+}
+
+/** Reads one arc flag: a single `0` or `1`, tolerating an optional separator. */
+function readFlag(
+  source: string,
+  state: { index: number },
+  allowSeparator: boolean,
+): boolean | null {
+  skipSpaces(source, state);
+  if (source[state.index] === ",") {
+    if (!allowSeparator) return null;
+    state.index += 1;
+    skipSpaces(source, state);
+  }
+  const character = source[state.index];
+  if (character !== "0" && character !== "1") return null;
+  state.index += 1;
+  return character === "1";
 }
 
 /** Parses polygon/polyline point lists (pairs of finite coordinates). */
@@ -78,7 +98,7 @@ export function parsePathData(value: string, maxPoints = MAX_PATH_POINT_LIMIT): 
   let pointCount = 0;
   let current: Point = { x: 0, y: 0 };
   let subpathStart: Point = { x: 0, y: 0 };
-  let lastOp: "M" | "L" | "Q" | "C" | "Z" | null = null;
+  let lastOp: "M" | "L" | "Q" | "C" | "A" | "Z" | null = null;
   let lastCubicControl: Point | null = null;
   let lastQuadControl: Point | null = null;
   let command: string | null = null;
@@ -97,9 +117,6 @@ export function parsePathData(value: string, maxPoints = MAX_PATH_POINT_LIMIT): 
     const letter = value[state.index];
     if (/[A-Za-z]/.test(letter)) {
       state.index += 1;
-      if (letter === "A" || letter === "a") {
-        return { ok: false, code: "unsupportedPathCommand", detail: letter };
-      }
       const upper = letter.toUpperCase();
       if (!(upper in PARAM_COUNTS)) {
         return { ok: false, code: "invalidPath", detail: letter };
@@ -126,8 +143,18 @@ export function parsePathData(value: string, maxPoints = MAX_PATH_POINT_LIMIT): 
     if (!op) return { ok: false, code: "invalidPath" };
     const arity = PARAM_COUNTS[op];
     const args: number[] = [];
+    let arcLarge = false;
+    let arcSweep = false;
     for (let count = 0; count < arity; count += 1) {
-      const number = readNumber(value, state, count > 0 || !firstGroup);
+      const allowSeparator = count > 0 || !firstGroup;
+      if (op === "A" && (count === 3 || count === 4)) {
+        const flag = readFlag(value, state, allowSeparator);
+        if (flag === null) return { ok: false, code: "invalidPath", detail: "flag" };
+        if (count === 3) arcLarge = flag;
+        else arcSweep = flag;
+        continue;
+      }
+      const number = readNumber(value, state, allowSeparator);
       if (number === null) return { ok: false, code: "invalidPath", detail: "number" };
       if (!finiteInCoordinateBounds(number)) {
         return { ok: false, code: "invalidPath", detail: "range" };
@@ -157,6 +184,32 @@ export function parsePathData(value: string, maxPoints = MAX_PATH_POINT_LIMIT): 
       commands.push({ op: "L", points: [next] });
       current = next;
       lastOp = "L";
+      lastCubicControl = null;
+      lastQuadControl = null;
+    } else if (op === "A") {
+      const end = point(args[3] + ox, args[4] + oy);
+      if (!end) return { ok: false, code: "invalidPath", detail: "range" };
+      const converted = convertArcToCubics({
+        start: { x: current.x, y: current.y },
+        end,
+        rx: args[0],
+        ry: args[1],
+        rotation: args[2],
+        largeArc: arcLarge,
+        sweep: arcSweep,
+      });
+      if (!converted) return { ok: false, code: "invalidPath", detail: "range" };
+      for (const command of converted.commands) {
+        for (const arcPoint of command.points) {
+          if (!point(arcPoint.x, arcPoint.y)) {
+            return { ok: false, code: "invalidPath", detail: "range" };
+          }
+        }
+      }
+      if (!addPoints(converted.pointCount)) return { ok: false, code: "pathPointLimit" };
+      commands.push(...converted.commands);
+      current = end;
+      lastOp = "A";
       lastCubicControl = null;
       lastQuadControl = null;
     } else if (op === "Q" || op === "T") {

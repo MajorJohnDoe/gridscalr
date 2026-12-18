@@ -339,6 +339,7 @@ src/
   model/svgXml.ts        strict bounded XML tokenizer/parser for untrusted SVG input
   model/svgPaint.ts      closed SVG paint parser and canonical hex/alpha conversion
   model/svgNumbers.ts    strict finite coordinate/number scanner
+  model/svgArc.ts        elliptical-arc parameterization and cubic Bézier conversion
   model/svgPath.ts       strict path and points grammar normalized to schema commands
   model/svgTransform.ts  affine matrices and strict SVG transform-list parser
   model/svgGeometry.ts   primitive-to-path conversion shared by canvas/PDF/thumbnails

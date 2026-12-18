@@ -1,7 +1,7 @@
 # ADR 0020: Strict SVG sanitizer, shared vector rendering and SVG tools
 
-- Status: Accepted; Phase 2C foundation implemented for [#583](https://github.com/MajorJohnDoe/gridscalr/issues/583) on epic [#572](https://github.com/MajorJohnDoe/gridscalr/issues/572); closed editor-metadata compatibility amended for [#592](https://github.com/MajorJohnDoe/gridscalr/issues/592)
-- Date: 2026-12-17 (editor metadata amendment 2026-12-18)
+- Status: Accepted; Phase 2C foundation implemented for [#583](https://github.com/MajorJohnDoe/gridscalr/issues/583) on epic [#572](https://github.com/MajorJohnDoe/gridscalr/issues/572); closed editor-metadata compatibility amended for [#592](https://github.com/MajorJohnDoe/gridscalr/issues/592); elliptical-arc conversion amended for [#596](https://github.com/MajorJohnDoe/gridscalr/issues/596)
+- Date: 2026-12-17 (editor metadata amendment 2026-12-18; arc conversion amendment 2026-12-18)
 - Deciders: GridScalr maintainer
 - Supersedes: none
 - Related: [0013](0013-module-first-foundation.md), [0018](0018-tool-chest-schema-30.md), [0019](0019-tool-chest-resources-schema-31.md)
@@ -173,11 +173,20 @@ order into one affine `[a, b, c, d, e, f]`. Any other function or non-finite
 value is rejected.
 
 Path data supports absolute and relative `M/m`, `L/l`, `H/h`, `V/v`, `Q/q`, `T/t`,
-`C/c`, `S/s` and `Z/z`, normalized to the schema's absolute `M`, `L`, `Q`, `C`,
-`Z` commands (smooth curves expand to their reflected control point, `H`/`V` to
-`L`, implicit `L` after `M`). Elliptical arcs (`A`/`a`) cannot be represented
-exactly by the schema and are rejected with `unsupportedPathCommand` rather than
-approximated or dropped. Polygon/polyline points use the same finite number
+`C/c`, `S/s`, `A/a` and `Z/z`, normalized to the schema's absolute `M`, `L`, `Q`,
+`C`, `Z` commands (smooth curves expand to their reflected control point,
+`H`/`V` to `L`, implicit `L` after `M`). Elliptical arcs (`A`/`a`) use the
+standard SVG endpoint-to-center parameterization and are converted to absolute
+cubic Bézier `C` segments of at most 90 degrees (at most four segments per arc;
+each emitted cubic contributes three path points). Negative radii take their
+absolute value, radii too small for the endpoints are scaled up per the SVG
+specification, a zero `rx` or `ry` becomes a line `L` segment, coincident
+endpoints omit the arc, and the flags tolerate optional separators and packed
+flag sequences while still requiring a single `0` or `1`. Malformed flags or
+arguments reject with `invalidPath`, derived geometry outside the schema
+coordinate bound with `invalidPath`/`range`, and `SVG_MAX_PATH_POINTS` applies to
+the emitted cubic points. The conversion is a bounded standard approximation,
+not a new schema command. Polygon/polyline points use the same finite number
 lexer.
 
 ### 3. Normalization, IDs, canonical output and content hash
@@ -370,6 +379,7 @@ namespace/mixed-case/whitespace obfuscation), and `check:security` and
 src/model/svgXml.ts                    strict XML tokenizer/parser with bounded tree
 src/model/svgPaint.ts                  paint parser/canonicalizer and colour-to-RGBA
 src/model/svgNumbers.ts                strict finite number scanner shared by path/transform/style
+src/model/svgArc.ts                    elliptical-arc parameterization and cubic Bézier conversion
 src/model/svgPath.ts                   path/points grammar normalized to schema commands
 src/model/svgTransform.ts              affine matrices and strict transform-list parser
 src/model/svgGeometry.ts               primitive-to-path conversion shared by all renderers
@@ -412,6 +422,8 @@ history. `App.ts` and `CanvasView.ts` receive no new business logic.
 - Real-world Inkscape/Wikimedia SVGs whose only unsupported constructs are
   harmless editor metadata, empty `<defs/>`, `enable-background` and safe
   `color`/`currentColor` values import without weakening the security boundary.
+- Elliptical-arc path data imports as bounded cubic Bézier segments instead of
+  being rejected, with no schema or renderer change.
 - Unsupported but safe SVG constructs are refused with a precise reason instead
   of being approximated or rasterized; users can simplify the file or use a
   supported shape/group subset.

@@ -193,6 +193,43 @@ describe("strict SVG sanitizer allowlist", () => {
     );
     expect(artwork.viewBox).toEqual({ x: 0, y: 0, width: 24, height: 12 });
   });
+
+  it("normalizes elliptical arc path commands into valid cubic artwork deterministically", () => {
+    const input = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
+      <path id="ring" d="M 10 20 a 10 10 0 0 1 20 0 a 10 10 0 0 0 -20 0 z" fill="none" stroke="#1d4ed8"/>
+    </svg>`;
+    const artwork = expectOk(sanitizeSvgText(input));
+    expect(artwork.elements).toHaveLength(1);
+    expect(artwork.pathPointCount).toBe(13);
+    const path = artwork.elements[0];
+    expect(path).toMatchObject({ type: "path", id: "ring" });
+    if (path.type !== "path") return;
+    expect(path.commands).toHaveLength(6);
+    expect(path.commands[0]).toEqual({ op: "M", points: [{ x: 10, y: 20 }] });
+    expect(path.commands[5]).toEqual({ op: "Z", points: [] });
+    for (const command of path.commands) {
+      expect(["M", "L", "Q", "C", "Z"]).toContain(command.op);
+    }
+    const first = path.commands[1];
+    const second = path.commands[2];
+    const third = path.commands[3];
+    const fourth = path.commands[4];
+    for (const command of [first, second, third, fourth]) {
+      expect(command.op).toBe("C");
+    }
+    if (first.op !== "C" || second.op !== "C" || third.op !== "C" || fourth.op !== "C") {
+      return;
+    }
+    expect(first.points[2].x).toBeCloseTo(20, 4);
+    expect(first.points[2].y).toBeCloseTo(10, 4);
+    expect(second.points[2]).toEqual({ x: 30, y: 20 });
+    expect(third.points[2].x).toBeCloseTo(20, 4);
+    expect(third.points[2].y).toBeCloseTo(10, 4);
+    expect(fourth.points[2]).toEqual({ x: 10, y: 20 });
+
+    const compact = expectOk(sanitizeSvgText(input.replace(/\s+/g, " ")));
+    expect(canonicalJson(compact)).toBe(canonicalJson(artwork));
+  });
 });
 
 describe("strict SVG sanitizer rejection matrix", () => {
@@ -298,7 +335,7 @@ describe("strict SVG sanitizer rejection matrix", () => {
       "unsupportedAttribute",
     ],
     ["mixed-case attribute", base('<rect WIDTH="1" HEIGHT="1"/>'), "unsupportedAttribute"],
-    ["unsupported path arc", base('<path d="M0 0 A 1 1 0 0 0 2 2"/>'), "unsupportedPathCommand"],
+    ["unknown path command", base('<path d="M0 0 K 1 1"/>'), "invalidPath"],
     [
       "unsupported transform",
       base('<g transform="perspective(2)"><rect width="1" height="1"/></g>'),
