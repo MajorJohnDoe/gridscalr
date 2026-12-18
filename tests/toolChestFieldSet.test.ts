@@ -31,6 +31,7 @@ import { DEFAULT_PACKAGE_OPTIONS } from "../src/features/projectPackage/model";
 import { buildToolSetExports, localToolSetOptions } from "../src/features/projectPackage/toolSets";
 import { base64ToBytes } from "../src/io/base64";
 import { addItem, createProject, defaultDocument, layersForKind } from "../src/model/layers";
+import { FIELD_KEY_MAX_LENGTH, FIELD_KEY_PATTERN } from "../src/model/fields";
 import type {
   MarkupItem,
   Project,
@@ -611,6 +612,89 @@ describe("field-set tool apply plan and execute", () => {
     expect(copy).toMatchObject({ label: "Fire class 2", type: "enum", defaultValue: "EI30" });
     expect(copy.options).toEqual(source.fieldDefinitions[0].options);
     expect(copy.id).not.toBe("field_fire");
+  });
+
+  it("keeps generated field keys unique against pending snapshot fields and within 80 characters", () => {
+    const longKey = "a".repeat(FIELD_KEY_MAX_LENGTH);
+    const source = makeProject();
+    source.fieldDefinitions = [
+      {
+        id: "field_x",
+        key: "x",
+        label: "X",
+        type: "text",
+        scope: "measurement",
+        defaultValue: "snapshot",
+        order: 0,
+      },
+      { id: "field_x2", key: "x_2", label: "X 2", type: "text", scope: "measurement", order: 1 },
+      {
+        id: "field_long",
+        key: longKey,
+        label: "Long",
+        type: "text",
+        scope: "measurement",
+        defaultValue: "snapshot",
+        order: 2,
+      },
+    ];
+    source.fieldSets = [
+      {
+        id: "fset_tricky",
+        name: "Tricky",
+        scope: "measurement",
+        fieldIds: ["field_x", "field_x2", "field_long"],
+      },
+    ];
+    const snapshot = buildFieldSetToolSnapshot(source, "fset_tricky")!;
+    const tool = buildFieldSetTool(snapshot, { id: "tool_tricky", name: "Tricky", now: NOW })!;
+    const target = structuredClone(source);
+    target.fieldDefinitions = [
+      { ...target.fieldDefinitions[0], label: "Project X", defaultValue: "project" },
+      { ...target.fieldDefinitions[2], label: "Project long", defaultValue: "project" },
+    ];
+    target.fieldSets = [];
+    const choices = {
+      [fieldApplyConflictKey("fieldDefinition", "field_x")]: "create" as const,
+      [fieldApplyConflictKey("fieldDefinition", "field_long")]: "create" as const,
+    };
+    const first = previewFieldSetToolApply(target, tool.payload!.fieldSet, {
+      conflictChoices: choices,
+      createId: sequentialIds(),
+    });
+    const second = previewFieldSetToolApply(target, tool.payload!.fieldSet, {
+      conflictChoices: choices,
+      createId: sequentialIds(),
+    });
+    expect(first.plan?.conflicts).toEqual([]);
+    expect(second.plan?.createdFieldDefinitions).toEqual(first.plan?.createdFieldDefinitions);
+    const created = first.plan!.createdFieldDefinitions;
+    const keys = created.map((field) => field.key);
+    expect(keys).toContain("x_2");
+    expect(keys).toContain("x_3");
+    expect(new Set(created.map((field) => `${field.scope}:${field.key}`)).size).toBe(
+      created.length,
+    );
+    const longClone = created.find((field) => field.key !== "x_2" && field.key !== "x_3")!;
+    expect(longClone).toBeTruthy();
+    expect(longClone.key).not.toBe(longKey);
+    expect(longClone.key.length).toBeLessThanOrEqual(FIELD_KEY_MAX_LENGTH);
+    expect(longClone.key.length).toBe(FIELD_KEY_MAX_LENGTH);
+    expect(longClone.key).toMatch(FIELD_KEY_PATTERN);
+    expect(FIELD_KEY_PATTERN.test(longClone.key)).toBe(true);
+
+    store.setProject(target, null);
+    store.clearHistory();
+    const outcome = applyFieldSetToolToProject(tool, choices);
+    expect(outcome).toMatchObject({ applied: true, changed: true });
+    const projectKeys = target.fieldDefinitions.map((field) => `${field.scope}:${field.key}`);
+    expect(new Set(projectKeys).size).toBe(projectKeys.length);
+    expect(target.fieldDefinitions.every((field) => FIELD_KEY_PATTERN.test(field.key))).toBe(true);
+    expect(target.fieldDefinitions.find((field) => field.key === "x")?.label).toBe("Project X");
+    expect(target.fieldDefinitions.find((field) => field.key === "x_3")).toBeTruthy();
+    const codes = validateProject(target).map((issue) => issue.code);
+    expect(codes).not.toContain("duplicateFieldKey");
+    expect(codes).not.toContain("invalidFieldKey");
   });
 
   it("resolves a field-set conflict on its own with use existing or create new", () => {
