@@ -16,7 +16,7 @@ export interface SvgColorContext {
 }
 
 export type StyleParseResult =
-  | { ok: true; style?: SvgStyle; color?: SvgColorContext }
+  | { ok: true; style?: SvgStyle; color?: SvgColorContext; displayNone?: boolean }
   | { ok: false; code: string; detail?: string };
 
 export const PRESENTATION_ATTRIBUTES: ReadonlySet<string> = new Set([
@@ -32,6 +32,8 @@ export const PRESENTATION_ATTRIBUTES: ReadonlySet<string> = new Set([
   "stroke-dasharray",
   "color",
   "enable-background",
+  "display",
+  "clip-path",
 ]);
 
 export const FORBIDDEN_CSS_PATTERN =
@@ -139,6 +141,7 @@ interface WorkingStyle {
   lineJoin?: "miter" | "round" | "bevel";
   dashArray?: number[];
   color?: SvgColorContext;
+  displayNone?: boolean;
 }
 
 function applyProperty(
@@ -148,6 +151,21 @@ function applyProperty(
 ): { ok: true } | { ok: false; code: string; detail?: string } {
   const unsafe = unsafeCssValue(value);
   if (unsafe) return { ok: false, code: unsafe, detail: property };
+  if (property === "display") {
+    const lowered = value.trim().toLowerCase();
+    if (lowered === "inline") return { ok: true };
+    if (lowered === "none") {
+      working.displayNone = true;
+      return { ok: true };
+    }
+    return { ok: false, code: "invalidAttribute", detail: "display" };
+  }
+  if (property === "clip-path") {
+    if (value.trim().toLowerCase() !== "none") {
+      return { ok: false, code: "invalidAttribute", detail: "clip-path" };
+    }
+    return { ok: true };
+  }
   if (property === "enable-background") {
     if (!parseEnableBackground(value)) {
       return { ok: false, code: "invalidAttribute", detail: property };
@@ -263,6 +281,7 @@ export function parseStyleAttributes(attributes: readonly XmlAttribute[]): Style
     ok: true,
     ...(Object.keys(style).length ? { style } : {}),
     ...(working.color ? { color: working.color } : {}),
+    ...(working.displayNone ? { displayNone: true } : {}),
   };
 }
 

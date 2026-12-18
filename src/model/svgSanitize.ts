@@ -2,7 +2,6 @@ import { canonicalJson } from "./assets";
 import {
   PRESENTATION_ATTRIBUTES,
   parseStyleAttributes,
-  parseSvgNumberAttribute,
   resolveCurrentColor,
   type SvgColorContext,
 } from "./svgStyle";
@@ -22,7 +21,7 @@ import {
   checkAttributeNames,
   styleWithTransform,
   isIgnoredEditorElement,
-  isEmptyDefs,
+  isIgnorableDefs,
   parseRootAttributes,
   type SvgSanitizeError,
 } from "./svgSanitizeRules";
@@ -31,15 +30,14 @@ import {
   SVG_MAX_BYTES,
   SVG_MAX_DEPTH,
   SVG_MAX_ELEMENTS,
-  SVG_VIEWBOX_LIMIT,
   measureSvgElements,
   type SvgArtwork,
   type SvgPrimitive,
   type SvgStyle,
-  type SvgViewBox,
 } from "./svgArtwork";
 import { validateSvgArtwork } from "./svgArtworkValidation";
 import { buildShape, geometryAttribute } from "./svgSanitizeShapes";
+import { parseSvgLength, parseSvgRootViewBox, svgLengthToPx } from "./svgUnits";
 
 export type { SvgSanitizeError } from "./svgSanitizeRules";
 export type SvgSanitizeResult = { ok: true; artwork: SvgArtwork } | SvgSanitizeError;
@@ -64,7 +62,7 @@ function buildElement(
   depth: number,
   ctx: WalkContext,
   inheritedColor: SvgColorContext | undefined,
-): { ok: true; primitive: SvgPrimitive } | SvgSanitizeError {
+): { ok: true; primitive: SvgPrimitive | null } | SvgSanitizeError {
   if (depth > SVG_MAX_DEPTH) return fail("depthLimit");
   const resolved = checkSvgNamespaces(node.name, namespaces);
   if (!resolved.ok) return resolved;
@@ -76,13 +74,14 @@ function buildElement(
   if (resolved.local !== "g" && !(resolved.local in SHAPE_GEOMETRY)) {
     return fail("unsupportedElement", resolved.local.slice(0, 40));
   }
-  ctx.elements += 1;
-  if (ctx.elements > SVG_MAX_ELEMENTS) return fail("elementLimit");
   const geometry = resolved.local === "g" ? null : SHAPE_GEOMETRY[resolved.local];
   const attrError = checkAttributeNames(node.attributes, geometry, namespaces);
   if (attrError) return attrError;
   const parsedStyle = parseElementStyle(node.attributes);
   if (!parsedStyle.ok) return parsedStyle;
+  if (parsedStyle.displayNone) return { ok: true, primitive: null };
+  ctx.elements += 1;
+  if (ctx.elements > SVG_MAX_ELEMENTS) return fail("elementLimit");
   const id = parsedStyle.id !== undefined ? normalizeSvgId(parsedStyle.id, ctx.usedIds) : undefined;
   const color = parsedStyle.color ?? inheritedColor;
   const style = styleWithTransform(
@@ -139,77 +138,16 @@ function buildChildren(
       if (ignored) return ignored;
       continue;
     }
-    if (resolved.local === "defs" && isEmptyDefs(child)) {
+    if (resolved.local === "defs" && isIgnorableDefs(child, childNamespaces)) {
       const ignored = scanIgnored(child);
       if (ignored) return ignored;
       continue;
     }
     const built = buildElement(child, childNamespaces, depth, ctx, inheritedColor);
     if (!built.ok) return built;
-    primitives.push(built.primitive);
+    if (built.primitive) primitives.push(built.primitive);
   }
   return { ok: true, primitives };
-}
-
-function parseNumberList(value: string, expected: number): number[] | null {
-  const trimmed = value.trim();
-  if (!trimmed) return null;
-  const parts = trimmed
-    .replace(/,/g, " ")
-    .split(/\s+/)
-    .map((part) => Number(part));
-  if (parts.length !== expected || parts.some((part) => !Number.isFinite(part))) return null;
-  return parts;
-}
-
-function parseViewBox(value: string): SvgViewBox | null {
-  const values = parseNumberList(value, 4);
-  if (!values) return null;
-  const [x, y, width, height] = values;
-  if (
-    Math.abs(x) > SVG_COORDINATE_LIMIT ||
-    Math.abs(y) > SVG_COORDINATE_LIMIT ||
-    !(width > 0) ||
-    !(height > 0) ||
-    width > SVG_VIEWBOX_LIMIT ||
-    height > SVG_VIEWBOX_LIMIT
-  ) {
-    return null;
-  }
-  return { x, y, width, height };
-}
-
-function rootViewBox(
-  attributes: readonly XmlAttribute[],
-): { ok: true; viewBox: SvgViewBox } | SvgSanitizeError {
-  const viewBoxRaw = geometryAttribute(attributes, "viewBox");
-  if (viewBoxRaw !== undefined) {
-    const viewBox = parseViewBox(viewBoxRaw);
-    if (!viewBox) return fail("invalidViewBox");
-    for (const dimension of ["width", "height"]) {
-      const raw = geometryAttribute(attributes, dimension);
-      if (raw !== undefined && !/^\s*\d+(?:\.\d+)?(?:px|%)?\s*$/i.test(raw)) {
-        return fail("invalidAttribute", dimension);
-      }
-    }
-    return { ok: true, viewBox };
-  }
-  const widthRaw = geometryAttribute(attributes, "width");
-  const heightRaw = geometryAttribute(attributes, "height");
-  if (widthRaw === undefined || heightRaw === undefined) return fail("invalidViewBox");
-  const width = parseSvgNumberAttribute(widthRaw, { nonNegative: true });
-  const height = parseSvgNumberAttribute(heightRaw, { nonNegative: true });
-  if (
-    width === null ||
-    height === null ||
-    !(width > 0) ||
-    !(height > 0) ||
-    width > SVG_VIEWBOX_LIMIT ||
-    height > SVG_VIEWBOX_LIMIT
-  ) {
-    return fail("invalidViewBox");
-  }
-  return { ok: true, viewBox: { x: 0, y: 0, width, height } };
 }
 
 function mergeRootStyle(
@@ -292,6 +230,49 @@ function validateAccumulatedTransforms(elements: readonly SvgPrimitive[]): SvgSa
   return null;
 }
 
+const ROOT_VERSIONS: ReadonlySet<string> = new Set(["1", "1.0", "1.1", "1.2"]);
+
+function validateRootOffset(
+  attributes: readonly XmlAttribute[],
+  name: string,
+): SvgSanitizeError | null {
+  const raw = geometryAttribute(attributes, name);
+  if (raw === undefined) return null;
+  const parsed = parseSvgLength(raw);
+  if (!parsed) return fail("invalidAttribute", name);
+  const px = parsed.unit === "percent" ? parsed.value : svgLengthToPx(parsed);
+  if (px === null || !Number.isFinite(px) || Math.abs(px) > SVG_COORDINATE_LIMIT) {
+    return fail("invalidAttribute", name);
+  }
+  return null;
+}
+
+function validateRootMetadata(attributes: readonly XmlAttribute[]): SvgSanitizeError | null {
+  const version = geometryAttribute(attributes, "version");
+  if (version !== undefined && !ROOT_VERSIONS.has(version.trim())) {
+    return fail("unsupportedAttribute", "version");
+  }
+  const aspect = geometryAttribute(attributes, "preserveAspectRatio");
+  if (aspect !== undefined) {
+    const normalized = aspect.trim().replace(/\s+/g, " ").toLowerCase();
+    if (normalized !== "none" && normalized !== "xmidymid meet") {
+      return fail("unsupportedAttribute", "preserveAspectRatio");
+    }
+  }
+  const zoomAndPan = geometryAttribute(attributes, "zoomAndPan");
+  if (zoomAndPan !== undefined) {
+    const normalized = zoomAndPan.trim().toLowerCase();
+    if (normalized !== "magnify" && normalized !== "disable") {
+      return fail("invalidAttribute", "zoomAndPan");
+    }
+  }
+  for (const offset of ["x", "y"]) {
+    const error = validateRootOffset(attributes, offset);
+    if (error) return error;
+  }
+  return null;
+}
+
 function walkDocument(root: XmlElement): SvgSanitizeResult {
   const namespaces = namespaceMap(root.attributes);
   const resolved = checkSvgNamespaces(root.name, namespaces);
@@ -303,15 +284,9 @@ function walkDocument(root: XmlElement): SvgSanitizeResult {
   }
   const rootAttrError = parseRootAttributes(root.attributes, namespaces);
   if (rootAttrError) return rootAttrError;
-  const version = geometryAttribute(root.attributes, "version");
-  if (version !== undefined && version.trim() !== "1.1" && version.trim() !== "1.0") {
-    return fail("unsupportedAttribute", "version");
-  }
-  const aspect = geometryAttribute(root.attributes, "preserveAspectRatio");
-  if (aspect !== undefined && aspect.trim().toLowerCase() !== "none") {
-    return fail("unsupportedAttribute", "preserveAspectRatio");
-  }
-  const viewBox = rootViewBox(root.attributes);
+  const metadataError = validateRootMetadata(root.attributes);
+  if (metadataError) return metadataError;
+  const viewBox = parseSvgRootViewBox(root.attributes);
   if (!viewBox.ok) return viewBox;
   const rootStyleAttrs: XmlAttribute[] = [];
   let transformValue: string | undefined;
@@ -333,6 +308,7 @@ function walkDocument(root: XmlElement): SvgSanitizeResult {
   }
   const forbidden = scanForbiddenTree(root);
   if (forbidden) return forbidden;
+  if (parsedRootStyle.displayNone) return fail("emptyArtwork");
   const ctx: WalkContext = { elements: 0, pathPoints: 0, usedIds: new Set() };
   const children = buildChildren(root.children, namespaces, 1, ctx, parsedRootStyle.color);
   if (!children.ok) return children;

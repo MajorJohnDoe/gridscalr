@@ -1446,17 +1446,30 @@ fältuppsättning eller urval.
   grundformer (`rect`, `circle`, `ellipse`, `line`, `polyline`, `polygon`),
   `path`, `g`, transformeringar och säkra presentations- och
   `style`-attribut normaliseras till schema 31-grafik; XML-prolog, kommentarer,
-  `title`, `desc`, `metadata`, tomma `<defs/>` och ofarlig redigeringsmetadata
-  från Inkscape/Sodipodi (namnrymdsattribut och `<sodipodi:namedview>`)
-  ignoreras efter genomsökning efter förbjudet innehåll, säkra
-  `color`/`currentColor`-värden löses in i den normaliserade fyllningen/linjen
-  och `enable-background` godtas som en validerad no-op. Skript,
+  exakt standard-DOCTYPE för SVG 1.1 PUBLIC (aldrig hämtad eller upplöst),
+  `title`, `desc`, `metadata`, tomma eller enbart redigeringsmetadata-`defs`
+  (till exempel endast genomsökta `<inkscape:perspective>`), ofarlig
+  redigeringsmetadata från Inkscape/Sodipodi (namnrymdsattribut inklusive den
+  äldre Sodipodi-URI:n, `<sodipodi:namedview>` och genomsökta
+  `<inkscape:perspective>`), `xml:space` `default`/`preserve`, rotattributen
+  `x`/`y`, `version` `1.0`/`1.1`/`1.2`/`1`, `zoomAndPan`
+  `magnify`/`disable` och standardvärdet `preserveAspectRatio="xMidYMid meet"`
+  ignoreras eller valideras enligt dokumentationen; `display:inline` är en
+  no-op och `display:none` utelämnar elementet och dess delträd efter
+  genomsökningen efter förbjudet innehåll, `clip-path="none"` är en validerad
+  no-op, säkra `color`/`currentColor`-värden löses in i den normaliserade
+  fyllningen/linjen och `enable-background` godtas som en validerad no-op.
+  Fysiska rotmått `width`/`height` med `viewBox` ignoreras säkert; utan
+  `viewBox` räknas absoluta enheter (`px`, `mm`, `cm`, `pt`, `pc`, `in`) om
+  till px vid 96 DPI medan procent och relativa enheter avvisas. Skript,
   händelseattribut, `foreignObject`, `image`, alla `href`/`xlink:href`,
-  `use`/`symbol`/icke-tomma `defs`, okända eller fientliga namnrymder, obundna
-  prefix, `xml:base`, CSS `@import`/`url()`, externa typsnitt, animationer,
-  `<text>`, gradienter, filter, masker och andra ej stödda element avvisas med
-  egen orsak; felaktig XML och gränserna (2 MiB rå/normaliserad, 4 000 element,
-  djup 32, 100 000 path-punkter) avvisas också. Normaliserad grafik hashas med SHA-256
+  `use`/`symbol`/`defs` med icke-redigeringsinnehåll, andra DOCTYPE:er/inre
+  delmängder/entiteter, okända eller fientliga namnrymder, obundna prefix,
+  `xml:base`, andra `display`-/`clip-path`-värden, CSS `@import`/`url()`,
+  externa typsnitt, animationer, `<text>`, gradienter, filter, masker och
+  andra ej stödda element avvisas med egen orsak; felaktig XML och gränserna
+  (2 MiB rå/normaliserad, 4 000 element, djup 32, 100 000 path-punkter) avvisas
+  också. Normaliserad grafik hashas med SHA-256
   och dedupliceras mot projektets resurser och datorns resurslager; källfilen
   läses en gång och ändras, refereras eller lagras aldrig. Rutorna visar ett
   SVG-märke och en miniatyr skapad från den sanerade grafiken. Placering visar

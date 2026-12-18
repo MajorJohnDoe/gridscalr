@@ -1,7 +1,7 @@
 # ADR 0020: Strict SVG sanitizer, shared vector rendering and SVG tools
 
-- Status: Accepted; Phase 2C foundation implemented for [#583](https://github.com/MajorJohnDoe/gridscalr/issues/583) on epic [#572](https://github.com/MajorJohnDoe/gridscalr/issues/572); closed editor-metadata compatibility amended for [#592](https://github.com/MajorJohnDoe/gridscalr/issues/592); elliptical-arc conversion amended for [#596](https://github.com/MajorJohnDoe/gridscalr/issues/596)
-- Date: 2026-12-17 (editor metadata amendment 2026-12-18; arc conversion amendment 2026-12-18)
+- Status: Accepted; Phase 2C foundation implemented for [#583](https://github.com/MajorJohnDoe/gridscalr/issues/583) on epic [#572](https://github.com/MajorJohnDoe/gridscalr/issues/572); closed editor-metadata compatibility amended for [#592](https://github.com/MajorJohnDoe/gridscalr/issues/592); elliptical-arc conversion amended for [#596](https://github.com/MajorJohnDoe/gridscalr/issues/596); standard SVG 1.1 DOCTYPE, `xml:space` and root viewport compatibility amended for [#597](https://github.com/MajorJohnDoe/gridscalr/issues/597)
+- Date: 2026-12-17 (editor metadata amendment 2026-12-18; arc conversion amendment 2026-12-18; DOCTYPE and viewport amendment 2026-12-18)
 - Deciders: GridScalr maintainer
 - Supersedes: none
 - Related: [0013](0013-module-first-foundation.md), [0018](0018-tool-chest-schema-30.md), [0019](0019-tool-chest-resources-schema-31.md)
@@ -38,16 +38,26 @@ browser fallback, Node and Vitest, and never resolves an external entity.
 It accepts:
 
 - one root element preceded by an optional UTF-8 BOM, an optional XML
-  declaration (`<?xml version="1.0" ...?>`) and whitespace/comments;
+  declaration (`<?xml version="1.0" ...?>`), an optional exact standard SVG 1.1
+  PUBLIC DOCTYPE
+  (`<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">`,
+  tolerating whitespace and single/double quote spelling) and
+  whitespace/comments;
 - comments `<!-- ... -->` (ignored; `--` inside is malformed);
 - standard start/end/self-closing tags with quoted attributes and XML name
   syntax, and namespace declarations (`xmlns`, `xmlns:prefix`);
 - only the five predefined XML entities (`&amp;`, `&lt;`, `&gt;`, `&quot;`,
   `&apos;`) in attribute values and ignored text.
 
+The standard DOCTYPE is matched literally as inert metadata. Its DTD is never
+fetched, parsed, expanded or resolved, no network API is involved, and no CSP
+or capability changes.
+
 It always rejects, with a specific error code:
 
-- `<!DOCTYPE ...>`, `<!ENTITY ...>` and every other `<!...>` declaration
+- every other `<!DOCTYPE ...>` (wrong public or system id, `SYSTEM`-only,
+  internal subset `[...]`, lowercase or malformed spelling, duplicate or
+  non-leading placement), `<!ENTITY ...>` and every other `<!...>` declaration
   (XXE and billion-laughs are impossible because no DTD or custom entity is ever
   read);
 - CDATA sections, processing instructions other than the leading XML
@@ -78,31 +88,42 @@ Allowed SVG elements:
 
 | Element | Handling |
 | --- | --- |
-| `svg` | Root only; provides `viewBox` (or numeric `width`/`height`), inherited presentation attributes and an optional root `transform`. Nested `svg` is rejected. |
-| `g` | Group primitive with `id`, `transform` and inherited presentation/`style` attributes. |
-| `rect`, `circle`, `ellipse`, `line`, `polyline`, `polygon`, `path` | Shape primitives with their geometry attributes plus `id`, `transform` and presentation/`style` attributes. |
+| `svg` | Root only; provides `viewBox` (or numeric/absolute-unit `width`/`height`), ignored validated `x`/`y`, `version`, `zoomAndPan`, `preserveAspectRatio`, inherited presentation/`style` attributes and an optional root `transform`. Nested `svg` is rejected. |
+| `g` | Group primitive with `id`, `transform`, `xml:space`, `display`/`clip-path` no-ops and inherited presentation/`style` attributes. |
+| `rect`, `circle`, `ellipse`, `line`, `polyline`, `polygon`, `path` | Shape primitives with their geometry attributes plus `id`, `transform`, `xml:space`, `display`/`clip-path` no-ops and presentation/`style` attributes. |
 | `title`, `desc` | Ignored (text content only; nested markup is rejected). |
 | `metadata` | Ignored subtree: well-formed XML content is parsed and skipped, while forbidden tags and attributes are still rejected. |
-| `sodipodi:namedview` | Ignored Inkscape/Sodipodi editor metadata subtree only when its prefix is bound to the Sodipodi namespace. Every descendant is recursively scanned for forbidden elements and attributes; its children are never emitted as primitives. |
-| empty `defs` | Ignored only when it has no element children and no non-whitespace text after the dangerous-attribute scan (for example `<defs id="defs26" />`). Non-empty `defs` remain rejected. |
+| `sodipodi:namedview` | Ignored Inkscape/Sodipodi editor metadata subtree only when its prefix is bound to the canonical or old Sodipodi namespace. Every descendant is recursively scanned for forbidden elements and attributes; its children are never emitted as primitives. |
+| `inkscape:perspective` | Ignored Inkscape editor metadata subtree only when its prefix is bound to the Inkscape namespace, scanned recursively like `namedview`; its children are never emitted. |
+| `defs` | Ignored only when it has no element children and no non-whitespace text, or when every element child is a scanned ignored editor metadata element (for example `<inkscape:perspective>`), after the dangerous-attribute scan. Non-empty `defs` with paths, `clipPath`, gradients or other children remain rejected. |
 
 Harmless editor metadata is accepted only through a closed allowlist:
 
 - namespace declarations are inert and never emitted;
+- `xml:space` with the harmless values `default` or `preserve` is ignored on
+  the root and allowed SVG elements; other values reject with
+  `invalidAttribute`, while `xml:base` and other `xml:*` attributes keep
+  `namespaceForbidden`;
 - prefixed attributes whose prefix is bound to Inkscape
   (`http://www.inkscape.org/namespaces/inkscape`, with or without a trailing
-  slash) or Sodipodi (`http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd`) are
-  ignored on the root and allowed SVG elements (for example
-  `inkscape:version`, `sodipodi:docname`, `inkscape:label`) only after the
-  full dangerous-name scan; `on*`, `href`, `src` and unsafe `style` values
-  still reject with their specific codes;
-- `<sodipodi:namedview>` in the Sodipodi namespace is ignored as a whole
-  subtree after every descendant is recursively scanned for forbidden
-  elements/attributes (`script`, `foreignObject`, `image`, `text`, `style`,
-  `href`/`src`, `on*`, unsafe CSS values and forbidden constructs);
-- empty `<defs>` is ignored after the dangerous-attribute scan.
+  slash) or Sodipodi
+  (`http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd` or the old
+  `http://inkscape.sourceforge.net/DTD/sodipodi-0.dtd`) are ignored on the
+  root and allowed SVG elements (for example `inkscape:version`,
+  `sodipodi:docname`, `inkscape:label`) only after the full dangerous-name
+  scan; `on*`, `href`, `src` and unsafe `style` values still reject with their
+  specific codes;
+- `<sodipodi:namedview>` in the canonical or old Sodipodi namespace is ignored
+  as a whole subtree after every descendant is recursively scanned for
+  forbidden elements/attributes (`script`, `foreignObject`, `image`, `text`,
+  `style`, `href`/`src`, `on*`, unsafe CSS values and forbidden constructs);
+- `<inkscape:perspective>` in the Inkscape namespace is ignored as a scanned
+  subtree, including inside `defs`;
+- empty `<defs>` and `<defs>` whose only element children are ignored editor
+  metadata (`inkscape:perspective`) are ignored after the dangerous-attribute
+  scan.
 
-Non-empty `defs`, gradients/filters/scripts inside ignored or editor elements,
+Non-empty `defs` with other children, gradients/filters/scripts inside ignored or editor elements,
 unknown or evil namespaces, unbound prefixes, `xml:*` such as `xml:base` and
 foreign rendering elements remain rejected with their existing specific codes.
 
@@ -122,15 +143,17 @@ specific codes rather than a generic one:
 - `style` — embedded CSS (use presets or a safe `style` attribute);
 - `font`, `font-face`, `font-face-src`, `font-face-uri`, `glyph`,
   `missing-glyph`, `hkern`, `vkern` — fonts;
-- non-empty `use`, `a`, `symbol`, `defs`, `switch`, `view`, `marker`,
-  `solidColor`, `hatch` and every other safe-but-unsupported or unknown element
-  — rejected by name. Nothing is silently dropped, rasterized or guessed; empty
-  `defs` is the only compatibility exception above.
+- non-empty `use`, `a`, `symbol`, `defs` with non-editor content, `switch`,
+  `view`, `marker`, `solidColor`, `hatch` and every other safe-but-unsupported
+  or unknown element — rejected by name. Nothing is silently dropped,
+  rasterized or guessed; empty `defs` and editor-only `defs` (scanned
+  `<inkscape:perspective>`) are the only compatibility exceptions above.
 
 Presentation attributes and safe `style` declarations are limited to:
 `fill`, `stroke`, `stroke-width`, `opacity`, `fill-opacity`, `stroke-opacity`,
 `fill-rule`, `stroke-linecap`, `stroke-linejoin`, `stroke-dasharray`, `color`,
-`enable-background`, and the `transform` attribute (not CSS `transform`).
+`enable-background`, `display`, `clip-path`, and the `transform` attribute (not
+CSS `transform`).
 `style` is split on `;` into `property: value` after rejecting CSS comments,
 backslash escapes, `@`, `!important`, control characters and any `url(` (with
 optional whitespace), `expression(`, `javascript:`, `vbscript:` or `data:`.
@@ -143,7 +166,16 @@ external fonts) is rejected clearly. Colours are canonicalized to `none`,
 `currentColor` or lowercase `#rrggbb`; alpha is folded into
 `fill-opacity`/`stroke-opacity`. Numeric values are finite unitless (or `px` on
 root `width`/`height`) values with bounded ranges; percentages and physical
-units are rejected in v1.
+units are rejected in v1 except for root viewport `width`/`height` as below.
+
+`display` is validated in both the presentation attribute and `style`
+declaration: `inline` is a harmless default no-op; `none` skips that element
+and its subtree after the global forbidden-content scan, so hidden content is
+still scanned and can never smuggle forbidden content; any other value rejects
+with `invalidAttribute` and unsafe CSS keeps its specific CSS code. `display`
+is never persisted in `SvgStyle`. `clip-path` accepts only `none` as a
+validated no-op; any other value is rejected, and `clipPath` support stays
+outside this phase. `clip-path` is never persisted in `SvgStyle`.
 
 `enable-background` is a validated no-op: only `accumulate`, `new`, or `new`
 followed by exactly four bounded finite numbers is accepted (case-insensitive
@@ -161,11 +193,22 @@ specified, `currentColor` and the renderer's existing item-colour fallback are
 kept; an omitted fill is never rewritten to `color`. `enable-background` never
 renders, and `color` only affects `currentColor`.
 
-`viewBox` (or numeric root `width`/`height`) establishes the positive finite
-viewBox within the schema bounds (`SVG_VIEWBOX_LIMIT`, coordinate limit). A
-`preserveAspectRatio` attribute is accepted only as `none`; other values are
-rejected because GridScalr maps the viewBox to the item rectangle. Omitted
-`preserveAspectRatio` is also mapped to the item rectangle.
+`viewBox` (or root `width`/`height`) establishes the positive finite viewBox
+within the schema bounds (`SVG_VIEWBOX_LIMIT`, coordinate limit). Root `x`/`y`
+are validated finite lengths and ignored (standalone outer SVG; viewBox maps
+to the item rectangle). Root `version` accepts `1.0`, `1.1`, `1.2` and `1` as
+metadata and ignores it; malformed or unknown values reject. `zoomAndPan`
+accepts `magnify` and `disable` as a validated no-op; other values reject.
+`preserveAspectRatio` accepts only `none` and the default `xMidYMid meet`
+(whitespace-normalized, equivalent to omitted) because GridScalr maps the
+viewBox to the item rectangle; other values reject. When root `viewBox` exists,
+optional `width`/`height` accept unitless, `px`, percentage and absolute CSS
+units (`mm`, `cm`, `pt`, `pc`, `in`) as inert dimensions after
+finite/positive/bound validation. Without `viewBox`, unitless/`px`/absolute
+width and height convert to px at 96 DPI for the derived viewBox (via the
+shared pure `svgUnits.ts`: 1 in = 96 px, 1 cm = 96/2.54 px, 1 mm = 96/25.4 px,
+1 pt = 96/72 px, 1 pc = 96/6 px), while percentages and relative units reject
+with `invalidViewBox`.
 
 `transform` supports the SVG transform list grammar with `matrix`, `translate`,
 `scale`, `rotate` (about a point too), `skewX` and `skewY`, composed in list
@@ -196,10 +239,12 @@ Sanitizer output is deterministic:
 - elements are emitted in document order with fixed key order;
 - colours and keywords are canonicalized; numbers are normalized (`-0` to `0`);
   optional empty styles and trailing optional fields are omitted;
-- `title`, `desc`, `metadata`, `sodipodi:namedview`, empty `defs`, ignored
-  editor attributes, comments, the XML prolog and namespace declarations are
-  removed; `enable-background` is dropped and `color` is resolved into explicit
-  `currentColor` paints before storage rather than persisted;
+- `title`, `desc`, `metadata`, `sodipodi:namedview`, `<inkscape:perspective>`,
+  editor-only `defs`, `display:none` subtrees, ignored editor attributes,
+  `xml:space`, `display`/`clip-path` no-ops, comments, the XML prolog, the
+  standard DOCTYPE and namespace declarations are removed; `enable-background`
+  is dropped and `color` is resolved into explicit `currentColor` paints
+  before storage rather than persisted;
 - root presentation attributes are merged as inherited defaults onto top-level
   primitives and a root `transform` is composed onto each top-level primitive's
   transform, so no synthetic wrapper changes the element count;
@@ -360,33 +405,38 @@ performance test.
 Raw SVG markup is never stored in the project, local library, exchange file,
 package, undo snapshot or DOM; it is never passed to `innerHTML`, `DOMParser`,
 `<img src>` of a source file, `eval` or a URL loader. Only the closed harmless
-Inkscape/Sodipodi metadata attributes/elements, `sodipodi:namedview` and empty
-`defs` are ignored, and only after full forbidden-content scans; they never
-become primitives and provide no namespace passthrough or non-empty `defs`
-support. No script, event attribute, `foreignObject`, external reference,
-image, CSS URL/import, font, animation, `DOCTYPE` or custom entity survives
-sanitization, and unsupported elements fail with a specific reason. The
-sanitizer and renderers make no network requests,
-do not add any CSP source, capability or Tauri command, and keep the existing
-`security/policy.json` CSP unchanged. The rejected matrix is pinned by unit
-tests with synthetic realistic SVG files (XML prolog, metadata, `style`,
-namespace/mixed-case/whitespace obfuscation), and `check:security` and
-`test:csp` remain green.
+Inkscape/Sodipodi metadata attributes/elements, `sodipodi:namedview`,
+`<inkscape:perspective>`, empty or editor-only `defs`, `xml:space`,
+`display:inline`/`none` and `clip-path="none"` are tolerated, and only after the
+full forbidden-content scans; they never become primitives (a `display:none`
+subtree is omitted) and provide no namespace passthrough or general `defs`
+support. The exact standard SVG 1.1 PUBLIC DOCTYPE is matched literally as
+inert metadata: its DTD is never fetched, parsed or expanded, and no other
+`DOCTYPE`, internal subset or custom entity survives. No script, event
+attribute, `foreignObject`, external reference, image, CSS URL/import, font,
+animation or custom entity survives sanitization, and unsupported elements
+fail with a specific reason. The sanitizer and renderers make no network
+requests, do not add any CSP source, capability or Tauri command, and keep the
+existing `security/policy.json` CSP unchanged. The rejected matrix is pinned by
+unit tests with synthetic realistic SVG files (XML prolog, DOCTYPE variants,
+metadata, `style`, display/clip-path, namespace/mixed-case/whitespace
+obfuscation), and `check:security` and `test:csp` remain green.
 
 ### 9. Module map (recorded before code)
 
 ```text
-src/model/svgXml.ts                    strict XML tokenizer/parser with bounded tree
+src/model/svgXml.ts                    strict XML tokenizer/parser with bounded tree and standard SVG 1.1 DOCTYPE allowlist
 src/model/svgPaint.ts                  paint parser/canonicalizer and colour-to-RGBA
 src/model/svgNumbers.ts                strict finite number scanner shared by path/transform/style
 src/model/svgArc.ts                    elliptical-arc parameterization and cubic Bézier conversion
+src/model/svgUnits.ts                  absolute CSS length parsing/conversion at 96 DPI and root viewBox parsing
 src/model/svgPath.ts                   path/points grammar normalized to schema commands
 src/model/svgTransform.ts              affine matrices and strict transform-list parser
 src/model/svgGeometry.ts               primitive-to-path conversion shared by all renderers
-src/model/svgStyle.ts                  presentation/style allowlist, no-op enable-background, color context/currentColor resolution
-src/model/svgSanitizeRules.ts          forbidden elements, closed editor/metadata allowlist, IDs, ignored scans, root/attribute classification
+src/model/svgStyle.ts                  presentation/style allowlist, no-op enable-background/display/clip-path, color context/currentColor resolution
+src/model/svgSanitizeRules.ts          forbidden elements, closed editor/metadata allowlist, xml:space, editor-only defs, IDs, ignored scans, root/attribute classification
 src/model/svgSanitizeShapes.ts         geometry attribute parsing and primitive construction
-src/model/svgSanitize.ts               allowlist walk with inherited color context, ignored editor/empty-defs elements, root/limits, deterministic SvgArtwork
+src/model/svgSanitize.ts               allowlist walk with inherited color context, display:none skip, ignored editor/defs elements, root metadata/units/limits, deterministic SvgArtwork
 src/model/svgScene.ts                  shared scene: inheritance, transforms, defaults, leaves
 src/model/svgMarkup.ts                 safe serialization of normalized artwork for fallback thumbnails
 src/features/toolChest/
@@ -420,10 +470,17 @@ history. `App.ts` and `CanvasView.ts` receive no new business logic.
 ## Consequences
 
 - Real-world Inkscape/Wikimedia SVGs whose only unsupported constructs are
-  harmless editor metadata, empty `<defs/>`, `enable-background` and safe
-  `color`/`currentColor` values import without weakening the security boundary.
+  the standard SVG 1.1 PUBLIC DOCTYPE, harmless editor metadata (including the
+  old Sodipodi URI and editor-only `<defs>` with `<inkscape:perspective>`),
+  `xml:space`, root viewport metadata/units, `display:inline`/`none`,
+  `clip-path="none"`, `enable-background` and safe `color`/`currentColor`
+  values import without weakening the security boundary.
 - Elliptical-arc path data imports as bounded cubic Bézier segments instead of
   being rejected, with no schema or renderer change.
+- Physical root `width`/`height` with a `viewBox` are ignored safely, and
+  without a `viewBox` they derive the viewBox deterministically at 96 DPI
+  through the shared `svgUnits.ts` helper; hidden `display:none` subtrees are
+  omitted only after the full forbidden-content scan.
 - Unsupported but safe SVG constructs are refused with a precise reason instead
   of being approximated or rasterized; users can simplify the file or use a
   supported shape/group subset.
@@ -448,6 +505,8 @@ history. `App.ts` and `CanvasView.ts` receive no new business logic.
   emit true vector operators from the normalized scene.
 - **Allowing `url()`, local `defs`/`use` or gradients in a first version**:
   rejected in v1; the allowlist stays small and the rejection is explicit.
-- **Allowing arbitrary editor namespaces, rendering metadata or non-empty
-  `defs`**: rejected; only the closed Inkscape/Sodipodi metadata allowlist is
-  ignored after scanning and it is never rendered or stored.
+- **Allowing arbitrary editor namespaces, rendering metadata or general
+  non-empty `defs`**: rejected; only the closed Inkscape/Sodipodi metadata
+  allowlist (including editor-only `defs` whose only element children are
+  `<inkscape:perspective>`) is ignored after scanning and it is never rendered
+  or stored.

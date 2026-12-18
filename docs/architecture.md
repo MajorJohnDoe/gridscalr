@@ -336,16 +336,17 @@ src/
   model/assets.ts        schema 31 asset kinds, content descriptors, limits and canonical JSON
   model/svgArtwork.ts    normalized sanitized-SVG primitives, limits, safe paint/id and element measurement
   model/svgArtworkValidation.ts structural SVG artwork validation called by the doctor and parser
-  model/svgXml.ts        strict bounded XML tokenizer/parser for untrusted SVG input
+  model/svgXml.ts        strict bounded XML tokenizer/parser and standard SVG 1.1 DOCTYPE allowlist
   model/svgPaint.ts      closed SVG paint parser and canonical hex/alpha conversion
   model/svgNumbers.ts    strict finite coordinate/number scanner
   model/svgArc.ts        elliptical-arc parameterization and cubic Bézier conversion
+  model/svgUnits.ts      absolute CSS length parsing/conversion at 96 DPI and root viewBox parsing
   model/svgPath.ts       strict path and points grammar normalized to schema commands
   model/svgTransform.ts  affine matrices and strict SVG transform-list parser
   model/svgGeometry.ts   primitive-to-path conversion shared by canvas/PDF/thumbnails
-  model/svgStyle.ts      presentation-attribute and style declaration allowlist
-  model/svgSanitize.ts   SVG allowlist walk, limits and deterministic SvgArtwork output
-  model/svgSanitizeRules.ts forbidden-element matrix, namespaces, IDs and attribute rules
+  model/svgStyle.ts      presentation-attribute and style allowlist (including display/clip-path no-ops)
+  model/svgSanitize.ts   SVG allowlist walk, display:none skip, root metadata/units, limits and deterministic SvgArtwork output
+  model/svgSanitizeRules.ts forbidden-element matrix, namespaces, xml:space, editor-only defs, IDs and attribute rules
   model/svgSanitizeShapes.ts geometry attribute parsing and primitive construction
   model/svgScene.ts      shared vector scene: inheritance, transforms, defaults and leaves
   model/svgMarkup.ts     safe normalized-artwork serialization for fallback thumbnails
