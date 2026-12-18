@@ -1,7 +1,7 @@
 # ADR 0020: Strict SVG sanitizer, shared vector rendering and SVG tools
 
-- Status: Accepted; Phase 2C foundation implemented for [#583](https://github.com/MajorJohnDoe/gridscalr/issues/583) on epic [#572](https://github.com/MajorJohnDoe/gridscalr/issues/572); closed editor-metadata compatibility amended for [#592](https://github.com/MajorJohnDoe/gridscalr/issues/592); elliptical-arc conversion amended for [#596](https://github.com/MajorJohnDoe/gridscalr/issues/596); standard SVG 1.1 DOCTYPE, `xml:space` and root viewport compatibility amended for [#597](https://github.com/MajorJohnDoe/gridscalr/issues/597); harmless default/hint style properties amended for [#598](https://github.com/MajorJohnDoe/gridscalr/issues/598); unit-suffixed `stroke-width` and CSS percentage `rgb()`/`rgba()` channels amended for [#599](https://github.com/MajorJohnDoe/gridscalr/issues/599)
-- Date: 2026-12-17 (editor metadata amendment 2026-12-18; arc conversion amendment 2026-12-18; DOCTYPE and viewport amendment 2026-12-18; default/hint style amendment 2026-12-18; stroke-width and percentage RGB channel amendment 2026-12-18)
+- Status: Accepted; Phase 2C foundation implemented for [#583](https://github.com/MajorJohnDoe/gridscalr/issues/583) on epic [#572](https://github.com/MajorJohnDoe/gridscalr/issues/572); closed editor-metadata compatibility amended for [#592](https://github.com/MajorJohnDoe/gridscalr/issues/592); elliptical-arc conversion amended for [#596](https://github.com/MajorJohnDoe/gridscalr/issues/596); standard SVG 1.1 DOCTYPE, `xml:space` and root viewport compatibility amended for [#597](https://github.com/MajorJohnDoe/gridscalr/issues/597); harmless default/hint style properties amended for [#598](https://github.com/MajorJohnDoe/gridscalr/issues/598); unit-suffixed `stroke-width` and CSS percentage `rgb()`/`rgba()` channels amended for [#599](https://github.com/MajorJohnDoe/gridscalr/issues/599); bounded miter-limit/dash-offset, `paint-order` and `clip-rule` hints amended for [#600](https://github.com/MajorJohnDoe/gridscalr/issues/600)
+- Date: 2026-12-17 (editor metadata amendment 2026-12-18; arc conversion amendment 2026-12-18; DOCTYPE and viewport amendment 2026-12-18; default/hint style amendment 2026-12-18; stroke-width and percentage RGB channel amendment 2026-12-18; stroke hint grammar amendment 2026-12-18)
 - Deciders: GridScalr maintainer
 - Supersedes: none
 - Related: [0013](0013-module-first-foundation.md), [0018](0018-tool-chest-schema-30.md), [0019](0019-tool-chest-resources-schema-31.md)
@@ -223,9 +223,26 @@ set `auto`, `optimizeSpeed`, `crispEdges` and `geometricPrecision`;
 `optimizeQuality`; `-inkscape-stroke` accepts only `none`; `marker`,
 `marker-start`, `marker-mid`, `marker-end` and `vector-effect` accept only
 `none` (a `url(...)` marker keeps its `cssUrlForbidden` rejection);
-`stroke-dashoffset` accepts only the default zero and `stroke-miterlimit` only
-the default `4`; non-default values remain rejected with `invalidAttribute`
-until a later phase. The observed font/text declarations `font-style`,
+`stroke-miterlimit` accepts a finite positive bounded unitless number
+(`0 < value <= SVG_COORDINATE_LIMIT`, default `4`, including observed
+`1`/`2.613`/`3.4`/`4`/`7.6`/`10`/`10.43299961`/`22.926`), while zero, negative,
+unit-suffixed, non-finite, over-limit and malformed values reject with
+`invalidAttribute`; `stroke-dashoffset` accepts a finite unitless bounded number
+(`|value| <= SVG_COORDINATE_LIMIT`, including `0`, nonzero and negative, for
+example observed `7`/`20`/`72`/`22.272`), while units, percentages, non-finite,
+out-of-range and malformed values reject with `invalidAttribute`;
+`paint-order` accepts `normal` or one to three unique case-insensitive keywords
+from `fill`, `stroke` and `markers` in any whitespace-separated order, bounded
+to 64 characters, while duplicate, unknown, over-long and malformed values
+reject with `invalidAttribute`; and `clip-rule` accepts only `nonzero` or
+`evenodd` (case-insensitive). These four properties are validated inert hints
+and never persisted: the exact defaults (`stroke-miterlimit:4`,
+`stroke-dashoffset:0`, `paint-order:normal`, `clip-rule:nonzero`) are exact
+no-ops, and non-default `stroke-miterlimit`/`stroke-dashoffset` and
+`paint-order` values are validated and ignored rather than rendered
+differently. The shared renderer keeps its existing deterministic miter join,
+dash offset and fill-then-stroke paint order, and `clip-rule` stays inert until
+`clipPath` support exists. The observed font/text declarations `font-style`,
 `font-variant`, `font-weight`, `font-stretch`, `font-size`, `font-family`,
 `letter-spacing`, `word-spacing`, `text-anchor`, `text-align`, `line-height`,
 `writing-mode`, `baseline-shift`, the closed `font-variant-*` longhands
@@ -291,9 +308,10 @@ Sanitizer output is deterministic:
 - `title`, `desc`, `metadata`, `sodipodi:namedview`, `<inkscape:perspective>`,
   editor-only `defs`, `display:none` subtrees, ignored editor attributes,
   `xml:space`, `display`/`clip-path` no-ops, every inert default/hint style
-  property (including the font/text declarations and `-inkscape-*` style
-  extensions), comments, the XML prolog, the standard DOCTYPE and namespace
-  declarations are removed; `enable-background` is dropped and `color` is
+  property (including bounded `stroke-miterlimit`/`stroke-dashoffset`,
+  `paint-order`, `clip-rule`, the font/text declarations and `-inkscape-*`
+  style extensions), comments, the XML prolog, the standard DOCTYPE and
+  namespace declarations are removed; `enable-background` is dropped and `color` is
   resolved into explicit `currentColor` paints before storage rather than
   persisted;
 - root presentation attributes are merged as inherited defaults onto top-level
@@ -460,9 +478,10 @@ Inkscape/Sodipodi metadata attributes/elements, `sodipodi:namedview`,
 `<inkscape:perspective>`, empty or editor-only `defs`, `xml:space`,
 `display:inline`/`none`, `clip-path="none"` and the closed validated inert
 default/hint style properties (`overflow:visible`, `visibility:visible`, safe
-rendering hints, `none` markers/effects/stroke extension, exact default
-`stroke-dashoffset:0`/`stroke-miterlimit:4`, and inert font/text declarations)
-are tolerated, and only after the full forbidden-content scans; they never
+rendering hints, `none` markers/effects/stroke extension, bounded inert
+`stroke-miterlimit`/`stroke-dashoffset`, `paint-order` keyword permutations,
+`clip-rule` keywords, and inert font/text declarations) are tolerated, and
+only after the full forbidden-content scans; they never
 become primitives (a `display:none` subtree is omitted), no ignored property is
 persisted or rendered, and they provide no namespace passthrough or general
 `defs` support. Font elements and `<text>` stay rejected, so font/text styling
@@ -490,7 +509,7 @@ src/model/svgPath.ts                   path/points grammar normalized to schema 
 src/model/svgTransform.ts              affine matrices and strict transform-list parser
 src/model/svgGeometry.ts               primitive-to-path conversion shared by all renderers
 src/model/svgStyle.ts                  presentation/style allowlist, stroke-width unit conversion, no-op enable-background/display/clip-path, color context/currentColor resolution, unsafe CSS scan
-src/model/svgInertStyle.ts             closed harmless default/hint property validators (safe keywords, exact defaults, bounded lengths/font families), never persisted
+src/model/svgInertStyle.ts             closed harmless default/hint property validators (safe keywords, bounded miter-limit/dash-offset numbers, paint-order/clip-rule keywords, bounded lengths/font families), never persisted
 src/model/svgSanitizeRules.ts          forbidden elements, closed editor/metadata allowlist, xml:space, editor-only defs, IDs, ignored scans, root/attribute classification
 src/model/svgSanitizeShapes.ts         geometry attribute parsing and primitive construction
 src/model/svgSanitize.ts               allowlist walk with inherited color context, display:none skip, ignored editor/defs elements, root metadata/units/limits, deterministic SvgArtwork
@@ -536,12 +555,18 @@ history. `App.ts` and `CanvasView.ts` receive no new business logic.
   being rejected, with no schema or renderer change.
 - Harmless default and hint style properties observed in real-world editor
   exports (`overflow:visible`, `visibility:visible`, rendering hints,
-  `-inkscape-stroke:none`, `marker*:none`, `vector-effect:none`, exact default
-  `stroke-dashoffset:0`/`stroke-miterlimit:4`, and inert font/text
-  declarations) validate and disappear without changing normalized artwork.
-  Non-default `stroke-dashoffset`/`stroke-miterlimit` and unknown properties
-  (`paint-order`, `clip-rule`, …) stay explicitly rejected, and font/text
-  declarations never weaken the `<text>` rejection boundary.
+  `-inkscape-stroke:none`, `marker*:none`, `vector-effect:none`, bounded
+  positive `stroke-miterlimit`, bounded unitless `stroke-dashoffset`,
+  `paint-order` keyword permutations, `clip-rule` keywords, and inert
+  font/text declarations) validate and disappear without changing normalized
+  artwork. Non-default `stroke-miterlimit`/`stroke-dashoffset` values and
+  `paint-order` are a documented deterministic approximation: they are
+  validated and ignored, and the shared renderer keeps its existing miter
+  join, dash offset and fill-then-stroke paint order; `clip-rule` is inert
+  until `clipPath` support exists. Out-of-range, unit-suffixed (on these
+  numbers), malformed, duplicate/unknown keyword, unknown-property and unsafe
+  CSS values stay explicitly rejected, and font/text declarations never
+  weaken the `<text>` rejection boundary.
 - Physical root `width`/`height` with a `viewBox` are ignored safely, and
   without a `viewBox` they derive the viewBox deterministically at 96 DPI
   through the shared `svgUnits.ts` helper; hidden `display:none` subtrees are
@@ -581,3 +606,8 @@ history. `App.ts` and `CanvasView.ts` receive no new business logic.
   allowlist (including editor-only `defs` whose only element children are
   `<inkscape:perspective>`) is ignored after scanning and it is never rendered
   or stored.
+- **Persisting `stroke-miterlimit`, `stroke-dashoffset`, `paint-order` or
+  `clip-rule` into schema 31 or changing canvas/PDF rendering in this phase**:
+  rejected; it would change the schema and shared scene shape. The closed safe
+  grammar is validated and ignored with the deterministic approximation above;
+  renderer or schema support is a separate decision.

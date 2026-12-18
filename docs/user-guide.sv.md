@@ -1462,10 +1462,16 @@ fältuppsättning eller urval.
   Ofarliga standard- och tipsstilsegenskaper – `overflow:visible`,
   `visibility:visible`, säkra `shape-rendering`/`text-rendering`/
   `image-rendering`-nyckelord, `-inkscape-stroke:none`, `marker*:none`,
-  `vector-effect:none`, exakta standardvärden `stroke-dashoffset:0`/
-  `stroke-miterlimit:4` samt avgränsade säkra tecken- och textdeklarationer
-  (utan effekt eftersom `<text>` fortfarande avvisas) – valideras och ignoreras
-  utan att sparas. Fysiska rotmått `width`/`height` med `viewBox` ignoreras
+  `vector-effect:none`, avgränsad positiv `stroke-miterlimit` (standard `4`),
+  avgränsad enhetslös `stroke-dashoffset` (standard `0`), `paint-order`
+  (`normal` eller unika kombinationer av nyckelorden `fill`/`stroke`/`markers`),
+  `clip-rule` (`nonzero`/`evenodd`) samt avgränsade säkra tecken- och
+  textdeklarationer (utan effekt eftersom `<text>` fortfarande avvisas) –
+  valideras och ignoreras utan att sparas. Exakta standardvärden är no-ops;
+  icke-standardvärden för `stroke-miterlimit`/`stroke-dashoffset` och
+  `paint-order` valideras och ignoreras (renderaren behåller sitt befintliga
+  skarv-, streckförskjutnings- och fyll-sedan-linjebeteende), och `clip-rule`
+  är utan effekt tills klippstöd finns. Fysiska rotmått `width`/`height` med `viewBox` ignoreras
   säkert; utan `viewBox` räknas absoluta enheter (`px`, `mm`, `cm`, `pt`,
   `pc`, `in`) om till px vid 96 DPI medan procent och relativa enheter avvisas.
   `stroke-width` godtar enhetslösa värden, `px` och absoluta enheter (`mm`,
@@ -1475,8 +1481,10 @@ fältuppsättning eller urval.
   Skript, händelseattribut, `foreignObject`, `image`, alla `href`/`xlink:href`,
   `use`/`symbol`/`defs` med icke-redigeringsinnehåll, andra DOCTYPE:er/inre
   delmängder/entiteter, okända eller fientliga namnrymder, obundna prefix,
-  `xml:base`, andra `display`-/`clip-path`-värden, icke-standardvärden för
-  `stroke-dashoffset`/`stroke-miterlimit`, `url()`-markörer, okända
+  `xml:base`, andra `display`-/`clip-path`-värden, felaktiga, utanför
+  gränserna, enhetssuffixade eller icke-finita `stroke-miterlimit`/
+  `stroke-dashoffset`-värden, dubblerade eller okända `paint-order`-nyckelord,
+  okända `clip-rule`-värden, `url()`-markörer, okända
   stilegenskaper, CSS `@import`/`url()`, externa typsnitt, animationer,
   `<text>`, gradienter, filter, masker och andra ej stödda element avvisas med
   egen orsak; felaktig XML och gränserna (2 MiB rå/normaliserad, 4 000 element,

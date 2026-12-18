@@ -1,7 +1,8 @@
 import { SVG_COORDINATE_LIMIT } from "./svgArtwork";
 
 /**
- * Closed harmless default and hint style properties (ADR 0020, issue #598).
+ * Closed harmless default and hint style properties (ADR 0020, issues #598
+ * and #600).
  *
  * Each accepted property is validated against a bounded safe grammar and then
  * ignored: nothing here is persisted into `SvgStyle` or changes rendering.
@@ -13,6 +14,7 @@ import { SVG_COORDINATE_LIMIT } from "./svgArtwork";
 const MAX_FONT_LIST_LENGTH = 256;
 const MAX_FONT_FAMILY_ITEMS = 8;
 const MAX_VARIANT_TOKENS = 4;
+const MAX_PAINT_ORDER_LENGTH = 64;
 
 function keywords(values: string): ReadonlySet<string> {
   return new Set(values.split(" "));
@@ -32,6 +34,8 @@ export const INERT_STYLE_PROPERTIES: ReadonlySet<string> = new Set([
   "vector-effect",
   "stroke-miterlimit",
   "stroke-dashoffset",
+  "paint-order",
+  "clip-rule",
   "font-style",
   "font-variant",
   "font-weight",
@@ -69,6 +73,7 @@ const SIMPLE_KEYWORDS: Readonly<Record<string, ReadonlySet<string>>> = {
   "marker-mid": keywords("none"),
   "marker-end": keywords("none"),
   "vector-effect": keywords("none"),
+  "clip-rule": keywords("nonzero evenodd"),
   "font-style": keywords("normal italic oblique"),
   "font-stretch": keywords(
     "ultra-condensed extra-condensed condensed semi-condensed normal semi-expanded expanded extra-expanded ultra-expanded",
@@ -134,6 +139,18 @@ function strictNumber(value: string): number | null {
   if (!value || value.length > 64 || !NUMBER_PATTERN.test(value)) return null;
   const number = Number(value);
   return Number.isFinite(number) ? number : null;
+}
+
+const PAINT_ORDER_KEYWORDS = keywords("fill stroke markers");
+
+/** `normal`, or up to three unique paint-order keywords in any order. */
+function validatePaintOrder(value: string): boolean {
+  if (value.length > MAX_PAINT_ORDER_LENGTH) return false;
+  const lowered = value.toLowerCase();
+  if (lowered === "normal") return true;
+  const tokens = lowered.split(/\s+/);
+  if (tokens.length > 3 || new Set(tokens).size !== tokens.length) return false;
+  return tokens.every((token) => PAINT_ORDER_KEYWORDS.has(token));
 }
 
 function parseLengthToken(value: string): { value: number; unit: string } | null {
@@ -230,8 +247,15 @@ export function validateInertStyleValue(property: string, value: string): boolea
   if (!trimmed || trimmed.length > MAX_FONT_LIST_LENGTH) return false;
   const lowered = trimmed.toLowerCase();
   if (CSS_WIDE_KEYWORDS.has(lowered)) return false;
-  if (property === "stroke-miterlimit") return strictNumber(trimmed) === 4;
-  if (property === "stroke-dashoffset") return strictNumber(trimmed) === 0;
+  if (property === "stroke-miterlimit") {
+    const number = strictNumber(trimmed);
+    return number !== null && number > 0 && number <= SVG_COORDINATE_LIMIT;
+  }
+  if (property === "stroke-dashoffset") {
+    const number = strictNumber(trimmed);
+    return number !== null && Math.abs(number) <= SVG_COORDINATE_LIMIT;
+  }
+  if (property === "paint-order") return validatePaintOrder(trimmed);
   if (property === "font-family" || property === "-inkscape-font-specification") {
     return safeFontFamilyList(trimmed);
   }
