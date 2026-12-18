@@ -1,7 +1,7 @@
 # ADR 0020: Strict SVG sanitizer, shared vector rendering and SVG tools
 
-- Status: Accepted; Phase 2C foundation implemented for [#583](https://github.com/MajorJohnDoe/gridscalr/issues/583) on epic [#572](https://github.com/MajorJohnDoe/gridscalr/issues/572)
-- Date: 2026-12-17
+- Status: Accepted; Phase 2C foundation implemented for [#583](https://github.com/MajorJohnDoe/gridscalr/issues/583) on epic [#572](https://github.com/MajorJohnDoe/gridscalr/issues/572); closed editor-metadata compatibility amended for [#592](https://github.com/MajorJohnDoe/gridscalr/issues/592)
+- Date: 2026-12-17 (editor metadata amendment 2026-12-18)
 - Deciders: GridScalr maintainer
 - Supersedes: none
 - Related: [0013](0013-module-first-foundation.md), [0018](0018-tool-chest-schema-30.md), [0019](0019-tool-chest-resources-schema-31.md)
@@ -66,9 +66,11 @@ decodes a URL or interprets markup.
 
 The root must be `svg` with no namespace or the SVG namespace
 (`http://www.w3.org/2000/svg`), optionally prefixed when that prefix is bound to
-the SVG namespace. Only unprefixed attributes and `xmlns`/`xmlns:*` declarations
-are read; any other prefixed attribute, including `xlink:href`, is rejected as
-an unsupported/external reference. `href`, `src` and every attribute whose local
+the SVG namespace. `xmlns`/`xmlns:*` declarations are parsed as namespace maps
+and are never rendered; prefixed attributes are rejected as `namespaceForbidden`
+except for the closed editor allowlist described below (`xlink`, `xml`,
+unknown and unbound prefixes remain rejected, and `xlink:href` still reports
+`externalReferenceForbidden`). `href`, `src` and every attribute whose local
 name starts with `on` (case-insensitive) are rejected anywhere in the document,
 including inside ignored subtrees.
 
@@ -81,6 +83,28 @@ Allowed SVG elements:
 | `rect`, `circle`, `ellipse`, `line`, `polyline`, `polygon`, `path` | Shape primitives with their geometry attributes plus `id`, `transform` and presentation/`style` attributes. |
 | `title`, `desc` | Ignored (text content only; nested markup is rejected). |
 | `metadata` | Ignored subtree: well-formed XML content is parsed and skipped, while forbidden tags and attributes are still rejected. |
+| `sodipodi:namedview` | Ignored Inkscape/Sodipodi editor metadata subtree only when its prefix is bound to the Sodipodi namespace. Every descendant is recursively scanned for forbidden elements and attributes; its children are never emitted as primitives. |
+| empty `defs` | Ignored only when it has no element children and no non-whitespace text after the dangerous-attribute scan (for example `<defs id="defs26" />`). Non-empty `defs` remain rejected. |
+
+Harmless editor metadata is accepted only through a closed allowlist:
+
+- namespace declarations are inert and never emitted;
+- prefixed attributes whose prefix is bound to Inkscape
+  (`http://www.inkscape.org/namespaces/inkscape`, with or without a trailing
+  slash) or Sodipodi (`http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd`) are
+  ignored on the root and allowed SVG elements (for example
+  `inkscape:version`, `sodipodi:docname`, `inkscape:label`) only after the
+  full dangerous-name scan; `on*`, `href`, `src` and unsafe `style` values
+  still reject with their specific codes;
+- `<sodipodi:namedview>` in the Sodipodi namespace is ignored as a whole
+  subtree after every descendant is recursively scanned for forbidden
+  elements/attributes (`script`, `foreignObject`, `image`, `text`, `style`,
+  `href`/`src`, `on*`, unsafe CSS values and forbidden constructs);
+- empty `<defs>` is ignored after the dangerous-attribute scan.
+
+Non-empty `defs`, gradients/filters/scripts inside ignored or editor elements,
+unknown or evil namespaces, unbound prefixes, `xml:*` such as `xml:base` and
+foreign rendering elements remain rejected with their existing specific codes.
 
 No other element is emitted. Forbidden constructs are rejected with their own
 specific codes rather than a generic one:
@@ -98,26 +122,44 @@ specific codes rather than a generic one:
 - `style` — embedded CSS (use presets or a safe `style` attribute);
 - `font`, `font-face`, `font-face-src`, `font-face-uri`, `glyph`,
   `missing-glyph`, `hkern`, `vkern` — fonts;
-- `use`, `a`, `symbol`, `defs`, `switch`, `view`, `marker`, `solidColor`,
-  `hatch` and every other safe-but-unsupported or unknown element — rejected by
-  name. Nothing is silently dropped, rasterized or guessed.
+- non-empty `use`, `a`, `symbol`, `defs`, `switch`, `view`, `marker`,
+  `solidColor`, `hatch` and every other safe-but-unsupported or unknown element
+  — rejected by name. Nothing is silently dropped, rasterized or guessed; empty
+  `defs` is the only compatibility exception above.
 
 Presentation attributes and safe `style` declarations are limited to:
 `fill`, `stroke`, `stroke-width`, `opacity`, `fill-opacity`, `stroke-opacity`,
-`fill-rule`, `stroke-linecap`, `stroke-linejoin`, `stroke-dasharray`, and the
-`transform` attribute (not CSS `transform`). `style` is split on `;` into
-`property: value` after rejecting CSS comments, backslash escapes, `@`,
-`!important`, control characters and any `url(` (with optional whitespace),
-`expression(`, `javascript:`, `vbscript:` or `data:`. Only the listed properties
-are accepted; unknown properties are rejected with the property name. `fill` and
-`stroke` accept `none`, `currentColor`, the 16 basic CSS colour names,
-`transparent`, `#rgb`, `#rrggbb` (optionally `#rgba`/`#rrggbbaa`, folded into the
-corresponding opacity) and `rgb()`/`rgba()`. Other colour syntax (including
-`hsl()`, references and external fonts) is rejected clearly. Colours are
-canonicalized to `none`, `currentColor` or lowercase `#rrggbb`; alpha is folded
-into `fill-opacity`/`stroke-opacity`. Numeric values are finite unitless (or
-`px` on root `width`/`height`) values with bounded ranges; percentages and
-physical units are rejected in v1.
+`fill-rule`, `stroke-linecap`, `stroke-linejoin`, `stroke-dasharray`, `color`,
+`enable-background`, and the `transform` attribute (not CSS `transform`).
+`style` is split on `;` into `property: value` after rejecting CSS comments,
+backslash escapes, `@`, `!important`, control characters and any `url(` (with
+optional whitespace), `expression(`, `javascript:`, `vbscript:` or `data:`.
+Only the listed properties are accepted; unknown properties are rejected with
+the property name. `fill` and `stroke` accept `none`, `currentColor`, the 16
+basic CSS colour names, `transparent`, `#rgb`, `#rrggbb` (optionally
+`#rgba`/`#rrggbbaa`, folded into the corresponding opacity) and
+`rgb()`/`rgba()`. Other colour syntax (including `hsl()`, references and
+external fonts) is rejected clearly. Colours are canonicalized to `none`,
+`currentColor` or lowercase `#rrggbb`; alpha is folded into
+`fill-opacity`/`stroke-opacity`. Numeric values are finite unitless (or `px` on
+root `width`/`height`) values with bounded ranges; percentages and physical
+units are rejected in v1.
+
+`enable-background` is a validated no-op: only `accumulate`, `new`, or `new`
+followed by exactly four bounded finite numbers is accepted (case-insensitive
+keyword). It is never stored or rendered; malformed values reject with
+`invalidAttribute` and unsafe values keep their specific CSS rejection code.
+`color` accepts only a concrete colour from the same closed safe grammar
+(basic CSS colour names, `#rgb`/`#rrggbb` with optional alpha, or `rgb()`/`rgba()`);
+`none`, `transparent`, `currentColor` and malformed values reject with
+`invalidPaint`, while unsafe values keep their specific CSS code. `color` is not
+persisted in `SvgStyle`: the sanitizer walk carries the effective inherited
+`color` from root to group to shape and resolves an explicit
+`fill`/`stroke: currentColor` declaration to that concrete colour (folding any
+colour alpha into `fill-opacity`/`stroke-opacity`). When no `color` is
+specified, `currentColor` and the renderer's existing item-colour fallback are
+kept; an omitted fill is never rewritten to `color`. `enable-background` never
+renders, and `color` only affects `currentColor`.
 
 `viewBox` (or numeric root `width`/`height`) establishes the positive finite
 viewBox within the schema bounds (`SVG_VIEWBOX_LIMIT`, coordinate limit). A
@@ -145,7 +187,10 @@ Sanitizer output is deterministic:
 - elements are emitted in document order with fixed key order;
 - colours and keywords are canonicalized; numbers are normalized (`-0` to `0`);
   optional empty styles and trailing optional fields are omitted;
-- `title`, `desc`, `metadata`, comments and the XML prolog are removed;
+- `title`, `desc`, `metadata`, `sodipodi:namedview`, empty `defs`, ignored
+  editor attributes, comments, the XML prolog and namespace declarations are
+  removed; `enable-background` is dropped and `color` is resolved into explicit
+  `currentColor` paints before storage rather than persisted;
 - root presentation attributes are merged as inherited defaults onto top-level
   primitives and a root `transform` is composed onto each top-level primitive's
   transform, so no synthetic wrapper changes the element count;
@@ -305,10 +350,14 @@ performance test.
 
 Raw SVG markup is never stored in the project, local library, exchange file,
 package, undo snapshot or DOM; it is never passed to `innerHTML`, `DOMParser`,
-`<img src>` of a source file, `eval` or a URL loader. No script, event attribute,
-`foreignObject`, external reference, image, CSS URL/import, font, animation,
-`DOCTYPE` or custom entity survives sanitization, and unsupported elements fail
-with a specific reason. The sanitizer and renderers make no network requests,
+`<img src>` of a source file, `eval` or a URL loader. Only the closed harmless
+Inkscape/Sodipodi metadata attributes/elements, `sodipodi:namedview` and empty
+`defs` are ignored, and only after full forbidden-content scans; they never
+become primitives and provide no namespace passthrough or non-empty `defs`
+support. No script, event attribute, `foreignObject`, external reference,
+image, CSS URL/import, font, animation, `DOCTYPE` or custom entity survives
+sanitization, and unsupported elements fail with a specific reason. The
+sanitizer and renderers make no network requests,
 do not add any CSP source, capability or Tauri command, and keep the existing
 `security/policy.json` CSP unchanged. The rejected matrix is pinned by unit
 tests with synthetic realistic SVG files (XML prolog, metadata, `style`,
@@ -324,10 +373,10 @@ src/model/svgNumbers.ts                strict finite number scanner shared by pa
 src/model/svgPath.ts                   path/points grammar normalized to schema commands
 src/model/svgTransform.ts              affine matrices and strict transform-list parser
 src/model/svgGeometry.ts               primitive-to-path conversion shared by all renderers
-src/model/svgStyle.ts                  presentation-attribute and style declaration allowlist
-src/model/svgSanitizeRules.ts          forbidden elements, namespaces, IDs, ignored scans, attribute/style classification
+src/model/svgStyle.ts                  presentation/style allowlist, no-op enable-background, color context/currentColor resolution
+src/model/svgSanitizeRules.ts          forbidden elements, closed editor/metadata allowlist, IDs, ignored scans, root/attribute classification
 src/model/svgSanitizeShapes.ts         geometry attribute parsing and primitive construction
-src/model/svgSanitize.ts               allowlist walk, root/limits, deterministic SvgArtwork
+src/model/svgSanitize.ts               allowlist walk with inherited color context, ignored editor/empty-defs elements, root/limits, deterministic SvgArtwork
 src/model/svgScene.ts                  shared scene: inheritance, transforms, defaults, leaves
 src/model/svgMarkup.ts                 safe serialization of normalized artwork for fallback thumbnails
 src/features/toolChest/
@@ -360,6 +409,9 @@ history. `App.ts` and `CanvasView.ts` receive no new business logic.
 
 ## Consequences
 
+- Real-world Inkscape/Wikimedia SVGs whose only unsupported constructs are
+  harmless editor metadata, empty `<defs/>`, `enable-background` and safe
+  `color`/`currentColor` values import without weakening the security boundary.
 - Unsupported but safe SVG constructs are refused with a precise reason instead
   of being approximated or rasterized; users can simplify the file or use a
   supported shape/group subset.
@@ -384,3 +436,6 @@ history. `App.ts` and `CanvasView.ts` receive no new business logic.
   emit true vector operators from the normalized scene.
 - **Allowing `url()`, local `defs`/`use` or gradients in a first version**:
   rejected in v1; the allowlist stays small and the rejection is explicit.
+- **Allowing arbitrary editor namespaces, rendering metadata or non-empty
+  `defs`**: rejected; only the closed Inkscape/Sodipodi metadata allowlist is
+  ignored after scanning and it is never rendered or stored.

@@ -1,4 +1,4 @@
-import { canonicalSvgPaint } from "./svgPaint";
+import { canonicalSvgPaint, parseSvgPaint } from "./svgPaint";
 import { finiteInCoordinateBounds, readNumber, skipSpaces } from "./svgNumbers";
 import { SVG_COORDINATE_LIMIT, type SvgStyle } from "./svgArtwork";
 import type { XmlAttribute } from "./svgXml";
@@ -10,8 +10,14 @@ import type { XmlAttribute } from "./svgXml";
  * rejected with specific codes.
  */
 
+export interface SvgColorContext {
+  hex: string;
+  alpha: number;
+}
+
 export type StyleParseResult =
-  { ok: true; style?: SvgStyle } | { ok: false; code: string; detail?: string };
+  | { ok: true; style?: SvgStyle; color?: SvgColorContext }
+  | { ok: false; code: string; detail?: string };
 
 export const PRESENTATION_ATTRIBUTES: ReadonlySet<string> = new Set([
   "fill",
@@ -24,6 +30,8 @@ export const PRESENTATION_ATTRIBUTES: ReadonlySet<string> = new Set([
   "stroke-linecap",
   "stroke-linejoin",
   "stroke-dasharray",
+  "color",
+  "enable-background",
 ]);
 
 export const FORBIDDEN_CSS_PATTERN =
@@ -81,6 +89,20 @@ function parseNumberValue(value: string, allowPx = true): number | null {
   return Number.isFinite(number) ? number : null;
 }
 
+/** Closed harmless grammar for the ignored SVG 1.1 `enable-background`. */
+function parseEnableBackground(value: string): boolean {
+  const parts = value.trim().split(/\s+/);
+  const keyword = (parts[0] ?? "").toLowerCase();
+  if (keyword === "accumulate") return parts.length === 1;
+  if (keyword !== "new") return false;
+  if (parts.length === 1) return true;
+  if (parts.length !== 5) return false;
+  return parts.slice(1).every((part) => {
+    const number = parseNumberValue(part, false);
+    return number !== null && Math.abs(number) <= SVG_COORDINATE_LIMIT;
+  });
+}
+
 function parseDashArray(value: string): { ok: true; values?: number[] } | { ok: false } {
   const trimmed = value.trim().toLowerCase();
   if (!trimmed) return { ok: false };
@@ -116,6 +138,7 @@ interface WorkingStyle {
   lineCap?: "butt" | "round" | "square";
   lineJoin?: "miter" | "round" | "bevel";
   dashArray?: number[];
+  color?: SvgColorContext;
 }
 
 function applyProperty(
@@ -123,8 +146,21 @@ function applyProperty(
   property: string,
   value: string,
 ): { ok: true } | { ok: false; code: string; detail?: string } {
-  if (unsafeCssValue(value)) {
-    return { ok: false, code: unsafeCssValue(value) ?? "cssForbidden", detail: property };
+  const unsafe = unsafeCssValue(value);
+  if (unsafe) return { ok: false, code: unsafe, detail: property };
+  if (property === "enable-background") {
+    if (!parseEnableBackground(value)) {
+      return { ok: false, code: "invalidAttribute", detail: property };
+    }
+    return { ok: true };
+  }
+  if (property === "color") {
+    const parsed = parseSvgPaint(value);
+    if (!parsed || parsed.kind !== "color") {
+      return { ok: false, code: "invalidPaint", detail: value.slice(0, 32) };
+    }
+    working.color = { hex: parsed.hex, alpha: parsed.alpha };
+    return { ok: true };
   }
   if (property === "fill" || property === "stroke") {
     const paint = canonicalSvgPaint(value);
@@ -223,7 +259,33 @@ export function parseStyleAttributes(attributes: readonly XmlAttribute[]): Style
   if (working.lineCap) style.lineCap = working.lineCap;
   if (working.lineJoin) style.lineJoin = working.lineJoin;
   if (working.dashArray) style.dashArray = working.dashArray;
-  return Object.keys(style).length ? { ok: true, style } : { ok: true };
+  return {
+    ok: true,
+    ...(Object.keys(style).length ? { style } : {}),
+    ...(working.color ? { color: working.color } : {}),
+  };
+}
+
+/**
+ * Resolves explicit `fill`/`stroke: currentColor` declarations against the
+ * effective inherited `color` without adding a persistent style field. Without
+ * a `color`, `currentColor` stays for the renderer's item-colour fallback.
+ */
+export function resolveCurrentColor(
+  style: SvgStyle | undefined,
+  color: SvgColorContext | undefined,
+): SvgStyle | undefined {
+  if (!style || !color) return style;
+  const next: SvgStyle = { ...style };
+  if (next.fill === "currentColor") {
+    next.fill = color.hex;
+    if (color.alpha !== 1) next.fillOpacity = (next.fillOpacity ?? 1) * color.alpha;
+  }
+  if (next.stroke === "currentColor") {
+    next.stroke = color.hex;
+    if (color.alpha !== 1) next.strokeOpacity = (next.strokeOpacity ?? 1) * color.alpha;
+  }
+  return next;
 }
 
 /** Parses a unitless or px coordinate/value attribute strictly. */

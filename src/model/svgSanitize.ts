@@ -1,5 +1,11 @@
 import { canonicalJson } from "./assets";
-import { PRESENTATION_ATTRIBUTES, parseStyleAttributes, parseSvgNumberAttribute } from "./svgStyle";
+import {
+  PRESENTATION_ATTRIBUTES,
+  parseStyleAttributes,
+  parseSvgNumberAttribute,
+  resolveCurrentColor,
+  type SvgColorContext,
+} from "./svgStyle";
 import { isFiniteMatrix, parseTransformList, multiplyMatrix, type Matrix } from "./svgTransform";
 import { parseStrictXml, type XmlAttribute, type XmlElement, type XmlNode } from "./svgXml";
 import {
@@ -15,7 +21,9 @@ import {
   parseElementStyle,
   checkAttributeNames,
   styleWithTransform,
-  localName,
+  isIgnoredEditorElement,
+  isEmptyDefs,
+  parseRootAttributes,
   type SvgSanitizeError,
 } from "./svgSanitizeRules";
 import {
@@ -55,6 +63,7 @@ function buildElement(
   namespaces: ReadonlyMap<string, string>,
   depth: number,
   ctx: WalkContext,
+  inheritedColor: SvgColorContext | undefined,
 ): { ok: true; primitive: SvgPrimitive } | SvgSanitizeError {
   if (depth > SVG_MAX_DEPTH) return fail("depthLimit");
   const resolved = checkSvgNamespaces(node.name, namespaces);
@@ -70,14 +79,18 @@ function buildElement(
   ctx.elements += 1;
   if (ctx.elements > SVG_MAX_ELEMENTS) return fail("elementLimit");
   const geometry = resolved.local === "g" ? null : SHAPE_GEOMETRY[resolved.local];
-  const attrError = checkAttributeNames(node.attributes, geometry);
+  const attrError = checkAttributeNames(node.attributes, geometry, namespaces);
   if (attrError) return attrError;
   const parsedStyle = parseElementStyle(node.attributes);
   if (!parsedStyle.ok) return parsedStyle;
   const id = parsedStyle.id !== undefined ? normalizeSvgId(parsedStyle.id, ctx.usedIds) : undefined;
-  const style = styleWithTransform(parsedStyle.style, parsedStyle.matrix);
+  const color = parsedStyle.color ?? inheritedColor;
+  const style = styleWithTransform(
+    resolveCurrentColor(parsedStyle.style, color),
+    parsedStyle.matrix,
+  );
   if (resolved.local === "g") {
-    const children = buildChildren(node.children, namespaces, depth + 1, ctx);
+    const children = buildChildren(node.children, namespaces, depth + 1, ctx, color);
     if (!children.ok) return children;
     return {
       ok: true,
@@ -104,6 +117,7 @@ function buildChildren(
   namespaces: ReadonlyMap<string, string>,
   depth: number,
   ctx: WalkContext,
+  inheritedColor: SvgColorContext | undefined,
 ): { ok: true; primitives: SvgPrimitive[] } | SvgSanitizeError {
   const primitives: SvgPrimitive[] = [];
   for (const child of children) {
@@ -112,6 +126,11 @@ function buildChildren(
       continue;
     }
     const childNamespaces = namespaceMap(child.attributes, namespaces);
+    if (isIgnoredEditorElement(child.name, childNamespaces)) {
+      const ignored = scanIgnored(child);
+      if (ignored) return ignored;
+      continue;
+    }
     const resolved = checkSvgNamespaces(child.name, childNamespaces);
     if (!resolved.ok) return resolved;
     const lower = resolved.local.toLowerCase();
@@ -120,7 +139,12 @@ function buildChildren(
       if (ignored) return ignored;
       continue;
     }
-    const built = buildElement(child, childNamespaces, depth, ctx);
+    if (resolved.local === "defs" && isEmptyDefs(child)) {
+      const ignored = scanIgnored(child);
+      if (ignored) return ignored;
+      continue;
+    }
+    const built = buildElement(child, childNamespaces, depth, ctx, inheritedColor);
     if (!built.ok) return built;
     primitives.push(built.primitive);
   }
@@ -268,36 +292,6 @@ function validateAccumulatedTransforms(elements: readonly SvgPrimitive[]): SvgSa
   return null;
 }
 
-function parseRootAttributes(attributes: readonly XmlAttribute[]): SvgSanitizeError | null {
-  for (const attribute of attributes) {
-    if (attribute.name === "xmlns" || attribute.name.startsWith("xmlns:")) continue;
-    if (
-      attribute.name === "viewBox" ||
-      attribute.name === "width" ||
-      attribute.name === "height" ||
-      attribute.name === "version" ||
-      attribute.name === "preserveAspectRatio" ||
-      attribute.name === "id" ||
-      attribute.name === "transform" ||
-      attribute.name === "style" ||
-      PRESENTATION_ATTRIBUTES.has(attribute.name)
-    ) {
-      continue;
-    }
-    const parts = localName(attribute.name);
-    const attrLocal = (parts?.local ?? attribute.name).toLowerCase();
-    if (attrLocal.startsWith("on"))
-      return fail("eventAttributeForbidden", attribute.name.slice(0, 40));
-    if (attrLocal === "href" || attrLocal === "src") {
-      return fail("externalReferenceForbidden", attribute.name.slice(0, 40));
-    }
-    if (attribute.name.includes(":"))
-      return fail("namespaceForbidden", attribute.name.slice(0, 40));
-    return fail("unsupportedAttribute", attribute.name.slice(0, 40));
-  }
-  return null;
-}
-
 function walkDocument(root: XmlElement): SvgSanitizeResult {
   const namespaces = namespaceMap(root.attributes);
   const resolved = checkSvgNamespaces(root.name, namespaces);
@@ -307,7 +301,7 @@ function walkDocument(root: XmlElement): SvgSanitizeResult {
     if (forbidden) return fail(forbidden, resolved.local.slice(0, 40));
     return fail("noRootSvg");
   }
-  const rootAttrError = parseRootAttributes(root.attributes);
+  const rootAttrError = parseRootAttributes(root.attributes, namespaces);
   if (rootAttrError) return rootAttrError;
   const version = geometryAttribute(root.attributes, "version");
   if (version !== undefined && version.trim() !== "1.1" && version.trim() !== "1.0") {
@@ -330,6 +324,7 @@ function walkDocument(root: XmlElement): SvgSanitizeResult {
   }
   const parsedRootStyle = parseStyleAttributes(rootStyleAttrs);
   if (!parsedRootStyle.ok) return parsedRootStyle;
+  const rootStyle = resolveCurrentColor(parsedRootStyle.style, parsedRootStyle.color);
   let rootMatrix: Matrix | null = null;
   if (transformValue !== undefined) {
     const parsedTransform = parseTransformList(transformValue);
@@ -339,10 +334,10 @@ function walkDocument(root: XmlElement): SvgSanitizeResult {
   const forbidden = scanForbiddenTree(root);
   if (forbidden) return forbidden;
   const ctx: WalkContext = { elements: 0, pathPoints: 0, usedIds: new Set() };
-  const children = buildChildren(root.children, namespaces, 1, ctx);
+  const children = buildChildren(root.children, namespaces, 1, ctx, parsedRootStyle.color);
   if (!children.ok) return children;
   for (const primitive of children.primitives) {
-    const mergeError = mergeRootStyle(parsedRootStyle.style, rootMatrix, primitive);
+    const mergeError = mergeRootStyle(rootStyle, rootMatrix, primitive);
     if (mergeError) return mergeError;
   }
   const transformOverflow = validateAccumulatedTransforms(children.primitives);

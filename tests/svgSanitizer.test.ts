@@ -32,6 +32,72 @@ const REALISTIC_SVG = `<?xml version="1.0" encoding="UTF-8"?>
   </g>
 </svg>`;
 
+const INKSCAPE_SVG = `<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   xmlns:dc="http://purl.org/dc/elements/1.1/"
+   xmlns:cc="http://creativecommons.org/ns#"
+   xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+   xmlns:svg="http://www.w3.org/2000/svg"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   height="200"
+   width="200"
+   version="1.0"
+   id="svg22"
+   sodipodi:docname="Synthetic_7010_F001.svg"
+   inkscape:version="1.0.2-2 (e86c870879, 2021-01-15)">
+  <defs id="defs26" />
+  <sodipodi:namedview
+     pagecolor="#ffffff"
+     bordercolor="#666666"
+     borderopacity="1"
+     objecttolerance="10"
+     gridtolerance="10"
+     guidetolerance="10"
+     inkscape:pageopacity="0"
+     inkscape:pageshadow="2"
+     inkscape:window-width="1920"
+     inkscape:window-height="1001"
+     id="namedview24"
+     showgrid="false"
+     inkscape:zoom="3.7186616"
+     inkscape:cx="100"
+     inkscape:cy="100"
+     inkscape:current-layer="svg22">
+    <inkscape:grid type="xygrid" id="grid1" />
+  </sodipodi:namedview>
+  <metadata id="metadata2">
+    <rdf:RDF>
+      <cc:Work rdf:about="">
+        <dc:format>image/svg+xml</dc:format>
+        <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage" />
+        <dc:title />
+      </cc:Work>
+    </rdf:RDF>
+  </metadata>
+  <path
+     d="M 10 10 H 90 V 90 H 10 Z"
+     fill-rule="evenodd"
+     fill="#9B2423"
+     id="path6" />
+  <path
+     d="M 30 30 L 70 30 L 50 70 Z"
+     fill="#ffffff"
+     id="path8" />
+  <rect
+     style="enable-background:accumulate;color:#000000;"
+     height="25"
+     width="40"
+     y="80"
+     x="40"
+     fill="#9B2423"
+     id="rect20" />
+</svg>`;
+
+const INKSCAPE_DECLS = `xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+  xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"`;
+
 function expectOk(result: SvgSanitizeResult): SvgArtwork {
   if (!result.ok) throw new Error(`expected valid SVG, got ${result.code} ${result.detail ?? ""}`);
   expect(validateSvgArtwork(result.artwork)).toEqual([]);
@@ -400,5 +466,293 @@ describe("strict SVG sanitizer rejection matrix", () => {
     ]) {
       expect(json.toLowerCase()).not.toContain(token.toLowerCase());
     }
+  });
+});
+
+describe("strict SVG sanitizer editor metadata compatibility", () => {
+  it("accepts a realistic Inkscape/Wikimedia fixture with deterministic normalized output", () => {
+    const artwork = expectOk(sanitizeSvgText(INKSCAPE_SVG));
+    expect(artwork.viewBox).toEqual({ x: 0, y: 0, width: 200, height: 200 });
+    expect(artwork.elementCount).toBe(3);
+    expect(artwork.maxDepth).toBe(1);
+    expect(artwork.elements.map((element) => element.id)).toEqual(["path6", "path8", "rect20"]);
+    expect(artwork.elements[0]).toMatchObject({
+      type: "path",
+      style: { fill: "#9b2423", fillRule: "evenodd" },
+    });
+    expect(artwork.elements[0].type === "path" ? artwork.elements[0].commands[0] : null).toEqual({
+      op: "M",
+      points: [{ x: 10, y: 10 }],
+    });
+    expect(artwork.elements[2]).toMatchObject({
+      type: "rect",
+      x: 40,
+      y: 80,
+      width: 40,
+      height: 25,
+      style: { fill: "#9b2423" },
+    });
+
+    const first = canonicalJson(artwork);
+    const second = canonicalJson(expectOk(sanitizeSvgText(INKSCAPE_SVG.replace(/\s+/g, " "))));
+    const clean = canonicalJson(
+      expectOk(
+        sanitizeSvgText(
+          `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><path d="M 10 10 H 90 V 90 H 10 Z" fill-rule="evenodd" fill="#9B2423" id="path6"/><path d="M 30 30 L 70 30 L 50 70 Z" fill="#ffffff" id="path8"/><rect height="25" width="40" y="80" x="40" fill="#9B2423" id="rect20"/></svg>`,
+        ),
+      ),
+    );
+    expect(second).toBe(first);
+    expect(clean).toBe(first);
+    expect(first).not.toMatch(
+      /metadata|namedview|defs|http:\/\/|xmlns|inkscape|sodipodi|enable-background|"color"|image\/svg/i,
+    );
+    expect(first).not.toContain("<");
+  });
+
+  it("ignores harmless editor attributes on the root and allowed SVG elements", () => {
+    const artwork = expectOk(
+      sanitizeSvgText(
+        `<svg xmlns="http://www.w3.org/2000/svg" xmlns:ink="http://www.inkscape.org/namespaces/inkscape/" xmlns:sod="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" viewBox="0 0 10 10" ink:version="1" sod:docname="a.svg"><g ink:label="Layer" ink:connector-curvature="0"><rect width="1" height="1" sod:insensitive="true"/></g></svg>`,
+      ),
+    );
+    expect(artwork.elementCount).toBe(2);
+    expect(artwork.elements[0]).toMatchObject({ type: "group" });
+    expect(artwork.elements[0].style).toBeUndefined();
+  });
+
+  it("ignores sodipodi:namedview as a whole subtree without emitting its children", () => {
+    const artwork = expectOk(
+      sanitizeSvgText(
+        `<svg xmlns="http://www.w3.org/2000/svg" ${INKSCAPE_DECLS} viewBox="0 0 1 1"><sodipodi:namedview inkscape:pageopacity="0" inkscape:zoom="1"><rect width="1" height="1"/><inkscape:grid type="xygrid"/></sodipodi:namedview><rect id="kept" width="1" height="1"/></svg>`,
+      ),
+    );
+    expect(artwork.elementCount).toBe(1);
+    expect(artwork.elements[0].id).toBe("kept");
+    expect(canonicalJson(artwork)).not.toMatch(/namedview|grid|http:\/\//i);
+  });
+
+  it("ignores empty defs with harmless attributes, comments or whitespace only", () => {
+    const artwork = expectOk(
+      sanitizeSvgText(
+        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><defs id="defs26"/><defs> \n <!-- empty --> </defs><g id="g"><defs/></g><rect width="1" height="1"/></svg>`,
+      ),
+    );
+    expect(artwork.elements.map((element) => element.type)).toEqual(["group", "rect"]);
+    expect(artwork.elementCount).toBe(2);
+  });
+
+  it("rejects forbidden content inside sodipodi:namedview and editor-prefixed dangerous attributes", () => {
+    const withNamedview = (body: string) =>
+      `<svg xmlns="http://www.w3.org/2000/svg" ${INKSCAPE_DECLS} viewBox="0 0 1 1"><sodipodi:namedview>${body}</sodipodi:namedview><rect width="1" height="1"/></svg>`;
+    const cases: Array<[string, string, string]> = [
+      ["script", "<script>alert(1)</script>", "scriptForbidden"],
+      ["foreignObject", "<foreignObject><body/></foreignObject>", "foreignObjectForbidden"],
+      ["image", '<image href="https://example.test/a.png"/>', "imageForbidden"],
+      ["text", "<text>Hello</text>", "textForbidden"],
+      ["style element", "<style>rect{fill:red}</style>", "styleElementForbidden"],
+      ["gradient", '<linearGradient id="g"/>', "gradientForbidden"],
+      [
+        "event attribute",
+        '<rect width="1" height="1" inkscape:onload="alert(1)"/>',
+        "eventAttributeForbidden",
+      ],
+      [
+        "href attribute",
+        '<rect width="1" height="1" xlink:href="https://example.test/x"/>',
+        "externalReferenceForbidden",
+      ],
+      [
+        "unsafe style value",
+        '<rect width="1" height="1" style="fill:url(#g)"/>',
+        "cssUrlForbidden",
+      ],
+    ];
+    for (const [_label, body, code] of cases) {
+      expectReject(withNamedview(body), code);
+    }
+    expectReject(
+      `<svg xmlns="http://www.w3.org/2000/svg" ${INKSCAPE_DECLS} viewBox="0 0 1 1"><sodipodi:namedview inkscape:onload="x"/></svg>`,
+      "eventAttributeForbidden",
+    );
+    expectReject(
+      `<svg xmlns="http://www.w3.org/2000/svg" ${INKSCAPE_DECLS} viewBox="0 0 1 1"><sodipodi:namedview style="fill:url(#g)"/></svg>`,
+      "cssUrlForbidden",
+    );
+  });
+
+  it("still rejects non-empty defs and dangerous empty-defs attributes", () => {
+    const base = (body: string) =>
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">${body}</svg>`;
+    expectReject(base('<defs><rect width="1" height="1"/></defs>'), "unsupportedElement");
+    expectReject(base("<defs>text</defs>"), "unsupportedElement");
+    expectReject(base('<defs><filter id="f"/></defs>'), "filterForbidden");
+    expectReject(base("<defs><script>alert(1)</script></defs>"), "scriptForbidden");
+    expectReject(base('<defs onload="alert(1)"/>'), "eventAttributeForbidden");
+    expectReject(base('<defs href="https://example.test/x"/>'), "externalReferenceForbidden");
+    expectReject(base('<defs style="fill:url(#g)"/>'), "cssUrlForbidden");
+  });
+
+  it("runs the dangerous-name scan before ignoring editor-prefixed attributes", () => {
+    const root = (attrs: string) =>
+      `<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" viewBox="0 0 1 1" ${attrs}><rect width="1" height="1"/></svg>`;
+    const shape = (attrs: string) =>
+      `<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" viewBox="0 0 1 1"><rect width="1" height="1" ${attrs}/></svg>`;
+    expectReject(root('inkscape:onload="alert(1)"'), "eventAttributeForbidden");
+    expectReject(shape('inkscape:onload="alert(1)"'), "eventAttributeForbidden");
+    expectReject(root('inkscape:href="https://example.test/x"'), "externalReferenceForbidden");
+    expectReject(shape('inkscape:href="https://example.test/x"'), "externalReferenceForbidden");
+    expectReject(root('inkscape:style="fill:url(#g)"'), "cssUrlForbidden");
+    expectReject(shape('inkscape:style="fill:url(#g)"'), "cssUrlForbidden");
+  });
+
+  it("still rejects unknown/editor-spoofed namespaces, unbound prefixes and xml:base", () => {
+    const base = (body: string, attrs = "") =>
+      `<svg xmlns="http://www.w3.org/2000/svg" ${attrs} viewBox="0 0 1 1">${body}</svg>`;
+    expectReject(
+      base('<rect width="1" height="1" evil:label="x"/>', 'xmlns:evil="https://evil.test/ns"'),
+      "namespaceForbidden",
+    );
+    expectReject(
+      base(
+        '<rect width="1" height="1" inkscape:label="x"/>',
+        'xmlns:inkscape="https://evil.test/inkscape"',
+      ),
+      "namespaceForbidden",
+    );
+    expectReject(
+      base(
+        '<rect width="1" height="1" inkscape:label="x"/>',
+        'xmlns:inkscape="http://inkscape.sourceforge.net/DTD/inkscape"',
+      ),
+      "namespaceForbidden",
+    );
+    expectReject(
+      base("<sodipodi:namedview/>", 'xmlns:sodipodi="https://evil.test/sodipodi"'),
+      "namespaceForbidden",
+    );
+    expectReject(base("<sodipodi:namedview/>"), "namespaceForbidden");
+    expectReject(
+      base('<rect width="1" height="1" xml:base="https://evil.test/"/>'),
+      "namespaceForbidden",
+    );
+  });
+});
+
+describe("strict SVG sanitizer color and enable-background compatibility", () => {
+  it("resolves explicit currentColor fills and strokes from root, group and shape color", () => {
+    const artwork = expectOk(
+      sanitizeSvgText(
+        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" style="color:#ff0000;fill:currentColor"><rect id="root" width="1" height="1"/><g id="group" style="color:rgb(0, 0, 255)" fill="currentColor" stroke="currentColor" stroke-width="2"><rect id="inherited" width="1" height="1"/><rect id="override" width="1" height="1" style="color:#00ff00;fill:currentColor;stroke:currentColor"/></g><rect id="no-color" width="1" height="1" style="fill:currentColor;stroke:currentColor"/></svg>`,
+      ),
+    );
+    expect(artwork.elements[0]).toMatchObject({ id: "root", style: { fill: "#ff0000" } });
+    expect(artwork.elements[1]).toMatchObject({
+      id: "group",
+      style: { fill: "#0000ff", stroke: "#0000ff", strokeWidth: 2 },
+    });
+    const group = artwork.elements[1];
+    expect(group.type).toBe("group");
+    if (group.type === "group") {
+      expect(group.children[0].style).toBeUndefined();
+      expect(group.children[1]).toMatchObject({
+        id: "override",
+        style: { fill: "#00ff00", stroke: "#00ff00" },
+      });
+    }
+    expect(artwork.elements[2]).toMatchObject({
+      id: "no-color",
+      style: { fill: "#ff0000", stroke: "#ff0000" },
+    });
+    expect(canonicalJson(artwork)).not.toContain('"color"');
+    expect(canonicalJson(artwork)).not.toContain("currentColor");
+  });
+
+  it("accepts color as a presentation attribute and folds color alpha into currentColor opacity", () => {
+    const attribute = expectOk(
+      sanitizeSvgText(
+        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" color="#ff0000"><g color="#0000ff" style="color:#00ff00"><rect width="1" height="1" fill="currentColor"/></g></svg>`,
+      ),
+    );
+    const group = attribute.elements[0];
+    expect(group.type).toBe("group");
+    if (group.type === "group") {
+      expect(group.children[0].style).toEqual({ fill: "#00ff00" });
+    }
+
+    const alpha = expectOk(
+      sanitizeSvgText(
+        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="1" height="1" fill="currentColor" stroke="currentColor" stroke-width="1" style="color:rgba(255, 0, 0, 0.5);fill-opacity:0.5;stroke-opacity:0.5"/></svg>`,
+      ),
+    );
+    expect(alpha.elements[0].style).toMatchObject({
+      fill: "#ff0000",
+      stroke: "#ff0000",
+      fillOpacity: 0.25,
+      strokeOpacity: 0.25,
+    });
+  });
+
+  it("keeps currentColor and omitted fill when no color is specified", () => {
+    const artwork = expectOk(
+      sanitizeSvgText(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="1" height="1" fill="currentColor" stroke="currentColor"/><rect width="1" height="1"/></svg>',
+      ),
+    );
+    expect(artwork.elements[0].style).toEqual({ fill: "currentColor", stroke: "currentColor" });
+    expect(artwork.elements[1].style).toBeUndefined();
+
+    const colorOnly = expectOk(
+      sanitizeSvgText(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" color="#ff0000"><rect width="1" height="1"/></svg>',
+      ),
+    );
+    expect(colorOnly.elements[0].style).toBeUndefined();
+  });
+
+  it("ignores enable-background values after strict validation and rejects malformed or unsafe values", () => {
+    const accepted = expectOk(
+      sanitizeSvgText(
+        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="1" height="1" fill="red" style="enable-background:accumulate"/><rect width="1" height="1" style="enable-background:new"/><rect width="1" height="1" style="enable-background:new 0 0 100 100"/><rect width="1" height="1" enable-background="new 0 0 100 100"/></svg>`,
+      ),
+    );
+    expect(accepted.elements[0].style).toEqual({ fill: "#ff0000" });
+    expect(accepted.elements[1].style).toBeUndefined();
+    expect(accepted.elements[2].style).toBeUndefined();
+    expect(accepted.elements[3].style).toBeUndefined();
+
+    const base = (style: string) =>
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="1" height="1" style="${style}"/></svg>`;
+    expectReject(base("enable-background:inherit"), "invalidAttribute");
+    expectReject(base("enable-background:new 1 2"), "invalidAttribute");
+    expectReject(base("enable-background:new 0 0 1e999 1"), "invalidAttribute");
+    expectReject(base("enable-background:new a b c d"), "invalidAttribute");
+    expectReject(base("enable-background:accumulate extra"), "invalidAttribute");
+    expectReject(base("enable-background:url(#g)"), "cssUrlForbidden");
+    expectReject(base("enable-background:expression(alert(1))"), "cssForbidden");
+    expectReject(base("enable-background:javascript:alert(1)"), "cssForbidden");
+    expectReject(base("enable-background:data:text/css,x"), "cssForbidden");
+    expectReject(base("enable-background:@import"), "cssImportForbidden");
+    expectReject(base("enable-background:accumulate!important"), "cssForbidden");
+    expectReject(base("enable-background:accumu\\late"), "cssForbidden");
+    expectReject(base("enable-background:accumulate/*x*/"), "cssForbidden");
+  });
+
+  it("rejects malformed or unsafe color values in style and presentation attributes", () => {
+    const base = (attrs: string) =>
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="1" height="1" ${attrs}/></svg>`;
+    expectReject(base('style="color:none"'), "invalidPaint");
+    expectReject(base('style="color:transparent"'), "invalidPaint");
+    expectReject(base('style="color:currentColor"'), "invalidPaint");
+    expectReject(base('style="color:hsl(10 50% 50%)"'), "invalidPaint");
+    expectReject(base('style="color:#12"'), "invalidPaint");
+    expectReject(base('style="color:url(#g)"'), "cssUrlForbidden");
+    expectReject(base('style="color:expression(alert(1))"'), "cssForbidden");
+    expectReject(base('style="color:javascript:alert(1)"'), "cssForbidden");
+    expectReject(base('color="http://evil"'), "invalidPaint");
+    expectReject(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" color="none"><rect width="1" height="1"/></svg>',
+      "invalidPaint",
+    );
   });
 });
