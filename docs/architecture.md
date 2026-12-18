@@ -337,14 +337,14 @@ src/
   model/svgArtwork.ts    normalized sanitized-SVG primitives, limits, safe paint/id and element measurement
   model/svgArtworkValidation.ts structural SVG artwork validation called by the doctor and parser
   model/svgXml.ts        strict bounded XML tokenizer/parser and standard SVG 1.1 DOCTYPE allowlist
-  model/svgPaint.ts      closed SVG paint parser and canonical hex/alpha conversion
+  model/svgPaint.ts      closed SVG paint parser (basic/hex/rgb with integer or percentage channels) and canonical hex/alpha conversion
   model/svgNumbers.ts    strict finite coordinate/number scanner
   model/svgArc.ts        elliptical-arc parameterization and cubic Bézier conversion
-  model/svgUnits.ts      absolute CSS length parsing/conversion at 96 DPI and root viewBox parsing
+  model/svgUnits.ts      absolute CSS length parsing/conversion at 96 DPI shared by root viewBox and stroke-width, and root viewBox parsing
   model/svgPath.ts       strict path and points grammar normalized to schema commands
   model/svgTransform.ts  affine matrices and strict SVG transform-list parser
   model/svgGeometry.ts   primitive-to-path conversion shared by canvas/PDF/thumbnails
-  model/svgStyle.ts      presentation-attribute and style allowlist (including display/clip-path no-ops) and unsafe CSS scan
+  model/svgStyle.ts      presentation-attribute and style allowlist (including stroke-width units and display/clip-path no-ops) and unsafe CSS scan
   model/svgInertStyle.ts closed harmless default/hint style property validators, never persisted
   model/svgSanitize.ts   SVG allowlist walk, display:none skip, root metadata/units, limits and deterministic SvgArtwork output
   model/svgSanitizeRules.ts forbidden-element matrix, namespaces, xml:space, editor-only defs, IDs and attribute rules

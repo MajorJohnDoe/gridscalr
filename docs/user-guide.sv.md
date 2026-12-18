@@ -1468,6 +1468,10 @@ fältuppsättning eller urval.
   utan att sparas. Fysiska rotmått `width`/`height` med `viewBox` ignoreras
   säkert; utan `viewBox` räknas absoluta enheter (`px`, `mm`, `cm`, `pt`,
   `pc`, `in`) om till px vid 96 DPI medan procent och relativa enheter avvisas.
+  `stroke-width` godtar enhetslösa värden, `px` och absoluta enheter (`mm`,
+  `cm`, `pt`, `pc`, `in`) som räknas om till användarenheter vid 96 DPI medan
+  procent och relativa enheter avvisas; `rgb()`/`rgba()` godtar tre
+  procentkanaler 0–100 % liksom tre heltalskanaler.
   Skript, händelseattribut, `foreignObject`, `image`, alla `href`/`xlink:href`,
   `use`/`symbol`/`defs` med icke-redigeringsinnehåll, andra DOCTYPE:er/inre
   delmängder/entiteter, okända eller fientliga namnrymder, obundna prefix,

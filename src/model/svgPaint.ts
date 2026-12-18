@@ -3,8 +3,10 @@ import { canonicalColor, DEFAULT_COLOR } from "./color";
 /**
  * Strict SVG paint parser and canonicalizer (ADR 0020). Only `none`,
  * `currentColor`, the 16 basic CSS colours, `transparent`, hex colours and
- * rgb()/rgba() are accepted; anything else (url(), hsl(), named CSS colours
- * outside the closed set, expressions, control characters) is rejected.
+ * rgb()/rgba() are accepted; rgb()/rgba() channels are either three integers
+ * 0–255 or three CSS Color 3 percentages 0–100 % (rounded/clamped to 8-bit).
+ * Anything else (url(), hsl(), named CSS colours outside the closed set,
+ * mixed channel forms, expressions, control characters) is rejected.
  * Canonical output is `none`, `currentColor` or lowercase `#rrggbb`, with any
  * alpha folded into the owning fill/stroke opacity by the sanitizer.
  */
@@ -40,7 +42,30 @@ const BASIC_COLORS: Readonly<Record<string, string>> = {
 };
 
 const RGB_PATTERN =
-  /^rgba?\(\s*([0-9]{1,3})\s*[,\s]\s*([0-9]{1,3})\s*[,\s]\s*([0-9]{1,3})(?:\s*[,/]\s*([0-9.]+)(%?))?\s*\)$/;
+  /^rgba?\(\s*([^\s,/()]+)\s*[,\s]\s*([^\s,/()]+)\s*[,\s]\s*([^\s,/()]+)(?:\s*[,/]\s*([0-9.]+)(%?))?\s*\)$/;
+const CHANNEL_INTEGER = /^[0-9]{1,3}$/;
+const CHANNEL_PERCENT = /^(?:\d+(?:\.\d+)?|\.\d+)%$/;
+
+interface ParsedChannel {
+  kind: "integer" | "percent";
+  value: number;
+}
+
+function parseChannel(raw: string): ParsedChannel | null {
+  if (CHANNEL_INTEGER.test(raw)) {
+    const value = Number(raw);
+    return value >= 0 && value <= 255 ? { kind: "integer", value } : null;
+  }
+  if (!CHANNEL_PERCENT.test(raw)) return null;
+  const value = Number(raw.slice(0, -1));
+  if (!Number.isFinite(value) || value < 0 || value > 100) return null;
+  return { kind: "percent", value };
+}
+
+function percentageToByte(percent: number): number {
+  const scaled = (percent / 100) * 255;
+  return Math.min(255, Math.max(0, Math.round(scaled)));
+}
 
 function hasControl(value: string): boolean {
   for (const character of value) {
@@ -108,11 +133,18 @@ export function parseSvgPaint(value: string): ParsedSvgPaint | null {
   }
   const rgb = RGB_PATTERN.exec(lowered);
   if (!rgb) return null;
-  const channels = [Number(rgb[1]), Number(rgb[2]), Number(rgb[3])];
-  if (!channels.every((part) => Number.isInteger(part) && part >= 0 && part <= 255)) return null;
+  const parsed = [parseChannel(rgb[1]), parseChannel(rgb[2]), parseChannel(rgb[3])];
+  if (parsed.some((channel) => channel === null)) return null;
+  const channels = parsed as ParsedChannel[];
+  const kind = channels[0].kind;
+  if (channels.some((channel) => channel.kind !== kind)) return null;
+  const bytes =
+    kind === "integer"
+      ? channels.map((channel) => channel.value)
+      : channels.map((channel) => percentageToByte(channel.value));
   const alpha = unitAlpha(rgb[4], rgb[5] === "%");
   if (alpha === null) return null;
-  const hex = `#${channels.map((part) => part.toString(16).padStart(2, "0")).join("")}`;
+  const hex = `#${bytes.map((part) => part.toString(16).padStart(2, "0")).join("")}`;
   return { kind: "color", hex, alpha };
 }
 
