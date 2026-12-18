@@ -1,7 +1,7 @@
 # ADR 0020: Strict SVG sanitizer, shared vector rendering and SVG tools
 
-- Status: Accepted; Phase 2C foundation implemented for [#583](https://github.com/MajorJohnDoe/gridscalr/issues/583) on epic [#572](https://github.com/MajorJohnDoe/gridscalr/issues/572); closed editor-metadata compatibility amended for [#592](https://github.com/MajorJohnDoe/gridscalr/issues/592); elliptical-arc conversion amended for [#596](https://github.com/MajorJohnDoe/gridscalr/issues/596); standard SVG 1.1 DOCTYPE, `xml:space` and root viewport compatibility amended for [#597](https://github.com/MajorJohnDoe/gridscalr/issues/597)
-- Date: 2026-12-17 (editor metadata amendment 2026-12-18; arc conversion amendment 2026-12-18; DOCTYPE and viewport amendment 2026-12-18)
+- Status: Accepted; Phase 2C foundation implemented for [#583](https://github.com/MajorJohnDoe/gridscalr/issues/583) on epic [#572](https://github.com/MajorJohnDoe/gridscalr/issues/572); closed editor-metadata compatibility amended for [#592](https://github.com/MajorJohnDoe/gridscalr/issues/592); elliptical-arc conversion amended for [#596](https://github.com/MajorJohnDoe/gridscalr/issues/596); standard SVG 1.1 DOCTYPE, `xml:space` and root viewport compatibility amended for [#597](https://github.com/MajorJohnDoe/gridscalr/issues/597); harmless default/hint style properties amended for [#598](https://github.com/MajorJohnDoe/gridscalr/issues/598)
+- Date: 2026-12-17 (editor metadata amendment 2026-12-18; arc conversion amendment 2026-12-18; DOCTYPE and viewport amendment 2026-12-18; default/hint style amendment 2026-12-18)
 - Deciders: GridScalr maintainer
 - Supersedes: none
 - Related: [0013](0013-module-first-foundation.md), [0018](0018-tool-chest-schema-30.md), [0019](0019-tool-chest-resources-schema-31.md)
@@ -152,7 +152,18 @@ specific codes rather than a generic one:
 Presentation attributes and safe `style` declarations are limited to:
 `fill`, `stroke`, `stroke-width`, `opacity`, `fill-opacity`, `stroke-opacity`,
 `fill-rule`, `stroke-linecap`, `stroke-linejoin`, `stroke-dasharray`, `color`,
-`enable-background`, `display`, `clip-path`, and the `transform` attribute (not
+`enable-background`, `display`, `clip-path`, `overflow`, `visibility`,
+`shape-rendering`, `text-rendering`, `image-rendering`, `marker`,
+`marker-start`, `marker-mid`, `marker-end`, `vector-effect`,
+`stroke-miterlimit`, `stroke-dashoffset`, the inert font/text properties
+(`font-style`, `font-variant`, `font-weight`, `font-stretch`, `font-size`,
+`font-family`, `letter-spacing`, `word-spacing`, `text-anchor`, `text-align`,
+`line-height`, `writing-mode`, `baseline-shift`, `font-variant-ligatures`,
+`font-variant-caps`, `font-variant-numeric`, `font-variant-east-asian`,
+`font-variant-position`, `font-variant-alternates`, `font-variant-emoji`), the
+Inkscape editor properties `-inkscape-stroke` and
+`-inkscape-font-specification` (style declarations only in practice because an
+XML attribute name cannot start with `-`), and the `transform` attribute (not
 CSS `transform`).
 `style` is split on `;` into `property: value` after rejecting CSS comments,
 backslash escapes, `@`, `!important`, control characters and any `url(` (with
@@ -192,6 +203,33 @@ colour alpha into `fill-opacity`/`stroke-opacity`). When no `color` is
 specified, `currentColor` and the renderer's existing item-colour fallback are
 kept; an omitted fill is never rewritten to `color`. `enable-background` never
 renders, and `color` only affects `currentColor`.
+
+The closed inert default/hint properties in `src/model/svgInertStyle.ts` are
+validated in both the presentation attribute and `style` form and then ignored
+without ever persisting into `SvgStyle`: `overflow` accepts only `visible`;
+`visibility` only `visible`; `shape-rendering` accepts the closed SVG keyword
+set `auto`, `optimizeSpeed`, `crispEdges` and `geometricPrecision`;
+`text-rendering` accepts `auto`, `optimizeSpeed`, `optimizeLegibility` and
+`geometricPrecision`; `image-rendering` accepts `auto`, `optimizeSpeed` and
+`optimizeQuality`; `-inkscape-stroke` accepts only `none`; `marker`,
+`marker-start`, `marker-mid`, `marker-end` and `vector-effect` accept only
+`none` (a `url(...)` marker keeps its `cssUrlForbidden` rejection);
+`stroke-dashoffset` accepts only the default zero and `stroke-miterlimit` only
+the default `4`; non-default values remain rejected with `invalidAttribute`
+until a later phase. The observed font/text declarations `font-style`,
+`font-variant`, `font-weight`, `font-stretch`, `font-size`, `font-family`,
+`letter-spacing`, `word-spacing`, `text-anchor`, `text-align`, `line-height`,
+`writing-mode`, `baseline-shift`, the closed `font-variant-*` longhands
+(`font-variant-ligatures`, `font-variant-caps`, `font-variant-numeric`,
+`font-variant-east-asian`, `font-variant-position`,
+`font-variant-alternates`, `font-variant-emoji`) and
+`-inkscape-font-specification` are validated against bounded closed
+keyword/number/length/font-family grammars and ignored because no `<text>`
+primitive is emitted and `<text>` remains rejected with `textForbidden`.
+Unknown properties still reject with `unsupportedStyleProperty`; malformed or
+non-allowed values reject with `invalidAttribute`; and the existing unsafe-CSS
+scan (comments, backslash escapes, control characters, `@`, `!`, `url(`,
+`expression(`, `javascript:`, `vbscript:`, `data:`) keeps its specific codes.
 
 `viewBox` (or root `width`/`height`) establishes the positive finite viewBox
 within the schema bounds (`SVG_VIEWBOX_LIMIT`, coordinate limit). Root `x`/`y`
@@ -241,10 +279,12 @@ Sanitizer output is deterministic:
   optional empty styles and trailing optional fields are omitted;
 - `title`, `desc`, `metadata`, `sodipodi:namedview`, `<inkscape:perspective>`,
   editor-only `defs`, `display:none` subtrees, ignored editor attributes,
-  `xml:space`, `display`/`clip-path` no-ops, comments, the XML prolog, the
-  standard DOCTYPE and namespace declarations are removed; `enable-background`
-  is dropped and `color` is resolved into explicit `currentColor` paints
-  before storage rather than persisted;
+  `xml:space`, `display`/`clip-path` no-ops, every inert default/hint style
+  property (including the font/text declarations and `-inkscape-*` style
+  extensions), comments, the XML prolog, the standard DOCTYPE and namespace
+  declarations are removed; `enable-background` is dropped and `color` is
+  resolved into explicit `currentColor` paints before storage rather than
+  persisted;
 - root presentation attributes are merged as inherited defaults onto top-level
   primitives and a root `transform` is composed onto each top-level primitive's
   transform, so no synthetic wrapper changes the element count;
@@ -407,10 +447,15 @@ package, undo snapshot or DOM; it is never passed to `innerHTML`, `DOMParser`,
 `<img src>` of a source file, `eval` or a URL loader. Only the closed harmless
 Inkscape/Sodipodi metadata attributes/elements, `sodipodi:namedview`,
 `<inkscape:perspective>`, empty or editor-only `defs`, `xml:space`,
-`display:inline`/`none` and `clip-path="none"` are tolerated, and only after the
-full forbidden-content scans; they never become primitives (a `display:none`
-subtree is omitted) and provide no namespace passthrough or general `defs`
-support. The exact standard SVG 1.1 PUBLIC DOCTYPE is matched literally as
+`display:inline`/`none`, `clip-path="none"` and the closed validated inert
+default/hint style properties (`overflow:visible`, `visibility:visible`, safe
+rendering hints, `none` markers/effects/stroke extension, exact default
+`stroke-dashoffset:0`/`stroke-miterlimit:4`, and inert font/text declarations)
+are tolerated, and only after the full forbidden-content scans; they never
+become primitives (a `display:none` subtree is omitted), no ignored property is
+persisted or rendered, and they provide no namespace passthrough or general
+`defs` support. Font elements and `<text>` stay rejected, so font/text styling
+has no rendering effect. The exact standard SVG 1.1 PUBLIC DOCTYPE is matched literally as
 inert metadata: its DTD is never fetched, parsed or expanded, and no other
 `DOCTYPE`, internal subset or custom entity survives. No script, event
 attribute, `foreignObject`, external reference, image, CSS URL/import, font,
@@ -433,7 +478,8 @@ src/model/svgUnits.ts                  absolute CSS length parsing/conversion at
 src/model/svgPath.ts                   path/points grammar normalized to schema commands
 src/model/svgTransform.ts              affine matrices and strict transform-list parser
 src/model/svgGeometry.ts               primitive-to-path conversion shared by all renderers
-src/model/svgStyle.ts                  presentation/style allowlist, no-op enable-background/display/clip-path, color context/currentColor resolution
+src/model/svgStyle.ts                  presentation/style allowlist, no-op enable-background/display/clip-path, color context/currentColor resolution, unsafe CSS scan
+src/model/svgInertStyle.ts             closed harmless default/hint property validators (safe keywords, exact defaults, bounded lengths/font families), never persisted
 src/model/svgSanitizeRules.ts          forbidden elements, closed editor/metadata allowlist, xml:space, editor-only defs, IDs, ignored scans, root/attribute classification
 src/model/svgSanitizeShapes.ts         geometry attribute parsing and primitive construction
 src/model/svgSanitize.ts               allowlist walk with inherited color context, display:none skip, ignored editor/defs elements, root metadata/units/limits, deterministic SvgArtwork
@@ -477,6 +523,14 @@ history. `App.ts` and `CanvasView.ts` receive no new business logic.
   values import without weakening the security boundary.
 - Elliptical-arc path data imports as bounded cubic Bézier segments instead of
   being rejected, with no schema or renderer change.
+- Harmless default and hint style properties observed in real-world editor
+  exports (`overflow:visible`, `visibility:visible`, rendering hints,
+  `-inkscape-stroke:none`, `marker*:none`, `vector-effect:none`, exact default
+  `stroke-dashoffset:0`/`stroke-miterlimit:4`, and inert font/text
+  declarations) validate and disappear without changing normalized artwork.
+  Non-default `stroke-dashoffset`/`stroke-miterlimit` and unknown properties
+  (`paint-order`, `clip-rule`, …) stay explicitly rejected, and font/text
+  declarations never weaken the `<text>` rejection boundary.
 - Physical root `width`/`height` with a `viewBox` are ignored safely, and
   without a `viewBox` they derive the viewBox deterministically at 96 DPI
   through the shared `svgUnits.ts` helper; hidden `display:none` subtrees are

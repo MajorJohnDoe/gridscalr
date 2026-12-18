@@ -1,13 +1,15 @@
 import { canonicalSvgPaint, parseSvgPaint } from "./svgPaint";
 import { finiteInCoordinateBounds, readNumber, skipSpaces } from "./svgNumbers";
 import { SVG_COORDINATE_LIMIT, type SvgStyle } from "./svgArtwork";
+import { INERT_STYLE_PROPERTIES, validateInertStyleValue } from "./svgInertStyle";
 import type { XmlAttribute } from "./svgXml";
 
 /**
  * Strict SVG presentation-attribute and `style` declaration parser (ADR 0020).
  * Only the closed property allowlist is accepted; CSS escapes, comments,
  * `@import`, `url()`, expressions, unknown properties and percentages are
- * rejected with specific codes.
+ * rejected with specific codes. Harmless default/hint properties are
+ * validated in `svgInertStyle.ts` and never persisted into `SvgStyle`.
  */
 
 export interface SvgColorContext {
@@ -34,6 +36,7 @@ export const PRESENTATION_ATTRIBUTES: ReadonlySet<string> = new Set([
   "enable-background",
   "display",
   "clip-path",
+  ...INERT_STYLE_PROPERTIES,
 ]);
 
 export const FORBIDDEN_CSS_PATTERN =
@@ -151,6 +154,12 @@ function applyProperty(
 ): { ok: true } | { ok: false; code: string; detail?: string } {
   const unsafe = unsafeCssValue(value);
   if (unsafe) return { ok: false, code: unsafe, detail: property };
+  if (INERT_STYLE_PROPERTIES.has(property)) {
+    if (!validateInertStyleValue(property, value)) {
+      return { ok: false, code: "invalidAttribute", detail: property };
+    }
+    return { ok: true };
+  }
   if (property === "display") {
     const lowered = value.trim().toLowerCase();
     if (lowered === "inline") return { ok: true };

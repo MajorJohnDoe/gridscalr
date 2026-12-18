@@ -351,7 +351,7 @@ describe("strict SVG sanitizer rejection matrix", () => {
     ["non-finite geometry", base('<rect width="1e999" height="1"/>'), "invalidAttribute"],
     [
       "unsupported style property",
-      base('<rect width="1" height="1" style="font-family:serif"/>'),
+      base('<rect width="1" height="1" style="paint-order:stroke fill"/>'),
       "unsupportedStyleProperty",
     ],
     ["empty svg", base("<title>Nothing</title>"), "emptyArtwork"],

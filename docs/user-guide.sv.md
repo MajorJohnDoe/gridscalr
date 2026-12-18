@@ -1459,17 +1459,24 @@ fältuppsättning eller urval.
   genomsökningen efter förbjudet innehåll, `clip-path="none"` är en validerad
   no-op, säkra `color`/`currentColor`-värden löses in i den normaliserade
   fyllningen/linjen och `enable-background` godtas som en validerad no-op.
-  Fysiska rotmått `width`/`height` med `viewBox` ignoreras säkert; utan
-  `viewBox` räknas absoluta enheter (`px`, `mm`, `cm`, `pt`, `pc`, `in`) om
-  till px vid 96 DPI medan procent och relativa enheter avvisas. Skript,
-  händelseattribut, `foreignObject`, `image`, alla `href`/`xlink:href`,
+  Ofarliga standard- och tipsstilsegenskaper – `overflow:visible`,
+  `visibility:visible`, säkra `shape-rendering`/`text-rendering`/
+  `image-rendering`-nyckelord, `-inkscape-stroke:none`, `marker*:none`,
+  `vector-effect:none`, exakta standardvärden `stroke-dashoffset:0`/
+  `stroke-miterlimit:4` samt avgränsade säkra tecken- och textdeklarationer
+  (utan effekt eftersom `<text>` fortfarande avvisas) – valideras och ignoreras
+  utan att sparas. Fysiska rotmått `width`/`height` med `viewBox` ignoreras
+  säkert; utan `viewBox` räknas absoluta enheter (`px`, `mm`, `cm`, `pt`,
+  `pc`, `in`) om till px vid 96 DPI medan procent och relativa enheter avvisas.
+  Skript, händelseattribut, `foreignObject`, `image`, alla `href`/`xlink:href`,
   `use`/`symbol`/`defs` med icke-redigeringsinnehåll, andra DOCTYPE:er/inre
   delmängder/entiteter, okända eller fientliga namnrymder, obundna prefix,
-  `xml:base`, andra `display`-/`clip-path`-värden, CSS `@import`/`url()`,
-  externa typsnitt, animationer, `<text>`, gradienter, filter, masker och
-  andra ej stödda element avvisas med egen orsak; felaktig XML och gränserna
-  (2 MiB rå/normaliserad, 4 000 element, djup 32, 100 000 path-punkter) avvisas
-  också. Normaliserad grafik hashas med SHA-256
+  `xml:base`, andra `display`-/`clip-path`-värden, icke-standardvärden för
+  `stroke-dashoffset`/`stroke-miterlimit`, `url()`-markörer, okända
+  stilegenskaper, CSS `@import`/`url()`, externa typsnitt, animationer,
+  `<text>`, gradienter, filter, masker och andra ej stödda element avvisas med
+  egen orsak; felaktig XML och gränserna (2 MiB rå/normaliserad, 4 000 element,
+  djup 32, 100 000 path-punkter) avvisas också. Normaliserad grafik hashas med SHA-256
   och dedupliceras mot projektets resurser och datorns resurslager; källfilen
   läses en gång och ändras, refereras eller lagras aldrig. Rutorna visar ett
   SVG-märke och en miniatyr skapad från den sanerade grafiken. Placering visar

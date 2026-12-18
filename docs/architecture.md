@@ -344,7 +344,8 @@ src/
   model/svgPath.ts       strict path and points grammar normalized to schema commands
   model/svgTransform.ts  affine matrices and strict SVG transform-list parser
   model/svgGeometry.ts   primitive-to-path conversion shared by canvas/PDF/thumbnails
-  model/svgStyle.ts      presentation-attribute and style allowlist (including display/clip-path no-ops)
+  model/svgStyle.ts      presentation-attribute and style allowlist (including display/clip-path no-ops) and unsafe CSS scan
+  model/svgInertStyle.ts closed harmless default/hint style property validators, never persisted
   model/svgSanitize.ts   SVG allowlist walk, display:none skip, root metadata/units, limits and deterministic SvgArtwork output
   model/svgSanitizeRules.ts forbidden-element matrix, namespaces, xml:space, editor-only defs, IDs and attribute rules
   model/svgSanitizeShapes.ts geometry attribute parsing and primitive construction
