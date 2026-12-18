@@ -101,7 +101,7 @@ Allowed SVG elements:
 | `sodipodi:namedview` | Ignored Inkscape/Sodipodi editor metadata subtree only when its prefix is bound to the canonical or old Sodipodi namespace. Every descendant is recursively scanned for forbidden elements and attributes; its children are never emitted as primitives. |
 | `inkscape:perspective` | Ignored Inkscape editor metadata subtree only when its prefix is bound to the Inkscape namespace, scanned recursively like `namedview`; its children are never emitted. |
 | `defs` | Ignored when it is empty, when every element child is a scanned ignored editor metadata element (for example `<inkscape:perspective>`), or when its element children are scanned ignored editor metadata plus local `<clipPath>` definitions; any other child remains rejected after the full forbidden-content scan. |
-| `clipPath` | Allowed only as a direct child of `defs`. Requires a unique local `id`, accepts `clipPathUnits` omitted or `userSpaceOnUse`, closed safe clip shapes/groups/transforms and inherited `clip-rule`, and is flattened deterministically in document order into normalized clip data. `objectBoundingBox`/unknown units, forbidden or unknown children and duplicate/missing ids reject. |
+| `clipPath` | Allowed only as a direct child of `defs`. Requires a unique local `id`, accepts `clipPathUnits` omitted or `userSpaceOnUse`, closed safe clip shapes/groups/transforms and inherited `clip-rule`, resolves to at most one geometry shape (multiple shapes reject `multipleClipShapes`) and is flattened deterministically in document order into normalized clip data. `objectBoundingBox`/unknown units, forbidden or unknown children and duplicate/missing ids reject. |
 
 Harmless editor metadata is accepted only through a closed allowlist:
 
@@ -146,16 +146,23 @@ Allowed clip children are closed safe shapes (`path`, `rect`, `circle`,
 `metadata` and scanned editor metadata; `<text>`, `<use>`, gradients, filters,
 `<mask>`, `<style>`, `<script>`, external references, unknown elements and any
 child markup under a shape reject with the existing specific codes or
-`unsupportedElement`. Clip shapes parse geometry and transforms with the same
+`unsupportedElement`. A clipPath may contain at most one geometry shape
+(including through nested groups); multiple shapes reject `multipleClipShapes`. Clip shapes parse geometry and transforms with the same
 strict rules and shared element, depth and path-point budgets as artwork.
 `clip-rule` is inherited from the root, `clipPath`, clip group and clip shape
-(attribute or `style`) and retained on the normalized clip definition; all
-shapes in one `clipPath` must agree on one effective `nonzero`/`evenodd` rule
-(`mixedClipRule` otherwise). `clip-path` references inside a clipPath subtree
-are rejected as nested references (`clipPathReferenceForbidden`) or cycles
-(`cyclicClipPath`), never traversed. Clip shapes and group transforms are baked
-into the flattened clip commands, and the clip definition itself counts as an
-emitted element in the shared budget.
+(attribute or `style`) and retained on the normalized clip definition. A
+`clipPath` may resolve to at most one geometry shape (nested groups around that
+single shape are allowed); a definition with more than one shape rejects
+`multipleClipShapes` rather than silently approximating SVG union semantics for
+overlapping `evenodd` or opposite-winding `nonzero` children. `clip-path`
+references inside a clipPath subtree are rejected as nested references
+(`clipPathReferenceForbidden`) or cycles (`cyclicClipPath`), never traversed.
+The single clip shape and its group transforms are baked into the flattened
+clip commands, and the clip definition itself counts as an emitted element in
+the shared budget. Clip collection is bounded by the shared element budget
+before any cycle traversal, and cycle detection is iterative so an untrusted
+file with thousands of chained definitions returns a structured limit error
+rather than overflowing the call stack.
 
 No other element is emitted. Forbidden constructs are rejected with their own
 specific codes rather than a generic one:
@@ -196,9 +203,14 @@ Inkscape editor properties `-inkscape-stroke` and
 XML attribute name cannot start with `-`), and the `transform` attribute (not
 CSS `transform`).
 `style` is split on `;` into `property: value` after rejecting CSS comments,
-backslash escapes, `@`, `!important`, control characters and any `url(` (with
-optional whitespace), `expression(`, `javascript:`, `vbscript:` or `data:`.
-Only the listed properties are accepted; unknown properties are rejected with
+backslash escapes, `@`, `!important`, control characters and `expression(`,
+`javascript:`, `vbscript:` or `data:`. Every raw declaration is validated
+before cascade overwrite, so a later declaration cannot hide a `url()`,
+expression, escape or malformed value; any `url(` (with optional whitespace)
+rejects `cssUrlForbidden` except an exact validated local
+`clip-path: url(#id)` in a rendered allowed context, and ignored metadata/editor
+style attributes reject every `url()` including local clip-path URLs. Only the
+listed properties are accepted; unknown properties are rejected with
 the property name. `fill` and `stroke` accept `none`, `currentColor`, the 16
 basic CSS colour names, `transparent`, `#rgb`, `#rrggbb` (optionally
 `#rgba`/`#rrggbbaa`, folded into the corresponding opacity) and
@@ -229,10 +241,11 @@ quotes, escapes or control characters) in the presentation attribute or `style`
 declaration; external or non-local URLs reject `externalReferenceForbidden`,
 malformed URLs/values reject `invalidClipPath` or `invalidAttribute`, and an id
 with no matching `clipPath` definition in `defs` rejects `unknownClipPath`. The
-URL check for `clip-path` is the sole `url()` exception in style scanning; every
-other property keeps `cssUrlForbidden`. References resolve to a normalized clip
-id stored on the root or primitive schema 32 clip fields; no `clip-path` string
-is ever stored in `SvgStyle`.
+URL check for an exact local `clip-path: url(#id)` is the sole `url()` exception
+in rendered style scanning; every other property, every malformed/non-local URL
+and every ignored metadata/editor style keeps `cssUrlForbidden`. References
+resolve to a normalized clip id stored on the root or primitive schema 32 clip
+fields; no `clip-path` string is ever stored in `SvgStyle`.
 
 `enable-background` is a validated no-op: only `accumulate`, `new`, or `new`
 followed by exactly four bounded finite numbers is accepted (case-insensitive
@@ -353,9 +366,9 @@ Sanitizer output is deterministic:
   `enable-background` is dropped and `color` is resolved into explicit
   `currentColor` paints before storage rather than persisted. `clip-path`
   local references are resolved and emitted as optional `clipPath` ids on the
-  root/primitive plus a `clips` array in definition document order; clip shapes
-  are flattened to one command path with baked internal/group transforms and
-  retained `clipRule`.
+  root/primitive plus a `clips` array in definition document order; the single
+  clip shape is flattened to one command path with baked internal/group
+  transforms and retained `clipRule`.
 - root presentation attributes are merged as inherited defaults onto top-level
   primitives and a root `transform` is composed onto each top-level primitive's
   transform, so no synthetic wrapper changes the element count;
@@ -406,7 +419,7 @@ The sanitizer returns a discriminated result: `{ ok: true, artwork }` or
 `canonicalTooLarge`, `emptyArtwork`, `noRootSvg`, `namespaceForbidden`,
 `clipPathOutsideDefs`, `duplicateClipPathId`, `unsupportedClipPathUnits`,
 `invalidClipPath`, `unknownClipPath`, `cyclicClipPath`,
-`clipPathReferenceForbidden`, `mixedClipRule`).
+`clipPathReferenceForbidden`, `multipleClipShapes`).
 `detail` carries only a technical element/attribute/property name or path
 command, never markup or a file path. The feature layer maps codes to localized
 English/Swedish messages through `t()`, so rejection copy is always specific and
@@ -668,8 +681,9 @@ history. `App.ts` and `CanvasView.ts` receive no new business logic.
   units, closed safe clip shapes/groups/transforms, inherited `clip-rule`,
   duplicate/cyclic/nested/external/unknown reference rejection and the shared
   element/depth/path-point/canonical byte limits; missing, empty or invalid
-  clip data draws nothing. `<mask>` stays rejected and deferred to backlog
-  [#602](https://github.com/MajorJohnDoe/gridscalr/issues/602).
+  clip data draws nothing. A clipPath resolves to at most one geometry shape
+  (multiple shapes reject `multipleClipShapes`) and `<mask>` stays rejected and
+  deferred to backlog [#602](https://github.com/MajorJohnDoe/gridscalr/issues/602).
 - Canvas, PNG composition, thumbnails, ghost preview and PDF export share one
   leaf pipeline and clip geometry, so vector output, style inheritance, clips,
   order and opacity match and PDF stays true vector (`W`/`W* n` with `q`/`Q`).
@@ -706,5 +720,5 @@ history. `App.ts` and `CanvasView.ts` receive no new business logic.
   clip ids, normalized clip commands and clip rules; `stroke-miterlimit`,
   `stroke-dashoffset`, `paint-order` and ordinary-shape `clip-rule` stay
   validated inert hints with the deterministic approximation above. Mask,
-  `objectBoundingBox` units and mixed per-shape clip rules inside one clipPath
+  `objectBoundingBox` units and multiple geometry shapes inside one clipPath
   remain explicit rejections rather than guessed approximations.

@@ -4279,7 +4279,7 @@ export type MessageKey =
   | "toolChest.svg.rejectedUnknownClip"
   | "toolChest.svg.rejectedCyclicClip"
   | "toolChest.svg.rejectedNestedClip"
-  | "toolChest.svg.rejectedMixedClipRule"
+  | "toolChest.svg.rejectedMultipleClipShapes"
   | "toolChest.svg.rejectedElement"
   | "toolChest.svg.rejectedAttribute"
   | "toolChest.svg.rejectedStyleProperty"

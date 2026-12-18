@@ -88,12 +88,28 @@ export function unsafeCssShell(value: string): string | null {
   return null;
 }
 
+function unsafeClipPathDeclaration(value: string): string | null {
+  const parsed = parseClipPathValue(value);
+  if (parsed.ok) return null;
+  if (/url\s*\(/i.test(value)) return "cssUrlForbidden";
+  return unsafeCssValue(value);
+}
+
+/** Every raw declaration is checked; a later override never hides unsafe CSS. */
+function unsafeDeclarationValue(property: string, value: string): string | null {
+  if (property === "clip-path") return unsafeClipPathDeclaration(value);
+  return unsafeCssValue(value);
+}
+
 /**
- * Style-attribute scan for the global/ignored subtree pass: local
- * `clip-path:url(#id)` values are validated later by the property parser, while
- * every other `url()` remains a cssUrlForbidden rejection.
+ * Style-attribute scan for the global/ignored subtree pass. Any raw
+ * declaration with `url()` is rejected unless this is a rendered context that
+ * permits the exact local `clip-path:url(#id)` (validated later by the property
+ * parser); ignored metadata/editor subtrees pass `allowLocalClipPath = false`,
+ * and external, malformed, escaped or whitespace URL text stays
+ * `cssUrlForbidden`.
  */
-export function unsafeStyleAttribute(value: string): string | null {
+export function unsafeStyleAttribute(value: string, allowLocalClipPath = false): string | null {
   const shell = unsafeCssShell(value);
   if (shell) return shell;
   for (const raw of value.split(";")) {
@@ -102,11 +118,20 @@ export function unsafeStyleAttribute(value: string): string | null {
     const colon = declaration.indexOf(":");
     const property = colon > 0 ? declaration.slice(0, colon).trim().toLowerCase() : "";
     const propertyValue = colon > 0 ? declaration.slice(colon + 1) : declaration;
-    if (/url\s*\(/i.test(propertyValue) && property !== "clip-path") {
+    if (/url\s*\(/i.test(propertyValue)) {
+      if (allowLocalClipPath && property === "clip-path" && parseClipPathValue(propertyValue).ok) {
+        continue;
+      }
       return "cssUrlForbidden";
     }
+    const unsafe = unsafeDeclarationValue(property, propertyValue);
+    if (unsafe) return unsafe;
   }
   return null;
+}
+
+function createWorkingStyle(): WorkingStyle {
+  return { fillAlpha: 1, strokeAlpha: 1 };
 }
 
 function parseDeclarations(
@@ -128,6 +153,10 @@ function parseDeclarations(
       return { ok: false, code: "unsupportedStyleProperty", detail: property.slice(0, 32) };
     }
     if (!propertyValue) return { ok: false, code: "invalidAttribute", detail: property };
+    const rawUnsafe = unsafeDeclarationValue(property, propertyValue);
+    if (rawUnsafe) return { ok: false, code: rawUnsafe, detail: property.slice(0, 32) };
+    const checked = applyProperty(createWorkingStyle(), property, propertyValue);
+    if (!checked.ok) return checked;
     map.set(property, propertyValue);
   }
   return { ok: true, map };
@@ -331,6 +360,10 @@ export function parseStyleAttributes(attributes: readonly XmlAttribute[]): Style
     if (attribute.name === "style") {
       styleValue = attribute.value;
     } else if (PRESENTATION_ATTRIBUTES.has(attribute.name)) {
+      // Validate each presentation attribute independently so a style override
+      // cannot hide unsafe or malformed raw attribute values.
+      const checked = applyProperty(createWorkingStyle(), attribute.name, attribute.value);
+      if (!checked.ok) return checked;
       declarative.set(attribute.name, attribute.value);
     }
   }
@@ -339,7 +372,7 @@ export function parseStyleAttributes(attributes: readonly XmlAttribute[]): Style
     if (!parsed.ok) return parsed;
     for (const [property, value] of parsed.map) declarative.set(property, value);
   }
-  const working: WorkingStyle = { fillAlpha: 1, strokeAlpha: 1 };
+  const working = createWorkingStyle();
   for (const [property, value] of declarative) {
     const applied = applyProperty(working, property, value);
     if (!applied.ok) return applied;

@@ -10,6 +10,7 @@ import {
   normalizeSvgId,
   parseElementStyle,
   checkAttributeNames,
+  scanIgnoredAttributes,
   isIgnoredEditorElement,
   localName,
   type SvgSanitizeError,
@@ -84,20 +85,29 @@ function hasClipCycle(
   edges: Map<string, Set<string>>,
 ): boolean {
   const state = new Map<string, "visiting" | "done">();
-  const visit = (id: string): boolean => {
-    const current = state.get(id);
-    if (current === "visiting") return true;
-    if (current === "done") return false;
-    state.set(id, "visiting");
-    for (const target of edges.get(id) ?? []) {
-      if (!nodes.has(target)) continue;
-      if (visit(target)) return true;
+  const targetsOf = (id: string): string[] =>
+    [...(edges.get(id) ?? [])].filter((target) => nodes.has(target));
+  for (const start of nodes.keys()) {
+    if (state.has(start)) continue;
+    const stack: Array<{ id: string; targets: string[]; index: number }> = [
+      { id: start, targets: targetsOf(start), index: 0 },
+    ];
+    state.set(start, "visiting");
+    while (stack.length) {
+      const frame = stack[stack.length - 1];
+      if (frame.index >= frame.targets.length) {
+        state.set(frame.id, "done");
+        stack.pop();
+        continue;
+      }
+      const target = frame.targets[frame.index];
+      frame.index += 1;
+      const current = state.get(target);
+      if (current === "visiting") return true;
+      if (current === "done") continue;
+      state.set(target, "visiting");
+      stack.push({ id: target, targets: targetsOf(target), index: 0 });
     }
-    state.set(id, "done");
-    return false;
-  };
-  for (const id of nodes.keys()) {
-    if (visit(id)) return true;
   }
   return false;
 }
@@ -117,13 +127,19 @@ export function collectSvgClips(
     defs: XmlElement,
     defsNamespaces: ReadonlyMap<string, string>,
   ): SvgSanitizeError | null => {
+    const defsAttrError = scanIgnoredAttributes(defs.attributes, false);
+    if (defsAttrError) return defsAttrError;
     for (const child of defs.children) {
       if (child.kind === "text") {
         if (child.value.trim()) return fail("unsupportedElement", "defs");
         continue;
       }
       const childNamespaces = namespaceMap(child.attributes, defsNamespaces);
-      if (isIgnoredEditorElement(child.name, childNamespaces)) continue;
+      if (isIgnoredEditorElement(child.name, childNamespaces)) {
+        const ignored = scanIgnored(child);
+        if (ignored) return ignored;
+        continue;
+      }
       const parts = localName(child.name);
       const childLocal = parts?.local ?? child.name;
       if (childLocal !== "clipPath") return fail("unsupportedElement", "defs");
@@ -146,6 +162,7 @@ export function collectSvgClips(
       const rule = parsed.clipRule ?? inheritedClipRule ?? "nonzero";
       const matrix = parsed.matrix ?? IDENTITY_MATRIX;
       if (!isFiniteMatrix(matrix)) return fail("invalidAttribute", "transform");
+      if (ctx.elements + nodes.length >= SVG_MAX_ELEMENTS) return fail("elementLimit");
       const info: ClipNodeInfo = {
         node: child,
         namespaces: childNamespaces,
@@ -185,6 +202,7 @@ export function collectSvgClips(
 
   const gatherError = walkContent(root.children, namespaces);
   if (gatherError) return gatherError;
+  if (ctx.elements + nodes.length > SVG_MAX_ELEMENTS) return fail("elementLimit");
 
   const edges = new Map<string, Set<string>>();
   for (const info of nodes) {
@@ -208,7 +226,8 @@ export function collectSvgClips(
     if (!normalizedId) return fail("invalidAttribute", "id");
     rawToNormalized.set(info.rawId, normalizedId);
     const commands: ReturnType<typeof primitiveToPath> = [];
-    let effectiveRule: ClipRule | undefined;
+    let shapeCount = 0;
+    let shapeRule: ClipRule | undefined;
 
     const visitChildren = (
       children: readonly XmlNode[],
@@ -287,8 +306,9 @@ export function collectSvgClips(
         if (!transformed || !pathCommandsWithinBounds(transformed)) {
           return fail("invalidAttribute", "transform");
         }
-        if (effectiveRule === undefined) effectiveRule = rule;
-        else if (effectiveRule !== rule) return fail("mixedClipRule", "clip-rule");
+        shapeCount += 1;
+        if (shapeCount > 1) return fail("multipleClipShapes", "clipPath");
+        shapeRule = rule;
         for (const command of transformed) commands.push(command);
       }
       return null;
@@ -302,7 +322,7 @@ export function collectSvgClips(
       info.clipRule,
     );
     if (childrenError) return childrenError;
-    const clipRule = effectiveRule ?? info.clipRule;
+    const clipRule = shapeRule ?? info.clipRule;
     clips.push({ id: normalizedId, clipRule, commands });
   }
 

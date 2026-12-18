@@ -191,6 +191,7 @@ export function isIgnorableDefs(
 
 export function scanIgnoredAttributes(
   attributes: readonly XmlAttribute[],
+  allowLocalClipPath = false,
 ): SvgSanitizeError | null {
   for (const attribute of attributes) {
     if (attribute.name === "xmlns" || attribute.name.startsWith("xmlns:")) continue;
@@ -202,7 +203,7 @@ export function scanIgnoredAttributes(
       return fail("externalReferenceForbidden", attribute.name.slice(0, 40));
     }
     if (attrLocal === "style") {
-      const unsafe = unsafeStyleAttribute(attribute.value);
+      const unsafe = unsafeStyleAttribute(attribute.value, allowLocalClipPath);
       if (unsafe) return fail(unsafe, "style");
     }
   }
@@ -243,17 +244,30 @@ export function normalizeSvgId(raw: string, used: Set<string>): string | undefin
 
 /** Global forbidden-construct scan across the whole tree (including ignored
  * subtrees) so a script/gradient/animation nested in defs or a shape still
- * reports its specific code before the allowlist walk. */
-export function scanForbiddenTree(node: XmlElement): SvgSanitizeError | null {
+ * reports its specific code before the allowlist walk. Rendered allowed
+ * elements may carry an exact local clip-path style; ignored metadata/editor
+ * subtrees reject every style url(), including local clip-path URLs. */
+export function scanForbiddenTree(
+  node: XmlElement,
+  namespaces: ReadonlyMap<string, string> = namespaceMap(node.attributes),
+  insideIgnored = false,
+): SvgSanitizeError | null {
   const parts = localName(node.name);
   const lower = (parts?.local ?? node.name).toLowerCase();
   const forbidden = forbiddenElementCode(lower);
   if (forbidden) return fail(forbidden, parts?.local ?? node.name);
-  const attrError = scanIgnoredAttributes(node.attributes);
+  const attrError = scanIgnoredAttributes(node.attributes, !insideIgnored);
   if (attrError) return attrError;
   for (const child of node.children) {
     if (child.kind !== "element") continue;
-    const nested = scanForbiddenTree(child);
+    const childNamespaces = namespaceMap(child.attributes, namespaces);
+    const childParts = localName(child.name);
+    const childLower = (childParts?.local ?? child.name).toLowerCase();
+    const childIgnored =
+      insideIgnored ||
+      IGNORED_ELEMENTS.has(childLower) ||
+      isIgnoredEditorElement(child.name, childNamespaces);
+    const nested = scanForbiddenTree(child, childNamespaces, childIgnored);
     if (nested) return nested;
   }
   return null;

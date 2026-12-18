@@ -40,8 +40,7 @@ describe("SVG clipPath sanitizer support", () => {
       <defs>
         <clipPath id="0clip" clipPathUnits="userSpaceOnUse">
           <g transform="translate(5 6)" clip-rule="evenodd">
-            <rect x="0" y="0" width="10" height="8"/>
-            <path d="M 0 0 H 4 V 4 Z"/>
+            <rect x="0" y="0" width="10" height="8" style="clip-rule:evenodd"/>
           </g>
         </clipPath>
       </defs>
@@ -53,10 +52,10 @@ describe("SVG clipPath sanitizer support", () => {
     const clip = artwork.clips![0];
     expect(clip.id).toBe("id0clip");
     expect(clip.clipRule).toBe("evenodd");
-    // The rect and path are flattened into one clip path in user-space coords
-    // with the clipPath and group transforms baked into the command points.
+    // The single clip shape is flattened in user-space coords with the
+    // clipPath and group transforms baked into the command points.
     expect(clip.commands[0]).toEqual({ op: "M", points: [{ x: 5, y: 6 }] });
-    expect(clip.commands.filter((command) => command.op === "M")).toHaveLength(2);
+    expect(clip.commands.filter((command) => command.op === "M")).toHaveLength(1);
     const group = artwork.elements[0];
     expect(group).toMatchObject({ type: "group", id: "frame", clipPath: "id0clip" });
     expect(artwork.elementCount).toBe(3);
@@ -264,24 +263,116 @@ describe("SVG clipPath sanitizer support", () => {
       ),
       "textForbidden",
     );
-    // Mixed clip rules inside one clipPath are explicitly refused.
+  });
+
+  it("rejects multi-shape clipPath definitions instead of approximating union semantics", () => {
+    const overlappingEvenOdd = base(
+      `<defs><clipPath id="c"><path d="M 0 0 H 10 V 10 H 0 Z" clip-rule="evenodd"/><path d="M 5 0 H 15 V 10 H 5 Z" clip-rule="evenodd"/></clipPath></defs><rect width="5" height="5" clip-path="url(#c)"/>`,
+    );
+    expectReject(overlappingEvenOdd, "multipleClipShapes");
     expectReject(
       base(
-        `<defs><clipPath id="c"><rect width="1" height="1" clip-rule="nonzero"/><rect width="1" height="1" clip-rule="evenodd"/></clipPath></defs><rect width="5" height="5" clip-path="url(#c)"/>`,
+        `<defs><clipPath id="c"><rect width="10" height="10"/><rect x="5" width="10" height="10"/></clipPath></defs><rect width="5" height="5" clip-path="url(#c)"/>`,
       ),
-      "mixedClipRule",
+      "multipleClipShapes",
     );
+    expectReject(
+      base(
+        `<defs><clipPath id="c"><g><rect width="1" height="1"/><circle cx="1" cy="1" r="1"/></g></clipPath></defs><rect width="5" height="5" clip-path="url(#c)"/>`,
+      ),
+      "multipleClipShapes",
+    );
+    // One geometry shape (including through a group) remains accepted.
+    const single = expectOk(
+      sanitizeSvgText(
+        base(
+          `<defs><clipPath id="c"><g transform="translate(1 1)"><rect width="4" height="4"/></g></clipPath></defs><rect width="5" height="5" clip-path="url(#c)"/>`,
+        ),
+      ),
+    );
+    expect(single.clips?.[0].commands.filter((command) => command.op === "M")).toHaveLength(1);
+  });
+
+  it("rejects url() in overridden declarations and ignored metadata/editor subtrees", () => {
+    expectReject(
+      base('<rect width="1" height="1" style="fill:url(http://evil);fill:#ff0000"/>'),
+      "cssUrlForbidden",
+    );
+    expectReject(
+      base('<rect width="1" height="1" style="stroke:url(#g);stroke:red"/>'),
+      "cssUrlForbidden",
+    );
+    expectReject(
+      base('<rect width="1" height="1" fill="url(http://evil)" style="fill:#ff0000"/>'),
+      "cssUrlForbidden",
+    );
+    expectReject(
+      base(
+        `<defs><clipPath id="a"><rect width="1" height="1"/></clipPath></defs><rect width="1" height="1" style="clip-path:url(https://evil.test/x);clip-path:none"/>`,
+      ),
+      "cssUrlForbidden",
+    );
+    expectReject(
+      base(
+        `<defs><clipPath id="a"><rect width="1" height="1"/></clipPath></defs><rect width="1" height="1" style="clip-path:url( #a );clip-path:none"/>`,
+      ),
+      "cssUrlForbidden",
+    );
+    expectReject(
+      base(
+        '<metadata style="clip-path:url(https://evil.test/x)"><x:item xmlns:x="urn:x"/></metadata><rect width="1" height="1"/>',
+      ),
+      "cssUrlForbidden",
+    );
+    expectReject(
+      `<svg xmlns="http://www.w3.org/2000/svg" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" viewBox="0 0 10 10"><sodipodi:namedview style="clip-path:url(http://evil)"/><rect width="1" height="1"/></svg>`,
+      "cssUrlForbidden",
+    );
+    expectReject(
+      base(
+        `<defs><clipPath id="a"><rect width="1" height="1"/></clipPath></defs><metadata style="clip-path:url(#a)"><x:item xmlns:x="urn:x"/></metadata><rect width="1" height="1"/>`,
+      ),
+      "cssUrlForbidden",
+    );
+
+    const accepted = expectOk(
+      sanitizeSvgText(
+        base(
+          `<defs><clipPath id="a"><rect width="4" height="4"/></clipPath></defs><rect width="5" height="5" style="fill:#ff0000;fill:#00ff00;clip-path:url(#a)"/>`,
+        ),
+      ),
+    );
+    expect(accepted.elements[0]).toMatchObject({
+      clipPath: "a",
+      style: { fill: "#00ff00" },
+    });
+  });
+
+  it("rejects an over-limit clipPath graph and a long cyclic chain without throwing", () => {
+    const overLimitCount = 12_000;
+    const overLimitChain = Array.from(
+      { length: overLimitCount },
+      (_value, index) => `<clipPath id="c${index}" clip-path="url(#c${index + 1})"/>`,
+    ).join("");
+    const overLimit = sanitizeSvgText(base(`<defs>${overLimitChain}</defs>${rect()}`));
+    expect(overLimit).toMatchObject({ ok: false, code: "elementLimit" });
+
+    const chainCount = 3_000;
+    const cyclicChain = Array.from(
+      { length: chainCount },
+      (_value, index) =>
+        `<clipPath id="d${index}" clip-path="url(#d${(index + 1) % chainCount})"/>`,
+    ).join("");
+    const cyclic = sanitizeSvgText(base(`<defs>${cyclicChain}</defs>${rect()}`));
+    expect(cyclic).toMatchObject({ ok: false, code: "cyclicClipPath" });
   });
 
   it("enforces element, depth and path-point budgets across clip definitions and artwork", () => {
-    const manyShapes = Array.from(
+    const manyClips = Array.from(
       { length: SVG_MAX_ELEMENTS },
-      () => `<rect width="1" height="1"/>`,
+      (_value, index) => `<clipPath id="c${index}"><rect width="1" height="1"/></clipPath>`,
     ).join("");
-    expectReject(
-      base(`<defs><clipPath id="c">${manyShapes}</clipPath></defs>${rect()}`),
-      "elementLimit",
-    );
+    expectReject(base(`<defs>${manyClips}</defs>${rect()}`), "elementLimit");
 
     let nested = '<rect width="1" height="1"/>';
     for (let index = 0; index < SVG_MAX_DEPTH + 1; index += 1) nested = `<g>${nested}</g>`;

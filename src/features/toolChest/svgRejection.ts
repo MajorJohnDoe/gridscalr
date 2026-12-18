@@ -79,8 +79,8 @@ function errorKey(code: string): RejectionKey {
       return "toolChest.svg.rejectedCyclicClip";
     case "clipPathReferenceForbidden":
       return "toolChest.svg.rejectedNestedClip";
-    case "mixedClipRule":
-      return "toolChest.svg.rejectedMixedClipRule";
+    case "multipleClipShapes":
+      return "toolChest.svg.rejectedMultipleClipShapes";
     case "unsupportedElement":
       return "toolChest.svg.rejectedElement";
     case "unsupportedAttribute":

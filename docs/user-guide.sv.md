@@ -1491,7 +1491,9 @@ fältuppsättning eller urval.
   gränserna, enhetssuffixade eller icke-finita `stroke-miterlimit`/
   `stroke-dashoffset`-värden, dubblerade eller okända `paint-order`-nyckelord,
   okända `clip-rule`-värden, `url()`-markörer, okända
-  stilegenskaper, CSS `@import`/`url()`, externa typsnitt, animationer,
+  stilegenskaper, CSS `@import`/`url()` (varje rå stildeklaration valideras innan
+  överlagring och `url()` i ignorerade metadata-/redigeringsattribut avvisas
+  även för lokala clip-path-URL:er), externa typsnitt, animationer,
   `<text>`, gradienter, filter, masker och andra ej stödda element avvisas med
   egen orsak. Lokala `<clipPath>`-definitioner stöds bara i `<defs>` med
   `clipPathUnits` utelämnat eller `userSpaceOnUse`; deras säkra former/grupper/
@@ -1499,11 +1501,12 @@ fältuppsättning eller urval.
   dokumentordning till schema 32-klippdata. `objectBoundingBox` eller okända
   enheter, saknade eller dubblerade id:n, okända, cykliska, nästlade eller
   externa referenser samt `<use>`/text/gradient/filter/mask/style/skript/
-  okända barn inuti en `clipPath` avvisas uttryckligen. Alla former i en
-  `clipPath` måste dela en effektiv regel (`nonzero` eller `evenodd`), och
-  klippdatan ritas med äkta vektorklippning på ritduk, PNG-komposition,
-  miniatyrer, spökförhandsvisning och PDF; `<mask>` stöds fortfarande inte och
-  skjuts upp till backlogg [#602](https://github.com/MajorJohnDoe/gridscalr/issues/602).
+  okända barn inuti en `clipPath` avvisas uttryckligen. En `<clipPath>` kan
+  bara omfatta en geometrisk form (grupper runt en enda form är tillåtna);
+  flera klippformer avvisas. Klippdatan ritas med äkta vektorklippning på
+  ritduk, PNG-komposition, miniatyrer, spökförhandsvisning och PDF; `<mask>`
+  stöds fortfarande inte och skjuts upp till backlogg
+  [#602](https://github.com/MajorJohnDoe/gridscalr/issues/602).
   Felaktig XML och gränserna (2 MiB rå/normaliserad, 4 000 element,
   djup 32, 100 000 path-punkter) avvisas också. Normaliserad grafik hashas med SHA-256
   och dedupliceras mot projektets resurser och datorns resurslager; källfilen
