@@ -1,14 +1,23 @@
-import type { FieldAppliesTo, FieldDefinition, FieldSet, Project } from "../../../model/types";
-import { fieldContent, fieldSetContent, labelEquals } from "./applyContent";
+import type { FieldAppliesTo, FieldDefinition, FieldSet } from "./types";
+import {
+  cloneValue,
+  fieldContent,
+  fieldSetContent,
+  labelEquals,
+  sameContent,
+  uniqueLabel,
+} from "./fieldApplyContent";
+import { FIELD_KEY_MAX_LENGTH } from "./fields";
 import type {
-  TakeoffTemplateConflict,
-  TakeoffTemplateConflictChoice,
-  TakeoffTemplateReuse,
-} from "./applyTypes";
-import { cloneValue, sameContent, uniqueLabel } from "./clone";
+  FieldApplyConflict,
+  FieldApplyReuse,
+  FieldPlanContext,
+  FieldPlanResult,
+} from "./fieldApplyTypes";
 
 /**
- * Field and field-set step of the apply plan.
+ * Shared field and field-set step of an apply plan (takeoff templates and
+ * field-set tools).
  *
  * A field's identity is its immutable (scope, key): the same key with the
  * same content reuses, a different content is a conflict answered per
@@ -20,32 +29,10 @@ import { cloneValue, sameContent, uniqueLabel } from "./clone";
  * `unresolved-reference` conflicts with no valid answer.
  */
 
-export interface FieldPlanContext {
-  project: Project;
-  fieldDefinitions: readonly FieldDefinition[];
-  fieldSets: readonly FieldSet[];
-  resolveCategoryRef: (id: string) => string | undefined;
-  resolveCountTypeRef: (id: string) => string | undefined;
-  freshId: (kind: "fieldDefinition" | "fieldSet", prefix: string) => string;
-  choiceFor: (
-    kind: "fieldDefinition" | "fieldSet",
-    snapshotId: string,
-  ) => TakeoffTemplateConflictChoice | undefined;
-}
-
-export interface FieldPlanResult {
-  reuse: TakeoffTemplateReuse[];
-  conflicts: TakeoffTemplateConflict[];
-  createdFieldDefinitions: FieldDefinition[];
-  createdFieldSets: FieldSet[];
-  idMap: { fieldDefinitions: Record<string, string>; fieldSets: Record<string, string> };
-  resolveFieldRef: (fieldId: string, scope: string) => string | undefined;
-}
-
 export function planFieldsAndSets(context: FieldPlanContext): FieldPlanResult {
   const { project } = context;
-  const reuse: TakeoffTemplateReuse[] = [];
-  const conflicts: TakeoffTemplateConflict[] = [];
+  const reuse: FieldApplyReuse[] = [];
+  const conflicts: FieldApplyConflict[] = [];
   const createdFields: FieldDefinition[] = [];
   const createdSets: FieldSet[] = [];
   const idMap = {
@@ -57,7 +44,7 @@ export function planFieldsAndSets(context: FieldPlanContext): FieldPlanResult {
   function conflict(
     kind: "fieldDefinition" | "fieldSet",
     snapshotId: string,
-    reason: TakeoffTemplateConflict["reason"],
+    reason: FieldApplyConflict["reason"],
     label: string,
     projectId?: string,
   ): void {
@@ -97,11 +84,28 @@ export function planFieldsAndSets(context: FieldPlanContext): FieldPlanResult {
     return { appliesTo: Object.keys(appliesTo).length ? appliesTo : undefined, unresolved };
   }
 
-  function fieldKeyTaken(scope: string, key: string): boolean {
+  function fieldKeyTaken(scope: string, key: string, snapshotField: FieldDefinition): boolean {
     return (
       project.fieldDefinitions.some((entry) => entry.scope === scope && entry.key === key) ||
-      createdFields.some((entry) => entry.scope === scope && entry.key === key)
+      createdFields.some((entry) => entry.scope === scope && entry.key === key) ||
+      // Reserve every other snapshot field's key in this scope so an early
+      // generated clone can never steal the key of a later snapshot field.
+      context.fieldDefinitions.some(
+        (entry) => entry !== snapshotField && entry.scope === scope && entry.key === key,
+      )
     );
+  }
+
+  function uniqueFieldKey(scope: string, snapshotField: FieldDefinition, wanted: string): string {
+    const base = wanted.slice(0, FIELD_KEY_MAX_LENGTH) || "field";
+    if (!fieldKeyTaken(scope, base, snapshotField)) return base;
+    let suffix = 2;
+    for (;;) {
+      const tag = `_${suffix++}`;
+      const head = base.slice(0, Math.max(1, FIELD_KEY_MAX_LENGTH - tag.length));
+      const candidate = `${head}${tag}`;
+      if (!fieldKeyTaken(scope, candidate, snapshotField)) return candidate;
+    }
   }
 
   function createFieldClone(
@@ -124,11 +128,11 @@ export function planFieldsAndSets(context: FieldPlanContext): FieldPlanResult {
         clone.label,
         120,
       );
-      let key = clone.key;
-      let suffix = 2;
-      while (fieldKeyTaken(snapshotField.scope, key)) key = `${snapshotField.key}_${suffix++}`;
-      clone.key = key;
     }
+    // Both a forced clone and an ordinary new field use a collision-safe,
+    // bounded key: project fields, already-created fields and pending
+    // snapshot fields are all reserved.
+    clone.key = uniqueFieldKey(snapshotField.scope, snapshotField, clone.key);
     clone.appliesTo = appliesTo;
     createdFields.push(clone);
     idMap.fieldDefinitions[snapshotField.id] = clone.id;

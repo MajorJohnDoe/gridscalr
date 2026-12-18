@@ -1,7 +1,9 @@
+import { t } from "../../../i18n";
 import type { ToolChestTool } from "../../../model/types";
 import { el } from "../../../ui/dom";
 import { icon } from "../../../ui/icons";
 import { TOOL_TYPE_META } from "../model/tool";
+import { fieldSetToolSummary } from "../model/fieldSetTool";
 import { localizeTokenTemplate } from "../model/tokens";
 import type { ToolChestSource } from "../model/sourceFilter";
 import { resolveImageToolResource } from "../imageResources";
@@ -90,6 +92,28 @@ export function toolPreviewElement(tool: ToolChestTool, source?: ToolChestSource
   }
   if (tool.type === "svg") {
     svgPreviewElement(wrap, tool, source);
+    return wrap;
+  }
+  if (tool.type === "fieldSet") {
+    wrap.classList.add("toolchest-tile-preview-fieldset");
+    const summary = fieldSetToolSummary(tool);
+    if (!summary) {
+      wrap.dataset.fieldSetMissing = "true";
+      wrap.innerHTML = icon(TOOL_TYPE_META[tool.type].badgeIcon, 22);
+      return wrap;
+    }
+    const glyph = el("span", "toolchest-tile-fieldset-icon");
+    glyph.innerHTML = icon(TOOL_TYPE_META[tool.type].badgeIcon, 18);
+    glyph.setAttribute("aria-hidden", "true");
+    wrap.append(
+      glyph,
+      el("span", "toolchest-tile-fieldset-name", summary.name),
+      el(
+        "span",
+        "toolchest-tile-fieldset-count",
+        t("toolChest.fieldSet.fieldCount", { count: summary.fieldCount }),
+      ),
+    );
     return wrap;
   }
   const template = tool.payload?.itemTemplate;

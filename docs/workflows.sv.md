@@ -454,6 +454,13 @@ Välj **Omfattning** först: **Mätning**-fält fylls i på det valda ritobjekte
 **Utrymme**-fält fylls i i utrymmesformuläret. Ett fälts **Nyckel** är permanent
 eftersom mängdscheman och CSV använder den, medan etiketten kan ändras.
 Gruppera fält som vanligtvis fylls i tillsammans till en **fältuppsättning**.
+För att återanvända en fältuppsättning i ett annat projekt väljer du **Spara som
+fältuppsättningsverktyg…** på dess rad i **Mängdning – inställningar → Fält**
+(eller **Lägg till fältuppsättningsverktyg…** i Verktygslådan), sparar den i
+projektet eller på den här datorn och tillämpar rutan i Verktygslådan där.
+Förhandsvisningen frågar per konfliktfält eller konfliktfältuppsättning om du
+vill behålla den befintliga definitionen eller skapa en ny kopia, och den
+skriver aldrig över befintliga fältdefinitioner eller objektvärden.
 
 ### 2. Bygg rumsregistret
 

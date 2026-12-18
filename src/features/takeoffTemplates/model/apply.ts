@@ -1,6 +1,6 @@
+import { planFieldsAndSets } from "../../../model/fieldApply";
 import { makeId } from "../../../model/ids";
 import type { Project, QuantitySettings, TakeoffTemplate } from "../../../model/types";
-import { planFieldsAndSets } from "./applyFields";
 import { planCategoriesAndCountTypes } from "./applyCategories";
 import { planSchedules } from "./applySchedules";
 import type {
@@ -134,8 +134,8 @@ export function applyPlan(
   idMap.categories = taxonomyPlan.idMap.categories;
   idMap.countTypes = taxonomyPlan.idMap.countTypes;
 
-  // Fields and field sets: scope+key identity and resolved content; see
-  // applyFields.ts for the matching and conflict-choice rules.
+  // Fields and field sets: scope+key identity and resolved content; the
+  // shared pure rules live in `src/model/fieldApply.ts`.
   const fieldPlan = planFieldsAndSets({
     project,
     fieldDefinitions: snapshot.fieldDefinitions,

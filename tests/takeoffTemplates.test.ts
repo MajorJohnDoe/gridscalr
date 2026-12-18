@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { addCategory } from "../src/model/categories";
 import { addCountType } from "../src/model/countTypes";
 import { createProject, defaultDocument } from "../src/model/layers";
+import { FIELD_KEY_MAX_LENGTH, FIELD_KEY_PATTERN } from "../src/model/fields";
+import { validateProject } from "../src/model/integrity";
 import type {
   FieldDefinition,
   Project,
@@ -12,7 +14,9 @@ import type {
 import {
   applyPlan,
   createTakeoffTemplate,
+  executeTakeoffTemplate,
   snapshotFromProject,
+  takeoffTemplateConflictKey,
 } from "../src/features/takeoffTemplates";
 import { withTestPageIds } from "./helpers/pages";
 
@@ -330,6 +334,137 @@ describe("applyPlan", () => {
       ]),
     );
     expect(plan.conflicts).toHaveLength(4);
+  });
+
+  it("keeps generated field keys unique against pending snapshot fields and within 80 characters", () => {
+    const longKey = "b".repeat(FIELD_KEY_MAX_LENGTH);
+    const target = makeProject();
+    target.fieldDefinitions.push(
+      {
+        id: "field_x",
+        key: "x",
+        label: "Project X",
+        type: "text",
+        scope: "measurement",
+        order: 0,
+      },
+      {
+        id: "field_long",
+        key: longKey,
+        label: "Project long",
+        type: "text",
+        scope: "measurement",
+        order: 1,
+      },
+    );
+    const template = handTemplate({
+      fieldDefinitions: [
+        {
+          id: "field_x_snap",
+          key: "x",
+          label: "X",
+          type: "text",
+          scope: "measurement",
+          order: 0,
+        },
+        {
+          id: "field_x2_snap",
+          key: "x_2",
+          label: "X 2",
+          type: "text",
+          scope: "measurement",
+          order: 1,
+        },
+        {
+          id: "field_long_snap",
+          key: longKey,
+          label: "Long",
+          type: "text",
+          scope: "measurement",
+          order: 2,
+        },
+      ],
+      fieldSets: [
+        {
+          id: "fset_tricky",
+          name: "Tricky",
+          scope: "measurement",
+          fieldIds: ["field_x_snap", "field_x2_snap", "field_long_snap"],
+        },
+      ],
+    });
+    const choices = {
+      [takeoffTemplateConflictKey("fieldDefinition", "field_x_snap")]: "create" as const,
+      [takeoffTemplateConflictKey("fieldDefinition", "field_long_snap")]: "create" as const,
+    };
+    const first = applyPlan(target, template, {
+      createId: sequentialIds(),
+      conflictChoices: choices,
+    });
+    const second = applyPlan(target, template, {
+      createId: sequentialIds(),
+      conflictChoices: choices,
+    });
+    expect(first.conflicts.filter((entry) => entry.kind === "fieldDefinition")).toEqual([]);
+    expect(second.create.fieldDefinitions).toEqual(first.create.fieldDefinitions);
+    const created = first.create.fieldDefinitions;
+    const keys = created.map((field) => field.key);
+    expect(keys).toContain("x_2");
+    expect(keys).toContain("x_3");
+    expect(new Set(created.map((field) => `${field.scope}:${field.key}`)).size).toBe(
+      created.length,
+    );
+    const longClone = created.find((field) => field.key !== "x_2" && field.key !== "x_3")!;
+    expect(longClone).toBeTruthy();
+    expect(longClone.key).not.toBe(longKey);
+    expect(longClone.key.length).toBeLessThanOrEqual(FIELD_KEY_MAX_LENGTH);
+    expect(longClone.key.length).toBe(FIELD_KEY_MAX_LENGTH);
+    expect(longClone.key).toMatch(FIELD_KEY_PATTERN);
+
+    const result = executeTakeoffTemplate(target, template, {
+      createId: sequentialIds(),
+      conflictChoices: choices,
+      storeTemplate: false,
+    });
+    expect(result.applied).toBe(true);
+    const projectKeys = target.fieldDefinitions.map((field) => `${field.scope}:${field.key}`);
+    expect(new Set(projectKeys).size).toBe(projectKeys.length);
+    expect(target.fieldDefinitions.every((field) => FIELD_KEY_PATTERN.test(field.key))).toBe(true);
+    expect(target.fieldDefinitions.find((field) => field.key === "x")?.label).toBe("Project X");
+    expect(target.fieldDefinitions.find((field) => field.key === "x_3")).toBeTruthy();
+    const codes = validateProject(target).map((issue) => issue.code);
+    expect(codes).not.toContain("duplicateFieldKey");
+    expect(codes).not.toContain("invalidFieldKey");
+
+    // Ordinary creation also never emits a duplicate key, even for a
+    // hand-authored snapshot that repeats a key.
+    const duplicateTemplate = handTemplate({
+      fieldDefinitions: [
+        {
+          id: "field_dup_a",
+          key: "dup",
+          label: "Dup A",
+          type: "text",
+          scope: "measurement",
+          order: 0,
+        },
+        {
+          id: "field_dup_b",
+          key: "dup",
+          label: "Dup B",
+          type: "text",
+          scope: "measurement",
+          order: 1,
+        },
+      ],
+    });
+    const duplicatePlan = applyPlan(makeProject(), duplicateTemplate, {
+      createId: sequentialIds(),
+    });
+    const duplicateKeys = duplicatePlan.create.fieldDefinitions.map((field) => field.key);
+    expect(duplicateKeys).toHaveLength(2);
+    expect(new Set(duplicateKeys).size).toBe(2);
+    expect(duplicateKeys.every((key) => FIELD_KEY_PATTERN.test(key))).toBe(true);
   });
 
   it("reports unresolved snapshot references instead of creating dangling definitions", () => {

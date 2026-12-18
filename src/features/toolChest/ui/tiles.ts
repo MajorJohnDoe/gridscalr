@@ -3,6 +3,7 @@ import type { ToolChestTool } from "../../../model/types";
 import { el } from "../../../ui/dom";
 import { icon } from "../../../ui/icons";
 import { TOOL_TYPE_META } from "../model/tool";
+import { fieldSetToolSummary } from "../model/fieldSetTool";
 import { templateEntries } from "../templates";
 import type { ToolChestSource } from "../model/sourceFilter";
 import { toolPreviewElement } from "./thumbnails";
@@ -27,6 +28,7 @@ export interface TileOptions {
   missingTemplate?: boolean;
   missingImage?: boolean;
   missingSvg?: boolean;
+  missingFieldSet?: boolean;
   onActivate: () => void;
   onMenu: (anchor: HTMLElement) => void;
   onToggleFavorite?: () => void;
@@ -52,14 +54,20 @@ export function renderToolTile(options: TileOptions): HTMLElement {
   tile.setAttribute("role", "button");
   tile.draggable = tool.type !== "templateRef" && tool.type !== "fieldSet";
   tile.dataset.toolId = tool.id;
+  const fieldSetSummary = fieldSetToolSummary(tool);
+  const fieldSetWords = fieldSetSummary
+    ? `${fieldSetSummary.name} ${t("toolChest.fieldSet.fieldCount", { count: fieldSetSummary.fieldCount })}`
+    : "";
   const aria = [
     `${tool.name} ${t(modeLabelKey(tool.mode))}`,
     t(typeMeta.labelKey),
+    fieldSetWords,
     options.sourceLabel,
     options.setName,
     options.missingTemplate ? t("toolChest.templateMissing") : "",
     options.missingImage ? t("toolChest.imageMissing") : "",
     options.missingSvg ? t("toolChest.svgMissing") : "",
+    options.missingFieldSet ? t("toolChest.fieldSet.missingSnapshot") : "",
   ]
     .filter(Boolean)
     .join(", ");
@@ -87,13 +95,24 @@ export function renderToolTile(options: TileOptions): HTMLElement {
   if (options.missingSvg) {
     badges.append(el("span", "toolchest-badge toolchest-badge-missing", t("toolChest.svgMissing")));
   }
+  if (options.missingFieldSet) {
+    badges.append(
+      el(
+        "span",
+        "toolchest-badge toolchest-badge-missing",
+        t("toolChest.fieldSet.missingSnapshot"),
+      ),
+    );
+  }
   tile.append(badges);
   const supplemental = [
+    fieldSetWords,
     options.sourceLabel,
     options.setName,
     options.missingTemplate ? t("toolChest.templateMissing") : "",
     options.missingImage ? t("toolChest.imageMissing") : "",
     options.missingSvg ? t("toolChest.svgMissing") : "",
+    options.missingFieldSet ? t("toolChest.fieldSet.missingSnapshot") : "",
   ]
     .filter(Boolean)
     .join(", ");

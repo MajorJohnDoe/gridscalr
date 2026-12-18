@@ -323,6 +323,9 @@ src/
   model/layerHierarchy.ts pure parent links, tree order, effective visibility/lock and page-removal keep rules
   model/driftTypes.ts    schema 28 field, space, schedule and summary types re-exported by model/types
   model/fields.ts        pure field scopes, types, option and custom-value validation
+  model/fieldApply.ts    shared field and field-set conflict planning for takeoff templates and field-set tools
+  model/fieldApplyContent.ts shared copy, content-equality and unique-label helpers for apply plans
+  model/fieldApplyTypes.ts shared field-apply conflict, reuse and choice vocabulary
   model/spaces.ts        pure space-kind, area-mode and parent/cycle rules
   model/schedules.ts     built-in schedule field catalogue and field-reference resolution
   model/summary.ts       summary-card catalogue, roles and default settings
@@ -354,6 +357,13 @@ src/
   io/toolChestLibrary.ts legacy Tool Chest localStorage storage and save-as-template facade
   state/toolChestSession.ts session-only active Tool Chest set pointer shared across features
   features/toolChest/    Tool Chest model, controller, IndexedDB local library, exchange v1/v2, storage manager and panel (schema 31, ADR 0018/0019)
+  features/toolChest/fieldSetTools.ts field-set tool save/preview/apply controller
+  features/toolChest/model/fieldSetSnapshot.ts field-set snapshot builder and strict validator
+  features/toolChest/model/fieldSetTool.ts field-set tool builder and shared conflict apply plan
+  features/toolChest/ui/fieldSetSaveDialog.ts save-as-field-set-tool dialog across homes
+  features/toolChest/ui/fieldSetApplyDialog.ts field-set conflict preview and apply dialog
+  features/toolChest/ui/fieldSetApplyPreview.ts conflict rows, counts and apply preview DOM
+  src/styles/toolChestFieldSets.css field-set tile preview, conflict and save-dialog styles
   features/toolChest/model/imageTool.ts pure image tool payloads, content references and size/default rules
   features/toolChest/model/imagePlacement.ts pure image overrides, ghost geometry and placed image item
   features/toolChest/io/imageToolIntake.ts reuse of image import limits, final-byte SHA-256 and resource conversion

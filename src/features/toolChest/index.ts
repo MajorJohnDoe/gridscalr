@@ -309,3 +309,34 @@ export {
   type SvgSanitizeError,
   type SvgSanitizeResult,
 } from "../../model/svgSanitize";
+export {
+  applyFieldSetToolToProject,
+  previewFieldSetToolForProject,
+  saveFieldSetTool,
+  type FieldSetApplyFailure,
+  type FieldSetApplyOutcome,
+  type SaveFieldSetToolRequest,
+} from "./fieldSetTools";
+export {
+  openFieldSetToolSaveDialog,
+  type FieldSetSaveDialogOptions,
+} from "./ui/fieldSetSaveDialog";
+export { openFieldSetApplyDialog } from "./ui/fieldSetApplyDialog";
+export {
+  buildFieldSetToolSnapshot,
+  validateFieldSetToolSnapshot,
+  type FieldSetSnapshotProblem,
+} from "./model/fieldSetSnapshot";
+export {
+  buildFieldSetTool,
+  executeFieldSetToolApply,
+  fieldSetToolApplyBlocked,
+  fieldSetToolSummary,
+  previewFieldSetToolApply,
+  visibleFieldSetToolConflicts,
+  type BuildFieldSetToolOptions,
+  type FieldSetFieldLimit,
+  type FieldSetToolApplyOptions,
+  type FieldSetToolApplyPreview,
+  type FieldSetToolExecuteResult,
+} from "./model/fieldSetTool";

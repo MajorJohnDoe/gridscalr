@@ -117,7 +117,8 @@ and [macOS Gatekeeper](#macos-gatekeeper) before the first launch.
   31) and this computer, mixed tool types with copy-on-place placement, PNG/JPEG
   image tools with cached thumbnails and resource-backed placement, sanitized
   SVG tools with a strict XML allowlist, cached previews and true-vector
-  canvas/PNG/PDF rendering, takeoff template reference tiles added from
+  canvas/PNG/PDF rendering, field-set tools with an explicit conflict preview,
+  takeoff template reference tiles added from
   **Save as template…**, dynamic `{user}`/`{date}`/`{time}` text tokens, per-set
   `.gridscalr-tools` export/import and opt-in local sets in project packages.
   Copies are independent; the original always stays in its home.

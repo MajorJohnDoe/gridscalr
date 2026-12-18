@@ -1,4 +1,5 @@
 import { fieldSetsForScope, fieldsForScope, openFieldsDialog } from "../../fields";
+import { openFieldSetToolSaveDialog } from "../../toolChest";
 import { countTypeLabel } from "../../../model/countTypes";
 import { itemKindLabel } from "../../../model/measure";
 import type { FieldDefinition, FieldScope } from "../../../model/types";
@@ -54,6 +55,17 @@ export function fieldsSection(onReturn: () => void): HTMLElement {
         el("span", "takeoff-field-meta", t(`fields.scope.${set.scope}` as MessageKey)),
         el("span", "takeoff-field-meta", t("fields.setFieldCount", { count: set.fieldIds.length })),
       );
+      const saveTool = el(
+        "button",
+        "btn btn-small btn-ghost field-set-save-tool-btn",
+        t("fields.saveAsTool"),
+      ) as HTMLButtonElement;
+      saveTool.type = "button";
+      saveTool.setAttribute("aria-label", t("fields.saveAsToolAria", { name: set.name }));
+      saveTool.addEventListener("click", () => {
+        void openFieldSetToolSaveDialog({ fieldSetId: set.id });
+      });
+      item.append(saveTool);
       list.append(item);
     }
     setsBlock.append(list);

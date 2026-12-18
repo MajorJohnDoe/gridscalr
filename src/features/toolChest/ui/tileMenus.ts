@@ -14,6 +14,7 @@ import {
   updateToolForHome,
 } from "../tools";
 import { openUpdateToolDialog } from "./saveDialog";
+import { openFieldSetApplyDialog } from "./fieldSetApplyDialog";
 
 /**
  * Tool-tile menus and tile activation: arming a tool, template application,
@@ -33,6 +34,11 @@ export async function activateTile(
       const ok = await applyTemplateRef(ref, source);
       if (ok) refresh();
     }
+    return;
+  }
+  if (hit.tool.type === "fieldSet") {
+    const applied = await openFieldSetApplyDialog(hit.tool, source);
+    if (applied) refresh();
     return;
   }
   const ok = await armTool(source, hit.set.id, hit.tool.id);
@@ -70,8 +76,14 @@ export function showTileMenu(
     return;
   }
   items.push({
-    label: t(tool.mode === "copy" ? "toolChest.mode.copy" : "toolChest.mode.properties"),
-    icon: "target",
+    label: t(
+      tool.type === "fieldSet"
+        ? "toolChest.fieldSet.applyAction"
+        : tool.mode === "copy"
+          ? "toolChest.mode.copy"
+          : "toolChest.mode.properties",
+    ),
+    icon: tool.type === "fieldSet" ? "grid" : "target",
     action: () => void activateTile(hit, source, refresh),
   });
   items.push(
@@ -103,12 +115,16 @@ export function showTileMenu(
         refresh();
       },
     },
-    {
-      label: t("toolChest.updateToolFromSelection"),
-      icon: "refresh",
-      disabled: readOnly || !store.primarySelection,
-      action: () => void openUpdateToolDialog(source, hit.set.id, tool).then(() => refresh()),
-    },
+    ...(tool.type === "fieldSet"
+      ? []
+      : [
+          {
+            label: t("toolChest.updateToolFromSelection"),
+            icon: "refresh",
+            disabled: readOnly || !store.primarySelection,
+            action: () => void openUpdateToolDialog(source, hit.set.id, tool).then(() => refresh()),
+          },
+        ]),
   );
   const otherSets = setsForHome(source).filter((set) => set.id !== hit.set.id);
   if (otherSets.length) {
