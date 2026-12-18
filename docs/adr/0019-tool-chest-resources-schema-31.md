@@ -1,10 +1,10 @@
 # ADR 0019: Verktygslådan resources, schema 31, IndexedDB library and exchange v2
 
-- Status: Accepted; Phase 2A foundation implemented for [#577](https://github.com/MajorJohnDoe/gridscalr/issues/577) on epic [#572](https://github.com/MajorJohnDoe/gridscalr/issues/572)
+- Status: Accepted; Phase 2A foundation implemented for [#577](https://github.com/MajorJohnDoe/gridscalr/issues/577) on epic [#572](https://github.com/MajorJohnDoe/gridscalr/issues/572); normalized SVG artwork additively extended with schema 32 local clipPath data (ADR 0020, issue [#601](https://github.com/MajorJohnDoe/gridscalr/issues/601))
 - Date: 2026-12-17
 - Deciders: GridScalr maintainer
 - Supersedes: none
-- Related: [0001](0001-feature-modules.md), [0010](0010-project-file-integrity.md), [0013](0013-module-first-foundation.md), [0018](0018-tool-chest-schema-30.md)
+- Related: [0001](0001-feature-modules.md), [0010](0010-project-file-integrity.md), [0013](0013-module-first-foundation.md), [0018](0018-tool-chest-schema-30.md), [0020](0020-svg-sanitizer-and-rendering.md)
 
 ## Context
 
@@ -123,6 +123,13 @@ data URL, or the canonical JSON serialization (sorted object keys) of
 absent. The validator reports a missing hash as a warning, not an error, so
 pre-31 projects open unchanged. Invalid asset kind/mime pairing, invalid or
 duplicate hashes and malformed SVG artwork are reported by the project doctor.
+Schema 32 (ADR [0020](0020-svg-sanitizer-and-rendering.md), issue
+[#601](https://github.com/MajorJohnDoe/gridscalr/issues/601)) keeps every
+schema 31 contract above and additively extends `SvgArtwork` with optional
+`clips`, root/primitive `clipPath` ids and `clipRule`; its deterministic
+31 → 32 migration adds nothing and the current resource validator covers clip
+data in exchange v2, packages and the local library without an exchange format
+bump.
 
 #### Normalized sanitized-SVG artwork
 

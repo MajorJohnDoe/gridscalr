@@ -1,6 +1,7 @@
 import { DEFAULT_COLOR, canonicalColor } from "./color";
 import { primitiveToPath } from "./svgGeometry";
 import { svgPaintToRgba, type SvgRgba } from "./svgPaint";
+import { resolveSvgClipGeometry } from "./svgClip";
 import {
   IDENTITY_MATRIX,
   isFiniteMatrix,
@@ -10,7 +11,13 @@ import {
   translateMatrix,
   type Matrix,
 } from "./svgTransform";
-import { type SvgArtwork, type SvgPrimitive, type SvgStyle, type SvgViewBox } from "./svgArtwork";
+import {
+  type SvgArtwork,
+  type SvgClipDefinition,
+  type SvgPrimitive,
+  type SvgStyle,
+  type SvgViewBox,
+} from "./svgArtwork";
 import { isValidSvgArtwork } from "./svgArtworkValidation";
 import type { Point } from "./types";
 
@@ -18,8 +25,13 @@ import type { Point } from "./types";
  * Shared normalized-vector scene (ADR 0020) consumed by the canvas, PNG
  * composition, PDF export, ghost preview and thumbnails. One traversal owns
  * style inheritance, transform composition, defaults and opacity so both
- * renderers draw the same ordered vector leaves.
+ * renderers draw the same ordered vector leaves and destination-space clips.
  */
+
+export interface SvgSceneClip {
+  commands: ReturnType<typeof primitiveToPath>;
+  fillRule: "nonzero" | "evenodd";
+}
 
 export interface SvgSceneLeaf {
   commands: ReturnType<typeof primitiveToPath>;
@@ -34,6 +46,8 @@ export interface SvgSceneLeaf {
   lineCap: "butt" | "round" | "square";
   lineJoin: "miter" | "round" | "bevel";
   dashArray: number[];
+  /** Destination-space clip paths intersected around this leaf (empty = unclipped). */
+  clips: SvgSceneClip[];
 }
 
 export interface SvgScene {
@@ -151,8 +165,28 @@ export function buildSvgScene(
   const baseOpacity = clampAlpha(options.opacity ?? 1);
   const rootMatrix = options.matrix ?? IDENTITY_MATRIX;
   if (!isFiniteMatrix(rootMatrix)) return null;
+  const clipMap = new Map<string, SvgClipDefinition>();
+  for (const clip of artwork.clips ?? []) clipMap.set(clip.id, clip);
+  const resolveClip = (id: string, matrix: Matrix): SvgSceneClip[] | null => {
+    const definition = clipMap.get(id);
+    if (!definition) return null;
+    const resolved = resolveSvgClipGeometry(definition, matrix);
+    if (!resolved || !resolved.commands.length) return null;
+    return [{ commands: resolved.commands, fillRule: resolved.fillRule }];
+  };
+  let initialClips: SvgSceneClip[] = [];
+  if (artwork.clipPath !== undefined) {
+    const resolved = resolveClip(artwork.clipPath, rootMatrix);
+    if (!resolved) return { viewBox: artwork.viewBox, leaves: [] };
+    initialClips = resolved;
+  }
   const leaves: SvgSceneLeaf[] = [];
-  const visit = (primitive: SvgPrimitive, parentMatrix: Matrix, parent: EffectiveStyle): void => {
+  const visit = (
+    primitive: SvgPrimitive,
+    parentMatrix: Matrix,
+    parent: EffectiveStyle,
+    inheritedClips: SvgSceneClip[],
+  ): void => {
     const transform = primitive.style?.transform;
     const localMatrix = transform ? ([...transform] as Matrix) : null;
     if (localMatrix && !isFiniteMatrix(localMatrix)) return;
@@ -161,9 +195,15 @@ export function buildSvgScene(
     // even though every stored transform is individually finite. Skip that
     // subtree/leaf consistently in canvas, PNG, thumbnail and PDF.
     if (!isFiniteMatrix(matrix)) return;
+    let clips = inheritedClips;
+    if (primitive.clipPath !== undefined) {
+      const resolved = resolveClip(primitive.clipPath, matrix);
+      if (!resolved) return;
+      clips = [...inheritedClips, ...resolved];
+    }
     const style = inheritStyle(parent, primitive.style);
     if (primitive.type === "group") {
-      for (const child of primitive.children) visit(child, matrix, style);
+      for (const child of primitive.children) visit(child, matrix, style, clips);
       return;
     }
     const commands = cachedPath(primitive);
@@ -185,10 +225,11 @@ export function buildSvgScene(
       lineCap: style.lineCap,
       lineJoin: style.lineJoin,
       dashArray: style.dashArray,
+      clips,
     });
   };
   for (const primitive of artwork.elements) {
-    visit(primitive, rootMatrix, DEFAULT_INHERITED);
+    visit(primitive, rootMatrix, DEFAULT_INHERITED, initialClips);
   }
   return { viewBox: artwork.viewBox, leaves };
 }

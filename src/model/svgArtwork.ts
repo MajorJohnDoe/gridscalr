@@ -1,10 +1,9 @@
 import type { Point } from "./types";
 
 /**
- * Schema 31 normalized sanitized-SVG artwork (ADR 0019). Raw SVG markup is
- * never stored: the Phase 2C sanitizer will emit this primitive model, and
- * Phase 2A defines and structurally validates it. Limits and style checks
- * live here so the model, project doctor and exchange parser share one rule.
+ * Schema 32 normalized sanitized-SVG artwork (ADR 0019, ADR 0020). Raw SVG
+ * markup is never stored: the sanitizer emits this primitive model and clip
+ * geometry; the model, project doctor and exchange parser share one rule.
  */
 
 export const SVG_MAX_BYTES = 2 * 1024 * 1024;
@@ -46,6 +45,8 @@ export type SvgPathCommand =
 interface SvgPrimitiveBase {
   id?: string;
   style?: SvgStyle;
+  /** Schema 32: local clipPath definition id applied to this element/subtree. */
+  clipPath?: string;
 }
 
 export interface SvgGroupPrimitive extends SvgPrimitiveBase {
@@ -105,9 +106,25 @@ export type SvgPrimitive =
   | SvgLinePrimitive
   | SvgPolyPrimitive;
 
+/**
+ * One normalized local `clipPath` definition. Clip shapes and groups are
+ * flattened to a single path in the clipPath's user space (internal and group
+ * transforms are baked into the command points) with the effective clip rule;
+ * the referencing element's transform is applied later by the shared scene.
+ */
+export interface SvgClipDefinition {
+  id: string;
+  clipRule?: "nonzero" | "evenodd";
+  commands: SvgPathCommand[];
+}
+
 export interface SvgArtwork {
   version: 1;
   viewBox: SvgViewBox;
+  /** Schema 32: normalized clip definitions in document order. */
+  clips?: SvgClipDefinition[];
+  /** Schema 32: optional root-level clip reference. */
+  clipPath?: string;
   elements: SvgPrimitive[];
   elementCount: number;
   pathPointCount: number;
@@ -139,7 +156,10 @@ export function isSafeSvgId(value: unknown): value is string {
 }
 
 /** Computes the declared structural counts for a fresh artwork model. */
-export function measureSvgElements(elements: readonly SvgPrimitive[]): {
+export function measureSvgElements(
+  elements: readonly SvgPrimitive[],
+  clips: readonly SvgClipDefinition[] = [],
+): {
   elementCount: number;
   pathPointCount: number;
   maxDepth: number;
@@ -161,5 +181,10 @@ export function measureSvgElements(elements: readonly SvgPrimitive[]): {
     }
   };
   walk(elements, 1);
+  for (const clip of clips) {
+    elementCount += 1;
+    maxDepth = Math.max(maxDepth, 1);
+    for (const command of clip.commands) pathPointCount += command.points.length;
+  }
   return { elementCount, pathPointCount, maxDepth };
 }

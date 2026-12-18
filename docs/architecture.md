@@ -332,10 +332,14 @@ src/
   model/schema28Integrity.ts schema 28 referential-integrity rules called by model/integrity.ts
   model/schema29Integrity.ts schema 29 takeoff-template integrity rules called by model/integrity.ts
   model/schema30Integrity.ts schema 30 tool-chest and dynamic-text integrity rules
-  model/schema31Integrity.ts schema 31 asset/hash/SVG/resource/snapshot integrity rules
+  model/schema31Integrity.ts schema 31+ asset/hash/SVG clip/resource/snapshot integrity rules
   model/assets.ts        schema 31 asset kinds, content descriptors, limits and canonical JSON
   model/svgArtwork.ts    normalized sanitized-SVG primitives, limits, safe paint/id and element measurement
   model/svgArtworkValidation.ts structural SVG artwork validation called by the doctor and parser
+  model/svgClip.ts       local clip-path URL parsing, affine clip command transform and scene clip resolution
+  model/svgClipValidation.ts schema 32 clip definition and reference validation
+  model/svgSanitizeClip.ts defs/clipPath allowlist walk, units/cycles/reference checks and deterministic clip flattening
+  model/svgSanitizeRoot.ts root SVG metadata validation
   model/svgXml.ts        strict bounded XML tokenizer/parser and standard SVG 1.1 DOCTYPE allowlist
   model/svgPaint.ts      closed SVG paint parser (basic/hex/rgb with integer or percentage channels) and canonical hex/alpha conversion
   model/svgNumbers.ts    strict finite coordinate/number scanner
@@ -355,11 +359,12 @@ src/
   model/toolChest.ts     schema 30/31 Tool Chest types, Phase 2 payloads and icon/colour catalogues
   io/projectFile/schema30.ts deterministic schema 29 -> 30 migration
   io/projectFile/schema31.ts deterministic schema 30 -> 31 migration
+  io/projectFile/schema32.ts deterministic schema 31 -> 32 migration (adds nothing)
   io/projectFile/toolChest.ts tool-chest normalization and shared parser
   io/projectFile/toolChestResources.ts schema 31 payload/snapshot normalization
   io/toolChestLibrary.ts legacy Tool Chest localStorage storage and save-as-template facade
   state/toolChestSession.ts session-only active Tool Chest set pointer shared across features
-  features/toolChest/    Tool Chest model, controller, IndexedDB local library, exchange v1/v2, storage manager and panel (schema 31, ADR 0018/0019)
+  features/toolChest/    Tool Chest model, controller, IndexedDB local library, exchange v1/v2, storage manager and panel (schema 31/32, ADR 0018/0019/0020)
   features/toolChest/fieldSetTools.ts field-set tool save/preview/apply controller
   features/toolChest/model/fieldSetSnapshot.ts field-set snapshot builder and strict validator
   features/toolChest/model/fieldSetTool.ts field-set tool builder and shared conflict apply plan
@@ -475,13 +480,13 @@ docs/workflows.md        role-based guides for operations and property managemen
 docs/shortcuts.md        in-app keyboard reference
 docs/screenshots/        versioned screenshots and capture manifest
 tests/                   geometry, quick areas, snap, text layout, calibration, layers, quantities, selection/clipboard, hit-testing, project files, PDF export, page thumbnails, SHA-256, Markdown, help images, demo project, canvas geometry, autosave and the model-to-feature boundary scan
-tests/robustness/        seeded page/save sequences, competing saves, the schema 1–31 migration corpus and source-storage gates
+tests/robustness/        seeded page/save sequences, competing saves, the schema 1–32 migration corpus and source-storage gates
 fixtures/legacy/         committed project fixtures for every supported schema; generate with scripts/make-legacy-fixtures.mjs
 scripts/plan-geometry.mjs shared geometry for the industrial sample set
 scripts/make-industrial-fixture.mjs reproducible three-sheet industrial PDF generator
 scripts/make-fixture.mjs legacy A4 sample generator
 scripts/make-demo-project.mjs deterministic documentation project
-scripts/make-legacy-fixtures.mjs generator for the schema 1–31 migration corpus
+scripts/make-legacy-fixtures.mjs generator for the schema 1–32 migration corpus
 scripts/ui-harness.mjs shared Playwright server and demo-project helpers
 scripts/smoke-ui.mjs Playwright smoke test for open, measure, help and save
 scripts/canvas-regression.mjs pointer-level canvas gesture regressions
@@ -541,7 +546,7 @@ Key design choices:
 ## Planned foundation work
 
 The data-integrity work is accepted and progressively implemented. The source
-map above describes the current schema 31 code. Schema 28 is the first drift
+map above describes the current schema 32 code. Schema 28 is the first drift
 slice: custom field definitions, field sets, spaces, schedules, schedule
 placements and card visibility settings are stored and validated. Their editors,
 the Takeoff tab, the Takeoff settings hub, table rendering, the CSV round-trip
@@ -570,7 +575,7 @@ Do not describe these behaviours as shipped until their migrations and UI land.
 - `npm run check:file-budgets` compares every TypeScript and CSS file under `src` and every Rust file under `src-tauri/src` with `file-budgets.json`. Frontend files default to 700 lines; every file under `src/features/**` has a 400-line directory budget unless `file-budgets.json` carries a reviewed exception that predates the rule (`src/features/schematics/model/sheetTemplate.ts` is the only one), and other directories keep stricter limits. Rust files default to 400 lines. Listed legacy files may only shrink, a Rust exception must record a reviewed reason, and CI fails when a budget is exceeded or an exception is stale. `--update` may raise an existing exception but refuses a new oversized file.
 - `npm run lint` runs the type-aware ESLint checks for asynchronous calls, promise-returning handlers, type-only imports and exhaustive switches, plus the integration-module import boundary and the line budget. TypeScript 7 has no compiler API yet, so ESLint uses the official `@typescript/typescript6` alias while `npx tsc` remains TypeScript 7.
 - `npm run test:coverage` runs the same Vitest suite with the v8 coverage provider and writes text, HTML and `json-summary` reports to `coverage/`. CI uploads the report as an artifact; no threshold is enforced yet.
-- `npm run test:robustness` runs `tests/robustness/` as a named gate. The normal suite includes it; CI also runs the focused command. It covers seeded page identity, competing saves, the schema 1–31 corpus and source storage.
+- `npm run test:robustness` runs `tests/robustness/` as a named gate. The normal suite includes it; CI also runs the focused command. It covers seeded page identity, competing saves, the schema 1–32 corpus and source storage.
 - `npm run test:ui` and `npm run test:canvas` drive the browser fallback with Playwright.
 - `npm run test:count` drives the full count workflow: custom type creation, placement, pieces per object, Markups count-type filtering/grouping, quantities and presets.
 - `npm run test:touch` covers two-finger pan, pinch zoom and one-finger count placement.

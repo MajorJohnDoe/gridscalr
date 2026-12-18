@@ -2,7 +2,7 @@ import { parseTransformList, type Matrix } from "./svgTransform";
 import {
   PRESENTATION_ATTRIBUTES,
   parseStyleAttributes,
-  unsafeCssValue,
+  unsafeStyleAttribute,
   type SvgColorContext,
 } from "./svgStyle";
 import type { XmlAttribute, XmlElement } from "./svgXml";
@@ -74,7 +74,7 @@ export function forbiddenElementCode(lower: string): string | null {
     return "gradientForbidden";
   }
   if (lower === "filter" || /^fe[a-z]+$/.test(lower)) return "filterForbidden";
-  if (lower === "mask" || lower === "clippath") return "maskForbidden";
+  if (lower === "mask") return "maskForbidden";
   if (
     lower === "animate" ||
     lower === "animatetransform" ||
@@ -202,7 +202,7 @@ export function scanIgnoredAttributes(
       return fail("externalReferenceForbidden", attribute.name.slice(0, 40));
     }
     if (attrLocal === "style") {
-      const unsafe = unsafeCssValue(attribute.value);
+      const unsafe = unsafeStyleAttribute(attribute.value);
       if (unsafe) return fail(unsafe, "style");
     }
   }
@@ -274,6 +274,8 @@ export function parseElementStyle(attributes: readonly XmlAttribute[]):
       style?: SvgStyle;
       color?: SvgColorContext;
       displayNone?: boolean;
+      clipPath?: string;
+      clipRule?: "nonzero" | "evenodd";
       matrix: Matrix | null;
       id?: string;
     }
@@ -308,6 +310,8 @@ export function parseElementStyle(attributes: readonly XmlAttribute[]):
     ...(parsedStyle.style ? { style: parsedStyle.style } : {}),
     ...(parsedStyle.color ? { color: parsedStyle.color } : {}),
     ...(parsedStyle.displayNone ? { displayNone: true } : {}),
+    ...(parsedStyle.clipPath !== undefined ? { clipPath: parsedStyle.clipPath } : {}),
+    ...(parsedStyle.clipRule ? { clipRule: parsedStyle.clipRule } : {}),
     matrix,
     ...(rawId !== undefined ? { id: rawId } : {}),
   };

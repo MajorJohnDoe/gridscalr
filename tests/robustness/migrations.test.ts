@@ -20,6 +20,7 @@ const FIXTURES: ReadonlyArray<{ version: number; file: string }> = [
   { version: 29, file: "schema-29.gridscalr" },
   { version: 30, file: "schema-30.gridscalr" },
   { version: 31, file: "schema-31.gridscalr" },
+  { version: 32, file: "schema-32.gridscalr" },
 ];
 
 function fixtureText(file: string): string {
@@ -291,7 +292,28 @@ function expectIntroducedFields(version: number, project: Project): void {
       expect(svg.kind).toBe("svg");
       expect(svg.mime).toBe("image/svg+xml");
       expect(svg.svg?.viewBox).toEqual({ x: 0, y: 0, width: 24, height: 24 });
-      expect(svg.svg?.elementCount).toBe(3);
+      if (version >= 32) {
+        expect(svg.svg?.elementCount).toBe(4);
+        expect(svg.svg?.pathPointCount).toBe(7);
+        expect(svg.svg?.clips).toEqual([
+          {
+            id: "frameClip",
+            clipRule: "nonzero",
+            commands: [
+              { op: "M", points: [{ x: 2, y: 2 }] },
+              { op: "L", points: [{ x: 22, y: 2 }] },
+              { op: "L", points: [{ x: 22, y: 22 }] },
+              { op: "L", points: [{ x: 2, y: 22 }] },
+              { op: "Z", points: [] },
+            ],
+          },
+        ]);
+        expect(svg.svg?.elements[0].clipPath).toBe("frameClip");
+      } else {
+        expect(svg.svg?.elementCount).toBe(3);
+        expect(svg.svg?.clips).toBeUndefined();
+        expect(svg.svg?.elements[0].clipPath).toBeUndefined();
+      }
       const imageTool = set.tools[3];
       expect(imageTool.payload?.assetHash).toBe(logo.sha256);
       expect(imageTool.payload?.assetKind).toBe("png");
@@ -332,7 +354,7 @@ describe("migration corpus", () => {
     expect(FIXTURES.map((entry) => entry.version)).toEqual(
       Array.from({ length: SCHEMA_VERSION }, (_, index) => index + 1),
     );
-    expect(SCHEMA_VERSION).toBe(31);
+    expect(SCHEMA_VERSION).toBe(32);
   });
 
   for (const { version, file } of FIXTURES) {
@@ -381,6 +403,7 @@ describe("migration corpus", () => {
       expect(roundTrip.layers.map((layer) => [layer.id, layer.parentId])).toEqual(
         first.layers.map((layer) => [layer.id, layer.parentId]),
       );
+      expect(roundTrip.assets).toEqual(first.assets);
     });
   }
 

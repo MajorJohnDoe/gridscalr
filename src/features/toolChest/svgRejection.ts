@@ -65,6 +65,22 @@ function errorKey(code: string): RejectionKey {
       return "toolChest.svg.rejectedFilter";
     case "maskForbidden":
       return "toolChest.svg.rejectedMask";
+    case "clipPathOutsideDefs":
+      return "toolChest.svg.rejectedClipPathOutsideDefs";
+    case "duplicateClipPathId":
+      return "toolChest.svg.rejectedDuplicateClip";
+    case "unsupportedClipPathUnits":
+      return "toolChest.svg.rejectedClipUnits";
+    case "invalidClipPath":
+      return "toolChest.svg.rejectedClip";
+    case "unknownClipPath":
+      return "toolChest.svg.rejectedUnknownClip";
+    case "cyclicClipPath":
+      return "toolChest.svg.rejectedCyclicClip";
+    case "clipPathReferenceForbidden":
+      return "toolChest.svg.rejectedNestedClip";
+    case "mixedClipRule":
+      return "toolChest.svg.rejectedMixedClipRule";
     case "unsupportedElement":
       return "toolChest.svg.rejectedElement";
     case "unsupportedAttribute":

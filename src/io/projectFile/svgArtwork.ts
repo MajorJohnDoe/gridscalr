@@ -6,6 +6,7 @@ import {
   SVG_MAX_PATH_POINTS,
   measureSvgElements,
   type SvgArtwork,
+  type SvgClipDefinition,
   type SvgPathCommand,
   type SvgPrimitive,
   type SvgStyle,
@@ -19,9 +20,10 @@ import {
   SVG_TOP_LEVEL_KEYS,
   SVG_VIEWBOX_KEYS,
 } from "../../model/svgArtworkValidation";
+import { SVG_CLIP_KEYS } from "../../model/svgClipValidation";
 
 /**
- * Normalization for stored schema 31 SVG artwork (ADR 0019). The model layer
+ * Normalization for stored schema 32 SVG artwork and clip data (ADR 0019, ADR 0020). The model layer
  * validates bounds and limits; this reader preserves finite out-of-bounds
  * values so the project doctor can report them, while truncating unbounded
  * arrays/recursion and dropping malformed entries with a load-report count.
@@ -119,13 +121,39 @@ function coerceCommands(value: unknown, report: Report): SvgPathCommand[] {
   return commands;
 }
 
+function coerceClipDefinition(value: unknown, report: Report): SvgClipDefinition | null {
+  if (!isObject(value)) {
+    report("droppedSvgElement");
+    return null;
+  }
+  if (hasUnknownKeys(value, SVG_CLIP_KEYS)) report("repairedSvgArtwork");
+  const id = typeof value.id === "string" ? value.id.slice(0, 128) : "";
+  if (value.id !== undefined && typeof value.id !== "string") report("repairedSvgArtwork");
+  if (!Array.isArray(value.commands)) {
+    report("droppedSvgElement");
+    return null;
+  }
+  const clip: SvgClipDefinition = { id, commands: coerceCommands(value.commands, report) };
+  if (typeof value.clipRule === "string") {
+    clip.clipRule = value.clipRule.slice(0, 16) as SvgClipDefinition["clipRule"];
+  } else if (value.clipRule !== undefined) {
+    report("repairedSvgArtwork");
+  }
+  return clip;
+}
+
 function coercePrimitive(value: unknown, depth: number, report: Report): SvgPrimitive | null {
   if (!isObject(value) || depth > SVG_MAX_DEPTH + 1) {
     report("droppedSvgElement");
     return null;
   }
-  const base: { id?: string; style?: SvgStyle } = {};
+  const base: { id?: string; style?: SvgStyle; clipPath?: string } = {};
   if (typeof value.id === "string") base.id = value.id.slice(0, 128);
+  if (typeof value.clipPath === "string") {
+    base.clipPath = value.clipPath.slice(0, 128);
+  } else if (value.clipPath !== undefined) {
+    report("repairedSvgArtwork");
+  }
   const style = coerceStyle(value.style, report);
   if (style) base.style = style;
   const type = value.type;
@@ -247,13 +275,31 @@ export function normalizeSvgArtwork(value: unknown, report?: Report): SvgArtwork
     .slice(0, SVG_MAX_ELEMENTS)
     .map((element) => coercePrimitive(element, 1, emit))
     .filter((element): element is SvgPrimitive => element !== null);
-  const measured = measureSvgElements(elements);
+  let clips: SvgClipDefinition[] | undefined;
+  if (value.clips !== undefined) {
+    if (!Array.isArray(value.clips)) {
+      emit("repairedSvgArtwork");
+    } else {
+      if (value.clips.length > SVG_MAX_ELEMENTS) emit("repairedSvgArtwork");
+      const coerced = value.clips
+        .slice(0, SVG_MAX_ELEMENTS)
+        .map((clip) => coerceClipDefinition(clip, emit))
+        .filter((clip): clip is SvgClipDefinition => clip !== null);
+      if (coerced.length) clips = coerced;
+    }
+  }
+  let clipPath: string | undefined;
+  if (typeof value.clipPath === "string") clipPath = value.clipPath.slice(0, 128);
+  else if (value.clipPath !== undefined) emit("repairedSvgArtwork");
+  const measured = measureSvgElements(elements, clips ?? []);
   const rawCount = finite(value.elementCount);
   const rawPoints = finite(value.pathPointCount);
   const rawDepth = finite(value.maxDepth);
   const artwork: SvgArtwork = {
     version: 1,
     viewBox,
+    ...(clips ? { clips } : {}),
+    ...(clipPath !== undefined ? { clipPath } : {}),
     elements,
     elementCount:
       rawCount !== null && Number.isInteger(rawCount) ? rawCount : measured.elementCount,

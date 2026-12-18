@@ -5,8 +5,11 @@ import {
   PDFOperatorNames,
   appendBezierCurve,
   appendQuadraticCurve,
+  clip,
+  clipEvenOdd,
   closePath,
   concatTransformationMatrix,
+  endPath,
   fill,
   fillAndStroke,
   lineTo,
@@ -30,13 +33,13 @@ import { imageOpacity } from "../../../model/images";
 import { resolveItemColor } from "../../../model/layers";
 import { buildSvgScene, rotationAroundMatrix, viewBoxToRectMatrix } from "../../../model/svgScene";
 import { isFiniteMatrix, multiplyMatrix, type Matrix } from "../../../model/svgTransform";
-import type { SvgArtwork } from "../../../model/svgArtwork";
+import type { SvgArtwork, SvgPathCommand } from "../../../model/svgArtwork";
 import type { MarkupItem, Project } from "../../../model/types";
 
 /**
  * True-vector PDF adapter over the shared SVG scene (ADR 0020). Emits page
- * content operators (matrix, colours, line style, path, fill/stroke and an
- * ExtGState alpha pair) and never embeds an image or rasterizes a supported
+ * content operators (true vector clip `W`/`W* n`, matrix, colours, line style,
+ * path, fill/stroke and an ExtGState alpha pair) and never embeds an image or rasterizes a supported
  * element. Missing or invalid artwork/hash draws nothing.
  */
 
@@ -77,6 +80,38 @@ function svgAssetArtwork(project: Project, item: MarkupItem): SvgArtwork | null 
   return asset.svg;
 }
 
+function appendPathOperators(operators: PDFOperator[], commands: readonly SvgPathCommand[]): void {
+  for (const command of commands) {
+    if (command.op === "M") {
+      operators.push(moveTo(command.points[0].x, command.points[0].y));
+    } else if (command.op === "L") {
+      operators.push(lineTo(command.points[0].x, command.points[0].y));
+    } else if (command.op === "Q") {
+      operators.push(
+        appendQuadraticCurve(
+          command.points[0].x,
+          command.points[0].y,
+          command.points[1].x,
+          command.points[1].y,
+        ),
+      );
+    } else if (command.op === "C") {
+      operators.push(
+        appendBezierCurve(
+          command.points[0].x,
+          command.points[0].y,
+          command.points[1].x,
+          command.points[1].y,
+          command.points[2].x,
+          command.points[2].y,
+        ),
+      );
+    } else {
+      operators.push(closePath());
+    }
+  }
+}
+
 export function drawSvgImageItem(
   page: PDFPage,
   viewport: PageViewport,
@@ -106,8 +141,14 @@ export function drawSvgImageItem(
 
   for (const leaf of scene.leaves) {
     if (!isFiniteMatrix(leaf.matrix)) continue;
-    const operators = [];
+    if (leaf.clips.some((clipPath) => !clipPath.commands.length)) continue;
+    const operators: PDFOperator[] = [];
     operators.push(pushGraphicsState());
+    for (const clipPath of leaf.clips) {
+      appendPathOperators(operators, clipPath.commands);
+      operators.push(clipPath.fillRule === "evenodd" ? clipEvenOdd() : clip());
+      operators.push(endPath());
+    }
     operators.push(concatTransformationMatrix(...leaf.matrix));
     const graphicsState = page.doc.context.obj({
       Type: "ExtGState",
@@ -126,35 +167,7 @@ export function drawSvgImageItem(
       operators.push(setLineJoin(joinStyle(leaf.lineJoin)));
       operators.push(setDashPattern(leaf.dashArray, 0));
     }
-    for (const command of leaf.commands) {
-      if (command.op === "M") {
-        operators.push(moveTo(command.points[0].x, command.points[0].y));
-      } else if (command.op === "L") {
-        operators.push(lineTo(command.points[0].x, command.points[0].y));
-      } else if (command.op === "Q") {
-        operators.push(
-          appendQuadraticCurve(
-            command.points[0].x,
-            command.points[0].y,
-            command.points[1].x,
-            command.points[1].y,
-          ),
-        );
-      } else if (command.op === "C") {
-        operators.push(
-          appendBezierCurve(
-            command.points[0].x,
-            command.points[0].y,
-            command.points[1].x,
-            command.points[1].y,
-            command.points[2].x,
-            command.points[2].y,
-          ),
-        );
-      } else {
-        operators.push(closePath());
-      }
-    }
+    appendPathOperators(operators, leaf.commands);
     if (leaf.fill && leaf.stroke) {
       operators.push(
         leaf.fillRule === "evenodd"

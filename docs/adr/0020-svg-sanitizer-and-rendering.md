@@ -1,10 +1,10 @@
 # ADR 0020: Strict SVG sanitizer, shared vector rendering and SVG tools
 
-- Status: Accepted; Phase 2C foundation implemented for [#583](https://github.com/MajorJohnDoe/gridscalr/issues/583) on epic [#572](https://github.com/MajorJohnDoe/gridscalr/issues/572); closed editor-metadata compatibility amended for [#592](https://github.com/MajorJohnDoe/gridscalr/issues/592); elliptical-arc conversion amended for [#596](https://github.com/MajorJohnDoe/gridscalr/issues/596); standard SVG 1.1 DOCTYPE, `xml:space` and root viewport compatibility amended for [#597](https://github.com/MajorJohnDoe/gridscalr/issues/597); harmless default/hint style properties amended for [#598](https://github.com/MajorJohnDoe/gridscalr/issues/598); unit-suffixed `stroke-width` and CSS percentage `rgb()`/`rgba()` channels amended for [#599](https://github.com/MajorJohnDoe/gridscalr/issues/599); bounded miter-limit/dash-offset, `paint-order` and `clip-rule` hints amended for [#600](https://github.com/MajorJohnDoe/gridscalr/issues/600)
-- Date: 2026-12-17 (editor metadata amendment 2026-12-18; arc conversion amendment 2026-12-18; DOCTYPE and viewport amendment 2026-12-18; default/hint style amendment 2026-12-18; stroke-width and percentage RGB channel amendment 2026-12-18; stroke hint grammar amendment 2026-12-18)
+- Status: Accepted; Phase 2C foundation implemented for [#583](https://github.com/MajorJohnDoe/gridscalr/issues/583) on epic [#572](https://github.com/MajorJohnDoe/gridscalr/issues/572); closed editor-metadata compatibility amended for [#592](https://github.com/MajorJohnDoe/gridscalr/issues/592); elliptical-arc conversion amended for [#596](https://github.com/MajorJohnDoe/gridscalr/issues/596); standard SVG 1.1 DOCTYPE, `xml:space` and root viewport compatibility amended for [#597](https://github.com/MajorJohnDoe/gridscalr/issues/597); harmless default/hint style properties amended for [#598](https://github.com/MajorJohnDoe/gridscalr/issues/598); unit-suffixed `stroke-width` and CSS percentage `rgb()`/`rgba()` channels amended for [#599](https://github.com/MajorJohnDoe/gridscalr/issues/599); bounded miter-limit/dash-offset, `paint-order` and `clip-rule` hints amended for [#600](https://github.com/MajorJohnDoe/gridscalr/issues/600); local `clipPath` support, schema 32 clip data and shared vector clipping amended for [#601](https://github.com/MajorJohnDoe/gridscalr/issues/601)
+- Date: 2026-12-17 (editor metadata amendment 2026-12-18; arc conversion amendment 2026-12-18; DOCTYPE and viewport amendment 2026-12-18; default/hint style amendment 2026-12-18; stroke-width and percentage RGB channel amendment 2026-12-18; stroke hint grammar amendment 2026-12-18; clipPath and schema 32 amendment 2026-12-18)
 - Deciders: GridScalr maintainer
 - Supersedes: none
-- Related: [0013](0013-module-first-foundation.md), [0018](0018-tool-chest-schema-30.md), [0019](0019-tool-chest-resources-schema-31.md)
+- Related: [0013](0013-module-first-foundation.md), [0018](0018-tool-chest-schema-30.md), [0019](0019-tool-chest-resources-schema-31.md), backlog [#602](https://github.com/MajorJohnDoe/gridscalr/issues/602) (`<mask>` and other deferred SVG constructs)
 
 ## Context
 
@@ -24,7 +24,12 @@ markup to an HTML/SVG engine, never store or render it, and must render the same
 sanitized artwork as true vector geometry on the canvas, in PNG composition and
 in PDF export. This ADR records the parser, allowlist, normalization, limits,
 error model, renderer pipeline and module map **before** production code, as
-ADR 0013 requires. The schema stays 31; no persistent field is added.
+ADR 0013 requires. Schema 31 carried the original primitive artwork; the
+Phase 6 amendment for [#601](https://github.com/MajorJohnDoe/gridscalr/issues/601)
+extends persisted `SvgArtwork` with optional local `clipPath` data under schema
+32 and renders clipping identically on canvas, PNG composition, thumbnails,
+ghost preview and true-vector PDF. `<mask>` stays rejected and is deferred to
+backlog [#602](https://github.com/MajorJohnDoe/gridscalr/issues/602).
 
 ## Decision
 
@@ -95,7 +100,8 @@ Allowed SVG elements:
 | `metadata` | Ignored subtree: well-formed XML content is parsed and skipped, while forbidden tags and attributes are still rejected. |
 | `sodipodi:namedview` | Ignored Inkscape/Sodipodi editor metadata subtree only when its prefix is bound to the canonical or old Sodipodi namespace. Every descendant is recursively scanned for forbidden elements and attributes; its children are never emitted as primitives. |
 | `inkscape:perspective` | Ignored Inkscape editor metadata subtree only when its prefix is bound to the Inkscape namespace, scanned recursively like `namedview`; its children are never emitted. |
-| `defs` | Ignored only when it has no element children and no non-whitespace text, or when every element child is a scanned ignored editor metadata element (for example `<inkscape:perspective>`), after the dangerous-attribute scan. Non-empty `defs` with paths, `clipPath`, gradients or other children remain rejected. |
+| `defs` | Ignored when it is empty, when every element child is a scanned ignored editor metadata element (for example `<inkscape:perspective>`), or when its element children are scanned ignored editor metadata plus local `<clipPath>` definitions; any other child remains rejected after the full forbidden-content scan. |
+| `clipPath` | Allowed only as a direct child of `defs`. Requires a unique local `id`, accepts `clipPathUnits` omitted or `userSpaceOnUse`, closed safe clip shapes/groups/transforms and inherited `clip-rule`, and is flattened deterministically in document order into normalized clip data. `objectBoundingBox`/unknown units, forbidden or unknown children and duplicate/missing ids reject. |
 
 Harmless editor metadata is accepted only through a closed allowlist:
 
@@ -127,6 +133,30 @@ Non-empty `defs` with other children, gradients/filters/scripts inside ignored o
 unknown or evil namespaces, unbound prefixes, `xml:*` such as `xml:base` and
 foreign rendering elements remain rejected with their existing specific codes.
 
+Local `<clipPath>` definitions are parsed only after the global
+forbidden-content scan and only inside `<defs>`; a `clipPath` elsewhere rejects
+`clipPathOutsideDefs`. Each definition requires a non-empty `id` and rejects
+duplicate raw ids (`duplicateClipPathId`); its attributes are limited to `id`,
+`clipPathUnits`, `transform`, the closed presentation/`style` allowlist and
+inline safe `style` declarations, `xml:space` and the closed editor metadata
+attributes. `clipPathUnits` is omitted or exactly `userSpaceOnUse`;
+`objectBoundingBox` and unknown values reject `unsupportedClipPathUnits`.
+Allowed clip children are closed safe shapes (`path`, `rect`, `circle`,
+`ellipse`, `polygon`, `polyline`, `line`), `g` groups, ignored `title`/`desc`/
+`metadata` and scanned editor metadata; `<text>`, `<use>`, gradients, filters,
+`<mask>`, `<style>`, `<script>`, external references, unknown elements and any
+child markup under a shape reject with the existing specific codes or
+`unsupportedElement`. Clip shapes parse geometry and transforms with the same
+strict rules and shared element, depth and path-point budgets as artwork.
+`clip-rule` is inherited from the root, `clipPath`, clip group and clip shape
+(attribute or `style`) and retained on the normalized clip definition; all
+shapes in one `clipPath` must agree on one effective `nonzero`/`evenodd` rule
+(`mixedClipRule` otherwise). `clip-path` references inside a clipPath subtree
+are rejected as nested references (`clipPathReferenceForbidden`) or cycles
+(`cyclicClipPath`), never traversed. Clip shapes and group transforms are baked
+into the flattened clip commands, and the clip definition itself counts as an
+emitted element in the shared budget.
+
 No other element is emitted. Forbidden constructs are rejected with their own
 specific codes rather than a generic one:
 
@@ -137,13 +167,13 @@ specific codes rather than a generic one:
 - `linearGradient`, `radialGradient`, `meshGradient`, `pattern` — gradients and
   paint servers;
 - `filter` and every `fe*` primitive — filters;
-- `mask`, `clipPath` — masks and clipping;
+- `mask` — masks (deferred to backlog [#602](https://github.com/MajorJohnDoe/gridscalr/issues/602)); `clipPath` is accepted only as a local definition inside `defs` and rejects outside `defs`;
 - `animate`, `animateTransform`, `animateMotion`, `animateColor`, `set`,
   `discard`, `mpath` — animation/SMIL;
 - `style` — embedded CSS (use presets or a safe `style` attribute);
 - `font`, `font-face`, `font-face-src`, `font-face-uri`, `glyph`,
   `missing-glyph`, `hkern`, `vkern` — fonts;
-- non-empty `use`, `a`, `symbol`, `defs` with non-editor content, `switch`,
+- non-empty `use`, `a`, `symbol`, `defs` with non-clip/editor content, `switch`,
   `view`, `marker`, `solidColor`, `hatch` and every other safe-but-unsupported
   or unknown element — rejected by name. Nothing is silently dropped,
   rasterized or guessed; empty `defs` and editor-only `defs` (scanned
@@ -193,9 +223,16 @@ declaration: `inline` is a harmless default no-op; `none` skips that element
 and its subtree after the global forbidden-content scan, so hidden content is
 still scanned and can never smuggle forbidden content; any other value rejects
 with `invalidAttribute` and unsafe CSS keeps its specific CSS code. `display`
-is never persisted in `SvgStyle`. `clip-path` accepts only `none` as a
-validated no-op; any other value is rejected, and `clipPath` support stays
-outside this phase. `clip-path` is never persisted in `SvgStyle`.
+is never persisted in `SvgStyle`. `clip-path` accepts `none` as a validated
+no-op or one exact local fragment reference `url(#id)` (no inner whitespace,
+quotes, escapes or control characters) in the presentation attribute or `style`
+declaration; external or non-local URLs reject `externalReferenceForbidden`,
+malformed URLs/values reject `invalidClipPath` or `invalidAttribute`, and an id
+with no matching `clipPath` definition in `defs` rejects `unknownClipPath`. The
+URL check for `clip-path` is the sole `url()` exception in style scanning; every
+other property keeps `cssUrlForbidden`. References resolve to a normalized clip
+id stored on the root or primitive schema 32 clip fields; no `clip-path` string
+is ever stored in `SvgStyle`.
 
 `enable-background` is a validated no-op: only `accumulate`, `new`, or `new`
 followed by exactly four bounded finite numbers is accepted (case-insensitive
@@ -235,14 +272,15 @@ out-of-range and malformed values reject with `invalidAttribute`;
 from `fill`, `stroke` and `markers` in any whitespace-separated order, bounded
 to 64 characters, while duplicate, unknown, over-long and malformed values
 reject with `invalidAttribute`; and `clip-rule` accepts only `nonzero` or
-`evenodd` (case-insensitive). These four properties are validated inert hints
-and never persisted: the exact defaults (`stroke-miterlimit:4`,
-`stroke-dashoffset:0`, `paint-order:normal`, `clip-rule:nonzero`) are exact
-no-ops, and non-default `stroke-miterlimit`/`stroke-dashoffset` and
-`paint-order` values are validated and ignored rather than rendered
-differently. The shared renderer keeps its existing deterministic miter join,
-dash offset and fill-then-stroke paint order, and `clip-rule` stays inert until
-`clipPath` support exists. The observed font/text declarations `font-style`,
+`evenodd` (case-insensitive). These hints are never persisted except that
+`clip-rule` is retained on shapes inside a `clipPath`: the exact defaults
+(`stroke-miterlimit:4`, `stroke-dashoffset:0`, `paint-order:normal`,
+`clip-rule:nonzero`) are exact no-ops, non-default
+`stroke-miterlimit`/`stroke-dashoffset` and `paint-order` values are validated
+and ignored rather than rendered differently, and `clip-rule` on ordinary
+shapes is an inert hint. The shared renderer keeps its existing deterministic
+miter join, dash offset and fill-then-stroke paint order, and applies retained
+clip rules as vector `nonzero`/`evenodd` clipping. The observed font/text declarations `font-style`,
 `font-variant`, `font-weight`, `font-stretch`, `font-size`, `font-family`,
 `letter-spacing`, `word-spacing`, `text-anchor`, `text-align`, `line-height`,
 `writing-mode`, `baseline-shift`, the closed `font-variant-*` longhands
@@ -307,13 +345,17 @@ Sanitizer output is deterministic:
   optional empty styles and trailing optional fields are omitted;
 - `title`, `desc`, `metadata`, `sodipodi:namedview`, `<inkscape:perspective>`,
   editor-only `defs`, `display:none` subtrees, ignored editor attributes,
-  `xml:space`, `display`/`clip-path` no-ops, every inert default/hint style
-  property (including bounded `stroke-miterlimit`/`stroke-dashoffset`,
-  `paint-order`, `clip-rule`, the font/text declarations and `-inkscape-*`
-  style extensions), comments, the XML prolog, the standard DOCTYPE and
-  namespace declarations are removed; `enable-background` is dropped and `color` is
-  resolved into explicit `currentColor` paints before storage rather than
-  persisted;
+  `xml:space`, `display` and `clip-path="none"` no-ops, every inert
+  default/hint style property (including bounded `stroke-miterlimit`/
+  `stroke-dashoffset`, `paint-order`, ordinary-shape `clip-rule`, the
+  font/text declarations and `-inkscape-*` style extensions), comments, the XML
+  prolog, the standard DOCTYPE and namespace declarations are removed;
+  `enable-background` is dropped and `color` is resolved into explicit
+  `currentColor` paints before storage rather than persisted. `clip-path`
+  local references are resolved and emitted as optional `clipPath` ids on the
+  root/primitive plus a `clips` array in definition document order; clip shapes
+  are flattened to one command path with baked internal/group transforms and
+  retained `clipRule`.
 - root presentation attributes are merged as inherited defaults onto top-level
   primitives and a root `transform` is composed onto each top-level primitive's
   transform, so no synthetic wrapper changes the element count;
@@ -321,12 +363,16 @@ Sanitizer output is deterministic:
   unique IDs are kept, otherwise invalid characters are replaced with `_`,
   a leading non-letter gets an `id` prefix, length is bounded to 64 and a
   deterministic `-2`, `-3`, … suffix resolves collisions in document order.
-  Because no internal references (`url()`, `href`, `use`) are accepted, rewriting
-  an ID cannot break artwork geometry or paint;
-- element count counts every emitted primitive (`g` and shapes/path) and excludes
-  the root and ignored elements; depth starts at 1 for top-level primitives and
-  increments for group children; path points count every command point (M/L 1,
-  Q 2, C 3, Z 0) and every polyline/polygon point, matching
+  Local clip references are resolved against raw IDs before ID normalization,
+  and duplicate `clipPath` ids are rejected rather than suffixed, so rewriting
+  an ID cannot break clip geometry or paint; no other internal reference
+  (`href`, `use`, gradients) is accepted;
+- element count counts every emitted primitive (`g` and shapes/path), every
+  normalized clip definition and excludes the root and ignored elements; depth
+  starts at 1 for top-level primitives and increments for group children, with
+  clip shape/group depth checked against the same limit before flattening; path
+  points count every command point (M/L 1, Q 2, C 3, Z 0), every
+  polyline/polygon point and every normalized clip command point, matching
   `measureSvgElements` in `src/model/svgArtwork.ts`;
 - the canonical JSON is `canonicalJson(artwork)` from `src/model/assets.ts`;
   its lowercase SHA-256 is the content hash and its UTF-8 byte length is the
@@ -335,7 +381,7 @@ Sanitizer output is deterministic:
 
 ### 4. Limits and rejection model
 
-Limits are the schema 31 limits in `src/model/svgArtwork.ts`:
+Limits are the schema 31 limits in `src/model/svgArtwork.ts` (applied across primitives and clip definitions):
 
 | Limit | Value |
 | --- | --- |
@@ -357,7 +403,10 @@ The sanitizer returns a discriminated result: `{ ok: true, artwork }` or
 `unsupportedStyleProperty`, `unsupportedPathCommand`, `unsupportedTransform`,
 `invalidAttribute`, `invalidPaint`, `invalidPath`, `invalidPoints`,
 `invalidViewBox`, `elementLimit`, `depthLimit`, `pathPointLimit`,
-`canonicalTooLarge`, `emptyArtwork`, `noRootSvg`, `namespaceForbidden`).
+`canonicalTooLarge`, `emptyArtwork`, `noRootSvg`, `namespaceForbidden`,
+`clipPathOutsideDefs`, `duplicateClipPathId`, `unsupportedClipPathUnits`,
+`invalidClipPath`, `unknownClipPath`, `cyclicClipPath`,
+`clipPathReferenceForbidden`, `mixedClipRule`).
 `detail` carries only a technical element/attribute/property name or path
 command, never markup or a file path. The feature layer maps codes to localized
 English/Swedish messages through `t()`, so rejection copy is always specific and
@@ -377,7 +426,13 @@ contains:
 - an affine matrix mapping viewBox coordinates to the destination (the
   viewBox-to-item-rectangle map composed with inherited element transforms);
 - the effective fill and stroke paints, fill rule, stroke width, caps, joins,
-  dash array and cumulative opacity/fill/stroke alpha.
+  dash array and cumulative opacity/fill/stroke alpha;
+- `clips`: destination-space clip path command lists and fill rules resolved
+  from the root and every ancestor/own `clipPath` reference. A clip reference
+  at an element is transformed by that element's accumulated user-space matrix
+  (including its own transform), so nested clips intersect in destination
+  space; empty, missing or non-finite clip data skips the subtree/leaf and
+  draws nothing rather than unclipped or black content.
 
 Style rules are identical in both renderers:
 
@@ -401,23 +456,30 @@ Style rules are identical in both renderers:
   `image.mode = "annotation"` on draw layers.
 
 `src/canvas/items/svgArtwork.ts` draws the leaves with `ctx.transform(matrix)`,
-path commands, `fill`/`stroke`, dash and per-leaf alpha. It branches from the
-existing image item renderer (`src/canvas/items/images.ts`), so canvas,
-selection, hit-testing and PNG composition reuse the same path.
+path commands, `fill`/`stroke`, dash and per-leaf alpha. When a leaf has clips it
+wraps the leaf in a balanced `ctx.save()`/`ctx.restore()`, traces every
+destination-space clip path, calls `ctx.clip()` with `nonzero` or `evenodd`
+before applying the leaf matrix, then fills/strokes; clipping therefore matches
+the true vector clip in PDF and PNG composition. It branches from the existing
+image item renderer (`src/canvas/items/images.ts`), so canvas, selection,
+hit-testing and PNG composition reuse the same path.
 
 `src/pdf/export/items/svgArtwork.ts` draws the same leaves as true PDF vector
-geometry with raw pdf-lib page operators: `q`/`Q`, the leaf `cm` matrix,
+geometry with raw pdf-lib page operators: `q`/`Q`, clip path path operators
+followed by `W` (nonzero) or `W*` (evenodd) and `n`, the leaf `cm` matrix,
 `rg`/`RG`, `w`, `J`, `j`, `d`, `m`/`l`/`c`/`h`, `f`/`f*`/`S`/`B`/`B*`, and a
-page `ExtGState` carrying `ca`/`CA` for fill and stroke opacity. It never embeds
-an image or rasterizes a supported element. The existing `embedImages` step
-continues to skip SVG assets, and an invalid/missing SVG asset produces no PDF
-drawing rather than a placeholder image or black fill. Canvas PNG composition
-uses the same canvas renderer.
+page `ExtGState` carrying `ca`/`CA` for fill and stroke opacity. Clipping is
+true vector geometry intersected with nested q/Q balance; it never embeds an
+image, rasterizes a supported element or turns an invalid clip into unclipped
+or black content. The existing `embedImages` step continues to skip SVG assets,
+and an invalid/missing SVG asset produces no PDF drawing rather than a
+placeholder image or black fill. Canvas PNG composition uses the same canvas
+renderer.
 
 The ghost preview for an armed SVG tool is a `toolChestSvg` draft rendered by
-`src/canvas/draftRenderer.ts` from the same shared scene (neutral dashed
-outline when the artwork is unavailable), with the same rotation and opacity
-as the placed item.
+`src/canvas/draftRenderer.ts` from the same shared scene (including clips;
+neutral dashed outline when the artwork is unavailable), with the same
+rotation and opacity as the placed item.
 
 ### 6. Thumbnails
 
@@ -427,14 +489,15 @@ the resulting PNG data URL in the existing evictable 32 MiB thumbnail cache,
 keyed by content hash, with a small in-memory session cache. Generation is lazy
 (`void` promise after the tile renders its placeholder) and never blocks panel
 opening. If a 2D canvas is unavailable, the fallback is an SVG data URL emitted
-by `src/model/svgMarkup.ts` solely from the normalized primitives (escaped,
-allowlisted serialization of the sanitized data — never the source markup and
-never an `<img src>` of the source file). Resource lookup keeps the Phase 2B
+by `src/model/svgMarkup.ts` solely from the normalized primitives and clip
+definitions (escaped, allowlisted serialization with `<defs><clipPath>` plus
+`clip-path="url(#id)"` — never the source markup and never an `<img src>` of
+the source file). Resource lookup keeps the Phase 2B
 split: project tiles read `project.assets` only and never read or clone the
 local resource layer; local tiles use the read-only local snapshot index and
 clone only the matched record.
 
-### 7. Placed-item and tool representation (schema stays 31)
+### 7. Placed-item and tool representation (schema 32 clip extension)
 
 An SVG tool is `type: "svg"`, `mode: "copy"`, with payload
 `{ assetHash, assetKind: "svg", widthPt, heightPt, opacity?, rotation? }`.
@@ -462,7 +525,13 @@ assets or local resources and uses the existing exchange v2 and package flows
 Editing a placed SVG never mutates the tool, updating a tool never changes
 placed items, and there are no live links or automatic updates. View-only
 sessions refuse arming/placement and project writes; hidden or locked target
-layers refuse placement as for any image item.
+layers refuse placement as for any image item. Schema 32 adds optional
+`clips`, root/primitive `clipPath` ids and `clipRule` to persisted `SvgArtwork`;
+the canonical content hash and resource byte size cover clip data, and the
+deterministic 31 → 32 migration adds nothing while counting and removing clip
+fields from pre-32 files. Local/exchange/package resources carry the same
+validated artwork, and the project doctor reports invalid, duplicate or
+dangling clip data rather than dropping or remapping it.
 
 Undo snapshots omit both raster `data` payloads and SVG `svg` artwork, and the
 history runtime map restores them on undo/redo. Large SVG sets therefore keep a
@@ -475,16 +544,19 @@ Raw SVG markup is never stored in the project, local library, exchange file,
 package, undo snapshot or DOM; it is never passed to `innerHTML`, `DOMParser`,
 `<img src>` of a source file, `eval` or a URL loader. Only the closed harmless
 Inkscape/Sodipodi metadata attributes/elements, `sodipodi:namedview`,
-`<inkscape:perspective>`, empty or editor-only `defs`, `xml:space`,
-`display:inline`/`none`, `clip-path="none"` and the closed validated inert
-default/hint style properties (`overflow:visible`, `visibility:visible`, safe
-rendering hints, `none` markers/effects/stroke extension, bounded inert
+`<inkscape:perspective>`, empty or editor-only `defs`, local `<defs><clipPath>`
+definitions and local `clip-path="url(#id)"`/`none` references, `xml:space`,
+`display:inline`/`none` and the closed validated inert default/hint style
+properties (`overflow:visible`, `visibility:visible`, safe rendering hints,
+`none` markers/effects/stroke extension, bounded inert
 `stroke-miterlimit`/`stroke-dashoffset`, `paint-order` keyword permutations,
-`clip-rule` keywords, and inert font/text declarations) are tolerated, and
-only after the full forbidden-content scans; they never
-become primitives (a `display:none` subtree is omitted), no ignored property is
-persisted or rendered, and they provide no namespace passthrough or general
-`defs` support. Font elements and `<text>` stay rejected, so font/text styling
+ordinary-shape `clip-rule` keywords, and inert font/text declarations) are
+tolerated, and only after the full forbidden-content scans; they never become
+primitives or render unintended content (a `display:none` subtree is omitted),
+no ignored property is persisted or rendered, and they provide no namespace
+passthrough or general `defs` support. Local clip definitions are closed to
+safe shapes/groups/transforms, never reference external resources, and are
+normalized into bounded vector clip data rather than raw markup. Font elements and `<text>` stay rejected, so font/text styling
 has no rendering effect. The exact standard SVG 1.1 PUBLIC DOCTYPE is matched literally as
 inert metadata: its DTD is never fetched, parsed or expanded, and no other
 `DOCTYPE`, internal subset or custom entity survives. No script, event
@@ -508,13 +580,21 @@ src/model/svgUnits.ts                  absolute CSS length parsing/conversion at
 src/model/svgPath.ts                   path/points grammar normalized to schema commands
 src/model/svgTransform.ts              affine matrices and strict transform-list parser
 src/model/svgGeometry.ts               primitive-to-path conversion shared by all renderers
-src/model/svgStyle.ts                  presentation/style allowlist, stroke-width unit conversion, no-op enable-background/display/clip-path, color context/currentColor resolution, unsafe CSS scan
-src/model/svgInertStyle.ts             closed harmless default/hint property validators (safe keywords, bounded miter-limit/dash-offset numbers, paint-order/clip-rule keywords, bounded lengths/font families), never persisted
-src/model/svgSanitizeRules.ts          forbidden elements, closed editor/metadata allowlist, xml:space, editor-only defs, IDs, ignored scans, root/attribute classification
+src/model/svgStyle.ts                  presentation/style allowlist, stroke-width unit conversion, local clip-path/none, no-op enable-background/display, color context/currentColor resolution, unsafe CSS scan
+src/model/svgInertStyle.ts             closed harmless default/hint property validators (safe keywords, bounded miter-limit/dash-offset numbers, paint-order/clip-rule keywords, bounded lengths/font families), never persisted (clip-rule retained only on clip shapes)
+src/model/svgSanitizeRules.ts          forbidden elements, closed editor/metadata/defs allowlist, xml:space, IDs, ignored scans, root/attribute classification
+src/model/svgSanitizeRoot.ts           root version/aspect/zoom/offset metadata validation
+src/model/svgSanitizeClip.ts           defs/clipPath grammar, units/cycle/reference checks, clip child allowlist and deterministic flattening
 src/model/svgSanitizeShapes.ts         geometry attribute parsing and primitive construction
 src/model/svgSanitize.ts               allowlist walk with inherited color context, display:none skip, ignored editor/defs elements, root metadata/units/limits, deterministic SvgArtwork
-src/model/svgScene.ts                  shared scene: inheritance, transforms, defaults, leaves
-src/model/svgMarkup.ts                 safe serialization of normalized artwork for fallback thumbnails
+src/model/svgClip.ts                   local clip-path parser, affine clip command transform and scene clip geometry helper
+src/model/svgClipValidation.ts         schema 32 clip definition and reference validation
+src/model/svgArtwork.ts                schema 32 normalized primitives/clip definitions, limits, safe paint/id and measurement
+src/model/svgArtworkValidation.ts      strict schema 32 artwork and clip validation called by the doctor and parser
+src/model/svgScene.ts                  shared scene: inheritance, transforms, defaults, leaves and destination-space clip paths
+src/model/svgMarkup.ts                 safe serialization of normalized artwork and clipPath defs for fallback thumbnails
+src/io/projectFile/schema32.ts         deterministic 31 -> 32 migration (adds nothing, strips pre-32 clip fields)
+src/io/projectFile/svgArtwork.ts       bounded stored artwork/clip normalization preserving invalid references for the doctor
 src/features/toolChest/
   model/svgTool.ts                     SVG tool payload/resource ref/default size/from item
   model/svgPlacement.ts                armed SVG defaults/overrides and placed item plan
@@ -548,9 +628,10 @@ history. `App.ts` and `CanvasView.ts` receive no new business logic.
 - Real-world Inkscape/Wikimedia SVGs whose only unsupported constructs are
   the standard SVG 1.1 PUBLIC DOCTYPE, harmless editor metadata (including the
   old Sodipodi URI and editor-only `<defs>` with `<inkscape:perspective>`),
-  `xml:space`, root viewport metadata/units, `display:inline`/`none`,
-  `clip-path="none"`, `enable-background` and safe `color`/`currentColor`
-  values import without weakening the security boundary.
+  `xml:space`, root viewport metadata/units, `display:inline`/`none`, local
+  `<defs><clipPath>` definitions with local `clip-path="url(#id)"`/`none`
+  references, `enable-background` and safe `color`/`currentColor` values import
+  without weakening the security boundary.
 - Elliptical-arc path data imports as bounded cubic Bézier segments instead of
   being rejected, with no schema or renderer change.
 - Harmless default and hint style properties observed in real-world editor
@@ -558,15 +639,17 @@ history. `App.ts` and `CanvasView.ts` receive no new business logic.
   `-inkscape-stroke:none`, `marker*:none`, `vector-effect:none`, bounded
   positive `stroke-miterlimit`, bounded unitless `stroke-dashoffset`,
   `paint-order` keyword permutations, `clip-rule` keywords, and inert
-  font/text declarations) validate and disappear without changing normalized
-  artwork. Non-default `stroke-miterlimit`/`stroke-dashoffset` values and
+  font/text declarations) validate without changing other normalized artwork;
+  ordinary-shape `clip-rule` disappears, while a clip shape's retained rule is
+  normalized on its clip definition. Non-default `stroke-miterlimit`/`stroke-dashoffset` values and
   `paint-order` are a documented deterministic approximation: they are
   validated and ignored, and the shared renderer keeps its existing miter
-  join, dash offset and fill-then-stroke paint order; `clip-rule` is inert
-  until `clipPath` support exists. Out-of-range, unit-suffixed (on these
-  numbers), malformed, duplicate/unknown keyword, unknown-property and unsafe
-  CSS values stay explicitly rejected, and font/text declarations never
-  weaken the `<text>` rejection boundary.
+  join, dash offset and fill-then-stroke paint order; `clip-rule` is retained
+  on clip shapes inside a `clipPath` and rendered as vector `nonzero`/`evenodd`
+  clipping, and stays an ignored inert hint on ordinary shapes. Out-of-range,
+  unit-suffixed (on these numbers), malformed, duplicate/unknown keyword,
+  unknown-property and unsafe CSS values stay explicitly rejected, and
+  font/text declarations never weaken the `<text>` rejection boundary.
 - Physical root `width`/`height` with a `viewBox` are ignored safely, and
   without a `viewBox` they derive the viewBox deterministically at 96 DPI
   through the shared `svgUnits.ts` helper; hidden `display:none` subtrees are
@@ -580,10 +663,20 @@ history. `App.ts` and `CanvasView.ts` receive no new business logic.
 - Unsupported but safe SVG constructs are refused with a precise reason instead
   of being approximated or rasterized; users can simplify the file or use a
   supported shape/group subset.
-- Canvas, PNG composition and PDF export share one leaf pipeline, so vector
-  output, style inheritance, order and opacity match and PDF stays vector.
-- Schema 31, exchange v2, packages and the local library carry SVG tools with
-  content-addressed dedup, no raw markup and no new CSP or Tauri surface.
+- Local `<clipPath>` definitions and local `clip-path="url(#id)"` references
+  import as deterministic schema 32 clip data, with `userSpaceOnUse`/default
+  units, closed safe clip shapes/groups/transforms, inherited `clip-rule`,
+  duplicate/cyclic/nested/external/unknown reference rejection and the shared
+  element/depth/path-point/canonical byte limits; missing, empty or invalid
+  clip data draws nothing. `<mask>` stays rejected and deferred to backlog
+  [#602](https://github.com/MajorJohnDoe/gridscalr/issues/602).
+- Canvas, PNG composition, thumbnails, ghost preview and PDF export share one
+  leaf pipeline and clip geometry, so vector output, style inheritance, clips,
+  order and opacity match and PDF stays true vector (`W`/`W* n` with `q`/`Q`).
+- Schema 32 (additive on schema 31) carries normalized SVG tools with
+  content-addressed dedup, no raw markup and no new CSP or Tauri surface; its
+  deterministic 31 → 32 migration adds nothing and invalid/duplicate/dangling
+  clip data is reported by the doctor, never silently dropped or remapped.
 - Large SVG sets keep resource artwork out of undo snapshots; thumbnails are
   regenerated lazily from sanitized data.
 
@@ -596,18 +689,22 @@ history. `App.ts` and `CanvasView.ts` receive no new business logic.
   artwork to a bitmap or guessing a gradient/filter loses fidelity and hides
   what was rejected.
 - **Adding a new `ItemKind` or schema field for SVG items**: rejected; the
-  schema 31 image asset + annotation image item already represent it safely.
+  schema 31/32 image asset + annotation image item already represent it safely.
 - **Embedding PDF images or form XObjects from raw SVG**: rejected; PDF must
   emit true vector operators from the normalized scene.
-- **Allowing `url()`, local `defs`/`use` or gradients in a first version**:
-  rejected in v1; the allowlist stays small and the rejection is explicit.
+- **Allowing general `url()`, local `use`, gradients or `<mask>` in the clip
+  phase**: rejected; only closed local `<defs><clipPath>` definitions and exact
+  local `url(#id)` references are accepted, while other `url()`, `use`,
+  gradients and masks stay explicitly rejected.
 - **Allowing arbitrary editor namespaces, rendering metadata or general
   non-empty `defs`**: rejected; only the closed Inkscape/Sodipodi metadata
   allowlist (including editor-only `defs` whose only element children are
   `<inkscape:perspective>`) is ignored after scanning and it is never rendered
   or stored.
-- **Persisting `stroke-miterlimit`, `stroke-dashoffset`, `paint-order` or
-  `clip-rule` into schema 31 or changing canvas/PDF rendering in this phase**:
-  rejected; it would change the schema and shared scene shape. The closed safe
-  grammar is validated and ignored with the deterministic approximation above;
-  renderer or schema support is a separate decision.
+- **Persisting inert stroke/font hints or leaving `clipPath` support outside
+  the schema**: rejected for clipPath. Schema 32 persists only resolved local
+  clip ids, normalized clip commands and clip rules; `stroke-miterlimit`,
+  `stroke-dashoffset`, `paint-order` and ordinary-shape `clip-rule` stay
+  validated inert hints with the deterministic approximation above. Mask,
+  `objectBoundingBox` units and mixed per-shape clip rules inside one clipPath
+  remain explicit rejections rather than guessed approximations.

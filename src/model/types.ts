@@ -53,7 +53,7 @@ export type {
 } from "./driftTypes";
 
 /** Schema 31 supersedes schema 30: additive Phase 2 Tool Chest resources (ADR 0018, ADR 0019). */
-export const SCHEMA_VERSION = 31 as const;
+export const SCHEMA_VERSION = 32 as const;
 
 /**
  * How a source drawing is stored. `reference` points at the original file.

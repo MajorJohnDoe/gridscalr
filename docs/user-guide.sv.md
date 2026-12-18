@@ -1356,7 +1356,7 @@ fältuppsättning eller urval.
   **Verktyg från:** och minst en källa är alltid aktiv: att försöka slå av den
   sista behåller den aktiv och aviserar att minst en källa måste vara vald.
   Sökfältet **Sök namn eller tagg…** filtrerar direkt under. Projektets set
-  ligger i projektfilen (schema 31) och följer med projektet och paketet; datorns
+  ligger i projektfilen (schema 32) och följer med projektet och paketet; datorns
   set ligger i ett lokalt bibliotek utanför projektet (högst 100 set; lagrings-
   och gränsfel rapporteras i stället för att tyst tappas). Projektet fungerar
   utan det lokala biblioteket. Det lokala biblioteket lagras i en separat lokal
@@ -1445,7 +1445,7 @@ fältuppsättning eller urval.
   avvisning. Importen använder strikt XML-tolkning och en allowlist:
   grundformer (`rect`, `circle`, `ellipse`, `line`, `polyline`, `polygon`),
   `path`, `g`, transformeringar och säkra presentations- och
-  `style`-attribut normaliseras till schema 31-grafik; XML-prolog, kommentarer,
+  `style`-attribut normaliseras till schema 32-grafik; XML-prolog, kommentarer,
   exakt standard-DOCTYPE för SVG 1.1 PUBLIC (aldrig hämtad eller upplöst),
   `title`, `desc`, `metadata`, tomma eller enbart redigeringsmetadata-`defs`
   (till exempel endast genomsökta `<inkscape:perspective>`), ofarlig
@@ -1456,9 +1456,12 @@ fältuppsättning eller urval.
   `magnify`/`disable` och standardvärdet `preserveAspectRatio="xMidYMid meet"`
   ignoreras eller valideras enligt dokumentationen; `display:inline` är en
   no-op och `display:none` utelämnar elementet och dess delträd efter
-  genomsökningen efter förbjudet innehåll, `clip-path="none"` är en validerad
-  no-op, säkra `color`/`currentColor`-värden löses in i den normaliserade
-  fyllningen/linjen och `enable-background` godtas som en validerad no-op.
+  genomsökningen efter förbjudet innehåll; `clip-path="none"` är en validerad
+  no-op och lokala `clip-path="url(#id)"`-referenser löses mot normaliserade
+  klippdefinitioner, ritas med äkta vektorklippning och saknad, tom eller
+  ogiltig klippdata ritar ingenting. Säkra `color`/`currentColor`-värden löses
+  in i den normaliserade fyllningen/linjen och `enable-background` godtas som
+  en validerad no-op.
   Ofarliga standard- och tipsstilsegenskaper – `overflow:visible`,
   `visibility:visible`, säkra `shape-rendering`/`text-rendering`/
   `image-rendering`-nyckelord, `-inkscape-stroke:none`, `marker*:none`,
@@ -1467,11 +1470,13 @@ fältuppsättning eller urval.
   (`normal` eller unika kombinationer av nyckelorden `fill`/`stroke`/`markers`),
   `clip-rule` (`nonzero`/`evenodd`) samt avgränsade säkra tecken- och
   textdeklarationer (utan effekt eftersom `<text>` fortfarande avvisas) –
-  valideras och ignoreras utan att sparas. Exakta standardvärden är no-ops;
+  valideras och ignoreras utan att sparas, utom att `clip-rule` på former inuti
+  en `clipPath` behålls i den normaliserade klippdatan. Exakta standardvärden är no-ops;
   icke-standardvärden för `stroke-miterlimit`/`stroke-dashoffset` och
   `paint-order` valideras och ignoreras (renderaren behåller sitt befintliga
   skarv-, streckförskjutnings- och fyll-sedan-linjebeteende), och `clip-rule`
-  är utan effekt tills klippstöd finns. Fysiska rotmått `width`/`height` med `viewBox` ignoreras
+  behålls på former inuti en `clipPath` och förblir en utan-effekt-hint på
+  vanliga former. Fysiska rotmått `width`/`height` med `viewBox` ignoreras
   säkert; utan `viewBox` räknas absoluta enheter (`px`, `mm`, `cm`, `pt`,
   `pc`, `in`) om till px vid 96 DPI medan procent och relativa enheter avvisas.
   `stroke-width` godtar enhetslösa värden, `px` och absoluta enheter (`mm`,
@@ -1479,15 +1484,27 @@ fältuppsättning eller urval.
   procent och relativa enheter avvisas; `rgb()`/`rgba()` godtar tre
   procentkanaler 0–100 % liksom tre heltalskanaler.
   Skript, händelseattribut, `foreignObject`, `image`, alla `href`/`xlink:href`,
-  `use`/`symbol`/`defs` med icke-redigeringsinnehåll, andra DOCTYPE:er/inre
+  `use`/`symbol`/`defs` med icke-klipp-/icke-redigeringsinnehåll, andra DOCTYPE:er/inre
   delmängder/entiteter, okända eller fientliga namnrymder, obundna prefix,
-  `xml:base`, andra `display`-/`clip-path`-värden, felaktiga, utanför
+  `xml:base`, andra `display`-värden och `clip-path`-värden som inte är
+  `none`, lokala eller välformade, felaktiga, utanför
   gränserna, enhetssuffixade eller icke-finita `stroke-miterlimit`/
   `stroke-dashoffset`-värden, dubblerade eller okända `paint-order`-nyckelord,
   okända `clip-rule`-värden, `url()`-markörer, okända
   stilegenskaper, CSS `@import`/`url()`, externa typsnitt, animationer,
   `<text>`, gradienter, filter, masker och andra ej stödda element avvisas med
-  egen orsak; felaktig XML och gränserna (2 MiB rå/normaliserad, 4 000 element,
+  egen orsak. Lokala `<clipPath>`-definitioner stöds bara i `<defs>` med
+  `clipPathUnits` utelämnat eller `userSpaceOnUse`; deras säkra former/grupper/
+  transformeringar och ärvda `clip-rule` plattas ut deterministiskt i
+  dokumentordning till schema 32-klippdata. `objectBoundingBox` eller okända
+  enheter, saknade eller dubblerade id:n, okända, cykliska, nästlade eller
+  externa referenser samt `<use>`/text/gradient/filter/mask/style/skript/
+  okända barn inuti en `clipPath` avvisas uttryckligen. Alla former i en
+  `clipPath` måste dela en effektiv regel (`nonzero` eller `evenodd`), och
+  klippdatan ritas med äkta vektorklippning på ritduk, PNG-komposition,
+  miniatyrer, spökförhandsvisning och PDF; `<mask>` stöds fortfarande inte och
+  skjuts upp till backlogg [#602](https://github.com/MajorJohnDoe/gridscalr/issues/602).
+  Felaktig XML och gränserna (2 MiB rå/normaliserad, 4 000 element,
   djup 32, 100 000 path-punkter) avvisas också. Normaliserad grafik hashas med SHA-256
   och dedupliceras mot projektets resurser och datorns resurslager; källfilen
   läses en gång och ändras, refereras eller lagras aldrig. Rutorna visar ett
@@ -3206,7 +3223,7 @@ infogas vid en vald position. Att ta bort en sida är en separat, explicit
 åtgärd: den sidans objekt och sidtillstånd tas bort, senare sidor behåller
 sina stabila ID:n, och åtgärden kan inte ångras.
 
-Schema version 31 är det aktuella formatet. Schema 31 lägger till de sparade formerna för bild-, SVG-, fältuppsättnings- och urvalsverktyg i Verktygslådan, innehållsadresserade projektresursfält (`kind`, `sha256`) och normaliserad sanerad SVG-grafik; migreringen från schema 30 lägger inte till något, så äldre projekt beter sig som förut och en äldre version vägrar en schema 31-fil i stället för att tappa nya data. Flödena för bild-, SVG-, fältuppsättnings- och urvalsverktyg använder dessa sparade ögonblicksbilder. Schema 30 lade till det valfria projektets verktygslåda (`toolChest`) för egna verktygsset och den valfria `dynamicText`-posten på textbärande objekt, och migreringen från schema 29 lade inte till något av dem. Det behåller etikettstorlekarna
+Schema version 32 är det aktuella formatet. Schema 32 utökar den normaliserade sanerade SVG-grafiken med valfria lokala `clipPath`-definitioner och referenser; migreringen från schema 31 lägger inte till något, så äldre projekt beter sig som förut och en äldre version vägrar en schema 32-fil i stället för att tappa nya data. Schema 31 lade till de sparade formerna för bild-, SVG-, fältuppsättnings- och urvalsverktyg i Verktygslådan, innehållsadresserade projektresursfält (`kind`, `sha256`) och normaliserad sanerad SVG-grafik; migreringen från schema 30 lägger inte till något. Flödena för bild-, SVG-, fältuppsättnings- och urvalsverktyg använder dessa sparade ögonblicksbilder. Schema 30 lade till det valfria projektets verktygslåda (`toolChest`) för egna verktygsset och den valfria `dynamicText`-posten på textbärande objekt, och migreringen från schema 29 lade inte till något av dem. Det behåller etikettstorlekarna
 och låsningarna innanför arean från schema 16, OCR-data per sida från
 schema 17, typerna radie/diameter/båge från schema 18, vinkel-, lutnings-
 och volymmätningarna med ett valfritt `depth` från schema 19,
@@ -3262,9 +3279,11 @@ formatet som 1.0 levererar; 1.0 självt förblir uppskjutet tills
 släppkvalitetsporten är uppfylld. Schema 29 lade till sparade mängdmallar och
 flaggan för att utesluta objekt från mängdning. Schema 30 lägger till det
 valfria projektets verktygslåda och `dynamicText` utan att migreringen skapar
-något innehåll. Schema 31 lägger till resursformerna för bild, SVG,
-fältuppsättning och urval, innehållsadresserade resursfält och normaliserad
-SVG-grafik; migreringen från schema 30 skapar inget innehåll.
+något innehåll. Schema 32 lägger till lokal `clipPath`-data i den
+normaliserade SVG-grafiken; migreringen från schema 31 skapar inget innehåll.
+Schema 31 lade till resursformerna för bild, SVG, fältuppsättning och urval,
+innehållsadresserade resursfält och normaliserad SVG-grafik; migreringen från
+schema 30 skapar inget innehåll.
 
 ## Tangentbord och mus
 

@@ -11,16 +11,19 @@ import {
   type SvgArtwork,
   type SvgViewBox,
 } from "./svgArtwork";
+import { validateSvgClipReference, validateSvgClips } from "./svgClipValidation";
 
 /**
  * Structural validation for normalized sanitized-SVG artwork (ADR 0019).
  * Split from the type/limit module so each file stays within the line budget;
- * schema31Integrity and the exchange parser call `validateSvgArtwork`.
+ * schema31Integrity, the exchange parser and the scene call `validateSvgArtwork`.
  */
 
 export const SVG_TOP_LEVEL_KEYS: ReadonlySet<string> = new Set([
   "version",
   "viewBox",
+  "clips",
+  "clipPath",
   "elements",
   "elementCount",
   "pathPointCount",
@@ -43,14 +46,14 @@ export const SVG_STYLE_KEYS: ReadonlySet<string> = new Set([
 export const SVG_POINT_KEYS: ReadonlySet<string> = new Set(["x", "y"]);
 export const SVG_COMMAND_KEYS: ReadonlySet<string> = new Set(["op", "points"]);
 export const SVG_PRIMITIVE_KEYS: Readonly<Record<string, ReadonlySet<string>>> = {
-  group: new Set(["type", "id", "style", "children"]),
-  path: new Set(["type", "id", "style", "commands"]),
-  rect: new Set(["type", "id", "style", "x", "y", "width", "height", "rx", "ry"]),
-  circle: new Set(["type", "id", "style", "cx", "cy", "r"]),
-  ellipse: new Set(["type", "id", "style", "cx", "cy", "rx", "ry"]),
-  line: new Set(["type", "id", "style", "x1", "y1", "x2", "y2"]),
-  polyline: new Set(["type", "id", "style", "points"]),
-  polygon: new Set(["type", "id", "style", "points"]),
+  group: new Set(["type", "id", "style", "clipPath", "children"]),
+  path: new Set(["type", "id", "style", "clipPath", "commands"]),
+  rect: new Set(["type", "id", "style", "clipPath", "x", "y", "width", "height", "rx", "ry"]),
+  circle: new Set(["type", "id", "style", "clipPath", "cx", "cy", "r"]),
+  ellipse: new Set(["type", "id", "style", "clipPath", "cx", "cy", "rx", "ry"]),
+  line: new Set(["type", "id", "style", "clipPath", "x1", "y1", "x2", "y2"]),
+  polyline: new Set(["type", "id", "style", "clipPath", "points"]),
+  polygon: new Set(["type", "id", "style", "clipPath", "points"]),
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -150,6 +153,7 @@ function validatePrimitive(
   depth: number,
   limits: { elements: number[]; points: number[]; maxDepth: number[] },
   codes: Set<string>,
+  clipIds: ReadonlySet<string>,
 ): void {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     codes.add("invalidSvgArtwork");
@@ -163,6 +167,7 @@ function validatePrimitive(
   }
   const raw = value as Record<string, unknown>;
   if (raw.id !== undefined && !isSafeSvgId(raw.id)) codes.add("invalidSvgStyle");
+  if (raw.clipPath !== undefined) validateSvgClipReference(raw.clipPath, clipIds, codes);
   validateStyle(raw.style, codes);
   const type = raw.type;
   const allowedKeys = typeof type === "string" ? SVG_PRIMITIVE_KEYS[type] : undefined;
@@ -173,7 +178,7 @@ function validatePrimitive(
       return;
     }
     for (const child of raw.children) {
-      validatePrimitive(child, depth + 1, limits, codes);
+      validatePrimitive(child, depth + 1, limits, codes, clipIds);
     }
     return;
   }
@@ -317,14 +322,16 @@ export function validateSvgArtwork(value: unknown): string[] {
   ) {
     codes.add("invalidSvgDepth");
   }
+  const limits = { elements: [0], points: [0], maxDepth: [0] };
+  const clipIds = validateSvgClips(raw.clips, limits, codes);
+  validateSvgClipReference(raw.clipPath, clipIds, codes);
   if (!Array.isArray(raw.elements)) {
     codes.add("invalidSvgArtwork");
     return [...codes];
   }
   if (raw.elements.length > SVG_MAX_ELEMENTS) codes.add("invalidSvgElementCount");
-  const limits = { elements: [0], points: [0], maxDepth: [0] };
   for (const element of raw.elements.slice(0, SVG_MAX_ELEMENTS + 1)) {
-    validatePrimitive(element, 1, limits, codes);
+    validatePrimitive(element, 1, limits, codes, clipIds);
   }
   if (typeof raw.elementCount === "number" && limits.elements[0] !== raw.elementCount) {
     codes.add("invalidSvgElementCount");
