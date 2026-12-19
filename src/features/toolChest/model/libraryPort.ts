@@ -53,6 +53,8 @@ export interface ThumbnailRecord {
   byteSize: number;
   lastUsedAt: string;
   useSeq: number;
+  /** Raw SVG renderer version; a missing or mismatched value is a cache miss. */
+  renderer?: string;
 }
 
 /** Thumbnail cache operations; an unavailable cache degrades to empty reads. */

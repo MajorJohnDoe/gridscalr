@@ -44,6 +44,7 @@ import {
   volumeInUnit,
   volumeUnitLabel,
 } from "../model/units";
+import type { RawSvgRasterLookupInput } from "../features/rawSvgRaster";
 import { drawArrowHead, hexAlpha } from "./geometry";
 import { drawSvgGhostDraft } from "./svgGhostDraft";
 import { drawSelectionGhost, drawToolChestGhostPath } from "./selectionGhostDraft";
@@ -100,6 +101,7 @@ export type Draft =
       defaultColor?: string;
       opacity: number;
       rotation: number;
+      rawSvg?: RawSvgRasterLookupInput;
     };
 
 export interface DraftStyle {
@@ -152,6 +154,7 @@ export interface DraftScene {
   style: DraftStyle;
   cloudFill: CloudFillPreset;
   arrowHeads: ArrowHeads;
+  rawSvgRaster?: (input: RawSvgRasterLookupInput) => CanvasImageSource | null;
   paintLabel: (layout: LabelLayout) => void;
 }
 
@@ -570,9 +573,11 @@ export function drawDraft(ctx: CanvasRenderingContext2D, scene: DraftScene): voi
   }
 
   if (draft.kind === "toolChestSvg") {
+    const rawRaster = draft.rawSvg ? (scene.rawSvgRaster?.(draft.rawSvg) ?? null) : null;
     drawSvgGhostDraft(ctx, {
       points: draft.points.map((p) => scene.toScreen(p)),
       ...(draft.artwork ? { artwork: draft.artwork } : {}),
+      ...(rawRaster ? { raster: rawRaster } : {}),
       ...(draft.defaultColor ? { defaultColor: draft.defaultColor } : {}),
       opacity: draft.opacity,
       rotation: draft.rotation,

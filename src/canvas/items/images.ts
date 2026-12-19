@@ -3,6 +3,7 @@ import { expandRect } from "../../model/geometry";
 import { imageAssetForItem, imageOpacity } from "../../model/images";
 import { buildSvgScene, viewBoxToRectMatrix } from "../../model/svgScene";
 import type { MarkupItem } from "../../model/types";
+import { drawRawSvgItem } from "./rawSvg";
 import { drawSvgScene } from "./svgArtwork";
 import type { ItemRenderState } from "./context";
 
@@ -16,6 +17,10 @@ export function drawImageItem(
   if (points.length < 2) return;
   const project = context.project;
   const asset = project ? imageAssetForItem(project, item) : undefined;
+  if (asset && asset.kind === "rawSvg") {
+    drawRawSvgItem(ctx, item, state, asset);
+    return;
+  }
   if (
     asset &&
     asset.mime === "image/svg+xml" &&
@@ -44,6 +49,7 @@ export function drawImageItem(
     !asset ||
     !prefix ||
     asset.kind === "svg" ||
+    asset.kind === "rawSvg" ||
     typeof asset.data !== "string" ||
     !asset.data.startsWith(prefix) ||
     asset.data.length <= prefix.length

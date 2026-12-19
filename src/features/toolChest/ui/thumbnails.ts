@@ -10,6 +10,7 @@ import type { ToolChestSource } from "../model/sourceFilter";
 import { resolveImageToolResource } from "../imageResources";
 import { cachedImageThumbnail } from "../io/imageThumbnails";
 import { resolveSvgToolResource } from "../svgResources";
+import { cachedRawSvgThumbnail } from "../io/rawSvgThumbnails";
 import { cachedSvgThumbnail } from "../io/svgThumbnails";
 
 /**
@@ -72,7 +73,9 @@ function svgPreviewElement(wrap: HTMLElement, tool: ToolChestTool, source?: Tool
   const placeholder = el("span", "toolchest-tile-thumb-placeholder");
   placeholder.innerHTML = icon(TOOL_TYPE_META[tool.type].badgeIcon, 22);
   wrap.append(placeholder);
-  void cachedSvgThumbnail(resource)
+  const load =
+    resource.kind === "rawSvg" ? cachedRawSvgThumbnail(resource) : cachedSvgThumbnail(resource);
+  void load
     .then((src) => {
       if (!wrap.isConnected || !src) return;
       const image = document.createElement("img");

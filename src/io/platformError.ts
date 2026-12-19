@@ -39,6 +39,8 @@ const COMMAND_ERROR_KEYS: Record<string, MessageKey> = {
   svgOutputTooLarge: "error.svgOutputTooLarge",
   svgRenderFailed: "error.svgRenderFailed",
   svgRenderTimeout: "error.svgRenderTimeout",
+  rawSvgRendererUnavailable: "error.svgRendererUnavailable",
+  rawSvgInvalidAsset: "error.svgAssetInvalid",
   appDataFolderFailed: "error.appDataFolderFailed",
   demoResourceFailed: "error.demoResourceFailed",
   demoFolderFailed: "error.demoFolderFailed",

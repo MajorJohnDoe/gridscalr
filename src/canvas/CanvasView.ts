@@ -20,6 +20,11 @@ import { buildLayerHierarchy } from "../model/layerHierarchy";
 import { deleteItems, translateItems } from "../model/commands";
 import { perfSpan } from "../features/perfMonitor";
 import {
+  prepareRawSvgPageRasters,
+  rawSvgRasterController,
+  type RawSvgRasterLookupInput,
+} from "../features/rawSvgRaster";
+import {
   GestureRenderController,
   gestureContentKey,
   type GestureKind,
@@ -30,6 +35,7 @@ import type { TileCacheStats } from "../features/tileCache";
 import { createTileProbeAccess, type TileProbeAccess } from "../features/tileProbe";
 
 import { focusViewTransform, pointInBox } from "./geometry";
+import { ImageElementCache } from "./imageElements";
 import { CanvasRasterController, backdropFor, drawLevelBitmap } from "./raster";
 import { CropController } from "./crop";
 import { PointerController } from "./pointer/PointerController";
@@ -83,7 +89,7 @@ import { openScheduleBuilder } from "../features/schedules";
 import * as railConnections from "../features/railConnections";
 import * as lineContinuation from "../features/lineContinuation";
 import { calloutLayout, cloudLabelLayout } from "../model/annotations";
-import type { ImageAsset, ItemKind, MarkupItem, PageSize, Point, Project } from "../model/types";
+import type { ItemKind, MarkupItem, PageSize, Point, Project } from "../model/types";
 import { formatNumber } from "../model/units";
 import { type PdfRenderer, type RenderResult } from "../pdf/pdfRenderer";
 import { store } from "../state/store";
@@ -192,9 +198,17 @@ export class CanvasView {
     fieldId: string;
   } | null = null;
   private crop: CropController;
-  private imageCache = new Map<string, HTMLImageElement>();
-  private imageLoading = new Set<string>();
-  private imageFailed = new Set<string>();
+  private readonly images = new ImageElementCache();
+  private readonly rawSvgRasterLookup = (
+    input: RawSvgRasterLookupInput,
+  ): CanvasImageSource | null =>
+    rawSvgRasterController.lookupDisplay({
+      ...input,
+      zoom: this.viewZoom,
+      dpr: this.dpr,
+      gesture: this.gestureRender.isActive,
+      onReady: () => this.drawAll(),
+    });
   /** Depth of a nested draw stage; a stage inside another stage is not timed twice. */
   private drawSpanDepth = 0;
   private readonly gestureRender: GestureRenderController;
@@ -528,9 +542,8 @@ export class CanvasView {
       this.renderedPage = page;
     }
     if (reason === "project") {
-      this.imageCache.clear();
-      this.imageLoading.clear();
-      this.imageFailed.clear();
+      this.images.clear();
+      if (!this.readOnly) rawSvgRasterController.clear();
     }
     if (reason === "tool") {
       this.drafts.setDraft(null);
@@ -580,9 +593,7 @@ export class CanvasView {
   resetScene(): void {
     this.raster.reset();
     this.renderedPage = 0;
-    this.imageCache.clear();
-    this.imageLoading.clear();
-    this.imageFailed.clear();
+    this.images.clear();
     this.invalidate();
   }
 
@@ -1475,31 +1486,6 @@ export class CanvasView {
     }, "change");
   }
 
-  private imageElement(asset: ImageAsset): HTMLImageElement | null {
-    if (this.imageFailed.has(asset.id)) return null;
-    const cached = this.imageCache.get(asset.id);
-    if (cached) {
-      return cached.complete && cached.naturalWidth > 0 ? cached : null;
-    }
-    if (this.imageLoading.has(asset.id)) return null;
-    const image = new Image();
-    this.imageLoading.add(asset.id);
-    image.onload = () => {
-      this.imageLoading.delete(asset.id);
-      this.imageFailed.delete(asset.id);
-      this.drawAll();
-    };
-    image.onerror = () => {
-      this.imageLoading.delete(asset.id);
-      this.imageCache.delete(asset.id);
-      this.imageFailed.add(asset.id);
-      this.drawAll();
-    };
-    image.src = asset.data;
-    this.imageCache.set(asset.id, image);
-    return null;
-  }
-
   private drawLabelLayout(ctx: CanvasRenderingContext2D, layout: LabelLayout): void {
     paintLabelLayout(
       ctx,
@@ -1536,7 +1522,8 @@ export class CanvasView {
       zoom: this.viewZoom,
       project: this.sceneProject,
       toScreen: (point) => this.toScreen(point),
-      imageElement: (asset) => this.imageElement(asset),
+      imageElement: (asset) => this.images.element(asset, () => this.drawAll()),
+      rawSvgRaster: this.rawSvgRasterLookup,
       screenLabelBox: (box, metrics) => this.screenLabelBox(box, metrics),
       editors: {
         editingItemId: this.editors.editingItemId,
@@ -1563,6 +1550,7 @@ export class CanvasView {
       style: store.ui.style,
       cloudFill: store.ui.cloudFill,
       arrowHeads: store.ui.arrowHeads,
+      rawSvgRaster: this.rawSvgRasterLookup,
       paintLabel: (layout) => this.drawLabelLayout(ctx, layout),
     });
   }
@@ -1611,6 +1599,15 @@ export class CanvasView {
         return null;
       },
     };
+  }
+
+  /** Awaits visible raw SVG rasters and redraws before PNG capture. */
+  async prepareRawSvgExport(): Promise<void> {
+    await prepareRawSvgPageRasters(this.sceneProject, this.viewPageId, {
+      zoom: this.viewZoom,
+      dpr: this.dpr,
+    });
+    this.drawContent();
   }
 
   getCompositeCanvas(): HTMLCanvasElement {
