@@ -1,6 +1,6 @@
 import { normalizeSha256 } from "../../model/assets";
 import { makeId } from "../../model/ids";
-import type { ImageAsset, MarkupItem, Point, Project } from "../../model/types";
+import type { ContentResource, ImageAsset, MarkupItem, Point, Project } from "../../model/types";
 import { resolveSvgToolResource } from "./svgResources";
 import { imageAssetFromResource } from "./io/resourceHash";
 import {
@@ -16,11 +16,17 @@ import { isUsableRawSvgResource } from "./model/rawSvgTool";
 import { findProjectAssetForResource, isUsableSvgResource } from "./model/svgTool";
 import type { ToolChestSource } from "./model/sourceFilter";
 import type { ArmedTool } from "./model/armed";
+import {
+  backfillPlacedRawSvgAsset,
+  prepareRawSvgPlacement,
+  rawSvgGhostInput,
+} from "./placingRawSvg";
 
 /**
- * SVG tool placement helpers (ADR 0020): resolves the home-scoped artwork,
- * builds the independent annotation image item and registers a missing
- * project SVG asset in the same mutation (one undo step).
+ * SVG tool placement helpers (ADR 0020; schema 33 raw fallback via
+ * `placingRawSvg.ts`): resolves the home-scoped artwork, builds the
+ * independent annotation image item and registers a missing project SVG asset
+ * in the same mutation (one undo step).
  */
 
 export function createSvgArmedState(
@@ -49,11 +55,11 @@ export function prepareSvgPlacement(
   const svgState = armed.svg ?? createArmedSvgState(armed.tool);
   const resource = svgState.resource;
   if (!resource) return null;
+  const settings = effectiveSvgSettings(svgState);
   if (resource.kind === "rawSvg") {
-    if (!isUsableRawSvgResource(resource)) return null;
-  } else if (!isUsableSvgResource(resource) || !resource.svg) {
-    return null;
+    return prepareRawSvgPlacement({ resource, settings, project, anchor, pageId, now });
   }
+  if (!isUsableSvgResource(resource) || !resource.svg) return null;
   const existing = findProjectAssetForResource(project.assets, resource);
   const assetId = existing?.id ?? makeId("img");
   const item = buildPlacedSvgItem({
@@ -62,7 +68,7 @@ export function prepareSvgPlacement(
     pageId,
     now,
     newId: makeId("item"),
-    settings: effectiveSvgSettings(svgState),
+    settings,
     label: resource.name,
   });
   const newAsset = existing ? undefined : imageAssetFromResource(resource, assetId);
@@ -72,9 +78,14 @@ export function prepareSvgPlacement(
 /** Records the canonical hash/artwork on a reused project SVG asset. */
 export function backfillPlacedSvgAsset(project: Project, item: MarkupItem, armed: ArmedTool): void {
   if (item.kind !== "image" || !item.image || armed.tool.type !== "svg") return;
-  const existing = project.assets[item.image.assetId];
   const resource = armed.svg?.resource;
-  if (!existing || !resource) return;
+  if (!resource) return;
+  if (resource.kind === "rawSvg") {
+    backfillPlacedRawSvgAsset(project, item, resource);
+    return;
+  }
+  const existing = project.assets[item.image.assetId];
+  if (!existing) return;
   if (normalizeSha256(existing.sha256) !== normalizeSha256(resource.sha256)) {
     existing.sha256 = resource.sha256;
   }
@@ -82,12 +93,17 @@ export function backfillPlacedSvgAsset(project: Project, item: MarkupItem, armed
   if (resource.kind === "svg" && resource.svg && !existing.svg) {
     existing.svg = structuredClone(resource.svg);
   }
-  if (resource.kind === "rawSvg" && resource.data && !existing.data) {
-    existing.data = resource.data;
-  }
 }
 
-/** Ghost draft for an armed SVG tool (shared normalized-vector preview). */
+function usableSvgResource(
+  resource: ContentResource | null | undefined,
+): resource is ContentResource {
+  if (!resource) return false;
+  if (resource.kind === "rawSvg") return isUsableRawSvgResource(resource);
+  return resource.kind === "svg" && isUsableSvgResource(resource);
+}
+
+/** Ghost draft for an armed SVG tool (vector or raw raster fallback). */
 export function buildSvgGhostDraft(
   armed: ArmedTool,
   anchor: Point,
@@ -97,24 +113,13 @@ export function buildSvgGhostDraft(
   const settings = effectiveSvgSettings(svg);
   const points = svgPlacementPoints(anchor, settings);
   const resource = svg.resource;
-  const rawSvg =
-    resource?.kind === "rawSvg" && isUsableRawSvgResource(resource)
-      ? {
-          sha256: resource.sha256,
-          data: resource.data,
-          width: resource.width,
-          height: resource.height,
-          widthPt: settings.widthPt,
-          heightPt: settings.heightPt,
-          color: SVG_ITEM_COLOR,
-          placementKey: `ghost:${armed.tool.id}`,
-        }
-      : undefined;
+  const rawSvg = rawSvgGhostInput(resource, armed.tool.id, settings);
+  const artwork = usableSvgResource(resource) && resource.kind === "svg" ? resource.svg : undefined;
   return {
     kind: "toolChestSvg",
     points,
     cursor: anchor,
-    ...(svg.artwork ? { artwork: svg.artwork } : {}),
+    ...(artwork ? { artwork } : {}),
     ...(rawSvg ? { rawSvg } : {}),
     defaultColor: SVG_ITEM_COLOR,
     opacity: settings.opacity,

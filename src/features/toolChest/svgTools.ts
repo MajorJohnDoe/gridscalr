@@ -14,7 +14,17 @@ import {
   svgArtworkFromAsset,
   svgResourceFromAsset,
 } from "./model/svgTool";
-import { ingestSvgToolInput, type SvgToolInput } from "./io/svgToolIntake";
+import {
+  isRawSvgFallbackCode,
+  rawSvgFallbackCandidate,
+  type RawSvgFallbackCandidate,
+} from "./model/rawSvgTool";
+import {
+  ingestSvgToolBytes,
+  normalizeSvgToolName,
+  readSvgToolInput,
+  type SvgToolInput,
+} from "./io/svgToolIntake";
 import { localImageResourceExists } from "./io/localResourceLookup";
 import { initializeLocalLibrary, localLibrarySnapshotView } from "./io/localLibrary";
 import { contentResourceFromSvg } from "./io/resourceHash";
@@ -45,6 +55,10 @@ export interface SvgToolAddResult {
   detail?: string;
   toolId?: string;
   artwork?: SvgArtwork;
+  /** In-memory source bytes of a sanitizer-rejected SVG eligible for raw fallback. */
+  rawFallback?: RawSvgFallbackCandidate;
+  /** Opaque rawSvg resource of a confirmed raw fallback tool, for raster preview. */
+  rawResource?: ContentResource;
 }
 
 export interface SaveSvgToolRequest {
@@ -102,9 +116,23 @@ export async function addSvgFilesToSet(
   const uniqueResources = new Map<string, ContentResource>();
   for (const [index, input] of inputs.entries()) {
     const name = input.name.trim() || t("toolChest.svg.defaultName");
-    const ingested = await ingestSvgToolInput({ ...input, name });
+    const normalizedInput = { ...input, name };
+    const read = await readSvgToolInput(normalizedInput);
+    if (!read.ok) {
+      results[index] = rejection(input.name || name, read.code);
+      continue;
+    }
+    const ingested = await ingestSvgToolBytes(normalizedInput, read.bytes);
     if (!ingested.ok) {
-      results[index] = rejection(input.name || name, ingested.code, ingested.detail);
+      const result = rejection(input.name || name, ingested.code, ingested.detail);
+      if (isRawSvgFallbackCode(ingested.code)) {
+        const candidate = rawSvgFallbackCandidate(
+          normalizeSvgToolName(input.name || name),
+          read.bytes,
+        );
+        if (candidate) result.rawFallback = candidate;
+      }
+      results[index] = result;
       continue;
     }
     const tool = buildSvgToolFromResource(ingested.resource, {

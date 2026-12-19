@@ -28,7 +28,7 @@ an optional per-item exclusion from takeoff quantities on top of schema 28.
 Schema 31 adds the Tool Chest asset/resource shapes and normalized SVG
 artwork, schema 32 adds local SVG `clipPath` data to that artwork, and schema
 33 adds the explicit opaque `rawSvg` content-addressed asset/resource kind for
-the deferred native-renderer fallback. This document describes schema 33.
+the explicit native-renderer fallback. This document describes schema 33.
 
 ## Schema status and migration promise
 
@@ -39,8 +39,8 @@ superseded schema 31 (the Phase 2 Tool Chest shapes: image, SVG, field-set and
 selection tools, content-addressed asset fields and normalized sanitized SVG
 artwork) and schema 30 (`toolChest` and `dynamicText`) on the frozen schema 28
 format shipped by 1.0.0. Schema 33 is additive: it adds one content-addressed
-asset/resource kind value, `rawSvg`, for the deferred native Rust SVG renderer
-(ADR [0021](adr/0021-raw-svg-fallback-renderer.md)). It adds no new top-level
+asset/resource kind value, `rawSvg`, for the explicit native Rust SVG renderer
+fallback (ADR [0021](adr/0021-raw-svg-fallback-renderer.md)). It adds no new top-level
 array, no second storage channel and no content to existing files. Schema 32 is
 also additive: it extends normalized `SvgArtwork` with optional local
 `clipPath` definitions and references without requiring a new field or adding
@@ -421,8 +421,13 @@ channel.
   database stays version 1 and there is no new top-level project field. Tool
   payloads use the existing `type: "svg"` with `payload.assetKind: "rawSvg"`,
   and a selection item may carry `assetKind: "rawSvg"`; image tools stay
-  PNG/JPEG. Placement creates an ordinary annotation image item whose
-  `image.assetId` points at a project rawSvg asset.
+  PNG/JPEG. A `rawSvg` asset or tool is created only through the explicit
+  per-file **Use raw raster fallback…** confirmation after the strict sanitizer
+  rejects an `.svg` file; accepted SVGs keep the normalized `svg` path, and the
+  browser fallback disables the action with a visible desktop-only explanation.
+  Placement creates an ordinary annotation image item whose `image.assetId`
+  points at a project rawSvg asset; raw items and tools render and export as
+  raster, never vector, on canvas/PNG/PDF.
 - The deterministic 32 → 33 migration adds nothing. Pre-33-only raw data in an
   older file is counted and removed: an asset with `kind: "rawSvg"`
   (`droppedSchema33RawSvgAsset`), non-empty `data` on a non-rawSvg

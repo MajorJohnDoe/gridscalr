@@ -116,7 +116,7 @@ Chest resource shapes, content-addressed asset fields and normalized sanitized
 SVG artwork (ADR 0019), schema 32 added optional local `clipPath` definitions
 and references to normalized SVG artwork without changing old projects (ADR
 0020), and schema 33 adds the explicit opaque `rawSvg` content-addressed asset
-and resource kind for the deferred native-renderer fallback without changing old
+and resource kind for the explicit native-renderer fallback without changing old
 projects (ADR 0021). The migration ladder, the compatibility promise and the
 committed `schema 1–33` corpus ends at 33: a 1.0 project always loads in every
 later 1.x, and every later bump needs a deterministic migration from the
@@ -140,7 +140,7 @@ thumbnail LRU, `.gridscalr-tools` version 2, package resource plumbing and the
 manager Storage view; image (2B), sanitized SVG (2C), field-set (2D) and
 composition (2E) user flows remain their own phases.
 **Raw SVG fallback, Phase 1 (schema 33)** adds the additive `rawSvg`
-asset/resource kind for the deferred native-renderer path (ADR 0021, issue
+asset/resource kind for the explicit native-renderer path (ADR 0021, issue
 #612): opaque bounded raw SVG source data URLs keyed by decoded-byte SHA-256,
 trusted width/height, project/local-library/exchange-v2/package/doctor/undo
 plumbing, a deterministic 32 → 33 migration that adds nothing, schema 1–33
@@ -151,8 +151,15 @@ release panic containment. Phase 3 adds the shared raster pipeline
 session-only 128 MiB LRU raster cache, a single-flight async scheduler with
 preview/sharp/gesture reuse, canvas/PNG/ghost/thumbnail adaptation, 300 DPI-capped
 raster PDF embedding with explicit item-naming failures, and desktop-only browser
-fallback handling; the explicit fallback import/drop UI is still Phase 4. Raw
-markup never reaches the WebView or DOM.
+fallback handling. Phase 4 (issue #615) adds the explicit Tool Chest fallback
+flow: the strict sanitizer remains first, accepted SVGs keep the vector path, a
+rejected file exposes the per-file **Use raw raster fallback…** action with a
+confirmation covering storage, native rendering, paint fallback, limits and
+raster PDF, `svg_inspect_raw` runs before any write, Cancel or rejection stores
+nothing, the browser fallback disables the action with a visible desktop-only
+explanation, raw tools show a **Raw** badge and native raster preview, and save
+from placed items, copy across homes, exchange and package flows are covered.
+Raw markup never reaches the WebView or DOM.
 
 **Drift Slice 1 — data foundation** is complete on schema 28. It adds typed
 custom fields and field sets ([#275](https://github.com/MajorJohnDoe/gridscalr/issues/275)),

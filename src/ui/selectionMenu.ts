@@ -36,6 +36,7 @@ import { t } from "../i18n";
 import { takeoffSubmenuItem } from "./selectionMenuTakeoff";
 import {
   openSaveToolDialog,
+  itemIsRawSvgAsset,
   itemIsSvgAsset,
   refreshDynamicValues,
   selectionHasDynamicText,
@@ -125,11 +126,13 @@ export function showSelectionMenuAt(
   if (resolved.length === 1) {
     items.push({
       label: t(
-        itemIsSvgAsset(project, resolved[0].item)
-          ? "toolChest.saveSvgAsTool"
-          : resolved[0].item.kind === "image"
-            ? "toolChest.saveImageAsTool"
-            : "toolChest.saveAsTool",
+        itemIsRawSvgAsset(project, resolved[0].item)
+          ? "toolChest.saveRawSvgAsTool"
+          : itemIsSvgAsset(project, resolved[0].item)
+            ? "toolChest.saveSvgAsTool"
+            : resolved[0].item.kind === "image"
+              ? "toolChest.saveImageAsTool"
+              : "toolChest.saveAsTool",
       ),
       icon: "toolbox",
       action: () => {

@@ -4,7 +4,12 @@ import { store } from "../../state/store";
 import { el, option } from "../dom";
 import { icon } from "../icons";
 import type { InspectorContext } from "./context";
-import { itemIsSvgAsset, openSaveToolDialog, refreshDynamicValues } from "../../features/toolChest";
+import {
+  itemIsRawSvgAsset,
+  itemIsSvgAsset,
+  openSaveToolDialog,
+  refreshDynamicValues,
+} from "../../features/toolChest";
 
 /**
  * Action row under the sticky header/strip (issue #503): Zoom to, Duplicate
@@ -46,11 +51,13 @@ export function appendActionRow(parent: HTMLElement, context: InspectorContext):
   saveTool.type = "button";
   saveTool.disabled = locked || store.readOnly;
   saveTool.innerHTML = `${icon("toolbox", 13)}<span>${t(
-    itemIsSvgAsset(project, item)
-      ? "toolChest.saveSvgAsTool"
-      : item.kind === "image"
-        ? "toolChest.saveImageAsTool"
-        : "toolChest.saveAsTool",
+    itemIsRawSvgAsset(project, item)
+      ? "toolChest.saveRawSvgAsTool"
+      : itemIsSvgAsset(project, item)
+        ? "toolChest.saveSvgAsTool"
+        : item.kind === "image"
+          ? "toolChest.saveImageAsTool"
+          : "toolChest.saveAsTool",
   )}</span>`;
   saveTool.addEventListener("click", () => {
     void openSaveToolDialog().then((saved) => {

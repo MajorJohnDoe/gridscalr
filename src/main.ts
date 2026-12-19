@@ -41,6 +41,7 @@ import "./styles/toolChestMedia.css";
 import "./styles/toolChestImages.css";
 import "./styles/toolChestFieldSets.css";
 import "./styles/toolChestSvg.css";
+import "./styles/toolChestRawSvg.css";
 import "./styles/toolChestSelections.css";
 import "./styles/themes/chrome.css";
 import "./styles/status.css";

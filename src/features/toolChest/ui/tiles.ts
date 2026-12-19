@@ -7,6 +7,7 @@ import { fieldSetToolSummary } from "../model/fieldSetTool";
 import { selectionToolSummary } from "../model/selectionTool";
 import { templateEntries } from "../templates";
 import type { ToolChestSource } from "../model/sourceFilter";
+import { isRawSvgTool } from "../model/rawSvgTool";
 import { toolPreviewElement } from "./thumbnails";
 import { getTileDragRef, setTileDragRef, type TileDragRef } from "../dragRef";
 export { getTileDragRef, setTileDragRef, type TileDragRef };
@@ -72,9 +73,12 @@ export function renderToolTile(options: TileOptions): HTMLElement {
       })
     : "";
   const invalidSelection = tool.type === "selection" && !selectionSummary;
+  const rawSvg = isRawSvgTool(tool);
+  const missingSvgKey = rawSvg ? "toolChest.rawSvg.resourceMissing" : "toolChest.svgMissing";
   const aria = [
     `${tool.name} ${t(modeLabelKey(tool.mode))}`,
     t(typeMeta.labelKey),
+    rawSvg ? t("toolChest.rawSvg.badgeHint") : "",
     fieldSetWords,
     selectionWords,
     invalidSelection ? t("toolChest.selection.invalidSnapshot") : "",
@@ -82,7 +86,7 @@ export function renderToolTile(options: TileOptions): HTMLElement {
     options.setName,
     options.missingTemplate ? t("toolChest.templateMissing") : "",
     options.missingImage ? t("toolChest.imageMissing") : "",
-    options.missingSvg ? t("toolChest.svgMissing") : "",
+    options.missingSvg ? t(missingSvgKey) : "",
     options.missingFieldSet ? t("toolChest.fieldSet.missingSnapshot") : "",
     options.missingSelectionResource ? t("toolChest.selection.resourceMissing") : "",
   ]
@@ -99,6 +103,12 @@ export function renderToolTile(options: TileOptions): HTMLElement {
   typeBadge.setAttribute("aria-label", t(typeMeta.labelKey));
   const modeBadge = el("span", "toolchest-badge toolchest-badge-mode", t(modeLabelKey(tool.mode)));
   badges.append(typeBadge, modeBadge);
+  if (rawSvg) {
+    const rawBadge = el("span", "toolchest-badge toolchest-badge-raw", t("toolChest.rawSvg.badge"));
+    rawBadge.title = t("toolChest.rawSvg.badgeHint");
+    rawBadge.setAttribute("aria-label", t("toolChest.rawSvg.badgeHint"));
+    badges.append(rawBadge);
+  }
   if (options.missingTemplate) {
     badges.append(
       el("span", "toolchest-badge toolchest-badge-missing", t("toolChest.templateMissing")),
@@ -110,7 +120,7 @@ export function renderToolTile(options: TileOptions): HTMLElement {
     );
   }
   if (options.missingSvg) {
-    badges.append(el("span", "toolchest-badge toolchest-badge-missing", t("toolChest.svgMissing")));
+    badges.append(el("span", "toolchest-badge toolchest-badge-missing", t(missingSvgKey)));
   }
   if (options.missingFieldSet) {
     badges.append(
@@ -141,6 +151,7 @@ export function renderToolTile(options: TileOptions): HTMLElement {
   }
   tile.append(badges);
   const supplemental = [
+    rawSvg ? t("toolChest.rawSvg.badgeHint") : "",
     fieldSetWords,
     selectionWords,
     invalidSelection ? t("toolChest.selection.invalidSnapshot") : "",
@@ -148,7 +159,7 @@ export function renderToolTile(options: TileOptions): HTMLElement {
     options.setName,
     options.missingTemplate ? t("toolChest.templateMissing") : "",
     options.missingImage ? t("toolChest.imageMissing") : "",
-    options.missingSvg ? t("toolChest.svgMissing") : "",
+    options.missingSvg ? t(missingSvgKey) : "",
     options.missingFieldSet ? t("toolChest.fieldSet.missingSnapshot") : "",
     options.missingSelectionResource ? t("toolChest.selection.resourceMissing") : "",
   ]

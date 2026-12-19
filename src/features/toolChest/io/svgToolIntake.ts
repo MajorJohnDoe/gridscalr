@@ -31,39 +31,47 @@ function mimeIsSvg(file: File | Blob): boolean {
   return type === "image/svg+xml" || type === "image/svg";
 }
 
-function supportedInput(input: SvgToolInput): boolean {
+export function isSvgToolInputSupported(input: SvgToolInput): boolean {
   if (input.file) return extensionIsSvg(input.name) || mimeIsSvg(input.file);
   return extensionIsSvg(input.name);
 }
 
-function safeName(name: string): string {
+/** Trims a picked/dropped SVG name to a safe leaf with a default and cap. */
+export function normalizeSvgToolName(name: string): string {
   const leaf = name.split(/[\\/]/).pop()?.trim() ?? "";
   return (leaf || "Artwork.svg").slice(0, 260);
 }
 
-async function loadBytes(input: SvgToolInput): Promise<Uint8Array | null> {
+export type SvgToolReadResult =
+  | { ok: true; bytes: Uint8Array }
+  | { ok: false; code: "unsupportedFile" | "tooLarge" | "readFailed" };
+
+/**
+ * Reads one picked/dropped SVG source file once, enforcing the shared 2 MiB
+ * raw limit before parsing. Callers pass the returned bytes to both the strict
+ * sanitizer and, only after explicit confirmation, the raw fallback intake.
+ */
+export async function readSvgToolInput(input: SvgToolInput): Promise<SvgToolReadResult> {
+  if (!isSvgToolInputSupported(input)) return { ok: false, code: "unsupportedFile" };
+  if (input.file && input.file.size > SVG_MAX_BYTES) return { ok: false, code: "tooLarge" };
   try {
-    if (input.file) {
-      if (input.file.size > SVG_MAX_BYTES) return null;
-      return new Uint8Array(await input.file.arrayBuffer());
-    }
-    if (!input.path) return null;
-    return new Uint8Array(await readFileBytes(input.path));
+    let bytes: Uint8Array;
+    if (input.file) bytes = new Uint8Array(await input.file.arrayBuffer());
+    else if (input.path) bytes = new Uint8Array(await readFileBytes(input.path));
+    else return { ok: false, code: "readFailed" };
+    if (bytes.byteLength > SVG_MAX_BYTES) return { ok: false, code: "tooLarge" };
+    return { ok: true, bytes };
   } catch {
-    return null;
+    return { ok: false, code: "readFailed" };
   }
 }
 
-/** Ingests one dropped or picked `.svg` into a content-addressed resource. */
-export async function ingestSvgToolInput(input: SvgToolInput): Promise<SvgToolIntakeResult> {
-  if (!supportedInput(input)) {
-    return { ok: false, code: "unsupportedFile" };
-  }
-  if (input.file && input.file.size > SVG_MAX_BYTES) {
-    return { ok: false, code: "tooLarge" };
-  }
-  const bytes = await loadBytes(input);
-  if (!bytes) return { ok: false, code: "readFailed" };
+/** Sanitizes already-read bytes into a content-addressed normalized SVG resource. */
+export async function ingestSvgToolBytes(
+  input: SvgToolInput,
+  bytes: Uint8Array,
+): Promise<SvgToolIntakeResult> {
+  if (!isSvgToolInputSupported(input)) return { ok: false, code: "unsupportedFile" };
   if (bytes.byteLength > SVG_MAX_BYTES) return { ok: false, code: "tooLarge" };
   const sanitized = sanitizeSvgBytes(bytes);
   if (!sanitized.ok) {
@@ -75,11 +83,18 @@ export async function ingestSvgToolInput(input: SvgToolInput): Promise<SvgToolIn
   }
   try {
     const resource = await contentResourceFromSvg({
-      name: safeName(input.name),
+      name: normalizeSvgToolName(input.name),
       artwork: sanitized.artwork,
     });
     return { ok: true, resource, artwork: sanitized.artwork };
   } catch {
     return { ok: false, code: "canonicalTooLarge" };
   }
+}
+
+/** Ingests one dropped or picked `.svg` into a content-addressed resource. */
+export async function ingestSvgToolInput(input: SvgToolInput): Promise<SvgToolIntakeResult> {
+  const read = await readSvgToolInput(input);
+  if (!read.ok) return { ok: false, code: read.code };
+  return ingestSvgToolBytes(input, read.bytes);
 }

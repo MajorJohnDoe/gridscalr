@@ -51,6 +51,17 @@ export {
 } from "./cache";
 export { RawSvgRenderScheduler } from "./scheduler";
 export { RawSvgRasterController, rawSvgRasterController } from "./controller";
+export {
+  defaultRawSvgInspectClient,
+  defaultRawSvgRasterClient,
+  inspectRawSvg,
+  inspectRawSvgInfo,
+  rawSvgRendererAvailable,
+  type RawSvgInfo,
+  type RawSvgInspectClient,
+  type RawSvgInspectOptions,
+  type RawSvgInspectOutcome,
+} from "./ipc";
 export type {
   RawSvgDisplayLookupRequest,
   RawSvgNotice,

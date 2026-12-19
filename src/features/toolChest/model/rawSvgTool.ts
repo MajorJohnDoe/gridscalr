@@ -1,6 +1,10 @@
 import { normalizeSha256 } from "../../../model/assets";
 import { IMAGE_POINTS_PER_PIXEL, imageOpacity } from "../../../model/images";
-import { RAW_SVG_MAX_INTRINSIC_SIDE, rawSvgDataUrlByteLength } from "../../../model/rawSvg";
+import {
+  RAW_SVG_MAX_BYTES,
+  RAW_SVG_MAX_INTRINSIC_SIDE,
+  rawSvgDataUrlByteLength,
+} from "../../../model/rawSvg";
 import type {
   ContentResource,
   ImageAsset,
@@ -26,6 +30,45 @@ import {
 export interface RawSvgToolResourceRef {
   assetHash: string;
   assetKind: "rawSvg";
+}
+
+/**
+ * In-memory source bytes carried from a sanitizer rejection to the explicit
+ * per-file raw fallback confirmation. Never persisted or inserted into DOM.
+ */
+export interface RawSvgFallbackCandidate {
+  name: string;
+  bytes: Uint8Array;
+}
+
+/** Input/context rejection codes that can never become a raw fallback tool. */
+const NON_FALLBACK_CODES = new Set([
+  "unsupportedFile",
+  "tooLarge",
+  "readFailed",
+  "projectRequired",
+  "viewOnly",
+  "noSets",
+  "invalidArtwork",
+]);
+
+/** True for a sanitizer/content rejection that may offer explicit raw fallback. */
+export function isRawSvgFallbackCode(code: string | undefined): boolean {
+  return typeof code === "string" && code.length > 0 && !NON_FALLBACK_CODES.has(code);
+}
+
+/** Builds a bounded in-memory candidate for a rejected supported SVG file. */
+export function rawSvgFallbackCandidate(
+  name: string,
+  bytes: Uint8Array,
+): RawSvgFallbackCandidate | null {
+  if (!(bytes instanceof Uint8Array) || bytes.byteLength > RAW_SVG_MAX_BYTES) return null;
+  return { name: name.trim().slice(0, 260) || "Artwork.svg", bytes };
+}
+
+/** True when a tool payload is the schema 33 raw SVG fallback discriminant. */
+export function isRawSvgTool(tool: ToolChestTool | null | undefined): boolean {
+  return Boolean(tool && tool.type === "svg" && tool.payload?.assetKind === "rawSvg");
 }
 
 export interface BuildRawSvgToolOptions {

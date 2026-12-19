@@ -12,6 +12,7 @@ import { cachedImageThumbnail } from "../io/imageThumbnails";
 import { resolveSvgToolResource } from "../svgResources";
 import { cachedRawSvgThumbnail } from "../io/rawSvgThumbnails";
 import { cachedSvgThumbnail } from "../io/svgThumbnails";
+import { isRawSvgTool } from "../model/rawSvgTool";
 
 /**
  * Tile previews: a small vector sketch of a copy template's geometry, the
@@ -64,9 +65,12 @@ function imagePreviewElement(
 
 function svgPreviewElement(wrap: HTMLElement, tool: ToolChestTool, source?: ToolChestSource): void {
   wrap.classList.add("toolchest-tile-preview-image", "toolchest-tile-preview-svg");
+  const rawSvg = isRawSvgTool(tool);
+  if (rawSvg) wrap.classList.add("toolchest-tile-preview-raw");
   const resource = source ? resolveSvgToolResource(tool, source) : null;
   if (!resource) {
-    wrap.dataset.svgMissing = "true";
+    if (rawSvg) wrap.dataset.rawSvgMissing = "true";
+    else wrap.dataset.svgMissing = "true";
     wrap.innerHTML = icon(TOOL_TYPE_META[tool.type].badgeIcon, 22);
     return;
   }

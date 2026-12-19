@@ -15,10 +15,10 @@ before a release.
 | `npm run test:ui` | Playwright smoke flow through the browser fallback: open, measure, help, save, package menu state, and themed Layers inset surfaces (Light Green, System-light, Medium Grey and each dark palette). It also asserts the hidden open-pages row on the welcome screen and a zero-page project at 1440 × 900 and 1024 × 700 (status bar 28 px, workspace keeps the free space), and the two-tab close geometry with a left-edge tab click. It drags a page, a layer and a takeoff builder column and asserts, during the gesture, that the insertion line is visible at the landing slot, follows the pointer, paints above the panels, and that the moving rows are held. |
 | `npm run test:tabs` | Playwright open-pages flow: one seeded preview, preview replacement, the quick second-click pin, tab menus from pointer and keyboard, close and close others, roving focus and activation keys, rename and reorder label/order rules, page-delete pruning and the hidden zero-page row. |
 | `npm run test:import` | Playwright import flow: thumbnail picker, page-scoped layers, undo, redo and source-file immutability. |
-| `npm run test:canvas` | Pointer-level canvas gestures: draw, resize, rotate, text, locks, crop and split view. |
+| `npm run test:canvas` | Pointer-level canvas gestures: draw, resize, rotate, text, locks, crop and split view, Tool Chest image/SVG placement, and the browser fallback SVG picker where a rejected file shows the disabled raw fallback action with its desktop-only explanation while an accepted file still imports as vector. |
 | `npm run test:count` | Count types, placement, pieces per object, Markups filtering and quantities. |
 | `npm run test:touch` | Two-finger pan, pinch zoom, pen priority, palm rejection, long-press and one-finger count placement. |
-| `npm run test:a11y` | Automated axe check of the welcome screen, the shell, the shipped dialogs, the danger confirmation and the custom-fields and placed-table inspector sections; serious and critical violations fail. |
+| `npm run test:a11y` | Automated axe check of the welcome screen, the shell, the shipped dialogs including the raw SVG fallback results dialog, the danger confirmation and the custom-fields and placed-table inspector sections; serious and critical violations fail. |
 | `npm run test:touch-targets` | Every visible control on the shell, Layers, Markups and the main dialogs is at least 24 × 24 CSS px with an emulated coarse pointer. |
 | `npm run test:ui-scale` | The shell, menus and dialogs stay usable at 100 %, 150 % and 200 % UI scale. |
 | `npm run check:performance` | The deterministic reference project against the budgets in [`limitations.md`](limitations.md). |
@@ -403,6 +403,7 @@ full Vitest log.
 | `saveConflict.test.ts` | Two writers against one project path. A stale stamp conflicts, the default conflicted copy preserves both versions, overwrite requires an explicit choice, a failed write keeps the previous file and the in-memory project valid, a deleted target is not recreated, and a no-op save does not rewrite. |
 | `migrations.test.ts` | One committed fixture per schema 1–33. Each fixture uses that version's structure, migrates to schema 33, preserves its documents, pages, measurements, categories, assets and version-specific fields, produces deterministic page IDs, reports invalid references instead of dropping them, proves schema 24 → 25 does not move source paths, schema 25 → 26 adds no hierarchy, schema 26 → 27 keeps every TIF's embedded PDF byte for byte without adding a cache marker, schema 27 → 28 adds only empty field/space/schedule arrays and default summary cards, schema 28 → 29 adds only an empty template list with every item counted, schema 29 → 30 adds no tool chest or dynamic text, schema 30 → 31 adds no resources, Phase 2 tools or SVG artwork, schema 31 → 32 adds no SVG clips or clip references, and schema 32 → 33 adds no rawSvg assets, tools or data. `tests/schema28.test.ts`, `tests/schema29.test.ts`, `tests/schema30.test.ts`, `tests/schema31.test.ts`, `tests/schema32.test.ts`, `tests/schema33.test.ts` and `tests/rawSvgStorage.test.ts` cover the new entities, custom values, placements, templates, tool sets, dynamic text, schema 31 resources/SVG artwork, schema 32 clip data, schema 33 rawSvg storage/migration/validation/doctor/snapshot/placement, determinism, invalid-reference reporting and doctor repairs; `tests/svgClipPath.test.ts` and `tests/svgClipRender.test.ts` cover local clipPath sanitizer grammar, limits, cycle/reference/units rejections, multi-shape rejection, raw style URL scanning, clip-rule retention, shared scene and canvas/PDF parity; `tests/toolChest.test.ts`, `tests/toolChestState.test.ts`, `tests/toolChestUi.test.ts`, `tests/toolChestPackage.test.ts`, `tests/toolChestStorage.test.ts`, `tests/toolChestStorageUi.test.ts`, `tests/toolChestExchangeV2.test.ts` and `tests/toolChestPackageResources.test.ts` cover schema 33 rawSvg exchange/package resources and Tool Chest copy semantics, tokens, exchange v1/v2, IndexedDB migration/fallback/quota/budgets/GC/thumbnail LRU, the manager Storage view, panel and package opt-in/resources; `tests/toolChestImage.test.ts`, `tests/toolChestImagePlacement.test.ts`, `tests/toolChestImageExport.test.ts`, `tests/toolChestImageUi.test.ts`, `tests/toolChestImageHistory.test.ts` and `tests/toolChestImageLookup.test.ts` cover PNG/JPEG image tools, intake/dedup, placement and temporary overrides, canvas/PDF parity and missing-resource fallbacks, UI picker/drop/thumbnails, history payload exclusion with a large image-set measurement, and snapshot-index lookup without whole-library cloning; `tests/toolChestSelection.test.ts`, `tests/toolChestSelectionLegacy.test.ts`, `tests/toolChestSelectionPrompt.test.ts`, `tests/toolChestSelectionUi.test.ts`, `tests/toolChestSelectionRender.test.ts` and `tests/toolChestSelectionShare.test.ts` cover selection composition validation and snapshot determinism, pre-31 hashless PNG/JPEG/SVG resource hashing/backfill/placement, save across homes, placement/ghost/group behavior, UI save entry and dialog, dynamic-token prompting, canvas/PDF parity, exchange/package/doctor rules and the missing/invalid-resource refusals; `tests/derivedPdf.test.ts` covers the schema 27 cache marker, its key rule and its validation codes. |
 | `rawSvgRaster*.test.ts` | `tests/rawSvgRasterModel.test.ts`, `tests/rawSvgRasterController.test.ts`, `tests/rawSvgCanvasPdf.test.ts` and `tests/rawSvgThumbnails.test.ts` cover raw SVG display bucket/DPR quantization, 300 DPI export caps, cache keys and LRU eviction, default-colour normalization, PNG response validation, preview/sharp debounce, stable-identity completion callback dedupe across primary and follower canvases, gesture-begin cancellation and refresh-frame suppression, post-settle sharp/preview scheduling for newly visible items and changed zoom buckets, independent mixed-bucket placement scheduling and cache-hit non-cancellation, coalescing, single-flight concurrency, stale discard, timeout/error/retry, browser unavailable behavior, canvas/PNG/ghost/PDF parity with hidden/locked/crop/rotation/opacity, explicit export failures, thumbnail renderer cache invalidation, lazy tile previews and the refusal of raw markup in `Image`/DOM paths. |
+| `toolChestRawSvg*.test.ts` | `tests/toolChestRawSvg.test.ts` and `tests/toolChestRawSvgUi.test.ts` cover the explicit raw SVG fallback flow: single-read bytes, decoded-byte SHA-256, 2 MiB guard, `svg_inspect_raw` dimensions/timeout/error/retry and browser-unavailable refusal; accepted SVGs keeping the exact vector path with no automatic fallback; per-file confirmation naming exactly the file(s), warnings and Cancel leaving project/library unchanged; one-step project undo and local write; raw hash dedupe; omitted undo-snapshot payloads and restore; save/update from a placed rawSvg item across homes; exchange v2, package and cross-home copy; ordinary annotation drawing-layer placement, `#7aa2f7` ghost/default colour, hidden/locked/view-only and missing-resource refusals; **Raw** badge, tooltip and native raster thumbnail/preview; EN/SV labels and disabled browser-fallback explanation; no raw markup in the DOM; and the real browser file-picker fallback path in `test:canvas`. |
 | `sourceStorage.test.ts` | Reference versus managed mode, managed-copy identity, consolidation leaving the original bytes untouched, a changed reference being reported and never auto-accepted, a managed drawing included once in a package, empty project save/load/import, and page identity through reorder, delete and source replacement. |
 | `adversarialInputs.test.ts` | The seeded path, archive, project and source-storage corpus described under [Adversarial path, archive and project corpus](#adversarial-path-archive-and-project-corpus): spelling variants, UNC, drive-relative and traversal names, case-variant duplicates, oversized and truncated input, managed-copy destinations, structured errors and the Rust guard inventory. |
 
@@ -586,12 +587,13 @@ they are part of the release checklist in [`releasing.md`](releasing.md).
 ### Automated accessibility check
 
 `npm run test:a11y` opens the demo project in the browser fallback, injects
-`axe-core` through `@axe-core/playwright` and analyses twenty-six surfaces:
+`axe-core` through `@axe-core/playwright` and analyses twenty-seven surfaces:
 
 | Surface | What is opened |
 | --- | --- |
 | Main shell | The shell with the demo project, without a dialog |
 | Tool Chest panel | Seeded project set with a content-addressed image tool tile and thumbnail |
+| Raw SVG fallback results dialog | **Add SVG tool…** with a sanitizer-rejected file through the real browser picker; the raw action is disabled with its visible desktop-only explanation |
 | Measurement flyout | The Area tool, then the **New measurement options** summary |
 | Project settings dialog | `Ctrl/Cmd+,` |
 | Preferences dialog | **Settings → Preferences…** |
@@ -624,8 +626,8 @@ that each dialog receives focus when it opens, that every palette/surface pair
 ran, and that the run raises no page errors.
 
 Each of the 7 palettes — **Steel**, **Medium Gray**, **Light Green**, **Light Gray**,
-**Dark Gray**, **Navy** and **Slate** — runs the same twenty-six surfaces, so
-the gate records 182 palette/surface checks (187 with the five Swedish re-runs). The measurement flyout and the four Takeoff settings tabs run a second
+**Dark Gray**, **Navy** and **Slate** — runs the same twenty-seven surfaces, so
+the gate records 189 palette/surface checks (194 with the five Swedish re-runs). The measurement flyout and the four Takeoff settings tabs run a second
 time in Swedish, so a localized label that clips or breaks an accessible name
 fails too. The palette is
 chosen through **Settings → Preferences…**, which is itself one of the checked
@@ -647,18 +649,21 @@ the documented surface list and the theme × surface matrix.
 the layout the real CSS produces instead of overriding `matchMedia`.
 
 Every visible control on the shell, the Tool Chest panel and its armed image
-override controls, the selection tool save dialog, the measurement flyout, the
-expanded Layers panel, the Markups panel, the Project settings, Preferences and
-Order dialogs, and the Custom fields, Spaces register and Custom fields inspector
-sections must measure at least
+override controls, the raw SVG fallback results dialog (including its disabled
+raw action and desktop-only note), the selection tool save dialog, the
+measurement flyout, the expanded Layers panel, the Markups panel, the Project
+settings, Preferences and Order dialogs, and the Custom fields, Spaces register
+and Custom fields inspector sections must measure at least
 **24 × 24 CSS px**, the WCAG 2.2 AA Success Criterion 2.5.8 minimum:
 
 - a checkbox or radio is measured through its wrapping label, because the label
   is the clickable target;
 - the layer colour swatch is measured as the button it exposes, not the
   `aria-hidden` colour input behind it;
-- the coarse-pointer rules live in `src/styles/responsive.css`. The mouse layout
-  is deliberately denser and is unchanged, so the visual baselines do not move.
+- the shared coarse-pointer rules live in `src/styles/responsive.css`, with
+  feature-specific controls (such as the raw fallback action) raised in their
+  own stylesheet under the same media query. The mouse layout is deliberately
+  denser and is unchanged, so the visual baselines do not move.
 
 A failure prints the surface, control, measured size and the minimum. Raise the
 control in the `(pointer: coarse)` block; do not lower
@@ -678,9 +683,10 @@ window leaves at each scale:
 At each scale the check asserts that the document does not scroll horizontally,
 the top bar, context bar, Pages/Layers panel, Properties panel and status bar do
 not clip their content, the canvas keeps at least 240 CSS px, every menu item
-stays inside the window, and the selection tool save dialog, the measurement flyout, Project settings, Custom
-fields, Spaces, Help, Takeoff table builder, Place takeoff table and Takeoff
-table CSV import dialogs open entirely inside the viewport. It also opens the Takeoff tab with a seeded room and
+stays inside the window, and the raw SVG fallback results dialog, the selection
+tool save dialog, the measurement flyout, Project settings, Custom fields,
+Spaces, Help, Takeoff table builder, Place takeoff table and Takeoff table CSV
+import dialogs open entirely inside the viewport. It also opens the Takeoff tab with a seeded room and
 measurement schedule and checks the placed-table inspector section for
 horizontal overflow. A menu that is taller than the window scrolls inside its
 panel (`max-height: calc(100vh - 16px)`), which keeps its last item reachable at
