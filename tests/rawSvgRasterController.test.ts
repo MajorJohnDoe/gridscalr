@@ -87,6 +87,7 @@ function lookupRequest(overrides: Partial<RawSvgDisplayLookupRequest> = {}) {
     zoom: 1,
     dpr: 1,
     gesture: false,
+    placementKey: "item_raw",
     ...overrides,
   } satisfies RawSvgDisplayLookupRequest;
 }
@@ -269,7 +270,7 @@ describe("raw SVG raster controller display scheduling", () => {
     const { client, requests } = immediateClient();
     const decoder = fakeDecoder();
     const { controller } = makeController({ client, decodePng: decoder.decodePng });
-    controller.lookupDisplay(lookupRequest({ widthPt: 300, heightPt: 100 }));
+    controller.lookupDisplay(lookupRequest({ widthPt: 300, heightPt: 100, placementKey: "small" }));
     await flush();
     await vi.advanceTimersByTimeAsync(120);
     await flush();
@@ -280,11 +281,15 @@ describe("raw SVG raster controller display scheduling", () => {
     expect(controller.peek(key1024)).toBeNull();
 
     const ready = vi.fn();
-    controller.lookupDisplay(lookupRequest({ widthPt: 700, heightPt: 100, onReady: ready }));
+    controller.lookupDisplay(
+      lookupRequest({ widthPt: 700, heightPt: 100, placementKey: "large", onReady: ready }),
+    );
     for (let index = 0; index < 10; index += 1) {
-      expect(controller.lookupDisplay(lookupRequest({ widthPt: 300, heightPt: 100 }))).toBe(
-        decoder.bitmaps[1],
-      );
+      expect(
+        controller.lookupDisplay(
+          lookupRequest({ widthPt: 300, heightPt: 100, placementKey: "small" }),
+        ),
+      ).toBe(decoder.bitmaps[1]);
     }
     expect(requests).toHaveLength(2);
     await vi.advanceTimersByTimeAsync(119);
@@ -296,15 +301,63 @@ describe("raw SVG raster controller display scheduling", () => {
     expect(ready).toHaveBeenCalledTimes(1);
     expect(controller.peek(key512)).not.toBeNull();
     expect(controller.peek(key1024)).not.toBeNull();
-    expect(controller.lookupDisplay(lookupRequest({ widthPt: 700, heightPt: 100 }))).toBe(
-      decoder.bitmaps[2],
-    );
+    expect(
+      controller.lookupDisplay(
+        lookupRequest({ widthPt: 700, heightPt: 100, placementKey: "large" }),
+      ),
+    ).toBe(decoder.bitmaps[2]);
     for (let index = 0; index < 5; index += 1) {
-      expect(controller.lookupDisplay(lookupRequest({ widthPt: 300, heightPt: 100 }))).toBe(
-        decoder.bitmaps[1],
-      );
+      expect(
+        controller.lookupDisplay(
+          lookupRequest({ widthPt: 300, heightPt: 100, placementKey: "small" }),
+        ),
+      ).toBe(decoder.bitmaps[1]);
     }
     expect(requests).toHaveLength(3);
+  });
+
+  it("drops a placement's superseded pending sharp bucket when its target is already cached", async () => {
+    const { client, requests } = immediateClient();
+    const decoder = fakeDecoder();
+    const { controller } = makeController({ client, decodePng: decoder.decodePng });
+    controller.lookupDisplay(lookupRequest({ widthPt: 300, heightPt: 100, placementKey: "A" }));
+    await flush();
+    await vi.advanceTimersByTimeAsync(120);
+    await flush();
+    expect(requests.map((request) => request.targetWidth)).toEqual([256, 512]);
+
+    const ready = vi.fn();
+    controller.lookupDisplay(
+      lookupRequest({ widthPt: 700, heightPt: 100, placementKey: "A", onReady: ready }),
+    );
+    expect(
+      controller.lookupDisplay(lookupRequest({ widthPt: 300, heightPt: 100, placementKey: "A" })),
+    ).toBe(decoder.bitmaps[1]);
+    await vi.advanceTimersByTimeAsync(120);
+    await flush();
+    expect(requests).toHaveLength(2);
+    expect(ready).not.toHaveBeenCalled();
+  });
+
+  it("retries display after a decode-less null-bitmap cache entry", async () => {
+    const { client, requests } = immediateClient();
+    const bitmap = { width: 256, height: 256, close: vi.fn() } as unknown as RawSvgRasterBitmap;
+    const decodePng = vi.fn().mockResolvedValueOnce(null).mockResolvedValue(bitmap);
+    const { controller } = makeController({ client, decodePng });
+    expect(
+      controller.lookupDisplay(lookupRequest({ widthPt: 100, heightPt: 50, placementKey: "A" })),
+    ).toBeNull();
+    await flush();
+    const key = rawSvgRasterKey(RAW_SVG_HASH, 256, 256, "#aabbcc")!;
+    expect(controller.peek(key)?.bitmap).toBeNull();
+    expect(
+      controller.lookupDisplay(lookupRequest({ widthPt: 100, heightPt: 50, placementKey: "A" })),
+    ).toBeNull();
+    await flush();
+    expect(requests).toHaveLength(2);
+    expect(
+      controller.lookupDisplay(lookupRequest({ widthPt: 100, heightPt: 50, placementKey: "A" })),
+    ).toBe(bitmap);
   });
 
   it("schedules independent sharp buckets for different placements of one asset and colour", async () => {
@@ -558,6 +611,123 @@ describe("raw SVG raster controller cancellation, staleness and timeouts", () =>
     expect(decoder.bitmaps).toHaveLength(2);
     expect(ready).toHaveBeenCalledTimes(2);
     expect(controller.stats().entries).toBe(2);
+  });
+
+  it("discards an in-flight old-colour preview response after a placement changes colour", async () => {
+    const { client, calls } = pendingClient();
+    const decoder = fakeDecoder();
+    const { controller, notices } = makeController({ client, decodePng: decoder.decodePng });
+    const ready = vi.fn();
+    controller.lookupDisplay(
+      lookupRequest({
+        widthPt: 100,
+        heightPt: 50,
+        color: "#ff0000",
+        placementKey: "A",
+        onReady: ready,
+      }),
+    );
+    expect(calls).toHaveLength(1);
+    controller.lookupDisplay(
+      lookupRequest({
+        widthPt: 100,
+        heightPt: 50,
+        color: "#00ff00",
+        placementKey: "A",
+        onReady: ready,
+      }),
+    );
+    expect(calls).toHaveLength(1);
+    calls[0].deferred.reject({ code: "svgRenderTimeout", detail: "" });
+    await flush();
+    expect(notices).toEqual([]);
+    expect(calls).toHaveLength(2);
+    expect(calls[1].request).toMatchObject({ defaultColor: "#00ff00", targetWidth: 256 });
+    expect(controller.peek(rawSvgRasterKey(RAW_SVG_HASH, 256, 256, "#ff0000")!)).toBeNull();
+    calls[1].deferred.resolve(pngHeader(256, 256));
+    await flush();
+    expect(controller.peek(rawSvgRasterKey(RAW_SVG_HASH, 256, 256, "#ff0000")!)).toBeNull();
+    expect(controller.peek(rawSvgRasterKey(RAW_SVG_HASH, 256, 256, "#00ff00")!)).not.toBeNull();
+    expect(ready).toHaveBeenCalledTimes(1);
+  });
+
+  it("discards an in-flight old-colour sharp response after a placement changes colour", async () => {
+    const { client, calls } = pendingClient();
+    const decoder = fakeDecoder();
+    const { controller, notices } = makeController({ client, decodePng: decoder.decodePng });
+    const red = lookupRequest({
+      widthPt: 300,
+      heightPt: 100,
+      color: "#ff0000",
+      placementKey: "A",
+    });
+    const blue = lookupRequest({
+      widthPt: 300,
+      heightPt: 100,
+      color: "#00ff00",
+      placementKey: "A",
+    });
+    controller.lookupDisplay(red);
+    calls[0].deferred.resolve(pngHeader(256, 256));
+    await flush();
+    await vi.advanceTimersByTimeAsync(120);
+    expect(calls).toHaveLength(2);
+    expect(calls[1].request).toMatchObject({ defaultColor: "#ff0000", targetWidth: 512 });
+
+    controller.lookupDisplay(blue);
+    expect(calls).toHaveLength(2);
+    calls[1].deferred.reject({ code: "svgRenderTimeout", detail: "" });
+    await flush();
+    expect(notices).toEqual([]);
+    expect(calls).toHaveLength(3);
+    expect(calls[2].request).toMatchObject({ defaultColor: "#00ff00", targetWidth: 256 });
+    calls[2].deferred.resolve(pngHeader(256, 256));
+    await flush();
+    await vi.advanceTimersByTimeAsync(120);
+    expect(calls).toHaveLength(4);
+    expect(calls[3].request).toMatchObject({ defaultColor: "#00ff00", targetWidth: 512 });
+    calls[3].deferred.resolve(pngHeader(512, 512));
+    await flush();
+    expect(controller.peek(rawSvgRasterKey(RAW_SVG_HASH, 512, 512, "#ff0000")!)).toBeNull();
+    expect(controller.peek(rawSvgRasterKey(RAW_SVG_HASH, 512, 512, "#00ff00")!)).not.toBeNull();
+  });
+
+  it("starts the timeout only after a queued request acquires the single-flight slot", async () => {
+    const { client, calls } = pendingClient();
+    const { controller } = makeController({
+      client,
+      decodePng: fakeDecoder().decodePng,
+      timeoutMs: 1000,
+    });
+    const first = controller.renderRaster(
+      renderRequest({ sha256: "a".repeat(64), targetWidth: 10, targetHeight: 10 }),
+    );
+    const second = controller.renderRaster(
+      renderRequest({ sha256: "b".repeat(64), targetWidth: 10, targetHeight: 10 }),
+    );
+    expect(calls).toHaveLength(1);
+    let secondSettled = false;
+    void second.then(() => {
+      secondSettled = true;
+    });
+    await vi.advanceTimersByTimeAsync(999);
+    await flush();
+    expect(secondSettled).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    await expect(first).resolves.toMatchObject({
+      ok: false,
+      failure: { code: "svgRenderTimeout" },
+    });
+    await flush();
+    expect(calls).toHaveLength(2);
+    await vi.advanceTimersByTimeAsync(999);
+    await flush();
+    expect(secondSettled).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    await expect(second).resolves.toMatchObject({
+      ok: false,
+      failure: { code: "svgRenderTimeout" },
+    });
   });
 
   it("cancels sharp work during a gesture, paints the cached underlay, and requests sharp once after settle", async () => {

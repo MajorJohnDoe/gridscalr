@@ -293,9 +293,9 @@ export interface ToolPayload {
   textTemplate?: string;
   /** Copy-mode tools: the exact item snapshot to translate into place. */
   itemTemplate?: ToolItemTemplate;
-  /** Schema 31: content-addressed resource reference (image and svg tools). */
+  /** Schema 31: content-addressed resource reference for image and SVG tools. */
   assetHash?: string;
-  /** Schema 31: `png`, `jpeg` or `svg`, matching the referenced resource. */
+  /** Schema 31/33: `png`, `jpeg`, `svg` or `rawSvg`, matching the referenced resource. */
   assetKind?: AssetKind;
   /** Schema 31: default placed width/height in PDF points. */
   widthPt?: number;

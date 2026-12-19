@@ -14,9 +14,7 @@ import type {
   ToolSelectionSnapshot,
 } from "../../../model/types";
 import { itemTemplateOf } from "./fromItem";
-import { imageResourceFromAsset, isUsableImageResource } from "./imageTool";
-import { isUsableRawSvgResource, rawSvgResourceFromAsset } from "./rawSvgTool";
-import { isUsableSvgResource, svgResourceFromAsset } from "./svgTool";
+import { contentResourceFromAssetSync } from "./resourceGuards";
 import { templateNeedsUser } from "./tokens";
 
 /**
@@ -74,31 +72,9 @@ function isSupportedKind(kind: unknown): boolean {
     (isMeasurementKind(kind as MarkupItem["kind"]) || DRAW_KINDS.has(kind))
   );
 }
-function isRawSvgAsset(asset: { kind?: string } | undefined): boolean {
-  return asset?.kind === "rawSvg";
-}
-function isNormalizedSvgAsset(asset: { mime?: string; kind?: string } | undefined): boolean {
-  return Boolean(
-    asset && (asset.kind === "svg" || (asset.kind === undefined && asset.mime === "image/svg+xml")),
-  );
-}
-function usableResource(resource: ContentResource): boolean {
-  if (resource.kind === "rawSvg") return isUsableRawSvgResource(resource);
-  if (resource.kind === "svg") return isUsableSvgResource(resource);
-  return isUsableImageResource(resource);
-}
 function resourceForItem(project: Project, item: MarkupItem): ContentResource | null {
   if (item.kind !== "image" || !item.image) return null;
-  const asset = project.assets?.[item.image.assetId];
-  if (!asset) return null;
-  const resource = isRawSvgAsset(asset)
-    ? rawSvgResourceFromAsset(asset)
-    : isNormalizedSvgAsset(asset)
-      ? svgResourceFromAsset(asset)
-      : imageResourceFromAsset(asset);
-  if (!resource) return null;
-  if (!normalizeSha256(resource.sha256)) return null;
-  return usableResource(resource) ? resource : null;
+  return contentResourceFromAssetSync(project.assets?.[item.image.assetId]);
 }
 function sortKey(bounds: ReturnType<typeof itemSelectionBounds>, item: ToolSelectionItem): string {
   return `${bounds.min.x}|${bounds.min.y}|${bounds.max.x}|${bounds.max.y}|${item.kind}|${JSON.stringify(item)}`;

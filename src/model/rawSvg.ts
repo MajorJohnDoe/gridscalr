@@ -3,9 +3,10 @@
  *
  * Raw SVG source bytes are opaque data in the project, local library,
  * exchange files and packages. Model code never parses or renders markup; it
- * only validates the bounded base64 data-URL channel and numeric fields. The
- * native Rust renderer is the sole consumer of the decoded bytes (Phase 2+).
- * Phase 2 pins these constants against the Rust guard modules.
+ * only validates the bounded base64 data-URL channel and numeric fields (and
+ * content-addressed hashing may decode the base64 bytes). Only the native Rust
+ * renderer parses or converts the decoded markup (Phase 2+). Phase 2 pins
+ * these constants against the Rust guard modules.
  */
 
 export const RAW_SVG_MAX_BYTES = 2 * 1024 * 1024;

@@ -2,6 +2,7 @@ use super::*;
 use crate::svg_raw_guard::SvgResult;
 use base64::Engine;
 use resvg::usvg;
+use sha2::{Digest, Sha256};
 
 fn parse(svg: &str) -> usvg::Tree {
     usvg::Tree::from_str(svg, &usvg::Options::default(), &usvg::Resolvers::default())
@@ -43,6 +44,20 @@ fn png_url(width: u32, height: u32) -> String {
         "data:image/png;base64,{}",
         base64::engine::general_purpose::STANDARD.encode(png_header(width, height))
     )
+}
+
+fn data_and_sha(source: &str) -> (String, String) {
+    let bytes = source.as_bytes();
+    let data = format!(
+        "data:image/svg+xml;base64,{}",
+        base64::engine::general_purpose::STANDARD.encode(bytes)
+    );
+    let digest = Sha256::digest(bytes);
+    let mut sha = String::with_capacity(64);
+    for byte in digest {
+        sha.push_str(&format!("{byte:02x}"));
+    }
+    (data, sha)
 }
 
 #[test]
@@ -276,4 +291,46 @@ fn panics_become_structured_errors_and_the_release_profile_unwinds() {
     let manifest = include_str!("../Cargo.toml");
     assert!(manifest.contains("panic = \"unwind\""));
     assert!(!manifest.contains("panic = \"abort\""));
+}
+
+#[test]
+fn accepts_and_renders_a_valid_local_use_symbol() {
+    let source = r###"<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"><defs><rect id="box" width="40" height="40" fill="#ff0000"/></defs><use href="#box" x="10" y="10"/></svg>"###;
+    assert!(tree_guard(source, 100).is_ok());
+    let (data, sha) = data_and_sha(source);
+    let png = crate::svg_raster::render_svg(&data, &sha, 100, 100, "#000000")
+        .expect("valid local use should render");
+    let pixmap = resvg::tiny_skia::Pixmap::decode_png(&png).expect("valid PNG");
+    let index = ((30 * pixmap.width() + 30) * 4) as usize;
+    assert_eq!(&pixmap.data()[index..index + 4], &[255, 0, 0, 255]);
+}
+
+#[test]
+fn png_output_byte_cap_boundary_is_enforced() {
+    let max = crate::svg_raster::RAW_SVG_MAX_PNG_BYTES;
+    assert!(crate::svg_raster::check_png_size(max).is_ok());
+    let error = crate::svg_raster::check_png_size(max + 1).unwrap_err();
+    assert_eq!(
+        (error.code, error.detail.as_str()),
+        ("svgOutputTooLarge", "png")
+    );
+}
+
+#[test]
+fn inspect_enforces_the_rewritten_xml_cap_like_render() {
+    let mut style = String::with_capacity(900_000);
+    for _ in 0..440_000 {
+        style.push_str("''");
+    }
+    style.push_str(";fill:bad");
+    let large = format!(
+        r###"<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10" style="fill:bad;{style}"/></svg>"###
+    );
+    assert!(large.len() < 2_000_000);
+    let (data, sha) = data_and_sha(&large);
+    let error = crate::svg_raster::inspect_svg(&data, &sha).unwrap_err();
+    assert_eq!(
+        (error.code, error.detail.as_str()),
+        ("svgTooLarge", "rewritten")
+    );
 }

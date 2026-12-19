@@ -1,8 +1,9 @@
 /**
- * Single-flight raw SVG render scheduler: one backend render globally, latest-
- * wins display jobs per (asset, colour), durable export waiters, structured
- * failures/notices and the bounded raster cache. Display timing lives in the
- * controller; this module owns jobs, caching, timeout execution and state.
+ * Single-flight raw SVG render scheduler: one backend render globally,
+ * per-placement exact-target display jobs coordinated by `pendingSharp.ts`,
+ * durable export waiters, structured failures/notices and the bounded raster
+ * cache. Display timing lives in the controller; this module owns jobs,
+ * caching, timeout execution and state.
  */
 
 import {
@@ -13,6 +14,7 @@ import {
 } from "./model";
 import { normalizeRawSvgError } from "./ipc";
 import { RawSvgRasterCache, type RawSvgRasterEntry, type RawSvgRasterStats } from "./cache";
+import { RawSvgFailureTracker } from "./failures";
 import { executeRenderJob } from "./jobExecution";
 import type {
   RawSvgNotice,
@@ -24,24 +26,21 @@ import type {
 
 export class RawSvgRenderScheduler {
   private readonly cache: RawSvgRasterCache;
-  private readonly noticeListeners = new Set<(notice: RawSvgNotice) => void>();
+  private readonly failures: RawSvgFailureTracker;
   private readonly jobsByKey = new Map<string, RenderJob>();
   private readonly queue: RenderJob[] = [];
-  private readonly failures = new Map<string, RawSvgRasterFailure>();
   private active: RenderJob | null = null;
   private generation = 0;
   private displayEpoch = 0;
   private displayPaused = false;
-  private unavailableNotified = false;
 
   constructor(private readonly options: RawSvgRenderSchedulerOptions) {
     this.cache = new RawSvgRasterCache(options.budgetBytes);
-    if (options.onNotice) this.noticeListeners.add(options.onNotice);
+    this.failures = new RawSvgFailureTracker(options.onNotice);
   }
 
   subscribeNotices(listener: (notice: RawSvgNotice) => void): () => void {
-    this.noticeListeners.add(listener);
-    return () => this.noticeListeners.delete(listener);
+    return this.failures.subscribe(listener);
   }
   stats(): RawSvgRasterStats {
     return this.cache.stats();
@@ -63,7 +62,7 @@ export class RawSvgRenderScheduler {
   }
 
   isFailed(key: string): boolean {
-    return this.failures.has(key);
+    return this.failures.isFailed(key);
   }
   hasJob(key: string): boolean {
     return this.jobsByKey.has(key);
@@ -103,7 +102,7 @@ export class RawSvgRenderScheduler {
     sha256: string,
     defaultColor: string,
   ): void {
-    this.recordFailure(key, failure, sha256, defaultColor, true);
+    this.failures.record(key, failure, sha256, defaultColor, true);
   }
 
   enqueueDisplay(
@@ -126,10 +125,10 @@ export class RawSvgRenderScheduler {
     this.pump();
   }
 
-  /** Cancels one display sharp job whose target no placement needs any more. */
-  cancelSharpDisplay(groupKey: string, key: string): void {
+  /** Cancels one display preview/sharp job whose target no placement needs any more. */
+  cancelDisplayJob(kind: "preview" | "sharp", groupKey: string, key: string): void {
     const job = this.jobsByKey.get(key);
-    if (!job || job.displayGroup !== groupKey || job.kind !== "sharp" || job.durable) return;
+    if (!job || job.displayGroup !== groupKey || job.kind !== kind || job.durable) return;
     job.superseded = true;
     if (!job.started) {
       job.cancelled = true;
@@ -153,7 +152,7 @@ export class RawSvgRenderScheduler {
         failure: { code: RAW_SVG_RASTER_UNAVAILABLE_CODE, detail: "" },
       });
     }
-    this.failures.delete(key);
+    this.failures.clearKey(key);
     return new Promise((resolve) => {
       const existing = this.jobsByKey.get(key);
       if (existing) {
@@ -174,8 +173,7 @@ export class RawSvgRenderScheduler {
   clear(): void {
     this.displayEpoch += 1;
     this.cache.clear();
-    this.failures.clear();
-    this.unavailableNotified = false;
+    this.failures.clearAll();
     const jobs = new Set<RenderJob>();
     if (this.active) jobs.add(this.active);
     for (const job of this.jobsByKey.values()) jobs.add(job);
@@ -198,8 +196,7 @@ export class RawSvgRenderScheduler {
   /** Marks prior display jobs stale and clears retryable failures. */
   invalidateDisplay(): void {
     this.displayEpoch += 1;
-    this.failures.clear();
-    this.unavailableNotified = false;
+    this.failures.clearAll();
     for (const job of [...this.jobsByKey.values()]) {
       if (job.displayGroup === null || job.durable) continue;
       job.superseded = true;
@@ -213,16 +210,7 @@ export class RawSvgRenderScheduler {
   }
 
   retryRaster(sha256?: string): void {
-    if (!sha256) {
-      this.failures.clear();
-      this.unavailableNotified = false;
-      return;
-    }
-    const hash = sha256.trim().toLowerCase();
-    for (const key of [...this.failures.keys()]) {
-      if (key.startsWith(`${hash}|`)) this.failures.delete(key);
-    }
-    if (hash) this.unavailableNotified = false;
+    this.failures.retry(sha256);
   }
 
   private makeJob(
@@ -297,6 +285,8 @@ export class RawSvgRenderScheduler {
 
   private isStale(job: RenderJob): boolean {
     if (job.cancelled || job.superseded) return true;
+    // A colour or target change releases the placement intent, which marks the
+    // old colour-scoped display job superseded before its response is cached.
     return job.displayGroup !== null && !job.durable && job.displayEpoch !== this.displayEpoch;
   }
 
@@ -341,33 +331,9 @@ export class RawSvgRenderScheduler {
   }
 
   private failJob(job: RenderJob, failure: RawSvgRasterFailure): void {
-    this.recordFailure(job.key, failure, job.sha256, job.defaultColor, job.displayGroup !== null);
+    this.failures.record(job.key, failure, job.sha256, job.defaultColor, job.displayGroup !== null);
     this.resolveWaiters(job, { ok: false, failure });
     this.finishJob(job);
-  }
-
-  private recordFailure(
-    key: string,
-    failure: RawSvgRasterFailure,
-    sha256: string,
-    defaultColor: string,
-    notify: boolean,
-  ): void {
-    if (this.failures.has(key)) return;
-    this.failures.set(key, failure);
-    if (!notify) return;
-    if (failure.code === RAW_SVG_RASTER_UNAVAILABLE_CODE) {
-      if (this.unavailableNotified) return;
-      this.unavailableNotified = true;
-    }
-    const notice: RawSvgNotice = { key, sha256, defaultColor, failure };
-    for (const listener of this.noticeListeners) {
-      try {
-        listener(notice);
-      } catch {
-        // A status listener must not break the queue.
-      }
-    }
   }
 
   private callJobReady(job: RenderJob): void {

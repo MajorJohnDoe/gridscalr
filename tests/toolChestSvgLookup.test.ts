@@ -202,6 +202,11 @@ describe("SVG resource lookup split", () => {
     expect(svgToolResourceMissing(tool, "project", missingProject)).toBe(true);
     expect(lookupCalls.hashes.filter((call) => call.startsWith("find:")).length).toBe(1);
 
+    const cloneSpy = vi.spyOn(globalThis, "structuredClone");
+    expect(svgToolResourceMissing(tool, "local", project)).toBe(false);
+    expect(cloneSpy).not.toHaveBeenCalled();
+    cloneSpy.mockRestore();
+
     // Local arming uses the matched local record; placing into the project adds it.
     expect(await armTool("local", set!.id, tool.id)).toBe(true);
     expect(getToolChestState().armed?.svg?.resource?.sha256).toBe(resource.sha256);

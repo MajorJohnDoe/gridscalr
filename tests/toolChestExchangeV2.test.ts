@@ -593,6 +593,14 @@ describe(".gridscalr-tools version 2", () => {
     expect(parseContentResource({ ...raw, height: 1.5 })).toBeNull();
     await expect(
       contentResourceFromRawSvg({
+        bytes: new Uint8Array(0),
+        name: "Empty.svg",
+        width: 12,
+        height: 10,
+      }),
+    ).rejects.toThrow("rawSvgInvalidData");
+    await expect(
+      contentResourceFromRawSvg({
         bytes: new Uint8Array(RAW_SVG_MAX_BYTES + 1),
         name: "Huge.svg",
         width: 12,

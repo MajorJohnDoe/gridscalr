@@ -11,11 +11,13 @@ import {
   buildSvgToolFromItem,
   buildSvgToolFromResource,
   findProjectAssetForResource,
+  isNormalizedSvgAsset,
   svgArtworkFromAsset,
   svgResourceFromAsset,
 } from "./model/svgTool";
 import {
   isRawSvgFallbackCode,
+  isRawSvgTool,
   rawSvgFallbackCandidate,
   type RawSvgFallbackCandidate,
 } from "./model/rawSvgTool";
@@ -218,13 +220,6 @@ function selectedSvgItem(): { item: MarkupItem; assetId: string } | null {
   return { item, assetId: item.image.assetId };
 }
 
-/** True when the asset kind is normalized sanitized SVG artwork (never rawSvg). */
-function isNormalizedSvgAsset(asset: { mime?: string; kind?: string } | undefined): boolean {
-  if (!asset) return false;
-  if (asset.kind !== undefined) return asset.kind === "svg";
-  return asset.mime === "image/svg+xml";
-}
-
 /** True when the selected image item points at a normalized SVG project asset. */
 export function itemIsSvgAsset(
   project: { assets: Record<string, { mime?: string; kind?: string }> } | null,
@@ -325,7 +320,7 @@ export async function updateSvgToolFromSelection(
   const existing = findToolSet(setsForHome(home), setId)?.tools.find(
     (entry) => entry.id === toolId,
   );
-  if (!existing || existing.type !== "svg") return false;
+  if (!existing || existing.type !== "svg" || isRawSvgTool(existing)) return false;
   const selected = await selectedSvgResource();
   if (!selected) return false;
   const now = nowIso();

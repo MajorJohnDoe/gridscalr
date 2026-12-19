@@ -132,6 +132,8 @@ export function svgRejectionMessage(code: string, detail?: string): string {
  * unsupported/oversize/read/write codes reuse the SVG intake messages.
  */
 export function rawSvgRejectionMessage(code: string, detail?: string): string {
+  if (code === "rawSvgInvalidData")
+    return rawSvgFailureReason({ code: "svgInvalidData", detail: "" });
   if (code === "rawSvgTooLarge") return rawSvgFailureReason({ code: "svgTooLarge", detail: "" });
   if (code === "invalidRawSvgSize")
     return rawSvgFailureReason({ code: "svgInvalidSize", detail: "" });

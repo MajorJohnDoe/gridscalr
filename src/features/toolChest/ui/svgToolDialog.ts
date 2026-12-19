@@ -42,6 +42,8 @@ export async function showSvgToolResults(
     "modal-message toolchest-svg-results-summary",
     t("toolChest.svg.resultsSummary", { added, failed }),
   );
+  summary.setAttribute("role", "status");
+  summary.setAttribute("aria-live", "polite");
   const hasRawCandidates = results.some((entry) => Boolean(entry.rawFallback));
   const rendererAvailable = hasRawCandidates ? rawSvgRendererAvailable() : true;
   const noteId = `toolchest-raw-disabled-${++rawFallbackNoteSeq}`;
@@ -93,6 +95,8 @@ export async function showSvgToolResults(
           added += 1;
           failed = Math.max(0, failed - 1);
           summary.textContent = t("toolChest.svg.resultsSummary", { added, failed });
+          const focusedInRow =
+            document.activeElement instanceof Node && item.contains(document.activeElement);
           item.className = "toolchest-svg-result is-added is-raw-added";
           item.replaceChildren();
           if (converted.rawPreviewPng) {
@@ -106,6 +110,10 @@ export async function showSvgToolResults(
           check.innerHTML = icon("check", 14);
           check.setAttribute("aria-hidden", "true");
           item.append(check, el("span", "toolchest-svg-result-text", converted.message));
+          if (focusedInRow) {
+            item.tabIndex = -1;
+            item.focus({ preventScroll: true });
+          }
           if (!list.querySelector(".toolchest-raw-fallback-btn")) {
             document.getElementById(noteId)?.remove();
           }

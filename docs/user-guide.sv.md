@@ -3321,8 +3321,9 @@ flaggan för att utesluta objekt från mängdning. Schema 30 lägger till det
 valfria projektets verktygslåda och `dynamicText` utan att migreringen skapar
 något innehåll. Schema 32 lägger till lokal `clipPath`-data i den
 normaliserade SVG-grafiken; migreringen från schema 31 skapar inget innehåll.
-Schema 33 lägger till den additiva `rawSvg`-resurstypen för den uppskjutna
-inbyggda renderaren; migreringen från schema 32 skapar inget innehåll.
+Schema 33 lägger till den additiva `rawSvg`-resurstypen för den explicita råa
+SVG-fallbacken, som lagrar avgränsade råa källbytes och renderas raster av den
+inbyggda Rust-renderaren; migreringen från schema 32 skapar inget innehåll.
 Schema 31 lade till resursformerna för bild, SVG, fältuppsättning och urval,
 innehållsadresserade resursfält och normaliserad SVG-grafik; migreringen från
 schema 30 skapar inget innehåll.

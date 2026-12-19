@@ -10,6 +10,7 @@ import {
   RAW_SVG_RASTER_SETTLE_MS,
   RAW_SVG_RASTER_TIMEOUT_CODE,
   RAW_SVG_RENDER_TIMEOUT_MS,
+  RawSvgRasterCache,
   capRasterBox,
   displayRasterTarget,
   exportRasterTarget,
@@ -24,7 +25,9 @@ import {
   selectRasterCacheEvictions,
   selectRawSvgBucket,
   validateRasterPng,
+  type RawSvgRasterBitmap,
   type RawSvgRasterCacheMeta,
+  type RawSvgRasterEntry,
 } from "../src/features/rawSvgRaster";
 import { RAW_SVG_DATA_URL_PREFIX } from "../src/model/rawSvg";
 import type { ImageAsset } from "../src/model/types";
@@ -71,26 +74,130 @@ function rawAsset(overrides: Partial<ImageAsset> = {}): ImageAsset {
 
 describe("raw SVG display sizing and buckets", () => {
   it("quantizes the longest screen side × DPR to the smallest bucket and caps at 4096", () => {
-    expect(displayRasterTarget({ widthPt: 10, heightPt: 5, zoom: 1, dpr: 1 })).toEqual({
+    expect(
+      displayRasterTarget({
+        widthPt: 10,
+        heightPt: 5,
+        zoom: 1,
+        dpr: 1,
+        intrinsicWidth: 1,
+        intrinsicHeight: 1,
+      }),
+    ).toEqual({
       targetWidth: 256,
       targetHeight: 256,
       bucket: 256,
     });
-    expect(displayRasterTarget({ widthPt: 100, heightPt: 200, zoom: 2, dpr: 1 }).bucket).toBe(512);
-    expect(displayRasterTarget({ widthPt: 128, heightPt: 10, zoom: 2, dpr: 1 }).bucket).toBe(256);
-    expect(displayRasterTarget({ widthPt: 128.1, heightPt: 10, zoom: 2, dpr: 1 }).bucket).toBe(512);
-    expect(displayRasterTarget({ widthPt: 300, heightPt: 10, zoom: 1, dpr: 2 }).bucket).toBe(1024);
-    expect(displayRasterTarget({ widthPt: 4000, heightPt: 10, zoom: 4, dpr: 2 }).bucket).toBe(4096);
+    expect(
+      displayRasterTarget({
+        widthPt: 100,
+        heightPt: 200,
+        zoom: 2,
+        dpr: 1,
+        intrinsicWidth: 1,
+        intrinsicHeight: 1,
+      }).bucket,
+    ).toBe(512);
+    expect(
+      displayRasterTarget({
+        widthPt: 128,
+        heightPt: 10,
+        zoom: 2,
+        dpr: 1,
+        intrinsicWidth: 1,
+        intrinsicHeight: 1,
+      }).bucket,
+    ).toBe(256);
+    expect(
+      displayRasterTarget({
+        widthPt: 128.1,
+        heightPt: 10,
+        zoom: 2,
+        dpr: 1,
+        intrinsicWidth: 1,
+        intrinsicHeight: 1,
+      }).bucket,
+    ).toBe(512);
+    expect(
+      displayRasterTarget({
+        widthPt: 300,
+        heightPt: 10,
+        zoom: 1,
+        dpr: 2,
+        intrinsicWidth: 1,
+        intrinsicHeight: 1,
+      }).bucket,
+    ).toBe(1024);
+    expect(
+      displayRasterTarget({
+        widthPt: 4000,
+        heightPt: 10,
+        zoom: 4,
+        dpr: 2,
+        intrinsicWidth: 1,
+        intrinsicHeight: 1,
+      }).bucket,
+    ).toBe(4096);
     expect(selectRawSvgBucket(0)).toBe(256);
     expect(selectRawSvgBucket(256)).toBe(256);
     expect(selectRawSvgBucket(257)).toBe(512);
     expect(selectRawSvgBucket(Number.NaN)).toBe(256);
     expect(selectRawSvgBucket(1024)).toBe(1024);
     expect(selectRawSvgBucket(4097)).toBe(4096);
-    expect(displayRasterTarget({ widthPt: 300, heightPt: 300, zoom: 1, dpr: 1 }).bucket).toBe(512);
-    expect(displayRasterTarget({ widthPt: 300, heightPt: 300, zoom: 1, dpr: 1 }).targetWidth).toBe(
-      512,
-    );
+    expect(
+      displayRasterTarget({
+        widthPt: 300,
+        heightPt: 300,
+        zoom: 1,
+        dpr: 1,
+        intrinsicWidth: 1,
+        intrinsicHeight: 1,
+      }).bucket,
+    ).toBe(512);
+    expect(
+      displayRasterTarget({
+        widthPt: 300,
+        heightPt: 300,
+        zoom: 1,
+        dpr: 1,
+        intrinsicWidth: 1,
+        intrinsicHeight: 1,
+      }).targetWidth,
+    ).toBe(512);
+  });
+
+  it("sizes stretched placements from intrinsic aspect and saturates extreme values", () => {
+    expect(
+      displayRasterTarget({
+        widthPt: 100,
+        heightPt: 800,
+        zoom: 1,
+        dpr: 1,
+        intrinsicWidth: 400,
+        intrinsicHeight: 100,
+      }).bucket,
+    ).toBe(4096);
+    expect(
+      displayRasterTarget({
+        widthPt: 100,
+        heightPt: 90,
+        zoom: 1,
+        dpr: 1,
+        intrinsicWidth: 400,
+        intrinsicHeight: 100,
+      }).bucket,
+    ).toBe(512);
+    expect(selectRawSvgBucket(Number.POSITIVE_INFINITY)).toBe(4096);
+    expect(
+      displayRasterTarget({
+        widthPt: Number.POSITIVE_INFINITY,
+        heightPt: 10,
+        zoom: 1,
+        dpr: 1,
+        intrinsicWidth: 1,
+        intrinsicHeight: 1,
+      }).bucket,
+    ).toBe(4096);
   });
 
   it("preserves intrinsic aspect in fitted output dimensions and handles degenerate input", () => {
@@ -109,7 +216,14 @@ describe("raw SVG display sizing and buckets", () => {
     expect(fittedRasterDimensions(0, 10, 256, 256)).toBeNull();
     expect(fittedRasterDimensions(Number.NaN, 10, 256, 256)).toBeNull();
     expect(
-      displayRasterTarget({ widthPt: -5, heightPt: Number.NaN, zoom: 0, dpr: -1 }).bucket,
+      displayRasterTarget({
+        widthPt: -5,
+        heightPt: Number.NaN,
+        zoom: 0,
+        dpr: -1,
+        intrinsicWidth: 1,
+        intrinsicHeight: 1,
+      }).bucket,
     ).toBe(256);
   });
 
@@ -139,6 +253,15 @@ describe("raw SVG display sizing and buckets", () => {
 
     expect(capRasterBox(8192, 4096)).toEqual({ targetWidth: 4096, targetHeight: 2048 });
     expect(exportRasterTarget(100, 50, Number.NaN)).toEqual(exportRasterTarget(100, 50));
+    expect(exportRasterTarget(1e308, 100).targetWidth).toBe(4096);
+    expect(capRasterBox(Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY)).toEqual({
+      targetWidth: 4096,
+      targetHeight: 4096,
+    });
+    const stretched = exportRasterTarget(100, 800, 300, { width: 400, height: 100 });
+    expect(stretched.targetWidth).toBe(4096);
+    expect(stretched.targetHeight).toBeGreaterThan(1000);
+    expect(stretched.targetWidth / stretched.targetHeight).toBeCloseTo(4, 1);
   });
 });
 
@@ -270,11 +393,63 @@ describe("raw SVG asset source guards", () => {
     expect(rawSvgAssetSource(rawAsset({ data: "not-a-data-url" }))).toBeNull();
     expect(rawSvgAssetSource(rawAsset({ width: 0 }))).toBeNull();
     expect(rawSvgAssetSource(null)).toBeNull();
+
+    const cachedAsset = rawAsset();
+    const cachedSource = rawSvgAssetSource(cachedAsset);
+    expect(rawSvgAssetSource(cachedAsset)).toBe(cachedSource);
+    cachedAsset.width = 25;
+    const updated = rawSvgAssetSource(cachedAsset);
+    expect(updated).not.toBe(cachedSource);
+    expect(updated?.width).toBe(25);
+    cachedAsset.byteSize = 1;
+    expect(rawSvgAssetSource(cachedAsset)).toBeNull();
     expect(
       rawSvgSourceFromFields({ sha256: HASH, data: SVG_DATA, width: 24.4, height: 12.6 }),
     ).toEqual({ sha256: HASH, data: SVG_DATA, width: 24, height: 13 });
     expect(
       rawSvgSourceFromFields({ sha256: HASH, data: SVG_DATA, width: 2_000_000, height: 1 }),
     ).toBeNull();
+  });
+});
+
+describe("raw SVG raster cache retention", () => {
+  const entry = (
+    key: string,
+    bytes: number,
+    bitmap: RawSvgRasterBitmap | null,
+  ): RawSvgRasterEntry => ({
+    key,
+    sha256: HASH,
+    targetWidth: 256,
+    targetHeight: 256,
+    defaultColor: "#000000",
+    renderer: RAW_SVG_RENDERER_VERSION,
+    width: 16,
+    height: 16,
+    bytes,
+    bitmap,
+    png: new Uint8Array([1]),
+    lastUsed: 0,
+  });
+  const bitmap = () => ({ close: () => undefined }) as unknown as RawSvgRasterBitmap;
+
+  it("never evicts an entry looked up since the previous insertion and skips null bitmaps for display", () => {
+    const cache = new RawSvgRasterCache(200);
+    cache.put(entry("a", 100, bitmap()));
+    cache.put(entry("b", 100, bitmap()));
+    expect(cache.get("a")).not.toBeNull();
+    cache.put(entry("c", 250, bitmap()));
+    expect(cache.peek("a")).not.toBeNull();
+    expect(cache.peek("b")).toBeNull();
+    expect(cache.peek("c")).not.toBeNull();
+
+    const displayCache = new RawSvgRasterCache(1024);
+    const displayKey = rawSvgRasterKey(HASH, 256, 256, "#000000")!;
+    displayCache.put(entry(displayKey, 100, null));
+    expect(displayCache.findDisplay(HASH, "#000000", 256)).toEqual({
+      sharp: null,
+      underlay: null,
+    });
+    expect(displayCache.peek(displayKey)).not.toBeNull();
   });
 });

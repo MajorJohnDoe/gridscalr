@@ -383,20 +383,23 @@ src/
   features/toolChest/ui/rawSvgPreview.ts native raster preview from the controller without raw markup in the DOM
   src/styles/toolChestRawSvg.css raw fallback badge, confirmation list, disabled note and preview styles
   features/rawSvgRaster/ public surface for quantized raw SVG rasters, cache, scheduler and export preparation
-  features/rawSvgRaster/model.ts pure display buckets, 300 DPI export caps, cache keys/LRU plan and asset guards
+  features/rawSvgRaster/model.ts intrinsic-aspect display buckets, 300 DPI export caps, cache keys/LRU plan, cached source guards
   features/rawSvgRaster/png.ts PNG signature/IHDR validation against bytes, side, pixel and target caps
-  features/rawSvgRaster/cache.ts 128 MiB LRU bitmap/PNG cache with bitmap close on eviction
+  features/rawSvgRaster/cache.ts 128 MiB LRU bitmap/PNG cache with current-entry retention and bitmap close on eviction
   features/rawSvgRaster/ipc.ts svg_inspect_raw/svg_render_raw invoke wrappers, availability check and structured error mapping
-  features/rawSvgRaster/scheduler.ts single-flight render queue, latest-wins display jobs, failures/notices
+  features/rawSvgRaster/scheduler.ts single-flight render queue, per-placement display jobs, retryable failure/notice state
+  features/rawSvgRaster/failures.ts retryable render failure marks, notice fan-out and explicit retry
   features/rawSvgRaster/jobExecution.ts one timed render with PNG/decode validation and stale discard
-  features/rawSvgRaster/controller.ts preview/sharp scheduling, gesture reuse, settle debounce and shared controller
-  features/rawSvgRaster/pendingSharp.ts per-placement sharp-bucket pending timers and stale-target cancellation
-  features/rawSvgRaster/items.ts visible raw SVG item scan shared by PNG preparation and PDF export
-  features/rawSvgRaster/prepare.ts PNG view-export bucket preparation and explicit failure message
+  features/rawSvgRaster/controller.ts preview/sharp scheduling, gesture reuse, settle debounce, colour-stale release and shared controller
+  features/rawSvgRaster/pendingSharp.ts per-placement sharp timers and preview demand, colour/target intent release
+  features/rawSvgRaster/items.ts visible raw SVG item scan (zero-opacity layers and optional viewport culling) shared by PNG/PDF
+  features/rawSvgRaster/groups.ts shared PNG/PDF raw SVG render planning and failure aggregation
+  features/rawSvgRaster/prepare.ts PNG view-export bucket preparation, viewport culling and explicit missing-bitmap failure
   features/rawSvgRaster/messages.ts localized raw SVG failure reasons and export failure text
   features/rawSvgRaster/notices.ts non-blocking render-failure notice subscription
   features/toolChest/io/rawSvgThumbnails.ts 96 px native-raster thumbnail from the 256 px preview and renderer-keyed cache
   canvas/items/rawSvg.ts canvas/PNG raw SVG raster adapter and neutral dashed outline
+  canvas/rawSvgBridge.ts raw SVG viewport bounds, render lookup and selection/page retry wiring
   canvas/imageElements.ts PNG/JPEG Image element cache that refuses raw SVG and SVG markup
   pdf/export/items/rawSvg.ts raster PDF adapter for raw SVG items with resolved item colour
   features/toolChest/model/imageTool.ts pure image tool payloads, content references and size/default rules
@@ -500,6 +503,7 @@ src-tauri/
   src/svg_raw_guard.rs   raw SVG data-URL/hash gate and bounded XML parse entry; prolog and document-walk helpers
   src/svg_raw_guard_prolog.rs deterministic XML prolog/DOCTYPE/entity gate
   src/svg_raw_guard_walk.rs physical document scan for scripts, external references, images, filters, patterns and depth
+  src/svg_raw_guard_href.rs local paint-server href chain depth, traversal, cycle and duplicate-ID bound
   src/svg_raw_paint.rs   Rust-only raw XML paint default pre-pass and element/root default insertion
   src/svg_raw_paint_css.rs in-place CSS declaration validation and rewrite helper
   src/svg_raw_limits.rs  resolved-tree limits, intrinsic size and inspect/render fit rules
@@ -572,18 +576,22 @@ Key design choices:
 - **Support data is local and anonymised.** `features/diagnostics/model.ts` builds the report from version, schema, platform, WebView, viewport and aggregate project statistics only, and strips absolute paths from every field. `features/diagnostics/log.ts` keeps the last 80 runtime events in localStorage; nothing is uploaded. Autosave failures stay visible in the status bar until a later autosave succeeds, and the same chip opens the report dialog.
 - **Files opened by the OS go through one queue.** Windows and Linux pass a file as a start argument, macOS delivers `RunEvent::Opened`, and a second launch is forwarded by the single-instance plugin. All three append to a Rust queue that the frontend drains with `take_launch_paths` on startup and after a `gridscalr:paths-queued` event, so the open path is identical to a dropped file. Only the window's size, position and maximised state are persisted by `tauri-plugin-window-state`; decorations stay app-controlled. The queue and the association live in `src-tauri/src/lib.rs` and `tauri.conf.json`, path classification in `src/features/launch/model.ts`.
 - **Native I/O, portable format.** Rust commands perform atomic writes; the project file records both an absolute and relative PDF path plus a SHA-256 checksum. Portable packages are streamed in Rust so large PDFs never pass through the JavaScript heap: PDFs use ZIP store mode, text uses deflate, and every entry is checked against the manifest before extraction. Commands reject with `{ code, detail }`; `src/io/platformError.ts` maps the code to a catalog message and keeps the operating-system detail as a separate technical line.
-- **Raw SVG bytes never reach the WebView.** Schema 33 stores them opaquely for the explicit fallback (ADR 0021). `svg_inspect_raw` and `svg_render_raw` run on a blocking worker: an ordered input gate checks the data URL, hash and byte cap, runs a deterministic prolog/DOCTYPE/entity gate and physical scan (scripts, event attributes, `foreignObject`, external `href`/`url()`/`@import`, embedded PNG/JPEG policy and contexts, filter primitives, `feTurbulence`, `feConvolveMatrix`, pattern definitions and depth), the paint pre-pass applies the request default colour to omitted or invalid paints while preserving authored paints, and the resolved-tree guard bounds nodes, images, filter work, layer areas, isolation depth/work and pattern tiles before allocation. Output is a transparent RGBA PNG capped at 4096 px, 16 MP and 32 MiB. Renders are single-flight under a process-wide mutex and `catch_unwind` maps panics to `svgRenderFailed`; no path is accepted and no filesystem, network or host-font resolver exists. Fonts are the four bundled Liberation Sans 2.1.5 faces with no system scanning. No CSP, capability or `security/policy.json` entry changes.
-`src/features/rawSvgRaster/` owns the shared raster pipeline: quantized
+- **Raw SVG bytes never reach the WebView.** Schema 33 stores them opaquely for the explicit fallback (ADR 0021). `svg_inspect_raw` and `svg_render_raw` run on a blocking worker: an ordered input gate checks the data URL, hash and byte cap, runs a deterministic prolog/DOCTYPE/entity gate and physical scan (scripts, event attributes, `foreignObject`, external `href`/`url()`/`@import`, embedded PNG/JPEG policy and contexts, filter primitives, `feTurbulence`, `feConvolveMatrix`, pattern definitions and depth, and local paint-server `href` chain depth/traversal/cycle/duplicate-ID bounds), the paint pre-pass applies the request default colour to omitted or invalid paints while preserving authored paints, and the resolved-tree guard bounds nodes, images, filter work, layer areas, isolation depth/work and pattern tiles before allocation. Output is a transparent RGBA PNG capped at 4096 px, 16 MP and 32 MiB. Renders are single-flight under a process-wide mutex and `catch_unwind` maps panics to `svgRenderFailed`; no path is accepted and no filesystem, network or host-font resolver exists. Fonts are the four bundled Liberation Sans 2.1.5 faces with no system scanning. No CSP, capability or `security/policy.json` entry changes.
+`src/features/rawSvgRaster/` owns the shared raster pipeline: intrinsic-aspect
 256–4096 px display buckets, a session-only 128 MiB LRU bitmap cache (single
 entry up to 64 MiB, keyed by content hash, target box, lowercase default colour
-and renderer version), one single-flight native render with immediate 256 px
-preview, 120 ms settle sharp render and gesture reuse, PNG/IHDR validation, a
-15 s timeout, structured error notices and the `svg_inspect_raw` wrapper used by
-intake. Canvas, PNG composition, ghost previews, raw thumbnails and PDF export
-draw only the native-rendered bitmap with ordinary visibility, lock, opacity,
-rotation and crop rules; PDF embeds a 300 DPI-capped raster image and fails with
-a localized error naming affected items rather than omitting or drawing black,
-and the browser fallback draws a neutral dashed outline and refuses raw export.
+and renderer version, never evicting the entry currently looked up), one
+single-flight native render per placement with immediate 256 px preview, 120 ms
+settle sharp render and gesture reuse, PNG/IHDR validation, a 15 s per-request
+timeout that starts when the render is dispatched, structured error notices and
+the `svg_inspect_raw` wrapper used by intake. Canvas, PNG composition, ghost
+previews, raw thumbnails and PDF export draw only the native-rendered bitmap
+with ordinary visibility, lock, opacity (including the placeholder), rotation
+and crop rules; PNG composition culls to the visible viewport and fails
+explicitly if a required bitmap is missing, and PDF embeds an intrinsic-aspect
+300 DPI-capped raster image and fails with a localized error naming affected
+items rather than omitting or drawing black. The browser fallback draws a
+neutral dashed outline and refuses raw export.
 The Tool Chest flow in `io/rawSvgToolIntake.ts`, `rawSvgTools.ts`,
 `rawSvgResources.ts`, `placingRawSvg.ts` and `ui/rawSvgFallbackDialog.ts` runs
 the strict sanitizer first, offers the explicit per-file **Use raw raster

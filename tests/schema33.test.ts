@@ -238,6 +238,48 @@ describe("schema 33 raw SVG normalization and doctor rules", () => {
     expect(assetIssues(project, "asset_raw_svg_badge")[0].severity).toBe("warning");
   });
 
+  it("preserves a wrong-MIME rawSvg asset with missing dimensions or non-string data instead of dropping it", () => {
+    const raw = rawFixture();
+    const entry = rawAssets(raw).asset_raw_svg_badge;
+    entry.mime = "image/png";
+    delete entry.width;
+    entry.height = Infinity;
+    entry.data = 42;
+    const { project, report } = parseProjectWithReport(JSON.stringify(raw));
+    const asset = project.assets.asset_raw_svg_badge;
+    expect(asset).toMatchObject({
+      kind: "rawSvg",
+      mime: "image/png",
+      width: 0,
+      height: 0,
+      data: "",
+    });
+    expect(report.dropped).toEqual([]);
+    expect(report.repaired).toContainEqual({ code: "repairedRawSvgAsset", count: 1 });
+    const issues = assetIssues(project, "asset_raw_svg_badge");
+    expect(issues.map((issue) => issue.code)).toEqual(["invalidAssetKind"]);
+
+    const numeric = rawFixture();
+    Object.assign(rawAssets(numeric).asset_raw_svg_badge, {
+      mime: "image/jpeg",
+      width: "12",
+      height: -4,
+      data: RAW_DATA,
+    });
+    const parsed = parseProjectWithReport(JSON.stringify(numeric));
+    expect(parsed.report.dropped).toEqual([]);
+    expect(parsed.project.assets.asset_raw_svg_badge).toMatchObject({
+      kind: "rawSvg",
+      mime: "image/jpeg",
+      width: 0,
+      height: -4,
+      data: RAW_DATA,
+    });
+    expect(assetIssues(parsed.project, "asset_raw_svg_badge").map((issue) => issue.code)).toEqual([
+      "invalidAssetKind",
+    ]);
+  });
+
   it("strips a stray svg property with repairedRawSvgAsset", () => {
     const raw = rawFixture();
     rawAssets(raw).asset_raw_svg_badge.svg = {

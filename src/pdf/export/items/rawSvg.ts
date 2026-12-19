@@ -1,6 +1,7 @@
 import { degrees, type PDFPage } from "pdf-lib";
 import type { PageViewport } from "pdfjs-dist";
 import {
+  RAW_SVG_EXPORT_DPI,
   exportRasterTarget,
   normalizeRawSvgDefaultColor,
   rawSvgAssetSource,
@@ -31,7 +32,10 @@ export function rawSvgItemEmbeddedKey(project: Project, item: MarkupItem): strin
   const color = normalizeRawSvgDefaultColor(resolveItemColor(item));
   if (!source || !color) return null;
   const rect = expandRect(item.points[0], item.points[1]);
-  const target = exportRasterTarget(rect.width, rect.height);
+  const target = exportRasterTarget(rect.width, rect.height, RAW_SVG_EXPORT_DPI, {
+    width: source.width,
+    height: source.height,
+  });
   const key = rawSvgRasterKey(source.sha256, target.targetWidth, target.targetHeight, color);
   return key ? rawSvgEmbeddedImageKey(key) : null;
 }

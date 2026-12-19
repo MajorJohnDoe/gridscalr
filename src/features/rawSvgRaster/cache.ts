@@ -52,6 +52,8 @@ export function releaseRasterBitmap(bitmap: RawSvgRasterBitmap | null): void {
 export class RawSvgRasterCache {
   private readonly entries = new Map<string, RawSvgRasterEntry>();
   private readonly bucketSet = new Set<number>(RAW_SVG_BUCKETS);
+  /** Entries looked up/requested since the last insertion; never evicted by that put. */
+  private readonly protectedKeys = new Set<string>();
   private totalBytes = 0;
   private clock = 0;
   private hits = 0;
@@ -85,6 +87,7 @@ export class RawSvgRasterCache {
     }
     this.hits += 1;
     this.touch(entry);
+    this.protectedKeys.add(entry.key);
     return entry;
   }
 
@@ -103,6 +106,7 @@ export class RawSvgRasterCache {
     let lower: RawSvgRasterEntry | null = null;
     for (const entry of this.entries.values()) {
       if (
+        entry.bitmap === null ||
         entry.sha256 !== sha256 ||
         entry.defaultColor !== defaultColor ||
         entry.renderer !== RAW_SVG_RENDERER_VERSION ||
@@ -122,10 +126,14 @@ export class RawSvgRasterCache {
       const sharp = (exact ?? higher)!;
       this.hits += 1;
       this.touch(sharp);
+      this.protectedKeys.add(sharp.key);
       return { sharp, underlay: null };
     }
     this.misses += 1;
-    if (lower) this.touch(lower);
+    if (lower) {
+      this.touch(lower);
+      this.protectedKeys.add(lower.key);
+    }
     return { sharp: null, underlay: lower };
   }
 
@@ -136,11 +144,13 @@ export class RawSvgRasterCache {
       bytes: existing.bytes,
       lastUsed: existing.lastUsed,
     }));
+    const keep = new Set(this.protectedKeys);
+    keep.add(entry.key);
     const evict = selectRasterCacheEvictions(
       metas,
       { key: entry.key, bytes: entry.bytes },
       this.budgetBytes,
-      new Set([entry.key]),
+      keep,
     );
     for (const key of evict) this.remove(key);
     if (previous) {
@@ -151,12 +161,14 @@ export class RawSvgRasterCache {
     this.entries.set(entry.key, entry);
     this.totalBytes += entry.bytes;
     this.touch(entry);
+    this.protectedKeys.clear();
   }
 
   remove(key: string): void {
     const entry = this.entries.get(key);
     if (!entry) return;
     this.entries.delete(key);
+    this.protectedKeys.delete(key);
     this.totalBytes -= entry.bytes;
     releaseRasterBitmap(entry.bitmap);
   }
@@ -164,6 +176,7 @@ export class RawSvgRasterCache {
   clear(): void {
     for (const key of [...this.entries.keys()]) this.remove(key);
     this.entries.clear();
+    this.protectedKeys.clear();
     this.totalBytes = 0;
     this.hits = 0;
     this.misses = 0;

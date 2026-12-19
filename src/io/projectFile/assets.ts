@@ -72,21 +72,24 @@ export function normalizeAssets(value: unknown, report?: Report): Record<string,
         continue;
       }
       // A rawSvg entry with a valid but wrong mime is preserved for the
-      // doctor's existing invalidAssetKind; the raw data-URL prefix rule
-      // applies only to image/svg+xml.
-      const width = positiveDimension(raw.width);
-      const height = positiveDimension(raw.height);
-      if (width === null || height === null) {
-        report?.("droppedRawSvgAssetSize");
-        continue;
+      // doctor's existing invalidAssetKind; the rawSvg data and size drop
+      // rules apply only to image/svg+xml. Invalid dimensions become 0 and a
+      // non-string payload is cleared with a counted repair instead of
+      // dropping the entry.
+      const width =
+        typeof raw.width === "number" && Number.isFinite(raw.width) ? Math.round(raw.width) : 0;
+      const height =
+        typeof raw.height === "number" && Number.isFinite(raw.height) ? Math.round(raw.height) : 0;
+      if (raw.data !== undefined && typeof raw.data !== "string") {
+        report?.("repairedRawSvgAsset");
       }
       const asset: ImageAsset = {
         id,
         name: assetName(raw.name, mime),
         kind: "rawSvg",
         mime,
-        width: Math.round(width),
-        height: Math.round(height),
+        width,
+        height,
         byteSize: assetByteSize(raw.byteSize),
         data: typeof raw.data === "string" ? raw.data : "",
       };
