@@ -22,7 +22,7 @@ export interface TouchInputContext {
  */
 export class TouchInput {
   private penActive = false;
-  private lastPenAt = 0;
+  private lastPenAt: number | null = null;
   private touchLongPressTimer: number | null = null;
   private touchLongPressStart: Point | null = null;
   private touchLongPressFired = false;
@@ -42,7 +42,8 @@ export class TouchInput {
         this.context.beginViewGesture("pointer");
       },
       onGestureEnd: () => this.context.endViewGesture("pointer"),
-      suppressOneFinger: () => this.penActive || performance.now() - this.lastPenAt < 800,
+      suppressOneFinger: () =>
+        this.penActive || (this.lastPenAt !== null && performance.now() - this.lastPenAt < 800),
       capturePointer: (pointerId) => this.context.capturePointer(pointerId),
       releasePointer: (pointerId) => this.context.releasePointer(pointerId),
     });
