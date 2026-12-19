@@ -1,6 +1,6 @@
 # ADR 0021: Raw SVG fallback via a trusted native renderer
 
-- Status: Accepted; Phase 0 spike and decision for [#611](https://github.com/MajorJohnDoe/gridscalr/issues/611) on epic [#610](https://github.com/MajorJohnDoe/gridscalr/issues/610); schema 33 storage Phase 1 implemented for [#612](https://github.com/MajorJohnDoe/gridscalr/issues/612); the native command Phase 2 ([#613](https://github.com/MajorJohnDoe/gridscalr/issues/613)), the raster cache/canvas/PDF pipeline Phase 3 ([#614](https://github.com/MajorJohnDoe/gridscalr/issues/614)) and the explicit fallback UX Phase 4 ([#615](https://github.com/MajorJohnDoe/gridscalr/issues/615))
+- Status: Accepted; Phase 0 spike and decision for [#611](https://github.com/MajorJohnDoe/gridscalr/issues/611) on epic [#610](https://github.com/MajorJohnDoe/gridscalr/issues/610); schema 33 storage Phase 1 implemented for [#612](https://github.com/MajorJohnDoe/gridscalr/issues/612); the native command, guards and release build Phase 2 implemented for [#613](https://github.com/MajorJohnDoe/gridscalr/issues/613); the raster cache/canvas/PDF pipeline Phase 3 ([#614](https://github.com/MajorJohnDoe/gridscalr/issues/614)) and the explicit fallback UX Phase 4 ([#615](https://github.com/MajorJohnDoe/gridscalr/issues/615)) remain
 - Date: 2026-12-18
 - Deciders: GridScalr maintainer
 - Supersedes: none
@@ -1409,6 +1409,81 @@ screenshots change.
   SVG paints resolve to the item/layer default colour supplied with the render
   request; explicit authored paints, including `#000`, remain honoured, and a
   missing local `url(#id)` stays transparent.
+
+## Implementation notes (Phase 2)
+
+- **Dependencies and toolchain:** `src-tauri/Cargo.toml` pins `resvg = { version
+  = "0.51.0", default-features = false, features = ["fontdb", "raster-images"]
+  }`, declares `svgtypes = "0.16.2"`, `simplecss = "0.2.2"` and
+  `imagesize = "0.15.0"` directly (all already in the renderer graph; no new
+  locked package for `imagesize`), raises `rust-version` and the README
+  prerequisite to Rust 1.89.0, and changes `[profile.release]` to
+  `panic = "unwind"`. `Cargo.lock` gains the renderer graph; the only shared
+  version bump is `smallvec` 1.16.3 → 1.16.6, required by the new `kurbo` 0.13.2
+  constraint `^1.16.6`. The fontdb feature graph has no `fs`, `fontconfig` or
+  `memmap` feature. `cargo audit` reports no vulnerabilities and no advisories for the new renderer graph; the existing reviewed Linux `zbus`/`chrono` notices are unchanged and no allowlist entry is added.
+- **Bundled fonts:** the four unmodified Liberation Sans 2.1.5 TTF files and the
+  upstream OFL-1.1 `LICENSE` live under `src-tauri/assets/fonts/` with the
+  hashes recorded in §1; a Rust test checks all five hashes and the licence
+  length. The licence ships in packages as
+  `licenses/LiberationSans-OFL-1.1.txt` through `bundle.resources`.
+  `THIRD_PARTY_NOTICES.md` records the renderer crates, the tiny-skia BSD-3
+  notice and the OFL-1.1 and pdfjs-dist 1.07.4 font rows.
+- **Modules:** the Phase 2 map grew small helper files so every new `.rs` file
+  stays below the 400-line hard cap and near the 300-line target:
+  `svg_raw_guard.rs` (data URL/hash/parse entry) with
+  `svg_raw_guard_prolog.rs` (prolog/DOCTYPE/entity gate) and
+  `svg_raw_guard_walk.rs` (physical document scan); `svg_raw_paint.rs` (XML
+  including rewrite) with `svg_raw_paint_css.rs` (CSS declaration edits);
+  `svg_raw_limits.rs` (limits and fit rules) with `svg_raw_limits_walk.rs`
+  (explicit resolved-tree walk); and `svg_raster.rs` (commands, bundled fontdb,
+  resolvers, mutex, panic containment, PNG output). All are declared from
+  `lib.rs`; `svg_raster.rs` holds exactly the two commands and no command-cap
+  exception was added. The test files are sibling `*_tests.rs` modules.
+- **Commands and errors:** both commands are async, run CPU work in
+  `spawn_blocking`, return `{ code, detail }` through `CommandError` with
+  short path/markup-free detail tokens, and `svg_render_raw` returns
+  `tauri::ipc::Response` PNG bytes while holding the process-wide render mutex.
+  `svg_inspect_raw` runs the same guard at the maximum 4096 px fit and never
+  allocates a pixmap. A caught panic returns `svgRenderFailed` with detail
+  `panic`; a task `JoinError` returns `svgRenderFailed` with detail `task`.
+  `src/io/platformError.ts`, `en.json` and `sv.json` map all `svg*` codes
+  (including the controller-side `svgRenderTimeout`) to localized messages.
+- **Implementation choices within the contract:** resolved filter work is the
+  sum of `Filter::nodes().len()` (clamped to at least 1) over every applied
+  resolved filter; this equals the physical primitive count per applied filter
+  and 1 per CSS filter function, and also counts non-cacheable repeated filters
+  correctly. Pattern, mask and clip-path subroots are walked per application
+  under the real rendering transform, so pattern/isolated work is counted
+  per occurrence. Isolated group work intersects non-filter layers with the
+  output box and charges filtered layers in full against the 2× and 4× caps.
+  `svg_inspect_raw` reports usvg 0.51 `tree.size()` rounded and clamped to
+  1…1,000,000: when width/height are absent and the document has content, usvg
+  restores the computed content bounds (for example 10×10) instead of retaining
+  the 100×100 `default_size`; an empty document keeps the 100×100 default. The
+  renderer still uses `default_size = 100×100` through `usvg::Options::default()`.
+  Default paint insertion preserves root `style` and `<style>` overrides;
+  invalid `stroke` is left for usvg to ignore, so it draws no stroke. A data
+  `<image>` element with both `href` and `xlink:href` counts once and validates
+  both attributes.
+- **Tests and verification:** `svg_raw_guard_tests.rs`, `svg_raw_paint_tests.rs`,
+  `svg_raw_limits_tests.rs` and `svg_raster_tests.rs` use synthetic inline SVG
+  and generated PNG/JPEG data only; no corpus file is committed. They cover
+  every error code path, prolog/entity/DOCTYPE, script/event/foreignObject,
+  external references and CSS, image policy and contexts, filters/patterns/
+  isolation/node/output limits, default-colour and authored-black/gradient/
+  missing-url paint behaviour, bundled font fallback and deterministic
+  `.notdef` output, transparent background, deterministic PNG bytes, the
+  rewrite/PNG caps, panic containment and the release unwind profile.
+  `tests/rawSvgLimits.test.ts` pins the TypeScript limits, prefix and renderer
+  version to the Rust sources and pins the crate line, MSRV and unwind profile.
+  A local release-shape probe (outside git) rendered all 19 rejected corpus
+  files at 256/1024/2048/4096 with maxima 13.8/135.9/485.3/1831.4 ms and a
+  maximum 1.04 MiB PNG at 4096, and rendered the synthetic text, gradient,
+  mask/clip, filter, `use`, large-path, many-element, embedded-PNG, deep-group
+  and huge-viewBox fixtures at 4096 in at most 2.84 s and 8.95 MiB PNG, within
+  the budgets above. CSP, capabilities and `security/policy.json` are unchanged;
+  Phase 2 adds no UI, canvas/PDF cache or import flow.
 
 ## Alternatives rejected
 

@@ -16,6 +16,14 @@ mod project_write;
 mod smoke;
 mod source_cleanup;
 mod source_copy;
+mod svg_raster;
+mod svg_raw_guard;
+mod svg_raw_guard_prolog;
+mod svg_raw_guard_walk;
+mod svg_raw_limits;
+mod svg_raw_limits_walk;
+mod svg_raw_paint;
+mod svg_raw_paint_css;
 mod temp_cleanup;
 mod webview2;
 
@@ -169,6 +177,8 @@ pub fn run() {
             package::package_inspect,
             package::package_extract,
             package::package_cancel,
+            svg_raster::svg_inspect_raw,
+            svg_raster::svg_render_raw,
             take_launch_paths,
             #[cfg(debug_assertions)]
             smoke::smoke_test_dir,

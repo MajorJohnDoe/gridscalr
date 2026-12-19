@@ -32,7 +32,7 @@ before a release.
 | `npx vitest run tests/releaseArtifactCheck.test.ts` | The release-artifact rules: universal versus thin `lipo` output, bundle identity, `Info.plist` version, checksum listings, and the release workflow wiring that runs them. |
 | `npm run check:themes` | Theme token completeness (including the Layers inset surfaces and the dialog steps — Steel, Medium Grey and the light palettes define their own, the other dark palettes share the fixed ramp in `tokens.css`, #556) and WCAG AA contrast checks for the seven selectable palettes. |
 | `npm run theme:preview` | Captures a candidate palette from `docs/theme-preview/` over the demo project (`--themes=light,navy` by default). |
-| `cargo test --manifest-path src-tauri/Cargo.toml --lib` | Atomic saves, verified managed source copies, package create/inspect/extract, manifest limits, checksums, cancellation, ZIP traversal and symlinks. Runs on the Ubuntu `rust` job and on all three `desktop` matrix entries, Windows and macOS included. |
+| `cargo test --manifest-path src-tauri/Cargo.toml --lib` | Atomic saves, verified managed source copies, package create/inspect/extract, manifest limits, checksums, cancellation, ZIP traversal and symlinks, plus the raw SVG native renderer input gate, paint pre-pass, resolved-tree caps, bundled font hashes, deterministic PNG/text output and panic containment. Runs on the Ubuntu `rust` job and on all three `desktop` matrix entries, Windows and macOS included. |
 | `npm run bench:history` / `npm run bench:large` | Synthetic undo/history timing and the large-project reference benchmark documented in `docs/limitations.md`. |
 
 ## Local gate, worktree setup and CI lanes
