@@ -6,7 +6,9 @@ import { icon } from "../../../../ui/icons";
 import { toast } from "../../../../ui/toast";
 import { store } from "../../../../state/store";
 import { copyToolsForHome, transferToolsForHome } from "../../managerActions";
+import type { CopyConflictChoice } from "../../model/copyPlan";
 import type { ToolChestSource } from "../../model/sourceFilter";
+import { conflictingToolNames } from "../../model/toolConflicts";
 import { setsForHome } from "../../state";
 import { homeBadge, homeLabel } from "./dom";
 
@@ -191,6 +193,73 @@ export async function openTransferDialog(options: TransferRequestOptions): Promi
   if (result !== "transfer") return false;
   const target = selectedTarget as { home: ToolChestSource; setId: string } | null;
   if (!target) return false;
+  const targetSet = setsForHome(target.home).find((set) => set.id === target.setId);
+  if (!targetSet) return false;
+  const action = mode === "copy" || target.home !== sourceHome ? "copy" : "move";
+  const crossHome = target.home !== sourceHome;
+  const sourcesForConflict = crossHome
+    ? tools.filter((tool) => tool.type !== "templateRef")
+    : tools;
+  const conflictNames = conflictingToolNames(sourcesForConflict, targetSet.tools);
+  let conflictChoice: CopyConflictChoice = "copy";
+  if (conflictNames.length) {
+    const conflictBody = el("div", "form-stack");
+    conflictBody.append(
+      el(
+        "p",
+        "modal-message",
+        t("toolChest.mgr.transfer.conflictMessage", {
+          target: targetSet.name,
+          names: conflictNames.join(", "),
+        }),
+      ),
+    );
+    if (action === "copy") {
+      conflictBody.append(
+        el(
+          "p",
+          "modal-message",
+          t("toolChest.mgr.transfer.subtitleCopy", {
+            set: sourceSet.name,
+            home: homeLabel(sourceHome),
+          }),
+        ),
+        el("p", "modal-message", t("toolChest.copyIndependent")),
+      );
+    } else {
+      const vars = {
+        target: targetSet.name,
+        home: homeLabel(target.home),
+        source: sourceSet.name,
+      };
+      conflictBody.append(
+        el(
+          "p",
+          "modal-message",
+          t(
+            single
+              ? "toolChest.mgr.transfer.noteMoveSingle"
+              : "toolChest.mgr.transfer.noteMoveSameHome",
+            vars,
+          ),
+        ),
+      );
+      if (target.home === "project") {
+        conflictBody.append(el("p", "settings-note", t("toolChest.mgr.transfer.undoProject")));
+      }
+    }
+    const choice = await showModal({
+      title: t("toolChest.conflictTitle", { target: targetSet.name }),
+      body: conflictBody,
+      actions: [
+        { label: t("toolChest.conflictSkip"), value: "skip", ghost: true },
+        { label: t("toolChest.conflictReplace"), value: "replace" },
+        { label: t("toolChest.conflictCopy"), value: "copy", primary: true },
+      ],
+    });
+    if (choice === null || choice === "__cancel__") return false;
+    conflictChoice = choice === "replace" ? "replace" : choice === "skip" ? "skip" : "copy";
+  }
   const request = {
     fromHome: sourceHome,
     fromSetId: sourceSetId,
@@ -198,11 +267,10 @@ export async function openTransferDialog(options: TransferRequestOptions): Promi
     toHome: target.home,
     toSetId: target.setId,
     groupId: null,
+    conflictChoice,
   };
-  const action = mode === "copy" || target.home !== sourceHome ? "copy" : "move";
   const outcome = action === "copy" ? copyToolsForHome(request) : transferToolsForHome(request);
-  const targetSet = setsForHome(target.home).find((set) => set.id === target.setId);
-  const targetName = targetSet?.name ?? "";
+  const targetName = targetSet.name;
   if (action === "copy" && outcome.copied > 0) {
     toast(
       tools.length === 1
@@ -216,6 +284,12 @@ export async function openTransferDialog(options: TransferRequestOptions): Promi
         ? t("toolChest.mgr.toast.toolMoved", { name: tools[0].name, set: targetName })
         : t("toolChest.mgr.toast.toolsMoved", { count: outcome.moved, set: targetName }),
       "success",
+    );
+  }
+  if (outcome.conflictsSkipped) {
+    toast(
+      t("toolChest.mgr.transfer.conflictsSkipped", { count: outcome.conflictsSkipped }),
+      "info",
     );
   }
   if (outcome.skipped) {

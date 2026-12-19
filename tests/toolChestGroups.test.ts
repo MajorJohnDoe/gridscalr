@@ -8,6 +8,7 @@ import {
   copyGroupsWithNewIds,
   copySetPlan,
   copySetToHome,
+  copyToolToSetForHome,
   copyToolsForHome,
   createGroupForHome,
   createSetForHome,
@@ -20,6 +21,7 @@ import {
   initializeLocalLibrary,
   insertToolForHome,
   loadLocalToolSets,
+  moveToolBetweenOwnSets,
   mutateLocalLibrary,
   orderedGroups,
   parseToolsFile,
@@ -53,6 +55,7 @@ import {
   selectAllVisible,
   updateToolSelection,
 } from "../src/features/toolChest/model/manager";
+import { validateProject } from "../src/model/integrity";
 import { createProject, defaultDocument } from "../src/model/layers";
 import type { Project, ToolChestTool, ToolSet } from "../src/model/types";
 import { buildToolSetExports } from "../src/features/projectPackage/toolSets";
@@ -614,6 +617,208 @@ describe("subgroup controller, copies and persistence", () => {
         ?.tools.map((t) => t.id),
     ).toEqual(["l_a"]);
     expect(JSON.stringify(getProjectToolSets())).toBe(projectBefore);
+  });
+
+  it("clears set-local group membership on every cross-set move and copy path", () => {
+    const source = makeSet("project", {
+      name: "Source set",
+      tools: [
+        tool("t_move", "Moved"),
+        tool("t_copy", "Copied"),
+        tool("t_transfer", "Transferred"),
+        tool("t_duplicate", "Copied by transfer"),
+      ],
+    });
+    const sourceGroup = createGroupForHome("project", source.id, "Source group")!;
+    assignToolsToGroupForHome(
+      "project",
+      source.id,
+      ["t_move", "t_copy", "t_transfer", "t_duplicate"],
+      sourceGroup.id,
+    );
+    const target = makeSet("project", { name: "Target set", tools: [] });
+    createGroupForHome("project", target.id, "Target group");
+    expect(moveToolBetweenOwnSets("project", source.id, target.id, "t_move")).toBe(true);
+    expect(copyToolToSetForHome("project", source.id, "t_copy", target.id)).toBe(true);
+    expect(
+      transferToolsForHome({
+        fromHome: "project",
+        fromSetId: source.id,
+        toolIds: ["t_transfer"],
+        toHome: "project",
+        toSetId: target.id,
+        groupId: null,
+      }),
+    ).toEqual({ moved: 1, copied: 0 });
+    expect(
+      copyToolsForHome({
+        fromHome: "project",
+        fromSetId: source.id,
+        toolIds: ["t_duplicate"],
+        toHome: "project",
+        toSetId: target.id,
+        groupId: null,
+      }),
+    ).toEqual({ moved: 0, copied: 1 });
+    const targetAfter = getProjectToolSets().find((set) => set.id === target.id)!;
+    expect(targetAfter.tools.map((entry) => entry.name).sort()).toEqual([
+      "Copied",
+      "Copied by transfer",
+      "Moved",
+      "Transferred",
+    ]);
+    expect(targetAfter.tools.every((entry) => entry.groupId === undefined)).toBe(true);
+    expect(targetAfter.groups?.map((group) => group.name)).toEqual(["Target group"]);
+    const issues = validateProject(store.project!);
+    expect(issues.filter((issue) => issue.severity === "error")).toEqual([]);
+    expect(issues.some((issue) => issue.code === "toolGroupCrossSet")).toBe(false);
+    const ungrouped = visibleGroupSections(targetAfter, {
+      search: "",
+      typeFilter: "all",
+      favouritesOnly: false,
+      sort: "manual",
+      groupFilter: UNGROUPED_GROUP_FILTER,
+    });
+    expect(ungrouped.map((section) => section.id)).toEqual([UNGROUPED_GROUP_FILTER]);
+    expect(ungrouped[0].tools.map((entry) => entry.name).sort()).toEqual([
+      "Copied",
+      "Copied by transfer",
+      "Moved",
+      "Transferred",
+    ]);
+
+    // The local library paths clear membership the same way.
+    const localSource = makeSet("local", {
+      name: "Local source",
+      tools: [tool("l_move", "Local moved"), tool("l_copy", "Local copied")],
+    });
+    const localGroup = createGroupForHome("local", localSource.id, "Local group")!;
+    assignToolsToGroupForHome("local", localSource.id, ["l_move", "l_copy"], localGroup.id);
+    const localTarget = makeSet("local", { name: "Local target", tools: [] });
+    createGroupForHome("local", localTarget.id, "Other local group");
+    expect(moveToolBetweenOwnSets("local", localSource.id, localTarget.id, "l_move")).toBe(true);
+    expect(copyToolToSetForHome("local", localSource.id, "l_copy", localTarget.id)).toBe(true);
+    const localAfter = getLocalToolSets().find((set) => set.id === localTarget.id)!;
+    expect(localAfter.tools).toHaveLength(2);
+    expect(localAfter.tools.every((entry) => entry.groupId === undefined)).toBe(true);
+  });
+
+  it("resolves tool name conflicts with create copy, replace and skip without mutating copy sources", () => {
+    const source = makeSet("project", {
+      name: "Source",
+      tools: [
+        tool("t_alpha", "Alpha", { tags: ["new"] }),
+        tool("t_beta", "Beta"),
+        tool("t_gamma", "Gamma"),
+      ],
+    });
+    const target = makeSet("local", {
+      name: "Target",
+      tools: [tool("l_old", "alpha", { tags: ["old"] })],
+    });
+    const sourceBefore = structuredClone(getProjectToolSets());
+
+    const skipped = copyToolsForHome({
+      fromHome: "project",
+      fromSetId: source.id,
+      toolIds: ["t_alpha", "t_beta"],
+      toHome: "local",
+      toSetId: target.id,
+      groupId: null,
+      conflictChoice: "skip",
+    });
+    expect(skipped).toEqual({ moved: 0, copied: 1, conflictsSkipped: 1 });
+    let local = getLocalToolSets().find((set) => set.id === target.id)!;
+    expect(local.tools.map((entry) => entry.name)).toEqual(["alpha", "Beta"]);
+    expect(local.tools[0].tags).toEqual(["old"]);
+
+    const replaced = copyToolsForHome({
+      fromHome: "project",
+      fromSetId: source.id,
+      toolIds: ["t_alpha"],
+      toHome: "local",
+      toSetId: target.id,
+      groupId: null,
+      conflictChoice: "replace",
+    });
+    expect(replaced).toEqual({ moved: 0, copied: 1 });
+    local = getLocalToolSets().find((set) => set.id === target.id)!;
+    expect(local.tools.map((entry) => entry.name)).toEqual(["alpha", "Beta"]);
+    expect(local.tools[0]).toMatchObject({ id: "l_old", name: "alpha", tags: ["new"] });
+
+    const copied = copyToolsForHome({
+      fromHome: "project",
+      fromSetId: source.id,
+      toolIds: ["t_alpha"],
+      toHome: "local",
+      toSetId: target.id,
+      groupId: null,
+      conflictChoice: "copy",
+    });
+    expect(copied).toEqual({ moved: 0, copied: 1 });
+    local = getLocalToolSets().find((set) => set.id === target.id)!;
+    expect(local.tools.map((entry) => entry.name)).toEqual(["alpha", "Beta", "Alpha (2)"]);
+    expect(getProjectToolSets()).toEqual(sourceBefore);
+
+    const skipMoveTarget = makeSet("project", {
+      name: "Skip move target",
+      tools: [tool("t_old_alpha", "Alpha")],
+    });
+    const moveSkipped = transferToolsForHome({
+      fromHome: "project",
+      fromSetId: source.id,
+      toolIds: ["t_alpha"],
+      toHome: "project",
+      toSetId: skipMoveTarget.id,
+      groupId: null,
+      conflictChoice: "skip",
+    });
+    expect(moveSkipped).toEqual({ moved: 0, copied: 0, conflictsSkipped: 1 });
+    expect(
+      getProjectToolSets()
+        .find((set) => set.id === skipMoveTarget.id)
+        ?.tools.map((entry) => entry.id),
+    ).toEqual(["t_old_alpha"]);
+    expect(
+      getProjectToolSets()
+        .find((set) => set.id === source.id)
+        ?.tools.map((entry) => entry.id),
+    ).toEqual(["t_alpha", "t_beta", "t_gamma"]);
+
+    const moveTarget = makeSet("project", {
+      name: "Move target",
+      tools: [tool("t_old_beta", "Beta", { tags: ["old"] }), tool("t_old_gamma", "Gamma")],
+    });
+    const moveReplaced = transferToolsForHome({
+      fromHome: "project",
+      fromSetId: source.id,
+      toolIds: ["t_beta"],
+      toHome: "project",
+      toSetId: moveTarget.id,
+      groupId: null,
+      conflictChoice: "replace",
+    });
+    expect(moveReplaced).toEqual({ moved: 1, copied: 0 });
+    let movedInto = getProjectToolSets().find((set) => set.id === moveTarget.id)!;
+    expect(movedInto.tools.map((entry) => entry.name)).toEqual(["Beta", "Gamma"]);
+    expect(movedInto.tools[0].id).toBe("t_beta");
+    const moveCopied = transferToolsForHome({
+      fromHome: "project",
+      fromSetId: source.id,
+      toolIds: ["t_gamma"],
+      toHome: "project",
+      toSetId: moveTarget.id,
+      groupId: null,
+      conflictChoice: "copy",
+    });
+    expect(moveCopied).toEqual({ moved: 1, copied: 0 });
+    movedInto = getProjectToolSets().find((set) => set.id === moveTarget.id)!;
+    expect(movedInto.tools.map((entry) => entry.name)).toEqual(["Beta", "Gamma", "Gamma (2)"]);
+    expect(
+      getProjectToolSets()
+        .find((set) => set.id === source.id)
+        ?.tools.map((entry) => entry.id),
+    ).toEqual(["t_alpha"]);
   });
 
   it("preserves group membership in local mutation through the repository port", async () => {

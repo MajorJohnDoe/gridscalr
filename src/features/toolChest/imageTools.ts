@@ -3,6 +3,7 @@ import { makeId } from "../../model/ids";
 import type { ContentResource, MarkupItem, ToolChestTool } from "../../model/types";
 import { store } from "../../state/store";
 import { addToolToSet, findToolSet, updateToolInSet, upsertToolSet } from "./model/apply";
+import { preserveToolGroupMembership } from "./model/groups";
 import {
   buildImageToolFromItem,
   buildImageToolFromResource,
@@ -268,10 +269,9 @@ export async function updateImageToolFromSelection(
 ): Promise<boolean> {
   if (!store.project || store.readOnly) return false;
   await ensureLocalReady(home);
-  const existing = findToolSet(setsForHome(home), setId)?.tools.find(
-    (entry) => entry.id === toolId,
-  );
-  if (!existing || existing.type !== "image") return false;
+  const set = findToolSet(setsForHome(home), setId);
+  const existing = set?.tools.find((entry) => entry.id === toolId);
+  if (!set || !existing || existing.type !== "image") return false;
   const selected = await selectedImageResource();
   if (!selected) return false;
   const now = nowIso();
@@ -283,6 +283,7 @@ export async function updateImageToolFromSelection(
   if (!rebuilt) return false;
   rebuilt.tags = [...existing.tags];
   rebuilt.favorite = existing.favorite;
+  preserveToolGroupMembership(rebuilt, existing, set);
   const written = withHomeSets(home, (sets) => updateToolInSet(sets, setId, rebuilt, now), [
     selected.resource,
   ]);

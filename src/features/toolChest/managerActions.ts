@@ -2,6 +2,7 @@ import { makeId } from "../../model/ids";
 import type { ToolSet } from "../../model/types";
 import { store } from "../../state/store";
 import { findToolSet, updateToolInSet } from "./model/apply";
+import type { CopyConflictChoice } from "./model/copyPlan";
 import { collectToolAssetHashes, resourcesForHashes } from "./model/resources";
 import { resourcesForSetInHome } from "./model/homeResources";
 import type { ToolChestSource } from "./model/sourceFilter";
@@ -34,6 +35,8 @@ export interface ToolTransferRequest {
   /** Target subgroup id (null clears it); omitted keeps it only for a same-set move. */
   groupId?: string | null;
   beforeToolId?: string | null;
+  /** How target-set name conflicts are resolved; omitted keeps `copyPlan`'s "copy". */
+  conflictChoice?: CopyConflictChoice;
 }
 
 function canWrite(home: ToolChestSource): boolean {
@@ -83,6 +86,7 @@ export function transferToolsForHome(request: ToolTransferRequest): TransferTool
           beforeToolId: request.beforeToolId,
           createId: (prefix) => makeId(prefix),
           now,
+          conflictChoice: request.conflictChoice,
         });
         return skipped ? { ...outcome, skipped } : outcome;
       },
@@ -103,6 +107,7 @@ export function transferToolsForHome(request: ToolTransferRequest): TransferTool
       groupId: request.groupId,
       beforeToolId: request.beforeToolId,
       now,
+      conflictChoice: request.conflictChoice,
     }),
   );
   if (!result.ok) {
@@ -140,6 +145,7 @@ export function copyToolsForHome(request: ToolTransferRequest): TransferToolsRes
         beforeToolId: request.beforeToolId,
         createId: (prefix) => makeId(prefix),
         now: nowIso(),
+        conflictChoice: request.conflictChoice,
       });
       return skipped ? { ...outcome, skipped } : outcome;
     },

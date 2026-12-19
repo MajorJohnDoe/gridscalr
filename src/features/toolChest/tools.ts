@@ -13,6 +13,7 @@ import {
   upsertToolSet,
 } from "./model/apply";
 import { buildToolFromItem } from "./model/fromItem";
+import { preserveToolGroupMembership } from "./model/groups";
 import { createToolSet } from "./model/set";
 import type { ToolChestSource } from "./model/sourceFilter";
 import {
@@ -150,6 +151,8 @@ export function copyToolToSetForHome(
   copy.id = makeId("tool");
   copy.createdAt = nowIso();
   copy.updatedAt = nowIso();
+  // A copied tool has no target subgroup here; drop the set-local reference.
+  delete copy.groupId;
   return insertToolForHome(home, toSetId, copy);
 }
 
@@ -252,10 +255,9 @@ export function updateToolFromSelection(
   const item = project.layers
     .flatMap((layer) => layer.items)
     .find((entry) => entry.id === selection.itemId);
-  const existing = findToolSet(setsForHome(home), setId)?.tools.find(
-    (entry) => entry.id === toolId,
-  );
-  if (!item || !existing) return false;
+  const set = findToolSet(setsForHome(home), setId);
+  const existing = set?.tools.find((entry) => entry.id === toolId);
+  if (!item || !set || !existing) return false;
   const rebuilt = buildToolFromItem(item, {
     id: toolId,
     name: existing.name,
@@ -265,5 +267,6 @@ export function updateToolFromSelection(
   if (!rebuilt) return false;
   rebuilt.tags = [...existing.tags];
   rebuilt.favorite = existing.favorite;
+  preserveToolGroupMembership(rebuilt, existing, set);
   return updateToolForHome(home, setId, rebuilt);
 }

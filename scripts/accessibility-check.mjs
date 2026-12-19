@@ -31,6 +31,7 @@ import {
   seedCustomField,
   seedRecentEntries,
   seedSchedules,
+  seedEmptyToolChestSet,
   seedSpaces,
   seedToolChest,
   setLanguage,
@@ -182,6 +183,7 @@ try {
   await seedSpaces(page);
   await seedSchedules(page);
   await seedToolChest(page);
+  await seedEmptyToolChestSet(page);
   await createTwoOpenPages(page);
 
   for (const theme of A11Y_THEMES) {
@@ -226,7 +228,14 @@ try {
     await settlePage(page);
     const managerCheck = checkFor(theme, "tool-chest-manager");
     await expectFocusInside(page, ".dialog-layer.is-top .modal", managerCheck);
+    await managerDialog.locator('[data-select-set="set_harness_media"]').click();
+    await managerDialog.locator(".mgr-tool-card").first().waitFor();
     await analyze(page, managerCheck, ".modal-workspace");
+    await managerDialog.locator('[data-select-set="set_harness_empty"]').click();
+    await managerDialog.locator(".mgr-empty-dropzone").waitFor();
+    await analyze(page, checkFor(theme, "tool-chest-manager-empty"), ".modal-workspace");
+    await managerDialog.locator('[data-select-set="set_harness_media"]').click();
+    await managerDialog.locator(".mgr-tool-card").first().waitFor();
     await page.keyboard.press("Escape");
     await managerDialog.waitFor({ state: "detached" });
     if (!(await page.locator(".toolchest-panel").isVisible())) {

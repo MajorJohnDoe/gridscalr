@@ -91,6 +91,7 @@ describe("accessibility gate rules", () => {
       "shell",
       "tool-chest",
       "tool-chest-manager",
+      "tool-chest-manager-empty",
       "raw-svg-fallback-results",
       "measurement-flyout",
       "project-settings",

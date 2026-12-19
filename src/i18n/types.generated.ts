@@ -4785,6 +4785,8 @@ export type MessageKey =
   | "toolChest.mgr.transfer.targetRequired"
   | "toolChest.mgr.transfer.sameSet"
   | "toolChest.mgr.transfer.conflictNote"
+  | "toolChest.mgr.transfer.conflictMessage"
+  | "toolChest.mgr.transfer.conflictsSkipped"
   | "toolChest.mgr.drop.hintMove"
   | "toolChest.mgr.drop.hintCopy"
   | "toolChest.mgr.drop.files"

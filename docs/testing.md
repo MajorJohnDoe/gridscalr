@@ -18,7 +18,7 @@ before a release.
 | `npm run test:canvas` | Pointer-level canvas gestures: draw, resize, rotate, text, locks, crop and split view, Tool Chest image/SVG placement, and the browser fallback SVG picker where a rejected file shows the disabled raw fallback action with its desktop-only explanation while an accepted file still imports as vector. |
 | `npm run test:count` | Count types, placement, pieces per object, Markups filtering and quantities. |
 | `npm run test:touch` | Two-finger pan, pinch zoom, pen priority, palm rejection, long-press and one-finger count placement. |
-| `npm run test:a11y` | Automated axe check of the welcome screen, the shell, the Tool Chest panel and the Manage Tool Chest workspace dialog, the shipped dialogs including the raw SVG fallback results dialog, the danger confirmation and the custom-fields and placed-table inspector sections; serious and critical violations fail. |
+| `npm run test:a11y` | Automated axe check of the welcome screen, the shell, the Tool Chest panel and the Manage Tool Chest workspace dialog (including its empty-set state), the shipped dialogs including the raw SVG fallback results dialog, the danger confirmation and the custom-fields and placed-table inspector sections; serious and critical violations fail. |
 | `npm run test:touch-targets` | Every visible control on the shell, Layers, Markups, the Manage Tool Chest workspace dialog and the main dialogs is at least 24 × 24 CSS px with an emulated coarse pointer. |
 | `npm run test:ui-scale` | The shell, menus and dialogs — including the Manage Tool Chest workspace — stay usable at 100 %, 150 % and 200 % UI scale. |
 | `npm run check:performance` | The deterministic reference project against the budgets in [`limitations.md`](limitations.md). |
@@ -587,13 +587,14 @@ they are part of the release checklist in [`releasing.md`](releasing.md).
 ### Automated accessibility check
 
 `npm run test:a11y` opens the demo project in the browser fallback, injects
-`axe-core` through `@axe-core/playwright` and analyses twenty-eight surfaces:
+`axe-core` through `@axe-core/playwright` and analyses twenty-nine surfaces:
 
 | Surface | What is opened |
 | --- | --- |
 | Main shell | The shell with the demo project, without a dialog |
 | Tool Chest panel | Seeded project set with a content-addressed image tool tile and thumbnail |
 | Manage Tool Chest workspace dialog | The panel gear, with both homes, toolbar and inspector in the shared workspace shell |
+| Manage Tool Chest workspace empty set | The empty project set with its drop zone, real file and action buttons, empty subgroup chip and example table |
 | Raw SVG fallback results dialog | **Add SVG tool…** with a sanitizer-rejected file through the real browser picker; the raw action is disabled with its visible desktop-only explanation |
 | Measurement flyout | The Area tool, then the **New measurement options** summary |
 | Project settings dialog | `Ctrl/Cmd+,` |
@@ -627,8 +628,8 @@ that each dialog receives focus when it opens, that every palette/surface pair
 ran, and that the run raises no page errors.
 
 Each of the 7 palettes — **Steel**, **Medium Gray**, **Light Green**, **Light Gray**,
-**Dark Gray**, **Navy** and **Slate** — runs the same twenty-eight surfaces, so
-the gate records 196 palette/surface checks (201 with the five Swedish re-runs). The measurement flyout and the four Takeoff settings tabs run a second
+**Dark Gray**, **Navy** and **Slate** — runs the same twenty-nine surfaces, so
+the gate records 203 palette/surface checks (208 with the five Swedish re-runs). The measurement flyout and the four Takeoff settings tabs run a second
 time in Swedish, so a localized label that clips or breaks an accessible name
 fails too. The palette is
 chosen through **Settings → Preferences…**, which is itself one of the checked

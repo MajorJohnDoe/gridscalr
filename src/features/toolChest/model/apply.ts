@@ -122,6 +122,9 @@ export function moveToolBetweenSets(
   if (index < 0) return false;
   const [tool] = from.tools.splice(index, 1);
   if (!tool) return false;
+  // Subgroup ids are set-local: a cross-set move has no target subgroup and
+  // must clear the source membership instead of creating a stale reference.
+  delete tool.groupId;
   to.tools.push(tool);
   touch(from, now);
   touch(to, now);

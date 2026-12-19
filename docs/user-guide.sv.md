@@ -1376,9 +1376,10 @@ fältuppsättning eller urval.
   bekräftar ägare, antal verktyg och bilder och rör aldrig den andra källan.
   Ordna med `Alt+Upp`/`Alt+Ner` eller dra en ruta till ett annat set i samma
   källa.
-- **Hantera verktygslådan.** Kugghjulet i panelen eller **Visa → Verktygslådan…**
-  öppnar en bred flyttbar arbetsdialog med flikarna **Bibliotek**,
-  **Importera & exportera**, **Projektpaket**, **Lagring** och **Hjälp**.
+- **Hantera verktygslådan.** Kugghjulet i panelen öppnar en bred flyttbar
+  arbetsdialog med flikarna **Bibliotek**, **Importera & exportera**,
+  **Projektpaket**, **Lagring** och **Hjälp**; **Visa → Verktygslådan…** eller
+  `Ctrl/Cmd+Alt+T` växlar den dockade panelen.
   Biblioteksfliken visar alltid båda hemmen i filträdet till vänster med en
   uppfällningspil till höger per set (set utan undergrupper saknar pil),
   expanderbara **undergrupper** med antal och raden **Utan underkategori**, en

@@ -609,6 +609,37 @@ export async function seedToolChest(page) {
 }
 
 /**
+ * Adds an empty project set with one empty subgroup after `seedToolChest`, so
+ * the accessibility gate inspects the manager's empty-set teaching state (drop
+ * zone, real file/action buttons, subgroup chips and example table) in every
+ * palette without changing the non-empty seeded set other gates rely on.
+ */
+export async function seedEmptyToolChestSet(page) {
+  await page.evaluate(() => {
+    const store = window.__gridscalr?.store;
+    if (!store?.project) return;
+    store.mutate((project) => {
+      project.toolChest ??= { version: 1, sets: [] };
+      if (project.toolChest.sets.some((set) => set.id === "set_harness_empty")) return;
+      const now = new Date().toISOString();
+      project.toolChest.sets.push({
+        id: "set_harness_empty",
+        name: "Empty set",
+        icon: "toolbox",
+        tags: [],
+        favorite: false,
+        order: project.toolChest.sets.length,
+        revision: 1,
+        updatedAt: now,
+        groups: [{ id: "toolgroup_harness_empty", name: "Empty group", order: 0 }],
+        tools: [],
+      });
+    }, "change");
+  });
+  await settlePage(page);
+}
+
+/**
  * Selects two visible drawing items on the same page and opens the
  * “Save as selection tool…” dialog through the real context menu, so the
  * accessibility, touch-target, UI-scale and visual gates inspect the dialog.

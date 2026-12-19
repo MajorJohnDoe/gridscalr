@@ -17,6 +17,7 @@ export {
   groupIdResolves,
   groupNameTaken,
   orderedGroups,
+  preserveToolGroupMembership,
   remapToolGroupIds,
   toolCountInGroup,
   toolsInGroup,

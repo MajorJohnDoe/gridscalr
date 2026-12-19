@@ -122,9 +122,6 @@ export function renderEmptySet(
   const root = el("div", "mgr-empty-state");
   const readOnly = ctx.isReadOnly(home);
   const zone = el("div", "mgr-empty-dropzone") as HTMLElement;
-  zone.setAttribute("role", "button");
-  zone.tabIndex = 0;
-  zone.setAttribute("aria-label", t("toolChest.mgr.emptyTitle"));
   zone.dataset.dropHome = home;
   zone.dataset.dropSetId = set.id;
   zone.dataset.dropGroupId = "";
@@ -172,12 +169,6 @@ export function renderEmptySet(
   zone.addEventListener("click", (event) => {
     if ((event.target as Element | null)?.closest("button")) return;
     openPicker();
-  });
-  zone.addEventListener("keydown", (event) => {
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      openPicker();
-    }
   });
   root.append(zone);
 

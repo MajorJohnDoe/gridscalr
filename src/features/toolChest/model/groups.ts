@@ -41,6 +41,23 @@ export function groupIdResolves(set: ToolSet, groupId: string | undefined): bool
   return Boolean(groupId && (set.groups ?? []).some((group) => group.id === groupId));
 }
 
+/**
+ * Carries subgroup membership onto a tool rebuilt from the current selection.
+ * Only a membership that resolves inside this set is preserved; an unresolved
+ * or cross-set id is never re-created by a rebuild.
+ */
+export function preserveToolGroupMembership(
+  rebuilt: ToolChestTool,
+  existing: ToolChestTool,
+  set: ToolSet,
+): void {
+  if (existing.groupId && groupIdResolves(set, existing.groupId)) {
+    rebuilt.groupId = existing.groupId;
+  } else {
+    delete rebuilt.groupId;
+  }
+}
+
 export interface CopiedGroups {
   groups: ToolGroup[];
   /** Source group id → new group id, first occurrence wins for duplicates. */

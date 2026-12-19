@@ -1,10 +1,14 @@
 import type { ToolChestTool, ToolSet } from "../../../model/types";
 import { findToolSet } from "./apply";
+import type { CopyConflictChoice } from "./copyPlan";
+import { findToolByName, freeToolNameIn } from "./toolConflicts";
 
 /**
  * Pure tool move/copy mutations. Same-home moves keep the tool id and are one
  * project undo step through the caller's single write; copies get a fresh id
- * and a numeric name suffix on conflict and never mutate the source.
+ * and never mutate the source. Name conflicts follow `copyPlan`'s choices:
+ * create a numbered copy (default), replace the existing tool in place, or
+ * skip the conflicting tool so non-conflicting tools still transfer.
  */
 
 /** Reorders tool ids inside `set.tools`: insert `beforeToolId` or at the end. */
@@ -40,19 +44,13 @@ function cloneToolForTarget(
   return copy;
 }
 
-function freeToolNameIn(tools: readonly ToolChestTool[], name: string): string {
-  const taken = new Set(tools.map((tool) => tool.name.toLowerCase()));
-  if (!taken.has(name.toLowerCase())) return name;
-  let suffix = 2;
-  while (taken.has(`${name} (${suffix})`.toLowerCase())) suffix += 1;
-  return `${name} (${suffix})`;
-}
-
 export interface TransferToolsResult {
   moved: number;
   copied: number;
   /** Template-reference tools skipped by a cross-home copy. */
   skipped?: number;
+  /** Target-name conflicts skipped by the explicit "skip" conflict choice. */
+  conflictsSkipped?: number;
 }
 
 function touch(set: ToolSet, now: string): void {
@@ -60,11 +58,19 @@ function touch(set: ToolSet, now: string): void {
   set.updatedAt = now;
 }
 
+function applyTargetGroup(tool: ToolChestTool, targetGroup: string | null): void {
+  if (targetGroup) tool.groupId = targetGroup;
+  else delete tool.groupId;
+}
+
 /**
  * Moves tools inside one home between sets and/or subgroups. One call yields
  * one project undo step. The source tool keeps its id; a target group id is
  * applied only when it exists in the destination set. Optional `beforeToolId`
  * inserts at that position. Same set + same group + no reorder is a no-op.
+ * Crossing sets resolves target name conflicts with `conflictChoice`:
+ * "copy" suffixes the moved tool, "replace" overwrites the matching tool in
+ * place, and "skip" leaves the conflicting tool in the source set.
  */
 export function moveToolsWithinHome(
   sets: ToolSet[],
@@ -75,6 +81,7 @@ export function moveToolsWithinHome(
     groupId?: string | null;
     beforeToolId?: string | null;
     now: string;
+    conflictChoice?: CopyConflictChoice;
   },
 ): TransferToolsResult {
   const from = findToolSet(sets, options.fromSetId);
@@ -112,26 +119,64 @@ export function moveToolsWithinHome(
     }
     return { moved: changed ? moving.length : 0, copied: 0 };
   }
-  from.tools = from.tools.filter((tool) => !wanted.has(tool.id));
+  const choice = options.conflictChoice ?? "copy";
+  const existingTools = [...to.tools];
+  const candidates: ToolChestTool[] = [];
+  let conflictsSkipped = 0;
   for (const tool of moving) {
-    if (targetGroup) tool.groupId = targetGroup;
-    else delete tool.groupId;
-    tool.updatedAt = options.now;
+    if (choice === "skip" && findToolByName(existingTools, tool.name)) {
+      conflictsSkipped += 1;
+      continue;
+    }
+    candidates.push(tool);
   }
-  let insertIndex = options.beforeToolId
-    ? to.tools.findIndex((tool) => tool.id === options.beforeToolId)
-    : -1;
-  if (insertIndex < 0) insertIndex = to.tools.length;
-  to.tools.splice(insertIndex, 0, ...moving);
+  if (!candidates.length) {
+    return conflictsSkipped ? { moved: 0, copied: 0, conflictsSkipped } : { moved: 0, copied: 0 };
+  }
+  const movedIds = new Set(candidates.map((tool) => tool.id));
+  from.tools = from.tools.filter((tool) => !movedIds.has(tool.id));
+  const workingNames = [...to.tools];
+  const replaced = new Set<ToolChestTool>();
+  const movedTools: ToolChestTool[] = [];
+  for (const tool of candidates) {
+    applyTargetGroup(tool, targetGroup);
+    tool.updatedAt = options.now;
+    const existing = findToolByName(existingTools, tool.name);
+    if (existing && choice === "replace" && !replaced.has(existing)) {
+      replaced.add(existing);
+      const index = to.tools.indexOf(existing);
+      if (index >= 0) {
+        to.tools[index] = tool;
+        workingNames.push(tool);
+        continue;
+      }
+    }
+    if (choice === "copy") tool.name = freeToolNameIn(workingNames, tool.name);
+    workingNames.push(tool);
+    movedTools.push(tool);
+  }
+  if (movedTools.length) {
+    let insertIndex = options.beforeToolId
+      ? to.tools.findIndex((tool) => tool.id === options.beforeToolId)
+      : -1;
+    if (insertIndex < 0) insertIndex = to.tools.length;
+    to.tools.splice(insertIndex, 0, ...movedTools);
+  }
   touch(from, options.now);
   touch(to, options.now);
-  return { moved: moving.length, copied: 0 };
+  return {
+    moved: candidates.length,
+    copied: 0,
+    ...(conflictsSkipped ? { conflictsSkipped } : {}),
+  };
 }
 
 /**
  * Copies tools into another set (across homes, or an explicit copy inside one
- * home). Each copy gets a fresh id and a numeric suffix when its name already
- * exists in the target set. The source is never mutated.
+ * home). Each copy gets a fresh id; the source is never mutated. Conflicts
+ * follow `conflictChoice`: "copy" renames with a numeric suffix (default),
+ * "replace" overwrites the matching target tool in place under its id and
+ * name, and "skip" omits the conflicting copy.
  */
 export function copyToolListIntoTargetSet(
   to: ToolSet,
@@ -141,30 +186,60 @@ export function copyToolListIntoTargetSet(
     beforeToolId?: string | null;
     createId: (prefix: "tool") => string;
     now: string;
+    conflictChoice?: CopyConflictChoice;
   },
 ): TransferToolsResult {
   if (!sources.length) return { moved: 0, copied: 0 };
+  const choice = options.conflictChoice ?? "copy";
   const targetGroup =
     options.groupId && (to.groups ?? []).some((group) => group.id === options.groupId)
       ? options.groupId
-      : undefined;
+      : null;
+  const existingTools = [...to.tools];
   const workingNames = [...to.tools];
   const copies: ToolChestTool[] = [];
+  const replacements: Array<{ existing: ToolChestTool; copy: ToolChestTool }> = [];
+  const replaced = new Set<ToolChestTool>();
+  let conflictsSkipped = 0;
   for (const source of sources) {
+    const existing = findToolByName(existingTools, source.name);
+    if (existing && choice === "skip") {
+      conflictsSkipped += 1;
+      continue;
+    }
+    if (existing && choice === "replace" && !replaced.has(existing)) {
+      replaced.add(existing);
+      const copy = cloneToolForTarget(source, existing.id, existing.name, options.now);
+      applyTargetGroup(copy, targetGroup);
+      replacements.push({ existing, copy });
+      workingNames.push(copy);
+      continue;
+    }
     const name = freeToolNameIn(workingNames, source.name);
     const copy = cloneToolForTarget(source, options.createId("tool"), name, options.now);
-    if (targetGroup) copy.groupId = targetGroup;
-    else delete copy.groupId;
+    applyTargetGroup(copy, targetGroup);
     copies.push(copy);
     workingNames.push(copy);
   }
-  const insertIndex = options.beforeToolId
-    ? to.tools.findIndex((tool) => tool.id === options.beforeToolId)
-    : -1;
-  if (insertIndex >= 0) to.tools.splice(insertIndex, 0, ...copies);
-  else to.tools.push(...copies);
-  touch(to, options.now);
-  return { moved: 0, copied: copies.length };
+  for (const { existing, copy } of replacements) {
+    const index = to.tools.indexOf(existing);
+    if (index >= 0) to.tools[index] = copy;
+    else copies.push(copy);
+  }
+  if (copies.length) {
+    const insertIndex = options.beforeToolId
+      ? to.tools.findIndex((tool) => tool.id === options.beforeToolId)
+      : -1;
+    if (insertIndex >= 0) to.tools.splice(insertIndex, 0, ...copies);
+    else to.tools.push(...copies);
+  }
+  const copied = copies.length + replacements.length;
+  if (copied) touch(to, options.now);
+  return {
+    moved: 0,
+    copied,
+    ...(conflictsSkipped ? { conflictsSkipped } : {}),
+  };
 }
 
 export function copyToolsIntoSet(
@@ -177,6 +252,7 @@ export function copyToolsIntoSet(
     beforeToolId?: string | null;
     createId: (prefix: "tool") => string;
     now: string;
+    conflictChoice?: CopyConflictChoice;
   },
 ): TransferToolsResult {
   const from = findToolSet(sets, options.fromSetId);
@@ -189,6 +265,7 @@ export function copyToolsIntoSet(
     beforeToolId: options.beforeToolId,
     createId: options.createId,
     now: options.now,
+    conflictChoice: options.conflictChoice,
   });
 }
 

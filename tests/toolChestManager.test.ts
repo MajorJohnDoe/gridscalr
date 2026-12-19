@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setLanguagePreference } from "../src/i18n";
 import {
   assignToolsToGroupForHome,
   copySetToHome,
+  copyToolToSetForHome,
   createGroupForHome,
   createSetForHome,
   deleteGroupForHome,
@@ -12,9 +13,12 @@ import {
   getProjectToolSets,
   initializeLocalLibrary,
   insertToolForHome,
+  moveToolBetweenOwnSets,
   openToolChestManagerDialog,
   resetLocalLibraryForTests,
   transferToolsForHome,
+  UNGROUPED_GROUP_FILTER,
+  visibleGroupSections,
 } from "../src/features/toolChest";
 import { createProject, defaultDocument } from "../src/model/layers";
 import type { Project, ToolChestTool, ToolSet } from "../src/model/types";
@@ -387,9 +391,11 @@ describe("Hantera verktygslådan workspace dialog", () => {
     await nextFrame();
     const modal = manager();
     const content = modal.querySelector(".mgr-content")!;
-    expect(content.querySelector(".mgr-empty-dropzone")?.textContent).toContain(
-      "Drop SVG, PNG or JPEG files here",
-    );
+    const dropzone = content.querySelector<HTMLElement>(".mgr-empty-dropzone")!;
+    expect(dropzone.textContent).toContain("Drop SVG, PNG or JPEG files here");
+    expect(dropzone.hasAttribute("role")).toBe(false);
+    expect(dropzone.hasAttribute("tabindex")).toBe(false);
+    expect(dropzone.hasAttribute("aria-label")).toBe(false);
     expect(content.textContent).toContain("SVG is sanitized and may be at most 2 MiB");
     expect(content.textContent).toContain("Nothing leaves the computer");
     expect(content.querySelector(".mgr-empty-example")?.textContent).toContain("Structure preview");
@@ -398,6 +404,38 @@ describe("Hantera verktygslådan workspace dialog", () => {
     expect(
       [...content.querySelectorAll(".mgr-example-table thead th")].map((th) => th.textContent),
     ).toEqual(["Name", "Type", "Mode", "Subgroup", "Saved in", "Size"]);
+
+    // The drop zone is not a nested interactive button: each action is its own
+    // real button, Enter/Space are not hijacked, and one activation opens the
+    // picker exactly once.
+    const pickButtons = [
+      ...dropzone.querySelectorAll<HTMLButtonElement>(".mgr-empty-actions button"),
+    ];
+    expect(pickButtons.map((button) => button.dataset.pick)).toEqual(["any", "svg", "image"]);
+    for (const button of pickButtons) expect(button.type).toBe("button");
+    const enter = new KeyboardEvent("keydown", {
+      key: "Enter",
+      bubbles: true,
+      cancelable: true,
+    });
+    pickButtons[0].dispatchEvent(enter);
+    expect(enter.defaultPrevented).toBe(false);
+    const pickerInput = document.createElement("input");
+    pickerInput.id = "browser-file-input";
+    pickerInput.type = "file";
+    pickerInput.hidden = true;
+    document.body.append(pickerInput);
+    const clickSpy = vi.spyOn(pickerInput, "click").mockImplementation(() => undefined);
+    try {
+      for (const button of pickButtons) {
+        clickSpy.mockClear();
+        button.click();
+        expect(clickSpy).toHaveBeenCalledTimes(1);
+      }
+    } finally {
+      clickSpy.mockRestore();
+      pickerInput.remove();
+    }
     // New subgroup from the empty state.
     buttonByText(content, "New subgroup").click();
     await nextFrame();
@@ -731,6 +769,61 @@ describe("Tool Chest manager transfers, groups and copies", () => {
     expect(original.groups).toEqual(source.groups);
   });
 
+  it("shows moved and copied grouped tools under Without subgroup in gallery and table", async () => {
+    const source = makeSet("project", {
+      name: "Source set",
+      groups: ["Source group"],
+      tools: [tool("t_move", "Moved"), tool("t_copy", "Copied")],
+    });
+    const sourceGroup = getProjectToolSets().find((set) => set.id === source.id)!.groups![0];
+    assignToolsToGroupForHome("project", source.id, ["t_move", "t_copy"], sourceGroup.id);
+    const target = makeSet("project", { name: "Target set", groups: ["Target group"] });
+    expect(moveToolBetweenOwnSets("project", source.id, target.id, "t_move")).toBe(true);
+    expect(copyToolToSetForHome("project", source.id, "t_copy", target.id)).toBe(true);
+    const targetSet = getProjectToolSets().find((set) => set.id === target.id)!;
+    expect(targetSet.tools.every((entry) => entry.groupId === undefined)).toBe(true);
+    const sections = visibleGroupSections(targetSet, {
+      search: "",
+      typeFilter: "all",
+      favouritesOnly: false,
+      sort: "manual",
+      groupFilter: "all",
+    });
+    expect(sections.map((section) => section.id)).toEqual([
+      targetSet.groups![0].id,
+      UNGROUPED_GROUP_FILTER,
+    ]);
+    expect(sections[1].tools.map((entry) => entry.name).sort()).toEqual(["Copied", "Moved"]);
+    openManager();
+    await nextFrame();
+    const modal = manager();
+    modal
+      .querySelector<HTMLButtonElement>(`.mgr-set-row[data-set-id="${target.id}"] .mgr-set-select`)!
+      .click();
+    await nextFrame();
+    const ungrouped = modal.querySelector<HTMLElement>(
+      '.mgr-group-section[data-group-section="__ungrouped"]',
+    )!;
+    expect(ungrouped).not.toBeNull();
+    expect(
+      [...ungrouped.querySelectorAll<HTMLElement>(".mgr-tool-card .mgr-card-name")]
+        .map((node) => node.textContent)
+        .sort(),
+    ).toEqual(["Copied", "Moved"]);
+    modal.querySelector<HTMLButtonElement>('.mgr-seg-btn[data-view="table"]')!.click();
+    await nextFrame();
+    const table = manager().querySelector<HTMLElement>(".mgr-tool-table")!;
+    expect(table.querySelector('.mgr-group-row[data-group-head="__ungrouped"]')).not.toBeNull();
+    const rows = [...table.querySelectorAll<HTMLElement>(".mgr-tool-row")];
+    expect(
+      rows.map((row) => row.querySelector(".mgr-table-tool-name")?.textContent).sort(),
+    ).toEqual(["Copied", "Moved"]);
+    for (const row of rows) {
+      expect(row.dataset.groupId).toBe("");
+      expect(row.querySelector<HTMLSelectElement>(".mgr-table-group-select")?.value).toBe("");
+    }
+  });
+
   it("keeps tool subgroup membership in the library round trip", async () => {
     const set = makeSet("local", {
       name: "Computer set",
@@ -985,10 +1078,180 @@ describe("Tool Chest manager operations and dialogs", () => {
     submit.click();
     await nextFrame();
     await nextFrame();
+    const conflict = topDialog();
+    expect(conflict.querySelector(".modal-titles h2")?.textContent).toBe(
+      "Name already exists in Computer set",
+    );
+    expect(conflict.textContent).toContain("Alpha");
+    expect(conflict.textContent).toContain("The original stays in “Source set” (Project)");
+    expect(conflict.textContent).toContain(
+      "Copies are independent and are never synced automatically.",
+    );
+    expect(
+      [...conflict.querySelectorAll<HTMLButtonElement>(".modal-footer button")].map(
+        (button) => button.textContent,
+      ),
+    ).toEqual(["Skip", "Replace", "Create copy"]);
+    buttonByText(conflict, "Create copy").click();
+    await nextFrame();
+    await nextFrame();
     const local = getLocalToolSets().find((entry) => entry.name === "Computer set")!;
     expect(local.tools.map((entry) => entry.name)).toEqual(["Alpha", "Alpha (2)"]);
     expect(local.tools[1].id).not.toBe("t_a");
     expect(getProjectToolSets()[0]).toEqual(projectBefore);
+  });
+
+  it("skips or replaces conflicting tools through the cross-home copy dialog without touching the source", async () => {
+    const source = makeSet("project", {
+      name: "Source set",
+      tools: [tool("t_a", "Alpha", { tags: ["new"] })],
+    });
+    const local = makeSet("local", {
+      name: "Computer set",
+      tools: [tool("l_old", "Alpha", { tags: ["old"] })],
+    });
+    const projectBefore = structuredClone(getProjectToolSets());
+    openManager();
+    await nextFrame();
+    const selectAndOpenCopy = async (): Promise<void> => {
+      const modal = manager();
+      modal
+        .querySelector<HTMLButtonElement>('.mgr-tool-card[data-tool-id="t_a"] .mgr-card-check')!
+        .click();
+      await nextFrame();
+      buttonByText(modal.querySelector(".mgr-inspector")!, "Copy to…").click();
+      await nextFrame();
+      const dialog = topDialog();
+      const options = [...dialog.querySelectorAll<HTMLElement>(".mgr-target-option")];
+      const localOption = options.find(
+        (option) => option.textContent?.includes("Computer set") ?? false,
+      )!;
+      const radio = localOption.querySelector<HTMLInputElement>("input")!;
+      radio.checked = true;
+      radio.dispatchEvent(new Event("change", { bubbles: true }));
+      dialog
+        .querySelector<HTMLButtonElement>('.modal-footer button[data-action="transfer"]')!
+        .click();
+      await nextFrame();
+      await nextFrame();
+    };
+
+    await selectAndOpenCopy();
+    let conflict = topDialog();
+    expect(conflict.querySelector(".modal-titles h2")?.textContent).toBe(
+      "Name already exists in Computer set",
+    );
+    buttonByText(conflict, "Skip").click();
+    await nextFrame();
+    await nextFrame();
+    expect(getLocalToolSets().find((entry) => entry.id === local.id)?.tools).toEqual([
+      local.tools[0],
+    ]);
+    expect(getProjectToolSets()).toEqual(projectBefore);
+
+    await selectAndOpenCopy();
+    conflict = topDialog();
+    buttonByText(conflict, "Replace").click();
+    await nextFrame();
+    await nextFrame();
+    const localAfter = getLocalToolSets().find((entry) => entry.id === local.id)!;
+    expect(localAfter.tools).toHaveLength(1);
+    expect(localAfter.tools[0]).toMatchObject({ id: "l_old", name: "Alpha", tags: ["new"] });
+    expect(getProjectToolSets()).toEqual(projectBefore);
+    expect(getLocalToolSets().find((entry) => entry.id === source.id)).toBeUndefined();
+  });
+
+  it("resolves a same-home move conflict with move wording and Replace", async () => {
+    const source = makeSet("project", {
+      name: "Source set",
+      tools: [tool("t_a", "Alpha", { tags: ["source"] })],
+    });
+    const target = makeSet("project", {
+      name: "Target set",
+      tools: [tool("t_old", "Alpha", { tags: ["old"] })],
+    });
+    openManager();
+    await nextFrame();
+    const modal = manager();
+    modal
+      .querySelector<HTMLButtonElement>('.mgr-tool-card[data-tool-id="t_a"] .mgr-card-check')!
+      .click();
+    await nextFrame();
+    buttonByText(modal.querySelector(".mgr-inspector")!, "Move to…").click();
+    await nextFrame();
+    const dialog = topDialog();
+    const options = [...dialog.querySelectorAll<HTMLElement>(".mgr-target-option")];
+    const targetOption = options.find(
+      (option) => option.textContent?.includes("Target set") ?? false,
+    )!;
+    const radio = targetOption.querySelector<HTMLInputElement>("input")!;
+    radio.checked = true;
+    radio.dispatchEvent(new Event("change", { bubbles: true }));
+    dialog
+      .querySelector<HTMLButtonElement>('.modal-footer button[data-action="transfer"]')!
+      .click();
+    await nextFrame();
+    await nextFrame();
+    const conflict = topDialog();
+    expect(conflict.querySelector(".modal-titles h2")?.textContent).toBe(
+      "Name already exists in Target set",
+    );
+    expect(conflict.textContent).toContain("The tool moves to Target set (Project).");
+    expect(conflict.textContent).toContain("One undo step in Project.");
+    expect(
+      [...conflict.querySelectorAll<HTMLButtonElement>(".modal-footer button")].map(
+        (button) => button.textContent,
+      ),
+    ).toEqual(["Skip", "Replace", "Create copy"]);
+    buttonByText(conflict, "Replace").click();
+    await nextFrame();
+    await nextFrame();
+    expect(getProjectToolSets().find((entry) => entry.id === source.id)?.tools).toEqual([]);
+    const targetAfter = getProjectToolSets().find((entry) => entry.id === target.id)!;
+    expect(targetAfter.tools).toHaveLength(1);
+    expect(targetAfter.tools[0]).toMatchObject({ id: "t_a", name: "Alpha", tags: ["source"] });
+  });
+
+  it("renames a moved tool with a numeric suffix when Create copy is chosen for a move conflict", async () => {
+    const source = makeSet("project", {
+      name: "Source set",
+      tools: [tool("t_b", "Beta", { tags: ["source"] })],
+    });
+    const target = makeSet("project", {
+      name: "Target set",
+      tools: [tool("t_old", "Beta", { tags: ["old"] })],
+    });
+    openManager();
+    await nextFrame();
+    const modal = manager();
+    modal
+      .querySelector<HTMLButtonElement>('.mgr-tool-card[data-tool-id="t_b"] .mgr-card-check')!
+      .click();
+    await nextFrame();
+    buttonByText(modal.querySelector(".mgr-inspector")!, "Move to…").click();
+    await nextFrame();
+    const dialog = topDialog();
+    const options = [...dialog.querySelectorAll<HTMLElement>(".mgr-target-option")];
+    const targetOption = options.find(
+      (option) => option.textContent?.includes("Target set") ?? false,
+    )!;
+    const radio = targetOption.querySelector<HTMLInputElement>("input")!;
+    radio.checked = true;
+    radio.dispatchEvent(new Event("change", { bubbles: true }));
+    dialog
+      .querySelector<HTMLButtonElement>('.modal-footer button[data-action="transfer"]')!
+      .click();
+    await nextFrame();
+    await nextFrame();
+    const conflict = topDialog();
+    buttonByText(conflict, "Create copy").click();
+    await nextFrame();
+    await nextFrame();
+    expect(getProjectToolSets().find((entry) => entry.id === source.id)?.tools).toEqual([]);
+    const targetAfter = getProjectToolSets().find((entry) => entry.id === target.id)!;
+    expect(targetAfter.tools.map((entry) => entry.name).sort()).toEqual(["Beta", "Beta (2)"]);
+    expect(targetAfter.tools.find((entry) => entry.name === "Beta")?.id).toBe("t_old");
+    expect(targetAfter.tools.find((entry) => entry.name === "Beta (2)")?.id).toBe("t_b");
   });
 
   it("supports bulk favourite, group assignment and delete from the selection bar and inspector", async () => {
