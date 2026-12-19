@@ -17,7 +17,6 @@ import {
   RAW_SVG_RASTER_CACHE_BYTES,
   RAW_SVG_RENDERER_VERSION,
   RAW_SVG_RENDER_TIMEOUT_MS,
-  isValidRawSvgAssetFields,
   rawSvgDataUrlByteLength,
 } from "../../model/rawSvg";
 import type { ImageAsset } from "../../model/types";
@@ -58,11 +57,19 @@ export interface RawSvgDisplayTarget extends RawSvgRasterTarget {
   bucket: number;
 }
 
+export interface RawSvgIntrinsicSize {
+  width: number;
+  height: number;
+}
+
 export interface RawSvgDisplayInput {
   widthPt: number;
   heightPt: number;
   zoom: number;
   dpr: number;
+  /** Intrinsic CSS-pixel size of the SVG source, used for aspect-aware bucket sizing. */
+  intrinsicWidth: number;
+  intrinsicHeight: number;
 }
 
 /** Item or draft placement in page points and the resolved render colour. */
@@ -75,7 +82,7 @@ export interface RawSvgRasterLookupInput {
   heightPt: number;
   color: string;
   /** Stable placement identity; repeated canvases share it, different items differ. */
-  placementKey?: string;
+  placementKey: string;
 }
 
 export interface RawSvgRasterFailure {
@@ -103,7 +110,13 @@ export interface RawSvgRasterClient {
 }
 
 function finiteNonNegative(value: number): number {
+  if (value === Number.POSITIVE_INFINITY) return value;
   return Number.isFinite(value) && value > 0 ? value : 0;
+}
+
+function desiredRasterSide(value: number): number {
+  if (value === Number.POSITIVE_INFINITY) return value;
+  return Number.isFinite(value) && value > 0 ? Math.max(1, Math.ceil(value)) : 1;
 }
 
 function finitePositiveOrDefault(value: number, fallback: number): number {
@@ -132,25 +145,60 @@ export function rawSvgSourceFromFields(input: {
   return { sha256, data: input.data, width, height };
 }
 
-/** Validates a project image asset as a renderable schema 33 raw SVG. */
-export function rawSvgAssetSource(asset: ImageAsset | null | undefined): RawSvgAssetSource | null {
-  if (!asset || asset.kind !== "rawSvg" || asset.mime !== "image/svg+xml") return null;
+interface CachedAssetSource {
+  data: unknown;
+  sha256: unknown;
+  byteSize: unknown;
+  width: unknown;
+  height: unknown;
+  source: RawSvgAssetSource | null;
+}
+
+const assetSourceCache = new WeakMap<ImageAsset, CachedAssetSource>();
+
+function validateRawSvgAssetSource(asset: ImageAsset): RawSvgAssetSource | null {
+  if (typeof asset.data !== "string") return null;
+  const decoded = rawSvgDataUrlByteLength(asset.data);
+  if (decoded === null) return null;
   if (
-    !isValidRawSvgAssetFields({
-      data: asset.data,
-      byteSize: asset.byteSize,
-      width: asset.width,
-      height: asset.height,
-    })
+    typeof asset.byteSize !== "number" ||
+    !Number.isFinite(asset.byteSize) ||
+    asset.byteSize !== decoded
   ) {
     return null;
   }
-  return rawSvgSourceFromFields({
-    sha256: asset.sha256,
+  const sha256 = normalizeSha256(asset.sha256);
+  if (!sha256) return null;
+  const width = roundedIntrinsicSide(asset.width);
+  const height = roundedIntrinsicSide(asset.height);
+  if (width === null || height === null) return null;
+  return { sha256, data: asset.data, width, height };
+}
+
+/** Validates a project image asset as a renderable schema 33 raw SVG. */
+export function rawSvgAssetSource(asset: ImageAsset | null | undefined): RawSvgAssetSource | null {
+  if (!asset || asset.kind !== "rawSvg" || asset.mime !== "image/svg+xml") return null;
+  const cached = assetSourceCache.get(asset);
+  if (
+    cached &&
+    cached.data === asset.data &&
+    cached.sha256 === asset.sha256 &&
+    cached.byteSize === asset.byteSize &&
+    cached.width === asset.width &&
+    cached.height === asset.height
+  ) {
+    return cached.source;
+  }
+  const source = validateRawSvgAssetSource(asset);
+  assetSourceCache.set(asset, {
     data: asset.data,
+    sha256: asset.sha256,
+    byteSize: asset.byteSize,
     width: asset.width,
     height: asset.height,
+    source,
   });
+  return source;
 }
 
 /** Canonical lowercase `#rrggbb` for the render request default colour. */
@@ -162,6 +210,7 @@ export function normalizeRawSvgDefaultColor(value: unknown): string | null {
 
 /** Smallest render bucket (longest side) that covers the required pixels. */
 export function selectRawSvgBucket(requiredPx: number): number {
+  if (requiredPx === Number.POSITIVE_INFINITY) return RAW_SVG_MAX_SIDE;
   const need = Number.isFinite(requiredPx) ? Math.max(0, requiredPx) : 0;
   for (const bucket of RAW_SVG_BUCKETS) if (bucket >= need) return bucket;
   return RAW_SVG_MAX_SIDE;
@@ -176,8 +225,16 @@ export function displayRasterTarget(input: RawSvgDisplayInput): RawSvgDisplayTar
   const height = finiteNonNegative(input.heightPt);
   const zoom = finitePositiveOrDefault(input.zoom, 1);
   const dpr = finitePositiveOrDefault(input.dpr, 1);
-  const longestPx = Math.max(width, height) * zoom * dpr;
-  const need = Math.ceil(longestPx);
+  const intrinsicWidth = finitePositiveOrDefault(input.intrinsicWidth, 1);
+  const intrinsicHeight = finitePositiveOrDefault(input.intrinsicHeight, 1);
+  const intrinsicLong = Math.max(intrinsicWidth, intrinsicHeight);
+  const unit = zoom * dpr;
+  const need = Math.ceil(
+    Math.max(
+      width * unit * (intrinsicLong / intrinsicWidth),
+      height * unit * (intrinsicLong / intrinsicHeight),
+    ),
+  );
   const bucket = Number.isFinite(need) ? selectRawSvgBucket(need) : RAW_SVG_MAX_SIDE;
   return { targetWidth: bucket, targetHeight: bucket, bucket };
 }
@@ -211,10 +268,15 @@ export function fittedRasterDimensions(
 
 /** Uniformly fits a desired pixel box into the 4096 side / 16 MP caps. */
 export function capRasterBox(width: number, height: number): RawSvgRasterTarget {
-  const desiredW = Number.isFinite(width) && width > 0 ? Math.max(1, Math.ceil(width)) : 1;
-  const desiredH = Number.isFinite(height) && height > 0 ? Math.max(1, Math.ceil(height)) : 1;
-  if (!Number.isFinite(desiredW) || !Number.isFinite(desiredH)) {
-    return { targetWidth: RAW_SVG_MAX_SIDE, targetHeight: RAW_SVG_MAX_SIDE };
+  const desiredW = desiredRasterSide(width);
+  const desiredH = desiredRasterSide(height);
+  if (desiredW === Number.POSITIVE_INFINITY || desiredH === Number.POSITIVE_INFINITY) {
+    if (desiredW === Number.POSITIVE_INFINITY && desiredH === Number.POSITIVE_INFINITY) {
+      return { targetWidth: RAW_SVG_MAX_SIDE, targetHeight: RAW_SVG_MAX_SIDE };
+    }
+    return desiredW === Number.POSITIVE_INFINITY
+      ? { targetWidth: RAW_SVG_MAX_SIDE, targetHeight: 1 }
+      : { targetWidth: 1, targetHeight: RAW_SVG_MAX_SIDE };
   }
   let scale = 1;
   if (desiredW > RAW_SVG_MAX_SIDE) scale = Math.min(scale, RAW_SVG_MAX_SIDE / desiredW);
@@ -230,18 +292,29 @@ export function capRasterBox(width: number, height: number): RawSvgRasterTarget 
   return { targetWidth, targetHeight };
 }
 
-/** PDF/PNG export target box at the 300 DPI cap, bounded by the hard caps. */
+/**
+ * PDF export target box at the 300 DPI cap, bounded by the hard caps. With an
+ * intrinsic SVG size the box preserves that aspect while covering both placed
+ * pixel axes, so a stretched placement keeps at least its required resolution.
+ */
 export function exportRasterTarget(
   widthPt: number,
   heightPt: number,
   dpi: number = RAW_SVG_EXPORT_DPI,
+  intrinsic?: RawSvgIntrinsicSize,
 ): RawSvgRasterTarget {
   const resolvedDpi = finitePositiveOrDefault(dpi, RAW_SVG_EXPORT_DPI);
   const width = finiteNonNegative(widthPt);
   const height = finiteNonNegative(heightPt);
+  const placedW = Math.max(1, Math.ceil((width / 72) * resolvedDpi));
+  const placedH = Math.max(1, Math.ceil((height / 72) * resolvedDpi));
+  const intrinsicW = intrinsic ? finitePositiveOrDefault(intrinsic.width, 0) : 0;
+  const intrinsicH = intrinsic ? finitePositiveOrDefault(intrinsic.height, 0) : 0;
+  if (intrinsicW <= 0 || intrinsicH <= 0) return capRasterBox(placedW, placedH);
+  const scale = Math.max(placedW / intrinsicW, placedH / intrinsicH);
   return capRasterBox(
-    Math.max(1, Math.ceil((width / 72) * resolvedDpi)),
-    Math.max(1, Math.ceil((height / 72) * resolvedDpi)),
+    Math.max(1, Math.ceil(intrinsicW * scale)),
+    Math.max(1, Math.ceil(intrinsicH * scale)),
   );
 }
 
@@ -290,7 +363,8 @@ export function rasterByteSize(width: number, height: number): number {
 
 /**
  * LRU keys to evict so the incoming entry fits `budgetBytes`. Kept keys and
- * the incoming key are never returned; the overshoot is bounded by kept entries.
+ * the incoming key are never returned; any overshoot is bounded by the kept
+ * and incoming entries themselves.
  */
 export function selectRasterCacheEvictions(
   entries: readonly RawSvgRasterCacheMeta[],
@@ -300,8 +374,14 @@ export function selectRasterCacheEvictions(
 ): string[] {
   const budget = Number.isFinite(budgetBytes) ? Math.max(0, budgetBytes) : 0;
   const incomingBytes = Number.isFinite(incoming.bytes) ? Math.max(0, incoming.bytes) : 0;
+  const keptBytes = entries
+    .filter((entry) => entry.key !== incoming.key && keep.has(entry.key))
+    .reduce((total, entry) => total + Math.max(0, entry.bytes), 0);
   const others = entries.filter((entry) => entry.key !== incoming.key && !keep.has(entry.key));
-  let bytes = incomingBytes + others.reduce((total, entry) => total + Math.max(0, entry.bytes), 0);
+  let bytes =
+    keptBytes +
+    incomingBytes +
+    others.reduce((total, entry) => total + Math.max(0, entry.bytes), 0);
   if (bytes <= budget) return [];
   const ordered = [...others].sort(
     (left, right) => left.lastUsed - right.lastUsed || left.key.localeCompare(right.key),

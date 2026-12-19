@@ -242,9 +242,8 @@ export async function contentResourceFromRawSvg(input: {
   width: number;
   height: number;
 }): Promise<ContentResource> {
-  if (input.bytes.byteLength < 1 || input.bytes.byteLength > RAW_SVG_MAX_BYTES) {
-    throw new Error("rawSvgTooLarge");
-  }
+  if (input.bytes.byteLength < 1) throw new Error("rawSvgInvalidData");
+  if (input.bytes.byteLength > RAW_SVG_MAX_BYTES) throw new Error("rawSvgTooLarge");
   const width = Math.round(input.width);
   const height = Math.round(input.height);
   if (

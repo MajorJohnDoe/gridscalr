@@ -34,6 +34,7 @@ export {
   type RawSvgAssetSource,
   type RawSvgDisplayInput,
   type RawSvgDisplayTarget,
+  type RawSvgIntrinsicSize,
   type RawSvgRasterCacheMeta,
   type RawSvgRasterClient,
   type RawSvgRasterFailure,
@@ -70,7 +71,15 @@ export type {
   RawSvgRenderRequest,
 } from "./types";
 export { collectVisibleRawSvgItems, type RawSvgProjectItem, type RawSvgProjectScan } from "./items";
-export { prepareRawSvgPageRasters } from "./prepare";
+export {
+  planRawSvgRenderGroups,
+  renderRawSvgGroups,
+  type RawSvgGroupRenderer,
+  type RawSvgRenderGroup,
+  type RawSvgRenderPlan,
+  type RawSvgRenderedGroup,
+} from "./groups";
+export { prepareRawSvgPageRasters, type RawSvgPageView } from "./prepare";
 export {
   rawSvgExportFailureMessage,
   rawSvgFailureReason,

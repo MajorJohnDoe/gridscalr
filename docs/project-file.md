@@ -436,11 +436,15 @@ channel.
   (`droppedSchema33RawSvgTool`). Normalized schema 31/32 SVG assets keep their
   existing `data: ""`.
 - Post-33 normalization and the doctor are disjoint: a `rawSvg` entry with no
-  valid MIME is dropped (`droppedRawSvgAsset`), a valid-but-wrong MIME is
-  preserved for `invalidAssetKind`, a stray `svg` property is stripped
-  (`repairedRawSvgAsset`), a missing or non-raw data URL is dropped
-  (`droppedRawSvgAssetData`), and missing/non-finite/non-positive width or
-  height is dropped (`droppedRawSvgAssetSize`). A surviving rawSvg asset with a
+  valid MIME is dropped (`droppedRawSvgAsset`). A valid-but-wrong MIME is
+  preserved for `invalidAssetKind`: a stray `svg` property is stripped and a
+  non-string `data` is cleared with `repairedRawSvgAsset`, missing or
+  non-finite dimensions become 0, and the rawSvg data-URL and size drop rules
+  remain scoped to `image/svg+xml`. For `kind: "rawSvg"` with mime
+  `image/svg+xml`, a stray `svg` property is stripped (`repairedRawSvgAsset`),
+  a missing or non-raw data URL is dropped (`droppedRawSvgAssetData`), and
+  missing/non-finite/non-positive width or height is dropped
+  (`droppedRawSvgAssetSize`). A surviving rawSvg asset with a
   text length over the cap, invalid/non-standard base64, decoded length outside
   `1…2,097,152`, decoded length unequal to `byteSize`, or rounded width/height
   outside `1,000,000` is preserved and reported as `invalidRawSvgAsset`.

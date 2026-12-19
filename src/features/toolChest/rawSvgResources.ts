@@ -54,6 +54,13 @@ export function localRawSvgResourceByHash(
   return structuredClone(resource);
 }
 
+function localRawSvgResourceExists(hash: string): boolean {
+  const key = normalizeSha256(hash);
+  if (!key) return false;
+  const resource = findLocalImageResource(key, "rawSvg");
+  return Boolean(resource && isUsableRawSvgResource(resource));
+}
+
 export function resolveRawSvgResourceRef(
   hash: string,
   home: ToolChestSource,
@@ -83,5 +90,7 @@ export function rawSvgToolResourceMissing(
 ): boolean {
   const ref = rawSvgToolResourceRef(tool);
   if (!ref) return true;
-  return resolveRawSvgResourceRef(ref.assetHash, home, project) === null;
+  return home === "project"
+    ? !projectHasRawSvgAsset(project, ref.assetHash)
+    : !localRawSvgResourceExists(ref.assetHash);
 }

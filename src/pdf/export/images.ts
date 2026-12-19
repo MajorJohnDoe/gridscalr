@@ -1,14 +1,13 @@
 import type { PDFDocument, PDFImage } from "pdf-lib";
 import {
+  RAW_SVG_EXPORT_DPI,
   collectVisibleRawSvgItems,
   exportRasterTarget,
-  normalizeRawSvgDefaultColor,
+  planRawSvgRenderGroups,
   rawSvgExportFailureMessage,
   rawSvgRasterController,
-  rawSvgRasterKey,
-  type RawSvgAssetSource,
+  renderRawSvgGroups,
   type RawSvgExportFailure,
-  type RawSvgRasterTarget,
 } from "../../features/rawSvgRaster";
 import type { ImageAsset, Project } from "../../model/types";
 import { itemIsVisible } from "../../model/layers";
@@ -16,13 +15,6 @@ import { buildLayerHierarchy } from "../../model/layerHierarchy";
 import { pageIdAt } from "../../model/pages";
 import { rawSvgEmbeddedImageKey } from "./items/rawSvg";
 import type { ExportImages } from "./types";
-
-interface RawSvgEmbedGroup {
-  source: RawSvgAssetSource;
-  target: RawSvgRasterTarget;
-  color: string;
-  names: string[];
-}
 
 async function embedRawSvgImages(
   pdf: PDFDocument,
@@ -36,61 +28,22 @@ async function embedRawSvgImages(
     layerIds: selectedLayers,
   });
   if (!items.length) return;
-  const failures: RawSvgExportFailure[] = [];
-  const groups = new Map<string, RawSvgEmbedGroup>();
-  for (const entry of items) {
-    if (!entry.source) {
-      failures.push({ name: entry.name, code: "rawSvgInvalidAsset" });
-      continue;
-    }
-    const color = normalizeRawSvgDefaultColor(entry.defaultColor);
-    if (!color) {
-      failures.push({ name: entry.name, code: "svgInvalidColor" });
-      continue;
-    }
-    const target = exportRasterTarget(entry.widthPt, entry.heightPt);
-    const key = rawSvgRasterKey(
-      entry.source.sha256,
-      target.targetWidth,
-      target.targetHeight,
-      color,
-    );
-    if (!key) {
-      failures.push({ name: entry.name, code: "svgOutputTooLarge", detail: "target" });
-      continue;
-    }
-    const existing = groups.get(key);
-    if (existing) {
-      existing.names.push(entry.name);
-      continue;
-    }
-    groups.set(key, { source: entry.source, target, color, names: [entry.name] });
-  }
-  const results = await Promise.all(
-    [...groups.entries()].map(async ([key, group]) => ({
-      key,
-      group,
-      outcome: await rawSvgRasterController.renderRaster({
-        sha256: group.source.sha256,
-        data: group.source.data,
-        width: group.source.width,
-        height: group.source.height,
-        targetWidth: group.target.targetWidth,
-        targetHeight: group.target.targetHeight,
-        color: group.color,
-      }),
-    })),
+  const plan = planRawSvgRenderGroups(items, (entry, source) =>
+    exportRasterTarget(entry.widthPt, entry.heightPt, RAW_SVG_EXPORT_DPI, {
+      width: source.width,
+      height: source.height,
+    }),
   );
-  for (const { key, group, outcome } of results) {
-    if (!outcome.ok) {
-      for (const name of group.names) {
-        failures.push({ name, code: outcome.failure.code, detail: outcome.failure.detail });
-      }
-      continue;
-    }
+  const { rendered, failures: renderFailures } = await renderRawSvgGroups(
+    plan.groups,
+    rawSvgRasterController,
+  );
+  const failures: RawSvgExportFailure[] = [...plan.failures, ...renderFailures];
+  for (const { group, outcome } of rendered) {
+    if (!outcome.ok) continue;
     try {
       const image = await pdf.embedPng(outcome.entry.png);
-      embedded.set(rawSvgEmbeddedImageKey(key), image);
+      embedded.set(rawSvgEmbeddedImageKey(group.key), image);
     } catch {
       for (const name of group.names) {
         failures.push({ name, code: "svgRenderFailed", detail: "embed" });

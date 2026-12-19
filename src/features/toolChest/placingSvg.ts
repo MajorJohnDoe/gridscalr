@@ -1,6 +1,6 @@
 import { normalizeSha256 } from "../../model/assets";
 import { makeId } from "../../model/ids";
-import type { ContentResource, ImageAsset, MarkupItem, Point, Project } from "../../model/types";
+import type { ImageAsset, MarkupItem, Point, Project } from "../../model/types";
 import { resolveSvgToolResource } from "./svgResources";
 import { imageAssetFromResource } from "./io/resourceHash";
 import {
@@ -12,7 +12,7 @@ import {
   type ArmedSvgState,
 } from "./model/svgPlacement";
 import type { Draft } from "../../canvas/draftRenderer";
-import { isUsableRawSvgResource } from "./model/rawSvgTool";
+import { isUsableSvgFamilyResource } from "./model/resourceGuards";
 import { findProjectAssetForResource, isUsableSvgResource } from "./model/svgTool";
 import type { ToolChestSource } from "./model/sourceFilter";
 import type { ArmedTool } from "./model/armed";
@@ -95,14 +95,6 @@ export function backfillPlacedSvgAsset(project: Project, item: MarkupItem, armed
   }
 }
 
-function usableSvgResource(
-  resource: ContentResource | null | undefined,
-): resource is ContentResource {
-  if (!resource) return false;
-  if (resource.kind === "rawSvg") return isUsableRawSvgResource(resource);
-  return resource.kind === "svg" && isUsableSvgResource(resource);
-}
-
 /** Ghost draft for an armed SVG tool (vector or raw raster fallback). */
 export function buildSvgGhostDraft(
   armed: ArmedTool,
@@ -114,7 +106,8 @@ export function buildSvgGhostDraft(
   const points = svgPlacementPoints(anchor, settings);
   const resource = svg.resource;
   const rawSvg = rawSvgGhostInput(resource, armed.tool.id, settings);
-  const artwork = usableSvgResource(resource) && resource.kind === "svg" ? resource.svg : undefined;
+  const artwork =
+    isUsableSvgFamilyResource(resource) && resource.kind === "svg" ? resource.svg : undefined;
   return {
     kind: "toolChestSvg",
     points,

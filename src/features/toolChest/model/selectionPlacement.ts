@@ -19,9 +19,7 @@ import type {
 } from "../../../model/types";
 import { resolvePlacementCategoryId, resolvePlacementCountType } from "./place";
 import { isValidSelectionSnapshot, selectionSnapshotLayerKind } from "./selectionTool";
-import { isUsableImageResource } from "./imageTool";
-import { isUsableRawSvgResource } from "./rawSvgTool";
-import { isUsableSvgResource } from "./svgTool";
+import { isUsableToolResource } from "./resourceGuards";
 import { dynamicTextForPlacement, templateHasTokens, type TokenValues } from "./tokens";
 
 /**
@@ -101,16 +99,6 @@ export function findProjectAssetForSelectionResource(
   });
 }
 
-function usableResource(
-  resource: ContentResource | null,
-  kind: AssetKind,
-): resource is ContentResource {
-  if (!resource || resource.kind !== kind) return false;
-  if (!normalizeSha256(resource.sha256)) return false;
-  if (kind === "rawSvg") return isUsableRawSvgResource(resource);
-  return kind === "svg" ? isUsableSvgResource(resource) : isUsableImageResource(resource);
-}
-
 function translateSnapshotItem(
   template: ToolSelectionItem,
   dx: number,
@@ -169,7 +157,10 @@ export function planSelectionPlacement(input: SelectionPlacementInput): Selectio
         continue;
       }
       const resolved = resolution.resource;
-      if (!usableResource(resolved, item.assetKind) || normalizeSha256(resolved.sha256) !== hash) {
+      if (
+        !isUsableToolResource(resolved, item.assetKind) ||
+        normalizeSha256(resolved.sha256) !== hash
+      ) {
         invalidResourceHashes.push(hash);
         continue;
       }

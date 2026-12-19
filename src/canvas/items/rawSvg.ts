@@ -34,7 +34,7 @@ export function drawRawSvgItem(
         })
       : null;
   if (!raster) {
-    drawRawSvgPlaceholder(ctx, state, screenRect);
+    drawRawSvgPlaceholder(ctx, state, screenRect, imageOpacity(item));
     return;
   }
   ctx.save();
@@ -49,9 +49,10 @@ export function drawRawSvgPlaceholder(
   ctx: CanvasRenderingContext2D,
   state: ItemRenderState,
   rect: { x: number; y: number; width: number; height: number },
+  opacity = 1,
 ): void {
   ctx.save();
-  ctx.globalAlpha *= 0.55;
+  ctx.globalAlpha *= Math.max(0, Math.min(1, opacity)) * 0.55;
   ctx.strokeStyle = state.color;
   ctx.lineWidth = Math.max(1, state.lineWidth);
   ctx.setLineDash([5, 4]);

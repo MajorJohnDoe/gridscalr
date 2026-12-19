@@ -511,16 +511,19 @@ snapshot/apply/execute model, the factory catalogue, the **New takeoff job…** 
 Takeoff tab and save-as-template into the project or the app-local template
 library, including the optional reference tile in a compatible Tool Chest set.
 `src/features/rawSvgRaster/` owns the raw SVG fallback raster pipeline:
-quantized 256–4096 px display buckets from the placed rectangle, view zoom and
-DPR, a session-only 128 MiB LRU bitmap cache keyed by content hash, target box,
-lowercase default colour and renderer version, one single-flight native render
-at a time with immediate 256 px preview, 120 ms settle sharp renders and gesture
-reuse, PNG/IHDR validation and structured timeout/error notices. The canvas,
+intrinsic-aspect-aware 256–4096 px display buckets from the placed rectangle,
+view zoom and DPR, a session-only 128 MiB LRU bitmap cache keyed by content
+hash, target box, lowercase default colour and renderer version, one
+single-flight native render at a time with immediate 256 px preview, 120 ms
+settle sharp renders and gesture reuse, PNG/IHDR validation and structured
+timeout/error notices with per-placement stale-colour cancellation. The canvas,
 PNG composition, ghost preview, thumbnail and PDF adapters draw only the
 native-rendered bitmap with ordinary layer/item visibility, lock, opacity,
-rotation and crop rules; PDF embeds a 300 DPI-capped raster image and fails with
-a localized error naming affected items instead of omitting or drawing black,
-and the browser fallback draws a neutral dashed outline and refuses raw export.
+rotation and crop rules; PNG composition culls to the visible viewport and fails
+explicitly if a required bitmap is missing, and PDF embeds an intrinsic-aspect
+300 DPI-capped raster image and fails with a localized error naming affected
+items instead of omitting or drawing black. The browser fallback draws a
+neutral dashed outline and refuses raw export.
 Raw markup never reaches `Image`, the DOM or an SVG API.
 `src/features/toolChest/io/rawSvgToolIntake.ts`, `rawSvgTools.ts`,
 `rawSvgResources.ts`, `placingRawSvg.ts` and `ui/rawSvgFallbackDialog.ts` own the

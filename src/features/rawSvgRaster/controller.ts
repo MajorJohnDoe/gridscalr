@@ -40,10 +40,18 @@ function positiveOption(value: number | undefined, fallback: number): number {
   return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : fallback;
 }
 
+interface CachedLookupSource {
+  data: unknown;
+  width: unknown;
+  height: unknown;
+  source: RawSvgAssetSource | null;
+}
+
 export class RawSvgRasterController {
   private readonly scheduler: RawSvgRenderScheduler;
   private readonly pending: SharpPendingQueue;
   private readonly gestureOwners = new Set<object>();
+  private readonly lookupSources = new Map<string, CachedLookupSource>();
 
   constructor(options: RawSvgRasterControllerOptions = {}) {
     const settleMs = positiveOption(options.settleMs, RAW_SVG_RASTER_SETTLE_MS);
@@ -84,29 +92,44 @@ export class RawSvgRasterController {
    * gesture no render starts; pending display work stays deferred until settle.
    */
   lookupDisplay(request: RawSvgDisplayLookupRequest): RawSvgRasterBitmap | null {
-    const source = rawSvgSourceFromFields(request);
+    const source = this.sourceFromRequest(request);
     const color = normalizeRawSvgDefaultColor(request.color);
-    if (!source || !color) return null;
+    if (!source || !color || !request.placementKey) return null;
     const target = displayRasterTarget({
       widthPt: request.widthPt,
       heightPt: request.heightPt,
       zoom: request.zoom,
       dpr: request.dpr,
+      intrinsicWidth: source.width,
+      intrinsicHeight: source.height,
     });
     const groupKey = rawSvgRasterGroupKey(source.sha256, color);
     if (!groupKey) return null;
-    const placementKey = request.placementKey ?? "";
+    const placementKey = request.placementKey;
     const key = rawSvgRasterKey(source.sha256, target.targetWidth, target.targetHeight, color);
     const found = this.scheduler.findDisplayCache(source.sha256, color, target.bucket);
-    if (found.sharp) return found.sharp.bitmap;
+    if (found.sharp) {
+      this.pending.releasePlacement(placementKey);
+      return found.sharp.bitmap;
+    }
     const underlay = found.underlay;
     if (request.gesture && !this.isGestureActive()) {
       this.pending.pauseAll();
       return underlay?.bitmap ?? null;
     }
-    if (!key) return underlay?.bitmap ?? null;
-    if (this.scheduler.isFailed(key)) return underlay?.bitmap ?? null;
+    this.pending.beginLookup(groupKey, placementKey);
+    if (!key) {
+      this.pending.releasePlacement(placementKey);
+      return underlay?.bitmap ?? null;
+    }
+    if (this.scheduler.isFailed(key)) {
+      this.pending.dropPlacement(placementKey);
+      this.pending.dropPreview(placementKey);
+      return underlay?.bitmap ?? null;
+    }
     if (!this.scheduler.isAvailable()) {
+      this.pending.dropPlacement(placementKey);
+      this.pending.dropPreview(placementKey);
       this.scheduler.recordDisplayFailure(
         key,
         { code: RAW_SVG_RASTER_UNAVAILABLE_CODE, detail: "" },
@@ -115,9 +138,13 @@ export class RawSvgRasterController {
       );
       return underlay?.bitmap ?? null;
     }
-    if (!underlay) this.schedulePreview(groupKey, source, color, request.onReady);
+    if (!underlay) {
+      this.schedulePreview(groupKey, source, color, placementKey, request.onReady);
+    } else {
+      this.pending.dropPreview(placementKey);
+    }
     if (target.bucket === RAW_SVG_PREVIEW_BUCKET) {
-      this.pending.dropPlacement(groupKey, placementKey);
+      this.pending.dropPlacement(placementKey);
     } else {
       this.pending.schedule(groupKey, source, color, target.bucket, placementKey, request.onReady);
     }
@@ -126,7 +153,7 @@ export class RawSvgRasterController {
 
   /** Exact raster for PDF/PNG export and thumbnails; never rejects. */
   renderRaster(request: RawSvgRenderRequest): Promise<RawSvgRenderOutcome> {
-    const source = rawSvgSourceFromFields(request);
+    const source = this.sourceFromRequest(request);
     if (!source) {
       return Promise.resolve({
         ok: false,
@@ -183,6 +210,7 @@ export class RawSvgRasterController {
   clear(): void {
     this.pending.clear();
     this.gestureOwners.clear();
+    this.lookupSources.clear();
     this.scheduler.clear();
   }
 
@@ -197,10 +225,44 @@ export class RawSvgRasterController {
     this.scheduler.retryRaster(sha256);
   }
 
+  /** Caches validated source records per asset hash so redraws scan base64 once. */
+  private sourceFromRequest(request: {
+    sha256: string;
+    data: string;
+    width: number;
+    height: number;
+  }): RawSvgAssetSource | null {
+    const key = request.sha256.trim().toLowerCase();
+    const cached = this.lookupSources.get(key);
+    if (
+      cached &&
+      cached.data === request.data &&
+      cached.width === request.width &&
+      cached.height === request.height
+    ) {
+      return cached.source;
+    }
+    const source = rawSvgSourceFromFields(request);
+    if (key) {
+      this.lookupSources.set(key, {
+        data: request.data,
+        width: request.width,
+        height: request.height,
+        source,
+      });
+      if (this.lookupSources.size > 16) {
+        const oldest = this.lookupSources.keys().next().value;
+        if (oldest) this.lookupSources.delete(oldest);
+      }
+    }
+    return source;
+  }
+
   private schedulePreview(
     groupKey: string,
     source: RawSvgAssetSource,
     color: string,
+    placementKey: string,
     onReady?: () => void,
   ): void {
     const key = rawSvgRasterKey(
@@ -209,7 +271,11 @@ export class RawSvgRasterController {
       RAW_SVG_PREVIEW_BUCKET,
       color,
     );
-    if (!key || this.scheduler.isFailed(key)) return;
+    if (!key || this.scheduler.isFailed(key)) {
+      this.pending.dropPreview(placementKey);
+      return;
+    }
+    this.pending.registerPreview(groupKey, placementKey, key);
     this.scheduler.enqueueDisplay(
       "preview",
       key,

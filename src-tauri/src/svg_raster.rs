@@ -178,6 +178,9 @@ pub struct RawSvgInfo {
 
 pub(crate) fn inspect_svg(data: &str, sha256: &str) -> SvgResult<RawSvgInfo> {
     let text = validate_data_url(data, sha256)?;
+    // Exercise the same paint pre-pass validity and rewritten-XML cap as a
+    // render so intake cannot store bytes that every render would reject.
+    rewrite_paint(&text, "#000000")?;
     let state = Arc::new(ImageState::default());
     let tree = parse_tree(&text, &state)?;
     let (width, height) = intrinsic_size(&tree)?;
@@ -215,10 +218,17 @@ pub(crate) fn render_svg(
     let png = pixmap
         .encode_png()
         .map_err(|_| fail("svgRenderFailed", "encode"))?;
-    if png.len() > RAW_SVG_MAX_PNG_BYTES {
+    check_png_size(png.len())?;
+    Ok(png)
+}
+
+/// Enforces the 32 MiB PNG output cap (separate from the render encode path
+/// so the branch can be tested without allocating a huge image).
+pub(crate) fn check_png_size(png_bytes: usize) -> SvgResult<()> {
+    if png_bytes > RAW_SVG_MAX_PNG_BYTES {
         return Err(fail("svgOutputTooLarge", "png"));
     }
-    Ok(png)
+    Ok(())
 }
 
 /// Catches panics inside parse/render/encode and turns them into a structured

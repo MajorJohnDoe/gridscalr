@@ -11,12 +11,14 @@ import {
   parsePngDimensions,
   prepareRawSvgPageRasters,
   rawSvgRasterController,
+  rawSvgRasterKey,
   rawSvgSourceFromFields,
   type RawSvgRasterBitmap,
   type RawSvgRasterClient,
   type RawSvgRenderIpcRequest,
 } from "../src/features/rawSvgRaster";
 import { defaultRawSvgRasterClient } from "../src/features/rawSvgRaster/ipc";
+import { syncRawSvgDisplayForReason } from "../src/canvas/rawSvgBridge";
 import { GestureRenderController } from "../src/features/gestureRender";
 import {
   armTool,
@@ -456,6 +458,7 @@ describe("raw SVG canvas and PNG adapter parity", () => {
         widthPt: number;
         heightPt: number;
         color: string;
+        placementKey: string;
       }) =>
         unavailable.controller.lookupDisplay({
           ...input,
@@ -496,6 +499,83 @@ describe("raw SVG canvas and PNG adapter parity", () => {
     ).toBeNull();
     expect(constructor).not.toHaveBeenCalled();
     expect(onReady).not.toHaveBeenCalled();
+  });
+
+  it("scales the neutral dashed placeholder by item opacity", () => {
+    const project = makeProject({ opacity: 0 });
+    const fake = fakeContext();
+    const alphaAtStroke: number[] = [];
+    fake.raw.strokeRect = vi.fn(() => alphaAtStroke.push(fake.raw.globalAlpha));
+    drawVisibleItems(
+      fake.ctx,
+      project,
+      pageIdFor(1),
+      new Map(),
+      contextFor(project, { rawSvgRaster: vi.fn(() => null) }).context,
+      BOUNDS,
+      false,
+    );
+    expect(alphaAtStroke).toEqual([0]);
+  });
+
+  it("culls offscreen raw items, skips zero-opacity layers and fails explicitly when a prepared bitmap is missing", async () => {
+    const pageId = pageIdFor(1);
+    const project = makeProject();
+    const culledClient = requestClient();
+    await prepareRawSvgPageRasters(
+      project,
+      pageId,
+      {
+        zoom: 1,
+        dpr: 1,
+        visible: { min: { x: 500, y: 500 }, max: { x: 600, y: 600 } },
+      },
+      localController(culledClient.client).controller,
+    );
+    expect(culledClient.requests).toHaveLength(0);
+
+    const faded = makeProject();
+    layersForKind(faded, "draw")[0]!.opacity = 0;
+    const fadedClient = requestClient();
+    await prepareRawSvgPageRasters(
+      faded,
+      pageId,
+      { zoom: 1, dpr: 1 },
+      localController(fadedClient.client).controller,
+    );
+    expect(fadedClient.requests).toHaveLength(0);
+
+    const evictedClient = requestClient();
+    const evicted = new RawSvgRasterController({
+      client: evictedClient.client,
+      decodePng: vi.fn(async (bytes: Uint8Array) => {
+        const dims = parsePngDimensions(bytes);
+        if (!dims) throw new Error("bad");
+        const bitmap = { width: dims.width, height: dims.height, close: vi.fn() };
+        return bitmap as unknown as RawSvgRasterBitmap;
+      }),
+      budgetBytes: 256 * 256 * 4,
+    });
+    const twoItems = makeProject();
+    const twoLayer = layersForKind(twoItems, "draw")[0]!;
+    addItem(twoItems, twoLayer.id, {
+      ...structuredClone(twoLayer.items[0]),
+      id: "item_raw_2",
+      color: "#ff0000",
+    });
+    await expect(
+      prepareRawSvgPageRasters(twoItems, pageId, { zoom: 1, dpr: 1 }, evicted),
+    ).rejects.toThrow(/Raw\.svg/);
+    expect(evictedClient.requests).toHaveLength(2);
+    expect(evicted.peek(rawSvgRasterKey(RAW_SVG_HASH, 256, 256, "#abcdef")!)).toBeNull();
+
+    const nullBitmap = new RawSvgRasterController({
+      client: requestClient().client,
+      decodePng: vi.fn(async () => null),
+    });
+    await expect(
+      prepareRawSvgPageRasters(makeProject(), pageId, { zoom: 1, dpr: 1 }, nullBitmap),
+    ).rejects.toThrow(/Raw\.svg/);
   });
 
   it("prepares visible PNG buckets before capture, reuses the cache and fails explicitly on invalid or unavailable items", async () => {
@@ -572,7 +652,7 @@ describe("raw SVG PDF export parity", () => {
       data: RAW_SVG_DATA,
       sha256: RAW_SVG_HASH,
       targetWidth: 750,
-      targetHeight: 334,
+      targetHeight: 375,
       defaultColor: "#abcdef",
     });
     const raw = new TextDecoder("latin1").decode(bytes);
@@ -601,6 +681,12 @@ describe("raw SVG PDF export parity", () => {
     const hiddenLayer = await exportProjectPdf(layerProject, renderer, exportOptions(layerProject));
     expect(render).not.toHaveBeenCalled();
     expect(new TextDecoder("latin1").decode(hiddenLayer)).not.toContain("/Subtype /Image");
+
+    const fadedProject = makeProject();
+    layersForKind(fadedProject, "draw")[0]!.opacity = 0;
+    const fadedLayer = await exportProjectPdf(fadedProject, renderer, exportOptions(fadedProject));
+    expect(render).not.toHaveBeenCalled();
+    expect(new TextDecoder("latin1").decode(fadedLayer)).not.toContain("/Subtype /Image");
 
     const unselectedProject = makeProject();
     const measureLayer = layersForKind(unselectedProject, "measure")[0]!;
@@ -777,6 +863,7 @@ describe("raw SVG gesture scheduling", () => {
         widthPt: 300,
         heightPt: 100,
         color: "#aabbcc",
+        placementKey: "item_raw",
         zoom: 1,
         dpr: 1,
         gesture: gesture.isGestureInProgress,
@@ -821,6 +908,7 @@ describe("raw SVG gesture scheduling", () => {
       widthPt: 300,
       heightPt: 100,
       color: "#aabbcc",
+      placementKey: "item_raw",
       zoom: 1,
       dpr: 1,
       gesture: false,
@@ -880,6 +968,7 @@ describe("raw SVG gesture scheduling", () => {
         widthPt: 300,
         heightPt: 100,
         color: "#aabbcc",
+        placementKey: "item_raw",
         zoom: 1,
         dpr: 1,
         gesture: gesture.isGestureInProgress,
@@ -955,6 +1044,7 @@ describe("raw SVG gesture scheduling", () => {
         widthPt: 300,
         heightPt: 100,
         color: "#aabbcc",
+        placementKey: "item_raw",
         zoom: view.zoom,
         dpr: 1,
         gesture: gesture.isGestureInProgress,
@@ -1235,5 +1325,27 @@ describe("raw SVG ghost preview", () => {
     });
     expect(source).not.toBeNull();
     expect(source?.data.startsWith("data:image/svg+xml;base64,")).toBe(true);
+  });
+});
+
+describe("raw SVG canvas store wiring", () => {
+  it("retries failed buckets on explicit selection and invalidates display on page change", () => {
+    const retry = vi
+      .spyOn(rawSvgRasterController, "retryRaster")
+      .mockImplementation(() => undefined);
+    const invalidate = vi
+      .spyOn(rawSvgRasterController, "invalidateView")
+      .mockImplementation(() => undefined);
+    syncRawSvgDisplayForReason("selection", false, false);
+    expect(retry).toHaveBeenCalledTimes(1);
+    expect(invalidate).not.toHaveBeenCalled();
+    syncRawSvgDisplayForReason("page", true, true);
+    expect(retry).toHaveBeenCalledTimes(1);
+    expect(invalidate).not.toHaveBeenCalled();
+    syncRawSvgDisplayForReason("page", false, true);
+    expect(invalidate).toHaveBeenCalledTimes(1);
+    syncRawSvgDisplayForReason("change", false, false);
+    expect(retry).toHaveBeenCalledTimes(1);
+    expect(invalidate).toHaveBeenCalledTimes(1);
   });
 });

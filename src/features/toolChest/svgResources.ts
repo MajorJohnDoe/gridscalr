@@ -3,6 +3,7 @@ import type { ContentResource, Project, ToolChestTool } from "../../model/types"
 import { store } from "../../state/store";
 import { findLocalImageResource } from "./io/localResourceLookup";
 import {
+  hasUsableSvgAsset,
   isUsableSvgResource,
   svgResourceFromAsset,
   svgToolResourceRef,
@@ -51,6 +52,27 @@ function localSvgResourceForRef(
   return structuredClone(resource);
 }
 
+function localSvgResourceExists(
+  ref: SvgToolResourceRef,
+  localResources?: readonly ContentResource[],
+): boolean {
+  if (localResources) {
+    return localResources.some(
+      (resource) =>
+        normalizeSha256(resource.sha256) === ref.assetHash && isUsableSvgResource(resource),
+    );
+  }
+  const resource = findLocalImageResource(ref.assetHash, "svg");
+  return Boolean(resource && isUsableSvgResource(resource));
+}
+
+function projectSvgResourceExists(project: Project | null, ref: SvgToolResourceRef): boolean {
+  if (!project) return false;
+  return Object.values(project.assets ?? {}).some(
+    (asset) => normalizeSha256(asset.sha256) === ref.assetHash && hasUsableSvgAsset(asset),
+  );
+}
+
 export function resolveSvgToolResource(
   tool: ToolChestTool,
   home: ToolChestSource,
@@ -71,11 +93,12 @@ export function svgToolResourceMissing(
   tool: ToolChestTool,
   home: ToolChestSource,
   project: Project | null = store.project,
+  localResources?: readonly ContentResource[],
 ): boolean {
   if (!svgToolResourceRef(tool)) return rawSvgToolResourceMissing(tool, home, project);
   const ref = svgToolResourceRef(tool);
   if (!ref) return true;
   return home === "project"
-    ? projectSvgResourceForRef(project, ref) === null
-    : localSvgResourceForRef(ref) === null;
+    ? !projectSvgResourceExists(project, ref)
+    : !localSvgResourceExists(ref, localResources);
 }

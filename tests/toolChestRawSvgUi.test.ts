@@ -299,6 +299,15 @@ describe("raw SVG fallback result dialog and confirmation", () => {
   });
 
   it("creates the raw project tool only after confirmation with one undo step and a native raster preview", async () => {
+    const parserSpy = vi.fn(() => {
+      throw new Error("DOMParser must not receive raw SVG");
+    });
+    const imageSpy = vi.fn(() => {
+      throw new Error("Image must not receive raw SVG");
+    });
+    vi.stubGlobal("DOMParser", parserSpy);
+    vi.stubGlobal("Image", imageSpy);
+    const objectUrlSpy = vi.spyOn(URL, "createObjectURL");
     platformMock.picked = [svgFile("Complex.svg", BAD_SVG)];
     const { host } = await openPicker();
     store.clearHistory();
@@ -312,9 +321,12 @@ describe("raw SVG fallback result dialog and confirmation", () => {
       const row = dialog.querySelector<HTMLElement>(".toolchest-svg-result.is-raw-added");
       return row && row.querySelector<HTMLImageElement>(".toolchest-raw-preview-img") ? row : null;
     });
-    expect(dialog.querySelector(".toolchest-svg-results-summary")?.textContent).toBe(
-      "1 added, 0 rejected",
-    );
+    const summary = dialog.querySelector<HTMLElement>(".toolchest-svg-results-summary");
+    expect(summary?.textContent).toBe("1 added, 0 rejected");
+    expect(summary?.getAttribute("role")).toBe("status");
+    expect(summary?.getAttribute("aria-live")).toBe("polite");
+    expect(document.activeElement).not.toBe(document.body);
+    expect(document.activeElement?.closest(".modal")).not.toBeNull();
     expect(dialog.querySelector(".toolchest-svg-result-text")?.textContent).toContain(
       "raw SVG fallback tool",
     );
@@ -326,6 +338,16 @@ describe("raw SVG fallback result dialog and confirmation", () => {
     expect(preview.src).toBe(`data:image/png;base64,${REAL_PNG_1X1_BASE64}`);
     expect(preview.src).not.toContain("image/svg+xml");
     expect(document.body.innerHTML).not.toContain("SECRET_SOURCE_MARKER");
+    expect(document.body.innerHTML).not.toContain("data:image/svg+xml");
+    expect(document.querySelectorAll("object, iframe")).toHaveLength(0);
+    for (const element of document.querySelectorAll("*")) {
+      for (const attribute of ["src", "href", "style", "title", "aria-label"]) {
+        expect(element.getAttribute(attribute) ?? "").not.toContain("data:image/svg+xml");
+      }
+    }
+    expect(parserSpy).not.toHaveBeenCalled();
+    expect(imageSpy).not.toHaveBeenCalled();
+    expect(objectUrlSpy).not.toHaveBeenCalled();
     expect(defaultRawSvgRasterClient.render).toHaveBeenCalledTimes(1);
     const renderCall = vi.mocked(defaultRawSvgRasterClient.render).mock.calls.at(-1)?.[0];
     expect(renderCall).toMatchObject({

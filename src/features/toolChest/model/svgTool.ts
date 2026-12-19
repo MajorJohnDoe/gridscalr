@@ -49,6 +49,15 @@ function finitePositive(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value) && value > 0;
 }
 
+/** True when an asset kind/mime pair names normalized sanitized SVG artwork (never rawSvg). */
+export function isNormalizedSvgAsset(
+  asset: { mime?: string; kind?: string } | null | undefined,
+): boolean {
+  if (!asset) return false;
+  if (asset.kind !== undefined) return asset.kind === "svg";
+  return asset.mime === "image/svg+xml";
+}
+
 /** True when an asset carries structurally valid normalized SVG artwork. */
 export function svgArtworkFromAsset(asset: ImageAsset | null | undefined): SvgArtwork | null {
   if (!asset || asset.mime !== "image/svg+xml") return null;
@@ -81,6 +90,21 @@ export function svgResourceFromAsset(asset: ImageAsset): ContentResource | null 
     svg: structuredClone(artwork),
   };
   return isUsableSvgResource(resource) ? resource : null;
+}
+
+/** True when an asset would convert to a usable SVG resource, without cloning artwork. */
+export function hasUsableSvgAsset(asset: ImageAsset | null | undefined): boolean {
+  if (!asset || svgArtworkFromAsset(asset) === null) return false;
+  const explicitKind = asset.kind && isAssetKind(asset.kind) ? asset.kind : null;
+  const kind =
+    explicitKind && assetKindMatchesMime(explicitKind, asset.mime)
+      ? explicitKind
+      : assetKindForMime(asset.mime);
+  if (kind !== "svg" || !normalizeSha256(asset.sha256)) return false;
+  const artwork = asset.svg!;
+  const width = finitePositive(asset.width) ? asset.width : artwork.viewBox.width;
+  const height = finitePositive(asset.height) ? asset.height : artwork.viewBox.height;
+  return finitePositive(width) && finitePositive(height);
 }
 
 /** True when a resource is a usable sanitized SVG with matching artwork/hash. */

@@ -98,6 +98,7 @@ export async function ingestRawSvgToolInput(
     if (!isUsableRawSvgResource(resource)) return { ok: false, code: "svgRenderFailed" };
   } catch (error) {
     const code = error instanceof Error ? error.message : "";
+    if (code === "rawSvgInvalidData") return { ok: false, code: "svgInvalidData" };
     if (code === "rawSvgTooLarge") return { ok: false, code: "svgTooLarge" };
     if (code === "invalidRawSvgSize") return { ok: false, code: "svgInvalidSize" };
     return { ok: false, code: "svgRenderFailed" };

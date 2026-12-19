@@ -59,7 +59,7 @@ export function drawSvgGhostDraft(ctx: CanvasRenderingContext2D, draft: SvgGhost
       return;
     }
   }
-  ctx.globalAlpha = 0.55;
+  ctx.globalAlpha = Math.max(0, Math.min(1, draft.opacity)) * 0.55;
   ctx.strokeStyle = draft.styleColor;
   ctx.lineWidth = Math.max(1, draft.strokeWidth * draft.zoom);
   ctx.setLineDash([5, 4]);

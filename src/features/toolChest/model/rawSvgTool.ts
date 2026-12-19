@@ -69,6 +69,11 @@ export function rawSvgFallbackCandidate(
   return { name: name.trim().slice(0, 260) || "Artwork.svg", bytes };
 }
 
+/** True when an asset record carries the schema 33 rawSvg kind. */
+export function isRawSvgAsset(asset: { kind?: string } | null | undefined): boolean {
+  return asset?.kind === "rawSvg";
+}
+
 /** True when a tool payload is the schema 33 raw SVG fallback discriminant. */
 export function isRawSvgTool(tool: ToolChestTool | null | undefined): boolean {
   return Boolean(tool && tool.type === "svg" && tool.payload?.assetKind === "rawSvg");

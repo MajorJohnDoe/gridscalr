@@ -15,7 +15,9 @@ import {
   applyImportedSets,
   armTool,
   buildPlacedSvgItem,
+  buildRawSvgToolFromResource,
   contentResourceFromRawSvg,
+  contentResourceFromSvg,
   copySetToHome,
   createSetForHome,
   disarmTool,
@@ -37,13 +39,16 @@ import {
   selectedRawSvgCanBecomeTool,
   selectedSvgCanBecomeTool,
   serializeToolsFile,
+  svgToolResourceMissing,
   toolChestGhost,
   updateRawSvgToolFromSelection,
+  updateSvgToolFromSelection,
 } from "../src/features/toolChest";
 import { TOOL_LIBRARY_DB_NAME } from "../src/features/toolChest/io/toolLibraryDb";
 import { base64ToBytes, bytesToBase64 } from "../src/io/base64";
 import { parseProjectWithReport, serializeProject } from "../src/io/projectFile";
 import { createProject, defaultDocument, layersForKind } from "../src/model/layers";
+import { measureSvgElements } from "../src/model/svgArtwork";
 import {
   RAW_SVG_DATA_URL_PREFIX,
   RAW_SVG_MAX_BYTES,
@@ -398,6 +403,11 @@ describe("confirmed raw fallback tool writes and placement", () => {
     });
     expect(getLocalLibraryResources()).toHaveLength(1);
     expect(getLocalLibraryResources()[0]).toMatchObject({ kind: "rawSvg", byteSize: bytes.length });
+    const localTool = getLocalToolSets()[0].tools[0];
+    const cloneSpy = vi.spyOn(globalThis, "structuredClone");
+    expect(svgToolResourceMissing(localTool, "local", makeProject())).toBe(false);
+    expect(cloneSpy).not.toHaveBeenCalled();
+    cloneSpy.mockRestore();
 
     store.setProject(makeProject(), null);
     store.clearHistory();
@@ -635,6 +645,87 @@ describe("confirmed raw fallback tool writes and placement", () => {
     });
     expect(getProjectToolSets()[0].tools[0].name).toBe("Raw tool");
     expect(project.assets.img_raw.data).toBe(resource.data);
+  });
+
+  it("keeps normalized SVG tool updates from overwriting a rawSvg tool id", async () => {
+    const rawResource = await contentResourceFromRawSvg({
+      bytes: bytesOf(REJECTED_SVG),
+      name: "Raw.svg",
+      width: 24,
+      height: 12,
+    });
+    const elements = [
+      {
+        type: "rect" as const,
+        x: 0,
+        y: 0,
+        width: 12,
+        height: 12,
+        style: { fill: "#ff0000" },
+      },
+    ];
+    const artwork = {
+      version: 1 as const,
+      viewBox: { x: 0, y: 0, width: 24, height: 24 },
+      elements,
+      ...measureSvgElements(elements),
+    };
+    const svgResource = await contentResourceFromSvg({ name: "Vector.svg", artwork });
+    const project = makeProject();
+    project.toolChest = {
+      version: 1,
+      sets: [
+        {
+          id: "set_raw_guard",
+          name: "Raw guard",
+          icon: "toolbox",
+          tags: [],
+          favorite: false,
+          order: 0,
+          revision: 1,
+          updatedAt: NOW,
+          tools: [
+            buildRawSvgToolFromResource(rawResource, {
+              id: "tool_raw_guard",
+              name: "Raw guard",
+              now: NOW,
+            })!,
+          ],
+        },
+      ],
+    };
+    project.assets.img_svg = {
+      id: "img_svg",
+      name: "Vector.svg",
+      kind: "svg",
+      mime: "image/svg+xml",
+      sha256: svgResource.sha256,
+      width: 24,
+      height: 24,
+      byteSize: svgResource.byteSize,
+      data: "",
+      svg: artwork,
+    };
+    const layer = layersForKind(project, "draw")[0];
+    const item = buildPlacedSvgItem({
+      assetId: "img_svg",
+      anchor: { x: 50, y: 50 },
+      pageId: pageIdFor(1),
+      now: NOW,
+      newId: "item_svg_selected",
+      settings: { rotation: 0, opacity: 1, widthPt: 24, heightPt: 24 },
+      label: "Vector.svg",
+    });
+    layer.items.push(item);
+    store.setProject(project, null);
+    store.setSelection({ layerId: layer.id, itemId: item.id });
+    expect(await updateSvgToolFromSelection("project", "set_raw_guard", "tool_raw_guard")).toBe(
+      false,
+    );
+    expect(store.project!.toolChest!.sets[0].tools[0].payload).toMatchObject({
+      assetHash: rawResource.sha256,
+      assetKind: "rawSvg",
+    });
   });
 
   it("treats a missing or dangling rawSvg asset as unusable instead of throwing", async () => {

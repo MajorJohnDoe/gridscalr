@@ -19,11 +19,12 @@ import {
 import { buildLayerHierarchy } from "../model/layerHierarchy";
 import { deleteItems, translateItems } from "../model/commands";
 import { perfSpan } from "../features/perfMonitor";
+import { prepareRawSvgPageRasters, rawSvgRasterController } from "../features/rawSvgRaster";
 import {
-  prepareRawSvgPageRasters,
-  rawSvgRasterController,
-  type RawSvgRasterLookupInput,
-} from "../features/rawSvgRaster";
+  createRawSvgRasterLookup,
+  rawSvgViewportBounds,
+  syncRawSvgDisplayForReason,
+} from "./rawSvgBridge";
 import {
   GestureRenderController,
   gestureContentKey,
@@ -93,13 +94,7 @@ import type { ItemKind, MarkupItem, PageSize, Point, Project } from "../model/ty
 import { formatNumber } from "../model/units";
 import { type PdfRenderer, type RenderResult } from "../pdf/pdfRenderer";
 import { store } from "../state/store";
-import {
-  clampZoom,
-  fitPageViewport,
-  viewportCenter,
-  visiblePageBounds,
-  type Viewport,
-} from "./viewport";
+import { clampZoom, fitPageViewport, viewportCenter, type Viewport } from "./viewport";
 import {
   pageToScreen as toScreenPoint,
   screenToPage as toPagePoint,
@@ -162,7 +157,6 @@ const FONT_STACK = TEXT_FONT_STACK;
  * Screen-space margin added to the culling rectangle so labels, leaders and
  * symbol tags that start outside the viewport still draw while they cross it.
  */
-const VIEW_CULL_MARGIN = 120;
 
 /** Tools whose next click can land on an existing snap target. */
 export class CanvasView {
@@ -200,16 +194,12 @@ export class CanvasView {
   private crop: CropController;
   private readonly images = new ImageElementCache();
   private readonly rawSvgReady = () => this.drawAll();
-  private readonly rawSvgRasterLookup = (
-    input: RawSvgRasterLookupInput,
-  ): CanvasImageSource | null =>
-    rawSvgRasterController.lookupDisplay({
-      ...input,
-      zoom: this.viewZoom,
-      dpr: this.dpr,
-      gesture: this.gestureRender.isGestureInProgress,
-      onReady: this.rawSvgReady,
-    });
+  private readonly rawSvgRasterLookup = createRawSvgRasterLookup(() => ({
+    zoom: this.viewZoom,
+    dpr: this.dpr,
+    gesture: this.gestureRender.isGestureInProgress,
+    onReady: this.rawSvgReady,
+  }));
   /** Depth of a nested draw stage; a stage inside another stage is not timed twice. */
   private drawSpanDepth = 0;
   private readonly gestureRender: GestureRenderController;
@@ -554,6 +544,7 @@ export class CanvasView {
       if (store.ui.hover) store.setHover(null);
       this.updateCursor();
     }
+    syncRawSvgDisplayForReason(reason, this.readOnly, page !== this.renderedPage);
     if (page !== this.renderedPage) {
       this.raster.reset();
       this.drafts.setDraft(null);
@@ -1318,7 +1309,7 @@ export class CanvasView {
     if (!size) return;
     const pageId = this.viewPageId;
     const labels = this.pageLabelLayouts();
-    const visible = visiblePageBounds(this.view, this.width, this.height, VIEW_CULL_MARGIN);
+    const visible = rawSvgViewportBounds(this.view, this.width, this.height);
     const renderContext = this.itemRenderContext();
 
     // Background images sit above the PDF but below every markup layer.
@@ -1605,9 +1596,11 @@ export class CanvasView {
 
   /** Awaits visible raw SVG rasters and redraws before PNG capture. */
   async prepareRawSvgExport(): Promise<void> {
+    const visible = rawSvgViewportBounds(this.view, this.width, this.height);
     await prepareRawSvgPageRasters(this.sceneProject, this.viewPageId, {
       zoom: this.viewZoom,
       dpr: this.dpr,
+      visible,
     });
     this.drawContent();
   }

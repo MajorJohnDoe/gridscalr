@@ -17,8 +17,9 @@ import { resourceFromImageAsset } from "./io/imageToolIntake";
 import { findLocalImageResource } from "./io/localResourceLookup";
 import { assetContentHash, contentResourceFromSvg } from "./io/resourceHash";
 import type { ArmedSelectionState, ArmedTool } from "./model/armed";
-import { imageResourceFromAsset, isUsableImageResource } from "./model/imageTool";
-import { isUsableRawSvgResource, rawSvgResourceFromAsset } from "./model/rawSvgTool";
+import { isUsableImageResource } from "./model/imageTool";
+import { contentResourceFromAssetSync, isUsableToolResource } from "./model/resourceGuards";
+import { isRawSvgAsset, rawSvgResourceFromAsset } from "./model/rawSvgTool";
 import {
   findProjectAssetForSelectionResource,
   type SelectionResourceResolution,
@@ -30,7 +31,7 @@ import {
   selectionToolSummary,
   type SelectionCompositionResult,
 } from "./model/selectionTool";
-import { isUsableSvgResource, svgArtworkFromAsset, svgResourceFromAsset } from "./model/svgTool";
+import { isNormalizedSvgAsset, isUsableSvgResource, svgArtworkFromAsset } from "./model/svgTool";
 
 /**
  * Content-addressed resource resolution for selection compositions. Pre-31
@@ -42,31 +43,6 @@ import { isUsableSvgResource, svgArtworkFromAsset, svgResourceFromAsset } from "
 
 export type SelectionAssetResolution =
   { ok: true; resource: ContentResource } | { ok: false; reason: "invalid" };
-
-function isRawSvgAsset(asset: { kind?: string }): boolean {
-  return asset.kind === "rawSvg";
-}
-
-function isNormalizedSvgAsset(asset: { mime?: string; kind?: string }): boolean {
-  return asset.kind === "svg" || (asset.kind === undefined && asset.mime === "image/svg+xml");
-}
-
-function usable(resource: ContentResource | null | undefined, kind: AssetKind): boolean {
-  if (!resource || resource.kind !== kind) return false;
-  if (!normalizeSha256(resource.sha256)) return false;
-  if (kind === "rawSvg") return isUsableRawSvgResource(resource);
-  return kind === "svg" ? isUsableSvgResource(resource) : isUsableImageResource(resource);
-}
-
-function resourceForAssetSync(asset: ImageAsset): ContentResource | null {
-  const resource = isRawSvgAsset(asset)
-    ? rawSvgResourceFromAsset(asset)
-    : isNormalizedSvgAsset(asset)
-      ? svgResourceFromAsset(asset)
-      : imageResourceFromAsset(asset);
-  if (!resource || !normalizeSha256(resource.sha256)) return null;
-  return usable(resource, resource.kind) ? resource : null;
-}
 
 function assetSupportsKind(asset: ImageAsset, kind: AssetKind): boolean {
   if (asset.kind !== undefined) {
@@ -81,7 +57,7 @@ export async function resolveSelectionAssetResource(
   asset: ImageAsset,
 ): Promise<SelectionAssetResolution> {
   if (normalizeSha256(asset.sha256)) {
-    const sync = resourceForAssetSync(asset);
+    const sync = contentResourceFromAssetSync(asset);
     return sync ? { ok: true, resource: sync } : { ok: false, reason: "invalid" };
   }
   if (isRawSvgAsset(asset)) {
@@ -134,7 +110,7 @@ export function projectSelectionResourceSync(
   );
   if (!matching.length) return { ok: false, reason: "missing" };
   for (const asset of matching) {
-    const resource = resourceForAssetSync(asset);
+    const resource = contentResourceFromAssetSync(asset);
     if (resource && resource.kind === assetKind && resource.sha256 === key) {
       return { ok: true, resource };
     }
@@ -184,7 +160,7 @@ export function localSelectionResourceSync(
   if (!key) return { ok: false, reason: "missing" };
   const resource = findLocalImageResource(key);
   if (!resource) return { ok: false, reason: "missing" };
-  if (resource.kind !== assetKind || !usable(resource, assetKind)) {
+  if (!isUsableToolResource(resource, assetKind)) {
     return { ok: false, reason: "invalid" };
   }
   return { ok: true, resource };
@@ -242,7 +218,7 @@ export async function analyzeSelectionCompositionAsync(
     if (resolvedResources.has(assetId) || invalidAssetIds.has(assetId)) continue;
     const asset = project.assets?.[assetId];
     if (!asset) continue;
-    if (resourceForAssetSync(asset)) continue;
+    if (contentResourceFromAssetSync(asset)) continue;
     const resolution = await resolveSelectionAssetResource(asset);
     if (resolution.ok) resolvedResources.set(assetId, resolution.resource);
     else invalidAssetIds.add(assetId);
@@ -286,7 +262,7 @@ export function resolveArmedSelectionResource(
   const cached = armed.selection?.resources[key];
   if (
     cached &&
-    usable(cached, assetKind) &&
+    isUsableToolResource(cached, assetKind) &&
     findProjectAssetForSelectionResource(project, cached)
   ) {
     return { ok: true, resource: cached };
