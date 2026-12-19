@@ -257,7 +257,34 @@ describe("touch input state", () => {
     expect(input.touchBlocked).toBe(false);
   });
 
+  it("does not apply the pen grace window before any pen event", () => {
+    vi.useFakeTimers({ now: 100 });
+    let now = 100;
+    vi.spyOn(performance, "now").mockImplementation(() => now);
+    const { input } = touchInput();
+    expect(
+      input.down(touchEvent("pointerdown", { pointerId: 1, clientX: 100, clientY: 100 })),
+    ).toBe(false);
+    expect(input.up(touchEvent("pointerup", { pointerId: 1 }))).toBe(false);
+
+    input.markPenDown(penEvent("pointerdown"));
+    expect(input.up(penEvent("pointerup"))).toBe(false);
+
+    now = 500;
+    expect(input.down(touchEvent("pointerdown", { pointerId: 2, clientX: 60, clientY: 60 }))).toBe(
+      true,
+    );
+    expect(input.up(touchEvent("pointerup", { pointerId: 2 }))).toBe(true);
+
+    now += 900;
+    expect(input.down(touchEvent("pointerdown", { pointerId: 3, clientX: 60, clientY: 60 }))).toBe(
+      false,
+    );
+  });
+
   it("drives two-finger navigation and reports the blocked state", () => {
+    // A fresh worker can have performance.now() below 800 ms.
+    vi.spyOn(performance, "now").mockReturnValue(100);
     const { input, calls } = touchInput();
     expect(
       input.down(touchEvent("pointerdown", { pointerId: 1, clientX: 100, clientY: 100 })),
