@@ -1424,8 +1424,8 @@ screenshots change.
   `memmap` feature. `cargo audit` reports no vulnerabilities and no advisories for the new renderer graph; the existing reviewed Linux `zbus`/`chrono` notices are unchanged and no allowlist entry is added.
 - **Bundled fonts:** the four unmodified Liberation Sans 2.1.5 TTF files and the
   upstream OFL-1.1 `LICENSE` live under `src-tauri/assets/fonts/` with the
-  hashes recorded in §1; a Rust test checks all five hashes and the licence
-  length. The licence ships in packages as
+  hashes recorded in §1; a Rust test checks the four font hashes and the
+  licence content hash (normalized for CRLF checkouts) and length. The licence ships in packages as
   `licenses/LiberationSans-OFL-1.1.txt` through `bundle.resources`.
   `THIRD_PARTY_NOTICES.md` records the renderer crates, the tiny-skia BSD-3
   notice and the OFL-1.1 and pdfjs-dist 1.07.4 font rows.
