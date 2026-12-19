@@ -333,7 +333,7 @@ release documentation pass, so they always show the current interface.
 
 - Node.js 22.12 or newer (tested with Node 24)
 - npm 10 or newer
-- Rust 1.87.0 or newer
+- Rust 1.89.0 or newer
 - [Tauri 2 platform prerequisites](https://v2.tauri.app/start/prerequisites/)
 
 On Debian or Ubuntu:
@@ -605,7 +605,9 @@ native-renderer fallback (ADR 0021): bounded raw SVG source bytes travel only
 as an opaque base64 data URL keyed by the lowercase SHA-256 of the decoded
 bytes, with trusted intrinsic width and height, and are never mixed with
 normalized `svg` artwork. Model and UI code never parse, render or insert raw
-markup into the DOM; rendering, previews and the explicit fallback UI are later
+markup into the DOM. The bounded native Rust renderer commands (`svg_inspect_raw`
+and `svg_render_raw`) inspect and rasterize these bytes on the desktop shell; the
+raster cache/canvas/PDF pipeline, previews and the explicit fallback UI are later
 phases. Its 32 → 33 migration adds nothing to existing projects. Schema 32
 extended the normalized sanitized SVG artwork from schema 31 with optional local
 `clipPath` definitions and references, with an additive 31 → 32 migration that

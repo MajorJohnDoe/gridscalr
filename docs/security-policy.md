@@ -105,6 +105,36 @@ packaged smoke test loads a PDF page through the PDF.js worker and runs the
 bundled OCR worker inside the real WebView under the production policy, so both
 workers are also covered in a production build.
 
+## Native raw SVG renderer
+
+The raw SVG fallback (ADR 0021) adds two Tauri commands, `svg_inspect_raw` and
+`svg_render_raw`, without changing the WebView CSP, capabilities or
+`security/policy.json`. Raw markup is never sent to the WebView; the commands
+accept only the schema 33 opaque base64 data URL and its expected SHA-256 (never
+a filesystem path), run CPU work on a blocking worker, and return structured
+`{ code, detail }` errors or a binary PNG response. The ordered input gate
+enforces the 2 MiB raw / 2,796,230-character data-URL caps, UTF-8 and SVGZ
+rejection, an exact standard SVG 1.1 PUBLIC DOCTYPE with no internal subset or
+entity declaration, and rejects scripts, event attributes, `foreignObject`,
+external `href`/`url()`/`@import` (scanning each `<style>` element's concatenated
+direct text children), non-PNG/JPEG embedded data images, embedded images in
+cloneable/definition contexts or with `<use>`, `feImage`, `feTurbulence`,
+`feConvolveMatrix` order outside 1–3 in every attribute namespace usvg copies,
+filter/pattern/isolation/node/image/resolved-tree and local paint-server `href`
+chain (depth ≤ 16, total depth sum ≤ 4,096, cycles and duplicate chain IDs
+rejected) over-limit documents, and over-limit outputs. Presentation and
+`style` attributes are validated and rewritten by local name across the
+unprefixed, SVG, XLink and XML namespaces usvg consumes, preserving valid
+`currentColor` and usvg-accepted `inherit` values while invalid paints resolve
+to the request default colour rather than black. The usvg
+resolver has no filesystem or network path: its string resolver always returns
+`None`, only PNG/JPEG data images inside the size/pixel caps resolve, and the
+font database is built solely from the four embedded Liberation Sans 2.1.5 faces
+with no system-font scan. Release builds use `panic = "unwind"` and `catch_unwind`
+maps a caught panic to `svgRenderFailed`. The Rust unit tests cover each
+rejection, default-colour and authored-paint behaviour, the font glyph fallback,
+deterministic output and panic containment; no raw SVG corpus file is committed.
+
 ## Capabilities
 
 `src-tauri/capabilities/default.json` grants only what the frontend calls.

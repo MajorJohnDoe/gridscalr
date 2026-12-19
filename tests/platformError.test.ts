@@ -30,6 +30,33 @@ describe("describeCommandError", () => {
     await setLanguagePreference("en");
   });
 
+  it("maps every structured raw SVG renderer code to a localized message", () => {
+    for (const code of [
+      "svgTooLarge",
+      "svgInvalidData",
+      "svgHashMismatch",
+      "svgDoctypeForbidden",
+      "svgEntityForbidden",
+      "svgScriptForbidden",
+      "svgForeignObjectForbidden",
+      "svgExternalReference",
+      "svgImageRejected",
+      "svgDepthLimit",
+      "svgNodeLimit",
+      "svgComplexityLimit",
+      "svgInvalidSize",
+      "svgInvalidColor",
+      "svgOutputTooLarge",
+      "svgRenderFailed",
+      "svgRenderTimeout",
+    ]) {
+      const message = describeCommandError({ code, detail: "token" });
+      expect(message, code).toBeTruthy();
+      expect(message, code).not.toContain("error.svg");
+      expect(message, code).toContain("token");
+    }
+  });
+
   it("returns null for unknown shapes and a technical fallback for unknown codes", () => {
     expect(describeCommandError("boom")).toBeNull();
     expect(describeCommandError({ code: "futureCode", detail: "x" })).toBeNull();

@@ -144,9 +144,11 @@ asset/resource kind for the deferred native-renderer path (ADR 0021, issue
 #612): opaque bounded raw SVG source data URLs keyed by decoded-byte SHA-256,
 trusted width/height, project/local-library/exchange-v2/package/doctor/undo
 plumbing, a deterministic 32 → 33 migration that adds nothing, schema 1–33
-corpus and `fixtures/legacy/schema-33.gridscalr`. No Rust renderer, raster
-cache/canvas/PDF pipeline or fallback UI is included yet; raw markup never
-reaches the WebView or DOM.
+corpus and `fixtures/legacy/schema-33.gridscalr`. Phase 2 adds the bounded
+native Rust renderer commands, guards, bundled Liberation Sans fonts and
+release panic containment; the raster cache/canvas/PDF pipeline and explicit
+fallback UI are still later phases. Raw markup never reaches the WebView or
+DOM.
 
 **Drift Slice 1 — data foundation** is complete on schema 28. It adds typed
 custom fields and field sets ([#275](https://github.com/MajorJohnDoe/gridscalr/issues/275)),

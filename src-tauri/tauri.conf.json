@@ -70,7 +70,8 @@
     },
     "resources": {
       "../fixtures/demo-project.gridscalr": "demo/demo-project.gridscalr",
-      "../fixtures/industrial-plan.pdf": "demo/industrial-plan.pdf"
+      "../fixtures/industrial-plan.pdf": "demo/industrial-plan.pdf",
+      "assets/fonts/LICENSE": "licenses/LiberationSans-OFL-1.1.txt"
     }
   }
 }

@@ -1,6 +1,6 @@
 # ADR 0021: Raw SVG fallback via a trusted native renderer
 
-- Status: Accepted; Phase 0 spike and decision for [#611](https://github.com/MajorJohnDoe/gridscalr/issues/611) on epic [#610](https://github.com/MajorJohnDoe/gridscalr/issues/610); schema 33 storage Phase 1 implemented for [#612](https://github.com/MajorJohnDoe/gridscalr/issues/612); the native command Phase 2 ([#613](https://github.com/MajorJohnDoe/gridscalr/issues/613)), the raster cache/canvas/PDF pipeline Phase 3 ([#614](https://github.com/MajorJohnDoe/gridscalr/issues/614)) and the explicit fallback UX Phase 4 ([#615](https://github.com/MajorJohnDoe/gridscalr/issues/615))
+- Status: Accepted; Phase 0 spike and decision for [#611](https://github.com/MajorJohnDoe/gridscalr/issues/611) on epic [#610](https://github.com/MajorJohnDoe/gridscalr/issues/610); schema 33 storage Phase 1 implemented for [#612](https://github.com/MajorJohnDoe/gridscalr/issues/612); the native command, guards and release build Phase 2 implemented for [#613](https://github.com/MajorJohnDoe/gridscalr/issues/613); the raster cache/canvas/PDF pipeline Phase 3 ([#614](https://github.com/MajorJohnDoe/gridscalr/issues/614)) and the explicit fallback UX Phase 4 ([#615](https://github.com/MajorJohnDoe/gridscalr/issues/615)) remain
 - Date: 2026-12-18
 - Deciders: GridScalr maintainer
 - Supersedes: none
@@ -302,12 +302,15 @@ before any usvg conversion and any raster allocation. Errors are structured
      resvg from decoding the same image an unbounded number of times during
      conversion and render (a 1024-use 32×32 image probe took 6.85 s at 4096
      and is rejected before conversion);
-   - scan every presentation/style attribute value and every `<style>`
-     element text for CSS `url(...)`: only an exact local `url(#id)` is
-     allowed; any other `url(...)`, an `@import`, backslash escape or scheme
-     is rejected with `svgExternalReference`. `CDATA` inside `<style>` is
-     allowed (needed by real-world SVG files); comments/text outside markup are
-     otherwise ignored;
+   - scan every presentation/style attribute value (by local name across the
+     unprefixed, SVG, XLink and XML namespaces usvg copies) and every `<style>`
+     element text for CSS `url(...)`: all direct text children of one `<style>`
+     element are concatenated exactly as usvg does before the scan, so XML
+     comments cannot split `url`/`@import` tokens. Only an exact local
+     `url(#id)` is allowed; any other `url(...)`, an `@import`, backslash
+     escape or scheme is rejected with `svgExternalReference`. `CDATA` inside
+     `<style>` is allowed (needed by real-world SVG files); comments/text
+     outside markup are otherwise ignored;
    - count physical SVG filter primitives (`feBlend`, `feColorMatrix`,
      `feComponentTransfer`, `feComposite`, `feConvolveMatrix`,
      `feDiffuseLighting`, `feDisplacementMap`, `feDistantLight`, `feDropShadow`,
@@ -317,15 +320,28 @@ before any usvg conversion and any raster allocation. Errors are structured
      more than **8** (`svgComplexityLimit`); reject every `feTurbulence`
      primitive (`svgComplexityLimit`, detail `feTurbulence`, measured up to
      8.87 s at 4096), reject every `feImage` image source, and reject any
-     `feConvolveMatrix` whose `order` is not two integers in 1..=3 (a missing
-     `order` keeps SVG's default 3×3; malformed/out-of-range rejects
-     `svgComplexityLimit`, detail `feConvolveMatrix`);
+     `feConvolveMatrix` whose `order` is not two integers in 1..=3 in any
+     unprefixed/SVG/XLink/XML spelling usvg copies (a missing `order` keeps
+     SVG's default 3×3; malformed/out-of-range rejects `svgComplexityLimit`,
+     detail `feConvolveMatrix`);
    - reject definitions inside `<pattern>` roots (`filter`, `mask`, nested
      `pattern`, data `image`) and any `<pattern>` element nested inside another
      `<pattern>` (`svgComplexityLimit`, detail `pattern`); pattern roots may
      contain shapes, paths, groups, text, gradients and clip paths, and the
      resolved guard rejects pattern paint inside a pattern root as a nested
-     pattern.
+     pattern;
+   - bound local `href`/`xlink:href` chains on `linearGradient`,
+     `radialGradient`, `pattern` and `filter` definitions before conversion:
+     every chain is at most **16** edges deep (`RAW_SVG_MAX_HREF_CHAIN_DEPTH`),
+     the sum of chain depths across all definitions is at most **4,096**
+     (`RAW_SVG_MAX_HREF_TRAVERSALS`), and local cycles or duplicate
+     chain-definition IDs reject `svgComplexityLimit`, detail `href`. usvg
+     walks `href_iter` per converted definition (including attribute resolution
+     through the chain), so unbounded chains scale quadratically; the cap keeps
+     the measured worst-allowed 4,095-depth-sum fixture (30 depth-16 chains and
+     one depth-5 chain, 516 gradients all referenced) at 1.21 ms guard + 0.75 ms
+     paint and 332 ms full render at 4096 px (8.7/31.4/92.4 ms at 256/1024/2048)
+     while ordinary one-hop gradient/pattern/filter chains remain accepted.
 6. **Paint default pre-pass (`svg_raw_paint.rs`).** Before usvg parses (for
    `svg_render_raw` only; `svg_inspect_raw` has no target colour and skips this
    step), validate and rewrite the raw XML text entirely in Rust using
@@ -337,21 +353,37 @@ before any usvg conversion and any raster allocation. Errors are structured
      presentation default: `fill="<default>"` and `color="<default>"` on the
      root `<svg>`; `stop-color="<default>"` on `<stop>`; `flood-color="<default>"`
      on `<feFlood>`/`<feDropShadow>`; `lighting-color="<default>"` on
-     `feDiffuseLighting`/`feSpecularLighting`. Explicit root presentation
-     attributes stay untouched; a root `style` attribute or internal `<style>`
-     rule still overrides the injected presentation default, and authored
-     child/group values override inheritance. Omitted `fill` and
+     `feDiffuseLighting`/`feSpecularLighting`. Presence is counted by local name
+     across the unprefixed/SVG/XLink/XML namespaces usvg copies, so a namespaced
+     root `fill`/`color` also shadows the injected default; explicit root
+     presentation attributes stay untouched. A root `style` attribute or
+     internal `<style>` rule still overrides the injected presentation default,
+     and authored child/group values override inheritance. Omitted `fill` and
      `currentColor` with no authored `color` therefore inherit the item/layer
      default instead of black;
    - validate every `fill` (as `svgtypes::Paint`), `color`, `stop-color`,
      `flood-color` and `lighting-color` value in presentation attributes, in
-     `style` attribute declarations (preserving `!important` and declaration
+     `style` attribute declarations (both unprefixed and namespaced local-name
+     `style` attributes usvg reads, preserving `!important` and declaration
      order) and in `<style>` stylesheet declarations; replace any unparseable
-     value with `default_color` in place. Explicit valid authored paints —
-     including `#000`, `none`, `currentColor` with authored colour, gradients
-     and patterns — are preserved. A valid local `url(#id)` fill with a missing
-     target is not rewritten and still renders transparent; external
-     `url()`/`@import` were rejected in step 5;
+     value with `default_color` in place. Declaration edits are driven by
+     simplecss's own public parsers — `DeclarationTokenizer` for `style`
+     attribute lists and `StyleSheet::parse` for `<style>` blocks — and replace
+     the parsed value byte range, so comments between a colon and its value and
+     comments containing value text are preserved while the real value token is
+     rewritten. At-rule skipping, quoting and brace handling follow simplecss
+     exactly, including parser-recovered declarations after an unterminated
+     at-rule quote (`@foo "x;.a{fill:bad}"`); the rewritten declaration stream
+     is re-parsed and any invalid target value that could not be rewritten is
+     rejected with structured `svgRenderFailed`/`paint` rather than left to
+     usvg's black fallback. Presentation attributes are matched by local name in
+     every unprefixed/SVG/XLink/XML namespace usvg consumes. Explicit valid
+     authored paints — including `#000`, `none`, `currentColor` with authored
+     colour, exact `currentColor` and `inherit` where usvg accepts them
+     (`inherit` for `fill`, `color`, `stop-color` and `flood-color`, not
+     `lighting-color`), gradients and patterns — are preserved. A valid local
+     `url(#id)` fill with a missing target is not rewritten and still renders
+     transparent; external `url()`/`@import` were rejected in step 5;
    - the rewritten XML is bounded to `RAW_SVG_MAX_REWRITTEN_BYTES = 4 MiB`
      (otherwise `svgTooLarge`) and is passed to usvg as text only; it never
      becomes DOM or browser-visible markup. A probe with usvg 0.51 verified
@@ -462,7 +494,9 @@ existing Rust/frontend limit tests.
 | Resolved usvg tree nodes | 50,000 | `RAW_SVG_MAX_RESOLVED_NODES` |
 | Filter primitive elements / resolved filter work units | 8 / 8 | `RAW_SVG_MAX_FILTER_PRIMITIVES`, `RAW_SVG_MAX_FILTER_WORK_UNITS` |
 | `feTurbulence` | Rejected | guard (detail `feTurbulence`) |
-| `feConvolveMatrix` order (each axis) | 1…3 (default 3×3) | `RAW_SVG_MAX_CONVOLVE_ORDER` |
+| `feConvolveMatrix` order (each axis) | 1…3 (default 3×3), all usvg attribute namespaces | `RAW_SVG_MAX_CONVOLVE_ORDER` |
+| Paint-server `href` chain depth (gradients/patterns/filters) | ≤ 16 | `RAW_SVG_MAX_HREF_CHAIN_DEPTH` |
+| Total paint-server `href` chain depth sum | ≤ 4,096 | `RAW_SVG_MAX_HREF_TRAVERSALS` |
 | Single filter layer area | ≤ 2 × output pixels | `RAW_SVG_MAX_FILTER_LAYER_FACTOR` |
 | Isolation nesting depth | ≤ 8 | `RAW_SVG_MAX_ISOLATION_DEPTH` |
 | Total isolated layer work | ≤ 4 × output pixels | `RAW_SVG_MAX_ISOLATED_LAYER_FACTOR` |
@@ -500,14 +534,15 @@ cap and existing budgets still bound payloads.
 | DOCTYPE other than exact standard SVG 1.1 PUBLIC without internal subset; `<!ENTITY>`/internal subset | **Rejected** `svgDoctypeForbidden`/`svgEntityForbidden`; standard DOCTYPE is inert and never fetched |
 | SVGZ/gzip, invalid UTF-8, malformed XML, non-SVG root, invalid/over-cap size, paint-rewritten XML > 4 MiB | **Rejected** `svgInvalidData`/`svgInvalidSize`/`svgTooLarge` |
 | Depth > 64; XML nodes > 50k; usvg expansion > 1M; resolved nodes > 50k | **Rejected** `svgDepthLimit`/`svgNodeLimit`; never rendered |
-| `feTurbulence`; `feConvolveMatrix` order > 3 per axis; more than 8 filter primitives/work units; filter layer > 2× output pixels; isolation depth > 8 or total isolated layer work > 4× output pixels | **Rejected** `svgComplexityLimit` before allocation |
+| `feTurbulence`; `feConvolveMatrix` order > 3 per axis (in any usvg-copied attribute namespace); more than 8 filter primitives/work units; filter layer > 2× output pixels; isolation depth > 8 or total isolated layer work > 4× output pixels | **Rejected** `svgComplexityLimit` before allocation |
 | Pattern tile or total pattern work > output pixels; nested pattern paint; definitions inside a pattern root | **Rejected** `svgComplexityLimit` before allocation |
+| Local gradient/radialGradient/pattern/filter `href` chain deeper than 16, total chain depth sum > 4,096, local cycle, or duplicate chain-definition ID | **Rejected** `svgComplexityLimit` (detail `href`) before conversion |
 | Target box out of range, > 4096 side, > 16 MP, or PNG > 32 MiB | **Rejected** `svgOutputTooLarge` |
 | `<text>`/fonts | Rendered with bundled Liberation Sans 2.1.5; arbitrary `font-family` names and generic families fall back to it; `@font-face`/external fonts ignored/rejected by URL guard; missing code points deterministically render the bundled glyph-0 `.notdef` outline (no external lookup/download, never omitted) |
 | `<style>`/classes/selectors (safe CSS subset) | Minimal simplecss selectors/classes/IDs apply; CDATA allowed; external `url()`/`@import` rejected by guard; local `url(#id)` resolves to local paint servers; invalid paint declarations rewritten to the default colour |
 | Animations/SMIL (`animate*`, `set`, `discard`) | Inert: never run, no timeline; static attributes render |
 | `<a>`, `<view>`, `<cursor>`, `<metadata>`, `<title>`, `<desc>`, unknown/foreign elements, invalid attributes | Ignored/inert, never executed or fetched; `<a href>` is not navigated |
-| Invalid/missing paint | Omitted or invalid `fill`/`color` (and `stop-color`/`flood-color`/`lighting-color` defaults) resolve to the request `default_color`, the resolved item/layer colour; explicit authored paints — including `#000`, `none`, `currentColor` with authored colour, gradients and patterns — are honoured; a valid local `url(#id)` whose target is missing renders transparent; invalid `stroke` draws no stroke (never black). No GridScalr colour value or raw SVG fallback renders or exports as black unless the SVG author explicitly authored black |
+| Invalid/missing paint | Omitted or invalid `fill`/`color` (and `stop-color`/`flood-color`/`lighting-color` defaults) resolve to the request `default_color`, the resolved item/layer colour, whether written unprefixed or in an SVG/XLink/XML namespace or local-name `style` attribute; explicit authored paints — including `#000`, `none`, `currentColor` with authored colour, exact `currentColor`/`inherit` where usvg accepts them, gradients and patterns — are honoured; a valid local `url(#id)` whose target is missing renders transparent; invalid `stroke` draws no stroke (never black). No GridScalr colour value or raw SVG fallback renders or exports as black unless the SVG author explicitly authored black |
 
 #### Structured error codes (`CommandError.code`)
 
@@ -527,7 +562,7 @@ New codes map to localized `error.svg*` keys in `en.json`/`sv.json` and
 | `svgImageRejected` | Embedded non-PNG/JPEG, invalid or over-cap data image; image in a cloneable container or with `<use>`; any `<feImage>` image source; >8 image nodes or >16 MP aggregate |
 | `svgDepthLimit` | Physical nesting over 64 |
 | `svgNodeLimit` | XML node limit, usvg expansion limit or resolved node limit exceeded (including recursive/explosive `use`) |
-| `svgComplexityLimit` | Filter primitive/work-unit/`feTurbulence`/`feConvolveMatrix` order/filter layer cap, isolation depth/total layer work cap, or pattern tile/work/nesting cap exceeded |
+| `svgComplexityLimit` | Filter primitive/work-unit/`feTurbulence`/`feConvolveMatrix` order/filter layer cap, isolation depth/total layer work cap, pattern tile/work/nesting cap, or paint-server `href` chain depth/traversal/cycle cap exceeded |
 | `svgInvalidSize` | Non-finite/zero/negative/over-1,000,000 intrinsic width or height |
 | `svgInvalidColor` | Render request `default_color` is not an exact `#rrggbb` hex colour |
 | `svgOutputTooLarge` | Target box outside 1…4096, output > 16 MP, PNG > 32 MiB, or paint-rewritten XML > 4 MiB |
@@ -1409,6 +1444,113 @@ screenshots change.
   SVG paints resolve to the item/layer default colour supplied with the render
   request; explicit authored paints, including `#000`, remain honoured, and a
   missing local `url(#id)` stays transparent.
+
+## Implementation notes (Phase 2)
+
+- **Dependencies and toolchain:** `src-tauri/Cargo.toml` pins `resvg = { version
+  = "0.51.0", default-features = false, features = ["fontdb", "raster-images"]
+  }`, declares `svgtypes = "0.16.2"`, `simplecss = "0.2.2"` and
+  `imagesize = "0.15.0"` directly (all already in the renderer graph; no new
+  locked package for `imagesize`), raises `rust-version` and the README
+  prerequisite to Rust 1.89.0, and changes `[profile.release]` to
+  `panic = "unwind"`. `Cargo.lock` gains the renderer graph; the only shared
+  version bump is `smallvec` 1.16.3 → 1.16.6, required by the new `kurbo` 0.13.2
+  constraint `^1.16.6`. The fontdb feature graph has no `fs`, `fontconfig` or
+  `memmap` feature. `cargo audit` reports no vulnerabilities and no advisories for the new renderer graph; the existing reviewed Linux `zbus`/`chrono` notices are unchanged and no allowlist entry is added.
+- **Bundled fonts:** the four unmodified Liberation Sans 2.1.5 TTF files and the
+  upstream OFL-1.1 `LICENSE` live under `src-tauri/assets/fonts/` with the
+  hashes recorded in §1; a Rust test checks the four font hashes and the
+  licence content hash (normalized for CRLF checkouts) and length. The licence ships in packages as
+  `licenses/LiberationSans-OFL-1.1.txt` through `bundle.resources`.
+  `THIRD_PARTY_NOTICES.md` records the renderer crates, the tiny-skia BSD-3
+  notice and the OFL-1.1 and pdfjs-dist 1.07.4 font rows.
+- **Modules:** the Phase 2 map grew small helper files so every new `.rs` file
+  stays below the 400-line hard cap and near the 300-line target:
+  `svg_raw_guard.rs` (data URL/hash/parse entry) with
+  `svg_raw_guard_prolog.rs` (prolog/DOCTYPE/entity gate),
+  `svg_raw_guard_walk.rs` (physical document scan) and
+  `svg_raw_guard_href.rs` (local paint-server `href` chain depth, traversal,
+  cycle and duplicate-ID bound); `svg_raw_paint.rs` (XML including rewrite)
+  with `svg_raw_paint_css.rs` (CSS declaration edits); `svg_raw_limits.rs`
+  (limits and fit rules) with `svg_raw_limits_walk.rs` (explicit resolved-tree
+  walk); and `svg_raster.rs` (commands, bundled fontdb, resolvers, mutex,
+  panic containment, PNG output). All are declared from `lib.rs`;
+  `svg_raster.rs` holds exactly the two commands and no command-cap exception
+  was added. The test files are sibling `*_tests.rs` modules.
+- **Commands and errors:** both commands are async, run CPU work in
+  `spawn_blocking`, return `{ code, detail }` through `CommandError` with
+  short path/markup-free detail tokens, and `svg_render_raw` returns
+  `tauri::ipc::Response` PNG bytes while holding the process-wide render mutex.
+  `svg_inspect_raw` runs the same guard at the maximum 4096 px fit and never
+  allocates a pixmap. A caught panic returns `svgRenderFailed` with detail
+  `panic`; a task `JoinError` returns `svgRenderFailed` with detail `task`.
+  `src/io/platformError.ts`, `en.json` and `sv.json` map all `svg*` codes
+  (including the controller-side `svgRenderTimeout`) to localized messages.
+- **Implementation choices within the contract:** resolved filter work is the
+  sum of `Filter::nodes().len()` (clamped to at least 1) over every applied
+  resolved filter; this equals the physical primitive count per applied filter
+  and 1 per CSS filter function, and also counts non-cacheable repeated filters
+  correctly. Pattern, mask and clip-path subroots are walked per application
+  under the real rendering transform, so pattern/isolated work is counted
+  per occurrence. Isolated group work intersects non-filter layers with the
+  output box and charges filtered layers in full against the 2× and 4× caps.
+  `svg_inspect_raw` reports usvg 0.51 `tree.size()` rounded and clamped to
+  1…1,000,000: when width/height are absent and the document has content, usvg
+  restores the computed content bounds (for example 10×10) instead of retaining
+  the 100×100 `default_size`; an empty document keeps the 100×100 default. The
+  renderer still uses `default_size = 100×100` through `usvg::Options::default()`.
+  Default paint insertion counts explicit root `fill`/`color` attributes by
+  local name in every usvg-copied namespace and preserves root `style` and
+  `<style>` overrides; invalid `stroke` is left for usvg to ignore, so it draws
+  no stroke. A data `<image>` element with both `href` and `xlink:href` counts
+  once and validates both attributes. The physical scan treats presentation,
+  `style` and `feConvolveMatrix order` attributes by local name in the
+  unprefixed/SVG/XLink/XML namespaces usvg copies, concatenates all direct
+  text children of each `<style>` element before CSS checks, and calls the
+  `href`-chain guard after the document walk. The paint pre-pass mirrors the
+  same namespaced presentation and local-name `style` attributes; it preserves
+  exact `currentColor` on every colour property and exact `inherit` where
+  usvg's `allows_inherit_value` permits (`fill`, `color`, `stop-color`,
+  `flood-color`, not `lighting-color`), while invalid values still rewrite to
+  `default_color`. CSS value edits come from simplecss's own `Declaration` slices
+  (value byte ranges relative to the source string), so comments around values
+  stay intact and at-rule/quote recovery matches usvg; the rewritten stream is
+  re-parsed with simplecss and an unresolved invalid target declaration is
+  rejected as structured `svgRenderFailed`/`paint`. The href-chain guard counts gradient, radialGradient,
+  pattern and filter definitions with their unprefixed or XLink `href` parsed
+  like `svgtypes::IRI`, rejects cycles and duplicate chain-definition IDs, and
+  caps depth at 16 and total depth sum at 4,096 (`svgComplexityLimit`, detail
+  `href`).
+- **Tests and verification:** `svg_raw_guard_tests.rs`,
+  `svg_raw_guard_hardening_tests.rs`, `svg_raw_paint_tests.rs`,
+  `svg_raw_paint_css_tests.rs`, `svg_raw_paint_preservation_tests.rs`,
+  `svg_raw_paint_namespace_tests.rs`, `svg_raw_limits_tests.rs` and
+  `svg_raster_tests.rs` use synthetic inline SVG and generated PNG/JPEG data
+  only; no corpus file is committed. They cover every error code path,
+  prolog/entity/DOCTYPE, script/event/foreignObject, external references and
+  CSS (including comment-split `<style>` tokens, comments between CSS
+  colons/values, and parser-recovered at-rule quote/brace edge cases),
+  namespaced paint/style attributes and `feConvolveMatrix order`,
+  `currentColor`/`inherit` preservation and rendering, image policy and
+  contexts, filters/patterns/isolation/node/output limits, paint-server
+  `href`-chain depth/traversal/cycle/duplicate bounds, default-colour and
+  authored-black/gradient/missing-url paint behaviour, bundled font fallback
+  and deterministic `.notdef` output, transparent background, deterministic
+  PNG bytes, the rewrite/PNG caps, panic containment and the release unwind
+  profile.
+  `tests/rawSvgLimits.test.ts` pins the TypeScript limits, prefix and renderer
+  version to the Rust sources and pins the crate line, MSRV and unwind profile.
+  The production-release-shape worst-allowed paint-server `href` fixture
+  (30 depth-16 chains plus one depth-5 chain, depth sum 4,095, 516 referenced
+  gradients) measured 1.21 ms guard, 0.75 ms paint pre-pass and 332 ms full
+  render at 4096 px (8.7/31.4/92.4 ms at 256/1024/2048). A local release-shape
+  probe (outside git) rendered all 19 rejected corpus
+  files at 256/1024/2048/4096 with maxima 13.8/135.9/485.3/1831.4 ms and a
+  maximum 1.04 MiB PNG at 4096, and rendered the synthetic text, gradient,
+  mask/clip, filter, `use`, large-path, many-element, embedded-PNG, deep-group
+  and huge-viewBox fixtures at 4096 in at most 2.84 s and 8.95 MiB PNG, within
+  the budgets above. CSP, capabilities and `security/policy.json` are unchanged;
+  Phase 2 adds no UI, canvas/PDF cache or import flow.
 
 ## Alternatives rejected
 

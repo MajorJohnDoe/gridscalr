@@ -7,7 +7,7 @@ license = "MIT"
 repository = "https://github.com/MajorJohnDoe/gridscalr"
 homepage = "https://github.com/MajorJohnDoe/gridscalr#readme"
 edition = "2021"
-rust-version = "1.87.0"
+rust-version = "1.89.0"
 
 [lib]
 name = "gridscalr_lib"
@@ -28,6 +28,10 @@ zip = { version = "9", default-features = false, features = ["deflate"] }
 sha2 = "0.11"
 tauri-plugin-window-state = "2"
 tauri-plugin-single-instance = "2"
+resvg = { version = "0.51.0", default-features = false, features = ["fontdb", "raster-images"] }
+svgtypes = "0.16.2"
+simplecss = "0.2.2"
+imagesize = "0.15.0"
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
@@ -36,7 +40,7 @@ libc = "0.2"
 windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_System_LibraryLoader", "Win32_System_Mapi", "Win32_System_Registry", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 
 [profile.release]
-panic = "abort"
+panic = "unwind"
 codegen-units = 1
 lto = true
 opt-level = "s"
