@@ -383,6 +383,7 @@ src/
   features/rawSvgRaster/scheduler.ts single-flight render queue, latest-wins display jobs, failures/notices
   features/rawSvgRaster/jobExecution.ts one timed render with PNG/decode validation and stale discard
   features/rawSvgRaster/controller.ts preview/sharp scheduling, gesture reuse, settle debounce and shared controller
+  features/rawSvgRaster/pendingSharp.ts per-placement sharp-bucket pending timers and stale-target cancellation
   features/rawSvgRaster/items.ts visible raw SVG item scan shared by PNG preparation and PDF export
   features/rawSvgRaster/prepare.ts PNG view-export bucket preparation and explicit failure message
   features/rawSvgRaster/messages.ts localized raw SVG failure reasons and export failure text

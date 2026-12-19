@@ -107,6 +107,7 @@ export function buildSvgGhostDraft(
           widthPt: settings.widthPt,
           heightPt: settings.heightPt,
           color: SVG_ITEM_COLOR,
+          placementKey: `ghost:${armed.tool.id}`,
         }
       : undefined;
   return {

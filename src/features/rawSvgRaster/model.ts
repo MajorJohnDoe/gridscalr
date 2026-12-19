@@ -74,6 +74,8 @@ export interface RawSvgRasterLookupInput {
   widthPt: number;
   heightPt: number;
   color: string;
+  /** Stable placement identity; repeated canvases share it, different items differ. */
+  placementKey?: string;
 }
 
 export interface RawSvgRasterFailure {

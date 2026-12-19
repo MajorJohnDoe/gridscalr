@@ -1,8 +1,8 @@
 /**
  * Raw SVG raster controller (ADR 0021, Phase 3): canvas lookup with immediate
- * preview, settled sharp bucket, gesture reuse and latest-wins coalescing per
- * (asset, default colour), plus exact export/thumbnail renders and the shared
- * session cache. Every async path resolves an outcome; nothing rejects.
+ * preview, settled sharp bucket, gesture reuse and coalescing per asset, colour
+ * and placement, plus exact export/thumbnail renders and the shared session
+ * cache. Every async path resolves an outcome; nothing rejects.
  */
 
 import {
@@ -19,6 +19,7 @@ import {
   type RawSvgAssetSource,
 } from "./model";
 import { defaultRawSvgRasterClient } from "./ipc";
+import { SharpPendingQueue } from "./pendingSharp";
 import { RawSvgRenderScheduler } from "./scheduler";
 import type {
   RawSvgDisplayLookupRequest,
@@ -28,19 +29,6 @@ import type {
   RawSvgRenderRequest,
 } from "./types";
 import type { RawSvgRasterBitmap, RawSvgRasterEntry, RawSvgRasterStats } from "./cache";
-
-interface PendingSharp {
-  key: string;
-  source: RawSvgAssetSource;
-  color: string;
-  bucket: number;
-  timer: ReturnType<typeof setTimeout> | null;
-  ready: Set<() => void>;
-}
-
-interface DisplayGroup {
-  pendingSharp: PendingSharp | null;
-}
 
 async function defaultDecodePng(bytes: Uint8Array): Promise<RawSvgRasterBitmap | null> {
   if (typeof createImageBitmap !== "function" || typeof Blob !== "function") return null;
@@ -54,12 +42,11 @@ function positiveOption(value: number | undefined, fallback: number): number {
 
 export class RawSvgRasterController {
   private readonly scheduler: RawSvgRenderScheduler;
-  private readonly settleMs: number;
-  private readonly groups = new Map<string, DisplayGroup>();
+  private readonly pending: SharpPendingQueue;
   private readonly gestureOwners = new Set<object>();
 
   constructor(options: RawSvgRasterControllerOptions = {}) {
-    this.settleMs = positiveOption(options.settleMs, RAW_SVG_RASTER_SETTLE_MS);
+    const settleMs = positiveOption(options.settleMs, RAW_SVG_RASTER_SETTLE_MS);
     this.scheduler = new RawSvgRenderScheduler({
       client: options.client ?? defaultRawSvgRasterClient,
       decodePng: options.decodePng ?? defaultDecodePng,
@@ -71,6 +58,11 @@ export class RawSvgRasterController {
       ),
       timeoutMs: positiveOption(options.timeoutMs, RAW_SVG_RENDER_TIMEOUT_MS),
       onNotice: options.onNotice,
+    });
+    this.pending = new SharpPendingQueue({
+      scheduler: this.scheduler,
+      settleMs,
+      isGestureActive: () => this.isGestureActive(),
     });
   }
 
@@ -89,7 +81,7 @@ export class RawSvgRasterController {
   /**
    * Synchronous canvas lookup: returns a cached bitmap and schedules preview
    * (immediate) plus the sharp bucket (after the settle debounce). During a
-   * gesture no new render is requested; the cached raster is reused.
+   * gesture no render starts; pending display work stays deferred until settle.
    */
   lookupDisplay(request: RawSvgDisplayLookupRequest): RawSvgRasterBitmap | null {
     const source = rawSvgSourceFromFields(request);
@@ -103,20 +95,13 @@ export class RawSvgRasterController {
     });
     const groupKey = rawSvgRasterGroupKey(source.sha256, color);
     if (!groupKey) return null;
-    const group = this.groupFor(groupKey);
+    const placementKey = request.placementKey ?? "";
     const key = rawSvgRasterKey(source.sha256, target.targetWidth, target.targetHeight, color);
     const found = this.scheduler.findDisplayCache(source.sha256, color, target.bucket);
-    if (found.sharp) {
-      this.cancelPendingSharp(group);
-      this.scheduler.supersedeSharp(groupKey, "");
-      return found.sharp.bitmap;
-    }
+    if (found.sharp) return found.sharp.bitmap;
     const underlay = found.underlay;
-    if (request.gesture || this.isGestureActive()) {
-      if (group.pendingSharp) {
-        if (group.pendingSharp.key !== key) this.cancelPendingSharp(group);
-        else this.pausePendingSharp(group);
-      }
+    if (request.gesture && !this.isGestureActive()) {
+      this.pending.pauseAll();
       return underlay?.bitmap ?? null;
     }
     if (!key) return underlay?.bitmap ?? null;
@@ -132,10 +117,9 @@ export class RawSvgRasterController {
     }
     if (!underlay) this.schedulePreview(groupKey, source, color, request.onReady);
     if (target.bucket === RAW_SVG_PREVIEW_BUCKET) {
-      this.cancelPendingSharp(group);
-      this.scheduler.supersedeSharp(groupKey, key);
+      this.pending.dropPlacement(groupKey, placementKey);
     } else {
-      this.scheduleSharp(group, groupKey, source, color, target.bucket, request.onReady);
+      this.pending.schedule(groupKey, source, color, target.bucket, placementKey, request.onReady);
     }
     return underlay?.bitmap ?? null;
   }
@@ -183,11 +167,11 @@ export class RawSvgRasterController {
     if (wasActive === isActive) return;
     if (isActive) {
       this.scheduler.setDisplayPaused(true);
-      this.pausePendingSharpTimers();
+      this.pending.pauseAll();
       return;
     }
     this.scheduler.setDisplayPaused(false);
-    this.resumePendingSharpTimers();
+    this.pending.resumeAll();
   }
 
   /** True while any canvas view gesture is still in progress. */
@@ -197,31 +181,20 @@ export class RawSvgRasterController {
 
   /** Drops cached bitmaps, pending timers, jobs, failures and notice state. */
   clear(): void {
-    this.cancelAllPendingSharp();
-    this.groups.clear();
+    this.pending.clear();
     this.gestureOwners.clear();
     this.scheduler.clear();
   }
 
   /** Marks the current display view stale and clears retryable failures. */
   invalidateView(): void {
-    this.cancelAllPendingSharp();
-    this.groups.clear();
+    this.pending.clear();
     this.scheduler.invalidateDisplay();
   }
 
   /** Clears failure marks so an explicit view/selection can retry. */
   retryRaster(sha256?: string): void {
     this.scheduler.retryRaster(sha256);
-  }
-
-  private groupFor(key: string): DisplayGroup {
-    let group = this.groups.get(key);
-    if (!group) {
-      group = { pendingSharp: null };
-      this.groups.set(key, group);
-    }
-    return group;
   }
 
   private schedulePreview(
@@ -246,98 +219,6 @@ export class RawSvgRasterController {
       groupKey,
       onReady,
     );
-  }
-
-  private scheduleSharp(
-    group: DisplayGroup,
-    groupKey: string,
-    source: RawSvgAssetSource,
-    color: string,
-    bucket: number,
-    onReady?: () => void,
-  ): void {
-    const key = rawSvgRasterKey(source.sha256, bucket, bucket, color);
-    if (!key || this.scheduler.isFailed(key)) return;
-    if (this.scheduler.hasJob(key)) {
-      this.cancelPendingSharp(group);
-      this.scheduler.attachReady(key, onReady);
-      return;
-    }
-    if (group.pendingSharp?.key === key) {
-      if (onReady) group.pendingSharp.ready.add(onReady);
-      return;
-    }
-    this.scheduler.supersedeSharp(groupKey, key);
-    this.cancelPendingSharp(group);
-    const pending: PendingSharp = {
-      key,
-      source,
-      color,
-      bucket,
-      timer: null,
-      ready: new Set(onReady ? [onReady] : []),
-    };
-    group.pendingSharp = pending;
-    this.armPendingSharp(groupKey, group, pending);
-  }
-
-  private armPendingSharp(groupKey: string, group: DisplayGroup, pending: PendingSharp): void {
-    if (pending.timer !== null || this.isGestureActive()) return;
-    pending.timer = setTimeout(() => {
-      pending.timer = null;
-      if (group.pendingSharp !== pending) return;
-      if (this.isGestureActive()) return;
-      group.pendingSharp = null;
-      if (this.scheduler.isFailed(pending.key)) return;
-      if (this.scheduler.peek(pending.key)) {
-        for (const callback of pending.ready) this.callReady(callback);
-        return;
-      }
-      this.scheduler.enqueueDisplay(
-        "sharp",
-        pending.key,
-        pending.source,
-        pending.bucket,
-        pending.color,
-        groupKey,
-      );
-      for (const callback of pending.ready) this.scheduler.attachReady(pending.key, callback);
-    }, this.settleMs);
-  }
-
-  private callReady(callback?: () => void): void {
-    if (!callback) return;
-    try {
-      callback();
-    } catch {
-      // A paint listener must not break display scheduling.
-    }
-  }
-
-  private pausePendingSharp(group: DisplayGroup): void {
-    const pending = group.pendingSharp;
-    if (!pending || pending.timer === null) return;
-    clearTimeout(pending.timer);
-    pending.timer = null;
-  }
-
-  private cancelPendingSharp(group: DisplayGroup): void {
-    this.pausePendingSharp(group);
-    group.pendingSharp = null;
-  }
-
-  private pausePendingSharpTimers(): void {
-    for (const group of this.groups.values()) this.pausePendingSharp(group);
-  }
-
-  private resumePendingSharpTimers(): void {
-    for (const [groupKey, group] of this.groups) {
-      if (group.pendingSharp) this.armPendingSharp(groupKey, group, group.pendingSharp);
-    }
-  }
-
-  private cancelAllPendingSharp(): void {
-    for (const group of this.groups.values()) this.cancelPendingSharp(group);
   }
 }
 

@@ -30,6 +30,7 @@ export function drawRawSvgItem(
           widthPt: pageRect.width,
           heightPt: pageRect.height,
           color: state.color,
+          placementKey: item.id,
         })
       : null;
   if (!raster) {

@@ -1571,10 +1571,11 @@ screenshots change.
   singleton), `items.ts` (visible raw item scan following layer/item visibility
   and lock rules), `prepare.ts` (PNG export bucket preparation and explicit
   failure), `messages.ts` (localized reasons and export failure text) and
-  `notices.ts` (the non-blocking status toast installed from `src/main.ts`).
-  New files stay within the 400-line hard cap (`scheduler.ts` is at 399 lines,
-  `controller.ts` at 354 and `model.ts` at 314; all others are below 320); no
-  new budget exception is added.
+  `notices.ts` (the non-blocking status toast installed from `src/main.ts`) and
+  `pendingSharp.ts` (per-placement sharp-bucket pending timers and stale-target
+  release). New files stay within the 400-line hard cap (`scheduler.ts` is at
+  395 lines, `controller.ts` at 235, `pendingSharp.ts` at 186 and `model.ts` at
+  316; all others are below 320); no new budget exception is added.
 - **Sizing, cache and limits realized:** display targets quantize
   `ceil(max(widthPt, heightPt) × zoom × dpr)` to the smallest of
   256/512/1024/2048/4096 and send a square target box while the native command
@@ -1598,22 +1599,29 @@ screenshots change.
   render globally, coalesces identical cache keys, queues previews ahead of
   sharp buckets, lets export waiters attach to an in-flight preview/sharp job of
   the same key, and supersedes a display-only sharp job when the bucket changes.
-  Display sharp requests wait 120 ms after the draw settles and are not scheduled
-  while a canvas gesture is active. `GestureRenderController` publishes a
+  Display sharp requests wait 120 ms after the draw settles and no IPC starts
+  while any canvas gesture owner is active. `GestureRenderController` publishes a
   reliable in-progress lifecycle edge (true from begin through the settle timer,
   including long-gesture refresh frames where blitting temporarily pauses);
-  canvas wiring registers that owner with the controller, which cancels/pauses
-  pending sharp timers, pauses queued preview/sharp dispatch and suppresses new
-  display work for the gesture, then resumes the pending sharp target on settle.
-  A refresh-frame redraw marks the gesture as redrawn, so settle still notifies
-  the host even when no later raster painted; the settled draw schedules a newly
-  visible item's preview/sharp work or the new zoom bucket exactly once after the
-  gesture ends. Completion callbacks are stored in a `Set` deduplicated by stable
-  function identity: canvas wiring passes one stable callback per `CanvasView`,
-  so repeated lookups and multiple items sharing one asset/colour add nothing
-  while the primary and reference canvases are both notified once per preview or
-  sharp completion; production lookups never allocate a fresh completion
-  closure. Each request times out at 15 s; late
+  canvas wiring registers that owner with the controller, which pauses queued
+  preview/sharp dispatch and defers sharp timers until all owners settle. Lookups
+  during an owner gesture still record their deferred request and stable
+  callback, so a follower settling before the primary owner retains its work and
+  is notified when the shared render completes after both settle. A refresh-frame
+  redraw marks the gesture as redrawn, so settle still notifies the host even
+  when no later raster painted; the settled draw schedules a newly visible item's
+  preview/sharp work or the new zoom bucket exactly once after the gesture ends.
+  `pendingSharp.ts` tracks sharp timers by target bucket and placement identity:
+  different placements of one asset/colour can schedule independent sharp
+  buckets, a placement's target change cancels only its own superseded pending or
+  in-flight target when no other placement still wants it, and a sharp cache hit
+  returns immediately without cancelling unrelated buckets. Completion callbacks
+  are stored in `Set`s deduplicated by stable function identity: canvas wiring
+  passes one stable callback per `CanvasView`, so repeated lookups and multiple
+  items sharing one asset/colour add nothing while the primary and reference
+  canvases are both notified once per preview or sharp completion; production
+  lookups never allocate a fresh completion closure. Each request times out at
+  15 s; late
   responses are discarded, structured command errors map through
   `normalizeRawSvgError`, and missing commands map to
   `rawSvgRendererUnavailable`. A timeout/error marks that bucket failed for the
@@ -1669,16 +1677,18 @@ screenshots change.
   export DPI/caps, keys/default-colour normalization, LRU planning and PNG
   validation; `tests/rawSvgRasterController.test.ts` covers preview/sharp
   debounce, gesture begin/pause/settle and stale-caller suppression, two stable
-  ready callbacks sharing one job across preview and sharp completions, cache
+  ready callbacks sharing one job across preview and sharp completions,
+  independent mixed-bucket placements and cache-hit non-cancellation, cache
   hits, colour re-render, coalescing, single-flight concurrency, LRU
   eviction/close, stale discard, timeout/failure retry, browser unavailable,
   clear/cancel and IPC conversion; plus `tests/rawSvgCanvasPdf.test.ts`
   (canvas/PNG/ghost/PDF parity, hidden/locked/layer/crop/rotation/opacity,
   resolved colour, explicit export failures, `ImageElementCache` refusal, two
   same-asset items coalescing, refresh-frame settle resuming a newly visible
-  item and a changed zoom bucket, and a long gesture refresh frame staying
-  silent until settle), `tests/gestureRenderController.test.ts` (reliable
-  in-progress edges and refresh-frame settle notification) and
+  item and a changed zoom bucket, a long gesture refresh frame staying silent
+  until settle, and a primary+follower `GestureRenderController` pair both
+  notified after a zoom-changing pointer gesture), `tests/gestureRenderController.test.ts`
+  (reliable in-progress edges and refresh-frame settle notification) and
   `tests/rawSvgThumbnails.test.ts` (96 px generation, renderer-keyed cache
   invalidation, IndexedDB field persistence, lazy tile previews and browser
   placeholder). Existing vector SVG/PDF, tile/display-level cache, Tool Chest

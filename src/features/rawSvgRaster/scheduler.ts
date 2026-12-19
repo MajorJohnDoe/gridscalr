@@ -126,20 +126,16 @@ export class RawSvgRenderScheduler {
     this.pump();
   }
 
-  /** Latest-wins: supersedes other sharp display jobs for the same group. */
-  supersedeSharp(groupKey: string, keepKey: string): void {
-    for (const job of [...this.jobsByKey.values()]) {
-      if (job.displayGroup !== groupKey || job.kind !== "sharp" || job.key === keepKey) {
-        continue;
-      }
-      if (job.durable) continue;
-      job.superseded = true;
-      if (!job.started) {
-        job.cancelled = true;
-        this.removeQueuedJob(job);
-      } else if (this.jobsByKey.get(job.key) === job) {
-        this.jobsByKey.delete(job.key);
-      }
+  /** Cancels one display sharp job whose target no placement needs any more. */
+  cancelSharpDisplay(groupKey: string, key: string): void {
+    const job = this.jobsByKey.get(key);
+    if (!job || job.displayGroup !== groupKey || job.kind !== "sharp" || job.durable) return;
+    job.superseded = true;
+    if (!job.started) {
+      job.cancelled = true;
+      this.removeQueuedJob(job);
+    } else if (this.jobsByKey.get(key) === job) {
+      this.jobsByKey.delete(key);
     }
   }
 

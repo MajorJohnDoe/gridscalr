@@ -265,6 +265,74 @@ describe("raw SVG raster controller display scheduling", () => {
     expect(late).toHaveBeenCalledTimes(1);
   });
 
+  it("keeps a larger pending sharp bucket while a smaller cached placement is looked up", async () => {
+    const { client, requests } = immediateClient();
+    const decoder = fakeDecoder();
+    const { controller } = makeController({ client, decodePng: decoder.decodePng });
+    controller.lookupDisplay(lookupRequest({ widthPt: 300, heightPt: 100 }));
+    await flush();
+    await vi.advanceTimersByTimeAsync(120);
+    await flush();
+    expect(requests.map((request) => request.targetWidth)).toEqual([256, 512]);
+    const key512 = rawSvgRasterKey(RAW_SVG_HASH, 512, 512, "#aabbcc")!;
+    const key1024 = rawSvgRasterKey(RAW_SVG_HASH, 1024, 1024, "#aabbcc")!;
+    expect(controller.peek(key512)).not.toBeNull();
+    expect(controller.peek(key1024)).toBeNull();
+
+    const ready = vi.fn();
+    controller.lookupDisplay(lookupRequest({ widthPt: 700, heightPt: 100, onReady: ready }));
+    for (let index = 0; index < 10; index += 1) {
+      expect(controller.lookupDisplay(lookupRequest({ widthPt: 300, heightPt: 100 }))).toBe(
+        decoder.bitmaps[1],
+      );
+    }
+    expect(requests).toHaveLength(2);
+    await vi.advanceTimersByTimeAsync(119);
+    expect(requests).toHaveLength(2);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(requests).toHaveLength(3);
+    expect(requests[2].targetWidth).toBe(1024);
+    await flush();
+    expect(ready).toHaveBeenCalledTimes(1);
+    expect(controller.peek(key512)).not.toBeNull();
+    expect(controller.peek(key1024)).not.toBeNull();
+    expect(controller.lookupDisplay(lookupRequest({ widthPt: 700, heightPt: 100 }))).toBe(
+      decoder.bitmaps[2],
+    );
+    for (let index = 0; index < 5; index += 1) {
+      expect(controller.lookupDisplay(lookupRequest({ widthPt: 300, heightPt: 100 }))).toBe(
+        decoder.bitmaps[1],
+      );
+    }
+    expect(requests).toHaveLength(3);
+  });
+
+  it("schedules independent sharp buckets for different placements of one asset and colour", async () => {
+    const { client, requests } = immediateClient();
+    const decoder = fakeDecoder();
+    const { controller } = makeController({ client, decodePng: decoder.decodePng });
+    controller.lookupDisplay(lookupRequest({ widthPt: 80, heightPt: 50, placementKey: "small" }));
+    await flush();
+    expect(requests.map((request) => request.targetWidth)).toEqual([256]);
+    controller.lookupDisplay(
+      lookupRequest({ widthPt: 300, heightPt: 100, placementKey: "medium" }),
+    );
+    controller.lookupDisplay(lookupRequest({ widthPt: 700, heightPt: 100, placementKey: "large" }));
+    for (let index = 0; index < 5; index += 1) {
+      controller.lookupDisplay(
+        lookupRequest({ widthPt: 300, heightPt: 100, placementKey: "medium" }),
+      );
+    }
+    await vi.advanceTimersByTimeAsync(120);
+    await flush();
+    expect(
+      requests.map((request) => request.targetWidth).sort((left, right) => left - right),
+    ).toEqual([256, 512, 1024]);
+    expect(controller.peek(rawSvgRasterKey(RAW_SVG_HASH, 512, 512, "#aabbcc")!)).not.toBeNull();
+    expect(controller.peek(rawSvgRasterKey(RAW_SVG_HASH, 1024, 1024, "#aabbcc")!)).not.toBeNull();
+    expect(decoder.bitmaps.length).toBeGreaterThanOrEqual(3);
+  });
+
   it("keeps a cached higher bucket as a sharp hit and never requests a lower bucket", async () => {
     const { client, requests } = immediateClient();
     const decoder = fakeDecoder();

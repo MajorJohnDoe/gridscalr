@@ -259,6 +259,7 @@ describe("raw SVG canvas and PNG adapter parity", () => {
       widthPt: 180,
       heightPt: 80,
       color: resolveItemColor(item),
+      placementKey: item.id,
     });
     expect(resolveItemColor(item)).toBe("#abcdef");
     expect(imageElement).not.toHaveBeenCalled();
@@ -997,6 +998,130 @@ describe("raw SVG gesture scheduling", () => {
     expect(requests).toHaveLength(2);
     expect(requests.map((request) => request.targetWidth)).toEqual([256, 1024]);
     await flush();
+  });
+
+  it("notifies both primary and follower canvases after a zoom-changing pointer gesture", async () => {
+    const requests: RawSvgRenderIpcRequest[] = [];
+    const render = vi.fn((request: RawSvgRenderIpcRequest) => {
+      requests.push(request);
+      return Promise.resolve(pngHeader(request.targetWidth, request.targetHeight));
+    });
+    const local = localController({ available: () => true, render });
+    const fakeCtx = {
+      setTransform: vi.fn(),
+      clearRect: vi.fn(),
+      drawImage: vi.fn(),
+      save: vi.fn(),
+      restore: vi.fn(),
+      translate: vi.fn(),
+      scale: vi.fn(),
+      imageSmoothingEnabled: true,
+      imageSmoothingQuality: "low",
+    };
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
+      fakeCtx as unknown as CanvasRenderingContext2D,
+    );
+    let zoom = 1;
+    let primarySettleBitmap: CanvasImageSource | null = null;
+    let followerSettleBitmap: CanvasImageSource | null = null;
+    const primaryReady = vi.fn();
+    const followerReady = vi.fn();
+    const primaryOwner = {};
+    const followerOwner = {};
+    const lookup = (gesture: GestureRenderController, ready: () => void) =>
+      local.controller.lookupDisplay({
+        sha256: RAW_SVG_HASH,
+        data: RAW_SVG_DATA,
+        width: 24,
+        height: 12,
+        widthPt: 300,
+        heightPt: 100,
+        color: "#aabbcc",
+        zoom,
+        dpr: 1,
+        gesture: gesture.isGestureInProgress,
+        placementKey: "item_raw",
+        onReady: ready,
+      });
+    function primaryLookup(): CanvasImageSource | null {
+      return lookup(primary, primaryReady);
+    }
+    function followerLookup(): CanvasImageSource | null {
+      return lookup(follower, followerReady);
+    }
+    const primary = new GestureRenderController({
+      canvas: document.createElement("canvas"),
+      context: fakeCtx as unknown as CanvasRenderingContext2D,
+      dpr: () => 1,
+      viewport: () => ({ zoom, panX: 0, panY: 0 }),
+      contentKey: () => "page:1",
+      onGestureChange: (active) => local.controller.setGestureActive(primaryOwner, active),
+      onSettle: () => {
+        primarySettleBitmap = primaryLookup();
+      },
+    });
+    const follower = new GestureRenderController(
+      {
+        canvas: document.createElement("canvas"),
+        context: fakeCtx as unknown as CanvasRenderingContext2D,
+        dpr: () => 1,
+        viewport: () => ({ zoom, panX: 0, panY: 0 }),
+        contentKey: () => "page:1",
+        onGestureChange: (active) => local.controller.setGestureActive(followerOwner, active),
+        onSettle: () => {
+          followerSettleBitmap = followerLookup();
+        },
+      },
+      { follow: primary.signal },
+    );
+
+    expect(primaryLookup()).toBeNull();
+    expect(followerLookup()).toBeNull();
+    await flush();
+    await vi.advanceTimersByTimeAsync(120);
+    await flush();
+    expect(requests.map((request) => request.targetWidth)).toEqual([256, 512]);
+    expect(local.bitmaps).toHaveLength(2);
+    primaryReady.mockClear();
+    followerReady.mockClear();
+
+    primary.begin("pointer");
+    expect(primary.paint()).toBe(true);
+    expect(follower.paint()).toBe(true);
+    await vi.advanceTimersByTimeAsync(150);
+    expect(primary.paint()).toBe(false);
+    expect(follower.paint()).toBe(false);
+    expect(primary.isActive).toBe(false);
+    expect(follower.isActive).toBe(false);
+    expect(primaryLookup()).toBe(local.bitmaps[1]);
+    expect(followerLookup()).toBe(local.bitmaps[1]);
+    expect(requests).toHaveLength(2);
+    zoom = 2;
+    primary.afterRedraw();
+    follower.afterRedraw();
+    primary.end("pointer");
+
+    expect(primary.isGestureInProgress).toBe(false);
+    expect(follower.isGestureInProgress).toBe(false);
+    expect(primarySettleBitmap).toBe(local.bitmaps[1]);
+    expect(followerSettleBitmap).toBe(local.bitmaps[1]);
+    expect(primaryReady).not.toHaveBeenCalled();
+    expect(followerReady).not.toHaveBeenCalled();
+    expect(requests).toHaveLength(2);
+    await vi.advanceTimersByTimeAsync(119);
+    expect(requests).toHaveLength(2);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(requests).toHaveLength(3);
+    expect(requests[2].targetWidth).toBe(1024);
+    await flush();
+    expect(primaryReady).toHaveBeenCalledTimes(1);
+    expect(followerReady).toHaveBeenCalledTimes(1);
+    const followerSharp = followerLookup();
+    const primarySharp = primaryLookup();
+    expect(primarySharp).toBe(local.bitmaps[2]);
+    expect(followerSharp).toBe(local.bitmaps[2]);
+    expect((followerSharp as unknown as { width: number }).width).toBe(1024);
+    expect(requests).toHaveLength(3);
   });
 });
 
