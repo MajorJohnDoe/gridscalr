@@ -30,6 +30,7 @@ import {
   parseToolsFile,
   placeToolChestCopy,
   rawSvgRejectionMessage,
+  rawSvgResourceFromAsset,
   resetLocalLibraryForTests,
   saveRawSvgSelectionAsTool,
   selectedItemIsRawSvgAsset,
@@ -634,5 +635,44 @@ describe("confirmed raw fallback tool writes and placement", () => {
     });
     expect(getProjectToolSets()[0].tools[0].name).toBe("Raw tool");
     expect(project.assets.img_raw.data).toBe(resource.data);
+  });
+
+  it("treats a missing or dangling rawSvg asset as unusable instead of throwing", async () => {
+    expect(rawSvgResourceFromAsset(undefined)).toBeNull();
+    expect(rawSvgResourceFromAsset(null)).toBeNull();
+    const project = makeProject();
+    const layer = layersForKind(project, "draw")[0];
+    layer.items.push({
+      id: "item_missing_image",
+      pageId: pageIdFor(1),
+      kind: "image",
+      points: [
+        { x: 0, y: 0 },
+        { x: 20, y: 20 },
+      ],
+      color: "#7aa2f7",
+      strokeWidth: 1,
+      opacity: 1,
+      image: { assetId: "missing_asset", mode: "annotation" },
+      visible: true,
+      locked: false,
+      createdAt: NOW,
+      updatedAt: NOW,
+    });
+    store.setProject(project, null);
+    store.setSelection({ layerId: layer.id, itemId: "item_missing_image" });
+    expect(selectedItemIsRawSvgAsset()).toBe(false);
+    expect(selectedRawSvgCanBecomeTool()).toBe(false);
+    expect(selectedSvgCanBecomeTool()).toBe(false);
+    await expect(
+      saveRawSvgSelectionAsTool({
+        name: "Missing raw",
+        homes: ["project"],
+        setIds: {},
+        newSetName: "Missing",
+      }),
+    ).resolves.toBeNull();
+    expect(getProjectToolSets().flatMap((set) => set.tools)).toEqual([]);
+    expect(Object.values(store.project!.assets)).toEqual([]);
   });
 });

@@ -209,7 +209,7 @@ export function selectedItemIsRawSvgAsset(): boolean {
   const project = store.project;
   const selected = selectedImageItem();
   if (!project || !selected) return false;
-  return project.assets[selected.assetId]?.kind === "rawSvg";
+  return project.assets?.[selected.assetId]?.kind === "rawSvg";
 }
 
 /** True when the selected placed rawSvg item has a usable opaque resource. */
@@ -217,7 +217,8 @@ export function selectedRawSvgCanBecomeTool(): boolean {
   const project = store.project;
   const selected = selectedImageItem();
   if (!project || !selected) return false;
-  return Boolean(rawSvgResourceFromAsset(project.assets[selected.assetId]));
+  const asset = project.assets?.[selected.assetId];
+  return Boolean(asset && rawSvgResourceFromAsset(asset));
 }
 
 async function selectedRawSvgResource(): Promise<{

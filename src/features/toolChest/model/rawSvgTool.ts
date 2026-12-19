@@ -124,10 +124,10 @@ export function isUsableRawSvgResource(
 
 /** Converts a project rawSvg asset to a validated ContentResource, or null. */
 export function rawSvgResourceFromAsset(
-  asset: ImageAsset,
+  asset: ImageAsset | null | undefined,
   fallbackHash?: string,
 ): ContentResource | null {
-  if (asset.kind !== "rawSvg" || asset.mime !== "image/svg+xml") return null;
+  if (!asset || asset.kind !== "rawSvg" || asset.mime !== "image/svg+xml") return null;
   const hash =
     normalizeSha256(asset.sha256) ?? (fallbackHash ? normalizeSha256(fallbackHash) : null);
   if (!hash) return null;

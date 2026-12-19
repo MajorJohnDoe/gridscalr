@@ -26,6 +26,7 @@ import {
   openUpdateToolDialog,
   renderToolChestPanel,
   resetLocalLibraryForTests,
+  selectedRawSvgCanBecomeTool,
   setToolChestSearch,
 } from "../src/features/toolChest";
 import { clearRawSvgThumbnailMemoryForTests } from "../src/features/toolChest/io/rawSvgThumbnails";
@@ -107,6 +108,13 @@ async function waitForModalCount(count: number): Promise<void> {
   );
 }
 
+function clearDocumentBody(): void {
+  for (const child of [...document.body.children]) {
+    if (child.classList.contains("toast-stack")) child.replaceChildren();
+    else child.remove();
+  }
+}
+
 function deferred<T>(): {
   promise: Promise<T>;
   resolve: (value: T) => void;
@@ -168,7 +176,7 @@ beforeEach(async () => {
   store.closeProject();
   closeAllDialogs();
   document.querySelectorAll(".dialog-layer").forEach((node) => node.remove());
-  document.body.replaceChildren();
+  clearDocumentBody();
   platformMock.picked = [];
   getToolChestState().sources = { project: true, local: true };
   getToolChestState().selection = { kind: "set", source: "project", setId: "" };
@@ -197,7 +205,7 @@ beforeEach(async () => {
 afterEach(async () => {
   closeAllDialogs();
   document.querySelectorAll(".dialog-layer").forEach((node) => node.remove());
-  document.body.replaceChildren();
+  clearDocumentBody();
   disarmTool();
   await flushLocalLibrary().catch(() => undefined);
   await deleteToolLibraryDb();
@@ -689,5 +697,36 @@ describe("raw fallback tiles, previews and save flow", () => {
       opacity: 0.9,
     });
     expect(project.assets.img_raw.data).toBe(resource.data);
+  });
+
+  it("refuses to save an image selection with a missing asset using the localized message", async () => {
+    const project = makeProject();
+    const layer = layersForKind(project, "draw")[0];
+    layer.items.push({
+      id: "item_missing_image",
+      pageId: pageIdFor(1),
+      kind: "image",
+      points: [
+        { x: 0, y: 0 },
+        { x: 20, y: 20 },
+      ],
+      color: "#7aa2f7",
+      strokeWidth: 1,
+      opacity: 1,
+      image: { assetId: "missing_asset", mode: "annotation" },
+      visible: true,
+      locked: false,
+      createdAt: NOW,
+      updatedAt: NOW,
+    });
+    store.setProject(project, null);
+    createSetForHome("project", { name: "Media" });
+    store.setSelection({ layerId: layer.id, itemId: "item_missing_image" });
+    expect(selectedRawSvgCanBecomeTool()).toBe(false);
+    await expect(openSaveToolDialog()).resolves.toBe(false);
+    expect(document.querySelector(".dialog-layer")).toBeNull();
+    expect(document.querySelector(".toast-stack")?.textContent).toContain("Image resource missing");
+    expect(getProjectToolSets().flatMap((set) => set.tools)).toEqual([]);
+    expect(Object.values(store.project!.assets)).toEqual([]);
   });
 });
