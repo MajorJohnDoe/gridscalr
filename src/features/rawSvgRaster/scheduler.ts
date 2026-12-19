@@ -31,6 +31,7 @@ export class RawSvgRenderScheduler {
   private active: RenderJob | null = null;
   private generation = 0;
   private displayEpoch = 0;
+  private displayPaused = false;
   private unavailableNotified = false;
 
   constructor(private readonly options: RawSvgRenderSchedulerOptions) {
@@ -42,11 +43,9 @@ export class RawSvgRenderScheduler {
     this.noticeListeners.add(listener);
     return () => this.noticeListeners.delete(listener);
   }
-
   stats(): RawSvgRasterStats {
     return this.cache.stats();
   }
-
   peek(key: string): RawSvgRasterEntry | null {
     return this.cache.peek(key);
   }
@@ -55,7 +54,6 @@ export class RawSvgRenderScheduler {
   getCachedExact(key: string): RawSvgRasterEntry | null {
     return this.cache.get(key);
   }
-
   isAvailable(): boolean {
     try {
       return this.options.client.available();
@@ -67,14 +65,29 @@ export class RawSvgRenderScheduler {
   isFailed(key: string): boolean {
     return this.failures.has(key);
   }
-
   hasJob(key: string): boolean {
     return this.jobsByKey.has(key);
   }
 
   attachReady(key: string, onReady?: () => void): void {
     if (!onReady) return;
-    this.jobsByKey.get(key)?.ready.add(onReady);
+    const job = this.jobsByKey.get(key);
+    if (job) job.ready = onReady;
+  }
+
+  setDisplayPaused(paused: boolean): void {
+    if (this.displayPaused === paused) return;
+    this.displayPaused = paused;
+    if (!paused) {
+      this.pump();
+      return;
+    }
+    for (const job of [...this.jobsByKey.values()]) {
+      if (job.displayGroup === null || job.durable || job.started) continue;
+      job.superseded = true;
+      job.cancelled = true;
+      this.removeQueuedJob(job);
+    }
   }
 
   findDisplayCache(
@@ -106,7 +119,7 @@ export class RawSvgRenderScheduler {
   ): void {
     const existing = this.jobsByKey.get(key);
     if (existing) {
-      if (onReady) existing.ready.add(onReady);
+      if (onReady) existing.ready = onReady;
       return;
     }
     const job = this.makeJob(kind, key, source, bucket, bucket, color, groupKey, false, onReady);
@@ -176,6 +189,7 @@ export class RawSvgRenderScheduler {
     this.jobsByKey.clear();
     this.queue.length = 0;
     this.active = null;
+    this.displayPaused = false;
     for (const job of jobs) {
       job.cancelled = true;
       job.superseded = true;
@@ -183,7 +197,7 @@ export class RawSvgRenderScheduler {
         ok: false,
         failure: { code: "svgRenderFailed", detail: "cancelled" },
       });
-      job.ready.clear();
+      job.ready = null;
     }
   }
 
@@ -229,7 +243,7 @@ export class RawSvgRenderScheduler {
     onReady?: () => void,
   ): RenderJob {
     this.generation += 1;
-    const job: RenderJob = {
+    return {
       key,
       sha256: source.sha256,
       defaultColor: color,
@@ -251,11 +265,9 @@ export class RawSvgRenderScheduler {
       superseded: false,
       cancelled: false,
       started: false,
-      ready: new Set(),
+      ready: onReady ?? null,
       waiters: [],
     };
-    if (onReady) job.ready.add(onReady);
-    return job;
   }
 
   private removeQueuedJob(job: RenderJob): void {
@@ -271,6 +283,7 @@ export class RawSvgRenderScheduler {
     for (let index = 0; index < this.queue.length; index += 1) {
       const job = this.queue[index];
       if (job.cancelled) continue;
+      if (this.displayPaused && job.displayGroup !== null && !job.durable) continue;
       const priority = job.durable ? 3 : job.kind === "preview" ? 2 : 1;
       if (priority > bestPriority) {
         bestPriority = priority;
@@ -364,14 +377,14 @@ export class RawSvgRenderScheduler {
   }
 
   private callJobReady(job: RenderJob): void {
-    for (const callback of job.ready) {
-      try {
-        callback();
-      } catch {
-        // A paint listener must not break the queue.
-      }
+    const callback = job.ready;
+    job.ready = null;
+    if (!callback) return;
+    try {
+      callback();
+    } catch {
+      // A paint listener must not break the queue.
     }
-    job.ready.clear();
   }
 
   private resolveWaiters(job: RenderJob, outcome: RawSvgRenderOutcome): void {
@@ -381,7 +394,7 @@ export class RawSvgRenderScheduler {
   private finishJob(job: RenderJob): void {
     if (this.jobsByKey.get(job.key) === job) this.jobsByKey.delete(job.key);
     if (this.active === job) this.active = null;
-    job.ready.clear();
+    job.ready = null;
     this.pump();
   }
 }

@@ -199,6 +199,7 @@ export class CanvasView {
   } | null = null;
   private crop: CropController;
   private readonly images = new ImageElementCache();
+  private readonly rawSvgReady = () => this.drawAll();
   private readonly rawSvgRasterLookup = (
     input: RawSvgRasterLookupInput,
   ): CanvasImageSource | null =>
@@ -206,8 +207,8 @@ export class CanvasView {
       ...input,
       zoom: this.viewZoom,
       dpr: this.dpr,
-      gesture: this.gestureRender.isActive,
-      onReady: () => this.drawAll(),
+      gesture: this.gestureRender.isGestureInProgress,
+      onReady: this.rawSvgReady,
     });
   /** Depth of a nested draw stage; a stage inside another stage is not timed twice. */
   private drawSpanDepth = 0;
@@ -254,6 +255,7 @@ export class CanvasView {
             this.hooks.getRenderer()?.contentKey,
             this.viewPage,
           ),
+        onGestureChange: (active) => rawSvgRasterController.setGestureActive(this, active),
         onSettle: () => this.invalidate(),
       },
       { follow: options.gestureSignal },

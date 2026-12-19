@@ -52,6 +52,11 @@ export interface GestureRenderHost {
   contentKey?(): string | null;
   /** Real content redraw for the viewport that is current when the gesture settles. */
   onSettle(): void;
+  /**
+   * Reliable gesture in-progress edge: stays true through refresh frames that
+   * temporarily stop blitting, and turns false on settle, abort or dispose.
+   */
+  onGestureChange?(active: boolean): void;
 }
 
 /**
@@ -73,6 +78,7 @@ export class GestureRenderController {
   /** Content key of the captured pixels; compared on every paint. */
   private captureKey: string | null = null;
   private active = false;
+  private gestureInProgress = false;
   private painted = false;
   private timer: number | null = null;
   /** Cumulative frames painted from the captured raster; used by the probe. */
@@ -100,6 +106,7 @@ export class GestureRenderController {
   begin(kind: GestureKind): void {
     this.signal.publish({ phase: "begin", kind });
     this.clearTimer();
+    if (!this.gestureInProgress) this.setGestureInProgress(true);
     const now = performance.now();
     if (!this.active) {
       // The caller views the updated viewport by the time the first frame draws,
@@ -109,7 +116,7 @@ export class GestureRenderController {
     } else if (refreshDue(now, this.refreshedAt)) {
       // A long stream still needs real pixels, so settle once and start a new
       // capture from the redrawn canvas instead of blitting for seconds.
-      this.settle();
+      this.settle(false);
       this.active = true;
       this.baseView = { ...this.host.viewport() };
       this.refreshedAt = now;
@@ -120,7 +127,7 @@ export class GestureRenderController {
 
   end(kind: GestureKind): void {
     this.signal.publish({ phase: "end", kind });
-    if (!this.active) return;
+    if (!this.gestureInProgress) return;
     if (kind === "pointer") {
       this.settle();
       return;
@@ -129,9 +136,14 @@ export class GestureRenderController {
     this.schedule();
   }
 
-  /** True while a pan or wheel gesture is still running. */
+  /** True while the captured raster is blitting the view. */
   get isActive(): boolean {
     return this.active;
+  }
+
+  /** True from begin through the settle edge, including refresh frames. */
+  get isGestureInProgress(): boolean {
+    return this.gestureInProgress;
   }
 
   /** Cumulative frames painted from the captured raster (probe/diagnostics). */
@@ -165,12 +177,11 @@ export class GestureRenderController {
     if (this.raster && !this.fitsCanvas()) {
       // The canvas was resized mid-gesture, so the raster no longer describes
       // it. Drop reuse and let this frame draw the items for real.
-      this.active = false;
-      this.dropRaster();
+      this.abortGesture();
       return false;
     }
     if (!this.raster && !this.capture()) {
-      this.active = false;
+      this.abortGesture();
       return false;
     }
     if (!this.raster || !this.baseView) return false;
@@ -199,22 +210,13 @@ export class GestureRenderController {
    * no timer to end it.
    */
   invalidate(): void {
-    if (!this.active) {
-      this.dropRaster();
-      return;
-    }
-    this.clearTimer();
-    this.rearm = false;
-    this.active = false;
-    this.dropRaster();
+    this.abortGesture();
   }
 
   /** Ends any gesture and drops the raster; the next frame draws for real. */
   dispose(): void {
     this.unsubscribeFollow?.();
-    this.clearTimer();
-    this.active = false;
-    this.dropRaster();
+    this.abortGesture();
   }
 
   /** Time or distance since the last real redraw made the capture stale. */
@@ -273,7 +275,7 @@ export class GestureRenderController {
     );
   }
 
-  private settle(): void {
+  private settle(notifyGestureChange = true): void {
     this.clearTimer();
     this.active = false;
     this.rearm = false;
@@ -281,7 +283,22 @@ export class GestureRenderController {
     const painted = this.painted;
     this.painted = false;
     this.dropRaster();
+    if (notifyGestureChange) this.setGestureInProgress(false);
     if (painted) this.host.onSettle();
+  }
+
+  private abortGesture(): void {
+    this.clearTimer();
+    this.active = false;
+    this.rearm = false;
+    this.dropRaster();
+    this.setGestureInProgress(false);
+  }
+
+  private setGestureInProgress(active: boolean): void {
+    if (this.gestureInProgress === active) return;
+    this.gestureInProgress = active;
+    this.host.onGestureChange?.(active);
   }
 
   private schedule(): void {

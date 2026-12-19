@@ -223,22 +223,44 @@ describe("raw SVG raster controller display scheduling", () => {
     expect(controller.stats().entries).toBe(2);
   });
 
-  it("notifies every waiting display caller when the sharp bucket arrives", async () => {
+  it("coalesces fresh onReady callbacks across repeated lookups to one redraw per completion", async () => {
     const { client, calls } = pendingClient();
     const { controller } = makeController({ client, decodePng: fakeDecoder().decodePng });
-    const firstReady = vi.fn();
-    const secondReady = vi.fn();
-    controller.lookupDisplay(lookupRequest({ onReady: firstReady }));
+    let redraws = 0;
+    for (let index = 0; index < 40; index += 1) {
+      controller.lookupDisplay(
+        lookupRequest({
+          widthPt: 300 + (index % 2) * 20,
+          heightPt: 100,
+          onReady: () => {
+            redraws += 1;
+          },
+        }),
+      );
+    }
+    expect(calls).toHaveLength(1);
+    expect(calls[0].request.targetWidth).toBe(256);
     calls[0].deferred.resolve(pngHeader(256, 256));
     await flush();
-    expect(firstReady).toHaveBeenCalledTimes(1);
+    expect(redraws).toBe(1);
     await vi.advanceTimersByTimeAsync(120);
     expect(calls).toHaveLength(2);
-    controller.lookupDisplay(lookupRequest({ onReady: secondReady }));
+    expect(calls[1].request.targetWidth).toBe(512);
+    for (let index = 0; index < 40; index += 1) {
+      controller.lookupDisplay(
+        lookupRequest({
+          widthPt: 300 + (index % 2) * 20,
+          heightPt: 100,
+          onReady: () => {
+            redraws += 1;
+          },
+        }),
+      );
+    }
+    expect(calls).toHaveLength(2);
     calls[1].deferred.resolve(pngHeader(512, 512));
     await flush();
-    expect(firstReady).toHaveBeenCalledTimes(2);
-    expect(secondReady).toHaveBeenCalledTimes(1);
+    expect(redraws).toBe(2);
   });
 
   it("keeps a cached higher bucket as a sharp hit and never requests a lower bucket", async () => {
@@ -466,6 +488,118 @@ describe("raw SVG raster controller cancellation, staleness and timeouts", () =>
     expect(decoder.bitmaps).toHaveLength(2);
     expect(ready).toHaveBeenCalledTimes(2);
     expect(controller.stats().entries).toBe(2);
+  });
+
+  it("cancels sharp work during a gesture, paints the cached underlay, and requests sharp once after settle", async () => {
+    const { client, requests } = immediateClient();
+    const decoder = fakeDecoder();
+    const { controller } = makeController({ client, decodePng: decoder.decodePng });
+    const owner = {};
+    expect(controller.lookupDisplay(lookupRequest({ widthPt: 300, heightPt: 100 }))).toBeNull();
+    await flush();
+    expect(requests).toHaveLength(1);
+    expect(requests[0].targetWidth).toBe(256);
+
+    controller.setGestureActive(owner, true);
+    expect(controller.isGestureActive()).toBe(true);
+    await vi.advanceTimersByTimeAsync(500);
+    expect(requests).toHaveLength(1);
+    const underlay = controller.lookupDisplay(
+      lookupRequest({ widthPt: 300, heightPt: 100, gesture: false }),
+    );
+    expect(underlay).toBe(decoder.bitmaps[0]);
+    expect(requests).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(500);
+    expect(requests).toHaveLength(1);
+
+    controller.setGestureActive(owner, false);
+    expect(controller.isGestureActive()).toBe(false);
+    await vi.advanceTimersByTimeAsync(119);
+    expect(requests).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(requests).toHaveLength(2);
+    expect(requests[1].targetWidth).toBe(512);
+    await flush();
+    expect(controller.lookupDisplay(lookupRequest({ widthPt: 300, heightPt: 100 }))).toBe(
+      decoder.bitmaps[1],
+    );
+  });
+
+  it("returns the placeholder without IPC for a first-visible item during a gesture", async () => {
+    const { client, requests } = immediateClient();
+    const decoder = fakeDecoder();
+    const { controller } = makeController({ client, decodePng: decoder.decodePng });
+    const owner = {};
+    const ready = vi.fn();
+    controller.setGestureActive(owner, true);
+    expect(
+      controller.lookupDisplay(
+        lookupRequest({ widthPt: 100, heightPt: 50, gesture: true, onReady: ready }),
+      ),
+    ).toBeNull();
+    expect(
+      controller.lookupDisplay(
+        lookupRequest({ widthPt: 100, heightPt: 50, gesture: false, onReady: ready }),
+      ),
+    ).toBeNull();
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(requests).toHaveLength(0);
+    expect(ready).not.toHaveBeenCalled();
+    controller.setGestureActive(owner, false);
+    expect(controller.lookupDisplay(lookupRequest({ widthPt: 100, heightPt: 50 }))).toBeNull();
+    await flush();
+    expect(requests).toHaveLength(1);
+    expect(requests[0].targetWidth).toBe(256);
+    expect(controller.lookupDisplay(lookupRequest({ widthPt: 100, heightPt: 50 }))).toBe(
+      decoder.bitmaps[0],
+    );
+  });
+
+  it("does not start a queued sharp job that was waiting behind a preview when a gesture begins", async () => {
+    const { client, calls } = pendingClient();
+    const decoder = fakeDecoder();
+    const { controller } = makeController({ client, decodePng: decoder.decodePng });
+    const owner = {};
+    controller.lookupDisplay(lookupRequest({ widthPt: 300, heightPt: 100 }));
+    expect(calls).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(120);
+    expect(calls).toHaveLength(1);
+    controller.setGestureActive(owner, true);
+    calls[0].deferred.resolve(pngHeader(256, 256));
+    await flush();
+    expect(calls).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(500);
+    expect(calls).toHaveLength(1);
+    controller.setGestureActive(owner, false);
+    controller.lookupDisplay(lookupRequest({ widthPt: 300, heightPt: 100 }));
+    await vi.advanceTimersByTimeAsync(119);
+    expect(calls).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(calls).toHaveLength(2);
+    expect(calls[1].request.targetWidth).toBe(512);
+    calls[1].deferred.resolve(pngHeader(512, 512));
+    await flush();
+    expect(controller.lookupDisplay(lookupRequest({ widthPt: 300, heightPt: 100 }))).toBe(
+      decoder.bitmaps[1],
+    );
+  });
+
+  it("keeps gesture ownership until every active canvas releases it", async () => {
+    const { client, requests } = immediateClient();
+    const { controller } = makeController({ client, decodePng: fakeDecoder().decodePng });
+    const first = {};
+    const second = {};
+    controller.lookupDisplay(lookupRequest({ widthPt: 300, heightPt: 100 }));
+    await flush();
+    controller.setGestureActive(first, true);
+    controller.setGestureActive(second, true);
+    controller.setGestureActive(first, false);
+    expect(controller.isGestureActive()).toBe(true);
+    await vi.advanceTimersByTimeAsync(500);
+    expect(requests).toHaveLength(1);
+    controller.setGestureActive(second, false);
+    await vi.advanceTimersByTimeAsync(120);
+    expect(requests).toHaveLength(2);
   });
 
   it("times out at 15 s into a failed bucket, keeps the preview underlay, notifies once and retries explicitly", async () => {

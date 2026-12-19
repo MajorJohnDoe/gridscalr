@@ -49,3 +49,48 @@ describe("gesture render invalidation", () => {
     expect(controller.isActive).toBe(true);
   });
 });
+
+describe("gesture render lifecycle signal", () => {
+  it("stays in progress through a refresh frame and reports begin and settle edges", () => {
+    const context = {
+      setTransform: vi.fn(),
+      clearRect: vi.fn(),
+      drawImage: vi.fn(),
+      save: vi.fn(),
+      restore: vi.fn(),
+      translate: vi.fn(),
+      scale: vi.fn(),
+      imageSmoothingEnabled: true,
+      imageSmoothingQuality: "low",
+    } as unknown as CanvasRenderingContext2D;
+    const getContext = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(context);
+    const changes: boolean[] = [];
+    const settled = vi.fn();
+    const controller = new GestureRenderController({
+      canvas: document.createElement("canvas"),
+      context,
+      dpr: () => 1,
+      viewport: () => ({ zoom: 1, panX: 0, panY: 0 }),
+      contentKey: () => "page:1",
+      onSettle: settled,
+      onGestureChange: (active) => changes.push(active),
+    });
+    controller.begin("pointer");
+    expect(controller.isGestureInProgress).toBe(true);
+    expect(changes).toEqual([true]);
+    expect(controller.paint()).toBe(true);
+    vi.advanceTimersByTime(150);
+    expect(controller.paint()).toBe(false);
+    expect(controller.isActive).toBe(false);
+    expect(controller.isGestureInProgress).toBe(true);
+    expect(changes).toEqual([true]);
+    controller.afterRedraw();
+    expect(controller.isActive).toBe(true);
+    expect(controller.paint()).toBe(true);
+    controller.end("pointer");
+    expect(controller.isGestureInProgress).toBe(false);
+    expect(changes).toEqual([true, false]);
+    expect(settled).toHaveBeenCalledTimes(1);
+    getContext.mockRestore();
+  });
+});

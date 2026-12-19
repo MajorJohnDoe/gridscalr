@@ -17,6 +17,7 @@ import {
   type RawSvgRenderIpcRequest,
 } from "../src/features/rawSvgRaster";
 import { defaultRawSvgRasterClient } from "../src/features/rawSvgRaster/ipc";
+import { GestureRenderController } from "../src/features/gestureRender";
 import {
   armTool,
   buildRawSvgToolFromResource,
@@ -365,6 +366,39 @@ describe("raw SVG canvas and PNG adapter parity", () => {
     expect(hiddenLayer.draws).toHaveLength(0);
   });
 
+  it("coalesces fresh completion callbacks for two raw items sharing one asset and colour", async () => {
+    const project = makeProject();
+    const layer = layersForKind(project, "draw")[0]!;
+    addItem(project, layer.id, { ...structuredClone(layer.items[0]), id: "item_raw_2" });
+    const client = requestClient();
+    const local = localController(client.client);
+    const redraws = vi.fn();
+    const lookup = (input: Parameters<NonNullable<ItemRenderContext["rawSvgRaster"]>>[0]) =>
+      local.controller.lookupDisplay({
+        ...input,
+        zoom: 1,
+        dpr: 1,
+        gesture: false,
+        onReady: () => {
+          redraws();
+        },
+      });
+    const drawn = fakeContext();
+    drawVisibleItems(
+      drawn.ctx,
+      project,
+      pageIdFor(1),
+      new Map(),
+      contextFor(project, { rawSvgRaster: lookup }).context,
+      BOUNDS,
+      false,
+    );
+    expect(drawn.draws).toHaveLength(0);
+    await flush();
+    expect(client.requests).toHaveLength(1);
+    expect(redraws).toHaveBeenCalledTimes(1);
+  });
+
   it("draws a neutral dashed outline for an invalid or unavailable raster, never black or raw markup", async () => {
     const project = makeProject();
     project.assets.asset_raw = rawSvgAsset({ data: "not-a-data-url" });
@@ -703,6 +737,115 @@ describe("raw SVG PDF export parity", () => {
     expect(options.width).toBeCloseTo(180, 1);
     expect(options.height).toBeCloseTo(80, 1);
     expect(options.rotate).toBeDefined();
+  });
+});
+
+describe("raw SVG gesture scheduling", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  it("stays silent through a long gesture refresh frame and requests sharp once after settle", async () => {
+    const requests: RawSvgRenderIpcRequest[] = [];
+    const render = vi.fn((request: RawSvgRenderIpcRequest) => {
+      requests.push(request);
+      return Promise.resolve(pngHeader(request.targetWidth, request.targetHeight));
+    });
+    const local = localController({ available: () => true, render });
+    const fakeCtx = {
+      setTransform: vi.fn(),
+      clearRect: vi.fn(),
+      drawImage: vi.fn(),
+      save: vi.fn(),
+      restore: vi.fn(),
+      translate: vi.fn(),
+      scale: vi.fn(),
+      imageSmoothingEnabled: true,
+      imageSmoothingQuality: "low",
+    };
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
+      fakeCtx as unknown as CanvasRenderingContext2D,
+    );
+    const owner = {};
+    const redraws = vi.fn();
+    const settled = vi.fn();
+    const lookup = () =>
+      local.controller.lookupDisplay({
+        sha256: RAW_SVG_HASH,
+        data: RAW_SVG_DATA,
+        width: 24,
+        height: 12,
+        widthPt: 300,
+        heightPt: 100,
+        color: "#aabbcc",
+        zoom: 1,
+        dpr: 1,
+        gesture: gesture.isGestureInProgress,
+        onReady: () => redraws(),
+      });
+    const gesture = new GestureRenderController({
+      canvas: document.createElement("canvas"),
+      context: fakeCtx as unknown as CanvasRenderingContext2D,
+      dpr: () => 1,
+      viewport: () => ({ zoom: 1, panX: 0, panY: 0 }),
+      contentKey: () => "page:1",
+      onGestureChange: (active) => local.controller.setGestureActive(owner, active),
+      onSettle: () => {
+        settled();
+        lookup();
+      },
+    });
+
+    expect(lookup()).toBeNull();
+    expect(requests).toHaveLength(1);
+    expect(requests[0].targetWidth).toBe(256);
+    await flush();
+    expect(local.bitmaps).toHaveLength(1);
+
+    gesture.begin("pointer");
+    expect(gesture.isGestureInProgress).toBe(true);
+    await vi.advanceTimersByTimeAsync(500);
+    expect(requests).toHaveLength(1);
+
+    expect(gesture.paint()).toBe(true);
+    await vi.advanceTimersByTimeAsync(150);
+    expect(gesture.paint()).toBe(false);
+    expect(gesture.isActive).toBe(false);
+    expect(gesture.isGestureInProgress).toBe(true);
+
+    expect(lookup()).toBe(local.bitmaps[0]);
+    const staleUnderlay = local.controller.lookupDisplay({
+      sha256: RAW_SVG_HASH,
+      data: RAW_SVG_DATA,
+      width: 24,
+      height: 12,
+      widthPt: 300,
+      heightPt: 100,
+      color: "#aabbcc",
+      zoom: 1,
+      dpr: 1,
+      gesture: false,
+      onReady: () => redraws(),
+    });
+    expect(staleUnderlay).toBe(local.bitmaps[0]);
+    expect(requests).toHaveLength(1);
+
+    gesture.afterRedraw();
+    expect(gesture.isActive).toBe(true);
+    expect(gesture.isGestureInProgress).toBe(true);
+    expect(gesture.paint()).toBe(true);
+    gesture.end("pointer");
+    expect(gesture.isGestureInProgress).toBe(false);
+    expect(settled).toHaveBeenCalledTimes(1);
+    expect(requests).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(119);
+    expect(requests).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(requests).toHaveLength(2);
+    expect(requests[1].targetWidth).toBe(512);
+    await flush();
+    expect(local.bitmaps).toHaveLength(2);
+    expect(redraws).toHaveBeenCalled();
   });
 });
 
