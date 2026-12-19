@@ -1,6 +1,6 @@
 # ADR 0021: Raw SVG fallback via a trusted native renderer
 
-- Status: Accepted; Phase 0 spike and decision for [#611](https://github.com/MajorJohnDoe/gridscalr/issues/611) on epic [#610](https://github.com/MajorJohnDoe/gridscalr/issues/610); schema 33 storage Phase 1 implemented for [#612](https://github.com/MajorJohnDoe/gridscalr/issues/612); the native command, guards and release build Phase 2 implemented for [#613](https://github.com/MajorJohnDoe/gridscalr/issues/613); the raster cache/canvas/PDF pipeline Phase 3 implemented for [#614](https://github.com/MajorJohnDoe/gridscalr/issues/614); the explicit fallback UX Phase 4 ([#615](https://github.com/MajorJohnDoe/gridscalr/issues/615)) remains
+- Status: Accepted; Phase 0 spike and decision for [#611](https://github.com/MajorJohnDoe/gridscalr/issues/611) on epic [#610](https://github.com/MajorJohnDoe/gridscalr/issues/610); schema 33 storage Phase 1 implemented for [#612](https://github.com/MajorJohnDoe/gridscalr/issues/612); the native command, guards and release build Phase 2 implemented for [#613](https://github.com/MajorJohnDoe/gridscalr/issues/613); the raster cache/canvas/PDF pipeline Phase 3 implemented for [#614](https://github.com/MajorJohnDoe/gridscalr/issues/614); the explicit fallback UX Phase 4 implemented for [#615](https://github.com/MajorJohnDoe/gridscalr/issues/615)
 - Date: 2026-12-18
 - Deciders: GridScalr maintainer
 - Supersedes: none
@@ -1329,9 +1329,13 @@ UX contract:
   to 300 DPI, and the browser fallback cannot display or export it. Cancel
   stores nothing. A multi-file picker offers the action per rejected file and
   the confirmation lists exactly the files being converted; there is no
-  auto-select or batch conversion default. `svg_inspect_raw` runs before any
-  write; a rejection creates no asset, tool, resource or undo step and shows
-  the specific localized reason.
+  auto-select or batch conversion default. `svg_inspect_raw` and the 256 px
+  native preview render (with the `#7aa2f7` preview default colour) run before
+  any write; a rejection, render failure, timeout or cap creates no asset, tool,
+  resource or undo step and shows the specific localized reason, and a
+  confirmation dismissed with Cancel/Escape/close while validation is pending
+  aborts before any write. The success version and preview are emitted only
+  after the raster preview has rendered.
 - Stored raw tools reuse the existing set/tool structure (`type: "svg"`,
   `payload.assetKind: "rawSvg"`, `assetHash`, `widthPt`/`heightPt`,
   opacity/rotation) and appear with an explicit raw/raster badge and tooltip;
@@ -1359,7 +1363,8 @@ rules; IO has no model decisions):
 src/features/toolChest/model/rawSvgTool.ts    rawSvg resource checks, payload/from-item/default size,
                                               kind discriminant with svgTool helpers
 src/features/toolChest/io/rawSvgToolIntake.ts raw-byte read once, 2 MiB guard, SHA-256, svg_inspect_raw
-                                              trusted width/height, rawSvg ContentResource; explicit opt-in
+                                              trusted width/height and 256 px preview render validation,
+                                              rawSvg ContentResource; explicit opt-in
 src/features/toolChest/rawSvgResources.ts     project/local home lookup and missing check for rawSvg
 src/features/toolChest/rawSvgTools.ts         batch add/save/update across homes, explicit results
 src/features/toolChest/placingRawSvg.ts       armed snapshot, placement plan, project asset registration,
@@ -1693,6 +1698,72 @@ screenshots change.
   invalidation, IndexedDB field persistence, lazy tile previews and browser
   placeholder). Existing vector SVG/PDF, tile/display-level cache, Tool Chest
   SVG/image/storage and robustness suites remain green.
+
+## Implementation notes (Phase 4)
+
+- **Explicit Tool Chest flow:** the SVG picker/drop result dialog keeps the
+  strict sanitizer first and unchanged for accepted files; only a rejected
+  sanitizer result carries the in-memory source bytes and exposes the per-file
+  **Use raw raster fallback…** action (each rejected file has its own action,
+  with no batch/auto-select default). Choosing it opens
+  `ui/rawSvgFallbackDialog.ts`, which lists exactly the file(s) being converted
+  and states the content-addressed storage cap (2 MiB), native-renderer and
+  bundled-font-only rendering, rejected constructs/limits, item/layer paint
+  fallback with authored paints preserved, raster-at-quantized-sizes / PDF at
+  up to 300 DPI, and browser-fallback inability. Cancel stores nothing; the
+  primary action runs `svg_inspect_raw` and then renders the 256 px native
+  preview with the `#7aa2f7` default colour before a single project or local
+  write; a native rejection, render failure, timeout or cap leaves the dialog
+  open with the localized reason and no partial asset, tool, resource or undo
+  step, so the user can retry or cancel. The confirmation's `onClose` dismissal
+  token is passed through `addRawSvgFilesToSet`/`ingestRawSvgToolInput` and
+  checked around every await and immediately before the write, so
+  Cancel/Escape/header close during pending inspection or preview rendering can
+  never commit after dismissal. The success result carries the rendered preview
+  PNG bytes and the result row renders only that validated PNG. The source file
+  is read once in `io/svgToolIntake.ts` and the bytes are passed to
+  `io/rawSvgToolIntake.ts`; `svg_inspect_raw` is the only dimension source and
+  the shared Phase 3 controller supplies the preview render.
+- **Homes, placement, save and exchange:** `rawSvgTools.ts` adds each confirmed
+  candidate to one project set in one store mutation (one undo step) or one
+  local-library write, dedupes source bytes by hash, and saves/updates a placed
+  rawSvg item across homes; `rawSvgResources.ts` resolves project/local
+  references and reports missing resources. `placingRawSvg.ts` builds the
+  ordinary annotation image item, registers a local raw resource in the same
+  mutation and supplies the `#7aa2f7` default-colour ghost/render lookup;
+  `placingSvg.ts` delegates raw branches to it. Tiles show an explicit **Raw**
+  badge, hint and missing-resource label with the Phase 3 native raster
+  thumbnail; intake validates the 256 px PNG through the shared controller
+  before the write and `ui/rawSvgPreview.ts` renders only those returned PNG
+  bytes synchronously, with no swallowed post-write preview failure and no raw
+  markup in the DOM. `svgToolDialog.ts`, `svgRejection.ts`, the save dialog (raw selection
+  detection, **Save as raw SVG tool…** labels, raw update), inspector/context
+  menu labels, `index.ts` and `styles/toolChestRawSvg.css` are the thin
+  integration points. Browser fallback detects `rawSvgRendererAvailable()` false
+  and disables the action with a visible desktop-only explanation.
+- **Tests and verification:** `tests/toolChestRawSvg.test.ts` and
+  `tests/toolChestRawSvgUi.test.ts` cover the accepted-vs-rejected flow,
+  single-read hash and inspect arguments, caps/errors/timeouts/browser refusal,
+  preview render validation before write with injected failure/timeout and
+  retry, deferred-inspect Cancel/Escape/header-close cancellation with no
+  project or local write, confirmation/cancel/retry and per-file multi-file
+  action, project/local writes/undo/dedup/snapshot omission, save/update across
+  homes, exchange v2, package and copy plumbing, placement/ghost/default colour
+  and hidden/locked/
+  view-only/missing-resource refusals, **Raw** badge/raster preview/missing
+  label, EN/SV copy and no raw markup in the DOM. Browser gates include the real
+  file-picker fallback (`test:canvas`) and the new result-dialog surface in
+  accessibility, touch-target and UI-scale checks; a read-only local corpus run
+  outside git (501 files) confirmed the 482 accepted / 19 rejected sanitizer
+  baseline, hashed/inspected all 19 rejected files through the TS raw intake and
+  inspected/rendered all 501 files at 256 px through the native renderer with no
+  corpus file committed. Documentation was updated in `docs/user-guide.md`/`.sv.md`,
+  `docs/workflows.md`/`.sv.md`, `docs/limitations.md`, `docs/architecture.md`,
+  `docs/project-file.md`, `docs/security-policy.md`, `docs/testing.md`,
+  `docs/roadmap.md`, `README.md`, `AGENTS.md` and ADR 0019/0020.
+- **No format or shell change:** schema stays 33, exchange stays v2,
+  IndexedDB stays v1, and no Rust command, dependency, CSP, capability,
+  `security/policy.json` entry or app-version bump is added in this phase.
 
 ## Alternatives rejected
 

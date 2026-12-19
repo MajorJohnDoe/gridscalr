@@ -18,6 +18,7 @@ import {
   openDemoProject,
   openMarkupsItem,
   openPlacedTableInspector,
+  openRawSvgFallbackResultDialog,
   openScheduleBuilder,
   openScheduleCsvImport,
   openSchedulePlacementDialog,
@@ -219,6 +220,21 @@ try {
     await page.locator("[data-toolchest-btn]").click();
     await page.locator(".toolchest-panel").waitFor();
     await analyze(page, checkFor(theme, "tool-chest"), ".toolchest-panel");
+    const rawResults = await openRawSvgFallbackResultDialog(page);
+    const rawResultsCheck = checkFor(theme, "raw-svg-fallback-results");
+    await expectFocusInside(page, ".dialog-layer.is-top .modal", rawResultsCheck);
+    assert.equal(
+      await rawResults.locator(".toolchest-raw-fallback-btn").isDisabled(),
+      true,
+      `${theme.label} ${rawResultsCheck.surfaceLabel}: the browser fallback raw action should be disabled`,
+    );
+    await analyze(page, rawResultsCheck, ".dialog-layer.is-top .modal");
+    await page.keyboard.press("Escape");
+    await rawResults.waitFor({ state: "detached" });
+    if (!(await page.locator(".toolchest-panel").isVisible())) {
+      await page.locator("[data-toolchest-btn]").click();
+      await page.locator(".toolchest-panel").waitFor();
+    }
     await page.locator('.dock-tab[data-tab="pages"]').click();
     await page.locator(".toolchest-panel").waitFor({ state: "detached" });
 

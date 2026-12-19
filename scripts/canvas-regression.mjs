@@ -980,7 +980,72 @@ try {
   await page.keyboard.press("Control+z");
   await page.waitForTimeout(120);
   assert.equal(await itemById(svgId), null, "undo should remove the placed SVG");
+
+  // 16. Browser fallback raw SVG fallback: accepted files import as vectors,
+  // rejected files show the disabled raw action and desktop-only explanation.
+  const beforeBrowserTools = await page.evaluate(
+    () => window.__gridscalr.store.project.toolChest.sets[0].tools.length,
+  );
+  const svgChooserPromise = page.waitForEvent("filechooser");
+  await page.locator(".toolchest-set-svg-btn").first().click();
+  const svgChooser = await svgChooserPromise;
+  await svgChooser.setFiles([
+    {
+      name: "Vector.svg",
+      mimeType: "image/svg+xml",
+      buffer: Buffer.from(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><rect x="1" y="1" width="18" height="18" fill="#00aa55"/></svg>',
+        "utf8",
+      ),
+    },
+    {
+      name: "Complex.svg",
+      mimeType: "image/svg+xml",
+      buffer: Buffer.from(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 12"><text x="1" y="10">Complex fallback</text></svg>',
+        "utf8",
+      ),
+    },
+  ]);
+  const svgDialog = page.getByRole("dialog", { name: "SVG tool results" });
+  await svgDialog.waitFor();
+  await page.waitForTimeout(180);
+  assert.ok(
+    (await svgDialog.textContent())?.includes("1 added, 1 rejected"),
+    "the browser picker should accept the vector SVG and reject the complex one",
+  );
+  const rawAction = svgDialog.locator(".toolchest-raw-fallback-btn");
+  assert.equal(await rawAction.isDisabled(), true, "the raw fallback action should be disabled");
+  const rawNote = svgDialog.locator(".toolchest-raw-disabled-note");
+  assert.ok(
+    (await rawNote.textContent())?.includes("desktop app's native renderer") &&
+      (await rawNote.textContent())?.includes("Supported SVG files still import as vectors"),
+    "the browser fallback should explain that the raw renderer is desktop-only",
+  );
+  const browserState = await page.evaluate(() => {
+    const project = window.__gridscalr.store.project;
+    return {
+      tools: project.toolChest.sets[0].tools.length,
+      assets: Object.values(project.assets).map((asset) => ({
+        kind: asset.kind ?? "",
+        hasArtwork: Boolean(asset.svg),
+      })),
+    };
+  });
+  assert.equal(
+    browserState.tools,
+    beforeBrowserTools + 1,
+    "only the accepted vector SVG should add a tool",
+  );
+  assert.equal(
+    browserState.assets.some(
+      (asset) => asset.kind === "rawSvg" || (!asset.kind && !asset.hasArtwork),
+    ),
+    false,
+    "the rejected file must not create a raw asset without confirmation",
+  );
   await page.keyboard.press("Escape");
+  await svgDialog.waitFor({ state: "detached" });
 
   assert.deepEqual(pageErrors, [], `page errors: ${pageErrors.join("; ")}`);
   console.log(

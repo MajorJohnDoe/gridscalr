@@ -13,6 +13,7 @@ import {
   openDemoProject,
   openMarkupsItem,
   openPlacedTableInspector,
+  openRawSvgFallbackResultDialog,
   openScheduleBuilder,
   openScheduleCsvImport,
   openSchedulePlacementDialog,
@@ -132,6 +133,14 @@ try {
   await page.locator("[data-toolchest-btn]").click();
   await page.locator(".toolchest-panel").waitFor();
   await collect("tool-chest", ".toolchest-panel");
+  const rawResults = await openRawSvgFallbackResultDialog(page);
+  await collect("raw-svg-fallback-results", ".dialog-layer.is-top .modal");
+  await page.keyboard.press("Escape");
+  await rawResults.waitFor({ state: "detached" });
+  if (!(await page.locator(".toolchest-panel").isVisible())) {
+    await page.locator("[data-toolchest-btn]").click();
+    await page.locator(".toolchest-panel").waitFor();
+  }
   await page.locator(".toolchest-tile").first().click();
   await settlePage(page);
   await collect("image-overrides", ".context-bar");

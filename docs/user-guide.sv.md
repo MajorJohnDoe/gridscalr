@@ -1520,6 +1520,43 @@ fältuppsättning eller urval.
   (aldrig en inbäddad rasterbild), och en saknad eller ogiltig resurs ritar
   ingenting i stället för svart. Att redigera en placerad SVG ändrar aldrig
   verktyget och att uppdatera verktyget ändrar aldrig placerade objekt.
+- **Rå SVG-fallback.** När den strikta saneringen avvisar en `.svg`-fil visar
+  resultatdialogen fortfarande den specifika orsaken och, i skrivbordsappen, en
+  åtgärd per fil: **Använd rå rasterfallback…**; accepterade SVG-filer behåller
+  exakt den normaliserade vektorvägen och ingenting faller tillbaka automatiskt.
+  När du väljer åtgärden öppnas en bekräftelse som listar exakt vilka filer som
+  konverteras och förklarar att de ursprungliga källbyten (högst 2 MiB) lagras
+  innehållsadresserat i valda projektet eller datorbiblioteket, att renderingen
+  bara använder skrivbordsappens inbyggda renderare och medföljande typsnittet
+  Liberation Sans, att skript, `foreignObject`, externa referenser och ej stödda
+  eller för stora konstruktioner (inklusive `feTurbulence`, för stora filter,
+  mönster eller isolering samt kloning av inbäddade bilder) avvisas, att saknade
+  eller ogiltiga färger faller tillbaka på objektets eller lagrets färg medan
+  angivna färger inklusive svart behålls, och att resultatet är raster i
+  kvantiserade storlekar (upp till 4096 px och 16 megapixlar) i stället för
+  skalbar vektor: PDF-exporten bäddar in en rasterbild på upp till 300 DPI och
+  webbläsarförhandsvisningen kan varken visa eller exportera den. Bekräftelse
+  kör den inbyggda `svg_inspect_raw`-kontrollen och renderar 256 px-förhandsvisningen
+  med den inbyggda renderaren innan något skrivs; en renderingsavvisning eller
+  timeout visar den lokaliserade orsaken och skapar inget objekt, inget verktyg
+  och inget ångrasteg, och **Avbryt**, Escape eller stängning av dialogen medan
+  kontrollen pågår lagrar ingenting. Resultatraden och förhandsvisningen visas
+  först när den rasterförhandsvisningen har renderats. I webbläsarförhandsvisningen är
+  åtgärden avaktiverad med en synlig förklaring att den inbyggda renderaren bara
+  finns i skrivbordsappen, medan stödda vektor-SVG:er fortfarande importeras
+  normalt. Bekräftade rå SVG-fallbackverktyg har ett tydligt **Rå**-märke och en
+  verktygstips på rutan, en inbyggd rasterminiatyr och befintlig
+  kopieringsplacering, tillfälliga överstyrningar för rotation/opacitet/storlek,
+  regler för dolda/låsta/skrivskyddade lägen och ritlagerobjektsbeteende;
+  identiska råa källbyten dedupliceras med hash. Ett placerat rått SVG-objekt kan
+  sparas med **Spara som rå SVG-verktyg…** (Projektet, Den här datorn eller
+  Båda) och uppdateras med **Uppdatera verktyg från urval…** som andra
+  SVG-verktyg; verktyg kopieras mellan hem, följer med i `.gridscalr-tools`
+  version 2 och projektpaket och städas med de befintliga resursbudgetarna. Rå
+  markup skickas aldrig till webbläsargränssnittet, DOM eller ett bildelement;
+  fullständiga gränser och reproducerbarhetsanteckningar finns i
+  [Kända begränsningar](limitations.md). Källfilen läses en gång och ändras eller
+  refereras aldrig.
 - **Fältuppsättningsverktyg.** En sparad projektfältuppsättning kan ligga i
   vilket eget set som helst som ett fältuppsättningsverktyg i tillämpningsläge
   (ingen separat kategori i verktygsfältet). Spara ett med **Spara som
@@ -3226,7 +3263,7 @@ infogas vid en vald position. Att ta bort en sida är en separat, explicit
 åtgärd: den sidans objekt och sidtillstånd tas bort, senare sidor behåller
 sina stabila ID:n, och åtgärden kan inte ångras.
 
-Schema version 33 är det aktuella formatet. Schema 33 lägger till den additiva resurstypen `rawSvg` för projektresurser och Verktygslådan: avgränsade ogenomskinliga råa SVG-källbytes i den befintliga base64-datakanalen, innehållsadresserade med SHA-256 över de avkodade byten och med betrodda inbyggda bredd- och höjdvärden, aldrig blandade med normaliserad `svg`-grafik och aldrig tolkade eller renderade av webbläsargränssnittet. Migreringen från schema 32 lägger inte till något, så äldre projekt beter sig som förut och en äldre version vägrar en schema 33-fil i stället för att tappa nya data. Den inbyggda renderaren, rasterpipelinen för visning/export och de explicita valen för rå källa kommer i senare faser. Schema 32 utökade den normaliserade sanerade SVG-grafiken med valfria lokala `clipPath`-definitioner och referenser; migreringen från schema 31 lägger inte till något. Schema 31 lade till de sparade formerna för bild-, SVG-, fältuppsättnings- och urvalsverktyg i Verktygslådan, innehållsadresserade projektresursfält (`kind`, `sha256`) och normaliserad sanerad SVG-grafik; migreringen från schema 30 lägger inte till något. Flödena för bild-, SVG-, fältuppsättnings- och urvalsverktyg använder dessa sparade ögonblicksbilder. Schema 30 lade till det valfria projektets verktygslåda (`toolChest`) för egna verktygsset och den valfria `dynamicText`-posten på textbärande objekt, och migreringen från schema 29 lade inte till något av dem. Det behåller etikettstorlekarna
+Schema version 33 är det aktuella formatet. Schema 33 lägger till den additiva resurstypen `rawSvg` för projektresurser och Verktygslådan: avgränsade ogenomskinliga råa SVG-källbytes i den befintliga base64-datakanalen, innehållsadresserade med SHA-256 över de avkodade byten och med betrodda inbyggda bredd- och höjdvärden, aldrig blandade med normaliserad `svg`-grafik och aldrig tolkade eller infogade i webbläsargränssnittet eller DOM. Migreringen från schema 32 lägger inte till något, så äldre projekt beter sig som förut och en äldre version vägrar en schema 33-fil i stället för att tappa nya data. En `.svg`-fil som saneringen avvisar kan lagras som rawSvg först efter den explicita bekräftelsen per fil i **Använd rå rasterfallback…**; skrivbordsappens avgränsade inbyggda Rust-renderare inspekterar och rasteriserar byten på en bakgrundstråd i kvantiserade storlekar (upp till 4096 px / 16 megapixlar), så ritduk, PNG och PDF blir raster och PDF bäddar in en rasterbild på upp till 300 DPI. Rå markup skickas aldrig till WebView, ett bildelement eller en webbläsares SVG-motor; webbläsarförhandsvisningen avaktiverar fallbackåtgärden med en synlig förklaring och vägrar rå export, medan stödda vektor-SVG:er behåller sin äkta vektorväg. Rå fallbackverktyg kan sparas, kopieras, bytas ut i `.gridscalr-tools` version 2 och paketeras med projektet, och deras råa nyttolaster hålls utanför ångraögonblicksbilder men återställs via den körtidsbaserade nyttolastmappen. Schema 32 utökade den normaliserade sanerade SVG-grafiken med valfria lokala `clipPath`-definitioner och referenser; migreringen från schema 31 lägger inte till något. Schema 31 lade till de sparade formerna för bild-, SVG-, fältuppsättnings- och urvalsverktyg i Verktygslådan, innehållsadresserade projektresursfält (`kind`, `sha256`) och normaliserad sanerad SVG-grafik; migreringen från schema 30 lägger inte till något. Flödena för bild-, SVG-, fältuppsättnings- och urvalsverktyg använder dessa sparade ögonblicksbilder. Schema 30 lade till det valfria projektets verktygslåda (`toolChest`) för egna verktygsset och den valfria `dynamicText`-posten på textbärande objekt, och migreringen från schema 29 lade inte till något av dem. Det behåller etikettstorlekarna
 och låsningarna innanför arean från schema 16, OCR-data per sida från
 schema 17, typerna radie/diameter/båge från schema 18, vinkel-, lutnings-
 och volymmätningarna med ett valfritt `depth` från schema 19,

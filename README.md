@@ -509,7 +509,7 @@ undo step. `src/app/exportFlows.ts` writes the schedule CSV;
 snapshot/apply/execute model, the factory catalogue, the **New takeoff job…** wizard in the
 Takeoff tab and save-as-template into the project or the app-local template
 library, including the optional reference tile in a compatible Tool Chest set.
-`src/features/rawSvgRaster/` owns the Phase 3 raw SVG fallback pipeline:
+`src/features/rawSvgRaster/` owns the raw SVG fallback raster pipeline:
 quantized 256–4096 px display buckets from the placed rectangle, view zoom and
 DPR, a session-only 128 MiB LRU bitmap cache keyed by content hash, target box,
 lowercase default colour and renderer version, one single-flight native render
@@ -520,8 +520,20 @@ native-rendered bitmap with ordinary layer/item visibility, lock, opacity,
 rotation and crop rules; PDF embeds a 300 DPI-capped raster image and fails with
 a localized error naming affected items instead of omitting or drawing black,
 and the browser fallback draws a neutral dashed outline and refuses raw export.
-Raw markup never reaches `Image`, the DOM or an SVG API. The explicit fallback
-import/drop controls remain Phase 4.
+Raw markup never reaches `Image`, the DOM or an SVG API.
+`src/features/toolChest/io/rawSvgToolIntake.ts`, `rawSvgTools.ts`,
+`rawSvgResources.ts`, `placingRawSvg.ts` and `ui/rawSvgFallbackDialog.ts` own the
+explicit Tool Chest fallback flow: accepted SVGs keep the normalized vector path
+unchanged, a sanitizer-rejected file gets a per-file **Use raw raster
+fallback…** action and confirmation naming the file and the storage, native
+renderer, paint, limit, raster-PDF and browser-fallback rules, `svg_inspect_raw`
+and the 256 px `#7aa2f7` native preview render run before one project or library
+write, dismissal while validation is pending or a rejection stores nothing,
+and the browser fallback disables the action with a visible desktop-only
+explanation. Confirmed raw tools carry a **Raw** badge and native raster
+preview, dedupe source bytes by hash, save from a placed rawSvg item, copy
+between homes, exchange in v2 and package with the project without exposing raw
+markup to the DOM.
 `src/features/toolChest/model/imageTool.ts` and `model/imagePlacement.ts` own
 image-tool payloads, content references, placement geometry and temporary
 session overrides; `io/imageToolIntake.ts` reuses the image import limits and
@@ -613,16 +625,18 @@ unverified until that changes.
 <!-- schema-freeze: 33 -->
 
 GridScalr is pre-1.0 and uses schema 33 for project files. Schema 33 adds the
-explicit content-addressed `rawSvg` asset and resource kind for the deferred
+explicit content-addressed `rawSvg` asset and resource kind for the explicit
 native-renderer fallback (ADR 0021): bounded raw SVG source bytes travel only
 as an opaque base64 data URL keyed by the lowercase SHA-256 of the decoded
 bytes, with trusted intrinsic width and height, and are never mixed with
 normalized `svg` artwork. Model and UI code never parse, render or insert raw
 markup into the DOM. The bounded native Rust renderer commands (`svg_inspect_raw`
 and `svg_render_raw`) inspect and rasterize these bytes on the desktop shell; the
-Phase 3 raster cache/canvas/PNG/PDF pipeline and previews are implemented, and
-the explicit fallback import/drop UI remains Phase 4. Its 32 → 33 migration
-adds nothing to existing projects. Schema 32
+shared raster cache/canvas/PNG/PDF pipeline, previews and the explicit Tool Chest
+per-file confirmation flow are implemented, with the browser fallback disabling
+the raw action with a desktop-only explanation while supported vector SVGs keep
+their true-vector path. Its 32 → 33 migration adds nothing to existing projects.
+Schema 32
 extended the normalized sanitized SVG artwork from schema 31 with optional local
 `clipPath` definitions and references, with an additive 31 → 32 migration that
 adds nothing to existing projects. Schema 31 adds the Phase 2 Verktygslådan

@@ -294,7 +294,8 @@ export {
   type SvgToolAddResult,
   type SvgToolAddStatus,
 } from "./svgTools";
-export { svgRejectionMessage } from "./svgRejection";
+export * from "./rawSvgTools";
+export { rawSvgRejectionMessage, svgRejectionMessage } from "./svgRejection";
 export { addSvgFilesWithDialog, openAddSvgToolsFlow, showSvgToolResults } from "./ui/svgToolDialog";
 export { svgArtworkPreview } from "./ui/svgPreview";
 export { svgOverrideControls } from "./ui/svgOverridesBar";
@@ -310,6 +311,7 @@ export {
   type SvgToolInput,
   type SvgToolIntakeResult,
 } from "./io/svgToolIntake";
+export * from "./io/rawSvgToolIntake";
 export {
   cachedSvgThumbnail,
   clearSvgThumbnailMemoryForTests,

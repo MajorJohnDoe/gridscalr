@@ -1,6 +1,6 @@
 # ADR 0019: Verktygslådan resources, schema 31, IndexedDB library and exchange v2
 
-- Status: Accepted; Phase 2A foundation implemented for [#577](https://github.com/MajorJohnDoe/gridscalr/issues/577) on epic [#572](https://github.com/MajorJohnDoe/gridscalr/issues/572); normalized SVG artwork additively extended with schema 32 local clipPath data (ADR 0020, issue [#601](https://github.com/MajorJohnDoe/gridscalr/issues/601)); schema 33 raw SVG fallback asset/resource kind amended (ADR 0021, issue [#612](https://github.com/MajorJohnDoe/gridscalr/issues/612))
+- Status: Accepted; Phase 2A foundation implemented for [#577](https://github.com/MajorJohnDoe/gridscalr/issues/577) on epic [#572](https://github.com/MajorJohnDoe/gridscalr/issues/572); normalized SVG artwork additively extended with schema 32 local clipPath data (ADR 0020, issue [#601](https://github.com/MajorJohnDoe/gridscalr/issues/601)); schema 33 raw SVG fallback asset/resource kind amended (ADR 0021, issue [#612](https://github.com/MajorJohnDoe/gridscalr/issues/612)); explicit per-file raw SVG fallback UX implemented (ADR 0021, issue [#615](https://github.com/MajorJohnDoe/gridscalr/issues/615))
 - Date: 2026-12-17
 - Deciders: GridScalr maintainer
 - Supersedes: none
@@ -139,7 +139,9 @@ exception: a content-addressed `rawSvg` asset/resource stores bounded opaque
 raw SVG source bytes in the existing base64 data channel, keyed by the SHA-256
 of the decoded bytes and never mixed with normalized `svg` artwork. Model, UI
 and browser code never parse, render or insert that markup into DOM/WebView;
-only the deferred native Rust renderer may consume it. Schema 31 defines the
+only the native Rust renderer may consume it, and a rawSvg tool or asset is
+created only through the explicit per-file confirmation flow (ADR 0021 Phase 4).
+Schema 31 defines the
 normalized primitive model in `src/model/svgArtwork.ts`:
 
 ```ts

@@ -1,4 +1,5 @@
 import { t } from "../../i18n";
+import { rawSvgFailureReason } from "../rawSvgRaster";
 
 /**
  * Localized specific SVG import rejection reasons (ADR 0020). Codes come from
@@ -123,4 +124,19 @@ function errorKey(code: string): RejectionKey {
 /** Localized specific rejection reason for one sanitizer/intake code. */
 export function svgRejectionMessage(code: string, detail?: string): string {
   return t(errorKey(code), { name: detail ?? "" });
+}
+
+/**
+ * Localized reason for an explicit raw SVG fallback intake failure. Native
+ * renderer/inspection codes map through the Phase 2 `error.svg*` catalog;
+ * unsupported/oversize/read/write codes reuse the SVG intake messages.
+ */
+export function rawSvgRejectionMessage(code: string, detail?: string): string {
+  if (code === "rawSvgTooLarge") return rawSvgFailureReason({ code: "svgTooLarge", detail: "" });
+  if (code === "invalidRawSvgSize")
+    return rawSvgFailureReason({ code: "svgInvalidSize", detail: "" });
+  if (code.startsWith("svg") || code.startsWith("rawSvg")) {
+    return rawSvgFailureReason({ code, detail: detail ?? "" });
+  }
+  return svgRejectionMessage(code, detail);
 }

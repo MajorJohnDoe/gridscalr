@@ -10,6 +10,7 @@ import {
   openCustomFieldsDialog,
   openDemoProject,
   openPlacedTableInspector,
+  openRawSvgFallbackResultDialog,
   openScheduleBuilder,
   openScheduleCsvImport,
   openSchedulePlacementDialog,
@@ -251,6 +252,16 @@ try {
       toolChest.overflow <= 1,
       `${viewport.label}: the Tool Chest panel clips ${toolChest.overflow}px horizontally`,
     );
+    await assertDialogFits(
+      page,
+      `${viewport.label} Raw SVG fallback results`,
+      () => openRawSvgFallbackResultDialog(page),
+      "SVG tool results",
+    );
+    if (!(await page.locator(".toolchest-panel").isVisible())) {
+      await page.locator("[data-toolchest-btn]").click();
+      await page.locator(".toolchest-panel").waitFor();
+    }
     await page.locator('.dock-tab[data-tab="pages"]').click();
     const selectionSave = await assertDialogFits(
       page,

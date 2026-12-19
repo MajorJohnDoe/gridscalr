@@ -11,10 +11,10 @@ import type { ToolChestSource } from "../model/sourceFilter";
 import {
   canonicalizeTokenTemplate,
   localizeTokenTemplate,
-  localizedTokenName,
   resolveTokenTemplate,
   templateHasTokens,
 } from "../model/tokens";
+import { isRawSvgTool } from "../model/rawSvgTool";
 import { copyToolToSetForHome, saveSelectionAsTool, updateToolFromSelection } from "../tools";
 import {
   saveImageSelectionAsTool,
@@ -27,8 +27,24 @@ import {
   selectedSvgCanBecomeTool,
   updateSvgToolFromSelection,
 } from "../svgTools";
+import {
+  saveRawSvgSelectionAsTool,
+  selectedItemIsRawSvgAsset,
+  selectedRawSvgCanBecomeTool,
+  updateRawSvgToolFromSelection,
+} from "../rawSvgTools";
 import { currentTokenValues, setsForHome } from "../state";
 import { openSelectionToolSaveDialog } from "./selectionSaveDialog";
+import {
+  saveToolConfirmLabel,
+  saveToolCopyHintKey,
+  saveToolDialogTitle,
+  saveToolFailedKey,
+  saveToolSavedKey,
+  saveToolSelectionErrorKey,
+  type SaveToolKind,
+} from "./toolSaveLabels";
+import { tokenInsertRow } from "./tokenInsertRow";
 
 /**
  * Save-from-selection, update-from-selection and add-to-set dialogs. The
@@ -36,21 +52,6 @@ import { openSelectionToolSaveDialog } from "./selectionSaveDialog";
  * template; the writes go through the controller (`tools.ts`), so the
  * dialog never touches the store directly.
  */
-
-function tokenInsertRow(target: HTMLTextAreaElement): HTMLElement {
-  const row = el("div", "toolchest-token-row");
-  for (const key of ["user", "date", "time"] as const) {
-    const btn = el("button", "btn btn-small btn-ghost") as HTMLButtonElement;
-    btn.type = "button";
-    btn.textContent = `${t(`toolChest.token.insert${key[0].toUpperCase()}${key.slice(1)}` as never)} ${localizedTokenName(key)}`;
-    btn.addEventListener("click", () => {
-      target.value = `${target.value}${localizedTokenName(key)}`;
-      target.focus();
-    });
-    row.append(btn);
-  }
-  return row;
-}
 
 export async function openSaveToolDialog(): Promise<boolean> {
   if (store.ui.selection.length > 1) return openSelectionToolSaveDialog();
@@ -71,16 +72,24 @@ export async function openSaveToolDialog(): Promise<boolean> {
     return false;
   }
   const baseType = toolTypeForItem(item);
-  const type = baseType === "image" && selectedSvgCanBecomeTool() ? "svg" : baseType;
+  const normalizedSvg = selectedSvgCanBecomeTool();
+  const rawSvgSelected = selectedRawSvgCanBecomeTool();
+  const rawSvgAssetPresent = selectedItemIsRawSvgAsset();
+  const type = baseType === "image" && (normalizedSvg || rawSvgSelected) ? "svg" : baseType;
+  const saveKind: SaveToolKind =
+    type === "svg"
+      ? rawSvgSelected && !normalizedSvg
+        ? "rawSvg"
+        : "svg"
+      : type === "image"
+        ? "image"
+        : "other";
   if (!type) {
     toast(t("toolChest.unsupportedItem"), "warning");
     return false;
   }
   if (type === "image" && !selectedImageCanBecomeTool()) {
-    toast(
-      t(selectedItemIsSvgAsset() ? "toolChest.svg.invalid" : "toolChest.imageMissing"),
-      "warning",
-    );
+    toast(t(saveToolSelectionErrorKey(selectedItemIsSvgAsset(), rawSvgAssetPresent)), "warning");
     return false;
   }
 
@@ -183,13 +192,8 @@ export async function openSaveToolDialog(): Promise<boolean> {
     type === "measure" || type === "count" || type === "symbol" ? "properties" : "copy";
   if (type === "image" || type === "svg") {
     mode = "copy";
-    body.append(
-      el(
-        "p",
-        "settings-note",
-        t(type === "svg" ? "toolChest.svg.copyOnlyHint" : "toolChest.image.copyOnlyHint"),
-      ),
-    );
+    const copyHintKey = saveToolCopyHintKey(saveKind);
+    if (copyHintKey) body.append(el("p", "settings-note", t(copyHintKey)));
   } else {
     const modeField = el("div", "field");
     modeField.append(el("span", "field-label", t("toolChest.toolMode")));
@@ -252,28 +256,12 @@ export async function openSaveToolDialog(): Promise<boolean> {
   }
 
   const result = await showModal({
-    title: t(
-      type === "svg"
-        ? "toolChest.saveSvgToolTitle"
-        : type === "image"
-          ? "toolChest.saveImageToolTitle"
-          : "toolChest.saveToolTitle",
-    ),
+    title: saveToolDialogTitle(saveKind),
     body,
     wide: true,
     actions: [
       { label: t("common.cancel"), value: "__cancel__", ghost: true },
-      {
-        label: t(
-          type === "svg"
-            ? "toolChest.saveSvgAsTool"
-            : type === "image"
-              ? "toolChest.saveImageAsTool"
-              : "toolChest.saveAsTool",
-        ),
-        value: "save",
-        primary: true,
-      },
+      { label: saveToolConfirmLabel(saveKind), value: "save", primary: true },
     ],
     onValidate: (value) => {
       if (value !== "save") return null;
@@ -296,36 +284,27 @@ export async function openSaveToolDialog(): Promise<boolean> {
   const targetHomes = both ? (["project", "local"] as const) : [home];
   const setIds = creating ? {} : { [home]: setId };
   const newSetName = creating ? newSetInput.value.trim() : undefined;
+  const saveRequest = { name, homes: [...targetHomes], setIds, newSetName };
   const saved =
     type === "svg"
-      ? await saveSvgSelectionAsTool({ name, homes: [...targetHomes], setIds, newSetName })
+      ? saveKind === "rawSvg"
+        ? await saveRawSvgSelectionAsTool(saveRequest)
+        : await saveSvgSelectionAsTool(saveRequest)
       : type === "image"
-        ? await saveImageSelectionAsTool({ name, homes: [...targetHomes], setIds, newSetName })
+        ? await saveImageSelectionAsTool(saveRequest)
         : saveSelectionAsTool({
-            name,
+            ...saveRequest,
             mode,
-            homes: [...targetHomes],
-            setIds,
-            newSetName,
             textTemplate: templateInput
               ? canonicalizeTokenTemplate(templateInput.value)
               : undefined,
           });
   if (saved) {
-    toast(
-      t(
-        type === "svg"
-          ? "toolChest.svg.saved"
-          : type === "image"
-            ? "toolChest.image.saved"
-            : "toolChest.saveToolSaved",
-      ),
-      "success",
-    );
+    toast(t(saveToolSavedKey(saveKind)), "success");
     return true;
   }
-  if (type === "svg") toast(t("toolChest.svg.saveFailed"), "warning");
-  else if (type === "image") toast(t("toolChest.image.saveFailed"), "warning");
+  const failedKey = saveToolFailedKey(saveKind);
+  if (failedKey) toast(t(failedKey), "warning");
   return false;
 }
 
@@ -347,7 +326,9 @@ export async function openUpdateToolDialog(
   if (result !== "update") return false;
   const saved =
     tool.type === "svg"
-      ? await updateSvgToolFromSelection(home, setId, tool.id)
+      ? isRawSvgTool(tool)
+        ? await updateRawSvgToolFromSelection(home, setId, tool.id)
+        : await updateSvgToolFromSelection(home, setId, tool.id)
       : tool.type === "image"
         ? await updateImageToolFromSelection(home, setId, tool.id)
         : updateToolFromSelection(home, setId, tool.id);

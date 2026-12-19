@@ -660,6 +660,35 @@ export async function openSelectionToolSaveDialog(page, labels = captureLabels("
 }
 
 /**
+ * Opens the Tool Chest SVG result dialog with one sanitizer-rejected file
+ * through the real picker, so the browser fallback gates inspect the disabled
+ * raw SVG fallback action and its visible desktop-only explanation.
+ */
+export async function openRawSvgFallbackResultDialog(page) {
+  const panel = page.locator(".toolchest-panel");
+  if ((await panel.count()) === 0) {
+    await page.locator("[data-toolchest-btn]").click();
+    await panel.waitFor();
+  }
+  const addSvg = page.locator(".toolchest-set-svg-btn").first();
+  await addSvg.waitFor();
+  const chooserPromise = page.waitForEvent("filechooser");
+  await addSvg.click();
+  const chooser = await chooserPromise;
+  await chooser.setFiles({
+    name: "Complex.svg",
+    mimeType: "image/svg+xml",
+    buffer: Buffer.from(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 12"><text x="1" y="10">Complex fallback</text></svg>',
+      "utf8",
+    ),
+  });
+  const dialog = page.getByRole("dialog", { name: "SVG tool results" });
+  await dialog.waitFor();
+  return dialog;
+}
+
+/**
  * Removes every saved takeoff table and its placements so the Takeoff tab
  * renders the no-table preview. Only the documentation capture uses it: the demo
  * project ships one table, and the preview state must be documented from the

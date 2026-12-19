@@ -1,0 +1,93 @@
+/* Verktygslådan raw SVG fallback: explicit action, confirmation warning list,
+   native raster preview and raw/raster badge. Theme tokens only. */
+
+.toolchest-svg-result.is-raw-added,
+.toolchest-svg-result.is-raw-candidate {
+  flex-wrap: wrap;
+}
+
+.toolchest-raw-fallback-btn {
+  flex: 0 0 auto;
+  margin-left: auto;
+  min-height: 24px;
+}
+
+.toolchest-raw-fallback-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.toolchest-raw-disabled-note {
+  margin: 0;
+  padding: 6px 8px;
+  border-left: 2px solid var(--status-warning);
+  background: var(--surface-sunken);
+  color: var(--text-primary);
+}
+
+.toolchest-raw-dialog {
+  gap: 8px;
+}
+
+.toolchest-raw-file-list {
+  margin: 0;
+  padding-left: 20px;
+  color: var(--text-primary);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.toolchest-raw-warning-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--border-soft, var(--border));
+  border-radius: var(--radius);
+  background: var(--surface-sunken);
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+.toolchest-raw-warning-list .settings-note {
+  margin: 0;
+  color: var(--text-primary);
+}
+
+.toolchest-raw-preview {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius);
+  background: var(--surface-sunken);
+  overflow: hidden;
+}
+
+.toolchest-raw-preview-img {
+  display: block;
+  max-width: 36px;
+  max-height: 36px;
+  object-fit: contain;
+}
+
+.toolchest-raw-preview-placeholder {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+}
+
+.toolchest-badge-raw {
+  background: var(--accent-soft);
+  color: var(--text-primary);
+}
+
+@media (pointer: coarse) {
+  .toolchest-raw-fallback-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
