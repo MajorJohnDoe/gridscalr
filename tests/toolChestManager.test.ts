@@ -1,0 +1,1253 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { setLanguagePreference } from "../src/i18n";
+import {
+  assignToolsToGroupForHome,
+  copySetToHome,
+  createGroupForHome,
+  createSetForHome,
+  deleteGroupForHome,
+  duplicateSetForHome,
+  getLocalToolSets,
+  getProjectToolSets,
+  initializeLocalLibrary,
+  insertToolForHome,
+  openToolChestManagerDialog,
+  resetLocalLibraryForTests,
+  transferToolsForHome,
+} from "../src/features/toolChest";
+import { createProject, defaultDocument } from "../src/model/layers";
+import type { Project, ToolChestTool, ToolSet } from "../src/model/types";
+import { store } from "../src/state/store";
+import { closeAllDialogs } from "../src/ui/dialogs";
+import { withTestPageIds } from "./helpers/pages";
+
+const NOW = "2026-01-01T00:00:00.000Z";
+
+function nextFrame(): Promise<void> {
+  return new Promise((resolve) => {
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+  });
+}
+
+function makeProject(): Project {
+  return withTestPageIds(createProject(defaultDocument("Plan.pdf", 1)));
+}
+
+function tool(id: string, name: string, overrides: Partial<ToolChestTool> = {}): ToolChestTool {
+  return {
+    id,
+    name,
+    type: "measure",
+    mode: "properties",
+    payload: { measurementKind: "length", color: "#e30613", strokeWidth: 2 },
+    tags: [],
+    favorite: false,
+    createdAt: NOW,
+    updatedAt: NOW,
+    ...overrides,
+  };
+}
+
+function makeSet(
+  home: "project" | "local",
+  input: { name: string; tools?: ToolChestTool[]; groups?: string[] },
+): ToolSet {
+  const set = createSetForHome(home, { name: input.name });
+  if (!set) throw new Error("set creation failed");
+  for (const name of input.groups ?? []) {
+    createGroupForHome(home, set.id, name);
+  }
+  for (const entry of input.tools ?? []) insertToolForHome(home, set.id, entry);
+  const sets = home === "project" ? getProjectToolSets() : getLocalToolSets();
+  return sets.find((entry) => entry.id === set.id)!;
+}
+
+function manager(): HTMLElement {
+  const modal = document.querySelector<HTMLElement>(".modal-workspace");
+  if (!modal) throw new Error("manager dialog is not open");
+  return modal;
+}
+
+function buttonByText(root: ParentNode, text: string): HTMLButtonElement {
+  const button = [...root.querySelectorAll<HTMLButtonElement>("button")].find(
+    (entry) => entry.textContent?.trim() === text,
+  );
+  if (!button) throw new Error(`missing button ${text}`);
+  return button;
+}
+
+function topDialog(): HTMLElement {
+  return document.querySelector<HTMLElement>(".dialog-layer .modal")!;
+}
+
+function menuItem(label: string): HTMLElement {
+  const item = [...document.querySelectorAll<HTMLElement>(".popover .popover-item")].find(
+    (entry) => entry.textContent?.trim() === label,
+  );
+  if (!item) throw new Error(`missing menu item ${label}`);
+  return item;
+}
+
+function openManager(): void {
+  openToolChestManagerDialog();
+}
+
+beforeEach(async () => {
+  localStorage.clear();
+  resetLocalLibraryForTests();
+  await initializeLocalLibrary();
+  closeAllDialogs();
+  store.closeProject();
+  await setLanguagePreference("en");
+  store.setProject(makeProject(), null);
+});
+
+afterEach(() => {
+  closeAllDialogs();
+  document.querySelectorAll(".dialog-layer").forEach((node) => node.remove());
+  document.querySelectorAll(".popover").forEach((node) => node.remove());
+  for (const child of [...document.body.children]) {
+    if (child.classList.contains("toast-stack")) child.replaceChildren();
+    else child.remove();
+  }
+  localStorage.clear();
+  resetLocalLibraryForTests();
+  store.closeProject();
+});
+
+describe("Hantera verktygslådan workspace dialog", () => {
+  it("uses the shared workspace shell, top underline tabs and footer actions only", async () => {
+    makeSet("project", { name: "ISO 7010" });
+    openManager();
+    await nextFrame();
+    const modal = manager();
+    expect(modal.classList.contains("modal-workspace")).toBe(true);
+    expect(modal.getAttribute("role")).toBe("dialog");
+    expect(modal.getAttribute("aria-modal")).toBe("false");
+    expect(modal.querySelector(".modal-title-icon")).not.toBeNull();
+    expect(modal.querySelector(".modal-title-icon svg")).not.toBeNull();
+    expect(modal.querySelector(".modal-titles h2")?.textContent).toBe("Manage Tool Chest");
+    expect(modal.querySelector(".modal-subtitle")?.textContent).toContain(
+      "Sets, subgroups, files and copies",
+    );
+    expect(modal.querySelector(".modal-close")).not.toBeNull();
+    expect(modal.textContent).not.toMatch(/movable dialog|flyttbar dialog/i);
+    const tabs = [...modal.querySelectorAll<HTMLButtonElement>('.mgr-tabs [role="tab"]')];
+    expect(tabs.map((tab) => tab.dataset.tab)).toEqual([
+      "library",
+      "exchange",
+      "package",
+      "storage",
+      "help",
+    ]);
+    expect(tabs[0].getAttribute("aria-selected")).toBe("true");
+    expect(tabs[0].querySelector(".mgr-tab-count")?.textContent).toBe("1 set");
+    expect(tabs.map((tab) => tab.querySelector(".mgr-tab-label")?.textContent)).toEqual([
+      "Library",
+      "Import & export",
+      "Project package",
+      "Storage",
+      "Help",
+    ]);
+    // Footer contains actions only, right-aligned by CSS; no counts or undo text.
+    const footer = modal.querySelector(".modal-footer")!;
+    expect([...footer.querySelectorAll("button")].map((button) => button.textContent)).toEqual([
+      "Import set…",
+      "Close",
+    ]);
+    expect(footer.textContent).not.toMatch(/\d+ set|undo|ångra/i);
+    // Top tabs navigate without closing the workspace dialog.
+    buttonByText(modal, "Help").click();
+    await nextFrame();
+    expect(modal.querySelector("#mgr-panel-help")?.textContent).toContain(
+      "How Tool Chest is structured",
+    );
+    tabs[0].click();
+    await nextFrame();
+    expect(modal.querySelector(".mgr-library-layout")).not.toBeNull();
+  });
+
+  it("shows both homes, per-home add buttons, counts, right-side disclosure arrows and no row star", async () => {
+    makeSet("project", {
+      name: "ISO 7010",
+      groups: ["Safe condition", "Fire protection"],
+      tools: [tool("t_exit", "Exit left", { groupId: undefined }), tool("t_fire", "Extinguisher")],
+    });
+    makeSet("local", { name: "Clips" });
+    openManager();
+    await nextFrame();
+    const modal = manager();
+    const homes = [...modal.querySelectorAll<HTMLElement>(".mgr-home-group")];
+    expect(homes.map((home) => home.dataset.home)).toEqual(["project", "local"]);
+    expect(modal.querySelector(".mgr-home-head.is-project")?.textContent).toContain("Project");
+    expect(modal.querySelector(".mgr-home-head.is-project")?.textContent).toContain(
+      "Follows the .gridscalr file and project packages",
+    );
+    expect(modal.querySelector(".mgr-home-head.is-local")?.textContent).toContain("This computer");
+    expect(modal.querySelector(".mgr-home-head.is-project .mgr-home-add")).not.toBeNull();
+    expect(modal.querySelector(".mgr-home-head.is-local .mgr-home-add")).not.toBeNull();
+    expect(modal.querySelectorAll(".mgr-home-add")).toHaveLength(2);
+
+    const projectRow = modal.querySelector<HTMLElement>(".mgr-set-row[data-set-id]")!;
+    expect(projectRow.querySelector(".mgr-set-name")?.textContent).toBe("ISO 7010");
+    expect(projectRow.querySelector(".mgr-set-meta")?.textContent).toBe("2 tools · 2 groups");
+    expect(projectRow.querySelector(".mgr-card-star,.mgr-star-btn")).toBeNull();
+    const toggle = projectRow.querySelector<HTMLButtonElement>(".mgr-set-toggle")!;
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(toggle.title).toContain("Show subgroups for ISO 7010");
+    expect(toggle.innerHTML).toContain("m9 5 7 7-7 7");
+    expect(projectRow.querySelector(".mgr-tree-children")).toBeNull();
+
+    // A set without groups has no disclosure control or plus.
+    const localRow = modal.querySelector<HTMLElement>(
+      '.mgr-home-group[data-home="local"] .mgr-set-row',
+    )!;
+    expect(localRow.querySelector(".mgr-set-toggle")).toBeNull();
+    expect(localRow.querySelector(".mgr-set-toggle-spacer")).not.toBeNull();
+
+    // Expand: down chevron and subgroup rows with connector + right-aligned counts.
+    toggle.click();
+    await nextFrame();
+    const expandedToggle = modal.querySelector<HTMLButtonElement>(
+      ".mgr-set-row[data-set-id] .mgr-set-toggle",
+    )!;
+    expect(expandedToggle.getAttribute("aria-expanded")).toBe("true");
+    expect(expandedToggle.innerHTML).toContain("m6 9 6 6 6-6");
+    const children = [...modal.querySelectorAll<HTMLButtonElement>(".mgr-tree-group-row")];
+    expect(
+      children.map((child) => child.querySelector(".mgr-tree-group-name")?.textContent),
+    ).toEqual(["Safe condition", "Fire protection", "Without subgroup"]);
+    expect(children[0].querySelector(".mgr-tree-group-count")?.textContent).toBe("0");
+    expect(children[2].querySelector(".mgr-tree-group-count")?.textContent).toBe("2");
+    expect(children[children.length - 1].classList.contains("is-last")).toBe(true);
+    const tree = modal.querySelector(".mgr-tree-children")!;
+    expect(tree.getAttribute("role")).toBe("group");
+    expect(tree.getAttribute("aria-label")).toContain("ISO 7010");
+  });
+
+  it("filters the main column from the set and subgroup tree", async () => {
+    const set = makeSet("project", {
+      name: "ISO 7010",
+      groups: ["Safe condition", "Fire protection"],
+      tools: [
+        tool("t_exit", "Exit left"),
+        tool("t_fire", "Extinguisher"),
+        tool("t_loose", "Loose note"),
+      ],
+    });
+    const groups = getProjectToolSets().find((entry) => entry.id === set.id)!.groups!;
+    assignToolsToGroupForHome("project", set.id, ["t_exit"], groups[0].id);
+    assignToolsToGroupForHome("project", set.id, ["t_fire"], groups[1].id);
+    openManager();
+    await nextFrame();
+    const modal = manager();
+    modal.querySelector<HTMLButtonElement>(".mgr-set-toggle")!.click();
+    await nextFrame();
+    const children = [...modal.querySelectorAll<HTMLButtonElement>(".mgr-tree-group-row")];
+    children[0].click();
+    await nextFrame();
+    expect(
+      modal.querySelector<HTMLButtonElement>(".mgr-tree-group-row.is-active")?.textContent,
+    ).toContain("Safe condition");
+    expect(modal.querySelector(".mgr-set-row")?.classList.contains("is-parent")).toBe(true);
+    let cards = [...modal.querySelectorAll<HTMLElement>(".mgr-tool-card")];
+    expect(cards.map((card) => card.querySelector(".mgr-card-name")?.textContent)).toEqual([
+      "Exit left",
+    ]);
+    // Clicking the set shows all tools again.
+    modal.querySelector<HTMLElement>(".mgr-set-row")!.click();
+    await nextFrame();
+    cards = [...modal.querySelectorAll<HTMLElement>(".mgr-tool-card")];
+    expect(cards).toHaveLength(3);
+    expect(modal.querySelector(".mgr-tree-group-row.is-active")).toBeNull();
+  });
+
+  it("renders the single-row toolbar without subgroup chips or drag-handle note", async () => {
+    makeSet("project", {
+      name: "ISO 7010",
+      groups: ["Safe condition"],
+      tools: [
+        tool("t_a", "Alpha", { favorite: true, tags: ["exit"] }),
+        tool("t_b", "Beta", { type: "stamp", mode: "copy" }),
+      ],
+    });
+    openManager();
+    await nextFrame();
+    const modal = manager();
+    const toolbar = modal.querySelector(".mgr-toolbar")!;
+    expect(toolbar).not.toBeNull();
+    expect(toolbar.children).toHaveLength(5);
+    expect(toolbar.querySelector(".mgr-search-input")).not.toBeNull();
+    expect(toolbar.querySelector(".mgr-search-kbd")?.textContent).toBe("/");
+    expect(toolbar.querySelector(".mgr-type-filter")).not.toBeNull();
+    expect(toolbar.querySelector(".mgr-fav-toggle")?.textContent).toContain("Favourites");
+    expect(toolbar.querySelectorAll(".mgr-segmented .mgr-seg-btn")).toHaveLength(2);
+    expect(toolbar.querySelector(".mgr-sort-select")).not.toBeNull();
+    expect(modal.querySelector(".mgr-content")?.textContent).not.toMatch(
+      /drag.*set|Dra.*set|filter chip/i,
+    );
+    // `/` focuses the search field; typing filters the gallery live.
+    const search = modal.querySelector<HTMLInputElement>(".mgr-search-input")!;
+    modal
+      .querySelector(".mgr-content")!
+      .dispatchEvent(new KeyboardEvent("keydown", { key: "/", bubbles: true }));
+    expect(document.activeElement).toBe(search);
+    search.value = "beta";
+    search.dispatchEvent(new Event("input", { bubbles: true }));
+    await nextFrame();
+    expect([...modal.querySelectorAll(".mgr-card-name")].map((node) => node.textContent)).toEqual([
+      "Beta",
+    ]);
+    // Favourites filter shows only the favourite tool.
+    search.value = "";
+    search.dispatchEvent(new Event("input", { bubbles: true }));
+    await nextFrame();
+    buttonByText(toolbar, "Favourites").click();
+    await nextFrame();
+    expect(
+      [...manager().querySelectorAll(".mgr-card-name")].map((node) => node.textContent),
+    ).toEqual(["Alpha"]);
+    // No-results state offers Clear filters.
+    search.value = "nothing-matches";
+    search.dispatchEvent(new Event("input", { bubbles: true }));
+    await nextFrame();
+    expect(manager().querySelector(".mgr-no-results")?.textContent).toContain(
+      "No tools match the filters",
+    );
+    buttonByText(manager(), "Clear filters").click();
+    await nextFrame();
+    expect(manager().querySelectorAll(".mgr-tool-card")).toHaveLength(2);
+  });
+
+  it("renders gallery card parts, table view with all columns and inline subgroup select", async () => {
+    const set = makeSet("project", {
+      name: "ISO 7010",
+      groups: ["Safe condition", "Fire protection"],
+      tools: [tool("t_exit", "Exit left"), tool("t_fire", "Extinguisher")],
+    });
+    const groups = getProjectToolSets().find((entry) => entry.id === set.id)!.groups!;
+    assignToolsToGroupForHome("project", set.id, ["t_exit"], groups[0].id);
+    openManager();
+    await nextFrame();
+    const modal = manager();
+    const card = modal.querySelector<HTMLElement>(".mgr-tool-card")!;
+    expect(card.querySelector(".mgr-card-check")?.getAttribute("role")).toBe("checkbox");
+    expect(card.querySelector(".mgr-card-star")).not.toBeNull();
+    expect(card.querySelector(".mgr-card-more")).not.toBeNull();
+    expect(card.querySelector(".mgr-type-pill")?.textContent).toContain("Measure");
+    expect(card.querySelector(".mgr-card-name")?.textContent).toBe("Exit left");
+    expect(card.querySelector(".mgr-card-meta")?.textContent).toContain("Properties");
+    expect(card.querySelector(".mgr-home-mini")?.textContent).toContain("Project");
+
+    // Switch to table view.
+    modal.querySelector<HTMLButtonElement>('.mgr-seg-btn[data-view="table"]')!.click();
+    await nextFrame();
+    const table = manager().querySelector<HTMLTableElement>(".mgr-tool-table")!;
+    expect(table).not.toBeNull();
+    expect([...table.querySelectorAll("thead th")].map((th) => th.textContent?.trim())).toEqual([
+      "",
+      "Name",
+      "Type",
+      "Mode",
+      "Subgroup",
+      "Saved in",
+      "Size",
+      "Changed",
+      "Actions",
+    ]);
+    expect(table.querySelector("thead .mgr-table-check")).not.toBeNull();
+    expect(table.querySelectorAll("tbody .mgr-tool-row")).toHaveLength(2);
+    expect(table.querySelector(".mgr-group-row")?.textContent).toContain("Safe condition");
+    expect(table.querySelector(".mgr-group-row")?.textContent).toContain(
+      "Drop a tool or file here",
+    );
+    // Inline subgroup select moves the tool.
+    const row = [...table.querySelectorAll<HTMLTableRowElement>(".mgr-tool-row")].find((entry) =>
+      entry.textContent?.includes("Exit left"),
+    )!;
+    const select = row.querySelector<HTMLSelectElement>(".mgr-table-group-select")!;
+    select.value = groups[1].id;
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+    await nextFrame();
+    const updated = getProjectToolSets()
+      .find((entry) => entry.id === set.id)!
+      .tools.find((entry) => entry.id === "t_exit")!;
+    expect(updated.groupId).toBe(groups[1].id);
+    // Select-all checkbox selects every visible row.
+    manager().querySelector<HTMLButtonElement>(".mgr-tool-table thead .mgr-table-check")!.click();
+    await nextFrame();
+    expect(manager().querySelectorAll(".mgr-tool-row.is-selected")).toHaveLength(2);
+    expect(manager().querySelector(".mgr-bulk-bar")).not.toBeNull();
+  });
+
+  it("shows the empty set dropzone, example table, limits and supports creating a subgroup", async () => {
+    makeSet("project", { name: "Empty set" });
+    openManager();
+    await nextFrame();
+    const modal = manager();
+    const content = modal.querySelector(".mgr-content")!;
+    expect(content.querySelector(".mgr-empty-dropzone")?.textContent).toContain(
+      "Drop SVG, PNG or JPEG files here",
+    );
+    expect(content.textContent).toContain("SVG is sanitized and may be at most 2 MiB");
+    expect(content.textContent).toContain("Nothing leaves the computer");
+    expect(content.querySelector(".mgr-empty-example")?.textContent).toContain("Structure preview");
+    expect(content.querySelector(".mgr-empty-example")?.textContent).toContain("Example");
+    expect(content.querySelectorAll(".mgr-example-table tbody tr")).toHaveLength(4);
+    expect(
+      [...content.querySelectorAll(".mgr-example-table thead th")].map((th) => th.textContent),
+    ).toEqual(["Name", "Type", "Mode", "Subgroup", "Saved in", "Size"]);
+    // New subgroup from the empty state.
+    buttonByText(content, "New subgroup").click();
+    await nextFrame();
+    const dialog = topDialog();
+    expect(dialog.querySelector(".modal-titles h2")?.textContent).toBe("New subgroup");
+    const input = dialog.querySelector<HTMLInputElement>("input")!;
+    input.value = "Safe condition";
+    buttonByText(dialog, "Create subgroup").click();
+    await nextFrame();
+    await nextFrame();
+    expect(getProjectToolSets()[0].groups?.map((group) => group.name)).toEqual(["Safe condition"]);
+    expect(manager().querySelector(".mgr-empty-groups")?.textContent).toContain("Safe condition");
+  });
+
+  it("creates, expands, renames, reorders and deletes subgroups with explicit confirmation", async () => {
+    await setLanguagePreference("en");
+    const set = makeSet("project", {
+      name: "ISO 7010",
+      tools: [tool("t_exit", "Exit left")],
+    });
+    openManager();
+    await nextFrame();
+    const modal = manager();
+    // Add menu includes all required actions.
+    modal.querySelector<HTMLButtonElement>(".mgr-add-btn")!.click();
+    await nextFrame();
+    expect(document.querySelector(".popover")?.textContent).toContain("SVG file…");
+    expect(document.querySelector(".popover")?.textContent).toContain("Image (PNG/JPEG)…");
+    expect(document.querySelector(".popover")?.textContent).toContain(
+      "From selection on the drawing…",
+    );
+    expect(document.querySelector(".popover")?.textContent).toContain("Field set…");
+    menuItem("New subgroup…").click();
+    await nextFrame();
+    await nextFrame();
+    let dialog = topDialog();
+    dialog.querySelector<HTMLInputElement>("input")!.value = "Fire protection";
+    buttonByText(dialog, "Create subgroup").click();
+    await nextFrame();
+    await nextFrame();
+    let saved = getProjectToolSets().find((entry) => entry.id === set.id)!;
+    expect(saved.groups?.map((group) => group.name)).toEqual(["Fire protection"]);
+    expect(manager().querySelector(".mgr-set-toggle")?.getAttribute("aria-expanded")).toBe("true");
+
+    // Rename from the subgroup menu.
+    const groupId = saved.groups![0].id;
+    const child = manager().querySelector<HTMLButtonElement>(
+      `.mgr-tree-group-row[data-tree-group="${groupId}"]`,
+    )!;
+    child.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+    await nextFrame();
+    menuItem("Rename…").click();
+    await nextFrame();
+    dialog = topDialog();
+    dialog.querySelector<HTMLInputElement>("input")!.value = "Fire safety";
+    buttonByText(dialog, "Save name").click();
+    await nextFrame();
+    await nextFrame();
+    expect(getProjectToolSets()[0].groups![0].name).toBe("Fire safety");
+
+    // Put the tool in the subgroup via the project controller, then reopen the
+    // manager so the inspector select can choose the group through the UI.
+    assignToolsToGroupForHome("project", set.id, ["t_exit"], groupId);
+    manager().querySelector<HTMLButtonElement>(".mgr-tool-card .mgr-card-check")!.click();
+    await nextFrame();
+    const groupSelect = manager().querySelector<HTMLSelectElement>(".mgr-insp-select")!;
+    groupSelect.value = groupId;
+    groupSelect.dispatchEvent(new Event("change", { bubbles: true }));
+    await nextFrame();
+    expect(getProjectToolSets()[0].tools[0].groupId).toBe(groupId);
+
+    // Delete confirmation names the group and the count and keeps the tool.
+    manager()
+      .querySelector<HTMLButtonElement>(`.mgr-tree-group-row[data-tree-group="${groupId}"]`)!
+      .dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+    await nextFrame();
+    menuItem("Delete subgroup…").click();
+    await nextFrame();
+    dialog = topDialog();
+    expect(dialog.textContent).toContain("Fire safety");
+    expect(dialog.textContent).toContain("Its 1 tool stays in the set without a subgroup");
+    expect(dialog.textContent).toContain("No tools are deleted");
+    buttonByText(dialog, "Delete subgroup").click();
+    await nextFrame();
+    await nextFrame();
+    saved = getProjectToolSets()[0];
+    expect(saved.groups).toBeUndefined();
+    expect(saved.tools.map((entry) => entry.id)).toEqual(["t_exit"]);
+    expect(saved.tools[0].groupId).toBeUndefined();
+    void groupId;
+  });
+
+  it("selects tools by checkbox and Shift-range, shows lead row and bulk actions", async () => {
+    makeSet("project", {
+      name: "ISO 7010",
+      tools: [tool("t_a", "Alpha"), tool("t_b", "Beta"), tool("t_c", "Gamma")],
+    });
+    openManager();
+    await nextFrame();
+    const modal = manager();
+    const cards = [...modal.querySelectorAll<HTMLElement>(".mgr-tool-card")];
+    cards[0].querySelector<HTMLButtonElement>(".mgr-card-check")!.click();
+    await nextFrame();
+    expect(manager().querySelector(".mgr-insp-insp")?.textContent ?? "").not.toBe("broken");
+    expect(manager().querySelector(".mgr-insp-name")?.textContent).toBe("Alpha");
+    expect(manager().querySelector(".mgr-insp-section-title")?.textContent).toContain(
+      "Selected tool",
+    );
+    // Shift-click checkbox selects a range and the multi inspector shows the lead row.
+    const second = manager().querySelector<HTMLElement>(".mgr-tool-card .mgr-card-check");
+    expect(second).not.toBeNull();
+    const cards2 = [...manager().querySelectorAll<HTMLElement>(".mgr-tool-card")];
+    cards2[2]
+      .querySelector<HTMLButtonElement>(".mgr-card-check")!
+      .dispatchEvent(new MouseEvent("click", { bubbles: true, shiftKey: true }));
+    await nextFrame();
+    const multi = manager().querySelector(".mgr-inspector")!;
+    expect(multi.textContent).toContain("3 tools selected");
+    expect(multi.querySelector(".mgr-insp-multi-item.is-lead")).not.toBeNull();
+    expect(multi.querySelector(".mgr-lead-badge")?.textContent).toBe("Lead row");
+    expect(manager().querySelector(".mgr-bulk-bar")?.textContent).toContain("3 selected");
+  });
+
+  it("shows the compact set overview without duplicated description, counts or tags", async () => {
+    makeSet("project", {
+      name: "ISO 7010",
+      groups: ["Safe condition"],
+      tools: [tool("t_exit", "Exit left")],
+    });
+    const set = getProjectToolSets()[0];
+    store.mutate((project) => {
+      project.toolChest!.sets[0].description = "Unique set description text";
+      project.toolChest!.sets[0].tags = ["unique-tag"];
+    }, "change");
+    void set;
+    openManager();
+    await nextFrame();
+    const modal = manager();
+    const inspector = modal.querySelector(".mgr-inspector")!;
+    expect(modal.querySelector(".mgr-set-desc")?.textContent).toBe("Unique set description text");
+    expect(inspector.textContent).not.toContain("Unique set description text");
+    expect(inspector.textContent).not.toContain("unique-tag");
+    expect(inspector.querySelector(".mgr-insp-hint")?.textContent).toContain(
+      "Select a tool in the list",
+    );
+    expect(inspector.textContent).not.toContain("How it works");
+    expect(inspector.textContent).toContain("Quick actions");
+    expect(inspector.querySelector(".help-tip-trigger")).not.toBeNull();
+  });
+
+  it("reuses the help, exchange, package and storage tabs in the new shell", async () => {
+    makeSet("project", {
+      name: "Project set",
+      groups: ["Safe condition"],
+      tools: [tool("t_a", "Alpha")],
+    });
+    makeSet("local", { name: "Local set", tools: [tool("t_b", "Beta")] });
+    openManager();
+    await nextFrame();
+    const modal = manager();
+    // Exchange tab
+    modal.querySelector<HTMLButtonElement>('.mgr-tab[data-tab="exchange"]')!.click();
+    await nextFrame();
+    const exchange = modal.querySelector("#mgr-panel-exchange")!;
+    expect(exchange.textContent).toContain("Import tool set");
+    expect(exchange.textContent).toContain("Export sets");
+    expect(exchange.textContent).toContain("Create the copy in");
+    expect(exchange.querySelector(".mgr-import-home")).not.toBeNull();
+    expect(exchange.textContent).toContain("Project set");
+    expect(exchange.textContent).toContain("Local set");
+    expect(exchange.querySelector("[data-export-set]")).not.toBeNull();
+    // Package tab: project always included, local opt-in off by default.
+    modal.querySelector<HTMLButtonElement>('.mgr-tab[data-tab="package"]')!.click();
+    await nextFrame();
+    const packageTab = modal.querySelector("#mgr-panel-package")!;
+    expect(packageTab.textContent).toContain("Always included");
+    expect(packageTab.textContent).toContain("Local sets to include");
+    const localCheck = [...packageTab.querySelectorAll<HTMLButtonElement>(".mgr-pkg-check")].at(
+      -1,
+    )!;
+    expect(localCheck.getAttribute("aria-checked")).toBe("false");
+    expect(localCheck.getAttribute("aria-disabled")).toBe("true");
+    expect(packageTab.textContent).toContain("off by default");
+    // Help tab
+    modal.querySelector<HTMLButtonElement>('.mgr-tab[data-tab="help"]')!.click();
+    await nextFrame();
+    const help = modal.querySelector("#mgr-panel-help")!;
+    expect(help.querySelector(".mgr-help-diagram")?.textContent).toContain("Home");
+    expect(help.textContent).toContain("Two homes – Project and This computer");
+    expect(help.textContent).toContain("Sets and subgroups");
+    expect(help.textContent).toContain("Tools, types and modes");
+    expect(help.textContent).toContain("Move, copy and delete");
+    expect(help.textContent).toContain("Files, formats and limits");
+    expect(help.textContent).toContain("Import, export, packages and storage");
+    expect(help.textContent).toContain("Keyboard and alternative paths");
+    expect(help.textContent).toContain("raw raster fallback");
+    // Storage tab reuses the existing storage view.
+    modal.querySelector<HTMLButtonElement>('.mgr-tab[data-tab="storage"]')!.click();
+    await nextFrame();
+    const storage = modal.querySelector("#mgr-panel-storage")!;
+    expect(storage.textContent).toContain("separate local database");
+    expect(storage.textContent).toContain("Set sizes");
+    expect(storage.querySelector(".toolchest-storage-thumbnail-clear-btn")).not.toBeNull();
+  });
+
+  it("keeps dialog copy localized in Swedish", async () => {
+    await setLanguagePreference("sv");
+    makeSet("project", {
+      name: "ISO 7010",
+      groups: ["Safe condition"],
+      tools: [tool("t_exit", "Exit left")],
+    });
+    openManager();
+    await nextFrame();
+    const modal = manager();
+    expect(modal.querySelector(".modal-titles h2")?.textContent).toBe("Hantera Verktygslådan");
+    expect(modal.querySelector(".mgr-toolbar")).not.toBeNull();
+    expect(modal.querySelector(".mgr-sidebar")?.textContent).toContain("Projektet");
+    expect(modal.querySelector(".mgr-sidebar")?.textContent).toContain("Den här datorn");
+    expect(modal.querySelector(".mgr-inspector")?.textContent).toContain("Setöversikt");
+    expect(modal.querySelector<HTMLButtonElement>(".mgr-set-toggle")?.title).toContain(
+      "Visa undergrupper",
+    );
+  });
+});
+
+describe("Tool Chest manager transfers, groups and copies", () => {
+  it("moves within a project home as one undo step and copies across homes independently", () => {
+    const projectSet = makeSet("project", {
+      name: "ISO 7010",
+      groups: ["Safe condition", "Fire protection"],
+      tools: [tool("t_exit", "Exit left"), tool("t_fire", "Extinguisher")],
+    });
+    const targetSet = makeSet("project", { name: "Target set", groups: ["Moved"] });
+    const localSet = makeSet("local", { name: "Computer set", groups: ["Local group"] });
+    const projectGroups = getProjectToolSets().find((entry) => entry.id === projectSet.id)!.groups!;
+    const targetGroup = getProjectToolSets().find((entry) => entry.id === targetSet.id)!.groups![0];
+    const localGroup = getLocalToolSets().find((entry) => entry.id === localSet.id)!.groups![0];
+    assignToolsToGroupForHome("project", projectSet.id, ["t_exit"], projectGroups[0].id);
+
+    // Cross-home move is an independent copy with fresh id and conflict suffix.
+    const copy = transferToolsForHome({
+      fromHome: "project",
+      fromSetId: projectSet.id,
+      toolIds: ["t_exit"],
+      toHome: "local",
+      toSetId: localSet.id,
+      groupId: localGroup.id,
+    });
+    expect(copy).toEqual({ moved: 0, copied: 1 });
+    const local = getLocalToolSets().find((entry) => entry.id === localSet.id)!;
+    expect(local.tools).toHaveLength(1);
+    expect(local.tools[0].id).not.toBe("t_exit");
+    expect(local.tools[0].groupId).toBe(localGroup.id);
+    const original = getProjectToolSets()
+      .find((entry) => entry.id === projectSet.id)!
+      .tools.find((entry) => entry.id === "t_exit")!;
+    expect(original.groupId).toBe(projectGroups[0].id);
+
+    const beforeMove = getProjectToolSets();
+    const undoBefore = store.canUndo;
+    const moved = transferToolsForHome({
+      fromHome: "project",
+      fromSetId: projectSet.id,
+      toolIds: ["t_fire"],
+      toHome: "project",
+      toSetId: targetSet.id,
+      groupId: targetGroup.id,
+    });
+    expect(moved).toEqual({ moved: 1, copied: 0 });
+    expect(undoBefore || store.canUndo).toBeTruthy();
+    const targetAfter = getProjectToolSets().find((entry) => entry.id === targetSet.id)!;
+    expect(targetAfter.tools.map((entry) => entry.id)).toEqual(["t_fire"]);
+    expect(targetAfter.tools[0].groupId).toBe(targetGroup.id);
+    store.undo();
+    expect(getProjectToolSets()).toEqual(beforeMove);
+  });
+
+  it("deletes a subgroup from the controller without deleting tools", () => {
+    const set = makeSet("project", {
+      name: "ISO 7010",
+      groups: ["Safe condition"],
+      tools: [tool("t_exit", "Exit left")],
+    });
+    const groupId = getProjectToolSets()[0].groups![0].id;
+    assignToolsToGroupForHome("project", set.id, ["t_exit"], groupId);
+    expect(deleteGroupForHome("project", set.id, groupId)).toBe(true);
+    const saved = getProjectToolSets()[0];
+    expect(saved.groups).toBeUndefined();
+    expect(saved.tools).toHaveLength(1);
+    expect(saved.tools[0].groupId).toBeUndefined();
+  });
+
+  it("remaps groups with new ids on duplicate and cross-home set copy, preserving membership and copiedFrom", () => {
+    const set = makeSet("project", {
+      name: "ISO 7010",
+      groups: ["Safe condition", "Fire protection"],
+      tools: [tool("t_exit", "Exit left"), tool("t_fire", "Extinguisher")],
+    });
+    const source = getProjectToolSets().find((entry) => entry.id === set.id)!;
+    assignToolsToGroupForHome("project", set.id, ["t_exit"], source.groups![0].id);
+    assignToolsToGroupForHome("project", set.id, ["t_fire"], source.groups![1].id);
+
+    const duplicate = duplicateSetForHome("project", set.id)!;
+    expect(duplicate.id).not.toBe(set.id);
+    expect(duplicate.groups?.map((group) => group.name)).toEqual([
+      "Safe condition",
+      "Fire protection",
+    ]);
+    expect(duplicate.groups![0].id).not.toBe(source.groups![0].id);
+    expect(duplicate.tools.find((entry) => entry.name === "Exit left")?.groupId).toBe(
+      duplicate.groups![0].id,
+    );
+    expect(duplicate.copiedFrom).toBeUndefined();
+
+    const latest = getProjectToolSets().find((entry) => entry.id === set.id)!;
+    const copy = copySetToHome({ fromHome: "project", setId: set.id, toHome: "local" })!;
+    expect(copy.id).not.toBe(set.id);
+    expect(copy.copiedFrom).toEqual({
+      store: "project",
+      setId: set.id,
+      revision: latest.revision,
+    });
+    expect(copy.groups?.map((group) => group.name)).toEqual(["Safe condition", "Fire protection"]);
+    expect(copy.groups!.every((group) => group.id !== source.groups![0].id)).toBe(true);
+    expect(copy.tools.find((entry) => entry.name === "Exit left")?.groupId).toBe(
+      copy.groups![0].id,
+    );
+    // Source unchanged.
+    const original = getProjectToolSets().find((entry) => entry.id === set.id)!;
+    expect(original.groups).toEqual(source.groups);
+  });
+
+  it("keeps tool subgroup membership in the library round trip", async () => {
+    const set = makeSet("local", {
+      name: "Computer set",
+      groups: ["Safe condition"],
+      tools: [tool("t_exit", "Exit left")],
+    });
+    const groupId = getLocalToolSets().find((entry) => entry.id === set.id)!.groups![0].id;
+    assignToolsToGroupForHome("local", set.id, ["t_exit"], groupId);
+    const saved = getLocalToolSets().find((entry) => entry.id === set.id)!;
+    expect(saved.groups?.[0].id).toBe(groupId);
+    expect(saved.tools[0].groupId).toBe(groupId);
+  });
+});
+
+describe("Tool Chest manager operations and dialogs", () => {
+  it("reaches New subgroup from the Add menu, set menu and inspector quick actions", async () => {
+    makeSet("project", { name: "ISO 7010", tools: [tool("t_exit", "Exit")] });
+    const set = getProjectToolSets()[0];
+    createGroupForHome("project", set.id, "Existing group");
+    openManager();
+    await nextFrame();
+    const modal = manager();
+    // Add menu lists every documented entry.
+    modal.querySelector<HTMLButtonElement>(".mgr-add-btn")!.click();
+    await nextFrame();
+    const addLabels = [...document.querySelectorAll<HTMLElement>(".popover .popover-item")].map(
+      (item) => item.textContent?.trim(),
+    );
+    expect(addLabels).toEqual(
+      expect.arrayContaining([
+        "SVG file…",
+        "Image (PNG/JPEG)…",
+        "From selection on the drawing…",
+        "Field set…",
+        "New subgroup…",
+      ]),
+    );
+    menuItem("New subgroup…").click();
+    await nextFrame();
+    expect(topDialog().querySelector(".modal-titles h2")?.textContent).toBe("New subgroup");
+    buttonByText(topDialog(), "Cancel").click();
+    await nextFrame();
+
+    // Overflow set menu has edit/new subgroup/duplicate/copy/export/delete/move items.
+    manager().querySelector<HTMLButtonElement>(".mgr-set-more-btn")!.click();
+    await nextFrame();
+    const setLabels = [...document.querySelectorAll<HTMLElement>(".popover .popover-item")].map(
+      (item) => item.textContent?.trim(),
+    );
+    expect(setLabels).toEqual(
+      expect.arrayContaining([
+        "Edit set details…",
+        "New subgroup…",
+        "Duplicate set",
+        "Copy to This computer…",
+        "Export set…",
+        "Move set up",
+        "Move set down",
+        "Delete set…",
+      ]),
+    );
+    menuItem("New subgroup…").click();
+    await nextFrame();
+    await nextFrame();
+    topDialog().querySelector<HTMLInputElement>("input")!.value = "From menu";
+    buttonByText(topDialog(), "Create subgroup").click();
+    await nextFrame();
+    await nextFrame();
+    expect(getProjectToolSets()[0].groups?.map((group) => group.name)).toContain("From menu");
+
+    // Inspector quick actions include the same entry.
+    const quick = manager().querySelector(".mgr-inspector")!;
+    expect(buttonByText(quick, "New subgroup…")).toBeDefined();
+    buttonByText(quick, "New subgroup…").click();
+    await nextFrame();
+    expect(topDialog().querySelector(".modal-titles h2")?.textContent).toBe("New subgroup");
+    buttonByText(topDialog(), "Cancel").click();
+    await nextFrame();
+  });
+
+  it("renames, tags, favourites, previews export and deletes a tool without touching placed items", async () => {
+    const project = store.project!;
+    const layer = project.layers.find((entry) => entry.kind === "measure")!;
+    layer.items.push({
+      id: "placed_item",
+      pageId: project.pages[0].id,
+      kind: "length",
+      points: [
+        { x: 0, y: 0 },
+        { x: 10, y: 0 },
+      ],
+      color: "#e30613",
+      strokeWidth: 2,
+      categoryId: project.categories[0].id,
+      room: "A1",
+      createdAt: NOW,
+      updatedAt: NOW,
+    });
+    const set = makeSet("project", { name: "ISO 7010", tools: [tool("t_exit", "Exit left")] });
+    openManager();
+    await nextFrame();
+    const modal = manager();
+    modal.querySelector<HTMLButtonElement>(".mgr-tool-card .mgr-card-check")!.click();
+    await nextFrame();
+    const inspector = modal.querySelector(".mgr-inspector")!;
+    expect(inspector.querySelector(".mgr-insp-name")?.textContent).toBe("Exit left");
+    expect(inspector.textContent).toContain("Saved in");
+    expect(inspector.querySelector(".mgr-home-card")?.textContent).toContain("Project");
+    expect(inspector.textContent).toContain("Details");
+    expect(inspector.textContent).toContain("Tags");
+
+    // Add tag.
+    buttonByText(inspector, "+ Tag").click();
+    await nextFrame();
+    let dialog = topDialog();
+    expect(dialog.querySelector(".modal-titles h2")?.textContent).toBe("Add tag");
+    dialog.querySelector<HTMLInputElement>("input")!.value = "Evacuation";
+    buttonByText(dialog, "Add tag").click();
+    await nextFrame();
+    await nextFrame();
+    expect(getProjectToolSets()[0].tools[0].tags).toEqual(["evacuation"]);
+    expect(manager().querySelector(".mgr-insp-tags")?.textContent).toContain("#evacuation");
+
+    // Favourite toggle.
+    manager().querySelector<HTMLButtonElement>(".mgr-insp-name-row .mgr-star-btn")!.click();
+    await nextFrame();
+    expect(getProjectToolSets()[0].tools[0].favorite).toBe(true);
+
+    // Rename.
+    buttonByText(manager().querySelector(".mgr-inspector")!, "Rename…").click();
+    await nextFrame();
+    dialog = topDialog();
+    expect(dialog.querySelector(".modal-titles h2")?.textContent).toBe("Rename tool");
+    dialog.querySelector<HTMLInputElement>("input")!.value = "Exit left renamed";
+    buttonByText(dialog, "Save name").click();
+    await nextFrame();
+    await nextFrame();
+    expect(getProjectToolSets()[0].tools[0].name).toBe("Exit left renamed");
+
+    // Export preview from the overflow tool menu.
+    manager().querySelector<HTMLButtonElement>(".mgr-insp-more")!.click();
+    await nextFrame();
+    menuItem("Export preview…").click();
+    await nextFrame();
+    dialog = topDialog();
+    expect(dialog.querySelector(".modal-titles h2")?.textContent).toBe("Export selection preview");
+    expect(dialog.textContent).toContain("Exit left renamed");
+    expect(dialog.textContent).not.toContain("placed_item");
+    buttonByText(dialog, "Close").click();
+    await nextFrame();
+
+    // Delete confirmation names tool, set, home and placed-item safety.
+    buttonByText(manager().querySelector(".mgr-inspector")!, "Delete tool…").click();
+    await nextFrame();
+    dialog = topDialog();
+    expect(dialog.querySelector(".modal-titles h2")?.textContent).toBe("Delete tool?");
+    expect(dialog.textContent).toContain("Exit left renamed");
+    expect(dialog.textContent).toContain("ISO 7010");
+    expect(dialog.textContent).toContain("Project");
+    expect(dialog.textContent).toContain("Items already placed on the drawing are not affected");
+    buttonByText(dialog, "Delete tool").click();
+    await nextFrame();
+    await nextFrame();
+    expect(getProjectToolSets().find((entry) => entry.id === set.id)!.tools).toEqual([]);
+    expect(
+      store
+        .project!.layers.flatMap((entry) => entry.items)
+        .some((item) => item.id === "placed_item"),
+    ).toBe(true);
+  });
+
+  it("moves a tool within a project home via the transfer dialog as one undo step", async () => {
+    const source = makeSet("project", {
+      name: "Source set",
+      tools: [tool("t_a", "Alpha")],
+    });
+    const target = makeSet("project", { name: "Target set" });
+    openManager();
+    await nextFrame();
+    const modal = manager();
+    modal.querySelector<HTMLButtonElement>(".mgr-tool-card .mgr-card-check")!.click();
+    await nextFrame();
+    buttonByText(modal.querySelector(".mgr-inspector")!, "Move to…").click();
+    await nextFrame();
+    const dialog = topDialog();
+    expect(dialog.querySelector(".modal-titles h2")?.textContent).toBe("Move “Alpha”");
+    expect(dialog.textContent).not.toContain("The original stays");
+    expect(dialog.querySelectorAll(".mgr-target-group-label")).toHaveLength(2);
+    const options = [...dialog.querySelectorAll<HTMLElement>(".mgr-target-option")];
+    const currentOption = options.find(
+      (option) => option.textContent?.includes("Source set") ?? false,
+    )!;
+    expect(currentOption.querySelector<HTMLInputElement>("input")?.disabled).toBe(true);
+    expect(currentOption.textContent).toContain("Current");
+    const targetOption = options.find(
+      (option) => option.textContent?.includes("Target set") ?? false,
+    )!;
+    const radio = targetOption.querySelector<HTMLInputElement>("input")!;
+    const submit = dialog.querySelector<HTMLButtonElement>(
+      '.modal-footer button[data-action="transfer"]',
+    )!;
+    expect(submit.disabled).toBe(true);
+    radio.checked = true;
+    radio.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(dialog.querySelector(".mgr-transfer-note")?.textContent).toContain(
+      "The tool moves to Target set (Project). One undo step in Project.",
+    );
+    expect(submit.textContent).toBe("Move here");
+    expect(submit.disabled).toBe(false);
+    submit.click();
+    await nextFrame();
+    await nextFrame();
+    expect(
+      getProjectToolSets()
+        .find((entry) => entry.id === target.id)
+        ?.tools.map((t) => t.id),
+    ).toEqual(["t_a"]);
+    expect(getProjectToolSets().find((entry) => entry.id === source.id)?.tools).toEqual([]);
+    store.undo();
+    expect(getProjectToolSets().find((entry) => entry.id === source.id)?.tools[0]?.id).toBe("t_a");
+    expect(getProjectToolSets().find((entry) => entry.id === target.id)?.tools).toEqual([]);
+  });
+
+  it("copies across homes through the dialog with explicit copy wording, a numeric suffix and source intact", async () => {
+    makeSet("project", { name: "Source set", tools: [tool("t_a", "Alpha")] });
+    makeSet("local", { name: "Computer set", tools: [tool("l_a", "Alpha")] });
+    const projectBefore = getProjectToolSets()[0];
+    openManager();
+    await nextFrame();
+    const modal = manager();
+    modal.querySelector<HTMLButtonElement>(".mgr-tool-card .mgr-card-check")!.click();
+    await nextFrame();
+    buttonByText(modal.querySelector(".mgr-inspector")!, "Copy to…").click();
+    await nextFrame();
+    const dialog = topDialog();
+    expect(dialog.querySelector(".modal-titles h2")?.textContent).toBe("Copy “Alpha”");
+    expect(dialog.textContent).toContain("The original stays in “Source set” (Project)");
+    const options = [...dialog.querySelectorAll<HTMLElement>(".mgr-target-option")];
+    const localOption = options.find(
+      (option) => option.textContent?.includes("Computer set") ?? false,
+    )!;
+    const radio = localOption.querySelector<HTMLInputElement>("input")!;
+    radio.checked = true;
+    radio.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(dialog.querySelector(".mgr-transfer-note")?.textContent).toContain(
+      "A copy is created in Computer set (This computer). The original stays in Source set.",
+    );
+    const submit = dialog.querySelector<HTMLButtonElement>(
+      '.modal-footer button[data-action="transfer"]',
+    )!;
+    expect(submit.textContent).toBe("Create copy");
+    submit.click();
+    await nextFrame();
+    await nextFrame();
+    const local = getLocalToolSets().find((entry) => entry.name === "Computer set")!;
+    expect(local.tools.map((entry) => entry.name)).toEqual(["Alpha", "Alpha (2)"]);
+    expect(local.tools[1].id).not.toBe("t_a");
+    expect(getProjectToolSets()[0]).toEqual(projectBefore);
+  });
+
+  it("supports bulk favourite, group assignment and delete from the selection bar and inspector", async () => {
+    makeSet("project", {
+      name: "ISO 7010",
+      groups: ["Safe condition"],
+      tools: [tool("t_a", "Alpha"), tool("t_b", "Beta")],
+    });
+    const group = getProjectToolSets()[0].groups![0];
+    openManager();
+    await nextFrame();
+    const modal = manager();
+    modal.querySelector<HTMLButtonElement>(".mgr-tool-table")?.click();
+    modal.querySelector<HTMLButtonElement>(".mgr-tool-card .mgr-card-check")!.click();
+    await nextFrame();
+    const cards = [...manager().querySelectorAll<HTMLElement>(".mgr-tool-card .mgr-card-check")];
+    cards[1].dispatchEvent(new MouseEvent("click", { bubbles: true, shiftKey: true }));
+    await nextFrame();
+    const bulk = manager().querySelector<HTMLElement>(".mgr-bulk-bar")!;
+    expect(bulk.textContent).toContain("2 selected");
+    const groupSelect = bulk.querySelector<HTMLSelectElement>(".mgr-bulk-group")!;
+    groupSelect.value = group.id;
+    groupSelect.dispatchEvent(new Event("change", { bubbles: true }));
+    await nextFrame();
+    expect(getProjectToolSets()[0].tools.map((entry) => entry.groupId)).toEqual([
+      group.id,
+      group.id,
+    ]);
+    // Bulk favourite from the selection bar.
+    const bulkAfter = manager().querySelector<HTMLElement>(".mgr-bulk-bar")!;
+    expect(bulkAfter).not.toBeNull();
+    expect(getProjectToolSets()[0].tools.every((entry) => entry.favorite)).toBe(false);
+    buttonByText(bulkAfter, "Mark favourite").click();
+    await nextFrame();
+    expect(getProjectToolSets()[0].tools.every((entry) => entry.favorite)).toBe(true);
+    // Bulk delete confirmation names count and set, and is one undo step.
+    const bulk2 = manager().querySelector<HTMLElement>(".mgr-bulk-bar")!;
+    buttonByText(bulk2, "Delete…").click();
+    await nextFrame();
+    const dialog = topDialog();
+    expect(dialog.querySelector(".modal-titles h2")?.textContent).toBe("Delete 2 tools?");
+    expect(dialog.textContent).toContain("ISO 7010");
+    expect(dialog.textContent).toContain("Project");
+    buttonByText(dialog, "Delete 2 tools").click();
+    await nextFrame();
+    await nextFrame();
+    expect(getProjectToolSets()[0].tools).toEqual([]);
+    store.undo();
+    expect(getProjectToolSets()[0].tools).toHaveLength(2);
+  });
+});
+
+describe("Tool Chest manager drag and drop", () => {
+  function dragEvent(
+    type: string,
+    init: {
+      clientX?: number;
+      clientY?: number;
+      types?: string[];
+      files?: File[];
+    } = {},
+  ): Event {
+    const event = new Event(type, { bubbles: true, cancelable: true });
+    Object.defineProperty(event, "clientX", { value: init.clientX ?? 0 });
+    Object.defineProperty(event, "clientY", { value: init.clientY ?? 0 });
+    const transfer = {
+      types: init.types ?? [],
+      files: init.files ?? [],
+      effectAllowed: "",
+      dropEffect: "",
+      setData: () => undefined,
+      getData: () => "",
+    };
+    Object.defineProperty(event, "dataTransfer", { value: transfer });
+    return event;
+  }
+
+  function hint(): HTMLElement {
+    const node = document.querySelector<HTMLElement>(".mgr-drag-hint");
+    if (!node) throw new Error("missing drag hint");
+    return node;
+  }
+
+  it("moves a card within the same home, copies across homes and names the outcome in the drag hint", async () => {
+    const source = makeSet("project", { name: "Source set", tools: [tool("t_a", "Alpha")] });
+    const projectTarget = makeSet("project", { name: "Target set" });
+    const localTarget = makeSet("local", { name: "Computer set" });
+    openManager();
+    await nextFrame();
+    const modal = manager();
+    const card = modal.querySelector<HTMLElement>('.mgr-tool-card[data-tool-id="t_a"]')!;
+    // Same-home drop onto a set row moves the tool.
+    card.dispatchEvent(dragEvent("dragstart"));
+    const targetRow = modal.querySelector<HTMLElement>(
+      `.mgr-home-group[data-home="project"] .mgr-set-row[data-set-id="${projectTarget.id}"]`,
+    )!;
+    targetRow.dispatchEvent(dragEvent("dragover", { clientX: 20, clientY: 10 }));
+    expect(hint().hidden).toBe(false);
+    expect(hint().textContent).toBe("Move to Target set");
+    expect(hint().dataset.kind).toBe("move");
+    expect(targetRow.classList.contains("is-drop")).toBe(true);
+    targetRow.dispatchEvent(dragEvent("drop", { clientX: 20, clientY: 10 }));
+    await nextFrame();
+    expect(
+      getProjectToolSets()
+        .find((entry) => entry.id === projectTarget.id)
+        ?.tools.map((t) => t.id),
+    ).toEqual(["t_a"]);
+    expect(getProjectToolSets().find((entry) => entry.id === source.id)?.tools).toEqual([]);
+
+    // Open the target set, then copy its tool onto a local set row: a
+    // cross-home drop is always an independent copy.
+    manager()
+      .querySelector<HTMLElement>(`.mgr-set-row[data-set-id="${projectTarget.id}"]`)!
+      .click();
+    await nextFrame();
+    const movedCard = manager().querySelector<HTMLElement>('.mgr-tool-card[data-tool-id="t_a"]')!;
+    movedCard.dispatchEvent(dragEvent("dragstart"));
+    const localRow = manager().querySelector<HTMLElement>(
+      `.mgr-home-group[data-home="local"] .mgr-set-row[data-set-id="${localTarget.id}"]`,
+    )!;
+    localRow.dispatchEvent(dragEvent("dragover", { clientX: 30, clientY: 20 }));
+    expect(hint().textContent).toBe("Copy to Computer set");
+    expect(hint().dataset.kind).toBe("copy");
+    localRow.dispatchEvent(dragEvent("drop", { clientX: 30, clientY: 20 }));
+    await nextFrame();
+    const local = getLocalToolSets().find((entry) => entry.id === localTarget.id)!;
+    expect(local.tools.map((t) => t.id)).toHaveLength(1);
+    expect(local.tools[0].id).not.toBe("t_a");
+    expect(
+      getProjectToolSets()
+        .find((entry) => entry.id === projectTarget.id)
+        ?.tools.map((t) => t.id),
+    ).toEqual(["t_a"]);
+  });
+
+  it("drops a card onto a subgroup tree row and a file onto an empty group with the existing intake", async () => {
+    const set = makeSet("project", {
+      name: "ISO 7010",
+      groups: ["Safe condition", "Fire protection"],
+      tools: [tool("t_exit", "Exit"), tool("t_fire", "Extinguisher")],
+    });
+    const groups = getProjectToolSets()[0].groups!;
+    assignToolsToGroupForHome("project", set.id, ["t_fire"], groups[1].id);
+    const emptyGroup = createGroupForHome("project", set.id, "Empty group")!;
+    openManager();
+    await nextFrame();
+    const modal = manager();
+    modal.querySelector<HTMLButtonElement>(".mgr-set-toggle")!.click();
+    await nextFrame();
+    const card = manager().querySelector<HTMLElement>('.mgr-tool-card[data-tool-id="t_exit"]')!;
+    card.dispatchEvent(dragEvent("dragstart"));
+    const childRow = manager().querySelector<HTMLElement>(
+      `.mgr-tree-group-row[data-tree-group="${groups[0].id}"]`,
+    )!;
+    childRow.dispatchEvent(dragEvent("dragover", { clientX: 10, clientY: 10 }));
+    expect(hint().textContent).toBe("Move to ISO 7010 · Safe condition");
+    childRow.dispatchEvent(dragEvent("drop", { clientX: 10, clientY: 10 }));
+    await nextFrame();
+    expect(getProjectToolSets()[0].tools.find((t) => t.id === "t_exit")?.groupId).toBe(
+      groups[0].id,
+    );
+
+    // Drop an SVG file onto an empty subgroup section; intake adds it there
+    // and shows the shared result dialog.
+    const emptyDrop = manager().querySelector<HTMLElement>(
+      `.mgr-group-section[data-group-section="${emptyGroup.id}"] .mgr-group-empty-drop`,
+    )!;
+    const svg = new File(
+      [
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect x="1" y="1" width="8" height="8" fill="#e30613"/></svg>',
+      ],
+      "Sign.svg",
+      { type: "image/svg+xml" },
+    );
+    emptyDrop.dispatchEvent(
+      dragEvent("dragover", { types: ["Files"], files: [svg], clientX: 12, clientY: 12 }),
+    );
+    expect(hint().textContent).toContain("Drop files to add them to");
+    expect(hint().dataset.kind).toBe("files");
+    emptyDrop.dispatchEvent(
+      dragEvent("drop", { types: ["Files"], files: [svg], clientX: 12, clientY: 12 }),
+    );
+    for (let attempt = 0; attempt < 80; attempt += 1) {
+      if (getProjectToolSets()[0].tools.some((entry) => entry.name === "Sign.svg")) break;
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    const added = getProjectToolSets()[0].tools.find((entry) => entry.name === "Sign.svg")!;
+    expect(added).toBeDefined();
+    expect(added.groupId).toBe(emptyGroup.id);
+    // Close the shared SVG result dialog.
+    const resultDialog = topDialog();
+    if (resultDialog.querySelector(".modal-titles h2")?.textContent?.includes("results")) {
+      buttonByText(resultDialog, "Close").click();
+      await nextFrame();
+    }
+  });
+
+  it("reorders subgroups from the grip and inserts a card before another card", async () => {
+    makeSet("project", {
+      name: "ISO 7010",
+      groups: ["One", "Two"],
+      tools: [tool("t_a", "Alpha"), tool("t_b", "Beta"), tool("t_c", "Gamma")],
+    });
+    const groups = getProjectToolSets()[0].groups!;
+    openManager();
+    await nextFrame();
+    const modal = manager();
+    modal.querySelector<HTMLButtonElement>(".mgr-set-toggle")!.click();
+    await nextFrame();
+    const grips = [...manager().querySelectorAll<HTMLElement>(".mgr-group-grip")];
+    expect(grips).toHaveLength(2);
+    grips[0].dispatchEvent(dragEvent("dragstart"));
+    const secondHeader = manager().querySelector<HTMLElement>(
+      `.mgr-group-head[data-drop-group-id="${groups[1].id}"]`,
+    )!;
+    secondHeader.dispatchEvent(dragEvent("dragover", { clientX: 10, clientY: 1 }));
+    expect(hint().textContent).toBe("Move to Two");
+    secondHeader.dispatchEvent(dragEvent("drop", { clientX: 10, clientY: 1 }));
+    await nextFrame();
+    const ordered = getProjectToolSets()[0]
+      .groups!.slice()
+      .sort((a, b) => a.order - b.order);
+    expect(ordered.map((group) => group.name)).toEqual(["Two", "One"]);
+
+    // Drop the last card onto the first card: insert before it in the target subgroup.
+    const cards = [...manager().querySelectorAll<HTMLElement>(".mgr-tool-card")];
+    const last = cards.find((card) => card.dataset.toolId === "t_c")!;
+    const first = manager().querySelector<HTMLElement>('.mgr-tool-card[data-tool-id="t_a"]')!;
+    last.dispatchEvent(dragEvent("dragstart"));
+    first.dispatchEvent(dragEvent("dragover", { clientX: 10, clientY: 10 }));
+    expect(hint().textContent).toContain("Move to ISO 7010");
+    first.dispatchEvent(dragEvent("drop", { clientX: 10, clientY: 10 }));
+    await nextFrame();
+    expect(getProjectToolSets()[0].tools.map((entry) => entry.id)).toEqual(["t_c", "t_a", "t_b"]);
+  });
+
+  it("reorders sets from the grip and subgroups from the group grip with a move hint", async () => {
+    const first = makeSet("project", { name: "First set", groups: ["One"] });
+    const second = makeSet("project", { name: "Second set", groups: ["Two"] });
+    openManager();
+    await nextFrame();
+    const modal = manager();
+    const firstRow = modal.querySelector<HTMLElement>(`.mgr-set-row[data-set-id="${first.id}"]`)!;
+    const secondRow = modal.querySelector<HTMLElement>(`.mgr-set-row[data-set-id="${second.id}"]`)!;
+    const grip = firstRow.querySelector<HTMLElement>(".mgr-set-grip")!;
+    grip.dispatchEvent(dragEvent("dragstart"));
+    secondRow.dispatchEvent(dragEvent("dragover", { clientX: 5, clientY: 1 }));
+    expect(hint().textContent).toBe("Move to Second set");
+    secondRow.dispatchEvent(dragEvent("drop", { clientX: 5, clientY: 1 }));
+    await nextFrame();
+    expect(
+      getProjectToolSets()
+        .map((set) => set.name)
+        .slice(0, 2),
+    ).toEqual(["First set", "Second set"]);
+    const orderedIds = [...manager().querySelectorAll<HTMLElement>(".mgr-set-row")].map(
+      (row) => row.dataset.setId,
+    );
+    expect(orderedIds.slice(0, 2)).toEqual([second.id, first.id]);
+  });
+});

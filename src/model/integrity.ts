@@ -6,6 +6,7 @@ import { validateSchema28 } from "./schema28Integrity";
 import { validateSchema29 } from "./schema29Integrity";
 import { validateSchema30 } from "./schema30Integrity";
 import { validateSchema31 } from "./schema31Integrity";
+import { validateSchema34 } from "./schema34Integrity";
 import type { ImageAsset, MarkupItem, PageRecord, Project } from "./types";
 
 /**
@@ -425,6 +426,7 @@ export function validateProject(project: Project): ProjectIssue[] {
   issues.push(...validateSchema29(project));
   issues.push(...validateSchema30(project));
   issues.push(...validateSchema31(project));
+  issues.push(...validateSchema34(project));
   return issues;
 }
 
@@ -447,6 +449,7 @@ export interface ProjectShape {
   customSummaryCards: number;
   toolChestSets: number;
   toolChestTools: number;
+  toolChestGroups: number;
   dynamicTexts: number;
   customValues: number;
 }
@@ -473,6 +476,10 @@ export function projectShape(project: Project): ProjectShape {
     toolChestSets: (project.toolChest?.sets ?? []).length,
     toolChestTools: (project.toolChest?.sets ?? []).reduce(
       (total, set) => total + (set.tools?.length ?? 0),
+      0,
+    ),
+    toolChestGroups: (project.toolChest?.sets ?? []).reduce(
+      (total, set) => total + (Array.isArray(set.groups) ? set.groups.length : 0),
       0,
     ),
     dynamicTexts: items.filter((item) => item.dynamicText !== undefined).length,

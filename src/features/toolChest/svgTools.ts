@@ -103,6 +103,7 @@ export async function addSvgFilesToSet(
   home: ToolChestSource,
   setId: string,
   inputs: readonly SvgToolInput[],
+  options: { groupId?: string } = {},
 ): Promise<SvgToolAddResult[]> {
   if (!inputs.length) return [];
   if (home === "project") {
@@ -176,8 +177,15 @@ export async function addSvgFilesToSet(
       const written = withHomeSets(
         home,
         (sets) => {
+          const target = findToolSet(sets, setId);
+          const groupId =
+            options.groupId && target?.groups?.some((group) => group.id === options.groupId)
+              ? options.groupId
+              : undefined;
           let added = true;
           for (const item of accepted) {
+            if (groupId) item.tool.groupId = groupId;
+            else delete item.tool.groupId;
             if (!addToolToSet(sets, setId, item.tool, now)) added = false;
           }
           return added;

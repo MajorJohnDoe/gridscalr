@@ -35,12 +35,28 @@ export interface DialogOptions {
    * not a rule: viewport clamping and the drag margins are unchanged.
    */
   extraWide?: boolean;
+  /**
+   * Workspace / library shell (docs/dialog-guidelines.md §5–6): a 16 px
+   * rounded shell with a strong outline, a header icon tile, optional top
+   * tabs and fixed footer. ADR 0017 window behaviour is unchanged.
+   */
+  workspace?: boolean;
+  /** Icon name for the workspace header tile (38 px accent wash tile). */
+  icon?: string;
+  /** Optional top tab row mounted between the header and the scrollable body. */
+  tabs?: HTMLElement;
   className?: string;
   /**
    * Controls placed beside the close button in the header. Phase 4 uses this
    * for the table editor actions; the dialog shell owns no action of its own.
    */
   headerActions?: readonly HTMLElement[];
+  /**
+   * Intercepts a footer action before the validation/close path. Returning
+   * `false` keeps the dialog open (the workspace `Import set…` action runs
+   * its own picker and preview while the manager stays open).
+   */
+  onAction?: (value: string) => boolean | void | Promise<boolean | void>;
 }
 
 let titleSequence = 0;
@@ -54,8 +70,8 @@ export function openDialog(options: DialogOptions): Promise<string | null> {
     const modal = el(
       "div",
       `modal${options.wide ? " modal-wide" : ""}${options.extraWide ? " modal-extra-wide" : ""}${
-        options.className ? ` ${options.className}` : ""
-      }`,
+        options.workspace ? " modal-workspace" : ""
+      }${options.className ? ` ${options.className}` : ""}`,
     );
     modal.setAttribute("role", "dialog");
     // Non-modal by product decision: the drawing behind the dialog stays
@@ -64,6 +80,12 @@ export function openDialog(options: DialogOptions): Promise<string | null> {
     modal.tabIndex = -1;
 
     const header = el("div", "modal-header");
+    if (options.workspace && options.icon) {
+      const tile = el("div", "modal-title-icon");
+      tile.setAttribute("aria-hidden", "true");
+      tile.innerHTML = icon(options.icon, 22);
+      header.append(tile);
+    }
     const titles = el("div", "modal-titles");
     const title = el("h2", "", options.title);
     title.id = `dialog-title-${titleSequence}`;
@@ -143,6 +165,10 @@ export function openDialog(options: DialogOptions): Promise<string | null> {
       if (busy) return;
       busy = true;
       try {
+        if (options.onAction) {
+          const keepOpen = await options.onAction(action.value);
+          if (keepOpen === false) return;
+        }
         const validation = await options.onValidate?.(action.value);
         if (validation) {
           showError(validation);
@@ -170,7 +196,9 @@ export function openDialog(options: DialogOptions): Promise<string | null> {
       footer.append(btn);
     }
 
-    modal.append(header, body, footer);
+    modal.append(header);
+    if (options.workspace && options.tabs) modal.append(options.tabs);
+    modal.append(body, footer);
     layer.append(modal);
     close.addEventListener("click", () => finish(null));
     options.onMount?.(modal, () => finish(null));

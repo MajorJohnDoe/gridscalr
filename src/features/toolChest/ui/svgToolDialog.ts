@@ -26,6 +26,7 @@ let rawFallbackNoteSeq = 0;
 export interface SvgToolResultOptions {
   home?: ToolChestSource;
   setId?: string;
+  groupId?: string;
 }
 
 export async function showSvgToolResults(
@@ -84,40 +85,42 @@ export async function showSvgToolResults(
       }
       button.addEventListener("click", () => {
         if (button.disabled) return;
-        void openRawSvgFallbackDialog({ home, setId, candidate }).then((converted) => {
-          if (!converted) return;
-          if (converted.status === "rejected") {
-            toast(converted.message, "warning");
-            return;
-          }
-          changed = true;
-          store.emit("tool");
-          added += 1;
-          failed = Math.max(0, failed - 1);
-          summary.textContent = t("toolChest.svg.resultsSummary", { added, failed });
-          const focusedInRow =
-            document.activeElement instanceof Node && item.contains(document.activeElement);
-          item.className = "toolchest-svg-result is-added is-raw-added";
-          item.replaceChildren();
-          if (converted.rawPreviewPng) {
-            item.append(
-              rawSvgPreviewElement(converted.rawPreviewPng, {
-                className: "toolchest-raw-preview toolchest-svg-preview",
-              }),
-            );
-          }
-          const check = el("span", "toolchest-svg-result-icon");
-          check.innerHTML = icon("check", 14);
-          check.setAttribute("aria-hidden", "true");
-          item.append(check, el("span", "toolchest-svg-result-text", converted.message));
-          if (focusedInRow) {
-            item.tabIndex = -1;
-            item.focus({ preventScroll: true });
-          }
-          if (!list.querySelector(".toolchest-raw-fallback-btn")) {
-            document.getElementById(noteId)?.remove();
-          }
-        });
+        void openRawSvgFallbackDialog({ home, setId, groupId: options.groupId, candidate }).then(
+          (converted) => {
+            if (!converted) return;
+            if (converted.status === "rejected") {
+              toast(converted.message, "warning");
+              return;
+            }
+            changed = true;
+            store.emit("tool");
+            added += 1;
+            failed = Math.max(0, failed - 1);
+            summary.textContent = t("toolChest.svg.resultsSummary", { added, failed });
+            const focusedInRow =
+              document.activeElement instanceof Node && item.contains(document.activeElement);
+            item.className = "toolchest-svg-result is-added is-raw-added";
+            item.replaceChildren();
+            if (converted.rawPreviewPng) {
+              item.append(
+                rawSvgPreviewElement(converted.rawPreviewPng, {
+                  className: "toolchest-raw-preview toolchest-svg-preview",
+                }),
+              );
+            }
+            const check = el("span", "toolchest-svg-result-icon");
+            check.innerHTML = icon("check", 14);
+            check.setAttribute("aria-hidden", "true");
+            item.append(check, el("span", "toolchest-svg-result-text", converted.message));
+            if (focusedInRow) {
+              item.tabIndex = -1;
+              item.focus({ preventScroll: true });
+            }
+            if (!list.querySelector(".toolchest-raw-fallback-btn")) {
+              document.getElementById(noteId)?.remove();
+            }
+          },
+        );
       });
       item.append(button);
     }
@@ -147,16 +150,21 @@ export async function addSvgFilesWithDialog(
   home: ToolChestSource,
   setId: string,
   inputs: readonly SvgToolInput[],
+  options: { groupId?: string } = {},
 ): Promise<boolean> {
   if (!inputs.length) return false;
-  const results = await addSvgFilesToSet(home, setId, inputs);
+  const results = await addSvgFilesToSet(home, setId, inputs, options);
   if (!results.length) return false;
   store.emit("tool");
-  return showSvgToolResults(results, { home, setId });
+  return showSvgToolResults(results, { home, setId, groupId: options.groupId });
 }
 
 /** Picks one or more `.svg` files and adds them to the chosen set. */
-export async function openAddSvgToolsFlow(home: ToolChestSource, setId: string): Promise<boolean> {
+export async function openAddSvgToolsFlow(
+  home: ToolChestSource,
+  setId: string,
+  groupId?: string,
+): Promise<boolean> {
   let files: File[];
   try {
     files = await pickSvgs();
@@ -169,5 +177,6 @@ export async function openAddSvgToolsFlow(home: ToolChestSource, setId: string):
     home,
     setId,
     files.map((file) => ({ name: file.name, file })),
+    { groupId },
   );
 }

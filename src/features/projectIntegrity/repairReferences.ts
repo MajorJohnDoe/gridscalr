@@ -251,6 +251,34 @@ export function planDanglingReferences(project: Project, log: RepairChanges): vo
     }
   }
 
+  // Schema 34 subgroup references: clear an invalid, unknown or cross-set
+  // groupId on the tool. The tool stays in its set as ungrouped; no group is
+  // created, remapped or deleted by this repair.
+  const allSetGroupIds = new Set<string>();
+  for (const set of project.toolChest?.sets ?? []) {
+    for (const group of Array.isArray(set.groups) ? set.groups : []) {
+      if (group && typeof group.id === "string") allSetGroupIds.add(group.id);
+    }
+  }
+  for (const set of project.toolChest?.sets ?? []) {
+    const ownGroupIds = new Set(
+      (Array.isArray(set.groups) ? set.groups : [])
+        .map((group) => (group && typeof group.id === "string" ? group.id : ""))
+        .filter(Boolean),
+    );
+    for (const tool of set.tools ?? []) {
+      if (tool.groupId === undefined) continue;
+      if (typeof tool.groupId !== "string" || !tool.groupId.trim()) {
+        delete tool.groupId;
+        log.rewrite("tool", tool.id, "invalidToolGroupReference");
+      } else if (!ownGroupIds.has(tool.groupId)) {
+        const reason = allSetGroupIds.has(tool.groupId) ? "toolGroupCrossSet" : "missingToolGroup";
+        delete tool.groupId;
+        log.rewrite("tool", tool.id, reason);
+      }
+    }
+  }
+
   if (!project.layers.some((layer) => layer.id === project.activeLayerId)) {
     const missingActiveLayerId = project.activeLayerId;
     const fallback = project.layers.find((layer) => layer.kind === "measure") ?? project.layers[0];

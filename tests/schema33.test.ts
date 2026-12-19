@@ -68,9 +68,9 @@ function assetIssues(project: Project, id: string) {
 describe("schema 32 → 33 migration", () => {
   it("adds no rawSvg asset, tool or raw data to a schema 32 project", () => {
     const { project, report } = parseProjectWithReport(SCHEMA_32);
-    expect(SCHEMA_VERSION).toBe(33);
+    expect(SCHEMA_VERSION).toBe(34);
     expect(report.migratedFrom).toBe(32);
-    expect(project.schemaVersion).toBe(33);
+    expect(project.schemaVersion).toBe(34);
     expect(report.dropped).toEqual([]);
     expect(report.repaired).toEqual([]);
     expect(Object.keys(project.assets)).toEqual(["asset_logo", "asset_svg_mark"]);
@@ -147,9 +147,9 @@ describe("schema 32 → 33 migration", () => {
   it("is deterministic and round-trips the schema 33 fixture with byte-identical raw SVG data", () => {
     const first = parseProjectWithReport(SCHEMA_33);
     const second = parseProjectWithReport(SCHEMA_33);
-    expect(SCHEMA_VERSION).toBe(33);
+    expect(SCHEMA_VERSION).toBe(34);
     expect(first.report.migratedFrom).toBe(33);
-    expect(first.project.schemaVersion).toBe(33);
+    expect(first.project.schemaVersion).toBe(34);
     expect(first.report.dropped).toEqual([]);
     expect(first.report.repaired).toEqual([]);
     expect(stable(first.project)).toBe(stable(second.project));
@@ -187,7 +187,7 @@ describe("schema 32 → 33 migration", () => {
     expect(roundTrip.assets).toEqual(first.project.assets);
     expect(roundTrip.assets.asset_raw_svg_badge.data).toBe(RAW_DATA);
     expect(roundTrip.toolChest).toEqual(first.project.toolChest);
-    expect(parseProject(SCHEMA_33).schemaVersion).toBe(33);
+    expect(parseProject(SCHEMA_33).schemaVersion).toBe(34);
   });
 });
 

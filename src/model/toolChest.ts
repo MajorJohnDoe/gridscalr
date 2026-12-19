@@ -116,6 +116,10 @@ export const TOOL_SET_TAG_MAX_LENGTH = 32;
 export const TOOL_SET_MAX_SETS = 200;
 export const TOOL_SET_MAX_TOOLS = 500;
 export const TOOL_SET_MAX_TAGS = 12;
+/** Schema 34: ordered subgroups inside one set. */
+export const TOOL_SET_MAX_GROUPS = 50;
+export const TOOL_GROUP_NAME_MAX_LENGTH = TOOL_SET_NAME_MAX_LENGTH;
+export const TOOL_GROUP_ID_MAX_LENGTH = 120;
 
 /** Canonical dynamic-token keys stored in templates; UI names are localized. */
 export type DynamicTokenKey = "user" | "date" | "time";
@@ -308,12 +312,31 @@ export interface ToolPayload {
   selection?: ToolSelectionSnapshot;
 }
 
+/**
+ * Schema 34: one ordered subgroup inside a tool set. `order` is lower first;
+ * the stored array order breaks ties, and structural edits compact it to
+ * `0..n-1`. A group belongs to exactly one set — its id is not a global key.
+ */
+export interface ToolGroup {
+  /** Stable id, unique inside its set. Never reused for another group. */
+  id: string;
+  name: string;
+  /** Display order inside the set; lower first. */
+  order: number;
+}
+
 export interface ToolChestTool {
   /** Stable id. Never reused inside its set. */
   id: string;
   name: string;
   type: ToolType;
   mode: ToolMode;
+  /**
+   * Schema 34 optional subgroup id inside this tool's own set. Missing means
+   * ungrouped ("Utan underkategori"). An unknown id is preserved and reported,
+   * never remapped or dropped.
+   */
+  groupId?: string;
   payload?: ToolPayload;
   /** Only for `type: "templateRef"` (mode `apply`); stores no snapshot. */
   templateRef?: ToolTemplateRef;
@@ -338,6 +361,11 @@ export interface ToolSet {
   order: number;
   /** Bumped by every explicit change to the set or its tools. */
   revision: number;
+  /**
+   * Schema 34 optional ordered subgroups inside this set. Absent is the
+   * canonical "no subgroups" form (empty arrays are not stored).
+   */
+  groups?: ToolGroup[];
   /** Provenance of a copy; absent on originals. Never a live link. */
   copiedFrom?: ToolSetCopiedFrom;
   updatedAt: string;

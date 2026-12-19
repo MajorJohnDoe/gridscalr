@@ -1,6 +1,6 @@
 import { t } from "../../i18n";
 import type { ToolSet } from "../../model/types";
-import { formatBytes, pickToolsFile, saveTextFile } from "../../io/platform";
+import { formatBytes, pickToolsFile, saveTextFile, type PickedToolsFile } from "../../io/platform";
 import { sourceDocumentPaths } from "../../io/projectFile";
 import { store } from "../../state/store";
 import { showModal } from "../../ui/dialogs";
@@ -133,13 +133,22 @@ export async function exportSetFlow(home: ToolChestSource, setId: string): Promi
   }
 }
 
-export async function importSetFlow(): Promise<boolean> {
-  let picked;
-  try {
-    picked = await pickToolsFile();
-  } catch {
-    toast(t("toolChest.importFailed"), "warning");
-    return false;
+export interface ImportSetFlowOptions {
+  /** Pre-parsed file content (for example a dropped `.gridscalr-tools` file). */
+  picked?: PickedToolsFile;
+  /** Preferred target home selected in the preview; still changeable there. */
+  preferredHome?: ToolChestSource;
+}
+
+export async function importSetFlow(options: ImportSetFlowOptions = {}): Promise<boolean> {
+  let picked: PickedToolsFile | null = options.picked ?? null;
+  if (!picked) {
+    try {
+      picked = await pickToolsFile();
+    } catch {
+      toast(t("toolChest.importFailed"), "warning");
+      return false;
+    }
   }
   if (!picked) return false;
   let parsed;
@@ -207,7 +216,7 @@ export async function importSetFlow(): Promise<boolean> {
   localOption.value = "local";
   localOption.textContent = t("toolChest.setHomeLocal");
   homeSelect.append(projectOption, localOption);
-  homeSelect.value = hasProject ? "project" : "local";
+  homeSelect.value = options.preferredHome === "local" || !hasProject ? "local" : "project";
   homeField.append(el("span", "field-label", t("toolChest.setHome")), homeSelect);
   const choiceField = el("label", "field");
   const choiceSelect = el("select", "select");

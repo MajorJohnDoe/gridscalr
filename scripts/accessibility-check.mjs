@@ -220,6 +220,19 @@ try {
     await page.locator("[data-toolchest-btn]").click();
     await page.locator(".toolchest-panel").waitFor();
     await analyze(page, checkFor(theme, "tool-chest"), ".toolchest-panel");
+    await page.locator("[data-toolchest-manage]").click();
+    const managerDialog = page.locator(".modal-workspace");
+    await managerDialog.waitFor();
+    await settlePage(page);
+    const managerCheck = checkFor(theme, "tool-chest-manager");
+    await expectFocusInside(page, ".dialog-layer.is-top .modal", managerCheck);
+    await analyze(page, managerCheck, ".modal-workspace");
+    await page.keyboard.press("Escape");
+    await managerDialog.waitFor({ state: "detached" });
+    if (!(await page.locator(".toolchest-panel").isVisible())) {
+      await page.locator("[data-toolchest-btn]").click();
+      await page.locator(".toolchest-panel").waitFor();
+    }
     const rawResults = await openRawSvgFallbackResultDialog(page);
     const rawResultsCheck = checkFor(theme, "raw-svg-fallback-results");
     await expectFocusInside(page, ".dialog-layer.is-top .modal", rawResultsCheck);

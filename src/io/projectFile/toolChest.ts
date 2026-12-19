@@ -1,7 +1,10 @@
 import {
   DEFAULT_TOOL_SET_ICON,
+  TOOL_GROUP_ID_MAX_LENGTH,
+  TOOL_GROUP_NAME_MAX_LENGTH,
   TOOL_SET_COLORS,
   TOOL_SET_ICONS,
+  TOOL_SET_MAX_GROUPS,
   TOOL_SET_MAX_SETS,
   TOOL_SET_MAX_TAGS,
   TOOL_SET_MAX_TOOLS,
@@ -11,7 +14,13 @@ import {
   isToolMode,
   isToolType,
 } from "../../model/toolChest";
-import type { ToolChest, ToolChestTool, ToolSet, ToolTemplateRef } from "../../model/types";
+import type {
+  ToolChest,
+  ToolChestTool,
+  ToolGroup,
+  ToolSet,
+  ToolTemplateRef,
+} from "../../model/types";
 import { normalizePayload } from "./toolChestPayload";
 
 export { normalizeDynamicText } from "./toolChestPayload";
@@ -73,6 +82,47 @@ function normalizeTemplateRef(value: unknown): ToolTemplateRef | undefined {
   return templateId ? { owner: raw.owner, templateId } : undefined;
 }
 
+/**
+ * Schema 34 subgroups. Structurally malformed entries are reported and
+ * skipped; duplicate ids are preserved (and reported by the validator and the
+ * project doctor) so nothing is silently remapped. `order` is lower first and
+ * the array order breaks ties.
+ */
+function normalizeGroups(value: unknown, report?: Report): ToolGroup[] {
+  if (value === undefined) return [];
+  if (!Array.isArray(value)) {
+    report?.("droppedToolGroup");
+    return [];
+  }
+  const groups: ToolGroup[] = [];
+  for (const [index, entry] of value.entries()) {
+    if (groups.length >= TOOL_SET_MAX_GROUPS) {
+      report?.("droppedToolGroup");
+      continue;
+    }
+    if (typeof entry !== "object" || entry === null) {
+      report?.("droppedToolGroup");
+      continue;
+    }
+    const raw = entry as Partial<ToolGroup>;
+    const id = trimmed(raw.id, TOOL_GROUP_ID_MAX_LENGTH);
+    const name = trimmed(raw.name, TOOL_GROUP_NAME_MAX_LENGTH);
+    if (!id || !name) {
+      report?.("droppedToolGroup");
+      continue;
+    }
+    groups.push({
+      id,
+      name,
+      order:
+        typeof raw.order === "number" && Number.isFinite(raw.order)
+          ? Math.max(0, Math.round(raw.order))
+          : index,
+    });
+  }
+  return groups;
+}
+
 function normalizeTools(value: unknown, report?: Report): ToolChestTool[] {
   if (!Array.isArray(value)) return [];
   const tools: ToolChestTool[] = [];
@@ -105,6 +155,14 @@ function normalizeTools(value: unknown, report?: Report): ToolChestTool[] {
       createdAt: validTime(raw.createdAt),
       updatedAt: validTime(raw.updatedAt),
     };
+    if (raw.groupId !== undefined) {
+      if (typeof raw.groupId === "string" && raw.groupId.trim()) {
+        // An unknown group id is preserved for the doctor, never remapped.
+        tool.groupId = raw.groupId.trim().slice(0, TOOL_GROUP_ID_MAX_LENGTH);
+      } else {
+        report?.("droppedToolGroupReference");
+      }
+    }
     if (raw.type === "templateRef") {
       const ref = normalizeTemplateRef(raw.templateRef);
       if (!ref) {
@@ -174,6 +232,8 @@ export function normalizeToolSets(value: unknown, report?: Report): ToolSet[] {
       updatedAt: validTime(raw.updatedAt),
       tools: normalizeTools(raw.tools, report),
     };
+    const groups = normalizeGroups(raw.groups, report);
+    if (groups.length) set.groups = groups;
     if (raw.color !== undefined) {
       if (typeof raw.color === "string" && TOOL_SET_COLORS.includes(raw.color))
         set.color = raw.color;

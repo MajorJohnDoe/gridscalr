@@ -133,6 +133,16 @@ try {
   await page.locator("[data-toolchest-btn]").click();
   await page.locator(".toolchest-panel").waitFor();
   await collect("tool-chest", ".toolchest-panel");
+  await page.locator("[data-toolchest-manage]").click();
+  const managerDialog = page.locator(".modal-workspace");
+  await managerDialog.waitFor();
+  await collect("tool-chest-manager", ".modal-workspace");
+  await page.keyboard.press("Escape");
+  await managerDialog.waitFor({ state: "detached" });
+  if (!(await page.locator(".toolchest-panel").isVisible())) {
+    await page.locator("[data-toolchest-btn]").click();
+    await page.locator(".toolchest-panel").waitFor();
+  }
   const rawResults = await openRawSvgFallbackResultDialog(page);
   await collect("raw-svg-fallback-results", ".dialog-layer.is-top .modal");
   await page.keyboard.press("Escape");

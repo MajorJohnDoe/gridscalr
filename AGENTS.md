@@ -10,8 +10,8 @@ Persistent working instructions for agents and maintainers of GridScalr. Read th
 - Repository: `https://github.com/MajorJohnDoe/gridscalr` (public).
 - Current app version: `1.1.0` (prepared; pending the release run).
 - Latest public release: `v1.0.0` (2026-12-11).
-<!-- schema-freeze: 33 -->
-- Current project-file schema: `33` (additive explicit `rawSvg` content-addressed asset/resource kind for the explicit native-renderer fallback, on schema 32's local SVG `clipPath` definitions and references on normalized `SvgArtwork`, which sat on schema 31's Verktygslådan Phase 2 resource shapes, content-addressed asset fields and normalized SVG artwork, schema 30's optional tool chest and `dynamicText`, and schema 29, itself additive on the frozen schema 28 format shipped by `1.0.0`).
+<!-- schema-freeze: 34 -->
+- Current project-file schema: `34` (additive ordered Tool Chest subgroups on sets and optional tool subgroup membership, on schema 33's explicit `rawSvg` content-addressed asset/resource kind for the explicit native-renderer fallback, schema 32's local SVG `clipPath` definitions and references on normalized `SvgArtwork`, schema 31's Verktygslådan Phase 2 resource shapes, content-addressed asset fields and normalized SVG artwork, schema 30's optional tool chest and `dynamicText`, and schema 29, itself additive on the frozen schema 28 format shipped by `1.0.0`).
 - `1.0.0` is published and `1.1.0` is prepared on the same quality gate, not a schedule: **Windows is the supported platform** — built, verified on real hardware, and published to the Microsoft Store and as a direct download. macOS and Linux artifacts are built and checksummed as best-effort downloads, labelled unverified, and are not part of the supported 1.0 claim. Also: English and Swedish UI; portable `.gridscalr.zip` packages; tested large-project performance; production-ready save, recovery and source handling. See `docs/roadmap.md` and `docs/adr/`.
 - Milestones 1–5 are complete. Milestone 2A added categories, rooms, the count tool, deduction areas, the quantities panel, and measurement bulk edits. Milestone 2B added waste, rounding, order quantities, and quantity CSV/PDF reports. Milestone 3A added quick areas, manual scale, per-page scale locks, and markup snapping. Milestone 3B added the drawing export dialog with page ranges, crop areas, layer selection, labels, calibration, and a legend. Milestone 4 added embedded PNG/JPEG images, background and annotation modes, image handles, opacity, rotation, and image-aware PDF export. Milestone 5 added scanned TIF import as lossless CCITT G3/G4 pages, multiple source documents per project, append-only page numbering, and schema v6.
 - `App.ts` and `CanvasView.ts` are integration points, not implementation sites. New user-facing features live under `src/features/<feature>/`; see `docs/adr/0001-feature-modules.md`. A pull request that adds more than roughly 50–100 lines of new business logic to either integration file must justify it or extract a module.
@@ -519,7 +519,18 @@ src/features/schedules/summary.ts four KPI cards from summaryRole plus the built
 src/features/schedules/customSummary.ts user-defined key figures (egna nyckeltal): derived category nets from quantity rows, count pieces, register rooms and derived room areas; dangling sources report zero
 src/features/schedules/ui/ Takeoff tab, preview and standard-table actions, virtualised live table, builder and column picker, builder header actions
 src/features/takeoffTemplates/ index.ts public surface, pure snapshot/apply/execute model, factory catalogue, wizard and save-as-template UI (schema 29)
-src/features/toolChest/       Verktygslådan / Tool Chest: index surface, pure set/tool/copy/token/resource model, project + IndexedDB local homes, placement, exchange v1/v2, package opt-in, storage manager and docked panel (schema 31/32, ADR 0018/0019/0020)
+src/features/toolChest/       Verktygslådan / Tool Chest: index surface, pure set/tool/copy/token/resource/subgroup model, project + IndexedDB local homes, placement, exchange v1/v2, package opt-in, storage manager and docked panel (schema 31–34, ADR 0018/0019/0020/0021)
+src/features/toolChest/model/groups.ts pure schema 34 subgroup ordering, membership remap, copy ids and name rules
+src/features/toolChest/model/groupMutations.ts pure subgroup create/rename/reorder/delete and set reorder writes
+src/features/toolChest/model/toolTransfers.ts pure tool move/copy, conflict suffix, subgroup and insert-before rules
+src/features/toolChest/model/manager.ts pure manager filter/search/sort/sections, selection ranges and example rows
+src/features/toolChest/model/drag.ts pure manager drag/drop target and move/copy/reorder plans
+src/features/toolChest/groupActions.ts subgroup and set reorder controller (one project undo step; immediate local write)
+src/features/toolChest/managerActions.ts manager tool transfer, copy, rename, tag, favourite and delete controller
+src/features/toolChest/io/toolsFileGroups.ts strict additive subgroup gate for .gridscalr-tools v1/v2
+src/features/toolChest/ui/manager.ts Manage Tool Chest workspace dialog entry point
+src/features/toolChest/ui/manager/ workspace library tree, hero, toolbar, gallery/table, inspector, bulk bar, dialogs, transfer dialog, drag/drop, file intake, secondary tabs and help (docs/dialog-guidelines.md)
+src/features/toolChest/ui/setTransfer.ts cross-home set copy conflict dialog and independent snapshot flow
 src/features/toolChest/model/libraryPort.ts repository port, error codes and thumbnail cache interface (ADR 0019)
 src/features/toolChest/model/libraryState.ts pure in-memory library snapshot and status transitions
 src/features/toolChest/model/resources.ts content-addressed resource references, dedup and GC plans
@@ -547,6 +558,8 @@ src/features/toolChest/placingRawSvg.ts rawSvg placement plan, project asset reg
 src/features/toolChest/ui/rawSvgFallbackDialog.ts per-file rejected result confirmation, desktop-only state and errors/retry
 src/features/toolChest/ui/rawSvgPreview.ts synchronous preview of the validated 256 px PNG without raw markup in the DOM
 src/styles/toolChestRawSvg.css raw fallback badge, confirmation list, disabled note and preview styles
+src/styles/dialogWorkspace.css shared workspace dialog shell: 16 px radius, strong outline, icon tile, top tabs, footer actions
+src/styles/toolChestManager*.css Manage Tool Chest layout, filter tree, hero, toolbar, gallery/table, inspector, panels, forms, help and responsive rules (tokens only)
 src/model/assets.ts          schema 31/33 asset kinds, content descriptors, limits and canonical JSON
 src/model/rawSvg.ts          schema 33 raw SVG limits, data-URL guards and renderer version
 src/model/svgArtwork.ts      normalized sanitized-SVG primitives, optional clip definitions/references, limits, safe paint/id and element measurement
@@ -556,11 +569,13 @@ src/model/svgClipValidation.ts schema 32 clip definition/reference validation he
 src/model/svgSanitizeClip.ts defs/clipPath allowlist walk, units/cycle/reference checks and deterministic clip flattening
 src/model/svgSanitizeRoot.ts root SVG version/aspect/zoom/offset metadata validation
 src/model/schema31Integrity.ts schema 31+ asset/hash/SVG clip/resource/snapshot validation
-src/model/toolChest.ts       schema 30/31 tool-chest types, Phase 2 payloads and set icon/colour catalogues
+src/model/toolChest.ts       schema 30/31/33/34 tool-chest types, Phase 2 payloads, subgroup types and set icon/colour catalogues
 src/io/projectFile/schema30.ts deterministic schema 29 -> 30 migration
 src/io/projectFile/schema31.ts deterministic schema 30 -> 31 migration (adds nothing)
 src/io/projectFile/schema32.ts deterministic schema 31 -> 32 migration (adds nothing, strips pre-32 clip fields)
 src/io/projectFile/schema33.ts deterministic schema 32 -> 33 migration (adds nothing, strips pre-33 raw fields)
+src/io/projectFile/schema34.ts deterministic schema 33 -> 34 migration (adds nothing, strips pre-34 subgroup fields)
+src/model/schema34Integrity.ts schema 34 subgroup duplicate/missing/cross-set reference rules
 src/io/projectFile/toolChestResources.ts schema 31 payload/snapshot normalization
 src/io/takeoffTemplateLibrary.ts app-local template library storage (stampDefaults precedent) and template JSON serialize/parse
 src/features/takeoffSettings/index.ts public surface of the Takeoff settings hub; also exports the four shared section builders the takeoff workspace mounts as lenses
@@ -840,14 +855,14 @@ docs/workflows.md          role-based workflows for site work and procurement
 docs/shortcuts.md          in-app shortcut reference
 docs/screenshots/          versioned screenshots and capture manifest
 tests/                     model, project-file, hit-test, selection, TIFF, PDF, Markdown, help image, demo project, canvas geometry, canvas pointer and autosave tests
-tests/robustness/          seeded page/save sequences, competing saves, the schema 1–33 migration corpus and source-storage gates
+tests/robustness/          seeded page/save sequences, competing saves, the schema 1–34 migration corpus and source-storage gates
 fixtures/legacy/           committed project fixtures for every supported schema
 fixtures/tiff/             small G4/LZW/PackBits/Deflate and colour TIFF fixtures for the reader and codec tests
 scripts/plan-geometry.mjs  shared geometry for the industrial sample set
 scripts/make-industrial-fixture.mjs reproducible three-sheet industrial PDF generator
 scripts/make-fixture.mjs   legacy A4 sample generator
 scripts/make-demo-project.mjs deterministic documentation demo project
-scripts/make-legacy-fixtures.mjs generator for the schema 1–33 migration corpus
+scripts/make-legacy-fixtures.mjs generator for the schema 1–34 migration corpus
 scripts/ui-harness.mjs     shared Playwright server, demo project and UI helpers
 scripts/smoke-ui.mjs       Playwright smoke test for open, measure, help and save
 scripts/canvas-regression.mjs pointer-level canvas gesture regressions
@@ -924,8 +939,8 @@ When adding a layer or item operation, put lock and visibility semantics in `src
 ## Testing and fixtures
 
 - `npm test -- --run` runs the Vitest suite, including viewport math, revision matching, text search, OCR conversion, XLSX package generation and project-package manifest, checksum and path rules.
-- `npm run test:robustness` runs only `tests/robustness/`: seeded page-identity sequences, competing saves, the schema 1–33 migration corpus and source-storage gates. The normal suite includes these files; CI runs the focused command as a named step.
-- `fixtures/legacy/` is the committed migration corpus, one fixture per schema 1–33. Regenerate schemas 1–22, `schema-23-full` through `schema-33` with `node scripts/make-legacy-fixtures.mjs`; keep the original `schema-23.gridscalr` and `schema-24.gridscalr` for the focused migration tests.
+- `npm run test:robustness` runs only `tests/robustness/`: seeded page-identity sequences, competing saves, the schema 1–34 migration corpus and source-storage gates. The normal suite includes these files; CI runs the focused command as a named step.
+- `fixtures/legacy/` is the committed migration corpus, one fixture per schema 1–34. Regenerate schemas 1–22, `schema-23-full` through `schema-34` with `node scripts/make-legacy-fixtures.mjs`; keep the original `schema-23.gridscalr` and `schema-24.gridscalr` for the focused migration tests.
 - `npm run test:ui` runs the Playwright smoke test against the browser fallback, including the desktop-only package menu state.
 - `npm run test:import` drives the project page import through the browser fallback: thumbnail picker, page-scoped layers, undo, redo and source-file immutability.
 - `npm run test:visual` compares five stable shell and dialog screens against the committed baselines in `tests/visual/` using the bundled Liberation Sans font; failures write actual and diff images to `visual-regression-failures/`. See `docs/testing.md` for tolerance, baseline updates and the manual visual checklist.
@@ -1014,6 +1029,7 @@ When adding a layer or item operation, put lock and visibility semantics in `src
 - **Verktygslådan (Tool Chest), phase 1 core:** schema 30 foundation on `feat/verktygsladan-phase1` (epic #572, issue #573, ADR 0018) — project tool sets (`toolChest`) and optional item `dynamicText`, a deterministic 29 → 30 migration, schema 1–30 corpus and `fixtures/legacy/schema-30.gridscalr`, two homes with independent copies and `copiedFrom`, takeoff-template reference tiles added from **Save as template…**, per-set `.gridscalr-tools` export/import, package opt-in and the docked panel with `Ctrl+Alt+T`. No built-in demo set or pinned template collection; no image tools (Phase 2), no version bump.
 - **Verktygslådan (Tool Chest), phase 2A resources foundation:** schema 31 on `feat/verktygsladan-phase2a` (epic #572, issue #577, ADR 0019) — Phase 2 tool types and payload snapshots (`image`, `svg`, `fieldSet`, `selection`), content-addressed project assets (`kind`, `sha256`, normalized SVG artwork), deterministic 30 → 31 migration that adds nothing, schema 1–31 corpus and `fixtures/legacy/schema-31.gridscalr`, IndexedDB computer library with transactional localStorage v1 migration/fallback and repository port, resource budgets/dedup/GC and thumbnail LRU cache, `.gridscalr-tools` version 2 with resources, package resource estimates/warnings, and the localized manager **Storage** view. Image/SVG/field-set/composition user-facing flows remain 2B–2E; no version bump.
 - **SVG compatibility hardening, phase 6 (clipPath):** schema 32 on `feat/svg-clip-path` (epic #595, issue #601, ADR 0020) — local `<defs><clipPath>` definitions and `clip-path="url(#id)"`/`none` references sanitized into deterministic normalized clip data with `userSpaceOnUse` units, safe clip shapes/groups/transforms, inherited `clip-rule`, id/cycle/reference checks and shared artwork budgets; deterministic 31 → 32 migration that adds nothing, schema 1–32 corpus and `fixtures/legacy/schema-32.gridscalr`; shared scene clipping on canvas, PNG composition, thumbnails, ghost preview and true-vector PDF export, with missing/invalid/empty clip data drawing nothing. `<mask>` stays rejected and deferred to backlog #602; no external SVG fixtures and no version bump.
+- **Verktygslådan (Tool Chest), manager redesign:** schema 34 on `feat/toolchest-manager-redesign` (epic #572, issue #624) — additive ordered subgroups (`ToolSet.groups`) and optional tool membership (`ToolChestTool.groupId`), deterministic 33 → 34 migration that adds nothing, schema 1–34 corpus and `fixtures/legacy/schema-34.gridscalr`, duplicate/missing/cross-set group references reported and preserved for the doctor with explicit repairs, shared workspace dialog shell from `docs/dialog-guidelines.md` with `--dialog-side`/`--dialog-local` theme roles, filter-tree library with subgroup CRUD, gallery/table views, inspector, move/copy dialog, drag/drop with floating move/copy hint and existing SVG/image/raw-fallback intake, and updated exchange/package/storage/help tabs. No version bump.
 - **Simplified takeoff test build (Guide 3), phase 1:** schema 29 foundation on the `feat/simplified-takeoff` test branch (epic #545, not merged) — stored takeoff templates (`takeoffTemplates[]`, snapshot format version 1) and the per-item `excludedFromTakeoff` flag behind one model predicate consumed by quantities, schedules, summary cards and space areas; deterministic 28 → 29 migration, schema 1–29 corpus and `fixtures/legacy/schema-29.gridscalr`. No app version bump and no UI in this phase.
 - **Raw SVG fallback, phase 1:** schema 33 additive explicit `rawSvg` asset/resource kind (epic #610, issue #612, ADR 0021) — bounded opaque base64 raw SVG source data URLs keyed by decoded-byte SHA-256 with trusted width/height, separate from normalized `svg` artwork, through project assets, local Tool Chest library, exchange v2, packages, doctor and undo snapshots; deterministic 32 → 33 migration that adds nothing and strips pre-33 raw data with specific codes, schema 1–33 corpus and `fixtures/legacy/schema-33.gridscalr`. This phase added storage plumbing only; raw markup never reaches WebView/DOM; no version bump.
 - **Raw SVG fallback, phase 2:** bounded native Rust renderer commands `svg_inspect_raw`/`svg_render_raw` (epic #610, issue #613, ADR 0021) — `resvg`/`usvg` with bundled Liberation Sans 2.1.5 fonts, ordered input/prolog/document/resolved-tree guards, paint default pre-pass, single-flight mutex, structured error codes and release `catch_unwind` panic containment; no path, network or host-font resolver, no CSP/capability change and no new npm package.

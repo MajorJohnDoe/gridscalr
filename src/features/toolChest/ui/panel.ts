@@ -105,6 +105,7 @@ export function renderToolChestPanel(host: HTMLElement): void {
   gear.innerHTML = icon("settings", 15);
   gear.title = t("toolChest.manage");
   gear.setAttribute("aria-label", t("toolChest.manage"));
+  gear.dataset.toolchestManage = "";
   gear.addEventListener("click", () => openToolChestManagerDialog());
   const close = el("button", "toolchest-icon-btn") as HTMLButtonElement;
   close.type = "button";

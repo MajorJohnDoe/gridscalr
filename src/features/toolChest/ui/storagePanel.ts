@@ -8,6 +8,7 @@ import { setResourceBytes } from "../model/storageBudget";
 import { toolSetApproxBytes, toolSetForExport } from "../io/toolsFile";
 import {
   cleanupUnusedLocalResources,
+  clearLocalThumbnailCache,
   initializeLocalLibrary,
   localLibrarySnapshotView,
   localResourceGcSummary,
@@ -110,6 +111,40 @@ export function renderStoragePanel(host: HTMLElement, onChanged?: () => void): v
       count: stats.count,
     });
   });
+  const clearThumbnails = el(
+    "button",
+    "btn btn-small toolchest-storage-thumbnail-clear-btn",
+    t("toolChest.mgr.storage.thumbCleanup"),
+  ) as HTMLButtonElement;
+  clearThumbnails.type = "button";
+  clearThumbnails.addEventListener("click", () => {
+    void (async () => {
+      const stats = await localThumbnailStats();
+      if (!stats.count) {
+        toast(t("toolChest.mgr.storage.thumbCleanupNone"), "info");
+        return;
+      }
+      const confirmed = await confirmDialog(
+        t("toolChest.mgr.storage.thumbCleanupTitle"),
+        t("toolChest.mgr.storage.thumbCleanupMessage", {
+          count: stats.count,
+          bytes: formatBytes(stats.bytes),
+        }),
+        t("toolChest.mgr.storage.thumbCleanup"),
+        { danger: true },
+      );
+      if (!confirmed) return;
+      const outcome = await clearLocalThumbnailCache();
+      if (outcome.ok) {
+        toast(t("toolChest.mgr.storage.thumbCleanupDone", { count: outcome.removed }), "success");
+      } else {
+        toast(t("toolChest.storage.cleanupFailed"), "warning");
+      }
+      if (onChanged) onChanged();
+      else if (host.isConnected) renderStoragePanel(host);
+    })();
+  });
+  host.append(clearThumbnails);
 
   host.append(el("h3", "settings-subtitle", t("toolChest.storage.setsHeading")));
   if (!view.sets.length) {

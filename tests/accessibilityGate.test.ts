@@ -90,6 +90,7 @@ describe("accessibility gate rules", () => {
     expect(A11Y_SURFACES.map((surface) => surface.id)).toEqual([
       "shell",
       "tool-chest",
+      "tool-chest-manager",
       "raw-svg-fallback-results",
       "measurement-flyout",
       "project-settings",

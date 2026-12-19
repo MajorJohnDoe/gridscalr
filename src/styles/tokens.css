@@ -45,6 +45,8 @@
   --dialog-panel: var(--panel-raised);
   --dialog-inset: var(--bg-deep);
   --dialog-head: var(--panel-hover);
+  --dialog-side: var(--panel);
+  --dialog-local: var(--warning);
   /* Dialog borders (#557): every palette defines tuned values (steel/light
      in themes/*, the shared dark group below); these defaults only keep an
      unlisted palette sane, at the palette's own border strength. */
@@ -127,6 +129,9 @@
   --dialog-panel: #313740;
   --dialog-inset: #1e2126;
   --dialog-head: #383e48;
+  /* Workspace side rail and warm computer-home marker (v8 mockup). */
+  --dialog-side: #262a30;
+  --dialog-local: #e3c892;
   /* Border roles on the same fixed ramp (border #444B56: 1.36–1.83:1,
      strong #5A6371: 1.97–2.66:1 against panel/shell/inset; the gate minima
      in theme-token-rules.mjs follow these shipped v8 values). */

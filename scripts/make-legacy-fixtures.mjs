@@ -900,12 +900,21 @@ function toolChestFor(version) {
         order: 0,
         revision: 2,
         updatedAt: NOW,
+        ...(version >= 34
+          ? {
+              groups: [
+                { id: "toolgroup_length", name: "Measurements", order: 0 },
+                { id: "toolgroup_marks", name: "Marks", order: 1 },
+              ],
+            }
+          : {}),
         tools: [
           {
             id: "tool_measure_length",
             name: "Floor length",
             type: "measure",
             mode: "properties",
+            ...(version >= 34 ? { groupId: "toolgroup_length" } : {}),
             payload: {
               measurementKind: "length",
               categoryId: "cat_floor",
@@ -923,6 +932,7 @@ function toolChestFor(version) {
             name: "Reviewed stamp",
             type: "stamp",
             mode: "copy",
+            ...(version >= 34 ? { groupId: "toolgroup_marks" } : {}),
             payload: {
               color: "#2f9e44",
               fontSize: 12,
@@ -1182,5 +1192,6 @@ write("schema-30.gridscalr", buildFixture(30, { rich: true }));
 write("schema-31.gridscalr", buildFixture(31, { rich: true }));
 write("schema-32.gridscalr", buildFixture(32, { rich: true }));
 write("schema-33.gridscalr", buildFixture(33, { rich: true }));
+write("schema-34.gridscalr", buildFixture(34, { rich: true }));
 
-console.log("Wrote schema 1-22, schema-23-full through schema-33 fixtures.");
+console.log("Wrote schema 1-22, schema-23-full through schema-34 fixtures.");

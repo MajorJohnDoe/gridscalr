@@ -62,6 +62,8 @@ interface AcceptedRawFile {
 }
 
 export interface RawSvgToolAddOptions {
+  /** Optional target subgroup inside the set. */
+  groupId?: string;
   /** True once the confirmation dialog was dismissed; aborts before any write. */
   isCancelled?: () => boolean;
   /** Resolved preview colour; defaults to the Phase 3 preview #7aa2f7. */
@@ -148,8 +150,15 @@ export async function addRawSvgFilesToSet(
       const written = withHomeSets(
         home,
         (sets) => {
+          const target = findToolSet(sets, setId);
+          const groupId =
+            options.groupId && target?.groups?.some((group) => group.id === options.groupId)
+              ? options.groupId
+              : undefined;
           let added = true;
           for (const item of accepted) {
+            if (groupId) item.tool.groupId = groupId;
+            else delete item.tool.groupId;
             if (!addToolToSet(sets, setId, item.tool, now)) added = false;
           }
           return added;

@@ -1,0 +1,189 @@
+/*
+ * Hjälp tab: structure diagram, help cards and keyboard shortcut rows.
+ * Theme tokens only.
+ */
+
+.mgr-help-hero {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--dialog-border);
+  border-radius: 10px;
+  background: var(--dialog-panel);
+}
+
+.mgr-hh-ic {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--dialog-border));
+  border-radius: 11px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.mgr-help-hero h3 {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.mgr-help-hero p {
+  margin: 4px 0 0;
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.mgr-help-diagram {
+  display: flex;
+  align-items: stretch;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--dialog-border);
+  border-radius: 10px;
+  background: var(--dialog-inset);
+}
+
+.mgr-hd-col {
+  display: flex;
+  flex: 1 1 140px;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 130px;
+}
+
+.mgr-hd-k {
+  color: var(--text-subtle);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.mgr-hd-box {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 8px;
+  border: 1px solid var(--dialog-border);
+  border-radius: 7px;
+  background: var(--dialog-panel);
+  color: var(--text-muted);
+  font-size: 10.5px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.mgr-hd-box.is-project {
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--dialog-border));
+}
+
+.mgr-hd-box.is-project .icon {
+  color: var(--accent);
+}
+
+.mgr-hd-box.is-local {
+  border-color: color-mix(in srgb, var(--dialog-local) 35%, var(--dialog-border));
+}
+
+.mgr-hd-box.is-local .icon {
+  color: var(--dialog-local);
+}
+
+.mgr-hd-arrow {
+  align-self: center;
+  color: var(--text-subtle);
+  font-size: 14px;
+}
+
+.mgr-help-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 10px;
+}
+
+.mgr-help-card {
+  padding: 11px 12px;
+  border: 1px solid var(--dialog-border);
+  border-radius: 10px;
+  background: var(--dialog-panel);
+}
+
+.mgr-help-card h4 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 6px;
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.mgr-help-card h4 .icon {
+  color: var(--accent);
+}
+
+.mgr-help-card p {
+  margin: 0 0 6px;
+  color: var(--text-muted);
+  font-size: 10.75px;
+  line-height: 1.5;
+}
+
+.mgr-help-card p:last-child {
+  margin-bottom: 0;
+}
+
+.mgr-help-card ul {
+  margin: 4px 0 0;
+  padding-left: 16px;
+}
+
+.mgr-help-card li {
+  margin-bottom: 3px;
+  color: var(--text-muted);
+  font-size: 10.5px;
+  line-height: 1.45;
+}
+
+.mgr-help-card li:last-child {
+  margin-bottom: 0;
+}
+
+.mgr-help-shortcuts {
+  display: grid;
+  gap: 2px;
+}
+
+.mgr-help-shortcut-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 2px;
+  border-bottom: 1px solid color-mix(in srgb, var(--text-primary) 7%, transparent);
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.mgr-help-shortcut-row:last-child {
+  border-bottom: 0;
+}
+
+.mgr-kbd {
+  padding: 2px 6px;
+  border: 1px solid var(--dialog-border);
+  border-radius: 5px;
+  background: var(--dialog-inset);
+  color: var(--text-muted);
+  font-family: ui-monospace, "Cascadia Mono", Consolas, "Liberation Mono", monospace;
+  font-size: 10px;
+  white-space: nowrap;
+}

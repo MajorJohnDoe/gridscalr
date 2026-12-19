@@ -1,4 +1,5 @@
 import { t } from "../../../i18n";
+import { makeId } from "../../../model/ids";
 import type { ToolSet } from "../../../model/types";
 import { store } from "../../../state/store";
 import { el } from "../../../ui/dom";
@@ -6,6 +7,7 @@ import { showPopover, type PopoverItem } from "../../../ui/popover";
 import { showModal } from "../../../ui/dialogs";
 import { toast } from "../../../ui/toast";
 import { diffCopy, diffIsEmpty } from "../model/copyPlan";
+import { copyGroupsWithNewIds } from "../model/groups";
 import type { ToolChestSource } from "../model/sourceFilter";
 import { exportSetFlow, importSetFlow } from "../flows";
 import {
@@ -18,7 +20,7 @@ import {
   withHomeSets,
   type ToolChestSetSelection,
 } from "../state";
-import { copySetWithConflictChoice } from "./manager";
+import { copySetWithConflictChoice } from "./setTransfer";
 import { confirmDeleteSet, openSetEditorDialog } from "./setEditor";
 import { openAddImageToolsFlow } from "./imageToolDialog";
 import { openAddSvgToolsFlow } from "./svgToolDialog";
@@ -173,7 +175,7 @@ export function showSetMenu(
   showPopover(anchor, items);
 }
 
-async function updateCopyFlow(
+export async function updateCopyFlow(
   home: ToolChestSource,
   copy: ToolSet,
   original: ToolSet,
@@ -221,10 +223,20 @@ async function updateCopyFlow(
   if (result !== "apply") return;
   const copiedTools = original.tools.filter((tool) => tool.type !== "templateRef");
   const skippedRefs = original.tools.length - copiedTools.length;
+  const copiedGroups = copyGroupsWithNewIds(original.groups, (prefix) => makeId(prefix));
+  const clonedTools = copiedTools.map((tool) => {
+    const clone = structuredClone(tool);
+    if (clone.groupId && copiedGroups.idMap.has(clone.groupId)) {
+      clone.groupId = copiedGroups.idMap.get(clone.groupId)!;
+    }
+    return clone;
+  });
   const updated = withHomeSets(home, (sets) => {
     const target = sets.find((entry) => entry.id === copy.id);
     if (!target) return false;
-    target.tools = structuredClone(copiedTools);
+    target.tools = clonedTools;
+    if (copiedGroups.groups.length) target.groups = copiedGroups.groups;
+    else delete target.groups;
     if (replaceMeta) {
       target.name = original.name;
       target.icon = original.icon;

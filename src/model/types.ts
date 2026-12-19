@@ -53,7 +53,7 @@ export type {
 } from "./driftTypes";
 
 /** Schema 33 supersedes schema 32: additive raw SVG asset/resource storage (ADR 0021). */
-export const SCHEMA_VERSION = 33 as const;
+export const SCHEMA_VERSION = 34 as const;
 
 /**
  * How a source drawing is stored. `reference` points at the original file.

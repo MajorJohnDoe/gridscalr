@@ -1,0 +1,273 @@
+/*
+ * Hantera verktygslådan workspace: three-pane layout, filter tree, hero,
+ * single-row toolbar, gallery cards, table, bulk bar and inspector.
+ * docs/dialog-guidelines.md reference. Theme tokens only.
+ */
+
+.mgr-body.mgr-root,
+.mgr-root {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--dialog-shell);
+  color: var(--text-primary);
+  font-size: 12px;
+}
+
+.mgr-library-layout {
+  display: grid;
+  grid-template-columns: 292px minmax(0, 1fr) 320px;
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+.mgr-side-scroll,
+.mgr-content,
+.mgr-inspector,
+.mgr-secondary {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar) transparent;
+}
+
+/* ---------- Sidebar filter tree ---------- */
+
+.mgr-sidebar {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--dialog-side);
+  border-right: 1px solid var(--dialog-border);
+}
+
+.mgr-side-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 10px 8px 12px;
+}
+
+.mgr-side-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: stretch;
+  padding: 9px 10px;
+  border-top: 1px solid var(--dialog-border);
+  background: var(--dialog-side);
+}
+
+.mgr-side-new-set {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 30px;
+  padding: 4px 10px;
+  border: 1px solid var(--dialog-border);
+  border-radius: 7px;
+  background: var(--dialog-panel);
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mgr-side-new-set:hover {
+  border-color: var(--dialog-border-strong);
+  background: var(--dialog-head);
+}
+
+.mgr-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 5px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: color-mix(in srgb, var(--accent) 72%, var(--text-primary));
+  font-size: 11.5px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  min-height: 24px;
+}
+
+.mgr-link-btn:hover {
+  background: var(--accent-soft);
+}
+
+.mgr-link-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+  pointer-events: none;
+}
+
+.mgr-side-import {
+  justify-content: center;
+}
+
+.mgr-home-group {
+  margin-bottom: 10px;
+}
+
+.mgr-home-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 5px;
+  margin-bottom: 3px;
+}
+
+.mgr-home-ic {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  border: 1px solid var(--dialog-border);
+  background: var(--dialog-panel);
+  color: var(--text-subtle);
+}
+
+.mgr-home-head.is-project .mgr-home-ic {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--dialog-border));
+  background: var(--accent-soft);
+}
+
+.mgr-home-head.is-local .mgr-home-ic {
+  color: var(--dialog-local);
+  border-color: color-mix(in srgb, var(--dialog-local) 35%, var(--dialog-border));
+  background: color-mix(in srgb, var(--dialog-local) 13%, transparent);
+}
+
+.mgr-home-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+  gap: 1px;
+}
+
+.mgr-home-text strong {
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--text-primary);
+}
+
+.mgr-home-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1px;
+  font-size: 9.75px;
+  line-height: 1.3;
+  color: var(--text-subtle);
+}
+
+.mgr-home-add {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-subtle);
+  cursor: pointer;
+}
+
+.mgr-home-add:hover:not(:disabled) {
+  background: var(--hover-soft);
+  color: var(--text-primary);
+}
+
+.mgr-home-add:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.mgr-set-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mgr-set-node {
+  display: flex;
+  flex-direction: column;
+}
+
+.mgr-set-row {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) 24px;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  padding: 5px 6px 5px 3px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.mgr-set-row:hover {
+  background: color-mix(in srgb, var(--text-primary) 5%, transparent);
+  color: var(--text-primary);
+}
+
+.mgr-set-row.is-active,
+.mgr-set-row.is-parent {
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 38%, transparent);
+  color: var(--text-primary);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.mgr-set-row.is-drop,
+.mgr-set-row.is-file-drop {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.mgr-set-grip {
+  display: grid;
+  place-items: center;
+  color: var(--text-subtle);
+  opacity: 0.25;
+  cursor: grab;
+}
+
+.mgr-set-row:hover .mgr-set-grip,
+.mgr-set-grip:focus-visible {
+  opacity: 0.8;
+}
+
+.mgr-set-select {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}

@@ -679,6 +679,8 @@ describe("shared dark dialog ramp (#556, v8 #562)", () => {
     "--dialog-panel": "#313740",
     "--dialog-inset": "#1e2126",
     "--dialog-head": "#383e48",
+    "--dialog-side": "#262a30",
+    "--dialog-local": "#e3c892",
     "--dialog-border": "#444b56",
     "--dialog-border-strong": "#5a6371",
   };
@@ -793,12 +795,12 @@ describe("shared dark dialog ramp (#556, v8 #562)", () => {
     // the gate cannot pass it by silently skipping the dialog pairs.
     const navyCss = readCss("src/styles/themes/navy.css");
     expect(checkThemeTokens("navy", navyCss)).toContain(
-      "navy: missing --dialog-shell, --dialog-panel, --dialog-inset, --dialog-head, --dialog-border, --dialog-border-strong",
+      "navy: missing --dialog-shell, --dialog-panel, --dialog-inset, --dialog-head, --dialog-side, --dialog-local, --dialog-border, --dialog-border-strong",
     );
     // Steel shares the ramp too: checked without it, its own file reports
     // the steps missing, exactly like navy above.
     expect(checkThemeTokens("steel", readCss("src/styles/themes/steel.css"))).toContain(
-      "steel: missing --dialog-shell, --dialog-panel, --dialog-inset, --dialog-head, --dialog-border, --dialog-border-strong",
+      "steel: missing --dialog-shell, --dialog-panel, --dialog-inset, --dialog-head, --dialog-side, --dialog-local, --dialog-border, --dialog-border-strong",
     );
     // A dark palette that re-adds its own step is a fork of the fixed ramp.
     const forked = navyCss.replace(

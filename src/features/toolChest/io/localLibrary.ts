@@ -151,6 +151,22 @@ export async function localThumbnailStats(): Promise<LocalThumbnailStats> {
   };
 }
 
+/** Clears the evictable thumbnail cache without touching tools or resources. */
+export async function clearLocalThumbnailCache(): Promise<{
+  ok: boolean;
+  removed: number;
+}> {
+  const cache = selectThumbnailCache();
+  try {
+    const records = await cache.list();
+    if (!records.length) return { ok: true, removed: 0 };
+    const result = await cache.remove(records.map((record) => record.assetHash));
+    return result.ok ? { ok: true, removed: records.length } : { ok: false, removed: 0 };
+  } catch {
+    return { ok: false, removed: 0 };
+  }
+}
+
 /** Budget report for the manager storage view. */
 export function localStorageBudgetSummary() {
   const view = localLibrarySnapshotView();

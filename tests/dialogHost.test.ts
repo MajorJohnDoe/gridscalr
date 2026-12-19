@@ -5,6 +5,9 @@ import {
   DialogStack,
   DIALOG_MARGIN,
   DIALOG_Z_BASE,
+  WORKSPACE_DIALOG_MAX_HEIGHT,
+  WORKSPACE_DIALOG_MAX_WIDTH,
+  workspaceDialogSize,
 } from "../src/features/dialogHost";
 import {
   closeActiveModal,
@@ -428,5 +431,131 @@ describe("dialog cleanup", () => {
     closeActiveModal();
     expect(dialogCount()).toBe(1);
     expect(topDialogId()).toBe(top);
+  });
+});
+
+describe("shared workspace dialog shell", () => {
+  it("clamps the workspace size to the viewport without changing dialog clamping rules", () => {
+    expect(workspaceDialogSize({ width: 1920, height: 1080 })).toEqual({
+      width: WORKSPACE_DIALOG_MAX_WIDTH,
+      height: WORKSPACE_DIALOG_MAX_HEIGHT,
+    });
+    expect(workspaceDialogSize({ width: 1024, height: 700 })).toEqual({
+      width: 992,
+      height: 636,
+    });
+    expect(workspaceDialogSize({ width: 500, height: 400 })).toEqual({
+      width: 468,
+      height: 368,
+    });
+    expect(workspaceDialogSize({ width: 320, height: 300 })).toEqual({
+      width: 288,
+      height: 268,
+    });
+  });
+
+  it("renders the icon tile, title, subtitle, tabs, close control and footer actions in one shell", async () => {
+    const tabs = el("nav", "mgr-tabs");
+    tabs.append(el("button", "", "Library"));
+    void showModal({
+      title: "Manage Tool Chest",
+      subtitle: "Sets, subgroups and copies",
+      workspace: true,
+      icon: "toolbox",
+      tabs,
+      body: simpleBody("Workspace"),
+      actions: [
+        { label: "Import set…", value: "import" },
+        { label: "Close", value: "close", primary: true },
+      ],
+    });
+    await nextFrame();
+    const modal = dialog()!;
+    expect(modal.classList.contains("modal-workspace")).toBe(true);
+    const header = modal.querySelector<HTMLElement>(".modal-header")!;
+    expect(header.querySelector(".modal-title-icon svg")).not.toBeNull();
+    expect(header.querySelector(".modal-titles h2")?.textContent).toBe("Manage Tool Chest");
+    expect(header.querySelector(".modal-subtitle")?.textContent).toBe("Sets, subgroups and copies");
+    expect(header.lastElementChild?.classList.contains("modal-close")).toBe(true);
+    expect(modal.textContent).not.toMatch(/movable|flyttbar/i);
+    expect(modal.children[0].classList.contains("modal-header")).toBe(true);
+    expect(modal.children[1]).toBe(tabs);
+    expect(modal.children[2].classList.contains("modal-body")).toBe(true);
+    expect(modal.children[3].classList.contains("modal-footer")).toBe(true);
+    // ADR 0017 behaviour is unchanged: the header is the drag handle, while
+    // controls inside it and the body do not move the window.
+    modal.style.width = "400px";
+    modal.style.height = "300px";
+    pointer(header, "pointerdown", { clientX: 100, clientY: 100 });
+    pointer(header, "pointermove", { clientX: 200, clientY: 160 });
+    pointer(header, "pointerup", { clientX: 200, clientY: 160 });
+    const moved = { left: modal.style.left, top: modal.style.top };
+    expect(Number.parseFloat(moved.left)).toBeGreaterThan(0);
+    const tabsPoint = modal.querySelector<HTMLElement>(".modal-body")!;
+    pointer(tabsPoint, "pointerdown", { clientX: 100, clientY: 100 });
+    pointer(tabsPoint, "pointermove", { clientX: 400, clientY: 400 });
+    expect({ left: modal.style.left, top: modal.style.top }).toEqual(moved);
+  });
+
+  it("lets a footer action run its own flow without closing the dialog", async () => {
+    let imported = 0;
+    let closed = false;
+    const result = showModal({
+      title: "Workspace",
+      workspace: true,
+      body: simpleBody("Body"),
+      actions: [
+        { label: "Import set…", value: "import" },
+        { label: "Close", value: "close", primary: true },
+      ],
+      onAction: (value) => {
+        if (value === "import") {
+          imported += 1;
+          return false;
+        }
+        return true;
+      },
+      onClose: () => {
+        closed = true;
+      },
+    });
+    await nextFrame();
+    footerButton("Import set…")!.click();
+    await tick();
+    expect(imported).toBe(1);
+    expect(closed).toBe(false);
+    expect(dialogCount()).toBe(1);
+    footerButton("Close")!.click();
+    await expect(result).resolves.toBe("close");
+    expect(closed).toBe(true);
+  });
+
+  it("keeps the workspace CSS token-only and the shared tab/panel rules present", async () => {
+    const { readFile } = await import("node:fs/promises");
+    const { join } = await import("node:path");
+    const workspace = await readFile(join(process.cwd(), "src/styles/dialogWorkspace.css"), "utf8");
+    expect(workspace).toContain("border: 1px solid var(--dialog-border-strong);");
+    expect(workspace).toContain("border-radius: 16px;");
+    expect(workspace).toContain("text-transform: none;");
+    expect(workspace).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(\s*[0-9]/);
+    const files = [
+      "toolChestManager.css",
+      "toolChestManagerTree.css",
+      "toolChestManagerHero.css",
+      "toolChestManagerGallery.css",
+      "toolChestManagerCards.css",
+      "toolChestManagerTable.css",
+      "toolChestManagerInspector.css",
+      "toolChestManagerBulk.css",
+      "toolChestManagerStates.css",
+      "toolChestManagerPanels.css",
+      "toolChestManagerPackage.css",
+      "toolChestManagerForms.css",
+      "toolChestManagerHelp.css",
+    ];
+    for (const file of files) {
+      const css = await readFile(join(process.cwd(), "src/styles", file), "utf8");
+      expect(css, file).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(\s*[0-9]/);
+    }
   });
 });

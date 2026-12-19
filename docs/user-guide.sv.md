@@ -1356,17 +1356,18 @@ fältuppsättning eller urval.
   **Verktyg från:** och minst en källa är alltid aktiv: att försöka slå av den
   sista behåller den aktiv och aviserar att minst en källa måste vara vald.
   Sökfältet **Sök namn eller tagg…** filtrerar direkt under. Projektets set
-  ligger i projektfilen (schema 33) och följer med projektet och paketet; datorns
+  ligger i projektfilen (schema 34) och följer med projektet och paketet; datorns
   set ligger i ett lokalt bibliotek utanför projektet (högst 100 set; lagrings-
   och gränsfel rapporteras i stället för att tyst tappas). Projektet fungerar
   utan det lokala biblioteket. Det lokala biblioteket lagras i en separat lokal
   databas utanför varje projekt och befintliga set flyttas dit automatiskt.
   **Hantera Verktygslådan → Lagring** visar lagringsläget (inklusive äldre
   fallback eller otillgängligt läge), setens och resursernas storlek mot
-  gränsen 256 MiB, miniatyrcachen på 32 MiB och **Rensa oanvända
+  gränsen 256 MiB, miniatyrcachen på 32 MiB, **Rensa miniatyrcachen…** samt **Rensa oanvända
   bildresurser…**, som bara tar bort lokala resurser och miniatyrer utan
-  referenser efter bekräftelse. Refererade resurser och projektets resurser tas
-  aldrig bort automatiskt.
+  referenser efter bekräftelse. Att rensa miniatyrcachen påverkar inga verktyg
+  eller lagrade bilder. Refererade resurser och projektets resurser tas aldrig
+  bort automatiskt.
 - **Egna set.** Setraden visar **Favoriter** och **Senaste**, sedan dina
   projekt- och datorset och **+ Nytt verktygsset**; ditt första egna set väljs
   som standard, eller panelen erbjuder att skapa ett när inget finns. **+ Nytt
@@ -1375,6 +1376,26 @@ fältuppsättning eller urval.
   bekräftar ägare, antal verktyg och bilder och rör aldrig den andra källan.
   Ordna med `Alt+Upp`/`Alt+Ner` eller dra en ruta till ett annat set i samma
   källa.
+- **Hantera verktygslådan.** Kugghjulet i panelen eller **Visa → Verktygslådan…**
+  öppnar en bred flyttbar arbetsdialog med flikarna **Bibliotek**,
+  **Importera & exportera**, **Projektpaket**, **Lagring** och **Hjälp**.
+  Biblioteksfliken visar alltid båda hemmen i filträdet till vänster med en
+  uppfällningspil till höger per set (set utan undergrupper saknar pil),
+  expanderbara **undergrupper** med antal och raden **Utan underkategori**, en
+  verktygsrad (sökning med `/`, typ, favoriter, galleri/tabell och sortering),
+  portföljkort eller en grupperad tabell med undergruppsval direkt i raden och
+  en inspektör för ett verktyg, en markering (kryssruta/Skift-intervall och en
+  ledrad) eller en kompakt setöversikt. Skapa, byt namn på, ordna och ta bort
+  undergrupper via **Lägg till**, setmenyn, snabbåtgärderna eller vyn för ett
+  tomt set; borttagning lämnar alltid verktygen kvar i setet under **Utan
+  underkategori**. Dra kort och rader till set, undergruppsrader, grupprubriker
+  eller andra kort; en flytande ledtråd säger **Flytta** inom samma hem eller
+  **Kopiera** mellan hem, och varje dragåtgärd har också en meny- eller
+  knappväg. Tomma set visar en släppzon, gränsnotering och en dämpad
+  exempeltabell; fliken **Hjälp** förklarar strukturen, kopieringsreglerna för
+  två hem, undergrupper, filgränser och rå SVG-fallback, medan kontextuella `?`
+  förklarar begrepp på plats. Projektändringar är ett ångra-steg per
+  massåtgärd; lokala skrivningar sparas direkt.
 - **Mängdmallar som verktyg.** Verktygslådan har ingen fäst mallkollektion. I
   **Spara som mall…** (fliken Mängdning eller Mängdningsinställningar →
   Tabeller) markerar du **Lägg även till som verktyg i Verktygslådan** och
@@ -3263,7 +3284,7 @@ infogas vid en vald position. Att ta bort en sida är en separat, explicit
 åtgärd: den sidans objekt och sidtillstånd tas bort, senare sidor behåller
 sina stabila ID:n, och åtgärden kan inte ångras.
 
-Schema version 33 är det aktuella formatet. Schema 33 lägger till den additiva resurstypen `rawSvg` för projektresurser och Verktygslådan: avgränsade ogenomskinliga råa SVG-källbytes i den befintliga base64-datakanalen, innehållsadresserade med SHA-256 över de avkodade byten och med betrodda inbyggda bredd- och höjdvärden, aldrig blandade med normaliserad `svg`-grafik och aldrig tolkade eller infogade i webbläsargränssnittet eller DOM. Migreringen från schema 32 lägger inte till något, så äldre projekt beter sig som förut och en äldre version vägrar en schema 33-fil i stället för att tappa nya data. En `.svg`-fil som saneringen avvisar kan lagras som rawSvg först efter den explicita bekräftelsen per fil i **Använd rå rasterfallback…**; skrivbordsappens avgränsade inbyggda Rust-renderare inspekterar och rasteriserar byten på en bakgrundstråd i kvantiserade storlekar (upp till 4096 px / 16 megapixlar), så ritduk, PNG och PDF blir raster och PDF bäddar in en rasterbild på upp till 300 DPI. Rå markup skickas aldrig till WebView, ett bildelement eller en webbläsares SVG-motor; webbläsarförhandsvisningen avaktiverar fallbackåtgärden med en synlig förklaring och vägrar rå export, medan stödda vektor-SVG:er behåller sin äkta vektorväg. Rå fallbackverktyg kan sparas, kopieras, bytas ut i `.gridscalr-tools` version 2 och paketeras med projektet, och deras råa nyttolaster hålls utanför ångraögonblicksbilder men återställs via den körtidsbaserade nyttolastmappen. Schema 32 utökade den normaliserade sanerade SVG-grafiken med valfria lokala `clipPath`-definitioner och referenser; migreringen från schema 31 lägger inte till något. Schema 31 lade till de sparade formerna för bild-, SVG-, fältuppsättnings- och urvalsverktyg i Verktygslådan, innehållsadresserade projektresursfält (`kind`, `sha256`) och normaliserad sanerad SVG-grafik; migreringen från schema 30 lägger inte till något. Flödena för bild-, SVG-, fältuppsättnings- och urvalsverktyg använder dessa sparade ögonblicksbilder. Schema 30 lade till det valfria projektets verktygslåda (`toolChest`) för egna verktygsset och den valfria `dynamicText`-posten på textbärande objekt, och migreringen från schema 29 lade inte till något av dem. Det behåller etikettstorlekarna
+Schema version 34 är det aktuella formatet. Schema 34 lägger till valfria ordnade undergrupper i ett projektverktygsset (`ToolSet.groups`, varje `{ id, name, order }`) och valfri undergruppstillhörighet på ett verktyg (`ToolChestTool.groupId`); migreringen från schema 33 lägger inte till något, kopierade set får nya grupp-id:n med bevarad tillhörighet och `copiedFrom`, dubbletter, saknade och set-överskridande gruppreferenser rapporteras av projektdiagnostiken och bevaras i stället för att tyst mappas om eller tappas, och en äldre version vägrar en schema 34-fil i stället för att tappa nya data. Schema 33 lade till den additiva resurstypen `rawSvg` för projektresurser och Verktygslådan: avgränsade ogenomskinliga råa SVG-källbytes i den befintliga base64-datakanalen, innehållsadresserade med SHA-256 över de avkodade byten och med betrodda inbyggda bredd- och höjdvärden, aldrig blandade med normaliserad `svg`-grafik och aldrig tolkade eller infogade i webbläsargränssnittet eller DOM. Migreringen från schema 32 lägger inte till något, så äldre projekt beter sig som förut och en äldre version vägrar en schema 33-fil i stället för att tappa nya data. En `.svg`-fil som saneringen avvisar kan lagras som rawSvg först efter den explicita bekräftelsen per fil i **Använd rå rasterfallback…**; skrivbordsappens avgränsade inbyggda Rust-renderare inspekterar och rasteriserar byten på en bakgrundstråd i kvantiserade storlekar (upp till 4096 px / 16 megapixlar), så ritduk, PNG och PDF blir raster och PDF bäddar in en rasterbild på upp till 300 DPI. Rå markup skickas aldrig till WebView, ett bildelement eller en webbläsares SVG-motor; webbläsarförhandsvisningen avaktiverar fallbackåtgärden med en synlig förklaring och vägrar rå export, medan stödda vektor-SVG:er behåller sin äkta vektorväg. Rå fallbackverktyg kan sparas, kopieras, bytas ut i `.gridscalr-tools` version 2 och paketeras med projektet, och deras råa nyttolaster hålls utanför ångraögonblicksbilder men återställs via den körtidsbaserade nyttolastmappen. Schema 32 utökade den normaliserade sanerade SVG-grafiken med valfria lokala `clipPath`-definitioner och referenser; migreringen från schema 31 lägger inte till något. Schema 31 lade till de sparade formerna för bild-, SVG-, fältuppsättnings- och urvalsverktyg i Verktygslådan, innehållsadresserade projektresursfält (`kind`, `sha256`) och normaliserad sanerad SVG-grafik; migreringen från schema 30 lägger inte till något. Flödena för bild-, SVG-, fältuppsättnings- och urvalsverktyg använder dessa sparade ögonblicksbilder. Schema 30 lade till det valfria projektets verktygslåda (`toolChest`) för egna verktygsset och den valfria `dynamicText`-posten på textbärande objekt, och migreringen från schema 29 lade inte till något av dem. Det behåller etikettstorlekarna
 och låsningarna innanför arean från schema 16, OCR-data per sida från
 schema 17, typerna radie/diameter/båge från schema 18, vinkel-, lutnings-
 och volymmätningarna med ett valfritt `depth` från schema 19,

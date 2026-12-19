@@ -182,14 +182,17 @@ describe("Tool Chest storage manager view", () => {
   it("is reachable as the Storage tab of the manager dialog", async () => {
     openToolChestManagerDialog();
     await nextFrame();
-    const storageTab = [
-      ...document.querySelectorAll<HTMLButtonElement>(".toolchest-manager-tabs button"),
-    ].find((button) => button.textContent?.trim() === "Storage")!;
+    const storageTab = document.querySelector<HTMLButtonElement>(
+      '.mgr-tabs button[data-tab="storage"]',
+    )!;
     expect(storageTab).toBeDefined();
     storageTab.click();
     await nextFrame();
-    expect(document.querySelector(".toolchest-manager-content")?.textContent).toContain(
+    expect(document.querySelector('[role="tabpanel"]#mgr-panel-storage')?.textContent).toContain(
       "Storage: On-device database",
     );
+    expect(
+      document.querySelector<HTMLButtonElement>(".toolchest-storage-thumbnail-clear-btn"),
+    ).not.toBeNull();
   });
 });

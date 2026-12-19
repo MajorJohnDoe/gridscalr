@@ -12,6 +12,7 @@ export const A11Y_FAIL_IMPACTS = ["serious", "critical"];
 export const A11Y_SURFACES = [
   { id: "shell", label: "Main shell" },
   { id: "tool-chest", label: "Tool Chest panel" },
+  { id: "tool-chest-manager", label: "Manage Tool Chest workspace dialog" },
   { id: "raw-svg-fallback-results", label: "Raw SVG fallback results dialog" },
   { id: "measurement-flyout", label: "Measurement flyout" },
   { id: "project-settings", label: "Project settings dialog" },

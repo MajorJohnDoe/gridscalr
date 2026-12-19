@@ -1,5 +1,6 @@
 import type { ToolChestStore, ToolChestTool, ToolSet } from "../../../model/types";
 import { freeSetName } from "./set";
+import { copyGroupsWithNewIds, orderedGroups } from "./groups";
 
 /**
  * Copy semantics (ADR 0018): every cross-home copy, import and duplicate is
@@ -47,13 +48,18 @@ export function copySetPlan(
 ): CopyPlan {
   const strip = options.stripTemplateRefs ?? true;
   let skippedTemplateRefs = 0;
+  const copiedGroups = copyGroupsWithNewIds(source.groups, (prefix) => options.createId(prefix));
   const tools: ToolChestTool[] = [];
   for (const tool of source.tools) {
     if (strip && tool.type === "templateRef") {
       skippedTemplateRefs += 1;
       continue;
     }
-    tools.push(cloneTool(tool, options.createId("tool"), options.now));
+    const copy = cloneTool(tool, options.createId("tool"), options.now);
+    if (copy.groupId && copiedGroups.idMap.has(copy.groupId)) {
+      copy.groupId = copiedGroups.idMap.get(copy.groupId)!;
+    }
+    tools.push(copy);
   }
   const set: ToolSet = {
     id: options.newSetId,
@@ -65,6 +71,7 @@ export function copySetPlan(
     favorite: source.favorite,
     order: source.order,
     revision: 1,
+    ...(copiedGroups.groups.length ? { groups: copiedGroups.groups } : {}),
     copiedFrom: {
       store: options.fromStore,
       setId: source.id,
@@ -137,7 +144,13 @@ export interface UpdateCopyDiff {
 function comparableTool(
   tool: ToolChestTool,
 ): Omit<ToolChestTool, "id" | "createdAt" | "updatedAt"> {
-  const { id: _id, createdAt: _createdAt, updatedAt: _updatedAt, ...rest } = tool;
+  const {
+    id: _id,
+    createdAt: _createdAt,
+    updatedAt: _updatedAt,
+    groupId: _groupId,
+    ...rest
+  } = tool;
   return rest;
 }
 
@@ -202,12 +215,15 @@ export function diffCopy(original: ToolSet, copy: ToolSet): UpdateCopyDiff {
       if (!originalNames.has(tool.name.toLowerCase())) removedToolIds.push(tool.id);
     }
   }
+  const groupSummary = (set: ToolSet) =>
+    orderedGroups(set.groups).map((group) => [group.name, group.order]);
   const metaChanged =
     original.name !== copy.name ||
     original.icon !== copy.icon ||
     original.color !== copy.color ||
     JSON.stringify(original.tags) !== JSON.stringify(copy.tags) ||
-    original.description !== copy.description;
+    original.description !== copy.description ||
+    JSON.stringify(groupSummary(original)) !== JSON.stringify(groupSummary(copy));
   return { addedToolIds, removedToolIds, changedToolIds, metaChanged };
 }
 

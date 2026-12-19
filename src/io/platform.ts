@@ -221,6 +221,38 @@ export async function pickSvgs(): Promise<File[]> {
   return browserFilePickerMany("image/svg+xml,.svg");
 }
 
+/** Picks SVG, PNG or JPEG files for the Tool Chest manager file actions. */
+export async function pickToolFiles(): Promise<File[]> {
+  if (isTauri) {
+    const { open } = await import("@tauri-apps/plugin-dialog");
+    const chosen = await open({
+      multiple: true,
+      directory: false,
+      filters: [
+        {
+          name: t("platform.toolFilesFilter"),
+          extensions: ["svg", "png", "jpg", "jpeg"],
+        },
+      ],
+    });
+    const paths = Array.isArray(chosen) ? chosen : chosen ? [chosen] : [];
+    const files: File[] = [];
+    for (const path of paths) {
+      const name = path.split(/[\\/]/).pop() ?? "File.png";
+      const mimeName = name.toLowerCase();
+      const mime = mimeName.endsWith(".svg")
+        ? "image/svg+xml"
+        : mimeName.endsWith(".png")
+          ? "image/png"
+          : "image/jpeg";
+      const bytes = await readFileBytes(path);
+      files.push(new File([new Uint8Array(bytes).buffer], name, { type: mime }));
+    }
+    return files;
+  }
+  return browserFilePickerMany("image/svg+xml,.svg,image/png,.png,image/jpeg,.jpg,.jpeg");
+}
+
 export async function pickProject(): Promise<PickedProject | null> {
   if (isTauri) {
     const { open } = await import("@tauri-apps/plugin-dialog");
