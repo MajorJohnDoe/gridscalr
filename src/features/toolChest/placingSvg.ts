@@ -96,11 +96,26 @@ export function buildSvgGhostDraft(
   const svg = armed.svg ?? createArmedSvgState(armed.tool);
   const settings = effectiveSvgSettings(svg);
   const points = svgPlacementPoints(anchor, settings);
+  const resource = svg.resource;
+  const rawSvg =
+    resource?.kind === "rawSvg" && isUsableRawSvgResource(resource)
+      ? {
+          sha256: resource.sha256,
+          data: resource.data,
+          width: resource.width,
+          height: resource.height,
+          widthPt: settings.widthPt,
+          heightPt: settings.heightPt,
+          color: SVG_ITEM_COLOR,
+          placementKey: `ghost:${armed.tool.id}`,
+        }
+      : undefined;
   return {
     kind: "toolChestSvg",
     points,
     cursor: anchor,
     ...(svg.artwork ? { artwork: svg.artwork } : {}),
+    ...(rawSvg ? { rawSvg } : {}),
     defaultColor: SVG_ITEM_COLOR,
     opacity: settings.opacity,
     rotation: settings.rotation,

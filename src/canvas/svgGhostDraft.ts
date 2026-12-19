@@ -15,6 +15,8 @@ export interface SvgGhostScene {
   /** Screen-space item corners (toScreen already applied). */
   points: Point[];
   artwork?: SvgArtwork;
+  /** Native raster bitmap for a raw SVG fallback tool; never raw markup. */
+  raster?: CanvasImageSource | null;
   defaultColor?: string;
   opacity: number;
   rotation: number;
@@ -28,6 +30,18 @@ export function drawSvgGhostDraft(ctx: CanvasRenderingContext2D, draft: SvgGhost
   const [first, second] = draft.points;
   const rect = expandRect(first, second);
   const center = midpoint(first, second);
+  if (draft.raster) {
+    ctx.save();
+    ctx.globalAlpha *= Math.max(0, Math.min(1, draft.opacity));
+    ctx.translate(center.x, center.y);
+    ctx.rotate((draft.rotation * Math.PI) / 180);
+    ctx.translate(-center.x, -center.y);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(draft.raster, rect.x, rect.y, rect.width, rect.height);
+    ctx.restore();
+    return;
+  }
   ctx.save();
   if (draft.artwork) {
     const matrix = multiplyMatrix(

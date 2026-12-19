@@ -57,6 +57,7 @@ const FOUNDATION_FEATURES = [
   "src/features/takeoffDialog",
   "src/features/railConnections",
   "src/features/quantities",
+  "src/features/rawSvgRaster",
   "src/features/toolChest",
 ];
 

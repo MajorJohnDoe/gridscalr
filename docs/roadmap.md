@@ -146,9 +146,13 @@ trusted width/height, project/local-library/exchange-v2/package/doctor/undo
 plumbing, a deterministic 32 → 33 migration that adds nothing, schema 1–33
 corpus and `fixtures/legacy/schema-33.gridscalr`. Phase 2 adds the bounded
 native Rust renderer commands, guards, bundled Liberation Sans fonts and
-release panic containment; the raster cache/canvas/PDF pipeline and explicit
-fallback UI are still later phases. Raw markup never reaches the WebView or
-DOM.
+release panic containment. Phase 3 adds the shared raster pipeline
+(`src/features/rawSvgRaster/`): quantized 256–4096 px display buckets, a
+session-only 128 MiB LRU raster cache, a single-flight async scheduler with
+preview/sharp/gesture reuse, canvas/PNG/ghost/thumbnail adaptation, 300 DPI-capped
+raster PDF embedding with explicit item-naming failures, and desktop-only browser
+fallback handling; the explicit fallback import/drop UI is still Phase 4. Raw
+markup never reaches the WebView or DOM.
 
 **Drift Slice 1 — data foundation** is complete on schema 28. It adds typed
 custom fields and field sets ([#275](https://github.com/MajorJohnDoe/gridscalr/issues/275)),

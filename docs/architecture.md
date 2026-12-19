@@ -375,6 +375,23 @@ src/
   features/toolChest/ui/fieldSetApplyPreview.ts conflict rows, counts and apply preview DOM
   src/styles/toolChestFieldSets.css field-set tile preview, conflict and save-dialog styles
   features/toolChest/model/rawSvgTool.ts pure rawSvg resource references, default size and payload/from-item helpers
+  features/rawSvgRaster/ public surface for quantized raw SVG rasters, cache, scheduler and export preparation
+  features/rawSvgRaster/model.ts pure display buckets, 300 DPI export caps, cache keys/LRU plan and asset guards
+  features/rawSvgRaster/png.ts PNG signature/IHDR validation against bytes, side, pixel and target caps
+  features/rawSvgRaster/cache.ts 128 MiB LRU bitmap/PNG cache with bitmap close on eviction
+  features/rawSvgRaster/ipc.ts svg_render_raw binary invoke, response conversion and structured error mapping
+  features/rawSvgRaster/scheduler.ts single-flight render queue, latest-wins display jobs, failures/notices
+  features/rawSvgRaster/jobExecution.ts one timed render with PNG/decode validation and stale discard
+  features/rawSvgRaster/controller.ts preview/sharp scheduling, gesture reuse, settle debounce and shared controller
+  features/rawSvgRaster/pendingSharp.ts per-placement sharp-bucket pending timers and stale-target cancellation
+  features/rawSvgRaster/items.ts visible raw SVG item scan shared by PNG preparation and PDF export
+  features/rawSvgRaster/prepare.ts PNG view-export bucket preparation and explicit failure message
+  features/rawSvgRaster/messages.ts localized raw SVG failure reasons and export failure text
+  features/rawSvgRaster/notices.ts non-blocking render-failure notice subscription
+  features/toolChest/io/rawSvgThumbnails.ts 96 px native-raster thumbnail from the 256 px preview and renderer-keyed cache
+  canvas/items/rawSvg.ts canvas/PNG raw SVG raster adapter and neutral dashed outline
+  canvas/imageElements.ts PNG/JPEG Image element cache that refuses raw SVG and SVG markup
+  pdf/export/items/rawSvg.ts raster PDF adapter for raw SVG items with resolved item colour
   features/toolChest/model/imageTool.ts pure image tool payloads, content references and size/default rules
   features/toolChest/model/imagePlacement.ts pure image overrides, ghost geometry and placed image item
   features/toolChest/io/imageToolIntake.ts reuse of image import limits, final-byte SHA-256 and resource conversion
@@ -395,7 +412,7 @@ src/
   features/toolChest/ui/svgPreview.ts safe normalized-artwork preview element
   features/toolChest/ui/svgOverridesBar.ts temporary SVG override controls
   canvas/items/svgArtwork.ts canvas/PNG vector adapter over the shared SVG scene
-  canvas/svgGhostDraft.ts SVG tool ghost drafts using the shared scene
+  canvas/svgGhostDraft.ts SVG tool ghost drafts using the shared vector scene or native raw raster
   pdf/export/items/svgArtwork.ts true-vector PDF adapter over the shared SVG scene
   styles/toolChestImages.css image tile thumbnails, drop feedback, results and override styles
   styles/toolChestSvg.css SVG result previews and toolbar/touch styles
@@ -548,7 +565,18 @@ Key design choices:
 - **Support data is local and anonymised.** `features/diagnostics/model.ts` builds the report from version, schema, platform, WebView, viewport and aggregate project statistics only, and strips absolute paths from every field. `features/diagnostics/log.ts` keeps the last 80 runtime events in localStorage; nothing is uploaded. Autosave failures stay visible in the status bar until a later autosave succeeds, and the same chip opens the report dialog.
 - **Files opened by the OS go through one queue.** Windows and Linux pass a file as a start argument, macOS delivers `RunEvent::Opened`, and a second launch is forwarded by the single-instance plugin. All three append to a Rust queue that the frontend drains with `take_launch_paths` on startup and after a `gridscalr:paths-queued` event, so the open path is identical to a dropped file. Only the window's size, position and maximised state are persisted by `tauri-plugin-window-state`; decorations stay app-controlled. The queue and the association live in `src-tauri/src/lib.rs` and `tauri.conf.json`, path classification in `src/features/launch/model.ts`.
 - **Native I/O, portable format.** Rust commands perform atomic writes; the project file records both an absolute and relative PDF path plus a SHA-256 checksum. Portable packages are streamed in Rust so large PDFs never pass through the JavaScript heap: PDFs use ZIP store mode, text uses deflate, and every entry is checked against the manifest before extraction. Commands reject with `{ code, detail }`; `src/io/platformError.ts` maps the code to a catalog message and keeps the operating-system detail as a separate technical line.
-- **Raw SVG bytes never reach the WebView.** Schema 33 stores them opaquely for the deferred fallback (ADR 0021). `svg_inspect_raw` and `svg_render_raw` run on a blocking worker: an ordered input gate checks the data URL, hash and byte cap, runs a deterministic prolog/DOCTYPE/entity gate and physical scan (scripts, event attributes, `foreignObject`, external `href`/`url()`/`@import`, embedded PNG/JPEG policy and contexts, filter primitives, `feTurbulence`, `feConvolveMatrix`, pattern definitions and depth), the paint pre-pass applies the request default colour to omitted or invalid paints while preserving authored paints, and the resolved-tree guard bounds nodes, images, filter work, layer areas, isolation depth/work and pattern tiles before allocation. Output is a transparent RGBA PNG capped at 4096 px, 16 MP and 32 MiB. Renders are single-flight under a process-wide mutex and `catch_unwind` maps panics to `svgRenderFailed`; no path is accepted and no filesystem, network or host-font resolver exists. Fonts are the four bundled Liberation Sans 2.1.5 faces with no system scanning. No CSP, capability or `security/policy.json` entry changes; Phases 3 and 4 add the raster cache/canvas/PDF pipeline and the explicit fallback UI.
+- **Raw SVG bytes never reach the WebView.** Schema 33 stores them opaquely for the deferred fallback (ADR 0021). `svg_inspect_raw` and `svg_render_raw` run on a blocking worker: an ordered input gate checks the data URL, hash and byte cap, runs a deterministic prolog/DOCTYPE/entity gate and physical scan (scripts, event attributes, `foreignObject`, external `href`/`url()`/`@import`, embedded PNG/JPEG policy and contexts, filter primitives, `feTurbulence`, `feConvolveMatrix`, pattern definitions and depth), the paint pre-pass applies the request default colour to omitted or invalid paints while preserving authored paints, and the resolved-tree guard bounds nodes, images, filter work, layer areas, isolation depth/work and pattern tiles before allocation. Output is a transparent RGBA PNG capped at 4096 px, 16 MP and 32 MiB. Renders are single-flight under a process-wide mutex and `catch_unwind` maps panics to `svgRenderFailed`; no path is accepted and no filesystem, network or host-font resolver exists. Fonts are the four bundled Liberation Sans 2.1.5 faces with no system scanning. No CSP, capability or `security/policy.json` entry changes. Phase 3 adds
+`src/features/rawSvgRaster/`: quantized 256–4096 px display buckets, a
+session-only 128 MiB LRU bitmap cache (single entry up to 64 MiB, keyed by
+content hash, target box, lowercase default colour and renderer version), one
+single-flight native render with immediate 256 px preview, 120 ms settle sharp
+render and gesture reuse, PNG/IHDR validation, a 15 s timeout and structured
+error notices. Canvas, PNG composition, ghost previews, raw thumbnails and PDF
+export draw only the native-rendered bitmap with ordinary visibility, lock,
+opacity, rotation and crop rules; PDF embeds a 300 DPI-capped raster image and
+fails with a localized error naming affected items rather than omitting or
+drawing black, and the browser fallback draws a neutral dashed outline and
+refuses raw export. Phase 4 adds the explicit fallback import/drop UI.
 - **Touch keeps tools and navigation separate.** One finger draws or selects with the active tool. Two fingers pan and pinch-zoom around their midpoint on both the primary canvas and the reference pane, cancel an unfinished touch draft, and suppress the remaining finger until all touches are lifted. A pen takes priority and recent palm touches are ignored. Long-press on an item opens the shared context menu on touch.
 - **The title row is app-drawn on Windows and Linux.** `src-tauri/tauri.conf.json` turns the native decorations off and `src/ui/windowChrome.ts` draws minimize, maximize/restore and close at the end of the menu row; close routes through the unsaved-changes flow. macOS keeps the native traffic lights through `src-tauri/tauri.macos.conf.json` with an overlay title bar. Tauri replaces the `app.windows` array on platform merge, so the window block in that file must stay in sync with the base config. The browser fallback renders no window buttons.
 - **Bundles follow user intent.** OCR, PDF exports, XLSX and TIF import load through dynamic imports only when used. Production builds omit source maps unless `GRIDSCALR_SOURCEMAPS=1` is set for a debuggable build.

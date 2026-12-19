@@ -11,6 +11,7 @@ import type { ExportFonts, ExportImages } from "../types";
 import { drawAnnotationItem } from "./annotations";
 import { drawCountItem } from "./counts";
 import { drawMeasurementItem } from "./measurement";
+import { drawRawSvgImageItem } from "./rawSvg";
 import { drawScheduleItem } from "./schedule";
 import { drawShapeItem } from "./shapes";
 import { drawSymbolItem } from "./symbols";
@@ -73,6 +74,10 @@ export function drawItem(
     case "image": {
       if (item.points.length < 2 || !item.image) break;
       const asset = project.assets[item.image.assetId];
+      if (asset && asset.kind === "rawSvg") {
+        drawRawSvgImageItem(page, viewport, project, item, layerOpacity, images);
+        break;
+      }
       if (asset && asset.mime === "image/svg+xml") {
         drawSvgImageItem(page, viewport, project, item, layerOpacity);
         break;

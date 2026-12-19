@@ -49,6 +49,7 @@ import "./styles/responsive.css";
 import { App } from "./app/App";
 import { installDiagnosticsLogging, logEvent } from "./features/diagnostics";
 import { perfMark, perfSpan } from "./features/perfMonitor";
+import { installRawSvgRasterNotices } from "./features/rawSvgRaster";
 import { applyStoredLanguage, setLanguagePreference, t } from "./i18n";
 import { sourceStatus } from "./source/sourceStatus";
 import { setSnapshotPerfSpan } from "./state/snapshot";
@@ -139,6 +140,7 @@ function localizeBootFallback(): void {
 }
 
 installDiagnosticsLogging();
+installRawSvgRasterNotices();
 store.setPerfMark(perfMark);
 setSnapshotPerfSpan(perfSpan);
 

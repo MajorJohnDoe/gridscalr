@@ -509,6 +509,19 @@ undo step. `src/app/exportFlows.ts` writes the schedule CSV;
 snapshot/apply/execute model, the factory catalogue, the **New takeoff job…** wizard in the
 Takeoff tab and save-as-template into the project or the app-local template
 library, including the optional reference tile in a compatible Tool Chest set.
+`src/features/rawSvgRaster/` owns the Phase 3 raw SVG fallback pipeline:
+quantized 256–4096 px display buckets from the placed rectangle, view zoom and
+DPR, a session-only 128 MiB LRU bitmap cache keyed by content hash, target box,
+lowercase default colour and renderer version, one single-flight native render
+at a time with immediate 256 px preview, 120 ms settle sharp renders and gesture
+reuse, PNG/IHDR validation and structured timeout/error notices. The canvas,
+PNG composition, ghost preview, thumbnail and PDF adapters draw only the
+native-rendered bitmap with ordinary layer/item visibility, lock, opacity,
+rotation and crop rules; PDF embeds a 300 DPI-capped raster image and fails with
+a localized error naming affected items instead of omitting or drawing black,
+and the browser fallback draws a neutral dashed outline and refuses raw export.
+Raw markup never reaches `Image`, the DOM or an SVG API. The explicit fallback
+import/drop controls remain Phase 4.
 `src/features/toolChest/model/imageTool.ts` and `model/imagePlacement.ts` own
 image-tool payloads, content references, placement geometry and temporary
 session overrides; `io/imageToolIntake.ts` reuses the image import limits and
@@ -607,8 +620,9 @@ bytes, with trusted intrinsic width and height, and are never mixed with
 normalized `svg` artwork. Model and UI code never parse, render or insert raw
 markup into the DOM. The bounded native Rust renderer commands (`svg_inspect_raw`
 and `svg_render_raw`) inspect and rasterize these bytes on the desktop shell; the
-raster cache/canvas/PDF pipeline, previews and the explicit fallback UI are later
-phases. Its 32 → 33 migration adds nothing to existing projects. Schema 32
+Phase 3 raster cache/canvas/PNG/PDF pipeline and previews are implemented, and
+the explicit fallback import/drop UI remains Phase 4. Its 32 → 33 migration
+adds nothing to existing projects. Schema 32
 extended the normalized sanitized SVG artwork from schema 31 with optional local
 `clipPath` definitions and references, with an additive 31 → 32 migration that
 adds nothing to existing projects. Schema 31 adds the Phase 2 Verktygslådan

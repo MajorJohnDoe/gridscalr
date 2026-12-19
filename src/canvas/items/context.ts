@@ -1,3 +1,4 @@
+import type { RawSvgRasterLookupInput } from "../../features/rawSvgRaster";
 import type { LabelBox, LabelMetrics } from "../../model/label";
 import type { LabelLayout } from "../../model/labelLayout";
 import { TEXT_FONT_STACK } from "../../model/text";
@@ -6,11 +7,14 @@ import { drawAnnotationPanel, drawLabelLayout } from "../annotationDraw";
 
 export const FONT_STACK = TEXT_FONT_STACK;
 
+export type RawSvgRasterLookup = (input: RawSvgRasterLookupInput) => CanvasImageSource | null;
+
 export interface ItemRenderContext {
   zoom: number;
   project: Project | null;
   toScreen: (point: Point) => Point;
   imageElement: (asset: ImageAsset) => HTMLImageElement | null;
+  rawSvgRaster?: RawSvgRasterLookup;
   screenLabelBox: (box: LabelBox, metrics: LabelMetrics) => LabelBox;
   editors: {
     editingItemId: string | null;

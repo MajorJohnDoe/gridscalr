@@ -179,6 +179,7 @@ export async function exportProject(kind: ExportKind, context: ExportContext): P
       return;
     }
 
+    await canvas.prepareRawSvgExport();
     const composite = canvas.getCompositeCanvas();
     const blob = await new Promise<Blob | null>((resolve) =>
       composite.toBlob(resolve, "image/png"),

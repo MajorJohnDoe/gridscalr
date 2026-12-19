@@ -1,6 +1,6 @@
 # ADR 0021: Raw SVG fallback via a trusted native renderer
 
-- Status: Accepted; Phase 0 spike and decision for [#611](https://github.com/MajorJohnDoe/gridscalr/issues/611) on epic [#610](https://github.com/MajorJohnDoe/gridscalr/issues/610); schema 33 storage Phase 1 implemented for [#612](https://github.com/MajorJohnDoe/gridscalr/issues/612); the native command, guards and release build Phase 2 implemented for [#613](https://github.com/MajorJohnDoe/gridscalr/issues/613); the raster cache/canvas/PDF pipeline Phase 3 ([#614](https://github.com/MajorJohnDoe/gridscalr/issues/614)) and the explicit fallback UX Phase 4 ([#615](https://github.com/MajorJohnDoe/gridscalr/issues/615)) remain
+- Status: Accepted; Phase 0 spike and decision for [#611](https://github.com/MajorJohnDoe/gridscalr/issues/611) on epic [#610](https://github.com/MajorJohnDoe/gridscalr/issues/610); schema 33 storage Phase 1 implemented for [#612](https://github.com/MajorJohnDoe/gridscalr/issues/612); the native command, guards and release build Phase 2 implemented for [#613](https://github.com/MajorJohnDoe/gridscalr/issues/613); the raster cache/canvas/PDF pipeline Phase 3 implemented for [#614](https://github.com/MajorJohnDoe/gridscalr/issues/614); the explicit fallback UX Phase 4 ([#615](https://github.com/MajorJohnDoe/gridscalr/issues/615)) remains
 - Date: 2026-12-18
 - Deciders: GridScalr maintainer
 - Supersedes: none
@@ -1551,6 +1551,148 @@ screenshots change.
   and huge-viewBox fixtures at 4096 in at most 2.84 s and 8.95 MiB PNG, within
   the budgets above. CSP, capabilities and `security/policy.json` are unchanged;
   Phase 2 adds no UI, canvas/PDF cache or import flow.
+
+## Implementation notes (Phase 3)
+
+- **Feature module and public surface:** `src/features/rawSvgRaster/` is a
+  foundation feature (registered in `scripts/check-module-boundaries.mjs`) whose
+  `index.ts` is the only surface other modules import. The source map is
+  `model.ts` (pure display buckets, 300 DPI export caps, default-colour and
+  source guards, cache/group keys, RGBA accounting and LRU eviction planning),
+  `png.ts` (signature/IHDR and bytes/side/pixel/target validation),
+  `cache.ts` (128 MiB LRU of decoded bitmaps with `close()` on eviction),
+  `types.ts` (controller/scheduler/notice types), `ipc.ts` (`svg_render_raw`
+  binary invoke, ArrayBuffer/ArrayBufferView conversion, structured error
+  normalization and the desktop-only availability check), `jobExecution.ts` (one
+  timed request with timeout, validation, decode and stale discard),
+  `scheduler.ts` (one global active render, latest-wins per `(hash, color)`,
+  durable export waiters, retryable failure marks and notices), `controller.ts`
+  (preview/sharp timing, gesture reuse, 120 ms settle debounce and the shared
+  singleton), `items.ts` (visible raw item scan following layer/item visibility
+  and lock rules), `prepare.ts` (PNG export bucket preparation and explicit
+  failure), `messages.ts` (localized reasons and export failure text) and
+  `notices.ts` (the non-blocking status toast installed from `src/main.ts`) and
+  `pendingSharp.ts` (per-placement sharp-bucket pending timers and stale-target
+  release). New files stay within the 400-line hard cap (`scheduler.ts` is at
+  395 lines, `controller.ts` at 235, `pendingSharp.ts` at 186 and `model.ts` at
+  316; all others are below 320); no new budget exception is added.
+- **Sizing, cache and limits realized:** display targets quantize
+  `ceil(max(widthPt, heightPt) × zoom × dpr)` to the smallest of
+  256/512/1024/2048/4096 and send a square target box while the native command
+  preserves intrinsic SVG aspect; a fitted helper mirrors the Rust rounding for
+  tests. PDF/PNG export targets use `ceil(widthPt / 72 × 300)` and
+  `ceil(heightPt / 72 × 300)`, uniformly reduced to 4096 px per side and
+  16,777,216 pixels (`exportRasterTarget`), so a very large placed item has a
+  lower effective DPI rather than an over-cap request. Cache keys are
+  `${sha256}|${targetWidth}x${targetHeight}|${lowercase #rrggbb}|${renderer}`;
+  display lookup accepts only square bucket entries, treats an exact or larger
+  cached bucket as sharp enough, and uses the largest smaller bucket as the
+  underlay. Accounted bytes are decoded RGBA `w × h × 4` (actual PNG output
+  dimensions, not the requested box); a single entry is capped at 64 MiB and the
+  LRU at 128 MiB, closing evicted `ImageBitmap`s. Entries also retain the
+  validated PNG bytes so an exact export cache hit embeds them without
+  re-encoding; those bytes die with the session entry and are not persisted.
+  The cache is cleared when a project opens/closes/resets (the primary canvas
+  calls `clear()` on the `project` store reason, avoiding a read-only reference
+  canvas clearing a just-started shared request) and on explicit `clear()`.
+- **Async scheduling and errors:** the scheduler keeps one active backend
+  render globally, coalesces identical cache keys, queues previews ahead of
+  sharp buckets, lets export waiters attach to an in-flight preview/sharp job of
+  the same key, and supersedes a display-only sharp job when the bucket changes.
+  Display sharp requests wait 120 ms after the draw settles and no IPC starts
+  while any canvas gesture owner is active. `GestureRenderController` publishes a
+  reliable in-progress lifecycle edge (true from begin through the settle timer,
+  including long-gesture refresh frames where blitting temporarily pauses);
+  canvas wiring registers that owner with the controller, which pauses queued
+  preview/sharp dispatch and defers sharp timers until all owners settle. Lookups
+  during an owner gesture still record their deferred request and stable
+  callback, so a follower settling before the primary owner retains its work and
+  is notified when the shared render completes after both settle. A refresh-frame
+  redraw marks the gesture as redrawn, so settle still notifies the host even
+  when no later raster painted; the settled draw schedules a newly visible item's
+  preview/sharp work or the new zoom bucket exactly once after the gesture ends.
+  `pendingSharp.ts` tracks sharp timers by target bucket and placement identity:
+  different placements of one asset/colour can schedule independent sharp
+  buckets, a placement's target change cancels only its own superseded pending or
+  in-flight target when no other placement still wants it, and a sharp cache hit
+  returns immediately without cancelling unrelated buckets. Completion callbacks
+  are stored in `Set`s deduplicated by stable function identity: canvas wiring
+  passes one stable callback per `CanvasView`, so repeated lookups and multiple
+  items sharing one asset/colour add nothing while the primary and reference
+  canvases are both notified once per preview or sharp completion; production
+  lookups never allocate a fresh completion closure. Each request times out at
+  15 s; late
+  responses are discarded, structured command errors map through
+  `normalizeRawSvgError`, and missing commands map to
+  `rawSvgRendererUnavailable`. A timeout/error marks that bucket failed for the
+  view (no automatic retry on repeated draws); `retryRaster()` and
+  `invalidateView()` clear failures explicitly. Response bytes are checked for
+  the PNG signature, IHDR, 32 MiB byte cap, 4096 px side, 16 MP pixel and target
+  box caps, then decoded with `createImageBitmap(Blob)` (never an SVG/DOM
+  image); decoded dimensions must match IHDR or the result is rejected and the
+  bitmap closed. If `createImageBitmap`/`Blob` is unavailable the PNG bytes are
+  still usable for a raster export but display has no bitmap. Notices carry a
+  structured code and localized text; all renders resolve an outcome and never
+  reject into UI flows.
+- **Canvas, PNG, ghost and PDF adapters:** `src/canvas/items/rawSvg.ts` receives
+  only the cached bitmap (or draws a neutral dashed outline) with the resolved
+  item colour from `resolveItemColor(item)`; `items/images.ts` routes rawSvg
+  before both the normalized-vector and PNG/JPEG branches; `CanvasView` supplies
+  a `rawSvgRaster` callback closing over zoom/DPR/gesture and redraws when a
+  bitmap arrives. `src/canvas/imageElements.ts` holds the existing PNG/JPEG
+  `Image` cache and explicitly refuses `rawSvg` and `image/svg+xml` assets, so
+  raw markup cannot reach `new Image().src`. Raw items stay annotation-only even
+  when a hand-edited item says `background`; hidden items/layers skip requests
+  and drawing, locked items stay visible and exportable. Raw tool ghosts carry
+  the preview bitmap (or fall back to the existing dashed outline) with the
+  armed `#7aa2f7` colour and rotation/opacity, never an image data URL. PNG view
+  export awaits every visible raw item's display bucket before capture via
+  `prepareRawSvgPageRasters`, then redraws, and fails with a localized error
+  naming the affected item count/file if a raster cannot be produced. PDF export
+  embeds the exact 300 DPI-capped PNG bytes through `pdf-lib.embedPng` keyed by
+  the same raster key, draws it at the item rectangle with the existing
+  rotation/opacity/crop/layer rules and fails explicitly (never omitting
+  silently or drawing black) when an asset is invalid, the renderer is
+  unavailable, or a render errors/times out; normalized sanitized SVG keeps its
+  true-vector PDF path.
+- **Thumbnails:** `ThumbnailRecord` gains optional `renderer`; the IndexedDB
+  parser preserves it (rejecting a non-string/empty/over-128-character value as
+  corrupt) without a database version bump. `src/features/toolChest/io/rawSvgThumbnails.ts`
+  renders the controller's 256 px preview at the fixed `#7aa2f7` colour and
+  downscales it to a 96 px PNG data URL, caching under the asset hash with the
+  current `RAW_SVG_RENDERER_VERSION`. Missing or mismatched renderer values are
+  treated as misses and regenerated; a failed render stores nothing and the
+  tile keeps its placeholder. `ui/thumbnails.ts` routes rawSvg tiles to this
+  path; existing PNG/JPEG/normalized-SVG thumbnail records without a renderer
+  stay valid.
+- **Browser fallback and non-goals:** in the browser fallback `available()` is
+  false, display draws the dashed outline, repeated draws emit one
+  `rawSvgRendererUnavailable` notice, and PNG/PDF export refuses naming the
+  affected raw items with localized desktop-only text; supported normalized
+  SVGs and ordinary images are unchanged. Phase 3 adds no schema, Rust command,
+  dependency, CSP/capability, package or network change. The JS
+  `svg_inspect_raw` wrapper and explicit fallback import/drop controls remain
+  Phase 4; Phase 3 calls only `svg_render_raw`.
+- **Tests:** `tests/rawSvgRasterModel.test.ts` covers buckets, aspect fit,
+  export DPI/caps, keys/default-colour normalization, LRU planning and PNG
+  validation; `tests/rawSvgRasterController.test.ts` covers preview/sharp
+  debounce, gesture begin/pause/settle and stale-caller suppression, two stable
+  ready callbacks sharing one job across preview and sharp completions,
+  independent mixed-bucket placements and cache-hit non-cancellation, cache
+  hits, colour re-render, coalescing, single-flight concurrency, LRU
+  eviction/close, stale discard, timeout/failure retry, browser unavailable,
+  clear/cancel and IPC conversion; plus `tests/rawSvgCanvasPdf.test.ts`
+  (canvas/PNG/ghost/PDF parity, hidden/locked/layer/crop/rotation/opacity,
+  resolved colour, explicit export failures, `ImageElementCache` refusal, two
+  same-asset items coalescing, refresh-frame settle resuming a newly visible
+  item and a changed zoom bucket, a long gesture refresh frame staying silent
+  until settle, and a primary+follower `GestureRenderController` pair both
+  notified after a zoom-changing pointer gesture), `tests/gestureRenderController.test.ts`
+  (reliable in-progress edges and refresh-frame settle notification) and
+  `tests/rawSvgThumbnails.test.ts` (96 px generation, renderer-keyed cache
+  invalidation, IndexedDB field persistence, lazy tile previews and browser
+  placeholder). Existing vector SVG/PDF, tile/display-level cache, Tool Chest
+  SVG/image/storage and robustness suites remain green.
 
 ## Alternatives rejected
 

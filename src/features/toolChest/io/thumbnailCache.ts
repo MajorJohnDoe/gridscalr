@@ -39,12 +39,19 @@ function parseThumbnail(value: unknown): ThumbnailRecord | null {
   ) {
     return null;
   }
+  if (
+    raw.renderer !== undefined &&
+    (typeof raw.renderer !== "string" || !raw.renderer || raw.renderer.length > 128)
+  ) {
+    return null;
+  }
   return {
     assetHash: raw.assetHash,
     dataUrl: raw.dataUrl,
     byteSize: Math.round(raw.byteSize),
     lastUsedAt: raw.lastUsedAt,
     useSeq: raw.useSeq,
+    ...(raw.renderer !== undefined ? { renderer: raw.renderer } : {}),
   };
 }
 
