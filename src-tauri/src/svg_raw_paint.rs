@@ -14,7 +14,9 @@
 
 use resvg::usvg::roxmltree::Node;
 
-use crate::svg_raw_guard::{fail, parse_xml, SvgResult, RAW_SVG_MAX_REWRITTEN_BYTES};
+use crate::svg_raw_guard::{
+    fail, is_usvg_attribute_namespace, parse_xml, SvgResult, RAW_SVG_MAX_REWRITTEN_BYTES,
+};
 use crate::svg_raw_paint_css::{
     apply_edits, is_target_property, rewrite_declaration_list, rewrite_stylesheet,
     valid_property_value, Edit,
@@ -118,23 +120,25 @@ fn process_element(
     let mut present_flood = false;
     let mut present_lighting = false;
     for attribute in node.attributes() {
-        if attribute.namespace().is_some() {
+        let name = attribute.name();
+        if name == "style" {
+            // usvg splits the first local-name `style` attribute regardless of
+            // its namespace; rewrite every local style attribute in place.
+            let (rewritten, changed) = rewrite_declaration_list(attribute.value(), default)?;
+            if changed {
+                let value_range = attribute.range_value();
+                edits.push(Edit {
+                    start: value_range.start,
+                    end: value_range.end,
+                    text: escape_attr(&rewritten),
+                });
+            }
             continue;
         }
-        let name = attribute.name();
+        if !is_usvg_attribute_namespace(attribute.namespace()) {
+            continue;
+        }
         match name {
-            "style" => {
-                let (rewritten, changed) = rewrite_declaration_list(attribute.value(), default)?;
-                if changed {
-                    let value_range = attribute.range_value();
-                    edits.push(Edit {
-                        start: value_range.start,
-                        end: value_range.end,
-                        text: escape_attr(&rewritten),
-                    });
-                }
-                continue;
-            }
             "fill" => present_fill = true,
             "color" => present_color = true,
             "stop-color" => present_stop = true,
@@ -224,3 +228,11 @@ pub(crate) fn rewrite_paint(text: &str, default_color: &str) -> SvgResult<String
 #[cfg(test)]
 #[path = "svg_raw_paint_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "svg_raw_paint_preservation_tests.rs"]
+mod preservation_tests;
+
+#[cfg(test)]
+#[path = "svg_raw_paint_namespace_tests.rs"]
+mod namespace_tests;

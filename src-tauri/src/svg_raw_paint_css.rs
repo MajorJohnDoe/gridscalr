@@ -42,10 +42,20 @@ pub(crate) fn is_target_property(name: &str) -> bool {
 
 pub(crate) fn valid_property_value(name: &str, value: &str) -> bool {
     if name == "fill" {
-        svgtypes::Paint::from_str(value).is_ok()
-    } else {
-        svgtypes::Color::from_str(value).is_ok()
+        return svgtypes::Paint::from_str(value).is_ok();
     }
+    // Match usvg 0.51's `FromValue for svgtypes::Color` and inherit handling
+    // exactly: `currentColor` is an exact keyword for every colour property,
+    // `Color::from_str` is the same parser usvg calls, and `inherit` is
+    // resolved by usvg's attribute insertion for every colour property except
+    // `lighting-color` (which is absent from `allows_inherit_value`).
+    if value == "currentColor" {
+        return true;
+    }
+    if value == "inherit" {
+        return name != "lighting-color";
+    }
+    svgtypes::Color::from_str(value).is_ok()
 }
 
 fn skip_quoted(bytes: &[u8], start: usize) -> usize {

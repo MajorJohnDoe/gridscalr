@@ -6,9 +6,10 @@ use base64::Engine;
 use resvg::usvg::roxmltree::{Document, Node};
 
 use crate::svg_raw_guard::{
-    fail, SvgResult, RAW_SVG_MAX_CONVOLVE_ORDER, RAW_SVG_MAX_DEPTH, RAW_SVG_MAX_FILTER_PRIMITIVES,
-    RAW_SVG_MAX_IMAGE_NODES,
+    fail, is_usvg_attribute_namespace, SvgResult, RAW_SVG_MAX_CONVOLVE_ORDER, RAW_SVG_MAX_DEPTH,
+    RAW_SVG_MAX_FILTER_PRIMITIVES, RAW_SVG_MAX_IMAGE_NODES,
 };
+use crate::svg_raw_guard_href::check_href_chains;
 use crate::svg_raw_guard_prolog::{ascii_contains, find_ascii_ci};
 
 const FILTER_PRIMITIVES: &[&str] = &[
@@ -146,28 +147,31 @@ fn validate_image_href(value: &str) -> SvgResult<()> {
     Ok(())
 }
 
-fn check_convolve_order(node: &Node<'_, '_>) -> SvgResult<()> {
-    let Some(attribute) = node
-        .attributes()
-        .find(|attr| attr.namespace().is_none() && attr.name() == "order")
-    else {
-        return Ok(());
-    };
-    let mut parts = attribute.value().split_whitespace();
+fn valid_convolve_order(value: &str) -> bool {
+    let mut parts = value.split_whitespace();
     let first = parts.next().and_then(|value| value.parse::<i32>().ok());
     let second = parts.next().and_then(|value| value.parse::<i32>().ok());
-    let valid = parts.next().is_none()
+    parts.next().is_none()
         && matches!(
             (first, second),
             (Some(x), Some(y))
                 if (1..=RAW_SVG_MAX_CONVOLVE_ORDER).contains(&x)
                     && (1..=RAW_SVG_MAX_CONVOLVE_ORDER).contains(&y)
-        );
-    if valid {
-        Ok(())
-    } else {
-        Err(fail("svgComplexityLimit", "feConvolveMatrix"))
+        )
+}
+
+fn check_convolve_order(node: &Node<'_, '_>) -> SvgResult<()> {
+    // usvg copies attributes by local name from the unprefixed, SVG, XLink and
+    // XML namespaces, so every accepted `order` spelling must meet the cap.
+    for attribute in node.attributes() {
+        if attribute.name() == "order"
+            && is_usvg_attribute_namespace(attribute.namespace())
+            && !valid_convolve_order(attribute.value())
+        {
+            return Err(fail("svgComplexityLimit", "feConvolveMatrix"));
+        }
     }
+    Ok(())
 }
 
 pub(crate) fn scan_document(doc: &Document<'_>) -> SvgResult<()> {
@@ -249,10 +253,17 @@ pub(crate) fn scan_document(doc: &Document<'_>) -> SvgResult<()> {
             }
         }
         if local == "style" {
+            // usvg concatenates all direct text children of one style element
+            // into a single stylesheet before simplecss parses it. Concatenate
+            // the same way so comment-split `url`/`@import` tokens are seen.
+            let mut css = String::new();
             for child in node.children().filter(|child| child.is_text()) {
                 if let Some(text) = child.text() {
-                    check_css_value(text)?;
+                    css.push_str(text);
                 }
+            }
+            if !css.is_empty() {
+                check_css_value(&css)?;
             }
         }
         if FILTER_PRIMITIVES.contains(&local.as_str()) {
@@ -288,5 +299,6 @@ pub(crate) fn scan_document(doc: &Document<'_>) -> SvgResult<()> {
     if has_use && has_data_image {
         return Err(fail("svgImageRejected", "imageUse"));
     }
+    check_href_chains(doc)?;
     Ok(())
 }

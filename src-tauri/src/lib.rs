@@ -18,6 +18,7 @@ mod source_cleanup;
 mod source_copy;
 mod svg_raster;
 mod svg_raw_guard;
+mod svg_raw_guard_href;
 mod svg_raw_guard_prolog;
 mod svg_raw_guard_walk;
 mod svg_raw_limits;

@@ -32,8 +32,24 @@ pub(crate) const RAW_SVG_MAX_DEPTH: usize = 64;
 pub(crate) const RAW_SVG_MAX_FILTER_PRIMITIVES: usize = 8;
 pub(crate) const RAW_SVG_MAX_CONVOLVE_ORDER: i32 = 3;
 pub(crate) const RAW_SVG_MAX_IMAGE_NODES: usize = 8;
+pub(crate) const RAW_SVG_MAX_HREF_CHAIN_DEPTH: usize = 16;
+pub(crate) const RAW_SVG_MAX_HREF_TRAVERSALS: usize = 4096;
 
 pub(crate) const SVG_NAMESPACE: &str = "http://www.w3.org/2000/svg";
+pub(crate) const XLINK_NAMESPACE: &str = "http://www.w3.org/1999/xlink";
+pub(crate) const XML_NAMESPACE: &str = "http://www.w3.org/XML/1998/namespace";
+
+/// The attribute namespaces usvg 0.51 copies by local name. Presentation and
+/// style attributes in these namespaces are parsed exactly like unprefixed
+/// attributes, so guards and the paint pre-pass must treat them the same way.
+pub(crate) fn is_usvg_attribute_namespace(namespace: Option<&str>) -> bool {
+    match namespace {
+        None => true,
+        Some(namespace) => {
+            namespace == SVG_NAMESPACE || namespace == XLINK_NAMESPACE || namespace == XML_NAMESPACE
+        }
+    }
+}
 
 /// Decodes the opaque data URL, verifies its hash, runs the prolog gate,
 /// parses XML and scans the physical document. Returns the validated text.
@@ -111,3 +127,7 @@ pub(crate) fn parse_xml<'a>(text: &'a str) -> SvgResult<Document<'a>> {
 #[cfg(test)]
 #[path = "svg_raw_guard_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "svg_raw_guard_hardening_tests.rs"]
+mod hardening_tests;

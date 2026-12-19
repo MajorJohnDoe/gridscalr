@@ -12,6 +12,8 @@ import {
   RAW_SVG_MAX_FILTER_LAYER_FACTOR,
   RAW_SVG_MAX_FILTER_PRIMITIVES,
   RAW_SVG_MAX_FILTER_WORK_UNITS,
+  RAW_SVG_MAX_HREF_CHAIN_DEPTH,
+  RAW_SVG_MAX_HREF_TRAVERSALS,
   RAW_SVG_MAX_IMAGE_NODES,
   RAW_SVG_MAX_INTRINSIC_SIDE,
   RAW_SVG_MAX_ISOLATED_LAYER_FACTOR,
@@ -60,6 +62,12 @@ describe("raw SVG renderer limits", () => {
       rustNumber("svg_raw_guard.rs", "RAW_SVG_MAX_CONVOLVE_ORDER"),
     );
     expect(RAW_SVG_MAX_IMAGE_NODES).toBe(rustNumber("svg_raw_guard.rs", "RAW_SVG_MAX_IMAGE_NODES"));
+    expect(RAW_SVG_MAX_HREF_CHAIN_DEPTH).toBe(
+      rustNumber("svg_raw_guard.rs", "RAW_SVG_MAX_HREF_CHAIN_DEPTH"),
+    );
+    expect(RAW_SVG_MAX_HREF_TRAVERSALS).toBe(
+      rustNumber("svg_raw_guard.rs", "RAW_SVG_MAX_HREF_TRAVERSALS"),
+    );
     expect(RAW_SVG_MAX_RESOLVED_NODES).toBe(
       rustNumber("svg_raw_limits.rs", "RAW_SVG_MAX_RESOLVED_NODES"),
     );
