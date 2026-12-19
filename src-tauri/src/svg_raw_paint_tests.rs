@@ -175,7 +175,7 @@ fn rewritten_xml_is_capped_at_four_mib() {
     }
     style.push_str(";fill:bad");
     let large = format!(
-        r###"<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10" style="{style}"/></svg>"###
+        r###"<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10" style="fill:bad;{style}"/></svg>"###
     );
     assert!(large.len() < 2_000_000);
     let error = rewrite_paint(&large, "#112233").unwrap_err();

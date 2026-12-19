@@ -366,15 +366,24 @@ before any usvg conversion and any raster allocation. Errors are structured
      `style` attribute declarations (both unprefixed and namespaced local-name
      `style` attributes usvg reads, preserving `!important` and declaration
      order) and in `<style>` stylesheet declarations; replace any unparseable
-     value with `default_color` in place. Presentation attributes are matched by
-     local name in every unprefixed/SVG/XLink/XML namespace usvg consumes.
-     Explicit valid authored paints — including `#000`, `none`, `currentColor`
-     with authored colour, exact `currentColor` and `inherit` where usvg
-     accepts them (`inherit` for `fill`, `color`, `stop-color` and
-     `flood-color`, not `lighting-color`), gradients and patterns — are
-     preserved. A valid local `url(#id)` fill with a missing target is not
-     rewritten and still renders transparent; external `url()`/`@import` were
-     rejected in step 5;
+     value with `default_color` in place. Declaration edits are driven by
+     simplecss's own public parsers — `DeclarationTokenizer` for `style`
+     attribute lists and `StyleSheet::parse` for `<style>` blocks — and replace
+     the parsed value byte range, so comments between a colon and its value and
+     comments containing value text are preserved while the real value token is
+     rewritten. At-rule skipping, quoting and brace handling follow simplecss
+     exactly, including parser-recovered declarations after an unterminated
+     at-rule quote (`@foo "x;.a{fill:bad}"`); the rewritten declaration stream
+     is re-parsed and any invalid target value that could not be rewritten is
+     rejected with structured `svgRenderFailed`/`paint` rather than left to
+     usvg's black fallback. Presentation attributes are matched by local name in
+     every unprefixed/SVG/XLink/XML namespace usvg consumes. Explicit valid
+     authored paints — including `#000`, `none`, `currentColor` with authored
+     colour, exact `currentColor` and `inherit` where usvg accepts them
+     (`inherit` for `fill`, `color`, `stop-color` and `flood-color`, not
+     `lighting-color`), gradients and patterns — are preserved. A valid local
+     `url(#id)` fill with a missing target is not rewritten and still renders
+     transparent; external `url()`/`@import` were rejected in step 5;
    - the rewritten XML is bounded to `RAW_SVG_MAX_REWRITTEN_BYTES = 4 MiB`
      (otherwise `svgTooLarge`) and is passed to usvg as text only; it never
      becomes DOM or browser-visible markup. A probe with usvg 0.51 verified
@@ -1503,18 +1512,24 @@ screenshots change.
   exact `currentColor` on every colour property and exact `inherit` where
   usvg's `allows_inherit_value` permits (`fill`, `color`, `stop-color`,
   `flood-color`, not `lighting-color`), while invalid values still rewrite to
-  `default_color`. The href-chain guard counts gradient, radialGradient,
+  `default_color`. CSS value edits come from simplecss's own `Declaration` slices
+  (value byte ranges relative to the source string), so comments around values
+  stay intact and at-rule/quote recovery matches usvg; the rewritten stream is
+  re-parsed with simplecss and an unresolved invalid target declaration is
+  rejected as structured `svgRenderFailed`/`paint`. The href-chain guard counts gradient, radialGradient,
   pattern and filter definitions with their unprefixed or XLink `href` parsed
   like `svgtypes::IRI`, rejects cycles and duplicate chain-definition IDs, and
   caps depth at 16 and total depth sum at 4,096 (`svgComplexityLimit`, detail
   `href`).
 - **Tests and verification:** `svg_raw_guard_tests.rs`,
   `svg_raw_guard_hardening_tests.rs`, `svg_raw_paint_tests.rs`,
-  `svg_raw_paint_preservation_tests.rs`, `svg_raw_paint_namespace_tests.rs`,
-  `svg_raw_limits_tests.rs` and `svg_raster_tests.rs` use synthetic inline SVG
-  and generated PNG/JPEG data only; no corpus file is committed. They cover
-  every error code path, prolog/entity/DOCTYPE, script/event/foreignObject,
-  external references and CSS (including comment-split `<style>` tokens),
+  `svg_raw_paint_css_tests.rs`, `svg_raw_paint_preservation_tests.rs`,
+  `svg_raw_paint_namespace_tests.rs`, `svg_raw_limits_tests.rs` and
+  `svg_raster_tests.rs` use synthetic inline SVG and generated PNG/JPEG data
+  only; no corpus file is committed. They cover every error code path,
+  prolog/entity/DOCTYPE, script/event/foreignObject, external references and
+  CSS (including comment-split `<style>` tokens, comments between CSS
+  colons/values, and parser-recovered at-rule quote/brace edge cases),
   namespaced paint/style attributes and `feConvolveMatrix order`,
   `currentColor`/`inherit` preservation and rendering, image policy and
   contexts, filters/patterns/isolation/node/output limits, paint-server
