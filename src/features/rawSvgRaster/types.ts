@@ -65,8 +65,8 @@ export interface RenderJob {
   superseded: boolean;
   cancelled: boolean;
   started: boolean;
-  /** Single latest completion callback; repeated lookups replace it. */
-  ready: (() => void) | null;
+  /** Completion callbacks deduplicated by stable caller identity. */
+  ready: Set<() => void>;
   waiters: Array<(outcome: RawSvgRenderOutcome) => void>;
 }
 

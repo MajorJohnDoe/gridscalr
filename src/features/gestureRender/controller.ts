@@ -80,6 +80,8 @@ export class GestureRenderController {
   private active = false;
   private gestureInProgress = false;
   private painted = false;
+  /** A refresh frame drew real items; a later settle must notify the host. */
+  private redrawn = false;
   private timer: number | null = null;
   /** Cumulative frames painted from the captured raster; used by the probe. */
   private paintedFrames = 0;
@@ -199,6 +201,7 @@ export class GestureRenderController {
     if (!this.rearm) return;
     this.rearm = false;
     this.active = true;
+    this.redrawn = true;
     this.baseView = { ...this.host.viewport() };
     this.refreshedAt = performance.now();
   }
@@ -280,17 +283,20 @@ export class GestureRenderController {
     this.active = false;
     this.rearm = false;
     this.refreshedAt = performance.now();
-    const painted = this.painted;
+    const shouldNotify = this.painted || this.redrawn;
     this.painted = false;
+    this.redrawn = false;
     this.dropRaster();
     if (notifyGestureChange) this.setGestureInProgress(false);
-    if (painted) this.host.onSettle();
+    if (shouldNotify) this.host.onSettle();
+    if (!notifyGestureChange && shouldNotify) this.redrawn = true;
   }
 
   private abortGesture(): void {
     this.clearTimer();
     this.active = false;
     this.rearm = false;
+    this.redrawn = false;
     this.dropRaster();
     this.setGestureInProgress(false);
   }

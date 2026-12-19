@@ -35,7 +35,7 @@ interface PendingSharp {
   color: string;
   bucket: number;
   timer: ReturnType<typeof setTimeout> | null;
-  ready: (() => void) | null;
+  ready: Set<() => void>;
 }
 
 interface DisplayGroup {
@@ -264,7 +264,7 @@ export class RawSvgRasterController {
       return;
     }
     if (group.pendingSharp?.key === key) {
-      if (onReady) group.pendingSharp.ready = onReady;
+      if (onReady) group.pendingSharp.ready.add(onReady);
       return;
     }
     this.scheduler.supersedeSharp(groupKey, key);
@@ -275,7 +275,7 @@ export class RawSvgRasterController {
       color,
       bucket,
       timer: null,
-      ready: onReady ?? null,
+      ready: new Set(onReady ? [onReady] : []),
     };
     group.pendingSharp = pending;
     this.armPendingSharp(groupKey, group, pending);
@@ -290,7 +290,7 @@ export class RawSvgRasterController {
       group.pendingSharp = null;
       if (this.scheduler.isFailed(pending.key)) return;
       if (this.scheduler.peek(pending.key)) {
-        this.callReady(pending.ready ?? undefined);
+        for (const callback of pending.ready) this.callReady(callback);
         return;
       }
       this.scheduler.enqueueDisplay(
@@ -300,8 +300,8 @@ export class RawSvgRasterController {
         pending.bucket,
         pending.color,
         groupKey,
-        pending.ready ?? undefined,
       );
+      for (const callback of pending.ready) this.scheduler.attachReady(pending.key, callback);
     }, this.settleMs);
   }
 

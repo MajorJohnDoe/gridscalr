@@ -223,18 +223,17 @@ describe("raw SVG raster controller display scheduling", () => {
     expect(controller.stats().entries).toBe(2);
   });
 
-  it("coalesces fresh onReady callbacks across repeated lookups to one redraw per completion", async () => {
+  it("notifies two stable ready callbacks once per completion and ignores repeated lookups", async () => {
     const { client, calls } = pendingClient();
     const { controller } = makeController({ client, decodePng: fakeDecoder().decodePng });
-    let redraws = 0;
-    for (let index = 0; index < 40; index += 1) {
+    const primary = vi.fn();
+    const reference = vi.fn();
+    for (let index = 0; index < 20; index += 1) {
       controller.lookupDisplay(
         lookupRequest({
           widthPt: 300 + (index % 2) * 20,
           heightPt: 100,
-          onReady: () => {
-            redraws += 1;
-          },
+          onReady: index % 2 === 0 ? primary : reference,
         }),
       );
     }
@@ -242,25 +241,28 @@ describe("raw SVG raster controller display scheduling", () => {
     expect(calls[0].request.targetWidth).toBe(256);
     calls[0].deferred.resolve(pngHeader(256, 256));
     await flush();
-    expect(redraws).toBe(1);
+    expect(primary).toHaveBeenCalledTimes(1);
+    expect(reference).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(120);
     expect(calls).toHaveLength(2);
     expect(calls[1].request.targetWidth).toBe(512);
-    for (let index = 0; index < 40; index += 1) {
+    const late = vi.fn();
+    for (let index = 0; index < 20; index += 1) {
       controller.lookupDisplay(
         lookupRequest({
           widthPt: 300 + (index % 2) * 20,
           heightPt: 100,
-          onReady: () => {
-            redraws += 1;
-          },
+          onReady: index % 2 === 0 ? primary : reference,
         }),
       );
     }
+    controller.lookupDisplay(lookupRequest({ widthPt: 300, heightPt: 100, onReady: late }));
     expect(calls).toHaveLength(2);
     calls[1].deferred.resolve(pngHeader(512, 512));
     await flush();
-    expect(redraws).toBe(2);
+    expect(primary).toHaveBeenCalledTimes(2);
+    expect(reference).toHaveBeenCalledTimes(2);
+    expect(late).toHaveBeenCalledTimes(1);
   });
 
   it("keeps a cached higher bucket as a sharp hit and never requests a lower bucket", async () => {

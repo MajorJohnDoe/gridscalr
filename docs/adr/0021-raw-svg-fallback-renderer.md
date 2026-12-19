@@ -1572,7 +1572,7 @@ screenshots change.
   and lock rules), `prepare.ts` (PNG export bucket preparation and explicit
   failure), `messages.ts` (localized reasons and export failure text) and
   `notices.ts` (the non-blocking status toast installed from `src/main.ts`).
-  New files stay within the 400-line hard cap (`scheduler.ts` is at 400 lines,
+  New files stay within the 400-line hard cap (`scheduler.ts` is at 399 lines,
   `controller.ts` at 354 and `model.ts` at 314; all others are below 320); no
   new budget exception is added.
 - **Sizing, cache and limits realized:** display targets quantize
@@ -1604,13 +1604,16 @@ screenshots change.
   including long-gesture refresh frames where blitting temporarily pauses);
   canvas wiring registers that owner with the controller, which cancels/pauses
   pending sharp timers, pauses queued preview/sharp dispatch and suppresses new
-  display work for the gesture, then resumes the pending sharp target on settle
-  (the settled redraw updates it to the current bucket when the view changed).
-  Repeated lookups replace one latest completion callback rather than
-  accumulating closures (the canvas also passes a stable ready callback), so each
-  preview or sharp completion triggers at most one redraw even across pointer
-  moves or multiple items sharing one asset/colour. Each request times out at
-  15 s; late
+  display work for the gesture, then resumes the pending sharp target on settle.
+  A refresh-frame redraw marks the gesture as redrawn, so settle still notifies
+  the host even when no later raster painted; the settled draw schedules a newly
+  visible item's preview/sharp work or the new zoom bucket exactly once after the
+  gesture ends. Completion callbacks are stored in a `Set` deduplicated by stable
+  function identity: canvas wiring passes one stable callback per `CanvasView`,
+  so repeated lookups and multiple items sharing one asset/colour add nothing
+  while the primary and reference canvases are both notified once per preview or
+  sharp completion; production lookups never allocate a fresh completion
+  closure. Each request times out at 15 s; late
   responses are discarded, structured command errors map through
   `normalizeRawSvgError`, and missing commands map to
   `rawSvgRendererUnavailable`. A timeout/error marks that bucket failed for the
@@ -1665,14 +1668,17 @@ screenshots change.
 - **Tests:** `tests/rawSvgRasterModel.test.ts` covers buckets, aspect fit,
   export DPI/caps, keys/default-colour normalization, LRU planning and PNG
   validation; `tests/rawSvgRasterController.test.ts` covers preview/sharp
-  debounce, gesture begin/pause/settle and stale-caller suppression, coalesced
-  fresh completion callbacks, cache hits, colour re-render, coalescing,
-  single-flight concurrency, LRU eviction/close, stale discard, timeout/failure
-  retry, browser unavailable, clear/cancel and IPC conversion; plus
-  `tests/rawSvgCanvasPdf.test.ts` (canvas/PNG/ghost/PDF parity,
-  hidden/locked/layer/crop/rotation/opacity, resolved colour, explicit export
-  failures, `ImageElementCache` refusal, two same-asset items coalescing and a
-  long gesture refresh frame staying silent until settle) and
+  debounce, gesture begin/pause/settle and stale-caller suppression, two stable
+  ready callbacks sharing one job across preview and sharp completions, cache
+  hits, colour re-render, coalescing, single-flight concurrency, LRU
+  eviction/close, stale discard, timeout/failure retry, browser unavailable,
+  clear/cancel and IPC conversion; plus `tests/rawSvgCanvasPdf.test.ts`
+  (canvas/PNG/ghost/PDF parity, hidden/locked/layer/crop/rotation/opacity,
+  resolved colour, explicit export failures, `ImageElementCache` refusal, two
+  same-asset items coalescing, refresh-frame settle resuming a newly visible
+  item and a changed zoom bucket, and a long gesture refresh frame staying
+  silent until settle), `tests/gestureRenderController.test.ts` (reliable
+  in-progress edges and refresh-frame settle notification) and
   `tests/rawSvgThumbnails.test.ts` (96 px generation, renderer-keyed cache
   invalidation, IndexedDB field persistence, lazy tile previews and browser
   placeholder). Existing vector SVG/PDF, tile/display-level cache, Tool Chest

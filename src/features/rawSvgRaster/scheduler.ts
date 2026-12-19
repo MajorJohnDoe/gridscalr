@@ -70,9 +70,7 @@ export class RawSvgRenderScheduler {
   }
 
   attachReady(key: string, onReady?: () => void): void {
-    if (!onReady) return;
-    const job = this.jobsByKey.get(key);
-    if (job) job.ready = onReady;
+    if (onReady) this.jobsByKey.get(key)?.ready.add(onReady);
   }
 
   setDisplayPaused(paused: boolean): void {
@@ -119,7 +117,7 @@ export class RawSvgRenderScheduler {
   ): void {
     const existing = this.jobsByKey.get(key);
     if (existing) {
-      if (onReady) existing.ready = onReady;
+      if (onReady) existing.ready.add(onReady);
       return;
     }
     const job = this.makeJob(kind, key, source, bucket, bucket, color, groupKey, false, onReady);
@@ -197,7 +195,7 @@ export class RawSvgRenderScheduler {
         ok: false,
         failure: { code: "svgRenderFailed", detail: "cancelled" },
       });
-      job.ready = null;
+      job.ready.clear();
     }
   }
 
@@ -265,7 +263,7 @@ export class RawSvgRenderScheduler {
       superseded: false,
       cancelled: false,
       started: false,
-      ready: onReady ?? null,
+      ready: new Set(onReady ? [onReady] : []),
       waiters: [],
     };
   }
@@ -377,13 +375,14 @@ export class RawSvgRenderScheduler {
   }
 
   private callJobReady(job: RenderJob): void {
-    const callback = job.ready;
-    job.ready = null;
-    if (!callback) return;
-    try {
-      callback();
-    } catch {
-      // A paint listener must not break the queue.
+    const callbacks = [...job.ready];
+    job.ready.clear();
+    for (const callback of callbacks) {
+      try {
+        callback();
+      } catch {
+        // A paint listener must not break the queue.
+      }
     }
   }
 
@@ -394,7 +393,7 @@ export class RawSvgRenderScheduler {
   private finishJob(job: RenderJob): void {
     if (this.jobsByKey.get(job.key) === job) this.jobsByKey.delete(job.key);
     if (this.active === job) this.active = null;
-    job.ready = null;
+    job.ready.clear();
     this.pump();
   }
 }

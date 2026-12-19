@@ -366,7 +366,7 @@ describe("raw SVG canvas and PNG adapter parity", () => {
     expect(hiddenLayer.draws).toHaveLength(0);
   });
 
-  it("coalesces fresh completion callbacks for two raw items sharing one asset and colour", async () => {
+  it("coalesces repeated lookups for two raw items sharing one asset and colour", async () => {
     const project = makeProject();
     const layer = layersForKind(project, "draw")[0]!;
     addItem(project, layer.id, { ...structuredClone(layer.items[0]), id: "item_raw_2" });
@@ -379,9 +379,7 @@ describe("raw SVG canvas and PNG adapter parity", () => {
         zoom: 1,
         dpr: 1,
         gesture: false,
-        onReady: () => {
-          redraws();
-        },
+        onReady: redraws,
       });
     const drawn = fakeContext();
     drawVisibleItems(
@@ -767,7 +765,7 @@ describe("raw SVG gesture scheduling", () => {
       fakeCtx as unknown as CanvasRenderingContext2D,
     );
     const owner = {};
-    const redraws = vi.fn();
+    const ready = vi.fn();
     const settled = vi.fn();
     const lookup = () =>
       local.controller.lookupDisplay({
@@ -781,7 +779,7 @@ describe("raw SVG gesture scheduling", () => {
         zoom: 1,
         dpr: 1,
         gesture: gesture.isGestureInProgress,
-        onReady: () => redraws(),
+        onReady: ready,
       });
     const gesture = new GestureRenderController({
       canvas: document.createElement("canvas"),
@@ -825,7 +823,7 @@ describe("raw SVG gesture scheduling", () => {
       zoom: 1,
       dpr: 1,
       gesture: false,
-      onReady: () => redraws(),
+      onReady: ready,
     });
     expect(staleUnderlay).toBe(local.bitmaps[0]);
     expect(requests).toHaveLength(1);
@@ -845,7 +843,160 @@ describe("raw SVG gesture scheduling", () => {
     expect(requests[1].targetWidth).toBe(512);
     await flush();
     expect(local.bitmaps).toHaveLength(2);
-    expect(redraws).toHaveBeenCalled();
+    expect(ready).toHaveBeenCalled();
+  });
+
+  it("schedules a newly visible raw item once after a refresh-frame gesture settles", async () => {
+    const requests: RawSvgRenderIpcRequest[] = [];
+    const render = vi.fn((request: RawSvgRenderIpcRequest) => {
+      requests.push(request);
+      return Promise.resolve(pngHeader(request.targetWidth, request.targetHeight));
+    });
+    const local = localController({ available: () => true, render });
+    const fakeCtx = {
+      setTransform: vi.fn(),
+      clearRect: vi.fn(),
+      drawImage: vi.fn(),
+      save: vi.fn(),
+      restore: vi.fn(),
+      translate: vi.fn(),
+      scale: vi.fn(),
+      imageSmoothingEnabled: true,
+      imageSmoothingQuality: "low",
+    };
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
+      fakeCtx as unknown as CanvasRenderingContext2D,
+    );
+    const owner = {};
+    const ready = vi.fn();
+    const settled = vi.fn();
+    const lookup = () =>
+      local.controller.lookupDisplay({
+        sha256: RAW_SVG_HASH,
+        data: RAW_SVG_DATA,
+        width: 24,
+        height: 12,
+        widthPt: 300,
+        heightPt: 100,
+        color: "#aabbcc",
+        zoom: 1,
+        dpr: 1,
+        gesture: gesture.isGestureInProgress,
+        onReady: ready,
+      });
+    const gesture = new GestureRenderController({
+      canvas: document.createElement("canvas"),
+      context: fakeCtx as unknown as CanvasRenderingContext2D,
+      dpr: () => 1,
+      viewport: () => ({ zoom: 1, panX: 0, panY: 0 }),
+      contentKey: () => "page:1",
+      onGestureChange: (active) => local.controller.setGestureActive(owner, active),
+      onSettle: () => {
+        settled();
+        lookup();
+      },
+    });
+
+    gesture.begin("pointer");
+    expect(gesture.paint()).toBe(true);
+    await vi.advanceTimersByTimeAsync(150);
+    expect(gesture.paint()).toBe(false);
+    expect(gesture.isActive).toBe(false);
+    expect(gesture.isGestureInProgress).toBe(true);
+    expect(lookup()).toBeNull();
+    expect(requests).toHaveLength(0);
+    gesture.afterRedraw();
+    expect(gesture.isActive).toBe(true);
+    gesture.end("pointer");
+    expect(gesture.isGestureInProgress).toBe(false);
+    expect(settled).toHaveBeenCalledTimes(1);
+    expect(requests).toHaveLength(1);
+    expect(requests[0].targetWidth).toBe(256);
+    await vi.advanceTimersByTimeAsync(119);
+    expect(requests).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(requests).toHaveLength(2);
+    expect(requests[1].targetWidth).toBe(512);
+    await flush();
+  });
+
+  it("reschedules a changed zoom bucket once after a refresh-frame gesture settles", async () => {
+    const requests: RawSvgRenderIpcRequest[] = [];
+    const render = vi.fn((request: RawSvgRenderIpcRequest) => {
+      requests.push(request);
+      return Promise.resolve(pngHeader(request.targetWidth, request.targetHeight));
+    });
+    const local = localController({ available: () => true, render });
+    const fakeCtx = {
+      setTransform: vi.fn(),
+      clearRect: vi.fn(),
+      drawImage: vi.fn(),
+      save: vi.fn(),
+      restore: vi.fn(),
+      translate: vi.fn(),
+      scale: vi.fn(),
+      imageSmoothingEnabled: true,
+      imageSmoothingQuality: "low",
+    };
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
+      fakeCtx as unknown as CanvasRenderingContext2D,
+    );
+    const view = { zoom: 1 };
+    const owner = {};
+    const ready = vi.fn();
+    const settled = vi.fn();
+    const lookup = () =>
+      local.controller.lookupDisplay({
+        sha256: RAW_SVG_HASH,
+        data: RAW_SVG_DATA,
+        width: 24,
+        height: 12,
+        widthPt: 300,
+        heightPt: 100,
+        color: "#aabbcc",
+        zoom: view.zoom,
+        dpr: 1,
+        gesture: gesture.isGestureInProgress,
+        onReady: ready,
+      });
+    const gesture = new GestureRenderController({
+      canvas: document.createElement("canvas"),
+      context: fakeCtx as unknown as CanvasRenderingContext2D,
+      dpr: () => 1,
+      viewport: () => ({ zoom: view.zoom, panX: 0, panY: 0 }),
+      contentKey: () => "page:1",
+      onGestureChange: (active) => local.controller.setGestureActive(owner, active),
+      onSettle: () => {
+        settled();
+        lookup();
+      },
+    });
+
+    expect(lookup()).toBeNull();
+    expect(requests).toHaveLength(1);
+    expect(requests[0].targetWidth).toBe(256);
+    await flush();
+    expect(local.bitmaps).toHaveLength(1);
+    gesture.begin("pointer");
+    await vi.advanceTimersByTimeAsync(500);
+    expect(requests).toHaveLength(1);
+    expect(gesture.paint()).toBe(true);
+    await vi.advanceTimersByTimeAsync(150);
+    expect(gesture.paint()).toBe(false);
+    view.zoom = 2;
+    expect(lookup()).toBe(local.bitmaps[0]);
+    expect(requests).toHaveLength(1);
+    gesture.afterRedraw();
+    gesture.end("pointer");
+    expect(gesture.isGestureInProgress).toBe(false);
+    expect(settled).toHaveBeenCalledTimes(1);
+    expect(requests).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(119);
+    expect(requests).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(requests).toHaveLength(2);
+    expect(requests.map((request) => request.targetWidth)).toEqual([256, 1024]);
+    await flush();
   });
 });
 

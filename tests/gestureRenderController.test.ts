@@ -94,3 +94,39 @@ describe("gesture render lifecycle signal", () => {
     getContext.mockRestore();
   });
 });
+
+describe("gesture render refresh-frame settle", () => {
+  it("notifies settle after a refresh-frame redraw even when no later raster paints", () => {
+    const context = {
+      setTransform: vi.fn(),
+      clearRect: vi.fn(),
+      drawImage: vi.fn(),
+      save: vi.fn(),
+      restore: vi.fn(),
+      translate: vi.fn(),
+      scale: vi.fn(),
+      imageSmoothingEnabled: true,
+      imageSmoothingQuality: "low",
+    } as unknown as CanvasRenderingContext2D;
+    const getContext = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(context);
+    const settled = vi.fn();
+    const controller = new GestureRenderController({
+      canvas: document.createElement("canvas"),
+      context,
+      dpr: () => 1,
+      viewport: () => ({ zoom: 1, panX: 0, panY: 0 }),
+      contentKey: () => "page:1",
+      onSettle: settled,
+    });
+    controller.begin("pointer");
+    expect(controller.paint()).toBe(true);
+    vi.advanceTimersByTime(150);
+    expect(controller.paint()).toBe(false);
+    controller.afterRedraw();
+    expect(controller.isActive).toBe(true);
+    controller.end("pointer");
+    expect(controller.isGestureInProgress).toBe(false);
+    expect(settled).toHaveBeenCalledTimes(1);
+    getContext.mockRestore();
+  });
+});
