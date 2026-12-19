@@ -50,9 +50,9 @@ export async function showSvgToolResults(
     const item = el("li", `toolchest-svg-result is-${result.status}`);
     if (result.status === "rejected" && result.rawFallback) item.classList.add("is-raw-candidate");
     if (result.artwork) item.append(svgArtworkPreview(result.artwork));
-    if (result.rawResource) {
+    if (result.rawPreviewPng) {
       item.append(
-        rawSvgPreviewElement(result.rawResource, {
+        rawSvgPreviewElement(result.rawPreviewPng, {
           className: "toolchest-raw-preview toolchest-svg-preview",
         }),
       );
@@ -95,9 +95,9 @@ export async function showSvgToolResults(
           summary.textContent = t("toolChest.svg.resultsSummary", { added, failed });
           item.className = "toolchest-svg-result is-added is-raw-added";
           item.replaceChildren();
-          if (converted.rawResource) {
+          if (converted.rawPreviewPng) {
             item.append(
-              rawSvgPreviewElement(converted.rawResource, {
+              rawSvgPreviewElement(converted.rawPreviewPng, {
                 className: "toolchest-raw-preview toolchest-svg-preview",
               }),
             );

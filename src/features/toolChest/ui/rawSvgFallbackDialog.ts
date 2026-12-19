@@ -11,10 +11,11 @@ import type { SvgToolAddResult } from "../svgTools";
 /**
  * Explicit per-file raw SVG fallback confirmation (ADR 0021, Phase 4). Lists
  * exactly the file being converted, states storage/renderer/paint/limits and
- * raster-PDF/browser behaviour, and runs `svg_inspect_raw` plus the single
- * project or library write only after confirmation. A native rejection keeps
- * the dialog open with the localized reason and no partial data; Cancel
- * stores nothing.
+ * raster-PDF/browser behaviour, and runs `svg_inspect_raw`, the native preview
+ * render and the single project or library write only after confirmation. A
+ * native rejection keeps the dialog open with the localized reason and no
+ * partial data; Cancel, Escape or the header close while an inspection/render
+ * is pending aborts before any write and stores nothing.
  */
 
 export interface RawSvgFallbackDialogRequest {
@@ -53,6 +54,7 @@ export async function openRawSvgFallbackDialog(
   for (const key of warningKeys) warnings.append(el("p", "settings-note", t(key)));
   body.append(files, warnings);
 
+  let dismissed = false;
   let outcome: SvgToolAddResult | null = null;
   const result = await showModal({
     title: t("toolChest.rawSvg.confirmTitle"),
@@ -62,9 +64,15 @@ export async function openRawSvgFallbackDialog(
       { label: t("common.cancel"), value: "__cancel__", ghost: true },
       { label: t("toolChest.rawSvg.confirmAction"), value: "convert", primary: true },
     ],
+    onClose: () => {
+      dismissed = true;
+    },
     onValidate: async (value) => {
       if (value !== "convert") return null;
-      const results = await addRawSvgFilesToSet(home, setId, [candidate]);
+      const results = await addRawSvgFilesToSet(home, setId, [candidate], {
+        isCancelled: () => dismissed,
+      });
+      if (dismissed) return null;
       const entry = results[0];
       if (!entry || entry.status === "rejected") {
         return entry?.message ?? rawSvgRejectionMessage("noSets");

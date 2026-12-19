@@ -527,7 +527,8 @@ explicit Tool Chest fallback flow: accepted SVGs keep the normalized vector path
 unchanged, a sanitizer-rejected file gets a per-file **Use raw raster
 fallback…** action and confirmation naming the file and the storage, native
 renderer, paint, limit, raster-PDF and browser-fallback rules, `svg_inspect_raw`
-runs before one project or library write, Cancel or rejection stores nothing,
+and the 256 px `#7aa2f7` native preview render run before one project or library
+write, dismissal while validation is pending or a rejection stores nothing,
 and the browser fallback disables the action with a visible desktop-only
 explanation. Confirmed raw tools carry a **Raw** badge and native raster
 preview, dedupe source bytes by hash, save from a placed rawSvg item, copy

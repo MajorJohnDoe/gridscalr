@@ -1536,9 +1536,12 @@ fältuppsättning eller urval.
   kvantiserade storlekar (upp till 4096 px och 16 megapixlar) i stället för
   skalbar vektor: PDF-exporten bäddar in en rasterbild på upp till 300 DPI och
   webbläsarförhandsvisningen kan varken visa eller exportera den. Bekräftelse
-  kör den inbyggda inspektionskontrollen innan något skrivs; en avvisning visar
-  den lokaliserade orsaken och skapar inget objekt, inget verktyg och inget
-  ångrasteg, och **Avbryt** lagrar ingenting. I webbläsarförhandsvisningen är
+  kör den inbyggda `svg_inspect_raw`-kontrollen och renderar 256 px-förhandsvisningen
+  med den inbyggda renderaren innan något skrivs; en renderingsavvisning eller
+  timeout visar den lokaliserade orsaken och skapar inget objekt, inget verktyg
+  och inget ångrasteg, och **Avbryt**, Escape eller stängning av dialogen medan
+  kontrollen pågår lagrar ingenting. Resultatraden och förhandsvisningen visas
+  först när den rasterförhandsvisningen har renderats. I webbläsarförhandsvisningen är
   åtgärden avaktiverad med en synlig förklaring att den inbyggda renderaren bara
   finns i skrivbordsappen, medan stödda vektor-SVG:er fortfarande importeras
   normalt. Bekräftade rå SVG-fallbackverktyg har ett tydligt **Rå**-märke och en

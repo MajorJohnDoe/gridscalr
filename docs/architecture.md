@@ -375,7 +375,7 @@ src/
   features/toolChest/ui/fieldSetApplyPreview.ts conflict rows, counts and apply preview DOM
   src/styles/toolChestFieldSets.css field-set tile preview, conflict and save-dialog styles
   features/toolChest/model/rawSvgTool.ts pure rawSvg resource references, fallback candidates, default size and payload/from-item helpers
-  features/toolChest/io/rawSvgToolIntake.ts single-read raw bytes, 2 MiB guard, SHA-256 and svg_inspect_raw intrinsic dimensions
+  features/toolChest/io/rawSvgToolIntake.ts single-read raw bytes, 2 MiB guard, SHA-256, svg_inspect_raw dimensions and 256 px preview render validation
   features/toolChest/rawSvgResources.ts project/local home lookup and missing check for rawSvg tools
   features/toolChest/rawSvgTools.ts explicit raw fallback batch add/save/update across homes with one undo step
   features/toolChest/placingRawSvg.ts rawSvg placement plan, project asset registration and default-colour ghost lookup
@@ -589,10 +589,12 @@ The Tool Chest flow in `io/rawSvgToolIntake.ts`, `rawSvgTools.ts`,
 the strict sanitizer first, offers the explicit per-file **Use raw raster
 fallback…** action only for rejected files, lists exactly the converted file(s)
 in a confirmation covering storage, native-renderer, paint, limit, raster-PDF
-and browser-fallback rules, invokes `svg_inspect_raw` before one project or
-library write, stores raw source bytes only after confirmation, and disables the
-action in the browser fallback with a visible desktop-only explanation while
-supported vector SVGs still import as true vectors. Raw fallback tools carry a
+and browser-fallback rules, invokes `svg_inspect_raw` and renders the 256 px
+native preview with the `#7aa2f7` default colour before one project or library
+write, aborts without writing when the confirmation is dismissed while that
+validation is pending, stores raw source bytes only after confirmation, and
+disables the action in the browser fallback with a visible desktop-only
+explanation while supported vector SVGs still import as true vectors. Raw fallback tools carry a
 **Raw** badge and native raster preview, dedupe by hash, save from placed
 rawSvg items, copy across homes, travel in exchange v2 and packages and refuse
 placement on missing resources without partial writes or black rendering.

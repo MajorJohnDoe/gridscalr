@@ -57,8 +57,12 @@ export interface SvgToolAddResult {
   artwork?: SvgArtwork;
   /** In-memory source bytes of a sanitizer-rejected SVG eligible for raw fallback. */
   rawFallback?: RawSvgFallbackCandidate;
-  /** Opaque rawSvg resource of a confirmed raw fallback tool, for raster preview. */
+  /** Opaque rawSvg resource of a confirmed raw fallback tool. */
   rawResource?: ContentResource;
+  /** Native-rendered 256 px preview PNG produced before the confirmed write. */
+  rawPreviewPng?: Uint8Array;
+  /** Lowercase `#rrggbb` default colour used for the preview render. */
+  rawPreviewColor?: string;
 }
 
 export interface SaveSvgToolRequest {

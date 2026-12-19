@@ -1329,9 +1329,13 @@ UX contract:
   to 300 DPI, and the browser fallback cannot display or export it. Cancel
   stores nothing. A multi-file picker offers the action per rejected file and
   the confirmation lists exactly the files being converted; there is no
-  auto-select or batch conversion default. `svg_inspect_raw` runs before any
-  write; a rejection creates no asset, tool, resource or undo step and shows
-  the specific localized reason.
+  auto-select or batch conversion default. `svg_inspect_raw` and the 256 px
+  native preview render (with the `#7aa2f7` preview default colour) run before
+  any write; a rejection, render failure, timeout or cap creates no asset, tool,
+  resource or undo step and shows the specific localized reason, and a
+  confirmation dismissed with Cancel/Escape/close while validation is pending
+  aborts before any write. The success version and preview are emitted only
+  after the raster preview has rendered.
 - Stored raw tools reuse the existing set/tool structure (`type: "svg"`,
   `payload.assetKind: "rawSvg"`, `assetHash`, `widthPt`/`heightPt`,
   opacity/rotation) and appear with an explicit raw/raster badge and tooltip;
@@ -1359,7 +1363,8 @@ rules; IO has no model decisions):
 src/features/toolChest/model/rawSvgTool.ts    rawSvg resource checks, payload/from-item/default size,
                                               kind discriminant with svgTool helpers
 src/features/toolChest/io/rawSvgToolIntake.ts raw-byte read once, 2 MiB guard, SHA-256, svg_inspect_raw
-                                              trusted width/height, rawSvg ContentResource; explicit opt-in
+                                              trusted width/height and 256 px preview render validation,
+                                              rawSvg ContentResource; explicit opt-in
 src/features/toolChest/rawSvgResources.ts     project/local home lookup and missing check for rawSvg
 src/features/toolChest/rawSvgTools.ts         batch add/save/update across homes, explicit results
 src/features/toolChest/placingRawSvg.ts       armed snapshot, placement plan, project asset registration,
@@ -1706,11 +1711,19 @@ screenshots change.
   bundled-font-only rendering, rejected constructs/limits, item/layer paint
   fallback with authored paints preserved, raster-at-quantized-sizes / PDF at
   up to 300 DPI, and browser-fallback inability. Cancel stores nothing; the
-  primary action runs `svg_inspect_raw` before a single project or local write;
-  a native rejection leaves the dialog open with the localized reason and no
-  partial asset, tool, resource or undo step, so the user can retry or cancel.
-  The source file is read once in `io/svgToolIntake.ts` and the bytes are passed
-  to `io/rawSvgToolIntake.ts`; `svg_inspect_raw` is the only dimension source.
+  primary action runs `svg_inspect_raw` and then renders the 256 px native
+  preview with the `#7aa2f7` default colour before a single project or local
+  write; a native rejection, render failure, timeout or cap leaves the dialog
+  open with the localized reason and no partial asset, tool, resource or undo
+  step, so the user can retry or cancel. The confirmation's `onClose` dismissal
+  token is passed through `addRawSvgFilesToSet`/`ingestRawSvgToolInput` and
+  checked around every await and immediately before the write, so
+  Cancel/Escape/header close during pending inspection or preview rendering can
+  never commit after dismissal. The success result carries the rendered preview
+  PNG bytes and the result row renders only that validated PNG. The source file
+  is read once in `io/svgToolIntake.ts` and the bytes are passed to
+  `io/rawSvgToolIntake.ts`; `svg_inspect_raw` is the only dimension source and
+  the shared Phase 3 controller supplies the preview render.
 - **Homes, placement, save and exchange:** `rawSvgTools.ts` adds each confirmed
   candidate to one project set in one store mutation (one undo step) or one
   local-library write, dedupes source bytes by hash, and saves/updates a placed
@@ -1720,9 +1733,10 @@ screenshots change.
   mutation and supplies the `#7aa2f7` default-colour ghost/render lookup;
   `placingSvg.ts` delegates raw branches to it. Tiles show an explicit **Raw**
   badge, hint and missing-resource label with the Phase 3 native raster
-  thumbnail; result previews come from `ui/rawSvgPreview.ts`, which requests the
-  256 px PNG through the shared controller and never puts raw markup in the
-  DOM. `svgToolDialog.ts`, `svgRejection.ts`, the save dialog (raw selection
+  thumbnail; intake validates the 256 px PNG through the shared controller
+  before the write and `ui/rawSvgPreview.ts` renders only those returned PNG
+  bytes synchronously, with no swallowed post-write preview failure and no raw
+  markup in the DOM. `svgToolDialog.ts`, `svgRejection.ts`, the save dialog (raw selection
   detection, **Save as raw SVG tool…** labels, raw update), inspector/context
   menu labels, `index.ts` and `styles/toolChestRawSvg.css` are the thin
   integration points. Browser fallback detects `rawSvgRendererAvailable()` false
@@ -1730,9 +1744,12 @@ screenshots change.
 - **Tests and verification:** `tests/toolChestRawSvg.test.ts` and
   `tests/toolChestRawSvgUi.test.ts` cover the accepted-vs-rejected flow,
   single-read hash and inspect arguments, caps/errors/timeouts/browser refusal,
-  confirmation/cancel/retry and per-file multi-file action, project/local
-  writes/undo/dedup/snapshot omission, save/update across homes, exchange v2,
-  package and copy plumbing, placement/ghost/default colour and hidden/locked/
+  preview render validation before write with injected failure/timeout and
+  retry, deferred-inspect Cancel/Escape/header-close cancellation with no
+  project or local write, confirmation/cancel/retry and per-file multi-file
+  action, project/local writes/undo/dedup/snapshot omission, save/update across
+  homes, exchange v2, package and copy plumbing, placement/ghost/default colour
+  and hidden/locked/
   view-only/missing-resource refusals, **Raw** badge/raster preview/missing
   label, EN/SV copy and no raw markup in the DOM. Browser gates include the real
   file-picker fallback (`test:canvas`) and the new result-dialog surface in

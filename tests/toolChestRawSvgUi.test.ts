@@ -16,6 +16,8 @@ import {
   createSetForHome,
   disarmTool,
   flushLocalLibrary,
+  getLocalLibraryResources,
+  getLocalToolSets,
   getProjectToolSets,
   getToolChestState,
   initializeLocalLibrary,
@@ -102,6 +104,28 @@ async function waitForModalCount(count: number): Promise<void> {
   }
   throw new Error(
     `unexpected dialog count: ${document.querySelectorAll(".dialog-layer").length}, expected ${count}`,
+  );
+}
+
+function deferred<T>(): {
+  promise: Promise<T>;
+  resolve: (value: T) => void;
+} {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((res) => {
+    resolve = res;
+  });
+  return { promise, resolve };
+}
+
+async function flushPromises(): Promise<void> {
+  for (let index = 0; index < 40; index += 1) await Promise.resolve();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+async function waitForInspectCall(): Promise<void> {
+  await waitFor(() =>
+    vi.mocked(defaultRawSvgInspectClient.inspect).mock.calls.length > 0 ? true : null,
   );
 }
 
@@ -291,9 +315,10 @@ describe("raw SVG fallback result dialog and confirmation", () => {
     expect(dataArg).toBe(`${RAW_SVG_DATA_URL_PREFIX}${btoa(String.fromCharCode(...BAD_BYTES))}`);
     expect(hashArg).toBe(BAD_HASH);
     const preview = dialog.querySelector<HTMLImageElement>(".toolchest-raw-preview-img")!;
-    expect(preview.src.startsWith("data:image/png;base64,")).toBe(true);
+    expect(preview.src).toBe(`data:image/png;base64,${REAL_PNG_1X1_BASE64}`);
     expect(preview.src).not.toContain("image/svg+xml");
     expect(document.body.innerHTML).not.toContain("SECRET_SOURCE_MARKER");
+    expect(defaultRawSvgRasterClient.render).toHaveBeenCalledTimes(1);
     const renderCall = vi.mocked(defaultRawSvgRasterClient.render).mock.calls.at(-1)?.[0];
     expect(renderCall).toMatchObject({
       defaultColor: "#7aa2f7",
@@ -353,6 +378,7 @@ describe("raw SVG fallback result dialog and confirmation", () => {
     expect(getProjectToolSets()[0].tools).toEqual([]);
     expect(Object.values(store.project!.assets)).toEqual([]);
     expect(store.canUndo).toBe(false);
+    expect(defaultRawSvgRasterClient.render).not.toHaveBeenCalled();
     vi.mocked(defaultRawSvgInspectClient.inspect).mockResolvedValueOnce({
       width: 24,
       height: 12,
@@ -364,6 +390,92 @@ describe("raw SVG fallback result dialog and confirmation", () => {
     expect(getProjectToolSets()[0].tools).toHaveLength(1);
     expect(Object.values(store.project!.assets)).toHaveLength(1);
     expect(vi.mocked(defaultRawSvgInspectClient.inspect)).toHaveBeenCalledTimes(2);
+    expect(defaultRawSvgRasterClient.render).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    { mode: "cancel", home: "project" },
+    { mode: "escape", home: "project" },
+    { mode: "close", home: "project" },
+    { mode: "cancel", home: "local" },
+  ] as const)(
+    "aborts without writing when $mode dismisses a pending inspection ($home home)",
+    async ({ mode, home }) => {
+      const pending = deferred<{ width: number; height: number; renderer: string }>();
+      vi.mocked(defaultRawSvgInspectClient.inspect).mockImplementationOnce(() => pending.promise);
+      platformMock.picked = [svgFile("Complex.svg", BAD_SVG)];
+      await openPicker(home);
+      store.clearHistory();
+      const dialog = await waitForModals(1);
+      await nextFrame();
+      dialog.querySelector<HTMLButtonElement>(".toolchest-raw-fallback-btn")!.click();
+      const confirm = await waitForModals(2);
+      await nextFrame();
+      modalButton(confirm, "Use raw raster fallback").click();
+      await waitForInspectCall();
+      expect(defaultRawSvgInspectClient.inspect).toHaveBeenCalledTimes(1);
+      if (mode === "cancel") modalButton(confirm, "Cancel").click();
+      else if (mode === "escape") {
+        document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+      } else {
+        confirm.querySelector<HTMLButtonElement>(".modal-close")!.click();
+      }
+      await waitForModalCount(1);
+      pending.resolve({ width: 24, height: 12, renderer: RAW_SVG_RENDERER_VERSION });
+      await flushPromises();
+      expect(defaultRawSvgInspectClient.inspect).toHaveBeenCalledTimes(1);
+      expect(defaultRawSvgRasterClient.render).not.toHaveBeenCalled();
+      expect(getProjectToolSets().flatMap((set) => set.tools)).toEqual([]);
+      expect(Object.values(store.project!.assets)).toEqual([]);
+      expect(store.canUndo).toBe(false);
+      expect(document.querySelector(".toolchest-raw-fallback-btn")).not.toBeNull();
+      if (home === "local") {
+        await expect(flushLocalLibrary()).resolves.toEqual({ ok: true });
+        expect(getLocalToolSets().flatMap((set) => set.tools)).toEqual([]);
+        expect(getLocalLibraryResources()).toEqual([]);
+      }
+      expect(document.querySelector(".toolchest-svg-result.is-raw-added")).toBeNull();
+    },
+  );
+
+  it("shows a localized preview render timeout without writing, then retries once", async () => {
+    vi.mocked(defaultRawSvgRasterClient.render).mockRejectedValueOnce({
+      code: "svgRenderTimeout",
+      detail: "",
+    });
+    platformMock.picked = [svgFile("Complex.svg", BAD_SVG)];
+    await openPicker();
+    store.clearHistory();
+    const dialog = await waitForModals(1);
+    await nextFrame();
+    dialog.querySelector<HTMLButtonElement>(".toolchest-raw-fallback-btn")!.click();
+    const confirm = await waitForModals(2);
+    modalButton(confirm, "Use raw raster fallback").click();
+    const error = await waitFor(() => confirm.querySelector<HTMLElement>(".form-error"));
+    expect(error.getAttribute("role")).toBe("alert");
+    expect(error.textContent).toContain("Rendering the SVG took too long.");
+    expect(document.querySelectorAll(".dialog-layer .modal")).toHaveLength(2);
+    expect(getProjectToolSets()[0].tools).toEqual([]);
+    expect(Object.values(store.project!.assets)).toEqual([]);
+    expect(store.canUndo).toBe(false);
+    expect(dialog.querySelector(".toolchest-raw-fallback-btn")).not.toBeNull();
+    expect(vi.mocked(defaultRawSvgInspectClient.inspect)).toHaveBeenCalledTimes(1);
+    expect(defaultRawSvgRasterClient.render).toHaveBeenCalledTimes(1);
+
+    vi.mocked(defaultRawSvgRasterClient.render).mockResolvedValueOnce(REAL_PNG);
+    modalButton(confirm, "Use raw raster fallback").click();
+    await waitForModalCount(1);
+    const row = await waitFor(() =>
+      dialog.querySelector<HTMLElement>(".toolchest-svg-result.is-raw-added"),
+    );
+    expect(row.querySelector<HTMLImageElement>(".toolchest-raw-preview-img")?.src).toBe(
+      `data:image/png;base64,${REAL_PNG_1X1_BASE64}`,
+    );
+    expect(vi.mocked(defaultRawSvgInspectClient.inspect)).toHaveBeenCalledTimes(2);
+    expect(defaultRawSvgRasterClient.render).toHaveBeenCalledTimes(2);
+    expect(getProjectToolSets()[0].tools).toHaveLength(1);
+    expect(Object.values(store.project!.assets)).toHaveLength(1);
+    expect(store.canUndo).toBe(true);
   });
 
   it("offers a separate raw action per rejected dropped file with no batch conversion default", async () => {
@@ -442,6 +554,15 @@ describe("raw SVG fallback result dialog and confirmation", () => {
     second.querySelector<HTMLButtonElement>(".toolchest-raw-fallback-btn")!.click();
     const confirm = await waitForModals(2);
     expect(confirm.querySelector("h2")?.textContent).toBe("Använd rå SVG-fallback?");
+    vi.mocked(defaultRawSvgRasterClient.render).mockRejectedValueOnce({
+      code: "svgRenderTimeout",
+      detail: "",
+    });
+    modalButton(confirm, "Använd rå rasterfallback").click();
+    const error = await waitFor(() => confirm.querySelector<HTMLElement>(".form-error"));
+    expect(error.textContent).toContain("Det tog för lång tid att rendera SVG-filen.");
+    expect(getProjectToolSets()[0].tools).toEqual([]);
+    expect(Object.values(store.project!.assets)).toEqual([]);
     modalButton(confirm, "Avbryt").click();
     await waitForModalCount(1);
     expect(getProjectToolSets()[0].tools).toEqual([]);

@@ -12,7 +12,7 @@ import {
   rawSvgToolResourceRef,
   type RawSvgFallbackCandidate,
 } from "./model/rawSvgTool";
-import { ingestRawSvgToolInput } from "./io/rawSvgToolIntake";
+import { ingestRawSvgToolInput, type RawSvgPreviewRenderer } from "./io/rawSvgToolIntake";
 import { assetContentHash } from "./io/resourceHash";
 import { localImageResourceExists } from "./io/localResourceLookup";
 import { initializeLocalLibrary, localLibrarySnapshotView } from "./io/localLibrary";
@@ -56,7 +56,18 @@ interface AcceptedRawFile {
   name: string;
   tool: ToolChestTool;
   resource: ContentResource;
+  previewPng: Uint8Array;
+  previewColor: string;
   reused: boolean;
+}
+
+export interface RawSvgToolAddOptions {
+  /** True once the confirmation dialog was dismissed; aborts before any write. */
+  isCancelled?: () => boolean;
+  /** Resolved preview colour; defaults to the Phase 3 preview #7aa2f7. */
+  previewColor?: string;
+  /** Injectable preview renderer (tests); defaults to the shared controller. */
+  renderPreview?: RawSvgPreviewRenderer;
 }
 
 /** Adds each explicitly confirmed rejected SVG to one set in one write. */
@@ -64,8 +75,10 @@ export async function addRawSvgFilesToSet(
   home: ToolChestSource,
   setId: string,
   inputs: readonly RawSvgFallbackCandidate[],
+  options: RawSvgToolAddOptions = {},
 ): Promise<SvgToolAddResult[]> {
   if (!inputs.length) return [];
+  if (options.isCancelled?.()) return [];
   if (home === "project") {
     if (!store.project) {
       return inputs.map((input) => rejection(input.name, "projectRequired"));
@@ -77,14 +90,24 @@ export async function addRawSvgFilesToSet(
   const set = findToolSet(setsForHome(home), setId);
   if (!set) return [];
   await ensureLocalReady(home);
+  if (options.isCancelled?.()) return [];
   const results = new Array<SvgToolAddResult | undefined>(inputs.length);
   const accepted: AcceptedRawFile[] = [];
   const seenHashes = new Set<string>();
   const uniqueResources = new Map<string, ContentResource>();
   for (const [index, input] of inputs.entries()) {
+    if (options.isCancelled?.()) return [];
     const name = input.name.trim() || t("toolChest.svg.defaultName");
-    const ingested = await ingestRawSvgToolInput({ name, bytes: input.bytes });
+    const ingested = await ingestRawSvgToolInput({
+      name,
+      bytes: input.bytes,
+      isCancelled: options.isCancelled,
+      previewColor: options.previewColor,
+      renderPreview: options.renderPreview,
+    });
+    if (options.isCancelled?.()) return [];
     if (!ingested.ok) {
+      if (ingested.code === "cancelled") return [];
       results[index] = rejection(input.name || name, ingested.code, ingested.detail);
       continue;
     }
@@ -105,9 +128,18 @@ export async function addRawSvgFilesToSet(
     const reused = existed || seenHashes.has(hash);
     seenHashes.add(hash);
     uniqueResources.set(hash, ingested.resource);
-    accepted.push({ index, name, tool, resource: ingested.resource, reused });
+    accepted.push({
+      index,
+      name,
+      tool,
+      resource: ingested.resource,
+      previewPng: ingested.previewPng,
+      previewColor: ingested.previewColor,
+      reused,
+    });
   }
   if (accepted.length) {
+    if (options.isCancelled?.()) return [];
     const currentSet = findToolSet(setsForHome(home), setId);
     if (!currentSet) {
       for (const item of accepted) results[item.index] = rejection(item.name, "noSets");
@@ -142,6 +174,8 @@ export async function addRawSvgFilesToSet(
             ),
             toolId: item.tool.id,
             rawResource: item.resource,
+            rawPreviewPng: item.previewPng,
+            rawPreviewColor: item.previewColor,
           };
         }
       }

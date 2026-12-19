@@ -7,6 +7,7 @@ import {
   defaultRawSvgRasterClient,
   inspectRawSvg,
   rawSvgRasterController,
+  type RawSvgRenderOutcome,
 } from "../src/features/rawSvgRaster";
 import {
   addRawSvgFilesToSet,
@@ -39,7 +40,7 @@ import {
   updateRawSvgToolFromSelection,
 } from "../src/features/toolChest";
 import { TOOL_LIBRARY_DB_NAME } from "../src/features/toolChest/io/toolLibraryDb";
-import { bytesToBase64 } from "../src/io/base64";
+import { base64ToBytes, bytesToBase64 } from "../src/io/base64";
 import { parseProjectWithReport, serializeProject } from "../src/io/projectFile";
 import { createProject, defaultDocument, layersForKind } from "../src/model/layers";
 import {
@@ -50,9 +51,11 @@ import {
 import type { Project } from "../src/model/types";
 import { store } from "../src/state/store";
 import { serializeProject as snapshotText } from "../src/state/snapshot";
+import { REAL_PNG_1X1_BASE64 } from "./helpers/rawSvg";
 import { pageIdFor, withTestPageIds } from "./helpers/pages";
 
 const NOW = "2026-01-01T00:00:00.000Z";
+const REAL_PNG = base64ToBytes(REAL_PNG_1X1_BASE64);
 const ACCEPTED_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect x="1" y="1" width="22" height="22" fill="#e30613"/></svg>`;
 const REJECTED_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 12"><text x="1" y="10">Raw fallback</text></svg>`;
 const OTHER_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 8"><linearGradient id="g"/><rect width="10" height="8" fill="url(#g)"/></svg>`;
@@ -94,6 +97,7 @@ beforeEach(async () => {
   resetLocalLibraryForTests();
   await initializeLocalLibrary();
   vi.spyOn(defaultRawSvgRasterClient, "available").mockReturnValue(true);
+  vi.spyOn(defaultRawSvgRasterClient, "render").mockResolvedValue(REAL_PNG);
   vi.spyOn(defaultRawSvgInspectClient, "inspect").mockResolvedValue({
     width: 24,
     height: 12,
@@ -170,6 +174,16 @@ describe("explicit raw SVG fallback intake", () => {
       data: `${RAW_SVG_DATA_URL_PREFIX}${bytesToBase64(bytes)}`,
     });
     expect("svg" in result.resource).toBe(false);
+    expect(result.previewPng).toEqual(REAL_PNG);
+    expect(result.previewColor).toBe("#7aa2f7");
+    expect(defaultRawSvgRasterClient.render).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(defaultRawSvgRasterClient.render).mock.calls[0][0]).toMatchObject({
+      sha256: expectedHash,
+      data: result.resource.data,
+      targetWidth: 256,
+      targetHeight: 256,
+      defaultColor: "#7aa2f7",
+    });
     expect(await source.text()).toBe(REJECTED_SVG);
   });
 
@@ -234,6 +248,65 @@ describe("explicit raw SVG fallback intake", () => {
       ingestRawSvgToolInput({ name: "Slow.svg", bytes: bytesOf("<svg/>") }),
     ).resolves.toEqual({ ok: false, code: "svgRenderTimeout" });
     expect(rawSvgRejectionMessage("svgRenderTimeout")).toContain("took too long");
+  });
+
+  it("validates the native preview before committing and surfaces render failure or timeout without partial data", async () => {
+    store.setProject(makeProject(), null);
+    const projectSet = createSetForHome("project", { name: "Preview failures" })!;
+    const localSet = createSetForHome("local", { name: "Local preview failures" })!;
+    const bytes = bytesOf(REJECTED_SVG);
+    const failingPreview = (code: string, detail = ""): (() => Promise<RawSvgRenderOutcome>) => {
+      return async () => ({ ok: false, failure: { code, detail } });
+    };
+    store.clearHistory();
+
+    const projectFailure = await addRawSvgFilesToSet(
+      "project",
+      projectSet.id,
+      [{ name: "Paint.svg", bytes }],
+      { renderPreview: failingPreview("svgRenderFailed", "paint") },
+    );
+    expect(projectFailure[0]).toMatchObject({ status: "rejected", code: "svgRenderFailed" });
+    expect(projectFailure[0].message).toContain("The SVG could not be rendered.");
+    expect(projectFailure[0].message).toContain("paint");
+    expect(getProjectToolSets()[0].tools).toEqual([]);
+    expect(Object.values(store.project!.assets)).toEqual([]);
+    expect(store.canUndo).toBe(false);
+
+    const localFailure = await addRawSvgFilesToSet(
+      "local",
+      localSet.id,
+      [{ name: "LocalPaint.svg", bytes }],
+      { renderPreview: failingPreview("svgRenderFailed", "paint") },
+    );
+    expect(localFailure[0]).toMatchObject({ status: "rejected", code: "svgRenderFailed" });
+    await expect(flushLocalLibrary()).resolves.toEqual({ ok: true });
+    expect(getLocalToolSets()[0].tools).toEqual([]);
+    expect(getLocalLibraryResources()).toEqual([]);
+
+    const timeout = await addRawSvgFilesToSet(
+      "project",
+      projectSet.id,
+      [{ name: "Timeout.svg", bytes }],
+      { renderPreview: failingPreview("svgRenderTimeout") },
+    );
+    expect(timeout[0]).toMatchObject({ status: "rejected", code: "svgRenderTimeout" });
+    expect(timeout[0].message).toContain("took too long");
+    expect(getProjectToolSets()[0].tools).toEqual([]);
+    expect(Object.values(store.project!.assets)).toEqual([]);
+    expect(store.canUndo).toBe(false);
+
+    const retried = await addRawSvgFilesToSet("project", projectSet.id, [
+      { name: "Paint.svg", bytes },
+    ]);
+    expect(retried[0]).toMatchObject({ status: "added", rawPreviewColor: "#7aa2f7" });
+    expect(retried[0].rawPreviewPng).toEqual(REAL_PNG);
+    expect(getProjectToolSets()[0].tools).toHaveLength(1);
+    expect(Object.values(store.project!.assets)).toHaveLength(1);
+    expect(store.canUndo).toBe(true);
+    store.undo();
+    expect(getProjectToolSets()[0].tools).toEqual([]);
+    expect(Object.values(store.project!.assets)).toEqual([]);
   });
 
   it("keeps inspectRawSvg bounded with a direct structured timeout and browser guard", async () => {

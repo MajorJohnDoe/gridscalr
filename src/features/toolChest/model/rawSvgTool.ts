@@ -27,6 +27,9 @@ import {
  * parses, renders or inserts it into a DOM.
  */
 
+/** Fixed fallback paint colour for raw SVG preview/thumbnails (Phase 3). */
+export const RAW_SVG_TOOL_PREVIEW_COLOR = "#7aa2f7";
+
 export interface RawSvgToolResourceRef {
   assetHash: string;
   assetKind: "rawSvg";

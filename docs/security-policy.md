@@ -138,11 +138,13 @@ deterministic output and panic containment; no raw SVG corpus file is committed.
 The Tool Chest import flow keeps the strict sanitizer first. Only a rejected
 `.svg` file exposes the explicit per-file **Use raw raster fallback…** action,
 which confirms the raw-source storage, native-renderer, paint, limit and
-raster-PDF/browser behaviour before `svg_inspect_raw` runs and before any
-project or local-library write. The source file is read once; Cancel or a native
-rejection stores nothing, accepted SVGs keep the normalized vector path, and
-the browser fallback disables the action with a visible desktop-only explanation.
-Raw previews and thumbnails come only from the native controller's PNG output;
+raster-PDF/browser behaviour before `svg_inspect_raw` and the 256 px native
+preview render run and before any project or local-library write. The source
+file is read once; Cancel, Escape, closing the dialog while validation is
+pending, a native rejection, or a render failure/timeout/cap stores nothing,
+accepted SVGs keep the normalized vector path, and the browser fallback
+disables the action with a visible desktop-only explanation. Raw previews and
+thumbnails come only from the native controller's PNG output;
 raw markup is never placed in `innerHTML`, `DOMParser`, an `<img>` source, an
 object URL or CSS. No CSP, capability or `security/policy.json` entry changes.
 

@@ -540,12 +540,12 @@ src/features/toolChest/ui/imageToolDialog.ts image picker and per-file result di
 src/features/toolChest/ui/imageDrop.ts set PNG/JPEG drop target and native drop bridge
 src/styles/toolChestImages.css image-tool thumbnails, results, drop and override styles
 src/features/toolChest/model/rawSvgTool.ts pure rawSvg resource references, fallback candidates, default size and payload/from-item helpers
-src/features/toolChest/io/rawSvgToolIntake.ts single-read raw bytes, 2 MiB guard, SHA-256 and svg_inspect_raw intrinsic dimensions
+src/features/toolChest/io/rawSvgToolIntake.ts single-read raw bytes, 2 MiB guard, SHA-256, svg_inspect_raw dimensions and 256 px preview render validation
 src/features/toolChest/rawSvgResources.ts project/local home lookup and missing check for rawSvg tools
 src/features/toolChest/rawSvgTools.ts explicit raw fallback batch add/save/update across homes with one undo step
 src/features/toolChest/placingRawSvg.ts rawSvg placement plan, project asset registration and default-colour ghost lookup
 src/features/toolChest/ui/rawSvgFallbackDialog.ts per-file rejected result confirmation, desktop-only state and errors/retry
-src/features/toolChest/ui/rawSvgPreview.ts native raster preview from the controller without raw markup in the DOM
+src/features/toolChest/ui/rawSvgPreview.ts synchronous preview of the validated 256 px PNG without raw markup in the DOM
 src/styles/toolChestRawSvg.css raw fallback badge, confirmation list, disabled note and preview styles
 src/model/assets.ts          schema 31/33 asset kinds, content descriptors, limits and canonical JSON
 src/model/rawSvg.ts          schema 33 raw SVG limits, data-URL guards and renderer version
