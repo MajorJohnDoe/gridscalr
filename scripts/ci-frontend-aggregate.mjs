@@ -2,13 +2,15 @@
  * Aggregates the split frontend CI jobs into the single always-reporting
  * required check `Frontend tests and build`.
  *
- * The aggregator job has no `if:` and needs every frontend job. This script
+ * The aggregator job needs every frontend job and carries only the
+ * unconditional `if: always()` gate (no docs/draft/event skip condition), so it
+ * always reports and fails on dependency failure or cancellation. This script
  * fails when any required job failed or was cancelled, or when a job was
  * skipped without an intended docs-only or draft condition. Skipped browser
  * shards and the performance job are expected only when no frontend file
  * changed or when the pull request is still a draft.
  *
- * The pure decision function is exported so `tests/gateSteps.test.ts` can prove
+ * The pure decision function is exported so `tests/ciWorkflow.test.ts` can prove
  * failures, cancellations, missing results and the docs-only/draft cases.
  */
 import { CI_FRONTEND_JOB_IDS } from "./gate-steps.mjs";

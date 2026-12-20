@@ -102,8 +102,9 @@ performance job runs `--channel ci-performance`, and the dependency and Rust
 jobs run their single steps (`--step dependencies`, `--step
 rust-format`/`rust-check`/`rust-tests`). `tests/gateSteps.test.ts` proves
 local/full/CI parity — a step missing from any channel or shard fails — and that
-the full, CI full guards and shard channels run exactly one coverage step and
-one `tsc --noEmit` through the production build. `tests/ciWorkflow.test.ts`
+the full and CI full guards channels run exactly one coverage step replacing
+unit tests and one `tsc --noEmit` through the production build, while the
+browser shard channels contain only their browser steps. `tests/ciWorkflow.test.ts`
 parses `.github/workflows/ci.yml` with `yaml` and proves the required job names,
 the aggregator needs every frontend job and uses only the unconditional
 `if: always()` gate (no docs/draft condition that could skip it), the browser shards

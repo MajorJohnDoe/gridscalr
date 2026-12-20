@@ -185,7 +185,7 @@ the 61.6 s sequential baseline above.
 - Round 1 fix checks: `npx vitest run tests/agentShellGuard.test.ts tests/agentSecurityPolicy.test.ts tests/agentSecurityHardening.test.ts tests/agentShellSecurityRegression.test.ts` — 4 files, 242 tests passed; requested 3-file command `npx vitest run tests/agentShellGuard.test.ts tests/agentSecurityPolicy.test.ts tests/agentSecurityHardening.test.ts` — 3 files, 172 tests passed; `npm run check:local` pass 17/17 in 42.8 s; `npm run check:docs` pass (395 links, 92 images, 42 screenshots); `opencode --version` remains `2.1.4`, and `opencode debug agents` parsed the three roles with top-level `pwd` and `git branch -vv` allow rules. The parent candidate's `check:affected` 16/16 (475.2 s) remains applicable and was not rerun for this targeted security delta per the conductor instruction.
 - Round 2 fix checks: `npx vitest run tests/agentShellGuard.test.ts tests/agentSecurityPolicy.test.ts tests/agentSecurityHardening.test.ts tests/agentShellSecurityRegression.test.ts` — 4 files, 261 tests passed; `npm run check:local` pass 17/17 in 42.4 s; `npm run check:docs` pass (395 links, 92 images, 42 screenshots); `opencode --version` remains `2.1.4`.
 - Round 3 fix checks: `npx vitest run tests/agentShellGuard.test.ts tests/agentSecurityPolicy.test.ts tests/agentSecurityHardening.test.ts tests/agentShellSecurityRegression.test.ts` — 4 files, 262 tests passed; `npm run check:local` pass 17/17 in 41.8 s; `npm run check:docs` pass (395 links, 92 images, 42 screenshots).
-- CI: full CI run [50667387200](https://github.com/MajorJohnDoe/gridscalr/actions/runs/50667387200) succeeded on the exact merged head `a6ad143da5bf5be1904a26b854d3bec30be91421` (frontend job 10m21s on the pre-B3 single-job layout).
+- CI: full CI pull_request run [50667387200](https://github.com/MajorJohnDoe/gridscalr/actions/runs/50667387200) succeeded on the exact reviewed head `04f35da839e8fa2ce099e165126d11ea1ea27cdc` (frontend job 10m21s on the pre-B3 single-job layout); the merged main squash commit `a6ad143da5bf5be1904a26b854d3bec30be91421` was verified by push run [50668645978](https://github.com/MajorJohnDoe/gridscalr/actions/runs/50668645978) success.
 
 ### Next
 - Phase B3, #636.
@@ -220,11 +220,14 @@ the 61.6 s sequential baseline above.
 - Schema changes join Rust/workflow/toolchain changes in requiring the strict desktop job; the macOS condition is desktop-required AND (schema change OR push to `main` OR `desktop-build` label). Manual `workflow_dispatch` classifies all files so `schema=true` and the full desktop matrix runs as documented.
 - No Playwright browser cache is added in this batch; compare at least ~20 runs before considering one. No new dependencies, no test weakening and no branch-protection edits.
 
+### Round 1 P3 resolution
+- Independent review round 1 returned `pass-with-findings` with Open P1/P2 none on commit `be948b587bc11c705279e80fb3f7b6b1001da10d` and three trivial doc/comment notes. All three are fixed in a new local commit on top of it: the aggregator module header now describes the unconditional `if: always()` gate and its correct test file; `docs/testing.md` states that the full and CI full guards channels run the single coverage run and production build while browser shard channels contain only browser steps; the B2 CI line attributes pull_request run `50667387200` to reviewed head `04f35da8` and the merged main squash commit `a6ad143d` to push run `50668645978`. No P3 was deferred.
+
 ### Review
-- Reviewer: independent review pending on the local candidate
-- Reviewed commit: pending
-- Verdict: pending
-- Open P1/P2: pending
+- Reviewer: independent review round 1
+- Reviewed commit: be948b587bc11c705279e80fb3f7b6b1001da10d
+- Verdict: pass-with-findings (Open P1/P2: none; three P3 notes fixed in the next local commit)
+- Open P1/P2: none
 
 ### Findings
 - None new. `docs/plan/foundation-findings.md` unchanged (no open rows added).
