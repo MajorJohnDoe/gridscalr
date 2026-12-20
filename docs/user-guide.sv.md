@@ -1390,9 +1390,11 @@ fältuppsättning eller urval.
   undergrupper via **Lägg till**, setmenyn, snabbåtgärderna eller vyn för ett
   tomt set; borttagning lämnar alltid verktygen kvar i setet under **Utan
   underkategori**. Dra kort och rader till set, undergruppsrader, grupprubriker
-  eller andra kort; en flytande ledtråd säger **Flytta** inom samma hem eller
-  **Kopiera** mellan hem, och varje dragåtgärd har också en meny- eller
-  knappväg. Tomma set visar en släppzon, gränsnotering och en dämpad
+  eller andra kort (före, i målets undergrupp); en flytande ledtråd säger
+  **Flytta** inom samma hem eller **Kopiera** mellan hem, och varje dragåtgärd
+  har också en meny- eller knappväg – till exempel **Flytta före…** i
+  kortmenyn, inspektören eller massåtgärdsraden som lägger ett eller flera
+  verktyg före ett annat verktyg och flyttar dem till dess undergrupp. Tomma set visar en släppzon, gränsnotering och en dämpad
   exempeltabell; fliken **Hjälp** förklarar strukturen, kopieringsreglerna för
   två hem, undergrupper, filgränser och rå SVG-fallback, medan kontextuella `?`
   förklarar begrepp på plats. Projektändringar är ett ångra-steg per

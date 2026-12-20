@@ -8,6 +8,7 @@ import {
   assignToolsGroupAction,
   deleteToolsAction,
   exportPreviewAction,
+  moveToolsBeforeAction,
   toggleFavouriteAction,
   transferToolsAction,
 } from "./actions";
@@ -58,12 +59,21 @@ export function renderBulkBar(
     "btn btn-small",
     readOnly,
   );
+  const canMoveBefore = set.tools.some((entry) => !ctx.state.selectedToolIds.has(entry.id));
+  const moveBefore = button(
+    t("toolChest.mgr.toolMenu.moveBefore"),
+    "list",
+    () => void moveToolsBeforeAction(ctx, home, set.id, tools),
+    "btn btn-small",
+    readOnly || !canMoveBefore,
+  );
   const copy = button(
     t("toolChest.mgr.toolMenu.copy"),
     "copy",
     () => void transferToolsAction(ctx, "copy", tools),
   );
   move.dataset.bulk = "move";
+  moveBefore.dataset.bulk = "before";
   copy.dataset.bulk = "copy";
 
   const groups = orderedGroups(set.groups);
@@ -133,6 +143,6 @@ export function renderBulkBar(
   clear.innerHTML = icon("close", 14);
   clear.addEventListener("click", () => ctx.clearToolSelection());
 
-  bar.append(count, move, copy, select, fav, exportPreview, del, spacer, clear);
+  bar.append(count, move, moveBefore, copy, select, fav, exportPreview, del, spacer, clear);
   host.append(bar);
 }

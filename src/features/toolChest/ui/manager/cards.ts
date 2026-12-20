@@ -123,8 +123,15 @@ function toolCard(
     if ((event.target as Element | null)?.closest("button")) return;
     ctx.activateTool(tool.id, { range: event.shiftKey });
   });
+  card.addEventListener("contextmenu", (event) => {
+    event.preventDefault();
+    showToolMenu(card, ctx, home, set.id, tool);
+  });
   card.addEventListener("keydown", (event) => {
-    if (event.key === "Enter") {
+    if (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")) {
+      event.preventDefault();
+      showToolMenu(card, ctx, home, set.id, tool);
+    } else if (event.key === "Enter") {
       event.preventDefault();
       ctx.activateTool(tool.id);
     } else if (event.key === " ") {

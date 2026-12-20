@@ -173,8 +173,15 @@ function toolRow(
     if ((event.target as Element | null)?.closest("button, select")) return;
     ctx.activateTool(tool.id, { range: event.shiftKey });
   });
+  row.addEventListener("contextmenu", (event) => {
+    event.preventDefault();
+    showToolMenu(row, ctx, home, set.id, tool);
+  });
   row.addEventListener("keydown", (event) => {
-    if (event.key === "Enter") {
+    if (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")) {
+      event.preventDefault();
+      showToolMenu(row, ctx, home, set.id, tool);
+    } else if (event.key === "Enter") {
       event.preventDefault();
       ctx.activateTool(tool.id);
     } else if (event.key === " ") {

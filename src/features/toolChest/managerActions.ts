@@ -9,7 +9,6 @@ import type { ToolChestSource } from "./model/sourceFilter";
 import {
   addToolTagToSet,
   copyToolListIntoTargetSet,
-  moveToolsBefore,
   moveToolsWithinHome,
   removeToolsFromSet,
   setToolsFavorite,
@@ -226,21 +225,30 @@ export function deleteToolsForHome(
   return result.value;
 }
 
-/** Reorders selected tools before another tool (or to the end) in one set. */
+/**
+ * Reorders selected tools before another tool (or to the end) in one set.
+ * An optional target subgroup moves the tools into that subgroup in the same
+ * single write, matching a drop onto another card; omitting it keeps current
+ * membership and null clears it.
+ */
 export function reorderToolsForHome(
   home: ToolChestSource,
   setId: string,
   toolIds: readonly string[],
   beforeToolId: string | null,
+  groupId?: string | null,
 ): boolean {
   if (!canWrite(home) || !toolIds.length) return false;
   const result = withHomeSets(home, (sets) => {
-    const set = findToolSet(sets, setId);
-    if (!set) return false;
-    if (!moveToolsBefore(set, toolIds, beforeToolId)) return false;
-    set.revision += 1;
-    set.updatedAt = nowIso();
-    return true;
+    const outcome = moveToolsWithinHome(sets, {
+      fromSetId: setId,
+      toSetId: setId,
+      toolIds,
+      groupId,
+      beforeToolId,
+      now: nowIso(),
+    });
+    return outcome.moved > 0;
   });
   if (!result.ok) {
     reportToolChestWriteFailure(result.reason);

@@ -9,6 +9,7 @@ import {
   changeGroupAction,
   deleteToolsAction,
   exportPreviewAction,
+  moveToolsBeforeAction,
   toggleFavouriteAction,
   transferToolsAction,
 } from "./actions";
@@ -24,6 +25,7 @@ export function renderMultiInspector(
   tools: readonly ToolChestTool[],
 ): void {
   const readOnly = ctx.isReadOnly(home);
+  const canMoveBefore = set.tools.some((entry) => !tools.some((tool) => tool.id === entry.id));
   const lead = leadTool(set, ctx.state) ?? tools[0];
   const totalBytes = tools.reduce((sum, tool) => sum + toolSizeBytes(tool), 0);
   const typeSet = new Set(tools.map((tool) => tool.type));
@@ -114,6 +116,12 @@ export function renderMultiInspector(
       "move",
       () => void transferToolsAction(ctx, "move", [...tools]),
       readOnly,
+    ),
+    mk(
+      t("toolChest.mgr.toolMenu.moveBefore"),
+      "list",
+      () => void moveToolsBeforeAction(ctx, home, set.id, [...tools]),
+      readOnly || !canMoveBefore,
     ),
     mk(
       t("toolChest.mgr.toolMenu.copy"),

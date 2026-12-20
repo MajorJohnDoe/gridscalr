@@ -15,6 +15,7 @@ import {
   openRenameToolDialog,
 } from "./dialogs";
 import type { ManagerContext } from "./context";
+import { openMoveBeforeDialog } from "./reorderToolDialog";
 import { openTransferDialog } from "./transferDialog";
 
 /**
@@ -128,6 +129,19 @@ export async function changeGroupAction(
 ): Promise<void> {
   if (ctx.isReadOnly(home)) return;
   await openGroupPickerDialog(home, setId, tools, () => {
+    ctx.state.expandedSets.add(setId);
+    ctx.refresh();
+  });
+}
+
+export async function moveToolsBeforeAction(
+  ctx: ManagerContext,
+  home: ToolChestSource,
+  setId: string,
+  tools: readonly ToolChestTool[],
+): Promise<void> {
+  if (ctx.isReadOnly(home) || !tools.length) return;
+  await openMoveBeforeDialog(home, setId, tools, () => {
     ctx.state.expandedSets.add(setId);
     ctx.refresh();
   });

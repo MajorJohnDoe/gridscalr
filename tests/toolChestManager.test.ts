@@ -15,6 +15,7 @@ import {
   insertToolForHome,
   moveToolBetweenOwnSets,
   openToolChestManagerDialog,
+  reorderToolsForHome,
   resetLocalLibraryForTests,
   transferToolsForHome,
   UNGROUPED_GROUP_FILTER,
@@ -1301,6 +1302,262 @@ describe("Tool Chest manager operations and dialogs", () => {
     expect(getProjectToolSets()[0].tools).toEqual([]);
     store.undo();
     expect(getProjectToolSets()[0].tools).toHaveLength(2);
+  });
+});
+
+describe("Tool Chest manager reorder alternatives", () => {
+  it("opens Move before from a keyboard context menu and moves a tool into the target subgroup in one undo step", async () => {
+    const set = makeSet("project", {
+      name: "ISO 7010",
+      groups: ["Safe condition", "Fire protection"],
+      tools: [
+        tool("t_a", "Alpha"),
+        tool("t_b", "Beta"),
+        tool("t_c", "Gamma"),
+        tool("t_d", "Delta"),
+      ],
+    });
+    const groups = getProjectToolSets().find((entry) => entry.id === set.id)!.groups!;
+    assignToolsToGroupForHome("project", set.id, ["t_a"], groups[0].id);
+    assignToolsToGroupForHome("project", set.id, ["t_b"], groups[1].id);
+    assignToolsToGroupForHome("project", set.id, ["t_c"], groups[0].id);
+    const before = getProjectToolSets();
+    openManager();
+    await nextFrame();
+    const card = manager().querySelector<HTMLElement>('.mgr-tool-card[data-tool-id="t_c"]')!;
+    const contextKey = new KeyboardEvent("keydown", {
+      key: "ContextMenu",
+      bubbles: true,
+      cancelable: true,
+    });
+    card.dispatchEvent(contextKey);
+    expect(contextKey.defaultPrevented).toBe(true);
+    await nextFrame();
+    const moveBeforeItem = menuItem("Move before…") as HTMLButtonElement;
+    expect(moveBeforeItem.disabled).toBe(false);
+    moveBeforeItem.click();
+    await nextFrame();
+    const dialog = topDialog();
+    expect(dialog.querySelector(".modal-titles h2")?.textContent).toBe("Move before");
+    expect(dialog.querySelector(".modal-subtitle")?.textContent).toContain("ISO 7010");
+    expect(dialog.textContent).toContain("Choose the tool that Gamma should be placed before");
+    const options = [...dialog.querySelectorAll<HTMLLabelElement>(".mgr-target-option")];
+    expect(options.map((option) => option.textContent)).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining("Alpha"),
+        expect.stringContaining("Beta"),
+        expect.stringContaining("Delta"),
+      ]),
+    );
+    expect(options.some((option) => option.textContent?.includes("Gamma"))).toBe(false);
+    expect(dialog.querySelector(".mgr-target-list")?.textContent).toContain("Fire protection");
+    expect(dialog.querySelector(".mgr-target-list")?.textContent).toContain("Without subgroup");
+    const submit = dialog.querySelector<HTMLButtonElement>(
+      '.modal-footer button[data-action="move-before"]',
+    )!;
+    expect(submit.textContent).toBe("Move before");
+    expect(submit.disabled).toBe(true);
+    const targetRadio = [...dialog.querySelectorAll<HTMLInputElement>('input[type="radio"]')].find(
+      (radio) => radio.value === "t_b",
+    )!;
+    targetRadio.checked = true;
+    targetRadio.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(dialog.querySelector(".mgr-transfer-note")?.textContent).toBe(
+      "Gamma is placed before “Beta” · subgroup: Fire protection",
+    );
+    expect(submit.disabled).toBe(false);
+    submit.click();
+    await nextFrame();
+    await nextFrame();
+    const saved = getProjectToolSets().find((entry) => entry.id === set.id)!;
+    expect(saved.tools.map((entry) => entry.id)).toEqual(["t_a", "t_c", "t_b", "t_d"]);
+    expect(saved.tools.find((entry) => entry.id === "t_c")?.groupId).toBe(groups[1].id);
+    expect(document.querySelectorAll(".dialog-layer")).toHaveLength(1);
+    store.undo();
+    expect(getProjectToolSets()).toEqual(before);
+  });
+
+  it("moves a multi-selection before a target from the tool menu and bulk bar as one undo step", async () => {
+    const set = makeSet("project", {
+      name: "ISO 7010",
+      groups: ["Safe condition", "Fire protection"],
+      tools: [
+        tool("t_a", "Alpha"),
+        tool("t_b", "Beta"),
+        tool("t_c", "Gamma"),
+        tool("t_d", "Delta"),
+        tool("t_e", "Epsilon"),
+      ],
+    });
+    const groups = getProjectToolSets().find((entry) => entry.id === set.id)!.groups!;
+    assignToolsToGroupForHome("project", set.id, ["t_a"], groups[0].id);
+    assignToolsToGroupForHome("project", set.id, ["t_b"], groups[1].id);
+    assignToolsToGroupForHome("project", set.id, ["t_c"], groups[1].id);
+    assignToolsToGroupForHome("project", set.id, ["t_d"], groups[0].id);
+    assignToolsToGroupForHome("project", set.id, ["t_e"], groups[1].id);
+    const before = getProjectToolSets();
+    openManager();
+    await nextFrame();
+    manager()
+      .querySelector<HTMLButtonElement>('.mgr-tool-card[data-tool-id="t_a"] .mgr-card-check')!
+      .click();
+    await nextFrame();
+    manager()
+      .querySelector<HTMLButtonElement>('.mgr-tool-card[data-tool-id="t_d"] .mgr-card-check')!
+      .click();
+    await nextFrame();
+
+    // The card menu carries the selected tools into the same dialog.
+    manager()
+      .querySelector<HTMLButtonElement>('.mgr-tool-card[data-tool-id="t_a"] .mgr-card-more')!
+      .click();
+    await nextFrame();
+    menuItem("Move before…").click();
+    await nextFrame();
+    let dialog = topDialog();
+    expect(dialog.querySelector(".modal-titles h2")?.textContent).toBe("Move 2 tools before");
+    const menuTargets = [...dialog.querySelectorAll<HTMLInputElement>('input[type="radio"]')];
+    expect(menuTargets.some((radio) => radio.value === "t_a" || radio.value === "t_d")).toBe(false);
+    buttonByText(dialog, "Cancel").click();
+    await nextFrame();
+    await nextFrame();
+
+    const bulk = manager().querySelector<HTMLElement>(".mgr-bulk-bar")!;
+    const moveBefore = bulk.querySelector<HTMLButtonElement>('[data-bulk="before"]')!;
+    expect(moveBefore.textContent).toContain("Move before…");
+    expect(moveBefore.disabled).toBe(false);
+    moveBefore.click();
+    await nextFrame();
+    dialog = topDialog();
+    expect(dialog.querySelector(".modal-titles h2")?.textContent).toBe("Move 2 tools before");
+    expect(dialog.textContent).toContain("the 2 selected tools should be placed before");
+    const targetRadio = [...dialog.querySelectorAll<HTMLInputElement>('input[type="radio"]')].find(
+      (radio) => radio.value === "t_c",
+    )!;
+    targetRadio.checked = true;
+    targetRadio.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(dialog.querySelector(".mgr-transfer-note")?.textContent).toBe(
+      "The 2 selected tools are placed before “Gamma” · subgroup: Fire protection",
+    );
+    dialog
+      .querySelector<HTMLButtonElement>('.modal-footer button[data-action="move-before"]')!
+      .click();
+    await nextFrame();
+    await nextFrame();
+    const saved = getProjectToolSets().find((entry) => entry.id === set.id)!;
+    expect(saved.tools.map((entry) => entry.id)).toEqual(["t_b", "t_a", "t_d", "t_c", "t_e"]);
+    expect(saved.tools.find((entry) => entry.id === "t_a")?.groupId).toBe(groups[1].id);
+    expect(saved.tools.find((entry) => entry.id === "t_d")?.groupId).toBe(groups[1].id);
+    expect(manager().querySelector(".mgr-bulk-bar")?.textContent).toContain("2 selected");
+    store.undo();
+    expect(getProjectToolSets()).toEqual(before);
+  });
+
+  it("disables Move before for a read-only project while local sets stay writable outside project history", async () => {
+    const projectSet = makeSet("project", {
+      name: "Project set",
+      groups: ["P1", "P2"],
+      tools: [tool("p_a", "Proj A"), tool("p_b", "Proj B"), tool("p_c", "Proj C")],
+    });
+    const projectGroups = getProjectToolSets().find((entry) => entry.id === projectSet.id)!.groups!;
+    assignToolsToGroupForHome("project", projectSet.id, ["p_a"], projectGroups[0].id);
+    assignToolsToGroupForHome("project", projectSet.id, ["p_b"], projectGroups[1].id);
+    assignToolsToGroupForHome("project", projectSet.id, ["p_c"], projectGroups[0].id);
+    const localSet = makeSet("local", {
+      name: "Local set",
+      groups: ["L1", "L2"],
+      tools: [tool("l_a", "Local A"), tool("l_b", "Local B"), tool("l_c", "Local C")],
+    });
+    const localGroups = getLocalToolSets().find((entry) => entry.id === localSet.id)!.groups!;
+    assignToolsToGroupForHome("local", localSet.id, ["l_a"], localGroups[0].id);
+    assignToolsToGroupForHome("local", localSet.id, ["l_b"], localGroups[1].id);
+    assignToolsToGroupForHome("local", localSet.id, ["l_c"], localGroups[0].id);
+    const projectBefore = getProjectToolSets();
+    store.setReadOnly(true);
+    const canUndoBefore = store.canUndo;
+    openManager();
+    await nextFrame();
+
+    manager()
+      .querySelector<HTMLButtonElement>('.mgr-tool-card[data-tool-id="p_c"] .mgr-card-more')!
+      .click();
+    await nextFrame();
+    expect((menuItem("Move before…") as HTMLButtonElement).disabled).toBe(true);
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    await nextFrame();
+    manager()
+      .querySelector<HTMLButtonElement>('.mgr-tool-card[data-tool-id="p_c"] .mgr-card-check')!
+      .click();
+    await nextFrame();
+    expect(
+      (
+        buttonByText(
+          manager().querySelector(".mgr-inspector")!,
+          "Move before…",
+        ) as HTMLButtonElement
+      ).disabled,
+    ).toBe(true);
+
+    // Switching to the local home keeps Move before available in view-only.
+    manager()
+      .querySelector<HTMLElement>(`.mgr-set-row[data-set-id="${localSet.id}"] .mgr-set-select`)!
+      .click();
+    await nextFrame();
+    manager()
+      .querySelector<HTMLButtonElement>('.mgr-tool-card[data-tool-id="l_c"] .mgr-card-more')!
+      .click();
+    await nextFrame();
+    const localItem = menuItem("Move before…") as HTMLButtonElement;
+    expect(localItem.disabled).toBe(false);
+    localItem.click();
+    await nextFrame();
+    const dialog = topDialog();
+    const targetRadio = [...dialog.querySelectorAll<HTMLInputElement>('input[type="radio"]')].find(
+      (radio) => radio.value === "l_b",
+    )!;
+    targetRadio.checked = true;
+    targetRadio.dispatchEvent(new Event("change", { bubbles: true }));
+    dialog
+      .querySelector<HTMLButtonElement>('.modal-footer button[data-action="move-before"]')!
+      .click();
+    await nextFrame();
+    await nextFrame();
+    const localSaved = getLocalToolSets().find((entry) => entry.id === localSet.id)!;
+    expect(localSaved.tools.map((entry) => entry.id)).toEqual(["l_a", "l_c", "l_b"]);
+    expect(localSaved.tools.find((entry) => entry.id === "l_c")?.groupId).toBe(localGroups[1].id);
+    expect(getProjectToolSets()).toEqual(projectBefore);
+    expect(store.canUndo).toBe(canUndoBefore);
+  });
+
+  it("reorders before a target subgroup through reorderToolsForHome and clears membership for an ungrouped target", () => {
+    const set = makeSet("project", {
+      name: "Project set",
+      groups: ["G1", "G2"],
+      tools: [tool("t_a", "A"), tool("t_b", "B"), tool("t_c", "C")],
+    });
+    const groups = getProjectToolSets().find((entry) => entry.id === set.id)!.groups!;
+    assignToolsToGroupForHome("project", set.id, ["t_c"], groups[0].id);
+    const before = getProjectToolSets();
+    expect(reorderToolsForHome("project", set.id, ["t_c"], "t_b", groups[1].id)).toBe(true);
+    let saved = getProjectToolSets().find((entry) => entry.id === set.id)!;
+    expect(saved.tools.map((entry) => entry.id)).toEqual(["t_a", "t_c", "t_b"]);
+    expect(saved.tools.find((entry) => entry.id === "t_c")?.groupId).toBe(groups[1].id);
+    store.undo();
+    expect(getProjectToolSets()).toEqual(before);
+
+    const localSet = makeSet("local", {
+      name: "Local set",
+      groups: ["LG"],
+      tools: [tool("l_a", "LA"), tool("l_b", "LB"), tool("l_c", "LC")],
+    });
+    const localGroup = getLocalToolSets().find((entry) => entry.id === localSet.id)!.groups![0];
+    assignToolsToGroupForHome("local", localSet.id, ["l_a"], localGroup.id);
+    const projectBeforeLocal = JSON.stringify(getProjectToolSets());
+    expect(reorderToolsForHome("local", localSet.id, ["l_a"], "l_c", null)).toBe(true);
+    saved = getLocalToolSets().find((entry) => entry.id === localSet.id)!;
+    expect(saved.tools.map((entry) => entry.id)).toEqual(["l_b", "l_a", "l_c"]);
+    expect(saved.tools.find((entry) => entry.id === "l_a")?.groupId).toBeUndefined();
+    expect(JSON.stringify(getProjectToolSets())).toBe(projectBeforeLocal);
   });
 });
 

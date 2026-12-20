@@ -9,6 +9,7 @@ import {
   changeGroupAction,
   deleteToolsAction,
   exportPreviewAction,
+  moveToolsBeforeAction,
   renameToolAction,
   toggleFavouriteAction,
   transferToolsAction,
@@ -26,6 +27,16 @@ export function showToolMenu(
   tool: ToolChestTool,
 ): void {
   const readOnly = ctx.isReadOnly(home);
+  const currentSet = setsForHome(home).find((entry) => entry.id === setId);
+  const selected = ctx.state.selectedToolIds;
+  const movedTools =
+    currentSet && selected.has(tool.id) && selected.size > 1
+      ? currentSet.tools.filter((entry) => selected.has(entry.id))
+      : [tool];
+  const canMoveBefore = Boolean(
+    currentSet &&
+    currentSet.tools.some((entry) => !movedTools.some((move) => move.id === entry.id)),
+  );
   const other = otherHome(home);
   const copyTargets =
     other === "project"
@@ -46,6 +57,15 @@ export function showToolMenu(
       disabled: readOnly,
       action: () => {
         void transferToolsAction(ctx, "move", [tool]);
+      },
+    },
+    {
+      label: t("toolChest.mgr.toolMenu.moveBefore"),
+      icon: "list",
+      title: t("toolChest.mgr.toolMenu.moveBeforeHint"),
+      disabled: readOnly || !canMoveBefore,
+      action: () => {
+        void moveToolsBeforeAction(ctx, home, setId, movedTools);
       },
     },
     {

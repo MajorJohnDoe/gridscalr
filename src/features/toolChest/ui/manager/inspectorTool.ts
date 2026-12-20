@@ -12,6 +12,7 @@ import {
   assignToolsGroupAction,
   changeGroupAction,
   deleteToolsAction,
+  moveToolsBeforeAction,
   renameToolAction,
   toggleFavouriteAction,
   transferToolsAction,
@@ -40,6 +41,7 @@ export function renderToolInspector(
   tool: ToolChestTool,
 ): void {
   const readOnly = ctx.isReadOnly(home);
+  const canMoveBefore = set.tools.some((entry) => entry.id !== tool.id);
   const title = sectionTitle(t("toolChest.mgr.insp.selectedTool"), clearLink(ctx));
   const preview = el("div", "mgr-insp-preview");
   preview.append(toolPreviewElement(tool, home));
@@ -190,6 +192,12 @@ export function renderToolInspector(
       "move",
       () => void transferToolsAction(ctx, "move", [tool]),
       readOnly,
+    ),
+    mk(
+      t("toolChest.mgr.toolMenu.moveBefore"),
+      "list",
+      () => void moveToolsBeforeAction(ctx, home, set.id, [tool]),
+      readOnly || !canMoveBefore,
     ),
     mk(
       t("toolChest.mgr.toolMenu.copy"),
