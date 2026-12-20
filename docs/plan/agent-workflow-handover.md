@@ -123,7 +123,7 @@ the 61.6 s sequential baseline above.
 - Risk tier: Meta
 - Issue: #635
 - PR: pending independent review (ready PR opened after the local verdict)
-- Commit: pending local candidate (round-2 fixes on top of `96cb2ee78613ce013ed62b254b8004298d13014a`)
+- Commit: pending local candidate (round-3 fixes on top of `511df1060a803dc00a466e1d92e48b71a2612c94`)
 - Schema: unchanged
 
 ### Completed
@@ -163,9 +163,13 @@ the 61.6 s sequential baseline above.
 - R2-3 helper role binding: `scripts/agent-git-cli.mjs` shares parsing; the shell guard rejects any helper `--agent` claim that differs from the active agent role, validates helper Git args under that role, blocks `GRIDSCALR_AGENT_ROLE` environment prefixes and the helper ignores environment role escalation. Worker/reviewer cannot claim conductor; conductor helper form still works.
 - P3 `matchesGlob` in the regression tests now mirrors OpenCode `Tb` including trailing `" .*"` optional matching, with a regression test for `git status *` matching `git status`.
 
+### Round 3 resolution
+- Independent delta review round 3 failed on commit `511df1060a803dc00a466e1d92e48b71a2612c94` with one verified P2 finding (R3-1) only; fixed locally in a new commit on top of it.
+- R3-1 script path aliases: `isAgentGitScript` now normalizes backslashes, duplicate slashes, leading `./`, interior `.` and `..` segments and absolute/relative paths against the worktree root; malformed, glob, sensitive and escaping paths fail closed. `checkNode` uses the same normalized helper decision for path validation and helper role/Git binding, and regression tests cover every alias form for worker/conductor/reviewer plus non-helper `node scripts/*.mjs` commands.
+
 ### Review
-- Reviewer: independent delta review round 2 failed on `96cb2ee78613ce013ed62b254b8004298d13014a`; local fixes committed for round-3 delta re-review
-- Reviewed commit: pending round-3 delta re-review
+- Reviewer: independent delta review round 3 failed on `511df1060a803dc00a466e1d92e48b71a2612c94`; local fix committed for delta re-review
+- Reviewed commit: pending delta re-review
 - Verdict: pending
 - Open P1/P2: pending verification on the new commit
 
@@ -180,6 +184,7 @@ the 61.6 s sequential baseline above.
 - OpenCode 2.1.4 surface verification: a fresh copy of `.opencode/plugins/agent-shell-guard.js` loaded successfully with the permission-evaluate and shell hooks; `opencode debug agents` parsed the three agent configurations and merged permissions. The pre-existing `compaction.buffer` normalization warning is unchanged.
 - Round 1 fix checks: `npx vitest run tests/agentShellGuard.test.ts tests/agentSecurityPolicy.test.ts tests/agentSecurityHardening.test.ts tests/agentShellSecurityRegression.test.ts` — 4 files, 242 tests passed; requested 3-file command `npx vitest run tests/agentShellGuard.test.ts tests/agentSecurityPolicy.test.ts tests/agentSecurityHardening.test.ts` — 3 files, 172 tests passed; `npm run check:local` pass 17/17 in 42.8 s; `npm run check:docs` pass (395 links, 92 images, 42 screenshots); `opencode --version` remains `2.1.4`, and `opencode debug agents` parsed the three roles with top-level `pwd` and `git branch -vv` allow rules. The parent candidate's `check:affected` 16/16 (475.2 s) remains applicable and was not rerun for this targeted security delta per the conductor instruction.
 - Round 2 fix checks: `npx vitest run tests/agentShellGuard.test.ts tests/agentSecurityPolicy.test.ts tests/agentSecurityHardening.test.ts tests/agentShellSecurityRegression.test.ts` — 4 files, 261 tests passed; `npm run check:local` pass 17/17 in 42.4 s; `npm run check:docs` pass (395 links, 92 images, 42 screenshots); `opencode --version` remains `2.1.4`.
+- Round 3 fix checks: `npx vitest run tests/agentShellGuard.test.ts tests/agentSecurityPolicy.test.ts tests/agentSecurityHardening.test.ts tests/agentShellSecurityRegression.test.ts` — 4 files, 262 tests passed; `npm run check:local` pass 17/17 in 41.8 s; `npm run check:docs` pass (395 links, 92 images, 42 screenshots).
 - CI: pending the single push after review.
 
 ### Next

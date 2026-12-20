@@ -2,12 +2,32 @@
  * Pure argument parsing for scripts/agent-git.mjs shared by the helper and the
  * OpenCode shell guard. The helper role is never read from the environment.
  */
+import { posix } from "node:path";
+
 export const AGENT_GIT_SCRIPT = "scripts/agent-git.mjs";
 
-export function isAgentGitScript(script) {
-  if (typeof script !== "string") return false;
-  const normalized = script.replaceAll("\\", "/").replace(/^(?:\.\/)+/, "");
-  return normalized === AGENT_GIT_SCRIPT || normalized.endsWith(`/${AGENT_GIT_SCRIPT}`);
+export function isAgentGitScript(script, root) {
+  if (
+    typeof script !== "string" ||
+    !script ||
+    script.includes("\0") ||
+    script.includes("\n") ||
+    script.includes("\r")
+  ) {
+    return false;
+  }
+  const normalized = script.replaceAll("\\", "/");
+  if (normalized.startsWith("~") || /[*?[\]]/.test(normalized)) return false;
+  const base =
+    typeof root === "string" && root ? root.replaceAll("\\", "/").replace(/\/+$/, "") : "";
+  if (base) {
+    const candidate = /^(?:[A-Za-z]:)?\//.test(normalized)
+      ? posix.normalize(normalized)
+      : posix.normalize(`${base}/${normalized}`);
+    return candidate === `${base}/${AGENT_GIT_SCRIPT}`;
+  }
+  if (/^(?:[A-Za-z]:)?\//.test(normalized)) return false;
+  return posix.normalize(normalized) === AGENT_GIT_SCRIPT;
 }
 
 export function parseAgentGitCli(argv) {

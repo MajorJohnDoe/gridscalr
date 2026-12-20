@@ -98,12 +98,14 @@ function checkNode(role, root, args) {
     return fail("node", "node inline evaluation and options are not allowed");
   if (!/\.(?:mjs|cjs|js|ts)$/.test(script))
     return fail("node", "node must run a repository script file");
+  const helperScript = isAgentGitScript(script, root);
   const problem = pathTokenSafe(script, root);
-  if (problem) return fail("path", problem);
+  const helperParentProblem = helperScript && problem === `path ${script} escapes the worktree`;
+  if (problem && !helperParentProblem) return fail("path", problem);
   for (const token of args.slice(1)) {
     if (isSecretToken(token)) return fail("secret", "sensitive path in node script arguments");
   }
-  if (isAgentGitScript(script)) {
+  if (helperScript) {
     const helperArgs = args.slice(1);
     const roleProblem = agentGitRoleProblem(role, helperArgs);
     if (roleProblem) return fail("role_denied", roleProblem);

@@ -228,7 +228,39 @@ describe("agent-git helper role binding", () => {
     ).toBe(true);
   });
 
+  it("normalizes script path aliases before binding helper role", () => {
+    const aliases = [
+      "scripts//agent-git.mjs",
+      "scripts/./agent-git.mjs",
+      "./scripts//agent-git.mjs",
+      "./scripts/./agent-git.mjs",
+      "scripts/sub/../agent-git.mjs",
+      "/repo/worktree/scripts/agent-git.mjs",
+      "/repo/worktree/scripts/./agent-git.mjs",
+      "/repo/worktree/scripts//sub/../agent-git.mjs",
+      "'scripts\\agent-git.mjs'",
+    ];
+    for (const alias of aliases) {
+      const command = `node ${alias} --agent conductor worktree list`;
+      expect(allowed("worker", command), `worker: ${command}`).toBe(false);
+      expect(allowed("reviewer", command), `reviewer: ${command}`).toBe(false);
+      expect(allowed("conductor", command), `conductor: ${command}`).toBe(true);
+    }
+    const escaped =
+      "node scripts/../../repo/worktree/scripts/agent-git.mjs --agent conductor worktree list";
+    expect(allowed("worker", escaped)).toBe(false);
+    expect(allowed("conductor", escaped)).toBe(false);
+    expect(
+      allowed("worker", "node scripts/.env/../agent-git.mjs --agent conductor worktree list"),
+    ).toBe(false);
+    expect(
+      allowed("conductor", "node scripts/.env/../agent-git.mjs --agent conductor worktree list"),
+    ).toBe(false);
+  });
+
   it("allows normal helper invocations and keeps the helper independent of env role", () => {
+    expect(allowed("worker", "node scripts/worktree-setup.mjs")).toBe(true);
+    expect(allowed("conductor", "node ./scripts/worktree-setup.mjs --browser")).toBe(true);
     expect(allowed("worker", "node scripts/agent-git.mjs status --short")).toBe(true);
     expect(allowed("worker", "node scripts/agent-git.mjs --agent worker status --short")).toBe(
       true,

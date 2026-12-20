@@ -144,7 +144,10 @@ worker role (pass `--agent conductor` for conductor worktree/branch cleanup or
 before spawning Git, and fails closed on an unknown role. The OpenCode shell
 guard binds helper invocations to the active agent role: any `--agent` value
 that differs from the event role is denied, and `GRIDSCALR_AGENT_ROLE` is
-blocked in environment prefixes and ignored by the helper.
+blocked in environment prefixes and ignored by the helper. Script path aliases
+(duplicate slashes, `.`/`..` segments, leading `./`, backslashes and absolute
+worktree paths) are normalized before this helper binding, while malformed,
+glob and escaping paths fail closed.
 `unsafeGitConfigLines()` is the pure audit used by the tests for repo-controlled
 `filter.*`, `include.path`, `core.fsmonitor`, `core.hooksPath`, `core.sshCommand`,
 shell aliases, external diff/textconv and credential helpers. Avoid
