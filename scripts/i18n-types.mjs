@@ -25,7 +25,7 @@ async function main() {
   const catalog = JSON.parse(await readFile(catalogPath, "utf8"));
   const source = renderTypes(catalog);
   if (process.argv.includes("--check")) {
-    let current = "";
+    let current;
     try {
       current = await readFile(typesPath, "utf8");
     } catch {

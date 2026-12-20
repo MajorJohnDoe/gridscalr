@@ -53,10 +53,18 @@ acceptance criteria:
 
 Run the local gate and the focused suites for what changed:
 
-- `npm run check:local` before handing off: guards, docs, format, lint, i18n,
-  themes, `tsc`, the full unit suite and the build;
-- `npm run check:full` once before returning `local-ready`: the dependency
-  audit, every browser and accessibility suite, the performance budget and Rust;
+- `npm run check:local` before handing off: the parallel fast lane — guards,
+  docs, site build/check, format, lint, i18n, themes, unit/robustness suites and
+  the build (one `tsc --noEmit` through `npm run build`);
+- `npm run check:affected` before handing off: focused suites selected by the
+  changed files against the base ref plus working tree, with a conservative
+  fallback for global/config/shared/unknown files (it never silently skips
+  relevant suites);
+- `npm run check:full` for broad, release or offline CI-equivalent verification
+  (a gate/CI change, a release candidate, or when a focused suite needs the full
+  offline path): the fast lane with one coverage run instead of unit tests, then
+  the dependency audit, browser/accessibility suites, performance budget and
+  Rust;
 - the focused suites this change can break, as listed in `AGENTS.md`
   (`tests/robustness/` for save, lease, recovery and path work; `test:visual` and
   the matching browser suite for rendered or interaction changes;

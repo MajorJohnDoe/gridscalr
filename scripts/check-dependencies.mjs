@@ -123,7 +123,7 @@ async function readReport(path) {
   try {
     return JSON.parse(await readFile(resolve(process.cwd(), path), "utf8"));
   } catch (error) {
-    throw new Error(`Could not read the saved report ${path}: ${error.message}`);
+    throw new Error(`Could not read the saved report ${path}: ${error.message}`, { cause: error });
   }
 }
 

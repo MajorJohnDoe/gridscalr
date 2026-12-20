@@ -266,7 +266,7 @@ if (!english) {
   }
 }
 
-let generatedTypes = "";
+let generatedTypes;
 try {
   generatedTypes = await readFile(typesPath, "utf8");
 } catch {
@@ -292,7 +292,7 @@ for (const hit of hits) {
   current.get(hit.file).add(hit.value);
 }
 
-let baseline = {};
+let baseline;
 try {
   baseline = JSON.parse(await readFile(baselinePath, "utf8"));
 } catch {

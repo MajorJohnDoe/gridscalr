@@ -1,14 +1,16 @@
 # Testing, fuzzing and visual review
 
 GridScalr uses several test layers. Run the focused command for the area you
-changed, then `npm run check:local` before you push and `npm run check:full`
-before a release.
+changed, then `npm run check:local` and `npm run check:affected` before you push.
+`npm run check:full` is broad, release or offline CI-equivalent verification.
 
 | Command | Covers |
 | --- | --- |
 | `npm run setup:worktree` | Prepares a phase worktree: replaces a symlinked `node_modules` with a real `npm ci --prefer-offline` install and leaves a real one alone. `--browser` also installs Chromium with the CI retry and fallback. |
-| `npm run check:local` | The pre-push fast lane: every guard, docs, site build and check, formatting, lint, translations, themes, the type check, the full Vitest unit and robustness suites and the production build. No browser, Rust or network audit. |
-| `npm run check:full` | `check:local` plus the dependency audit, coverage, every browser and accessibility suite, the performance budget and `cargo fmt --check`, `cargo check` and `cargo test --lib`. |
+| `npm run check:local` | The parallel pre-push fast lane: every guard, docs, site build and check, formatting, lint, translations, themes, the Vitest unit and robustness suites and the production build (which includes the one `tsc --noEmit`). Bounded concurrency, buffered non-interleaved output, clear PASS/FAIL/SKIP summary, fail-fast by default (`--no-fail-fast`, `--concurrency <n>`); dependent steps stay ordered. No browser, Rust or network audit. |
+| `npm run check:affected` | Focused suites selected by changed files against a base ref plus staged/unstaged/untracked files: UI -> browser suites; save/page/source -> `tests/robustness/`; Rust -> cargo fmt/check/test; visual/docs-capture -> visual and docs-capture dry run. Global/config/shared/unknown files and failed diffs fall back conservatively. `--base <ref>`, `--list`. |
+| `npm run check:full` | Broad/release/offline verification: the fast lane with unit tests replaced by one coverage run, plus the dependency audit, every browser and accessibility suite, the performance budget and `cargo fmt --check`, `cargo check` and `cargo test --lib`. Full-only steps run sequentially. |
+| `npm run workflow:metrics` | Read-only CI/PR workflow metrics: p50/p95 per lane, failed/cancelled %, runs per merged PR, PR size, review rounds and findings from verdict comments, review-to-merge time, reverts, AGENTS.md size and explicit unavailable local-only fields. `--input <json>` is offline and needs no secrets. |
 | `npm test -- --run` | Model, I/O, project-file, source-storage, report, PDF, geometry and package logic in Node, including `tests/robustness/`. |
 | `npm run test:robustness` | The robustness gate only: seeded page and save sequences, concurrent and crash-safe writes, the schema 1–33 migration corpus, source storage and empty projects. |
 | `npm run test:coverage` | The same suite with V8 coverage and the CI thresholds. |
@@ -37,23 +39,51 @@ before a release.
 
 ## Local gate, worktree setup and CI lanes
 
-`npm run check:local` runs the pre-push gate in about the same order as the CI
-fast lane: `check:versions`, `check:file-budgets`, `check:write-sites`,
-`check:modules`, `check:cycles`, `check:security`, `check:actions`,
-`check:docs`, `site:build`, `site:check`, `format:check`, `lint`, `check:i18n`,
-`check:themes`, `tsc --noEmit`, `npm test -- --run`, `test:robustness` and
-`npm run build`. It streams each step, stops at the first failure and prints a
-pass/fail summary with a non-zero exit. It never installs Chromium, never runs
-Rust and never reaches the network.
+`npm run check:local` runs the pre-push fast lane from the shared catalogue in
+`scripts/gate-steps.mjs`: `check:versions`, `check:file-budgets`,
+`check:write-sites`, `check:modules`, `check:cycles`, `check:security`,
+`check:actions`, `check:docs`, `site:build`, `site:check` (after `site:build`),
+`format:check`, `lint`, `check:i18n`, `check:themes`, `npm test -- --run`,
+`test:robustness` and `npm run build`. Independent steps run in a parallel pool
+(default concurrency 4; `--concurrency <n>` or `GRIDSCALR_GATE_CONCURRENCY`),
+each step's output is buffered and printed as one non-interleaved block when it
+finishes, and the final summary lists PASS/FAIL/SKIP with durations. It fails
+fast by default (`--fail-fast`); `--no-fail-fast` runs every remaining step and
+still exits non-zero if any failed. Dependent steps stay ordered. `npm run build`
+is `tsc --noEmit && vite build`, so the production build is the one
+`tsc --noEmit` per lane and there is no duplicate type-check step. It never
+installs Chromium, never runs Rust and never reaches the network.
 
-`npm run check:full` appends `check:dependencies`, `test:coverage`, the browser
-suites (`test:ui`, `test:tabs`, `test:import`, `test:canvas`, `test:count`,
-`test:touch`, `test:csp`, `test:a11y`, `test:touch-targets`, `test:ui-scale`,
-`test:visual`), `check:performance` and `cargo fmt --check`, `cargo check` and
-`cargo test --lib` in `src-tauri`. Use it when a change touches the canvas, a
-dialog, a theme, the PDF/TIF import or export paths, an accessibility surface or
-the Rust shell. CI remains authoritative; it runs the same lists on the pull
-request head.
+`npm run check:affected` classifies the changed files against a base ref
+(default `origin/main`, then `main`, then `HEAD`; `--base <ref>`) plus staged,
+unstaged and untracked files. UI changes select the browser suites; save, page
+and source changes select `tests/robustness/`; Rust changes select
+`cargo fmt --check`, `cargo check` and `cargo test --lib`; visual/docs-capture
+changes select `test:visual` and the `test:docs-capture` dry run. Global,
+config, shared or unknown files and a failed diff fall back conservatively to
+every focused suite instead of skipping one. `--list` prints the selected step
+ids without running them. `tests/affectedRules.test.ts` covers the mapping, the
+base-ref and working-tree collection and the fallback.
+
+`npm run check:full` uses the full channel: the local fast lane with
+`unit-tests` replaced by exactly one `test:coverage` run, then
+`check:dependencies`, `coverage`, the browser suites (`test:ui`, `test:tabs`,
+`test:import`, `test:canvas`, `test:count`, `test:touch`, `test:csp`,
+`test:a11y`, `test:touch-targets`, `test:ui-scale`, `test:visual`),
+`check:performance` and `cargo fmt --check`, `cargo check` and `cargo test --lib`
+in `src-tauri`. Full-only steps are exclusive and run sequentially after the
+fast steps (browser suites share the Vite port and cargo commands share the
+target lock). Use it for broad, release or offline CI-equivalent verification,
+for example a change to the gate itself or a release candidate; the per-push
+loop is `check:local` plus `check:affected`. CI remains authoritative on the
+pull request head.
+
+The CI workflow consumes the same catalogue through `scripts/run-gate.mjs`
+(`--channel ci-fast`, `--channel ci-full-frontend`, `--step dependencies`,
+`--step rust-format`/`rust-check`/`rust-tests`). `tests/gateSteps.test.ts`
+proves local/full/CI parity — a step missing from either side fails — and that
+the full and CI full lanes run exactly one coverage step and one `tsc --noEmit`
+through the production build. `npm run lint` also lints `scripts/`.
 
 The CI workflow computes a `ui` and a `rust` change class before the jobs run:
 
@@ -70,6 +100,19 @@ The CI workflow computes a `ui` and a `rust` change class before the jobs run:
 - a docs-only change therefore skips the browser suites, the Rust build and the
   desktop matrix while the required `Frontend tests and build` and
   `Rust format and check` checks still report success.
+
+### Agent workflow metrics
+
+`npm run workflow:metrics` reports CI p50/p95 durations per fast/full lane,
+failed/cancelled percentages, runs per merged PR, PR size, review rounds and
+findings from `<!-- gridscalr-review -->` verdict comments, review-to-merge
+time, reverts and AGENTS.md lines/bytes. Local-only fields (worker context
+tokens and compactions) are reported explicitly as unavailable. The collector
+uses only read-only `gh` list/view queries and local `git show`/`git log`; pass
+`--input <file>` to aggregate a normalized JSON fixture without network or
+secrets, or `--since <ISO> --base <ref> --limit <n> --pr-limit <n> --json` for a
+reproducible baseline. The pre-B1 baseline at `main@39f4f3f2` is recorded in
+[`plan/agent-workflow-handover.md`](plan/agent-workflow-handover.md).
 
 ### Worktree `node_modules` and the PDF.js worker
 

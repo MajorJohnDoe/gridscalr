@@ -245,9 +245,18 @@ Prepare a worktree once with `npm run setup:worktree`. It replaces a
 import in Vitest, so the full suite cannot run otherwise. Then:
 
 ```bash
-npm run check:local   # before every push: guards, docs, format, lint, i18n, themes, tsc, full unit suite, build
-npm run check:full    # once before the PR is marked ready: audit, browser/a11y/touch/UI-scale/visual, performance, Rust
+npm run check:local     # parallel fast lane: guards, docs, site, format, lint, i18n, themes, unit/robustness suites, build (includes one tsc)
+npm run check:affected  # focused suites selected by changed files; conservative fallback for global/unknown files
+npm run check:full      # broad/release/offline verification: dependency audit, single coverage run, browser/a11y/touch/UI-scale/visual, performance, Rust
 ```
+
+Workers run `npm run check:local` plus `npm run check:affected` before returning
+or pushing. `npm run check:full` is reserved for broad, release or offline
+CI-equivalent verification, or when a phase changes the gate itself; it runs the
+local fast lane with unit tests replaced by one coverage run and full-only steps
+sequentially. The step catalogue lives in `scripts/gate-steps.mjs` and is shared
+by `check:local`, `check:full`, CI (`scripts/run-gate.mjs`) and the parity test.
+`npm run lint` also covers `scripts/`.
 
 Add what the change actually affects:
 
@@ -339,8 +348,9 @@ changes may be edited and committed directly.
   Rust/package or release tooling. Full loop, full gates, an independent review
   per phase.
 - **Feature tier** — a new module or user-facing UI with no schema change. One
-  issue, one worktree, one PR, `check:local` before the push and `check:full`
-  before marking ready, and one independent review before merge.
+  issue, one worktree, one PR, `check:local` plus `check:affected` before the
+  push, broad/release `check:full` when required, and one independent review
+  before merge.
 - **Small** — documentation, links, formatting, routine dependency bumps and
   small fixes. Direct pull request; the conductor runs the fast gate and reviews
   the diff itself.
@@ -395,7 +405,8 @@ The reusable prompts live in
 - **One PR per issue, one review before push, one push per candidate.** The
   worker reads `AGENTS.md`, the plan and ADRs, the issue and the relevant docs;
   creates a branch; implements; adds tests and documentation; commits locally;
-  runs `check:local`, then `check:full`; and returns `local-ready` without
+  runs `check:local` and `check:affected` (plus `check:full` for broad, release,
+  offline or gate-changing verification) and returns `local-ready` without
   pushing. The conductor runs the independent review on that exact local commit.
   P1 and P2 findings are fixed locally; when the verdict is `pass` or
   `pass-with-findings`, the worker pushes the branch once and opens a ready PR
@@ -446,7 +457,7 @@ The reusable prompts live in
   migration is a stop condition.
 - **Handover.** Update `docs/plan/<effort>-handover.md` after every phase with
   the risk tier, phase, issue, PR, commit, completed work, modules, decisions,
-  findings, the `check:local`/`check:full` results and the next phase. Start it
+  findings, the `check:local`/`check:affected`/`check:full` results and the next phase. Start it
   with a short state header (current phase, base SHA, next step, open findings)
   followed by an append-only phase log; archive old phases so the conductor
   reads only the current state. Update the epic checklist after each merge.
@@ -514,7 +525,7 @@ do not change the released version must not change the version shown on the site
 
 ## CI and build hosts
 
-- `.github/workflows/ci.yml` has a fast lane and a full lane. The fast lane runs on every push and draft pull request: dependency audit, guards, documentation, site build/check, formatting, lint, translations, themes, unit tests and build. The full lane runs when the pull request is not a draft and on a push to `main` that changes code: browser and accessibility suites, coverage, performance, Rust formatting, checking and tests, and the three-platform desktop build. Changed-file classification skips the heavy lanes for docs-only changes and skips the Rust/desktop work when no Rust or desktop file changed. The required checks are `Frontend tests and build` and `Rust format and check`; both always report, even when their heavy steps are skipped. The `Review verdict` job always runs on pull requests and merge groups: it reads `scripts/review-verdict.mjs` from the base commit and warns in observe mode until the repository variable `REVIEW_VERDICT_ENFORCE=true` is set, then it fails closed; add it to the required checks after observing a few PRs. Local use is `npm run check:local` before a push and `npm run check:full` before marking a PR ready.
+- `.github/workflows/ci.yml` has a fast lane and a full lane driven by the shared catalogue in `scripts/gate-steps.mjs` through `scripts/run-gate.mjs`. The fast lane runs on every push and draft pull request: guards, documentation, site build/check, formatting, lint, translations, themes, unit/robustness tests and build (one `tsc --noEmit` through `npm run build`). The full lane runs when the pull request is not a draft and on a push to `main` that changes code: it replaces the unit run with one coverage run, then runs the browser/accessibility suites, performance, the dependency audit, Rust formatting/checking/tests and the three-platform desktop build. Changed-file classification skips the heavy lanes for docs-only changes and skips the Rust/desktop work when no Rust or desktop file changed. The required checks are `Frontend tests and build` and `Rust format and check`; both always report, even when their heavy steps are skipped. The `Review verdict` job always runs on pull requests and merge groups: it reads `scripts/review-verdict.mjs` from the base commit and warns in observe mode until the repository variable `REVIEW_VERDICT_ENFORCE=true` is set, then it fails closed; add it to the required checks after observing a few PRs. Local use is `npm run check:local` plus `npm run check:affected` before a push; `npm run check:full` is broad/release/offline verification.
 - CI keeps one authoritative run per branch: the `concurrency` group with `cancel-in-progress` cancels a superseded run when a branch is rebased or re-pushed, so a phase cannot accumulate competing runs. Every job has a `timeout-minutes` cap.
 - The system-package and Playwright installation steps retry three times with a five-minute cap per attempt. A failure there is a **runner or mirror problem, not a code failure**: re-run the job, and if it repeats, record an environment finding instead of changing code to chase it. Changing application code to satisfy a broken package mirror has happened once and cost hours.
 - `.github/workflows/docs-capture.yml` runs the documentation screenshot dry run (`npm run test:docs-capture`) weekly, on demand and on a pull request labelled `docs-capture`. It writes the images to a temporary folder and never rewrites `docs/screenshots/`, so a renamed panel or accessible name breaks a labelled or scheduled run instead of the next documentation pass. It is not part of every pull request.
@@ -952,6 +963,15 @@ scripts/file-budget-rules.mjs pure budget scope, exception and --update rules
 scripts/check-module-boundaries.mjs foundation feature index, deep-import and Rust command-cap guard
 scripts/check-cycles.mjs   runtime import-cycle gate over src
 scripts/check-cycles.d.mts declaration for the cycle-gate pure exports
+scripts/gate-steps.mjs     shared local/full/CI gate step catalogue and channels
+scripts/gate-parity.mjs    pure local/full/CI channel parity checks
+scripts/gate-runner.mjs    bounded parallel/exclusive gate executor and summary formatter
+scripts/check-local.mjs    check:local/check:full CLI over the gate catalogue
+scripts/run-gate.mjs       CI/generic gate channel and single-step CLI
+scripts/affected-rules.mjs pure changed-file classification for check:affected
+scripts/check-affected.mjs check:affected CLI (base ref + working tree, conservative fallback)
+scripts/workflow-metrics-rules.mjs pure workflow-metrics parsers and aggregation
+scripts/workflow-metrics.mjs read-only workflow-metrics CLI and baseline collector
 scripts/check-write-sites.mjs ratchet for inline project writes inside store.mutate closures
 scripts/write-site-rules.mjs pure write-site analyzer and budget rules
 write-sites.json          reviewed per-file inline-write baseline (currently store.ts only)
@@ -1017,6 +1037,9 @@ When adding a layer or item operation, put lock and visibility semantics in `src
 - `npm run check:modules` enforces the foundation feature `index.ts` surfaces and the Rust command cap in `rust-commands.json`; `tests/rustModuleRules.test.ts` proves the cap, the stale exception and the undeclared-module cases.
 - `npm run check:cycles` follows value imports and value re-exports across `src` and fails on any runtime import cycle; type-only cycles are ignored. `tests/cycleGate.test.ts` proves the parser, the directory-index resolution and the live-repository baseline.
 - `npm run check:actions` requires every remote `uses:` reference in `.github/workflows` to be a full 40-character commit SHA with a `# <version>` comment, so a moved tag cannot change the release build. `tests/actionPins.test.ts` proves the tag, branch, short-SHA and missing-comment failures. The bump procedure is in `docs/releasing.md`.
+- `npm run check:affected` maps changed files (against a base ref plus staged, unstaged and untracked files) to focused suites: UI to browser suites, save/page/source to `tests/robustness/`, Rust to `cargo fmt --check`/`cargo check`/`cargo test --lib`, visual/docs-capture to `test:visual` and the docs-capture dry run. Unknown, global, config, shared and failed-diff inputs fall back conservatively to every focused suite. `tests/affectedRules.test.ts` proves the mapping, base-ref/working-tree collection and conservative fallback.
+- `tests/gateSteps.test.ts` proves the shared gate catalogue, local/full/CI channel parity (a step missing on either side fails), one coverage run and one `tsc --noEmit` per lane, ordered dependencies, bounded concurrency, fail-fast and non-fail-fast scheduling, exclusive full steps and the CI workflow wiring. `npm run lint` includes `scripts/`.
+- `npm run workflow:metrics` collects read-only CI/PR workflow metrics (`--input` reads a local fixture without network or secrets); `tests/workflowMetrics.test.ts` proves the deterministic parsers and aggregation, including explicit unavailable local-only fields. The baseline is recorded in `docs/plan/agent-workflow-handover.md`.
 - The `Review verdict` CI job runs `scripts/review-verdict.mjs` on `pull_request` and `merge_group` events. It requires a `<!-- gridscalr-review -->` PR comment whose `Reviewed-commit` is the current head SHA, whose `Verdict` is `pass` or `pass-with-findings`, and whose `Open P1/P2` is `none`; the latest marked comment wins. It is in observe mode until the repository variable `REVIEW_VERDICT_ENFORCE=true`; `tests/reviewVerdict.test.ts` proves valid, stale, fail, missing, wrong-SHA, open-P1/P2 and latest-wins cases.
 - `npm run check:dependencies` runs `npm audit` and `cargo audit` and applies the reviewed `security/dependency-allowlist.json`; it fails on a new moderate-or-higher advisory, an expired or stale entry and an unreadable audit report, and writes its summary and reports to CI. `tests/dependencyGate.test.ts` proves the threshold, acceptance, expiry and fail-closed rules with synthetic reports.
 - `cargo test --manifest-path src-tauri/Cargo.toml --lib` covers atomic saves and project-package create/inspect/extract, manifest checks, checksums, cancellation and ZIP limits. It runs on the Ubuntu `rust` job and on every `desktop` matrix entry; `src-tauri/src/path_guard_windows_tests.rs` adds the Windows-only cases (verbatim prefix, case-insensitive volume, trailing dot, drive-relative, UNC, junction).

@@ -90,6 +90,7 @@ export async function launchBrowser(options = {}) {
   } catch (error) {
     throw new Error(
       `Could not launch Chromium. Run "npx playwright install chromium" once and try again.\n${error}`,
+      { cause: error },
     );
   }
 }

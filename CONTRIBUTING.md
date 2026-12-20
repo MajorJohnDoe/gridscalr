@@ -52,18 +52,36 @@ npm run setup:worktree          # real npm ci install; leaves a real node_module
 npm run setup:worktree -- --browser   # also install Chromium for the browser suites
 ```
 
-Run the same fast gate as CI from the repository root:
+Run the same fast gate as CI plus the affected-file suites from the repository
+root:
 
 ```bash
 npm run check:local
+npm run check:affected
 ```
 
-It covers the guard scripts, documentation, the site build and check,
-formatting, lint, translations, themes, the TypeScript check, the full Vitest
-unit suite, the robustness suite and the production build. Before a larger pull
-request or a release, run the full gate, which adds the dependency audit, the
-coverage suite, every browser and accessibility suite, the performance budget
-and the Rust format, check and test commands:
+`npm run check:local` is the parallel fast lane from the shared step catalogue
+in `scripts/gate-steps.mjs`. It covers the guard scripts, documentation, the
+site build and check, formatting, lint, translations, themes, the Vitest unit
+and robustness suites and the production build (which includes the one
+`tsc --noEmit`). Independent steps run in a bounded pool with buffered,
+non-interleaved output, a PASS/FAIL/SKIP summary and fail-fast by default
+(`--no-fail-fast` continues after failures; `--concurrency <n>` changes the
+pool size). `npm run check:affected` maps changed files against a base ref plus
+staged, unstaged and untracked files to focused suites: UI changes select the
+browser suites, save/page/source changes select `tests/robustness/`, Rust
+changes select `cargo fmt --check`, `cargo check` and `cargo test --lib`, and
+visual/docs-capture changes select `test:visual` and the docs-capture dry run.
+Global, config, shared or unknown files and a failed diff fall back
+conservatively to every focused suite. Use `--base <ref>` to compare with
+another base and `--list` to print the selected steps. See
+[`docs/testing.md`](docs/testing.md#local-gate-worktree-setup-and-ci-lanes) and
+`AGENTS.md` for the full contract.
+
+For broad, release or offline CI-equivalent verification, run the full gate. It
+runs the fast lane with the unit step replaced by one coverage run, then the
+dependency audit, every browser and accessibility suite, the performance budget
+and the Rust format, check and test commands; full-only steps run sequentially:
 
 ```bash
 npm run check:full
