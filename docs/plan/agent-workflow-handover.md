@@ -123,7 +123,7 @@ the 61.6 s sequential baseline above.
 - Risk tier: Meta
 - Issue: #635
 - PR: pending independent review (ready PR opened after the local verdict)
-- Commit: pending local candidate (round-1 fixes on top of `6b92ec92de105c5c82ba48ded34bc32dd8815efb`)
+- Commit: pending local candidate (round-2 fixes on top of `96cb2ee78613ce013ed62b254b8004298d13014a`)
 - Schema: unchanged
 
 ### Completed
@@ -156,9 +156,16 @@ the 61.6 s sequential baseline above.
 - P1 the plugin now enforces the policy on the complete shell command through `ctx.tool.hook("execute.before")`, failing closed on malformed/missing command input and refusing to load without the hook; tests simulate the scanner's resource-only event and cover `export`/`declare`/`readonly`, env-prefix and `cd` poisoning plus normal authoring commands.
 - P3 fixed the duplicate `core.hookspath` override (platform null device), made `agent-git.mjs` role-selectable with explicit `--agent <role>` and fail-closed unknown roles (conductor instructions updated), and aligned `pwd`/`git branch -vv` across config, guard and normal corpus. No P3s deferred.
 
+### Round 2 resolution
+- Independent delta review round 2 failed on commit `96cb2ee78613ce013ed62b254b8004298d13014a` with one P1, two P2 findings and one P3 note; all are fixed locally in a new commit on top of it.
+- R2-1 digit-prefixed short clusters: `scanShortToken` no longer short-circuits on a leading digit, so `-1O...`, `-1f.env` and mixed clusters reach forbidden/file/arg-taking handling; regression cases cover all roles.
+- R2-2 long file-option abbreviations: file-taking long options resolve unique Git prefixes (including `--cont`, `--ignore-revs`, `--exclude-f`, `--exclude-p`, `--tem`, `--fil`, `--pathspec-from`) and validate the extracted value with `pathTokenSafe`, catching `.git`, secret and outside-root values for `--opt=value` and `--opt value`; ambiguous file-option prefixes fail closed. Normal read-only and commit flags remain allowed.
+- R2-3 helper role binding: `scripts/agent-git-cli.mjs` shares parsing; the shell guard rejects any helper `--agent` claim that differs from the active agent role, validates helper Git args under that role, blocks `GRIDSCALR_AGENT_ROLE` environment prefixes and the helper ignores environment role escalation. Worker/reviewer cannot claim conductor; conductor helper form still works.
+- P3 `matchesGlob` in the regression tests now mirrors OpenCode `Tb` including trailing `" .*"` optional matching, with a regression test for `git status *` matching `git status`.
+
 ### Review
-- Reviewer: independent review round 1 failed on `6b92ec92de105c5c82ba48ded34bc32dd8815efb`; local fixes committed for delta re-review
-- Reviewed commit: pending round-2 delta re-review
+- Reviewer: independent delta review round 2 failed on `96cb2ee78613ce013ed62b254b8004298d13014a`; local fixes committed for round-3 delta re-review
+- Reviewed commit: pending round-3 delta re-review
 - Verdict: pending
 - Open P1/P2: pending verification on the new commit
 
@@ -172,6 +179,7 @@ the 61.6 s sequential baseline above.
 - `check:full`: not run locally; this change does not alter the CI workflow, gate catalogue or cross-platform runtime code, and `check:affected` already ran every focused browser, accessibility, visual, docs-capture and Rust suite. Full CI (including the single coverage run and dependency audit) runs on the exact pushed head SHA.
 - OpenCode 2.1.4 surface verification: a fresh copy of `.opencode/plugins/agent-shell-guard.js` loaded successfully with the permission-evaluate and shell hooks; `opencode debug agents` parsed the three agent configurations and merged permissions. The pre-existing `compaction.buffer` normalization warning is unchanged.
 - Round 1 fix checks: `npx vitest run tests/agentShellGuard.test.ts tests/agentSecurityPolicy.test.ts tests/agentSecurityHardening.test.ts tests/agentShellSecurityRegression.test.ts` — 4 files, 242 tests passed; requested 3-file command `npx vitest run tests/agentShellGuard.test.ts tests/agentSecurityPolicy.test.ts tests/agentSecurityHardening.test.ts` — 3 files, 172 tests passed; `npm run check:local` pass 17/17 in 42.8 s; `npm run check:docs` pass (395 links, 92 images, 42 screenshots); `opencode --version` remains `2.1.4`, and `opencode debug agents` parsed the three roles with top-level `pwd` and `git branch -vv` allow rules. The parent candidate's `check:affected` 16/16 (475.2 s) remains applicable and was not rerun for this targeted security delta per the conductor instruction.
+- Round 2 fix checks: `npx vitest run tests/agentShellGuard.test.ts tests/agentSecurityPolicy.test.ts tests/agentSecurityHardening.test.ts tests/agentShellSecurityRegression.test.ts` — 4 files, 261 tests passed; `npm run check:local` pass 17/17 in 42.4 s; `npm run check:docs` pass (395 links, 92 images, 42 screenshots); `opencode --version` remains `2.1.4`.
 - CI: pending the single push after review.
 
 ### Next

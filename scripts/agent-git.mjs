@@ -6,13 +6,17 @@
  * Applies the same role allowlist as the OpenCode shell guard, prepends
  * --no-pager and the safe configuration overrides, and supplies the hardened
  * environment. The default role is worker; pass --agent conductor or
- * --agent reviewer explicitly so role checks stay fail-closed.
+ * --agent reviewer explicitly so role checks stay fail-closed. The role is
+ * never taken from an environment variable.
  */
 import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
 import { evaluateGitArgs } from "./agent-shell-policy.mjs";
 import { hardenedGitArgs, hardenedGitEnv } from "./agent-git-hardening.mjs";
 import { invokedDirectly } from "./scriptEntry.mjs";
+import { parseAgentGitCli } from "./agent-git-cli.mjs";
+
+export { parseAgentGitCli };
 
 const USAGE = `Usage: node scripts/agent-git.mjs [--agent <role>] <git arguments>
 
@@ -20,27 +24,9 @@ Roles: worker (default), conductor, reviewer.
 
 Runs git with --no-pager, core.fsmonitor=false, safe.bareRepository=explicit,
 core.hooksPath=/dev/null and a non-interactive environment. The selected role's
-shell allowlist is enforced before spawning git.`;
-
-export function parseAgentGitCli(argv, env = process.env) {
-  let agent = env.GRIDSCALR_AGENT_ROLE ?? "worker";
-  let index = 0;
-  while (index < argv.length) {
-    const arg = argv[index];
-    if (arg === "--agent") {
-      agent = argv[index + 1] ?? "";
-      index += 2;
-      continue;
-    }
-    if (arg.startsWith("--agent=")) {
-      agent = arg.slice("--agent=".length);
-      index += 1;
-      continue;
-    }
-    break;
-  }
-  return { agent, args: argv.slice(index) };
-}
+shell allowlist is enforced before spawning git; the role is never read from the
+environment, and the OpenCode guard rejects a --agent value that differs from
+the active role.`;
 
 export function runAgentGit(
   args,

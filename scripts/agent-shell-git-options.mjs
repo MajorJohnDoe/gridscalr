@@ -31,6 +31,10 @@ const READ_ONLY_FILE_LONG = new Set([
   "--exclude-per-directory",
   "--file",
 ]);
+const READ_ONLY_FILE_LONG_SAFE_EXACT = {
+  blame: new Set(["--ignore-rev"]),
+  "ls-files": new Set(["--exclude"]),
+};
 const READ_ONLY_SHORT = {
   grep: { argTaking: new Set(["e", "f", "A", "B", "C", "m"]), file: new Set(["f"]) },
   blame: { argTaking: new Set(["S", "L", "C", "M"]), file: new Set(["S"]) },
@@ -92,7 +96,6 @@ export function scanShortToken(token, { argTaking, forbidden, file }) {
       };
     }
     if (argTaking.has(flag)) return { kind: "arg", flag, flags };
-    if (index === 0 && /[0-9]/.test(flag)) return { kind: "flags", flags };
     flags.push(flag);
   }
   return { kind: "flags", flags };
@@ -115,15 +118,42 @@ function commonTokenProblem(token) {
   return null;
 }
 
-function checkLongOption(token, rest, index, root, forbiddenLong, fileLong, command) {
+function resolveFileLongOption(name, fileLong, safeExact) {
+  if (safeExact.has(name)) return { kind: "none" };
+  if (fileLong.has(name)) return { kind: "file", option: name };
+  const matches = [...fileLong].filter((option) => option.startsWith(name));
+  if (matches.length === 0) return { kind: "none" };
+  if (matches.length > 1) return { kind: "ambiguous" };
+  return { kind: "file", option: matches[0] };
+}
+
+function checkLongOption(
+  token,
+  rest,
+  index,
+  root,
+  forbiddenLong,
+  fileLong,
+  command,
+  safeExact = new Set(),
+) {
   const long = parseLongOption(token);
   if (!long) return null;
   if (matchesForbiddenLong(long.name, forbiddenLong)) {
     return fail("git", `git ${command} option ${long.name} is not allowed`);
   }
-  if (!fileLong.has(long.name)) return null;
+  const resolved = resolveFileLongOption(long.name, fileLong, safeExact);
+  if (resolved.kind === "ambiguous") {
+    return fail("git", `git ${command} option ${long.name} is ambiguous and not allowed`);
+  }
+  if (resolved.kind !== "file") return null;
   const value = readPathValue(long, rest, index);
-  const problem = validatePath(value, root, "path", `git ${command} ${long.name} needs a path`);
+  const problem = validatePath(
+    value,
+    root,
+    "path",
+    `git ${command} ${resolved.option} needs a path`,
+  );
   if (problem) return problem;
   if (!long.hasValue) rest[index + 1] = undefined;
   return null;
@@ -151,6 +181,7 @@ function checkShortOption(token, rest, index, root, config, forbiddenShort, comm
 function checkReadOnly(subcommand, rest, root) {
   const config = READ_ONLY_SHORT[subcommand] ?? {};
   const forbiddenShort = new Set(["O"]);
+  const safeFileExact = READ_ONLY_FILE_LONG_SAFE_EXACT[subcommand] ?? new Set();
   let positionalOnly = false;
   for (let index = 0; index < rest.length; index += 1) {
     const token = rest[index];
@@ -177,6 +208,7 @@ function checkReadOnly(subcommand, rest, root) {
       READ_ONLY_FORBIDDEN_LONG,
       READ_ONLY_FILE_LONG,
       subcommand,
+      safeFileExact,
     );
     if (longProblem) return longProblem;
     const shortProblem = checkShortOption(

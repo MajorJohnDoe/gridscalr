@@ -2,14 +2,14 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { describe, expect, it } from "vitest";
-import { evaluateGitArgs } from "../scripts/agent-shell-policy.mjs";
+import { evaluateGitArgs, evaluateShellCommand } from "../scripts/agent-shell-policy.mjs";
 import {
   devNullPath,
   hardenedGitArgs,
   hardenedGitEnv,
   unsafeGitConfigLines,
 } from "../scripts/agent-git-hardening.mjs";
-import { runAgentGit } from "../scripts/agent-git.mjs";
+import { parseAgentGitCli, runAgentGit } from "../scripts/agent-git.mjs";
 import {
   RESTRICTED_NETWORK,
   SANDBOX_IMAGE,
@@ -192,6 +192,69 @@ describe("Git hardening and worktree safety helper", () => {
     expect(blocked.blocked).toBe(true);
     expect(blocked.code).toBe(1);
     expect(blocked.stderr).toContain("agent-git blocked");
+  });
+});
+
+describe("agent-git helper role binding", () => {
+  const WORKTREE = "/repo/worktree";
+  function allowed(role: string, command: string) {
+    return evaluateShellCommand(command, { agent: role, root: WORKTREE }).allowed;
+  }
+
+  it("blocks role claims that differ and environment role spoofing", () => {
+    const conductorClaims = [
+      "node scripts/agent-git.mjs --agent conductor worktree list",
+      "node scripts/agent-git.mjs --agent=conductor branch -d meta/x",
+      "node ./scripts/agent-git.mjs --agent conductor status --short",
+    ];
+    for (const command of conductorClaims) {
+      expect(allowed("worker", command), `worker: ${command}`).toBe(false);
+      expect(allowed("reviewer", command), `reviewer: ${command}`).toBe(false);
+    }
+    expect(allowed("conductor", conductorClaims[0])).toBe(true);
+    expect(allowed("conductor", conductorClaims[1])).toBe(true);
+    for (const command of [
+      "GRIDSCALR_AGENT_ROLE=conductor node scripts/agent-git.mjs worktree list",
+      "export GRIDSCALR_AGENT_ROLE=conductor && node scripts/agent-git.mjs worktree list",
+    ]) {
+      for (const role of ["worker", "conductor", "reviewer"] as const) {
+        expect(allowed(role, command), `${role}: ${command}`).toBe(false);
+      }
+    }
+    expect(allowed("worker", "node scripts/agent-git.mjs --agent reviewer status")).toBe(false);
+    expect(allowed("conductor", "node scripts/agent-git.mjs --agent worker status")).toBe(false);
+    expect(
+      runAgentGit(["worktree", "remove", "../x"], { root: ROOT, agent: "worker" }).blocked,
+    ).toBe(true);
+  });
+
+  it("allows normal helper invocations and keeps the helper independent of env role", () => {
+    expect(allowed("worker", "node scripts/agent-git.mjs status --short")).toBe(true);
+    expect(allowed("worker", "node scripts/agent-git.mjs --agent worker status --short")).toBe(
+      true,
+    );
+    expect(allowed("conductor", "node scripts/agent-git.mjs --agent conductor worktree list")).toBe(
+      true,
+    );
+    expect(
+      allowed("conductor", "node scripts/agent-git.mjs --agent=conductor branch -d meta/x"),
+    ).toBe(true);
+    expect(allowed("conductor", "node scripts/agent-git.mjs status --short")).toBe(true);
+    expect(allowed("reviewer", "git status --short")).toBe(true);
+    expect(allowed("reviewer", "node scripts/agent-git.mjs --agent reviewer status --short")).toBe(
+      false,
+    );
+    const previous = process.env.GRIDSCALR_AGENT_ROLE;
+    process.env.GRIDSCALR_AGENT_ROLE = "conductor";
+    try {
+      expect(parseAgentGitCli(["status", "--short"])).toEqual({
+        agent: "worker",
+        args: ["status", "--short"],
+      });
+    } finally {
+      if (previous === undefined) delete process.env.GRIDSCALR_AGENT_ROLE;
+      else process.env.GRIDSCALR_AGENT_ROLE = previous;
+    }
   });
 });
 

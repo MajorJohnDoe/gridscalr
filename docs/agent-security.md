@@ -81,9 +81,10 @@ fails closed on malformed syntax, command substitution, backticks, here-docs,
 special parameter expansion, background operators and encoded command text; a
 base64-like token that decodes to command text is rejected even when wrapped in
 a harmless-looking command. `scripts/agent-shell-common.mjs`,
-`scripts/agent-shell-git-commands.mjs` and `scripts/agent-shell-commands.mjs`
-own the path, redirection, environment, Git, package-manager, Cargo, `gh` and
-role checks.
+`scripts/agent-shell-git-commands.mjs`, `scripts/agent-shell-git-options.mjs`,
+`scripts/agent-shell-gh.mjs` and `scripts/agent-shell-commands.mjs` own the path,
+redirection, environment, Git option, package-manager, Cargo, `gh` and role
+checks.
 
 Blocked categories include:
 
@@ -96,11 +97,14 @@ Blocked categories include:
 - force worktree/branch removal and worker/reviewer worktree mutation;
 - secret-path reading/exfiltration (`.ssh`, `.aws`, `.config/gh`,
   `.git-credentials`, `.env*`, keys, process environments), including attached
-  and `--flag=value` forms such as `-F.env` and `--contents=.env`;
+  short flags, digit-prefixed clusters, `--flag=value` forms and long-option
+  abbreviations such as `-F.env`, `-1f.env`, `--contents=.env` and
+  `--cont=/etc/passwd`;
 - read-only Git options that run a pager/external program or read/write
   arbitrary files (`--open-files-in-pager`/`-O`, `--ext-diff`, `--textconv`,
   `--output`, `--no-index`, `--show-signature`, blame/grep/ls-files file
-  options), plus workflows that remove or force-delete branches;
+  options including Git abbreviations), plus workflows that remove or
+  force-delete branches;
 - network tools and environment dumps;
 - shell interpreters, inline `node -e`/`python -c`, `base64`/`xxd` and arbitrary
   unlisted executables.
@@ -137,7 +141,10 @@ shell command; `node scripts/agent-git.mjs [--agent <role>] <git arguments>` is
 the explicit helper for shells without the hook. The helper defaults to the
 worker role (pass `--agent conductor` for conductor worktree/branch cleanup or
 `--agent reviewer` for read-only use), applies the selected role allowlist
-before spawning Git, and fails closed on an unknown role.
+before spawning Git, and fails closed on an unknown role. The OpenCode shell
+guard binds helper invocations to the active agent role: any `--agent` value
+that differs from the event role is denied, and `GRIDSCALR_AGENT_ROLE` is
+blocked in environment prefixes and ignored by the helper.
 `unsafeGitConfigLines()` is the pure audit used by the tests for repo-controlled
 `filter.*`, `include.path`, `core.fsmonitor`, `core.hooksPath`, `core.sshCommand`,
 shell aliases, external diff/textconv and credential helpers. Avoid

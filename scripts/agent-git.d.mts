@@ -1,7 +1,4 @@
-export function parseAgentGitCli(
-  argv: readonly string[],
-  env?: NodeJS.ProcessEnv,
-): { agent: string; args: string[] };
+export function parseAgentGitCli(argv: readonly string[]): { agent: string; args: string[] };
 export function runAgentGit(
   args: readonly string[],
   options?: { root?: string; env?: NodeJS.ProcessEnv; agent?: string },

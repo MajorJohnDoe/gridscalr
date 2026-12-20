@@ -986,10 +986,12 @@ scripts/workflow-metrics.mjs read-only workflow-metrics CLI and baseline collect
 scripts/agent-shell-parse.mjs fail-closed shell parser (chains, subshells, env prefixes, base64-like encodings)
 scripts/agent-shell-common.mjs shared path, environment, redirection and branch rules for the shell guard
 scripts/agent-shell-git-commands.mjs, scripts/agent-shell-git-options.mjs Git allowlist and .git/config/force-push/worktree rules
-scripts/agent-shell-commands.mjs npm/npx/node/cargo/gh/export/cd command validators
+scripts/agent-shell-commands.mjs npm/npx/node/cargo/export/cd command validators
+scripts/agent-shell-gh.mjs gh view/create/comment/merge/auth token and path validators
 scripts/agent-shell-policy.mjs role-aware shell policy, permission-event and pre-execution decisions
 scripts/agent-git-hardening.mjs --no-pager/fsmonitor/bareRepository/hooks Git hardening and config audit
 scripts/agent-git.mjs hardened role-selectable Git wrapper enforcing the same allowlist
+scripts/agent-git-cli.mjs shared agent-git CLI parsing and role-claim consistency checks
 scripts/agent-sandbox.mjs single-worktree restricted-network container invocation
 .opencode/plugins/agent-shell-guard.js OpenCode 2.1.4 permission/shell pre-execution hook
 sandbox/agent/Dockerfile reproducible agent sandbox image (no credentials, unprivileged)

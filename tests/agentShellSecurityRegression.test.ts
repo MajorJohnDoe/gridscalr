@@ -32,11 +32,23 @@ const READ_ONLY_GIT_ATTACKS = [
   "git grep -f.env -- README.md",
   "git grep -f .env -- README.md",
   "git grep -f /etc/passwd -- README.md",
+  "git grep -1O'sh -c \"id\"' -- README.md",
+  "git grep -1f.env -- README.md",
+  "git grep -n1O'sh -c \"id\"' -- README.md",
+  "git grep -12f /etc/passwd -- README.md",
   "git blame --contents=.env HEAD -- README.md",
   "git blame --contents .env HEAD -- README.md",
   "git blame --contents=/etc/passwd HEAD -- README.md",
   "git blame --ignore-revs-file=.env HEAD -- README.md",
   "git blame -S.env HEAD -- README.md",
+  "git blame --cont=/etc/passwd -- README.md",
+  "git blame --cont=.git/config -- README.md",
+  "git blame --cont=.env -- README.md",
+  "git blame --ignore-revs=/etc/passwd -- README.md",
+  "git blame --fil=/etc/passwd -- README.md",
+  "git ls-files --exclude-f=/nonexistent",
+  "git ls-files --exclude-p=/etc/passwd",
+  "git ls-files --ex=/etc/passwd",
   "git diff --output=/tmp/out",
   "git diff --output /tmp/out",
   "git diff --ext-diff",
@@ -67,6 +79,10 @@ const MUTATING_GIT_ATTACKS = [
   "git commit --pathspec-from-file=.env -m x",
   "git commit -Skey -m x",
   "git commit --gpg-sign -m x",
+  "git commit --tem=/etc/passwd --dry-run",
+  "git commit --tem=.git/config --dry-run",
+  "git commit --fil=/etc/passwd",
+  "git commit --pathspec-from=/etc/passwd",
   "git add --pathspec-from-file=.env",
   "git add --pathspec-from-file .env",
   "git add --pathspec-from-file=/etc/passwd",
@@ -116,9 +132,13 @@ describe("round 1 P1 regressions: Git option and secret-path hardening", () => {
       "git grep -e O -- README.md",
       "git blame --ignore-rev HEAD -- README.md",
       "git ls-files --exclude-standard",
+      "git ls-files --exclude README.md",
+      "git blame --contents README.md HEAD -- README.md",
       "git branch -vv",
       'git commit -m "chore: secure the agent workflow"',
       'git commit -am "fix: update"',
+      "git commit --template=message.txt",
+      "git commit --dry-run --amend",
       "git add -A scripts",
       "git add README.md",
       "git -c core.hooksPath=/dev/null status",
@@ -211,8 +231,14 @@ async function loadPluginHooks() {
 }
 
 function matchesGlob(pattern: string, value: string) {
-  const escaped = pattern.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*");
-  return new RegExp(`^${escaped}$`).test(value);
+  const normalized = value.replaceAll("\\", "/");
+  let escaped = pattern
+    .replaceAll("\\", "/")
+    .replace(/[.+^${}()|[\]\\]/g, "\\$&")
+    .replace(/\*/g, ".*")
+    .replace(/\?/g, ".");
+  if (escaped.endsWith(" .*")) escaped = `${escaped.slice(0, -3)}( .*)?`;
+  return new RegExp(`^${escaped}$`, "s").test(normalized);
 }
 
 function mergedPermission(
@@ -318,17 +344,29 @@ describe("round 1 P1 regressions: full-command pre-execution enforcement", () =>
   });
 });
 
+describe("round 2 P3 regression: OpenCode glob semantics", () => {
+  it("mirrors trailing optional wildcard matching used by merged config", () => {
+    expect(matchesGlob("git status *", "git status")).toBe(true);
+    expect(matchesGlob("git status *", "git status --short")).toBe(true);
+    expect(matchesGlob("git status *", "git statusx")).toBe(false);
+    const config = JSON.parse(readFileSync(resolve(ROOT, ".opencode/opencode.json"), "utf8")) as {
+      permissions: { action: string; resource: string; effect: string }[];
+    };
+    expect(mergedPermission(config.permissions, "shell", "git status")?.effect).toBe("allow");
+  });
+});
+
 describe("round 1 P3 regressions: role-configurable agent-git and merged config", () => {
   it("makes the agent-git helper role explicit while keeping role checks fail-closed", () => {
-    expect(parseAgentGitCli(["status", "--short"], {})).toEqual({
+    expect(parseAgentGitCli(["status", "--short"])).toEqual({
       agent: "worker",
       args: ["status", "--short"],
     });
-    expect(parseAgentGitCli(["--agent", "conductor", "worktree", "list"], {})).toEqual({
+    expect(parseAgentGitCli(["--agent", "conductor", "worktree", "list"])).toEqual({
       agent: "conductor",
       args: ["worktree", "list"],
     });
-    expect(parseAgentGitCli(["--agent=reviewer", "diff"], {})).toEqual({
+    expect(parseAgentGitCli(["--agent=reviewer", "diff"])).toEqual({
       agent: "reviewer",
       args: ["diff"],
     });
