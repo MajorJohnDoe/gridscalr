@@ -374,6 +374,8 @@ describe("agent security documentation and handover", () => {
       "3m43s",
       "## Phase B4+B5",
       "Issues: #637 (B4) + #638 (B5)",
+      "pilot remainder deferred to open follow-up #638",
+      "Owner-approved deferral (2026-12-20)",
       "docs/evals/report.md",
       "VERIFICATION_EVIDENCE_MODE",
       "three failed fix attempts",

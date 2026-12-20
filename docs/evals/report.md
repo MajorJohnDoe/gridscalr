@@ -83,16 +83,24 @@ The pack is runnable whenever the model, effort, prompt, skills or harness
 changes. Fixture hashes and tests are pinned so a stale fixture fails
 validation rather than silently changing the benchmark.
 
-## Effort comparison (timeboxed) — not executed in this worker session
+**Delivered B5 scope:** the workflow-metrics comparison above and the six-task
+eval pack plus offline validator in `docs/evals/`. **Owner-approved deferral
+(2026-12-20):** the timeboxed effort comparison, read-only worker subagent
+pilot and DSH sandbox pilot below are deferred to open follow-up issue
+[#638](https://github.com/MajorJohnDoe/gridscalr/issues/638); no results are
+fabricated; the default model pin, effort and subagent depth remain unchanged.
 
-**Limitation recorded instead of fabricated results.** This worker runs under
+## Effort comparison (timeboxed) — deferred to follow-up issue #638
+
+**Owner-approved deferral (2026-12-20):** these timeboxed pilots are deferred
+to open follow-up issue #638; no results are fabricated; default model
+pin/effort/subagent depth remain unchanged. This worker runs under
 `.opencode/agents/worker.md`, which pins
 `model: opencode-go/deepseek-v4.1-flash`, denies `subagent` and `question`,
 and the current repository config has no per-run effort switch. Changing the
 pin/effort in this PR is explicitly forbidden without separate approval, and
-leaving an uncommitted `#max` variant is forbidden. Therefore no second effort
-level could be run from this session, and no quality/token/latency numbers
-were invented.
+leaving an uncommitted `#max` variant is forbidden. No second effort level was
+run for this PR and no quality/token/latency numbers were invented.
 
 Documented runbook for the conductor/human decision:
 
@@ -112,18 +120,19 @@ Documented runbook for the conductor/human decision:
 
 **Decision now:** keep the default model pin and effort unchanged; no
 uncommitted variants exist. Follow-up: human-run effort comparison using the
-runbook above, before any future model/effort change.
+runbook above under open issue #638, before any future model/effort change.
 
-## Read-only worker subagent pilot (timeboxed) — blocked by role permissions
+## Read-only worker subagent pilot (timeboxed) — deferred to follow-up issue #638
 
-**Limitation recorded instead of fabricated results.** The worker agent
-frontmatter denies `subagent: *` and `question: *`; the conductor alone may
-spawn `worker`, `reviewer` and `explore`, and this PR must not change
+**Owner-approved deferral (2026-12-20):** these timeboxed pilots are deferred
+to open follow-up issue #638; no results are fabricated; default model
+pin/effort/subagent depth remain unchanged. The worker agent frontmatter
+denies `subagent: *` and `question: *`; the conductor alone may spawn
+`worker`, `reviewer` and `explore`, and this PR must not change
 `experimental.subagent_depth` or model pin without prior data and explicit
 approval. A worker cannot start the isolated read-only subagent pilot itself.
 
-Method/runbook for a later approved pilot (proposed follow-up issue, no config
-change here):
+Method/runbook for the deferred pilot under issue #638 (no config change here):
 
 - In a separate isolated config/worktree, add a read-only `explore` child for
   a small read-only investigation and a read-only verifier pass on one of the
@@ -135,19 +144,21 @@ change here):
   and give an independent verification pass, but add orchestration latency and
   must not get edit/push authority. No measured result is claimed.
 - Decision now: keep `experimental.subagent_depth` unset and the three-role
-  permission model unchanged. Follow-up: open a Meta issue/PR with the
-  measured comparison before enabling any depth; never let children edit or
-  merge.
+  permission model unchanged. Follow-up: run the measured comparison under
+  #638 and open a Meta issue/PR before enabling any depth; never let children
+  edit or merge.
 
-## DeepSeek Harness (DSH) sandbox pilot — unavailable in this environment
+## DeepSeek Harness (DSH) sandbox pilot — deferred to follow-up issue #638
 
-**Limitation recorded instead of fabricated results.** No DSH binary or
-sandbox is available in this worktree/container: the worker shell allowlist
-does not expose DSH, the repo has no DSH dependency (and none may be added),
-and the sandbox recipe is offline by default with no model-provider credentials.
-No DSH version, setup or results are invented.
+**Owner-approved deferral (2026-12-20):** these timeboxed pilots are deferred
+to open follow-up issue #638; no results are fabricated; default model
+pin/effort/subagent depth remain unchanged. No DSH binary or sandbox is
+available in this worktree/container: the worker shell allowlist does not
+expose DSH, the repo has no DSH dependency (and none may be added), and the
+sandbox recipe is offline by default with no model-provider credentials. No
+DSH version, setup or results are invented.
 
-Runbook if the human approves a DSH sandbox evaluation later:
+Runbook for the deferred DSH sandbox evaluation under #638:
 
 1. Build/run DSH in the isolated container recipe from
    `docs/agent-security.md` (only the worktree mounted, no host credentials,
@@ -163,16 +174,17 @@ Runbook if the human approves a DSH sandbox evaluation later:
    dependency, network dependency or secret to app or CI.
 
 **Decision now:** OpenCode `2.1.4` remains the default harness; no DSH
-dependency/network/secret is added. Follow-up: human-run sandbox comparison if
-the maintainer wants to evaluate DSH.
+dependency/network/secret is added. Follow-up: run the sandbox comparison
+under #638 if the maintainer wants to evaluate DSH.
 
 ## Phase C proposals
 
-- Slim `AGENTS.md` (now 1 256 lines / 130 349 bytes) and add `check:agents` as
-  proposed in epic #630.
+- Slim `AGENTS.md` (post-B1-B3 size 1 256 lines / 130 349 bytes; this PR adds
+  documentation, so refresh the measurement in Phase C) and add
+  `check:agents` as proposed in epic #630.
 - Stacked PR policy for large phases so median PR size does not grow further.
-- Run the effort and read-only-subagent pilots above with real data before any
-  pin/depth change; add eval cadence to the retro.
+- Run the effort, read-only-subagent and DSH pilots deferred to #638 with real
+  data before any pin/depth/harness change; add eval cadence to the retro.
 - Keep evaluating the new verification-evidence and reliability-checklist
   observe jobs over several PRs before deciding whether to set
   `VERIFICATION_EVIDENCE_MODE=enforce` or add any new required check.

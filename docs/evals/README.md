@@ -73,5 +73,12 @@ node scripts/eval-pack.mjs --print-hashes
   harness or worker role cannot expose a value, mark it unavailable rather than
   estimating.
 
-The current measured metrics, pilot limitations and decisions are in
-[`report.md`](report.md).
+**Delivered B5 scope** in this phase is the workflow-metrics comparison and
+this six-task eval pack with its offline validator. **Owner-approved deferral
+(2026-12-20):** the timeboxed effort comparison, read-only worker subagent
+pilot and DSH sandbox pilot are deferred to open follow-up issue
+[#638](https://github.com/MajorJohnDoe/gridscalr/issues/638); no results are
+fabricated; the default model pin, effort and subagent depth remain unchanged.
+
+The current measured metrics, pilot deferral notes, limitations and decisions
+are in [`report.md`](report.md).

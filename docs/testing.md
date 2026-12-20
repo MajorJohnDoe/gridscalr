@@ -157,7 +157,8 @@ uses only read-only `gh` list/view queries and local `git show`/`git log`; pass
 `--input <file>` to aggregate a normalized JSON fixture without network or
 secrets, or `--since <ISO> --base <ref> --limit <n> --pr-limit <n> --json` for a
 reproducible baseline. The pre-B1 baseline at `main@39f4f3f2`, the post-B1-B3
-comparison and the effort/subagent/DSH pilot limitations and runbooks are in
+comparison and the owner-approved deferral of the effort/subagent/DSH pilots
+to follow-up issue #638 with their limitations and runbooks are in
 [`plan/agent-workflow-handover.md`](plan/agent-workflow-handover.md) and
 [`evals/report.md`](evals/report.md). The real-task eval pack lives in
 [`evals/README.md`](evals/README.md).

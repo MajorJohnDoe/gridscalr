@@ -39,6 +39,24 @@ describe("diff-triggered reliability checklist", () => {
     }
   });
 
+  it("matches rawSvg Tool Chest paths case-insensitively without broad matches", () => {
+    const idsFor = (files: string[]) => selectReliabilityRows(files).map((row) => row.id);
+    for (const file of [
+      "src/features/toolChest/io/rawSvgToolIntake.ts",
+      "src/features/toolChest/rawSvgTools.ts",
+      "src/features/toolChest/placingRawSvg.ts",
+      "src/features/toolChest/model/rawSvgTool.ts",
+    ]) {
+      expect(idsFor([file]), file).toEqual(["svg-toolchest-rendering"]);
+    }
+    expect(idsFor(["src/features/toolChest/io/toolLibraryDb.ts"])).toEqual([]);
+    expect(idsFor(["src/features/toolChest/model/manager.ts"])).toEqual([]);
+    expect(idsFor(["src/features/toolChest/ui/manager/table.ts"])).not.toContain(
+      "svg-toolchest-rendering",
+    );
+    expect(idsFor(["src/features/other/rawSvgThing.ts"])).not.toContain("svg-toolchest-rendering");
+  });
+
   it("returns no rows for a no-trigger docs-only change and formats advisory output", () => {
     const none = selectReliabilityRows(["README.md", "docs/user-guide.md"]);
     expect(none).toEqual([]);

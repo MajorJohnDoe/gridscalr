@@ -44,6 +44,7 @@ export const RELIABILITY_ROWS = Object.freeze([
       /^src\/model\/svg/,
       /^src\/features\/rawSvgRaster\//,
       /^src\/features\/toolChest\/(?:model\/(?:svg|rawSvg|image)|io\/svg|.*svg)/,
+      /^src\/features\/toolChest\/(?:.*\/)?[^/]*rawSvg[^/]*\.ts$/i,
       /^src\/pdf\/export\//,
     ],
     check:
