@@ -120,6 +120,17 @@ const paths: Record<string, string> = {
   sparkle:
     '<path d="M12 3l1.8 4.7L18.5 9l-4.7 1.8L12 15.5l-1.8-4.7L5.5 9l4.7-1.3L12 3Z"/><path d="M18.5 14.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8.8-2Z"/>',
   refresh: '<path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/>',
+  monitor: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+  upload: '<path d="M12 16V5M7.5 9.5 12 5l4.5 4.5"/><path d="M4 16v3h16v-3"/>',
+  move: '<path d="M12 3v18M3 12h18M12 3l-3 3m3-3 3 3M12 21l-3-3m3 3 3-3M3 12l3-3m-3 3 3 3M21 12l-3-3m3 3-3 3"/>',
+  list: '<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',
+  external: '<path d="M14 4h6v6M20 4l-9 9M18 14v5H5V6h5"/>',
+  package: '<path d="M12 3 20 7.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/>',
+  library: '<path d="M4 5h5v14H4zM10 5h4v14h-4zM15.5 5.5l4 13"/>',
+  storage:
+    '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/>',
+  tag: '<path d="M4 5.5v5.2a2 2 0 0 0 .6 1.4l7.7 7.7a2 2 0 0 0 2.8 0l4.9-4.9a2 2 0 0 0 0-2.8L14.6 5.7a2 2 0 0 0-1.4-.6H5.7A1.7 1.7 0 0 0 4 5.5Z"/><circle cx="8.2" cy="8.2" r="1.2"/>',
+  shapes: '<rect x="4" y="4" width="9" height="9" rx="1.5"/><circle cx="15.5" cy="15.5" r="5"/>',
 };
 
 export function icon(name: string, size = 18): string {

@@ -16,9 +16,11 @@ import {
   addSvgFilesToSet,
   armTool,
   armedOverrideKeys,
+  assignToolsToGroupForHome,
   buildPlacedSvgItem,
   buildSvgToolFromResource,
   contentResourceFromSvg,
+  createGroupForHome,
   createSetForHome,
   disarmTool,
   dropToolChestTool,
@@ -566,6 +568,9 @@ describe("SVG tool placement and edit independence", () => {
     expect(getLocalLibraryResources()).toHaveLength(1);
 
     const placedPayloadBefore = structuredClone(projectTool.payload);
+    const projectSvgSet = getProjectToolSets()[0];
+    const svgGroup = createGroupForHome("project", projectSvgSet.id, "Marks")!;
+    assignToolsToGroupForHome("project", projectSvgSet.id, [projectTool.id], svgGroup.id);
     item.points = [
       { x: 10, y: 20 },
       { x: 60, y: 40 },
@@ -577,6 +582,7 @@ describe("SVG tool placement and edit independence", () => {
     const updated = getProjectToolSets()[0].tools[0];
     expect(updated.payload).toMatchObject({ widthPt: 50, heightPt: 20, opacity: 0.9 });
     expect(updated.payload?.assetHash).toBe(placedPayloadBefore?.assetHash);
+    expect(updated.groupId).toBe(svgGroup.id);
     expect(project.layers.flatMap((entry) => entry.items)[0].opacity).toBe(0.9);
     expect(projectTool.payload?.widthPt).toBe(80);
   });

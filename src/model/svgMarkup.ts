@@ -13,6 +13,8 @@ import { isValidSvgArtwork } from "./svgArtworkValidation";
  * as the no-canvas fallback thumbnail and preview. Every value is escaped and
  * comes from the closed schema primitives; raw source markup is never input
  * here. An invalid artwork produces an empty string, not a partial document.
+ * The root fill matches SVG's initial black fill for omitted paints while the
+ * `color` property lets explicit `currentColor` resolve to the item colour.
  */
 
 function escapeAttribute(value: string): string {
@@ -136,9 +138,7 @@ export function svgArtworkToSvgText(
   return (
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' +
     viewBox +
-    '" fill="' +
-    color +
-    '" color="' +
+    '" fill="#000000" color="' +
     color +
     '"' +
     rootClip +

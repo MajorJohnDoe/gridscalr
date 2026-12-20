@@ -6,11 +6,13 @@ import { createProject, defaultDocument, layersForKind } from "../src/model/laye
 import type { ContentResource, ImageAsset, MarkupItem, Project } from "../src/model/types";
 import {
   addImageFilesToSet,
+  assignToolsToGroupForHome,
   cachedImageThumbnail,
   clearImageThumbnailMemoryForTests,
   buildImageToolFromItem,
   buildImageToolFromResource,
   contentResourceFromBytes,
+  createGroupForHome,
   createSetForHome,
   flushLocalLibrary,
   getLocalLibraryResources,
@@ -519,6 +521,9 @@ describe("save image selection across homes", () => {
       setIds: {},
       newSetName: "Media",
     }))!;
+    const imageSet = getProjectToolSets()[0];
+    const imageGroup = createGroupForHome("project", imageSet.id, "Media group")!;
+    assignToolsToGroupForHome("project", imageSet.id, [saved.project!], imageGroup.id);
     const item = store.project!.layers.flatMap((layer) => layer.items)[0];
     item.image = { assetId: "img_legacy", mode: "background" };
     item.opacity = 0.25;
@@ -527,10 +532,11 @@ describe("save image selection across homes", () => {
     ).toBe(true);
     const updated = getProjectToolSets()[0].tools[0];
     expect(updated.payload).toMatchObject({ imageMode: "background", opacity: 0.25 });
+    expect(updated.groupId).toBe(imageGroup.id);
 
     const text = serializeProjectFile(store.project!);
     const parsed = parseProject(text);
-    expect(parsed.schemaVersion).toBe(33);
+    expect(parsed.schemaVersion).toBe(34);
     expect(parsed.toolChest?.sets[0].tools[0].type).toBe("image");
     expect(parsed.toolChest?.sets[0].tools[0].payload?.assetHash).toBe(updated.payload?.assetHash);
     expect(validateProject(parsed).filter((issue) => issue.severity === "error")).toEqual([]);

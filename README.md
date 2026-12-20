@@ -545,6 +545,22 @@ hashes final bytes, `io/imageThumbnails.ts` lazily fills the evictable
 thumbnail cache, and `imageTools.ts` drives intake/save placement across both
 homes. Image tools place ordinary embedded image items through the shared
 canvas, PNG and PDF visibility, layer-order and lock paths.
+`src/features/toolChest/ui/manager.ts` and the `ui/manager/` modules own the
+shared workspace **Manage Tool Chest** dialog: the three-pane library filter
+tree with both homes and schema-34 ordered subgroups, single-row toolbar,
+portfolio gallery and grouped table, single/multi/set inspector, move/copy
+dialog, drag-and-drop with a floating Move/Copy hint, empty-state example
+table, and the exchange, package, storage and help tabs. Pure subgroup,
+manager, transfer and drag rules live in `model/groups.ts`,
+`model/groupMutations.ts`, `model/toolTransfers.ts`, `model/manager.ts` and
+`model/drag.ts`; `groupActions.ts` and `managerActions.ts` keep project bulk
+actions one undo step and local writes immediate. The shared dialog shell lives
+in `features/dialogHost/` and `src/styles/dialogWorkspace.css`, with semantic
+`--dialog-side`/`--dialog-local` theme roles in `src/styles/tokens.css` and the
+themes. Schema 34 adds additive `ToolSet.groups` and `ToolChestTool.groupId`;
+its deterministic 33 → 34 migration adds nothing, copies remap group ids with
+fresh ids and `copiedFrom`, and duplicate, missing or cross-set group references
+are preserved and reported by the doctor with explicit repairs.
 `src/features/openPages/` owns the session-only open-page tab strip: the single
 preview tab, pinning, the ordered open set with its prune and neighbour rules,
 the tab and page-card menu entries, roving keyboard focus, and the 35 px row
@@ -569,7 +585,7 @@ deletion and page-removal rules.
 writes review-only annotation dictionaries, and `src/features/saveIntegrity/compare.ts`
 builds the read-only conflict comparison. None of them writes project data or a
 source drawing. The `tests/robustness/` gate exercises seeded page and save
-sequences, competing writers, the committed `fixtures/legacy/` schema 1–33
+sequences, competing writers, the committed `fixtures/legacy/` schema 1–34
 corpus and source storage; run it alone with `npm run test:robustness`.
 
 The desktop shell enforces one production Content Security Policy as an HTML
@@ -626,11 +642,15 @@ unverified until that changes.
 
 ## Project status
 
-<!-- schema-freeze: 33 -->
+<!-- schema-freeze: 34 -->
 
-GridScalr is pre-1.0 and uses schema 33 for project files. Schema 33 adds the
-explicit content-addressed `rawSvg` asset and resource kind for the explicit
-native-renderer fallback (ADR 0021): bounded raw SVG source bytes travel only
+GridScalr is pre-1.0 and uses schema 34 for project files. Schema 34 adds
+ordered subgroups (`ToolSet.groups`) and optional tool subgroup membership
+(`ToolChestTool.groupId`) to Verktygslådan for the redesigned manager, with an
+additive 33 → 34 migration that adds nothing to existing projects and reports
+duplicate, missing and cross-set group references through the project doctor.
+Schema 33 added the explicit content-addressed `rawSvg` asset and resource kind
+for the explicit native-renderer fallback (ADR 0021): bounded raw SVG source bytes travel only
 as an opaque base64 data URL keyed by the lowercase SHA-256 of the decoded
 bytes, with trusted intrinsic width and height, and are never mixed with
 normalized `svg` artwork. Model and UI code never parse, render or insert raw
@@ -681,7 +701,7 @@ cargo check --manifest-path src-tauri/Cargo.toml
 ```
 
 `npm run test:robustness` is the focused gate for page identity, competing
-saves, the schema 1–33 migration corpus and source storage; the normal test
+saves, the schema 1–34 migration corpus and source storage; the normal test
 suite includes the same files. See [docs/testing.md](docs/testing.md).
 
 Never attach real customer drawings to an issue or a pull request.

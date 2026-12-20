@@ -16,6 +16,7 @@ import {
   type ToolsFileManifest,
 } from "./toolsFileTypes";
 import { parseToolsFileV2Object, serializeToolsFileV2 } from "./toolsFileV2";
+import { toolsFileGroupsValid } from "./toolsFileGroups";
 
 export { TOOLS_FILE_FORMAT_VERSION, TOOLS_FILE_FORMAT_VERSION_V2, TOOLS_FILE_MAX_BYTES };
 export type { ParsedToolsFile, ToolsFile, ToolsFileManifest } from "./toolsFileTypes";
@@ -165,6 +166,7 @@ export async function serializeToolsFile(
 function parseV1Object(raw: Record<string, unknown>, bytes: number): ParsedToolsFile | null {
   if (bytes > TOOLS_FILE_V1_MAX_BYTES) return null;
   if (raw.assets !== undefined || raw.resources !== undefined) return null;
+  if (!toolsFileGroupsValid(raw.sets)) return null;
   if (rawSetsHaveResourceReferences(raw.sets)) return null;
   const sets = normalizeToolSets(raw.sets);
   if (!sets.length) return null;

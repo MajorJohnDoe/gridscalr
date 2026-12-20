@@ -254,6 +254,19 @@ try {
     );
     await assertDialogFits(
       page,
+      `${viewport.label} Manage Tool Chest workspace`,
+      async () => {
+        if (!(await page.locator(".toolchest-panel").isVisible())) {
+          await page.locator("[data-toolchest-btn]").click();
+          await page.locator(".toolchest-panel").waitFor();
+        }
+        await page.locator("[data-toolchest-manage]").click();
+      },
+      "Manage Tool Chest",
+    );
+    await page.locator(".modal-workspace").waitFor({ state: "detached" });
+    await assertDialogFits(
+      page,
       `${viewport.label} Raw SVG fallback results`,
       () => openRawSvgFallbackResultDialog(page),
       "SVG tool results",

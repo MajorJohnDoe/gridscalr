@@ -45,6 +45,8 @@ export type RepairScope =
   | "schedule"
   | "scheduleColumn"
   | "takeoffTemplate"
+  | "toolGroup"
+  | "tool"
   | "settings"
   | "ocr";
 
@@ -185,6 +187,9 @@ const REPAIR_BY_CODE: Record<string, RepairKind> = {
   invalidExcludedPage: "danglingReferences",
   missingCopiedFromDocument: "danglingReferences",
   invalidCopiedFromPage: "danglingReferences",
+  missingToolGroup: "danglingReferences",
+  toolGroupCrossSet: "danglingReferences",
+  invalidToolGroupReference: "danglingReferences",
   missingSpaceParent: "danglingReferences",
   spaceParentCycle: "danglingReferences",
   missingSpacePage: "danglingReferences",
@@ -206,6 +211,7 @@ const REPAIR_BY_CODE: Record<string, RepairKind> = {
   unexpectedSpaceArea: "danglingReferences",
   invalidCategorySummaryRole: "danglingReferences",
   invalidCountTypeSummaryRole: "danglingReferences",
+  duplicateToolGroupId: "duplicateIds",
   duplicateTakeoffTemplateId: "duplicateIds",
   duplicateTakeoffTemplateCategoryId: "duplicateIds",
   duplicateTakeoffTemplateCountTypeId: "duplicateIds",

@@ -126,6 +126,12 @@ export function dropImageFilesOnToolChest(
   if (point.x < rect.left || point.x > rect.right || point.y < rect.top || point.y > rect.bottom) {
     return false;
   }
+  // Own the point only when the topmost element is inside this panel; an open
+  // dialog overlapping the panel must consume the drop instead.
+  if (typeof document.elementFromPoint === "function") {
+    const topmost = document.elementFromPoint(point.x, point.y);
+    if (topmost && !panel.contains(topmost)) return false;
+  }
   if (!files.length) return true;
   const target = targetAtPoint(point);
   if (!target) {

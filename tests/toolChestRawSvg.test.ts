@@ -14,11 +14,13 @@ import {
   addSvgFilesToSet,
   applyImportedSets,
   armTool,
+  assignToolsToGroupForHome,
   buildPlacedSvgItem,
   buildRawSvgToolFromResource,
   contentResourceFromRawSvg,
   contentResourceFromSvg,
   copySetToHome,
+  createGroupForHome,
   createSetForHome,
   disarmTool,
   flushLocalLibrary,
@@ -628,6 +630,9 @@ describe("confirmed raw fallback tool writes and placement", () => {
     expect(project.assets.img_raw.data).toBe(resource.data);
     expect(project.layers.flatMap((entry) => entry.items)).toHaveLength(1);
 
+    const rawSet = getProjectToolSets()[0];
+    const rawGroup = createGroupForHome("project", rawSet.id, "Raw group")!;
+    assignToolsToGroupForHome("project", rawSet.id, [projectTool.id], rawGroup.id);
     item.points = [
       { x: 10, y: 20 },
       { x: 60, y: 40 },
@@ -644,6 +649,7 @@ describe("confirmed raw fallback tool writes and placement", () => {
       opacity: 0.9,
     });
     expect(getProjectToolSets()[0].tools[0].name).toBe("Raw tool");
+    expect(getProjectToolSets()[0].tools[0].groupId).toBe(rawGroup.id);
     expect(project.assets.img_raw.data).toBe(resource.data);
   });
 

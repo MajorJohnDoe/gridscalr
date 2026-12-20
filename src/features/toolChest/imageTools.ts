@@ -3,6 +3,7 @@ import { makeId } from "../../model/ids";
 import type { ContentResource, MarkupItem, ToolChestTool } from "../../model/types";
 import { store } from "../../state/store";
 import { addToolToSet, findToolSet, updateToolInSet, upsertToolSet } from "./model/apply";
+import { preserveToolGroupMembership } from "./model/groups";
 import {
   buildImageToolFromItem,
   buildImageToolFromResource,
@@ -88,6 +89,7 @@ export async function addImageFilesToSet(
   home: ToolChestSource,
   setId: string,
   inputs: readonly ImageToolInput[],
+  options: { groupId?: string } = {},
 ): Promise<ImageToolAddResult[]> {
   if (!inputs.length) return [];
   if (home === "project") {
@@ -143,8 +145,15 @@ export async function addImageFilesToSet(
       const written = withHomeSets(
         home,
         (sets) => {
+          const target = findToolSet(sets, setId);
+          const groupId =
+            options.groupId && target?.groups?.some((group) => group.id === options.groupId)
+              ? options.groupId
+              : undefined;
           let added = true;
           for (const item of accepted) {
+            if (groupId) item.tool.groupId = groupId;
+            else delete item.tool.groupId;
             if (!addToolToSet(sets, setId, item.tool, now)) added = false;
           }
           return added;
@@ -260,10 +269,9 @@ export async function updateImageToolFromSelection(
 ): Promise<boolean> {
   if (!store.project || store.readOnly) return false;
   await ensureLocalReady(home);
-  const existing = findToolSet(setsForHome(home), setId)?.tools.find(
-    (entry) => entry.id === toolId,
-  );
-  if (!existing || existing.type !== "image") return false;
+  const set = findToolSet(setsForHome(home), setId);
+  const existing = set?.tools.find((entry) => entry.id === toolId);
+  if (!set || !existing || existing.type !== "image") return false;
   const selected = await selectedImageResource();
   if (!selected) return false;
   const now = nowIso();
@@ -275,6 +283,7 @@ export async function updateImageToolFromSelection(
   if (!rebuilt) return false;
   rebuilt.tags = [...existing.tags];
   rebuilt.favorite = existing.favorite;
+  preserveToolGroupMembership(rebuilt, existing, set);
   const written = withHomeSets(home, (sets) => updateToolInSet(sets, setId, rebuilt, now), [
     selected.resource,
   ]);

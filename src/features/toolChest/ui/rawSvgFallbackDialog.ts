@@ -21,6 +21,7 @@ import type { SvgToolAddResult } from "../svgTools";
 export interface RawSvgFallbackDialogRequest {
   home: ToolChestSource;
   setId: string;
+  groupId?: string;
   candidate: RawSvgFallbackCandidate;
 }
 
@@ -36,7 +37,7 @@ function disabledRejection(candidate: RawSvgFallbackCandidate): SvgToolAddResult
 export async function openRawSvgFallbackDialog(
   request: RawSvgFallbackDialogRequest,
 ): Promise<SvgToolAddResult | null> {
-  const { home, setId, candidate } = request;
+  const { home, setId, groupId, candidate } = request;
   if (!rawSvgRendererAvailable()) return disabledRejection(candidate);
   const body = el("div", "form-stack toolchest-raw-dialog");
   body.append(el("p", "modal-message", t("toolChest.rawSvg.confirmIntro")));
@@ -70,6 +71,7 @@ export async function openRawSvgFallbackDialog(
     onValidate: async (value) => {
       if (value !== "convert") return null;
       const results = await addRawSvgFilesToSet(home, setId, [candidate], {
+        groupId,
         isCancelled: () => dismissed,
       });
       if (dismissed) return null;

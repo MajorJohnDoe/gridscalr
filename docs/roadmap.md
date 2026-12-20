@@ -5,7 +5,7 @@ workstreams, the release quality gate and the backlog. It is not a schedule.
 Detailed planning documents live in `docs/plan/`; the historical
 implementation plans are in [`docs/plan/archive/`](plan/archive/README.md).
 
-Current version: **1.1.0 (prepared; pending the release run)** · Latest published: **1.0.0** · Project-file schema: **33 (additive on the frozen schema 28 format)**
+Current version: **1.1.0 (prepared; pending the release run)** · Latest published: **1.0.0** · Project-file schema: **34 (additive on the frozen schema 28 format)**
 
 `1.1.0` is prepared and pending the release run: the tag, the GitHub Release, the Store submission and the landing-site update follow after this preparation merges, and `1.0.0` remains the latest published release until then. The maintainer's manual Windows pass items remain pending and are not claimed. It remains a
 quality gate, not a target date. Work is organised by foundation slices so the
@@ -105,9 +105,9 @@ continues the foundation in the 0.29.0 development line. See
 [`plan/0.28.md`](plan/0.28.md), [`plan/0.28-handover.md`](plan/0.28-handover.md)
 and epic [#261](https://github.com/MajorJohnDoe/gridscalr/issues/261).
 
-<!-- schema-freeze: 33 -->
+<!-- schema-freeze: 34 -->
 
-**Schema status:** Schema 33 is the current project-file format. Schema 28 was
+**Schema status:** Schema 34 is the current project-file format. Schema 28 was
 the frozen 1.0 format and carries Drift Slice 1; schema 29 added stored takeoff
 templates and a per-item takeoff-exclusion flag, schema 30 added the optional
 project Verktygslådan tool chest (`toolChest`) plus the optional `dynamicText`
@@ -115,16 +115,17 @@ token record on text-bearing items (ADR 0018), schema 31 added the Phase 2 Tool
 Chest resource shapes, content-addressed asset fields and normalized sanitized
 SVG artwork (ADR 0019), schema 32 added optional local `clipPath` definitions
 and references to normalized SVG artwork without changing old projects (ADR
-0020), and schema 33 adds the explicit opaque `rawSvg` content-addressed asset
-and resource kind for the explicit native-renderer fallback without changing old
-projects (ADR 0021). The migration ladder, the compatibility promise and the
-committed `schema 1–33` corpus ends at 33: a 1.0 project always loads in every
+0020), schema 33 adds the explicit opaque `rawSvg` content-addressed asset and
+resource kind for the explicit native-renderer fallback without changing old
+projects (ADR 0021), and schema 34 adds ordered Tool Chest subgroups and
+optional tool membership without changing old projects. The migration ladder,
+the compatibility promise and the committed `schema 1–34` corpus ends at 34: a 1.0 project always loads in every
 later 1.x, and every later bump needs a deterministic migration from the
 previous schema, its own committed fixture, round-trip and determinism tests,
 and the updated status lines, not a routine bump. `1.0.0` shipped on schema 28;
 a schema 28 project opens in this build with no behaviour change (empty
 templates, no tool chest, every item counted), and an older build refuses a
-schema 33 file instead of dropping the new data.
+schema 34 file instead of dropping the new data.
 
 **Verktygslådan (Tool Chest) — Phase 1 core** is complete on schema 30
 ([#573](https://github.com/MajorJohnDoe/gridscalr/issues/573), epic
@@ -144,7 +145,15 @@ asset/resource kind for the explicit native-renderer path (ADR 0021, issue
 #612): opaque bounded raw SVG source data URLs keyed by decoded-byte SHA-256,
 trusted width/height, project/local-library/exchange-v2/package/doctor/undo
 plumbing, a deterministic 32 → 33 migration that adds nothing, schema 1–33
-corpus and `fixtures/legacy/schema-33.gridscalr`. Phase 2 adds the bounded
+corpus and `fixtures/legacy/schema-33.gridscalr`.
+**Verktygslådan manager redesign (schema 34)** adds additive ordered subgroups
+(`ToolSet.groups`) and optional tool membership (`ToolChestTool.groupId`), with
+a deterministic 33 → 34 migration that adds nothing, schema 1–34 corpus,
+`fixtures/legacy/schema-34.gridscalr`, doctor reporting for duplicate, missing
+and cross-set group references, the shared workspace dialog shell
+(`docs/dialog-guidelines.md`) and the redesigned **Hantera verktygslådan**
+library, transfer, drag/drop, exchange, package, storage and help surfaces.
+Phase 2 adds the bounded
 native Rust renderer commands, guards, bundled Liberation Sans fonts and
 release panic containment. Phase 3 adds the shared raster pipeline
 (`src/features/rawSvgRaster/`): quantized 256–4096 px display buckets, a
@@ -425,7 +434,7 @@ Issue [#158](https://github.com/MajorJohnDoe/gridscalr/issues/158).
 
 Implemented in Phase 7 ([#159](https://github.com/MajorJohnDoe/gridscalr/issues/159)):
 `tests/robustness/` runs as `npm run test:robustness` and in the normal suite,
-and CI names the focused step. The migration corpus covers schema 1–33.
+and CI names the focused step. The migration corpus covers schema 1–34.
 
 Related: [#52](https://github.com/MajorJohnDoe/gridscalr/issues/52),
 [#61](https://github.com/MajorJohnDoe/gridscalr/issues/61),

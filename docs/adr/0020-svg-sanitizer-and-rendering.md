@@ -259,9 +259,10 @@ persisted in `SvgStyle`: the sanitizer walk carries the effective inherited
 `color` from root to group to shape and resolves an explicit
 `fill`/`stroke: currentColor` declaration to that concrete colour (folding any
 colour alpha into `fill-opacity`/`stroke-opacity`). When no `color` is
-specified, `currentColor` and the renderer's existing item-colour fallback are
-kept; an omitted fill is never rewritten to `color`. `enable-background` never
-renders, and `color` only affects `currentColor`.
+specified, `currentColor` keeps the renderer's existing item-colour fallback;
+an omitted fill is never rewritten to `color` and resolves to black at render
+time (its SVG-spec default). `enable-background` never renders, and `color`
+only affects `currentColor`.
 
 The closed inert default/hint properties in `src/model/svgInertStyle.ts` are
 validated in both the presentation attribute and `style` form and then ignored
@@ -452,16 +453,19 @@ Style rules are identical in both renderers:
 - `fill`, `stroke`, `stroke-width`, `fill-opacity`, `stroke-opacity`,
   `fill-rule`, `stroke-linecap`, `stroke-linejoin`, `stroke-dasharray` inherit
   from ancestor groups and are overridden by a child; defaults are
-  `fill = currentColor` (the placed item/layer colour), `stroke = none`,
+  `fill = black (#000000)` matching SVG's initial fill, `stroke = none`,
   `stroke-width = 1`, `fill-rule = nonzero`, `linecap = butt`,
   `linejoin = miter`, opacities `1`;
 - `opacity` multiplies down the tree (group opacity is applied as a cumulative
   alpha rather than isolated group compositing; deterministic and identical on
   canvas and PDF);
-- `currentColor` and an omitted fill resolve to the item's resolved layer/item
-  colour (never black); an explicit authored `#000` is honored as a colour;
-  an omitted stroke draws nothing; invalid/missing artwork resolves to no scene
-  and draws nothing;
+- `currentColor` resolves to the item's resolved layer/item colour; an omitted
+  fill resolves to black (`#000000`) and never inherits `currentColor`; an
+  explicit authored fill, including black, is honored as written; an omitted
+  stroke draws nothing; invalid/missing artwork resolves to no scene and draws
+  nothing. The safe SVG-text/data-URL fallback serializer writes the root
+  `fill="#000000"` and `color="<item colour>"` so omitted fills and explicit
+  `currentColor` match the shared scene;
 - `viewBox` is scaled to the item rectangle defined by the image item's two
   points (matching image placement/resize); item rotation, item opacity, layer
   opacity, layer order, hidden/locked layer rules and background/annotation

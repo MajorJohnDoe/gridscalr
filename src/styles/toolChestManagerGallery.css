@@ -1,0 +1,278 @@
+.mgr-group-head,
+.mgr-group-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 4px 6px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--text-muted);
+}
+
+.mgr-group-head:hover .mgr-group-grip {
+  opacity: 0.8;
+}
+
+.mgr-group-grip {
+  display: inline-grid;
+  place-items: center;
+  width: 14px;
+  color: var(--text-subtle);
+  opacity: 0.25;
+  cursor: grab;
+}
+
+.mgr-collapse-btn,
+.mgr-group-menu-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-subtle);
+  cursor: pointer;
+}
+
+.mgr-collapse-btn .icon {
+  transition: transform 0.12s ease;
+}
+
+.mgr-collapse-btn.is-collapsed .icon {
+  transform: rotate(-90deg);
+}
+
+.mgr-collapse-btn:hover:not(:disabled),
+.mgr-group-menu-btn:hover:not(:disabled) {
+  background: var(--hover-soft);
+  color: var(--text-primary);
+}
+
+.mgr-group-menu-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.mgr-group-name {
+  min-width: 0;
+  color: var(--text-primary);
+  font-size: 11.5px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.mgr-group-hint {
+  margin-left: auto;
+  color: var(--text-subtle);
+  font-size: 10px;
+  opacity: 0.75;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mgr-group-collapsed-note {
+  padding: 6px 10px;
+  color: var(--text-subtle);
+  font-size: 10.5px;
+}
+
+.mgr-group-empty-drop {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 16px 12px;
+  border: 1.5px dashed var(--dialog-border-strong);
+  border-radius: 10px;
+  background: var(--dialog-inset);
+  color: var(--text-subtle);
+  font-size: 11px;
+  text-align: center;
+}
+
+.mgr-tool-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(164px, 1fr));
+  gap: 9px;
+  padding: 4px 0 2px;
+}
+
+.mgr-tool-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--dialog-border);
+  border-radius: 10px;
+  background: var(--dialog-panel);
+  overflow: hidden;
+  cursor: pointer;
+  transition:
+    transform 0.12s ease,
+    border-color 0.12s ease,
+    box-shadow 0.12s ease;
+}
+
+.mgr-tool-card:hover {
+  border-color: var(--dialog-border-strong);
+}
+
+.mgr-tool-card:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+
+.mgr-tool-card.is-selected {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.mgr-tool-card.is-lead {
+  box-shadow:
+    inset 0 0 0 1px var(--accent),
+    0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent);
+}
+
+.mgr-card-thumb {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  height: 116px;
+  padding: 10px;
+  background-color: var(--dialog-inset);
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--text-primary) 6%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 9px 9px;
+}
+
+.mgr-thumb-art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.mgr-thumb-art .toolchest-tile-preview,
+.mgr-insp-preview .toolchest-tile-preview,
+.mgr-table-thumb .toolchest-tile-preview {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.mgr-thumb-art .toolchest-tile-thumb,
+.mgr-insp-preview .toolchest-tile-thumb,
+.mgr-table-thumb .toolchest-tile-thumb,
+.mgr-thumb-art img,
+.mgr-insp-preview img,
+.mgr-table-thumb img {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
+
+.mgr-card-check {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  z-index: 2;
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0;
+  border: 1px solid var(--dialog-border-strong);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--dialog-inset) 85%, transparent);
+  color: transparent;
+  opacity: 0.85;
+  cursor: pointer;
+}
+
+.mgr-card-check:hover {
+  border-color: var(--accent);
+  opacity: 1;
+}
+
+.mgr-card-check.is-checked {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--text-on-accent);
+  opacity: 1;
+}
+
+.mgr-card-star {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  z-index: 2;
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--dialog-inset) 72%, transparent);
+  color: var(--text-subtle);
+  opacity: 0.8;
+  cursor: pointer;
+}
+
+.mgr-card-star:hover:not(:disabled) {
+  background: var(--dialog-panel);
+  color: var(--text-primary);
+  opacity: 1;
+}
+
+.mgr-card-star.is-fav {
+  color: var(--status-warning);
+  opacity: 1;
+}
+
+.mgr-card-star:disabled {
+  cursor: default;
+}
+
+.mgr-card-more {
+  position: absolute;
+  top: 31px;
+  right: 5px;
+  z-index: 2;
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--dialog-inset) 86%, transparent);
+  color: var(--text-muted);
+  opacity: 0;
+  cursor: pointer;
+}

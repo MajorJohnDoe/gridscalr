@@ -34,6 +34,9 @@ const SCOPES: readonly RepairScope[] = [
   "lineType",
   "countPreset",
   "markupsView",
+  "takeoffTemplate",
+  "toolGroup",
+  "tool",
   "settings",
 ];
 

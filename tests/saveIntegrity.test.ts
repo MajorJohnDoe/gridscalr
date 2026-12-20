@@ -22,8 +22,16 @@ import {
   type SaveIntegrityPorts,
 } from "../src/features/saveIntegrity";
 import { parseProject, serializeProject } from "../src/io/projectFile";
+import {
+  assignToolsToGroupForHome,
+  copyToolToSetForHome,
+  createGroupForHome,
+  createSetForHome,
+  insertToolForHome,
+  moveToolBetweenOwnSets,
+} from "../src/features/toolChest";
 import { createProject, defaultDocument } from "../src/model/layers";
-import type { MarkupItem, Project } from "../src/model/types";
+import type { MarkupItem, Project, ToolChestTool } from "../src/model/types";
 import { store } from "../src/state/store";
 
 function stampFor(contents: string): ProjectFileStamp {
@@ -245,6 +253,41 @@ describe("safe save", () => {
     expect(fake.wrote).toHaveLength(0);
     expect(fake.disk.get("/work/Test project.gridscalr")).toBe("on disk");
     expect(store.dirty).toBe(true);
+  });
+
+  it("saves after cross-set tool moves and copies clear stale subgroup membership", async () => {
+    store.setProject(makeProject(), null);
+    const chestTool = (id: string, name: string): ToolChestTool => ({
+      id,
+      name,
+      type: "measure",
+      mode: "properties",
+      payload: { measurementKind: "length", color: "#e30613", strokeWidth: 2 },
+      tags: [],
+      favorite: false,
+      createdAt: "2026-01-01T00:00:00.000Z",
+      updatedAt: "2026-01-01T00:00:00.000Z",
+    });
+    const source = createSetForHome("project", { name: "Source set" })!;
+    const target = createSetForHome("project", { name: "Target set" })!;
+    expect(insertToolForHome("project", source.id, chestTool("t_move", "Moved"))).toBe(true);
+    expect(insertToolForHome("project", source.id, chestTool("t_copy", "Copied"))).toBe(true);
+    const sourceGroup = createGroupForHome("project", source.id, "Source group")!;
+    createGroupForHome("project", target.id, "Target group");
+    assignToolsToGroupForHome("project", source.id, ["t_move", "t_copy"], sourceGroup.id);
+    expect(moveToolBetweenOwnSets("project", source.id, target.id, "t_move")).toBe(true);
+    expect(copyToolToSetForHome("project", source.id, "t_copy", target.id)).toBe(true);
+    store.projectPath = "/work/Test project.gridscalr";
+    store.fileStamp = null;
+    store.dirty = true;
+    const fake = state();
+    const ports = fakePorts(fake);
+
+    expect(await saveProjectWithIntegrity(ports, true)).toBe(true);
+    expect(fake.validationReports).toBe(0);
+    expect(fake.wrote).toHaveLength(1);
+    expect(fake.wrote[0].path).toBe("/work/new-project.gridscalr");
+    expect(fake.wrote[0].contents).toContain("Target set");
   });
 
   it("saves a conflicted copy when the disk file changed and keeps both versions", async () => {

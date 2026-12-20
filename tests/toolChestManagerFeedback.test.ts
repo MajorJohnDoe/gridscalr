@@ -1,0 +1,83 @@
+import { readFileSync, readdirSync } from "node:fs";
+import { resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+
+const root = resolve(__dirname, "..");
+
+function readCss(relativePath: string): string {
+  return readFileSync(resolve(root, relativePath), "utf8");
+}
+
+function block(css: string, selector: string): string {
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const match = new RegExp(`${escaped}\\s*\\{([^}]*)\\}`).exec(css);
+  if (!match) throw new Error(`Missing CSS rule for ${selector}`);
+  return match[1];
+}
+
+describe("Tool Chest manager review feedback styles", () => {
+  it("spaces every inspector action row and column consistently", () => {
+    const css = readCss("src/styles/toolChestManagerInspector.css");
+    const actions = block(css, ".mgr-insp-actions");
+    expect(actions).toContain("gap: 6px;");
+    expect(actions).toMatch(/margin-top:\s*9px;/);
+    expect(block(css, ".mgr-insp-extras")).toMatch(/margin-top:\s*6px;/);
+    const danger = block(css, ".mgr-insp-danger");
+    expect(danger).toMatch(/margin-top:\s*14px;/);
+    expect(danger).toMatch(/padding-top:\s*11px;/);
+  });
+
+  it("keeps the active parent set quiet while the active child group carries the accent", () => {
+    const css = readCss("src/styles/toolChestManager.css");
+    const active = block(css, ".mgr-set-row.is-active");
+    expect(active).toContain("box-shadow: inset 2px 0 0 var(--accent);");
+    const parent = block(css, ".mgr-set-row.is-parent");
+    expect(parent).toContain("box-shadow: none;");
+    expect(parent).not.toContain("var(--accent)");
+    expect(parent).toContain("color-mix(in srgb, var(--text-primary) 3%, transparent)");
+    expect(css).toContain(".mgr-set-select:focus-visible");
+  });
+
+  it("ports the mockup Help boxes, washes, two-column grid and shortcuts panel", () => {
+    const css = readCss("src/styles/toolChestManagerHelp.css");
+    expect(css).toContain("linear-gradient(");
+    expect(block(css, ".mgr-hh-ic,\n.hh-ic")).toContain("width: 38px;");
+    expect(css).toMatch(/\.mgr-hd-box\.is-project,[\s\S]*?background: var\(--accent-soft\);/);
+    expect(css).toMatch(/\.mgr-hd-box\.is-local,[\s\S]*?background: var\(--dialog-local-soft\);/);
+    expect(block(css, ".mgr-help-grid,\n.help-grid")).toContain(
+      "grid-template-columns: repeat(2, minmax(0, 1fr));",
+    );
+    expect(css).toContain("color-mix(in srgb, var(--text-primary) 2.2%, transparent)");
+    expect(css).toContain("border-bottom: 1px dashed");
+    expect(css).toContain("@media (max-width: 1080px)");
+    expect(css).toContain("grid-template-columns: 1fr;");
+    const tokens = readCss("src/styles/tokens.css");
+    expect(tokens).toContain("--dialog-local-soft: rgba(227, 200, 146, 0.13);");
+    expect(readCss("src/styles/themes/light-green.css")).toContain("--dialog-local-soft:");
+    expect(readCss("src/styles/themes/light-grey.css")).toContain("--dialog-local-soft:");
+  });
+
+  it("ports the mockup Storage cards, table and responsive layout", () => {
+    const css = readCss("src/styles/toolChestManagerStorage.css");
+    expect(block(css, ".storage-grid")).toContain(
+      "grid-template-columns: repeat(3, minmax(0, 1fr));",
+    );
+    expect(block(css, ".storage-card")).toContain("background: var(--dialog-panel);");
+    expect(block(css, ".mgr-size-bar")).toContain("width: 74px;");
+    expect(block(css, ".mgr-storage-table-wrap")).toContain("overflow-x: auto;");
+    expect(css).toContain("@media (max-width: 1080px)");
+    expect(css).toContain("grid-template-columns: 1fr;");
+  });
+
+  it("uses only semantic theme tokens across manager stylesheets", () => {
+    const dir = resolve(root, "src", "styles");
+    const files = readdirSync(dir).filter(
+      (name) => name.startsWith("toolChestManager") && name.endsWith(".css"),
+    );
+    expect(files.length).toBeGreaterThan(8);
+    for (const file of files) {
+      const css = readCss(`src/styles/${file}`);
+      expect(css, file).not.toMatch(/#[0-9a-f]{3,8}\b|\brgba?\s*\(|\bhsla?\s*\(/i);
+    }
+  });
+});

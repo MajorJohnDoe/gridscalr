@@ -38,6 +38,7 @@ const ENTITY_KEYS: Partial<Record<string, MessageKey>> = {
   customSummaryCard: "projectIntegrity.entity.customSummaryCard",
   toolChest: "projectIntegrity.entity.toolChest",
   toolSet: "projectIntegrity.entity.toolSet",
+  toolGroup: "projectIntegrity.entity.toolGroup",
   tool: "projectIntegrity.entity.tool",
   settings: "projectIntegrity.entity.settings",
 };

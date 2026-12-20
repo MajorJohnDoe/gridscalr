@@ -210,6 +210,24 @@ export function planDuplicateIds(project: Project, log: RepairChanges): void {
       log,
     );
   }
+  // Schema 34 subgroups: rename duplicate ids after the first occurrence
+  // inside each set. Tools that pointed at the shared id still resolve to the
+  // first group, exactly as duplicate layer/schedule ids do.
+  for (const set of project.toolChest?.sets ?? []) {
+    if (!Array.isArray(set.groups)) continue;
+    dedupe(
+      {
+        entries: set.groups,
+        id: (group) => group.id,
+        rename: (group, next) => {
+          group.id = next;
+        },
+        scope: "toolGroup",
+        reason: "duplicateToolGroupId",
+      },
+      log,
+    );
+  }
   // Schema 29 templates (F-153): the same rename-after-first rule inside each
   // snapshot. References inside the snapshot keep pointing at the shared id,
   // which still resolves to the first occurrence — the same semantics as the

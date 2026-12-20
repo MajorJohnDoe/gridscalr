@@ -12,6 +12,7 @@ import {
 import { measureSvgElements } from "../src/model/svgArtwork";
 import {
   cleanupUnusedLocalResources,
+  clearLocalThumbnailCache,
   collectSetAssetHashes,
   buildRawSvgToolFromResource,
   contentResourceFromBytes,
@@ -1066,6 +1067,10 @@ describe("thumbnail cache in IndexedDB", () => {
     const stats = await localThumbnailStats();
     expect(stats.maxBytes).toBe(THUMBNAIL_CACHE_MAX_BYTES);
     expect(stats.count).toBe(2);
+    // The explicit manager cleanup clears thumbnails only, never tools/resources.
+    expect(await clearLocalThumbnailCache()).toEqual({ ok: true, removed: 2 });
+    expect(await cache.list()).toEqual([]);
+    expect(await clearLocalThumbnailCache()).toEqual({ ok: true, removed: 0 });
   });
 
   it("treats a missing or invalid thumbnail as empty without throwing", async () => {

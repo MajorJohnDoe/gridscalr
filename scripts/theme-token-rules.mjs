@@ -33,6 +33,9 @@ export const DIALOG_TOKENS = [
   "--dialog-panel",
   "--dialog-inset",
   "--dialog-head",
+  "--dialog-side",
+  "--dialog-local",
+  "--dialog-local-soft",
   "--dialog-border",
   "--dialog-border-strong",
 ];
@@ -96,6 +99,9 @@ export const REQUIRED = [
   "--dialog-panel",
   "--dialog-inset",
   "--dialog-head",
+  "--dialog-side",
+  "--dialog-local",
+  "--dialog-local-soft",
   "--dialog-border",
   "--dialog-border-strong",
   "--chrome-topbar",
@@ -175,6 +181,15 @@ const PAIRS = [
   ["--muted", "--dialog-shell", 4.5],
   ["--muted", "--dialog-panel", 4.5],
   ["--muted", "--dialog-inset", 4.5],
+  /* Workspace side rail and the warm computer-home marker: both text roles
+     must carry on the side rail, and the marker must clear AA on every
+     dialog step it can label. */
+  ["--text", "--dialog-side", 4.5],
+  ["--muted", "--dialog-side", 4.5],
+  ["--dialog-local", "--dialog-shell", 4.5],
+  ["--dialog-local", "--dialog-panel", 4.5],
+  ["--dialog-local", "--dialog-inset", 4.5],
+  ["--dialog-local", "--dialog-side", 4.5],
   ["--text-strong", "--dialog-panel", 4.5],
   ["--text-strong", "--dialog-head", 4.5],
   /* Dialog borders (#557, v8 ramp #562): a border is drawn between two

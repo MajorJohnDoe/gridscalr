@@ -3,6 +3,7 @@ import { makeId } from "../../model/ids";
 import type { ContentResource, MarkupItem, ToolChestTool } from "../../model/types";
 import { store } from "../../state/store";
 import { addToolToSet, findToolSet, updateToolInSet, upsertToolSet } from "./model/apply";
+import { preserveToolGroupMembership } from "./model/groups";
 import { createToolSet } from "./model/set";
 import type { ToolChestSource } from "./model/sourceFilter";
 import {
@@ -62,6 +63,8 @@ interface AcceptedRawFile {
 }
 
 export interface RawSvgToolAddOptions {
+  /** Optional target subgroup inside the set. */
+  groupId?: string;
   /** True once the confirmation dialog was dismissed; aborts before any write. */
   isCancelled?: () => boolean;
   /** Resolved preview colour; defaults to the Phase 3 preview #7aa2f7. */
@@ -148,8 +151,15 @@ export async function addRawSvgFilesToSet(
       const written = withHomeSets(
         home,
         (sets) => {
+          const target = findToolSet(sets, setId);
+          const groupId =
+            options.groupId && target?.groups?.some((group) => group.id === options.groupId)
+              ? options.groupId
+              : undefined;
           let added = true;
           for (const item of accepted) {
+            if (groupId) item.tool.groupId = groupId;
+            else delete item.tool.groupId;
             if (!addToolToSet(sets, setId, item.tool, now)) added = false;
           }
           return added;
@@ -298,10 +308,11 @@ export async function updateRawSvgToolFromSelection(
 ): Promise<boolean> {
   if (!store.project || store.readOnly) return false;
   await ensureLocalReady(home);
-  const existing = findToolSet(setsForHome(home), setId)?.tools.find(
-    (entry) => entry.id === toolId,
-  );
-  if (!existing || existing.type !== "svg" || !rawSvgToolResourceRef(existing)) return false;
+  const set = findToolSet(setsForHome(home), setId);
+  const existing = set?.tools.find((entry) => entry.id === toolId);
+  if (!set || !existing || existing.type !== "svg" || !rawSvgToolResourceRef(existing)) {
+    return false;
+  }
   const selected = await selectedRawSvgResource();
   if (!selected) return false;
   const now = nowIso();
@@ -313,6 +324,7 @@ export async function updateRawSvgToolFromSelection(
   if (!rebuilt) return false;
   rebuilt.tags = [...existing.tags];
   rebuilt.favorite = existing.favorite;
+  preserveToolGroupMembership(rebuilt, existing, set);
   const written = withHomeSets(home, (sets) => updateToolInSet(sets, setId, rebuilt, now), [
     selected.resource,
   ]);

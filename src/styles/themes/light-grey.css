@@ -61,6 +61,9 @@
   --dialog-panel: #f2f2f2;
   --dialog-inset: #c6c6c6;
   --dialog-head: #d8d8d8;
+  --dialog-side: #d2d2d2;
+  --dialog-local: #6b4700;
+  --dialog-local-soft: rgba(107, 71, 0, 0.12);
   --dialog-border: #9a9a9a;
   --dialog-border-strong: #7a7a7a;
   --selection-section-wash: linear-gradient(

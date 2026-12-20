@@ -47,9 +47,9 @@ function clippedArtwork(): SvgArtwork {
 describe("schema 31 → 32 migration and SVG clip data", () => {
   it("adds no clips or clip references to a schema 31 project", () => {
     const { project, report } = parseProjectWithReport(SCHEMA_31);
-    expect(SCHEMA_VERSION).toBe(33);
+    expect(SCHEMA_VERSION).toBe(34);
     expect(report.migratedFrom).toBe(31);
-    expect(project.schemaVersion).toBe(33);
+    expect(project.schemaVersion).toBe(34);
     expect(report.dropped).toEqual([]);
     const svg = project.assets.asset_svg_mark.svg!;
     expect(svg.clips).toBeUndefined();
@@ -73,7 +73,7 @@ describe("schema 31 → 32 migration and SVG clip data", () => {
     (svg.elements as Array<Record<string, unknown>>)[0].clipPath = "frameClip";
     const { project, report } = parseProjectWithReport(JSON.stringify(raw));
     expect(report.dropped).toContainEqual({ code: "droppedSchema32ClipField", count: 1 });
-    expect(project.schemaVersion).toBe(33);
+    expect(project.schemaVersion).toBe(34);
     const migrated = project.assets.asset_svg_mark.svg!;
     expect(migrated.clips).toBeUndefined();
     expect(migrated.clipPath).toBeUndefined();
@@ -201,7 +201,7 @@ describe("schema 31 → 32 migration and SVG clip data", () => {
     expect(stable(roundTrip)).toBe(stable(first));
     expect(roundTrip.assets).toEqual(first.assets);
     expect(roundTrip.toolChest).toEqual(first.toolChest);
-    expect(parseProject(SCHEMA_32).schemaVersion).toBe(33);
+    expect(parseProject(SCHEMA_32).schemaVersion).toBe(34);
   });
 });
 

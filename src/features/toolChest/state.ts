@@ -247,6 +247,28 @@ export function updateSetForHome(
   return result.value;
 }
 
+/** Sets or clears a set's favourite flag (one project undo step or local write). */
+export function setSetFavouriteForHome(
+  home: ToolChestSource,
+  setId: string,
+  favorite: boolean,
+): boolean {
+  if (home === "project" && (!store.project || store.readOnly)) return false;
+  const result = withHomeSets(home, (sets) => {
+    const set = findToolSet(sets, setId);
+    if (!set) return false;
+    set.favorite = favorite;
+    set.revision += 1;
+    set.updatedAt = nowIso();
+    return true;
+  });
+  if (!result.ok) {
+    reportToolChestWriteFailure(result.reason);
+    return false;
+  }
+  return result.value;
+}
+
 export function deleteSetForHome(home: ToolChestSource, setId: string): ToolSet | null {
   const existing = findToolSet(setsForHome(home), setId);
   if (!existing) return null;

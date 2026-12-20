@@ -36,9 +36,8 @@ guidelines describe the target and the old style is treated as migration debt.
 5. **Icons have one meaning.** `+` means **add** (new set, new item, add file).
    A chevron or disclosure arrow means **expand/collapse**. Never use a plus to
    expand a tree or open a section.
-6. **Empty states teach.** A surface with no content still shows its structure,
-   the next action and, where useful, an example table or preview. No blank
-   panels.
+6. **Empty states teach.** A surface with no content still shows its structure
+   and the next action. No blank panels.
 7. **Help lives in a help surface or a contextual `?`.** Structural explanations
    belong in a dedicated **Hjälp** tab/lens or in a contextual (?) help tip
    beside the concept they explain. Do not fill inspectors with repeated "Så
@@ -80,6 +79,7 @@ values are the dark reference used by the mockup.
 | Warning | `--status-warning` | `#F0CC8A` | Warnings, requirement badges, pending states |
 | Success | `--status-success` | `#B9E3B0` | Confirmed / reused / complete states (use sparingly) |
 | Computer-home marker | `--dialog-local` (proposed) | `#E3C892` | Warm badge/marker for "Den här datorn" |
+| Computer-home wash | `--dialog-local-soft` | `rgba(227, 200, 146, .13)` | Warm tinted box/badge wash for "Den här datorn" |
 
 **Rules**
 
@@ -290,9 +290,9 @@ clamp to the viewport with a 16–32 px margin and keep the header reachable.
   1.5 px dashed strong border, radius 13 px, inset wash; hover/drag-over switches
   to accent border/wash. State file limits and "stannar lokalt" facts in 10.5 px
   tertiary text directly below.
-- For manager/gallery surfaces, show an example table or structure preview
-  under the empty state with example rows marked `Exempel` / `Förhandsvisning`.
-  This explains the columns and file shape before any content exists.
+- The Tool Chest empty set keeps a drop zone with the file, selection and
+  import actions plus its limits note and existing subgroup chips; it does not
+  add an example table, and structural explanation lives in the **Hjälp** tab.
 - No-results states are short and actionable: icon, heading, one sentence and a
   "Rensa filter" action.
 

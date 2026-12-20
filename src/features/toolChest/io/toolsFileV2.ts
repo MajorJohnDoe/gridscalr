@@ -12,6 +12,7 @@ import {
 } from "./toolsFileTypes";
 import { TOOLS_FILE_V2_MAX_BYTES_LIMIT } from "./toolsFileTypes";
 import { parseContentResource, verifyResourceHash } from "./resourceHash";
+import { toolsFileGroupsValid } from "./toolsFileGroups";
 
 /**
  * `.gridscalr-tools` format version 2 (ADR 0019): sets plus a deduplicated,
@@ -123,6 +124,7 @@ export async function parseToolsFileV2Object(
   if (encodedBytes > TOOLS_FILE_V2_MAX_BYTES_LIMIT) return null;
   if (!Array.isArray(raw.sets) || !Array.isArray(raw.assets)) return null;
   if (raw.sets.length > LOCAL_LIBRARY_MAX_SETS || raw.assets.length > 10000) return null;
+  if (!toolsFileGroupsValid(raw.sets)) return null;
   const sets = normalizeToolSets(raw.sets);
   if (!sets.length) return null;
   const assetByHash = new Map<string, ContentResource>();

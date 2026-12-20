@@ -22,6 +22,7 @@ const FIXTURES: ReadonlyArray<{ version: number; file: string }> = [
   { version: 31, file: "schema-31.gridscalr" },
   { version: 32, file: "schema-32.gridscalr" },
   { version: 33, file: "schema-33.gridscalr" },
+  { version: 34, file: "schema-34.gridscalr" },
 ];
 
 function fixtureText(file: string): string {
@@ -341,6 +342,18 @@ function expectIntroducedFields(version: number, project: Project): void {
         expect(rawTool.payload?.assetHash).toBe(raw.sha256);
         expect(rawTool.payload?.assetKind).toBe("rawSvg");
       }
+      if (version >= 34) {
+        expect(set.groups).toEqual([
+          { id: "toolgroup_length", name: "Measurements", order: 0 },
+          { id: "toolgroup_marks", name: "Marks", order: 1 },
+        ]);
+        expect(set.tools[0].groupId).toBe("toolgroup_length");
+        expect(set.tools[1].groupId).toBe("toolgroup_marks");
+        expect(set.tools[2].groupId).toBeUndefined();
+      } else {
+        expect(set.groups).toBeUndefined();
+        expect(set.tools.every((tool) => tool.groupId === undefined)).toBe(true);
+      }
     } else if (version >= 30) {
       expect(project.assets.asset_logo.kind).toBeUndefined();
       expect(project.assets.asset_logo.sha256).toBeUndefined();
@@ -371,7 +384,7 @@ describe("migration corpus", () => {
     expect(FIXTURES.map((entry) => entry.version)).toEqual(
       Array.from({ length: SCHEMA_VERSION }, (_, index) => index + 1),
     );
-    expect(SCHEMA_VERSION).toBe(33);
+    expect(SCHEMA_VERSION).toBe(34);
   });
 
   for (const { version, file } of FIXTURES) {

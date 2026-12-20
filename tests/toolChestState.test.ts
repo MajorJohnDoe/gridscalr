@@ -3,11 +3,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   armTool,
   armedPropertiesFor,
+  assignToolsToGroupForHome,
   buildToolFromItem,
   copySetToHome,
   copyToolToSetForHome,
   applyImportedSets,
   armedOverrideKeys,
+  createGroupForHome,
   createSetForHome,
   deleteSetForHome,
   disarmTool,
@@ -319,6 +321,9 @@ describe("tool writes, selection saves and copy-on-place", () => {
     expect(getLocalToolSets()[0].name).toBe("Presets");
     expect(getProjectToolSets()[0].tools[0].payload?.categoryId).toBe(project.categories[0].id);
 
+    const projectSet = getProjectToolSets()[0];
+    const group = createGroupForHome("project", projectSet.id, "Grouped")!;
+    assignToolsToGroupForHome("project", projectSet.id, [projectSet.tools[0].id], group.id);
     project.layers.find((layer) => layer.id === selected.layerId)!.items[0].room = "B2";
     expect(
       updateToolFromSelection(
@@ -328,7 +333,65 @@ describe("tool writes, selection saves and copy-on-place", () => {
       ),
     ).toBe(true);
     expect(getProjectToolSets()[0].tools[0].payload?.room).toBe("B2");
+    expect(getProjectToolSets()[0].tools[0].groupId).toBe(group.id);
     expect(getLocalToolSets()[0].tools[0].payload?.room).toBe("A1");
+  });
+
+  it("keeps subgroup membership when updating item-based tools across all item kinds", () => {
+    const project = store.project!;
+    const layer = layersForKind(project, "measure")[0];
+    const set = createdSet("project", { name: "Grouped kinds" });
+    const group = createGroupForHome("project", set.id, "Presets")!;
+    const base: MarkupItem = {
+      id: "item_measure",
+      pageId: pageIdFor(1),
+      kind: "length",
+      points: [
+        { x: 0, y: 0 },
+        { x: 100, y: 0 },
+      ],
+      color: "#e30613",
+      strokeWidth: 2,
+      categoryId: project.categories[0].id,
+      createdAt: NOW,
+      updatedAt: NOW,
+    };
+    const items: MarkupItem[] = [
+      base,
+      { ...base, id: "item_count", kind: "count", points: [{ x: 0, y: 0 }] },
+      { ...base, id: "item_symbol", kind: "symbol", points: [{ x: 0, y: 0 }] },
+      { ...base, id: "item_stamp", kind: "stamp", text: "Reviewed", points: [{ x: 0, y: 0 }] },
+      { ...base, id: "item_text", kind: "text", text: "Note", points: [{ x: 0, y: 0 }] },
+      {
+        ...base,
+        id: "item_rect",
+        kind: "rect",
+        points: [
+          { x: 0, y: 0 },
+          { x: 20, y: 10 },
+        ],
+      },
+    ];
+    for (const item of items) {
+      layer.items.push(item);
+      const toolId = `tool_${item.id}`;
+      const built = buildToolFromItem(item, {
+        id: toolId,
+        name: item.id,
+        mode: "properties",
+        now: NOW,
+      })!;
+      expect(built).not.toBeNull();
+      insertToolForHome("project", set.id, built);
+      assignToolsToGroupForHome("project", set.id, [toolId], group.id);
+      store.setSelection({ layerId: layer.id, itemId: item.id });
+      expect(updateToolFromSelection("project", set.id, toolId)).toBe(true);
+      expect(
+        getProjectToolSets()
+          .find((entry) => entry.id === set.id)!
+          .tools.find((entry) => entry.id === toolId)?.groupId,
+      ).toBe(group.id);
+    }
   });
 
   it("arms a copy tool and places one independent item as one undo step", async () => {

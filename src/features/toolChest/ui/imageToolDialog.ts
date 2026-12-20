@@ -51,9 +51,10 @@ export async function addImageFilesWithDialog(
   home: ToolChestSource,
   setId: string,
   inputs: readonly ImageToolInput[],
+  options: { groupId?: string } = {},
 ): Promise<boolean> {
   if (!inputs.length) return false;
-  const results = await addImageFilesToSet(home, setId, inputs);
+  const results = await addImageFilesToSet(home, setId, inputs, options);
   if (!results.length) return false;
   store.emit("tool");
   await showImageToolResults(results);
@@ -64,6 +65,7 @@ export async function addImageFilesWithDialog(
 export async function openAddImageToolsFlow(
   home: ToolChestSource,
   setId: string,
+  groupId?: string,
 ): Promise<boolean> {
   let files: File[];
   try {
@@ -77,5 +79,6 @@ export async function openAddImageToolsFlow(
     home,
     setId,
     files.map((file) => ({ name: file.name, file })),
+    { groupId },
   );
 }

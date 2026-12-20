@@ -1,0 +1,246 @@
+/*
+ * Manager workspace tabs, secondary tabs (import/export, package), dialogs
+ * bodies, form fields, dropzones and the floating drag hint. Theme tokens
+ * only.
+ */
+
+.mgr-tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  flex: none;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--dialog-border);
+  background: var(--dialog-shell);
+  overflow-x: auto;
+}
+
+.mgr-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 9px 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--text-subtle);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.mgr-tab:hover {
+  background: color-mix(in srgb, var(--text-primary) 4%, transparent);
+  color: var(--text-primary);
+}
+
+.mgr-tab:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
+.mgr-tab.is-active {
+  border-bottom-color: var(--accent);
+  color: var(--text-primary);
+}
+
+.mgr-tab-ic {
+  display: inline-flex;
+  align-items: center;
+}
+
+.mgr-tab-count {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text-primary) 8%, transparent);
+  color: var(--text-primary);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.mgr-tab.is-active .mgr-tab-count {
+  background: var(--accent-soft);
+  color: var(--text-primary);
+}
+
+/* ---------- Secondary tab panels ---------- */
+
+.mgr-secondary {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 18px 20px 26px;
+  background: var(--dialog-shell);
+}
+
+.mgr-secondary-intro {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 9px 11px;
+  border: 1px solid color-mix(in srgb, var(--accent) 18%, transparent);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+  color: var(--text-primary);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.mgr-intro-ic {
+  flex: none;
+  margin-top: 1px;
+  color: var(--accent);
+}
+
+.mgr-secondary-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+
+.mgr-panel-card {
+  min-width: 0;
+  border: 1px solid var(--dialog-border);
+  border-radius: 12px;
+  background: var(--dialog-panel);
+  overflow: hidden;
+}
+
+.mgr-panel-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px 0;
+  border-bottom: 0;
+  background: transparent;
+}
+
+.mgr-panel-card-title {
+  min-width: 0;
+}
+
+.mgr-panel-card-title h3 {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.mgr-panel-card-title p {
+  margin: 3px 0 0;
+  color: var(--text-subtle);
+  font-size: 10.5px;
+  line-height: 1.42;
+}
+
+.mgr-panel-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px 14px 14px;
+}
+
+.mgr-dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: 100%;
+  min-height: 92px;
+  padding: 18px 14px;
+  border: 1.5px dashed var(--dialog-border-strong);
+  border-radius: 10px;
+  background: var(--dialog-inset);
+  color: var(--text-muted);
+  text-align: center;
+  cursor: pointer;
+}
+
+.mgr-dropzone .icon {
+  color: var(--accent);
+}
+
+.mgr-dropzone strong {
+  color: var(--text-primary);
+  font-size: 11.5px;
+}
+
+.mgr-dropzone span {
+  color: var(--text-subtle);
+  font-size: 10.5px;
+}
+
+.mgr-dropzone:hover,
+.mgr-dropzone.is-drop {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+@media (max-width: 760px) {
+  .mgr-secondary {
+    padding: 14px 14px 18px;
+  }
+}
+
+.mgr-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.mgr-field-label {
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.mgr-field-help {
+  margin: 0;
+  color: var(--text-subtle);
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+
+.mgr-import-home {
+  align-self: flex-start;
+}
+
+.mgr-simple-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 8px 9px;
+  border: 1px solid var(--dialog-border);
+  border-radius: 8px;
+  background: var(--dialog-inset);
+  color: var(--text-subtle);
+  font-size: 10.5px;
+  line-height: 1.45;
+}
+
+.mgr-note-ic {
+  flex: none;
+  margin-top: 1px;
+  color: var(--accent);
+}
+
+.mgr-summary-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 9px;
+  border-top: 1px solid color-mix(in srgb, var(--text-primary) 8%, transparent);
+  color: var(--text-subtle);
+  font-size: 11px;
+}
