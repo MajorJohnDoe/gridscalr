@@ -2,6 +2,15 @@
 
 <!-- What changed, and why? -->
 
+Closes #
+
+Risk: Small | Feature | Foundation | Meta
+
+<!-- Meta = CI/workflows, .opencode/**, AGENTS.md beyond pure docs, security,
+check scripts, tests removed/skipped/weakened, coverage lowered, release/build
+tooling. Meta never auto-merges: the conductor asks for explicit approval of the
+exact head SHA in the chat before merging. -->
+
 ## Scope
 
 - [ ] User-facing UI or workflow change
@@ -15,10 +24,20 @@
 
 Budget impact: <!-- none, or the files and line deltas this PR changes -->
 
+Changed modules: <!-- e.g. src/features/toolChest/, scripts/, .github/workflows/ci.yml -->
+
+Docs impact: <!-- "none", or "deferred — <what>", or list updated docs/screenshots -->
+
+## Spec trace
+
+| Acceptance criterion | Test or file that proves it |
+| --- | --- |
+| <!-- ... --> | <!-- tests/... --> |
+
 ## Documentation impact
 
-- [ ] `docs/user-guide.md` is up to date
-- [ ] `docs/workflows.md` is up to date for operations and property-management use
+- [ ] `docs/user-guide.md` is up to date, or Docs impact says deferred
+- [ ] `docs/workflows.md` is up to date for operations and property-management use, or deferred
 - [ ] `docs/shortcuts.md` and the README shortcut table are up to date
 - [ ] `README.md` reflects navigation, menus, panels, exports or architecture changes
 - [ ] Affected screenshots were regenerated with `npm run docs:capture`
@@ -27,20 +46,17 @@ Budget impact: <!-- none, or the files and line deltas this PR changes -->
 
 ## Verification
 
-- [ ] `npm run check:versions`
-- [ ] `npm run check:file-budgets`
-- [ ] `npm run check:modules`
-- [ ] `npm run check:docs`
-- [ ] `npx tsc --noEmit`
-- [ ] `npm run lint`
-- [ ] `npm test -- --run`
-- [ ] `npm run build`
-- [ ] `cargo fmt --manifest-path src-tauri/Cargo.toml --check`
-- [ ] `cargo check --manifest-path src-tauri/Cargo.toml`
-- [ ] `npm run tauri build -- --no-bundle` (desktop shell changes)
+- [ ] `npm run check:local` — result: <!-- pass or failure details -->
+- [ ] `npm run check:full` — result: <!-- pass or why only focused suites ran -->
+- [ ] Focused suites: <!-- commands and outcomes -->
+- [ ] Schema or migration change: previous-schema fixture, migration tests and round-trip tests pass
+- [ ] Desktop shell change: `npm run tauri build -- --no-bundle` passes
+- [ ] Rendered or interaction change: matching browser suite, `test:visual`, `test:a11y`, `test:touch-targets`, `test:ui-scale`
+- [ ] Test build (only when requested): label and artifact path, e.g. `exports/test-releases/<label>/`
+- [ ] Manual test plan / steps and known risks or rollback
 
 ## Notes for reviewers
 
-- [ ] Independent review recorded for the current head SHA (link the verdict)
+- [ ] Independent review recorded for the current head SHA (comment with `<!-- gridscalr-review -->`, `Reviewed-commit`, `Verdict`, `Open P1/P2: none`)
 
 <!-- Edge cases, manual checks, screenshots, follow-up work. -->

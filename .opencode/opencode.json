@@ -1,4 +1,12 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "default_agent": "conductor"
+  "default_agent": "conductor",
+  "compaction": {
+    "auto": true,
+    "background": true,
+    "buffer": "55%",
+    "keep": {
+      "tokens": 30000
+    }
+  }
 }

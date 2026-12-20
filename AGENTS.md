@@ -206,9 +206,23 @@ grow a static TODO list in the roadmap.
 ## Git workflow
 
 - `main` is the integration branch and should always pass CI.
-- Documentation and workflow changes may be committed directly to `main`. A change
-  under `src/`, `src-tauri/`, `scripts/`, `tests/` or a configuration file goes
-  through the conductor and a pull request.
+- Documentation-only changes may be committed directly to `main`. Every change
+  under `src/`, `src-tauri/`, `scripts/`, `tests/`, `.github/`, `.opencode/`, a
+  configuration file, or a workflow/rule document goes through a pull request.
+- **Meta changes** — `.github/workflows/**`, `.opencode/**`, `AGENTS.md` beyond
+  pure documentation, `docs/plan/conductor-prompt.md`, `security/**`,
+  verification/check scripts, release/build tooling, build configuration beyond
+  routine dependency version bumps, or a PR that removes/skips tests, weakens
+  assertions or lowers coverage — never auto-merge. The conductor posts the
+  exact PR and head SHA in the chat and waits for the user's explicit approval
+  of that SHA before merging. A new commit needs a new approval. Meta changes
+  also carry the Meta risk tier in the PR.
+- When the user asks for a test build or a batch to test, hold the PR unmerged
+  after the test build is ready and wait for the user's explicit `merge` for that
+  exact head SHA. Small internal fixes may auto-merge unless the user asked to
+  test them.
+- Local test builds belong under `exports/test-releases/<label>/`; keep only the
+  ten newest test-release directories.
 - Larger features should use a branch such as `feat/markups-panel` or `fix/pdf-export`, followed by a pull request.
 - Never force-push `main`.
 - Keep commits focused. Do not mix unrelated refactors with a feature or bug fix.
@@ -256,14 +270,17 @@ Add what the change actually affects:
 
 `.github/workflows/ci.yml` runs a fast lane on every push and draft pull request
 (guards, docs, site build/check, format, lint, i18n, themes, unit tests, build)
-and the full lane when the pull request is no longer a draft, on
-`ready_for_review`, and on a push to `main` that changes code. The full lane adds
-the browser and accessibility suites, coverage, performance, Rust and the
-three-platform desktop build when the changed files need them. A docs-only
-change skips the heavy lanes. The required checks `Frontend tests and build` and
-`Rust format and check` always report. Use a draft pull request while the
-candidate is still being fixed; push the green candidate once and mark it ready
-to start the full lane.
+and the full lane when the pull request is not a draft and on a push to `main`
+that changes code. The full lane adds the browser and accessibility suites,
+coverage, performance, Rust and the three-platform desktop build when the
+changed files need them. A docs-only change skips the heavy lanes. The required
+checks `Frontend tests and build` and `Rust format and check` always report. The
+`Review verdict` job runs on every pull request and merge group without a path
+filter; it warns in observe mode until the repository variable
+`REVIEW_VERDICT_ENFORCE=true` is set, then fails closed and becomes the third
+required check. The worker commits locally and the conductor runs the
+independent review before the one push; the worker then opens a ready pull
+request directly. Reserve drafts for deliberate WIP.
 
 `.github/workflows/docs-capture.yml` runs the screenshot dry run
 (`npm run test:docs-capture`) weekly, on demand, and on a pull request labelled
@@ -324,8 +341,15 @@ changes may be edited and committed directly.
 - **Feature tier** — a new module or user-facing UI with no schema change. One
   issue, one worktree, one PR, `check:local` before the push and `check:full`
   before marking ready, and one independent review before merge.
-- **Small** — documentation, links, formatting and small fixes. Direct pull
-  request; the conductor runs the fast gate and reviews the diff itself.
+- **Small** — documentation, links, formatting, routine dependency bumps and
+  small fixes. Direct pull request; the conductor runs the fast gate and reviews
+  the diff itself.
+- **Meta** — changes to the rules that govern the workflow itself: CI
+  workflows, agent instructions and configuration, `docs/plan/conductor-prompt.md`,
+  security policy, verification/check scripts, release/build tooling, or tests
+  that are removed, skipped or weakened or coverage that is lowered. Same local
+  review and CI loop, plus explicit human approval of the exact PR head SHA in
+  the chat before merge. The conductor never auto-merges Meta.
 
 The conductor is the default agent: `.opencode/agents/conductor.md` plus
 `.opencode/opencode.json`. Its `edit` permission is denied outside `docs/`,
@@ -359,33 +383,59 @@ The reusable prompts live in
   for large or Foundation phases; their findings are consolidated into the
   plan, never acted on separately. Small and routine Feature work spawns no
   investigator fleet.
-- **One worktree per phase.** The conductor creates a worktree from `origin/main`
-  and runs the phase there. It never checks out a phase branch in the primary
-  checkout, and never switches that checkout's branch, because the user and
-  other sessions share it. `AGENTS.md` and the plan are read from the phase
-  worktree: instruction files are per branch.
-- **One PR per issue, and one push per candidate.** The worker reads `AGENTS.md`,
-  the plan and ADRs, the issue and the relevant docs; creates a branch;
-  implements; adds tests and documentation; runs `check:local`, then
-  `check:full`; opens a draft PR linked to the issue; and pushes the green
-  candidate once. Marking the PR ready starts the full CI lane. Do not push each
-  intermediate fix.
-- **Defensive review.** The conductor treats the worker report as a claim.
-  Before merging it verifies that the PR head SHA equals the reported commit,
-  both required checks and the full CI lane pass on that exact SHA, the PR
-  targets `main` and is mergeable, the file list matches the scope, and the
-  acceptance criteria are present. For schema, save, page, source or package
-  changes it re-runs the focused local test. If the head SHA changes,
-  verification starts again. When every condition holds and no stop
-  condition applies, the conductor may squash-merge without a separate human
-  commit step (auto-merge). It never commits directly to `main` or the
-  primary checkout, and never merges a changed head SHA, a `fail` verdict,
-  or a PR with unfixed P1/P2 findings.
-- **One review per Feature, one per Foundation phase.** A fresh `reviewer` loads
-  the `code-review` skill against `git merge-base origin/main <head>` and the
-  issue as the spec. P1 and P2 findings block the merge and are fixed on the
-  phase branch. P3 findings go to one backlog issue for the effort and are not
-  fixed in the loop. Record the verdict as a PR comment.
+- **One worktree per phase.** The conductor creates a worktree from `origin/main`,
+  locks it with `git worktree lock` while the worker runs, and runs the phase
+  there. It never checks out a phase branch in the primary checkout, and never
+  switches that checkout's branch, because the user and other sessions share
+  it. `AGENTS.md` and the plan are read from the phase worktree: instruction
+  files are per branch. After merge the conductor unlocks it, removes the
+  worktree, deletes the branch and runs `git worktree prune`; it stops and asks
+  before removing a worktree with uncommitted or untracked files and never
+  forces the removal.
+- **One PR per issue, one review before push, one push per candidate.** The
+  worker reads `AGENTS.md`, the plan and ADRs, the issue and the relevant docs;
+  creates a branch; implements; adds tests and documentation; commits locally;
+  runs `check:local`, then `check:full`; and returns `local-ready` without
+  pushing. The conductor runs the independent review on that exact local commit.
+  P1 and P2 findings are fixed locally; when the verdict is `pass` or
+  `pass-with-findings`, the worker pushes the branch once and opens a ready PR
+  linked to the issue (draft only for deliberate WIP). The full CI lane then
+  runs once on that exact head SHA. Do not push intermediate fixes.
+- **Defensive review and merge gates.** The conductor treats the worker report
+  as a claim. Before merging it verifies that the PR head SHA equals the
+  reviewed local commit, the required checks and full CI lane pass on that
+  exact SHA, the PR targets `main` and is mergeable, the file list matches the
+  scope, and the acceptance criteria are present. For schema, save, page,
+  source or package changes it re-runs the focused local test. If the head SHA
+  changes, verification and review start again. It never commits directly to
+  `main` or the primary checkout, and never merges a changed head SHA, a `fail`
+  verdict, a stale `Review verdict` check, or a PR with unfixed P1/P2 findings.
+  - **Auto-merge:** Small, Feature and Foundation PRs may squash-merge once
+    every check is green, except when the user asked for a test build or said
+    they will test the change: then the conductor waits for the user's explicit
+    `merge` for that exact head SHA after the test build is ready.
+  - **Meta:** never auto-merge. The conductor posts the exact PR and head SHA
+    and waits for the user's explicit approval of that SHA in the chat. Any new
+    commit cancels the approval.
+- **Review before push, verified findings and delta re-review.** A fresh
+  `reviewer` loads the `code-review` skill on the exact local commit in the
+  worktree before push, with `git merge-base origin/main <head>`, the issue or
+  acceptance criteria as the spec, and an evidence pack (tests run, commands
+  and results, changed files, known risks). Standards and Spec run in separate
+  fresh child contexts. The reviewer reports only verifiable P1/P2 findings
+  with `file:line`, scenario and evidence, at most three P3 notes, and tags
+  pre-existing findings separately; it skips style unless a documented standard
+  is broken. The conductor verifies every P1/P2 finding in a fresh context or
+  separate check before fixing it; false positives are discarded and a confirmed
+  bug class is checked for every instance. P1/P2 findings block the merge and
+  are fixed on the phase branch. If the head changes, a delta re-review covers
+  only the previous-reviewed..new diff, does not repeat already-filed findings,
+  and runs for at most three rounds before the conductor stops and asks for a
+  decision. P3 findings: a trivial, low-risk P3 may be fixed in the phase; the
+  rest go to one rolling P3 backlog issue for the epic. Post the verdict as a PR
+  comment with the marker, exact `Reviewed-commit` SHA, `Verdict`,
+  `Open P1/P2: none`, `Reviewer` and `Findings`. The MR review comment is the
+  only machine-read input of the `Review verdict` check.
 - **Schema change gate.** When a phase changes `SCHEMA_VERSION`, the worker must
   add a deterministic migration from the previous schema, a committed fixture
   for the previous schema, coverage for every older supported schema,
@@ -396,16 +446,29 @@ The reusable prompts live in
   migration is a stop condition.
 - **Handover.** Update `docs/plan/<effort>-handover.md` after every phase with
   the risk tier, phase, issue, PR, commit, completed work, modules, decisions,
-  findings, the `check:local`/`check:full` results and the next phase. Update the
-  epic checklist after each merge.
-- **Context policy.** Keep the conductor context to phase status, PR links,
-  short summaries and the handover file. Do not paste full diffs or full test
-  logs into the conductor context.
+  findings, the `check:local`/`check:full` results and the next phase. Start it
+  with a short state header (current phase, base SHA, next step, open findings)
+  followed by an append-only phase log; archive old phases so the conductor
+  reads only the current state. Update the epic checklist after each merge.
+- **Context, phase ledger and model pin.** Worker and conductor keep short
+  `.planning/<phase>/task_plan.md`, `findings.md` and `progress.md` files in the
+  worktree (gitignored; never committed) per the `phase-ledger` skill: goal,
+  constraints, decisions, verified commands with exit codes and next step.
+  Update them after each meaningful step so a new session or compacted context
+  can resume from git plus the ledger; summarize them in the handover and remove
+  them after merge. `.opencode/opencode.json` configures early compaction
+  (`buffer: "55%"`, `keep.tokens: 30000`) and the worker has no subagent
+  permission in Phase A; revisit subagents only with a recorded eval. Conductor,
+  worker and reviewer stay on the same explicit committed model pin; no
+  uncommitted `#max` or effort variant experiments. Keep the conductor context
+  to phase status, PR links, short summaries and the handover file; do not paste
+  full diffs or full test logs into it.
 - **Stop conditions.** Stop for an explicit user stop, a blocked worker, CI that
   cannot be made green, an unsafe migration, a missing product decision, a P0
-  finding, or two runs touching the same branch or PR. Never start a phase with
-  uncommitted changes or failing CI. There is no wall-clock limit; stop when the
-  work is blocked, not on a timer.
+  finding, two runs touching the same branch or PR, three review rounds without
+  convergence, missing Meta approval, or a changed head SHA after approval.
+  Never start a phase with uncommitted changes or failing CI. There is no
+  wall-clock limit; stop when the work is blocked, not on a timer.
 
 ## Versioning and releases
 
@@ -451,7 +514,7 @@ do not change the released version must not change the version shown on the site
 
 ## CI and build hosts
 
-- `.github/workflows/ci.yml` has a fast lane and a full lane. The fast lane runs on every push and draft pull request: dependency audit, guards, documentation, site build/check, formatting, lint, translations, themes, unit tests and build. The full lane runs when the pull request is not a draft (including `ready_for_review`) and on a push to `main` that changes code: browser and accessibility suites, coverage, performance, Rust formatting, checking and tests, and the three-platform desktop build. Changed-file classification skips the heavy lanes for docs-only changes and skips the Rust/desktop work when no Rust or desktop file changed. The required checks are `Frontend tests and build` and `Rust format and check`; both always report, even when their heavy steps are skipped. Local use is `npm run check:local` before a push and `npm run check:full` before marking a PR ready.
+- `.github/workflows/ci.yml` has a fast lane and a full lane. The fast lane runs on every push and draft pull request: dependency audit, guards, documentation, site build/check, formatting, lint, translations, themes, unit tests and build. The full lane runs when the pull request is not a draft and on a push to `main` that changes code: browser and accessibility suites, coverage, performance, Rust formatting, checking and tests, and the three-platform desktop build. Changed-file classification skips the heavy lanes for docs-only changes and skips the Rust/desktop work when no Rust or desktop file changed. The required checks are `Frontend tests and build` and `Rust format and check`; both always report, even when their heavy steps are skipped. The `Review verdict` job always runs on pull requests and merge groups: it reads `scripts/review-verdict.mjs` from the base commit and warns in observe mode until the repository variable `REVIEW_VERDICT_ENFORCE=true` is set, then it fails closed; add it to the required checks after observing a few PRs. Local use is `npm run check:local` before a push and `npm run check:full` before marking a PR ready.
 - CI keeps one authoritative run per branch: the `concurrency` group with `cancel-in-progress` cancels a superseded run when a branch is rebased or re-pushed, so a phase cannot accumulate competing runs. Every job has a `timeout-minutes` cap.
 - The system-package and Playwright installation steps retry three times with a five-minute cap per attempt. A failure there is a **runner or mirror problem, not a code failure**: re-run the job, and if it repeats, record an environment finding instead of changing code to chase it. Changing application code to satisfy a broken package mirror has happened once and cost hours.
 - `.github/workflows/docs-capture.yml` runs the documentation screenshot dry run (`npm run test:docs-capture`) weekly, on demand and on a pull request labelled `docs-capture`. It writes the images to a temporary folder and never rewrites `docs/screenshots/`, so a renamed panel or accessible name breaks a labelled or scheduled run instead of the next documentation pass. It is not part of every pull request.
@@ -954,6 +1017,7 @@ When adding a layer or item operation, put lock and visibility semantics in `src
 - `npm run check:modules` enforces the foundation feature `index.ts` surfaces and the Rust command cap in `rust-commands.json`; `tests/rustModuleRules.test.ts` proves the cap, the stale exception and the undeclared-module cases.
 - `npm run check:cycles` follows value imports and value re-exports across `src` and fails on any runtime import cycle; type-only cycles are ignored. `tests/cycleGate.test.ts` proves the parser, the directory-index resolution and the live-repository baseline.
 - `npm run check:actions` requires every remote `uses:` reference in `.github/workflows` to be a full 40-character commit SHA with a `# <version>` comment, so a moved tag cannot change the release build. `tests/actionPins.test.ts` proves the tag, branch, short-SHA and missing-comment failures. The bump procedure is in `docs/releasing.md`.
+- The `Review verdict` CI job runs `scripts/review-verdict.mjs` on `pull_request` and `merge_group` events. It requires a `<!-- gridscalr-review -->` PR comment whose `Reviewed-commit` is the current head SHA, whose `Verdict` is `pass` or `pass-with-findings`, and whose `Open P1/P2` is `none`; the latest marked comment wins. It is in observe mode until the repository variable `REVIEW_VERDICT_ENFORCE=true`; `tests/reviewVerdict.test.ts` proves valid, stale, fail, missing, wrong-SHA, open-P1/P2 and latest-wins cases.
 - `npm run check:dependencies` runs `npm audit` and `cargo audit` and applies the reviewed `security/dependency-allowlist.json`; it fails on a new moderate-or-higher advisory, an expired or stale entry and an unreadable audit report, and writes its summary and reports to CI. `tests/dependencyGate.test.ts` proves the threshold, acceptance, expiry and fail-closed rules with synthetic reports.
 - `cargo test --manifest-path src-tauri/Cargo.toml --lib` covers atomic saves and project-package create/inspect/extract, manifest checks, checksums, cancellation and ZIP limits. It runs on the Ubuntu `rust` job and on every `desktop` matrix entry; `src-tauri/src/path_guard_windows_tests.rs` adds the Windows-only cases (verbatim prefix, case-insensitive volume, trailing dot, drive-relative, UNC, junction).
 - `npm run bench:history` runs the synthetic undo/history benchmark. Use `GRIDSCALR_BENCH_ITEMS=5000` for a larger project.
@@ -1051,14 +1115,19 @@ phase. Conductor, worker and reviewer all run the same pinned model
 (`opencode-go/deepseek-v4.1-flash` in each agent frontmatter); independence comes
 from fresh contexts, the reviewer's separated Standards/Spec axes, and
 mechanical CI gates, not from model routing. Change that pin deliberately in
-all three files together. Permission rules, not instructions, keep them in
-their lane: a worker cannot spawn a subagent, ask the user, merge a PR or
-push `main`, and a reviewer cannot edit, push, merge or write to GitHub. The
-`code-review` skill runs in that
-reviewer child against `git merge-base origin/main <head>` with the issue as the
-spec. It reports only; the conductor verifies every finding before merge and
-posts the verdict as a PR comment. A phase with `fail`, or with unverified
-findings, never merges.
+all three files together through a Meta PR; do not leave uncommitted `#max` or
+effort variants in the primary checkout. Model or effort changes are backed by a
+recorded eval and logged in the handover. `.opencode/opencode.json` configures
+early automatic compaction (`buffer: "55%"`, `keep.tokens: 30000`); the worker
+remains unable to spawn subagents in Phase A, and raising subagent depth needs
+a recorded pilot. Permission rules, not instructions, keep them in their lane: a
+worker cannot spawn a subagent, ask the user, merge a PR or push `main`, and a
+reviewer cannot edit, push, merge or write to GitHub. The `code-review` skill
+runs in that reviewer child against `git merge-base origin/main <head>` with
+the issue as the spec. It reports only; the conductor verifies every P1/P2
+finding in a fresh context before fixing it and posts the verdict as a PR
+comment. A phase with `fail`, an unverified finding, or a stale verdict never
+merges.
 
 `default_agent` applies to new sessions; an open session keeps the agent it
 started with. When a session deliberately wants to edit directly, it switches
@@ -1086,6 +1155,7 @@ and this file disagree, this file wins and the skill gets fixed.
 | `tdd` | Building a feature or fixing a bug test-first |
 | `prototype` | Answering a UI or state-model question with throwaway code |
 | `research` | Delegating reading to a background agent, with citations |
+| `phase-ledger` | Keeping the worktree-local task plan, findings and progress files across compaction or a fresh session |
 
 Adapted from [`mattpocock/skills`](https://github.com/mattpocock/skills) at
 commit `5863806` (MIT). They are documentation, not code: no `check:*` gate

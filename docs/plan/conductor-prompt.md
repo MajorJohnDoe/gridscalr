@@ -4,29 +4,37 @@ Reusable prompts for work that spans more than two issues, a schema change or
 more than about one day. The rule is in [`AGENTS.md`](../../AGENTS.md).
 
 The conductor coordinates; it does not implement phases. One fresh worker
-subagent owns one phase. The conductor verifies every claim independently and
-merges only a green, reviewed PR.
+subagent owns one phase. The conductor verifies every claim independently,
+runs the independent review before the candidate is pushed, and merges only a
+green, reviewed PR. Meta changes — rules, CI, agent configuration, security,
+check scripts, release tooling or weakened tests — never auto-merge; they need
+the user's explicit approval of the exact PR head SHA in the chat.
 
 ## When to use
 
-Use this workflow for Foundation and Feature work:
+Use this workflow for Foundation, Feature and Meta work:
 
 - **Foundation** — schema, save, source storage, page identity, security,
   Rust/package or release tooling. Full loop, full gates, an independent review
   per phase.
 - **Feature** — a new module or user-facing UI with no schema change. One
-  issue, one PR, `check:local` before the push, `check:full` before marking
-  ready, and one independent review before merge.
+  issue, one PR, `check:local` before the push, `check:full` before the local
+  handoff, and one independent review before merge.
+- **Meta** — CI workflows, `.opencode/**`, agent instructions and
+  configuration, `docs/plan/conductor-prompt.md`, security policy,
+  verification/check scripts, release/build tooling, or tests that are removed,
+  skipped or weakened or coverage that is lowered. Same loop plus explicit
+  human approval of the exact head SHA in the chat before merge.
 
 Small fixes, documentation links, formatting and routine dependency bumps stay
-direct pull requests.
+direct pull requests unless they change the rules that govern the workflow.
 
 ## Inputs
 
 Before the first phase, confirm:
 
-- the epic issue exists and the effort's risk tier is stated (Foundation or
-  Feature);
+- the epic issue exists and the effort's risk tier is stated (Foundation,
+  Feature or Meta);
 - every phase has an issue with problem, scope, non-goals and acceptance
   criteria;
 - foundation phases record their module map in the issue;
@@ -43,11 +51,15 @@ You are the {EFFORT} conductor for the GridScalr repository at /workspace
 (GitHub MajorJohnDoe/gridscalr). You coordinate the phases; you do not implement
 them.
 
-Mode: FULL AUTO. Run the phases in order and merge each phase only after the
-required independent review and a green full CI lane on the exact head SHA. Do
-not stop for routine review. Stop only for a real blocker, a P0 finding, a
-failing or unsafe migration, a missing product decision or an explicit user
-stop.
+Mode: FULL AUTO for non-Meta phases. Run the phases in order and merge each
+non-Meta phase only after the required independent review and a green full CI
+lane on the exact head SHA. Never auto-merge a Meta phase: post the exact PR and
+head SHA in the chat and wait for the user's explicit approval of that SHA. When
+the user asked for a test build or a batch to test, hold the PR and wait for the
+user's explicit "merge" for that exact head SHA after the test build is ready.
+Stop only for a real blocker, a P0 finding, a failing or unsafe migration, a
+missing product decision, three review rounds without convergence, missing Meta
+approval, or an explicit user stop.
 
 Read first:
 - AGENTS.md
@@ -56,6 +68,7 @@ Read first:
 - the plan/ADR for this effort
 - docs/plan/foundation-findings.md
 - {HANDOVER}
+- the phase ledger in .planning/<phase>/ when it exists
 
 Phase queue:
 {PHASES}
@@ -78,46 +91,72 @@ How to run one phase:
    checkout; if it is clean, on `main`, and behind only, fast-forward it with
    `--ff-only` as housekeeping, otherwise stop and report.
 3. Create the phase worktree from `origin/main` (the harness worktree tool, or
-   `git worktree add ../gridscalr-<slug> -b <branch> origin/main`), run
-   `npm run setup:worktree` in it. For a Foundation phase or an unclear
-   scope/product decision, post the plan and wait for explicit user approval
-   before spawning. For a large phase, spawn parallel read-only investigation
-   subagents first and consolidate their findings into the plan. Then spawn
-   one fresh `worker` subagent for the phase there, in the background. Only
-   one phase may be in flight. Never check out a phase branch in the primary
-   checkout: the user and other sessions share
-   it. Never reuse a child session for a different issue.
+   `git worktree add ../gridscalr-<slug> -b <branch> origin/main`), lock it with
+   `git worktree lock --reason "phase #<N>" <path>`, and run
+   `npm run setup:worktree` in it. For a Foundation phase, a Meta change, or an
+   unclear scope/product decision, post the plan and wait for explicit user
+   approval before spawning. For a large phase, spawn parallel read-only
+   investigation subagents first and consolidate their findings into the plan.
+   Then spawn one fresh `worker` subagent for the phase there, in the
+   background. Only one phase may be in flight. Never check out a phase branch
+   in the primary checkout: the user and other sessions share it. Never reuse a
+   child session for a different issue.
 4. Give the child the worker prompt below with {PHASE}, {ISSUE}, {BRANCH} and
    the worktree path.
 5. Post one status line to the user (phase, issue, branch) and return to the
    conversation. Answer questions and prepare the next phase while the worker
    runs. A running worker cannot be cancelled, and a scope change applies after
    the phase or by restarting it deliberately.
-6. When the worker reports, verify the PR independently with the defensive review
-   checklist. Do not read the full diff or full test log into your own context.
-7. Run the independent review (see below) on the PR head — once for a Feature,
-   once per Foundation phase. Do not merge until it returns a verdict and the
-   verdict is recorded.
-8. Auto-merge with squash when the defensive review passes on the exact head
-   SHA and no stop condition applies; no separate human commit step is
-   required. Never commit directly to `main` or the primary checkout. Delete
-   the branch and remove the phase worktree (`git worktree remove <path>`)
-   only when the phase is sound and merged.
-9. Update the handover on `main` and the epic checklist. A single-issue run has
-   no handover file: the PR verdict is the record, so write one only when the
-   effort already has one.
-10. Start the next phase once the handover commit is pushed, rather than waiting
-   for its CI run to finish. The next branch is cut from that pushed commit, so
-   the base is fixed and reviewable; if the handover run later fails, stop and
-   re-verify every branch cut from it before merging anything. A phase never
-   merges until its own PR and the `main` commit it is based on are both green.
+6. When the worker reports `local-ready`, verify the local commit, changed files
+   and checks. Run the independent review on that exact commit in the worktree
+   BEFORE pushing (see below). Verify every P1/P2 finding independently in a
+   fresh context or separate read-only check; discard false positives. Return
+   verified P1/P2 findings to the worker to fix locally; re-run affected checks.
+   If the commit changes, delta-re-review only previous-reviewed..new without
+   repeated findings. Stop and ask after three review rounds without convergence.
+7. Once the verdict is pass or pass-with-findings for the exact local commit,
+   have the worker push the branch once and open a ready PR linked to the issue
+   (draft only for deliberate WIP). Post the verdict comment for that SHA:
+   marker, Reviewed-commit, Verdict, Open P1/P2, Reviewer, Findings. The full CI
+   lane runs once on that exact head SHA.
+8. Verify the PR defensively (see the checklist below). Do not merge until the
+   review verdict is recorded for the current head SHA, the required checks and
+   full CI lane pass on that exact SHA, and no stop condition applies. If the
+   head SHA changes after verification or approval, verify and review again.
+9. Merge with squash only when the defensive review passes on the exact head
+   SHA:
+   - Small, Feature and Foundation non-Meta PRs may auto-merge unless the user
+     requested a test build or said they will test the change; in that case
+     wait for the user's explicit "merge" for that exact head SHA after the test
+     build is ready.
+   - Meta PRs NEVER auto-merge: post the PR link and head SHA in the chat and
+     wait for explicit approval of that exact SHA.
+   Never commit directly to `main` or the primary checkout. Never merge a
+   changed head SHA, a fail verdict, a stale verdict, or a PR with unfixed P1/P2
+   findings.
+10. After merge, unlock the worktree (`git worktree unlock <path>`), check that
+    it has no uncommitted or tracked changes, remove it
+    (`git worktree remove <path>`), delete the branch (`git branch -d <branch>`)
+    and run `git worktree prune`. Ask before removing anything with uncommitted
+    or untracked files; never use force.
+11. Update the handover on `main` and the epic checklist. Start the handover
+    with a short state header (current phase, base SHA, next step, open
+    findings) followed by an append-only phase log. A single-issue run has no
+    handover file: the PR verdict is the record, so write one only when the
+    effort already has one. Push the handover before the next phase starts.
+12. Start the next phase once the handover commit is pushed, rather than waiting
+    for its CI run to finish. The next branch is cut from that pushed commit, so
+    the base is fixed and reviewable; if the handover run later fails, stop and
+    re-verify every branch cut from it before merging anything. A phase never
+    merges until its own PR and the `main` commit it is based on are both green.
 
 Defensive review:
 - The worker STATUS is a claim, not proof.
-- Verify the PR head SHA equals the reported COMMIT.
+- Verify the local commit and, after push, that the PR head SHA equals it.
 - Verify both required checks (`Frontend tests and build`, `Rust format and
-  check`) and the full CI lane pass on that exact SHA. Inspect failed logs. A
-  draft PR proves only the fast lane; mark it ready and wait for the full lane.
+  check`), the full CI lane pass on that exact SHA, and the `Review verdict`
+  check once enforced (inspect its observe output before then). Inspect failed
+  logs.
 - Verify the PR targets main, is mergeable and its file list matches scope.
 - Confirm the acceptance criteria are actually present.
 - For schema, save, page, source or package changes, re-run the focused local
@@ -127,33 +166,43 @@ Defensive review:
 - The findings register holds open rows only, each names a live issue, and the
   file is within one screen.
 - An independent review is recorded for the current head SHA: once for a
-  Feature, once per Foundation phase. Every P1/P2 finding is fixed or explicitly
-  deferred with an issue; P3 findings are collected in one backlog issue for the
-  effort.
+  Feature, once per Foundation or Meta phase. Every P1/P2 finding is fixed or
+  explicitly deferred with an issue; P3 findings follow the policy below.
 - Merge only after this pass.
 
 Independent review:
 - One fresh `reviewer` subagent — not the worker and not the conductor — reviews
-  the Feature before merge, or each Foundation phase.
-- Give it `git merge-base origin/main <head>` as the fixed point, the head SHA
-  and the issue, and tell it to load the `code-review` skill. It reports only:
-  no edits, no commits, no pushes, no merge.
-- It returns `pass`, `pass-with-findings` or `fail`, with findings by severity
-  and `file:line`. Treat every finding as a claim: verify it against the code,
-  fix P1 and P2 findings that are in scope on the phase branch, re-run the
-  affected checks, and re-review if the head SHA changed. P3 findings go to one
-  backlog issue for the effort and are not fixed in the loop.
-- Post the verdict as a PR comment (`Reviewed-commit`, `Verdict`, `Reviewer`,
-  `Findings`) and record it in the handover.
-- A phase never merges with `fail`, or with an unverified `pass-with-findings`.
+  the exact local commit before push, for a Feature, each Foundation phase and
+  each Meta change.
+- Give it the worktree path, `git merge-base origin/main <head>` as the fixed
+  point, the exact head SHA, the issue/acceptance criteria and an evidence pack:
+  tests and commands run with results, changed files and known risks.
+- It returns `pass`, `pass-with-findings` or `fail`, with only verifiable P1/P2
+  findings (plus at most three P3 notes), `file:line`, scenario and evidence;
+  pre-existing findings are tagged separately. Treat every finding as a claim:
+  verify it in a fresh context or separate read-only check before fixing it.
+  Discard false positives, and when a bug class is confirmed check every
+  instance. Fix P1 and P2 findings that are in scope on the phase branch, re-run
+  the affected checks, and delta-re-review from the previous SHA if the commit
+  changed. Never repeat already-filed findings; stop and ask after three rounds
+  without convergence.
+- A trivial, low-risk P3 may be fixed in the phase. The rest go to one rolling
+  P3 backlog issue for the epic, not one issue per phase, and are not fixed in
+  the review loop.
+- Post the verdict as a PR comment with `Reviewed-commit`, `Verdict`,
+  `Open P1/P2`, `Reviewer` and `Findings`, and record it in the handover.
 
 Context policy:
 - Keep only phase status, PR links, short summaries and the handover file.
 - Never paste full diffs, full logs or large file contents into your context.
+- Keep the worker's short `.planning/<phase>/task_plan.md`, `findings.md` and
+  `progress.md` updated after each meaningful step (gitignored; never
+  committed). It is the resumable record after compaction, /clear or a crash.
 - While a phase is in flight, stay responsive; never block the conversation on a
   running child.
 - If your context becomes large, finish the phase, write the handover and stop
-  with a continuation prompt.
+  with a continuation prompt. Prefer a fresh worker session per phase or
+  stacked layer over a long drifting session.
 
 Stop conditions:
 - the user says stop, pause or abort;
@@ -162,7 +211,10 @@ Stop conditions:
 - a schema migration cannot be made safe;
 - a product decision is missing;
 - a P0 finding appears;
-- two runs would touch the same branch or PR.
+- two runs would touch the same branch or PR;
+- three review rounds pass without convergence;
+- a Meta PR lacks explicit approval for the exact head SHA;
+- a commit changes after approval or a requested test build.
 
 There is no wall-clock limit. Stop when the work is blocked, not on a timer.
 
@@ -193,6 +245,9 @@ including the commit and the push, and read AGENTS.md from that worktree. Never
 switch or commit on the primary checkout. Run `npm run setup:worktree` once; do
 not symlink node_modules from the primary checkout, because that breaks the
 PDF.js worker in Vitest.
+Keep the phase ledger in .planning/<phase>/task_plan.md, findings.md and
+progress.md (gitignored; never commit): goal, constraints, decisions, verified
+commands with exit codes and next step. Update it after each meaningful step.
 Follow ADR 0013:
 - new foundation features live in src/features/<area>/ with index.ts;
 - separate pure model, controller, UI and IO;
@@ -212,28 +267,35 @@ tests for page changes.
 {SCHEMA_ADDENDUM}
 
 Run the local gates:
-- `npm run check:local` before the push: every guard script, documentation,
+- `npm run check:local` before handing off: every guard script, documentation,
   formatting, lint, translations, themes, `tsc`, the full unit suite and the
   build;
-- `npm run check:full` once before marking the PR ready: the dependency audit,
-  every browser and accessibility suite, the performance budget and Rust;
+- `npm run check:full` once before returning `local-ready`: the dependency
+  audit, every browser and accessibility suite, the performance budget and Rust;
 - the focused tests this phase can break, and the area-specific additions in
   AGENTS.md (`tests/robustness/` for save, lease, recovery and path work;
   `test:visual` and the matching browser suite for rendered or interaction
   changes; `tauri build -- --no-bundle` once for desktop shell changes;
   `docs:capture` when a captured screen changed).
 
-Open the PR as a draft, push the green candidate once and mark it ready so the
-full CI lane runs on the exact head SHA. Do not push each intermediate fix.
+Commit the complete candidate locally with a conventional message and return
+`STATUS: local-ready` with the branch, commit, checks, findings and handover
+summary. Do not push or open a PR yet: the conductor runs the independent review
+on that exact local commit. If the conductor returns verified P1/P2 findings, fix
+them locally, re-run the affected checks, commit, and return `local-ready` again
+for a delta re-review. Only after the conductor reports the local verdict as
+`pass` or `pass-with-findings`, push the branch once and open a ready PR linked
+to #{ISSUE} with `gh pr create` (not a draft; draft is only deliberate WIP).
+The full CI lane runs on that exact head SHA. Do not push each intermediate fix.
+Do not merge.
 
-Commit with a conventional message. Push the branch, open a draft PR linked to
-#{ISSUE}, and mark it ready only after `check:full` is green. Do not merge.
-Create or update the effort handover with a compact entry: risk tier, phase,
-issue, PR, commit, completed work, files/modules, decisions, findings, open
-questions, `check:local`/`check:full` results, next phase.
+Write or update the effort handover only when the effort already has one, with a
+compact entry: risk tier, phase, issue, PR, commit, completed work,
+files/modules, decisions, findings, open questions,
+`check:local`/`check:full` results, next phase.
 
 Return only:
-STATUS: pr-ready | blocked
+STATUS: local-ready | pr-ready | blocked
 PR: <url or none>
 COMMIT: <sha or none>
 CHECKS: <pass/fail summary>
@@ -276,8 +338,11 @@ git rev-parse origin/<branch>
 
 Confirm:
 
-- `headRefOid` equals the worker's `COMMIT`;
-- every required check passes on that SHA;
+- `headRefOid` equals the reviewed local commit and the worker's `COMMIT`;
+- every required check passes on that SHA, including the full CI lane and the
+  `Review verdict` check when enforced;
+- the verdict comment exists for that exact SHA with `Open P1/P2: none` and a
+  passing verdict;
 - the base is `main`;
 - the file list matches the issue scope;
 - no unrelated refactor, version bump, generated file, secret or credential is
@@ -287,7 +352,9 @@ Confirm:
 - the acceptance criteria are covered by code and tests;
 - for a schema phase, the previous-schema fixture exists and the migration and
   corpus tests pass;
-- for save, page, source or package changes, the focused local test was re-run.
+- for save, page, source or package changes, the focused local test was re-run;
+- the risk tier is Meta, or the user's test-build approval has arrived for this
+  exact SHA, before merging.
 
 Merge with squash only when every item is true. If the head SHA changed,
 repeat the review.
@@ -295,9 +362,18 @@ repeat the review.
 ## Handover template
 
 ```markdown
+# <Effort> handover
+
+## State
+
+- Current phase: <N> — <title>
+- Base SHA: <sha>
+- Next step: <phase N+1 / blocked / release>
+- Open findings: <none or list>
+
 ## Phase <N> — <title>
 
-- Risk tier: foundation | feature
+- Risk tier: foundation | feature | meta
 - Issue: #<N>
 - PR: #<N>
 - Commit: <sha>
@@ -316,7 +392,7 @@ repeat the review.
 - Reviewer: <code-review skill | human>
 - Reviewed commit: <sha>
 - Verdict: pass | pass-with-findings | fail
-- Findings: <none, or F-xxx / issue links>
+- Open P1/P2: none
 
 ### Findings
 - F-xxx ...
@@ -325,6 +401,7 @@ repeat the review.
 - check:local: <result>
 - check:full: <result>
 - CI: <fast/full lane, exact SHA>
+- Review verdict: <observe/pass, exact SHA>
 
 ### Next
 - Phase <N+1>, #<N+1>
@@ -334,9 +411,11 @@ repeat the review.
 
 The loop is bounded by a green local candidate, not by a clock.
 
-- **One candidate per push.** Run `check:local`, then `check:full`, fix locally,
-  and push once. Open the PR as a draft; marking it ready starts the full CI
-  lane. A fix cycle means a new candidate, not a push per edit.
+- **Review before push, one candidate per push.** Implement and commit locally,
+  run `check:local`, then `check:full`, fix locally, and let the conductor run
+  the independent review on that exact local commit. Only a passing local verdict
+  becomes the single push to a ready PR. A fix cycle means a new local candidate,
+  a delta re-review and one new push, not a push per edit.
 - **Classify the failure before changing code.** If the failing step is a setup
   step — `actions/checkout`, `setup-node`, `rust-toolchain`, an `apt-get` or
   Playwright install, a cache restore, an artifact download — it is an
@@ -363,6 +442,9 @@ The loop is bounded by a green local candidate, not by a clock.
 - missing product decision;
 - P0 finding;
 - an independent review returns fail and the findings are not resolved;
+- three review rounds without convergence;
+- missing Meta approval for the exact head SHA;
+- a commit changed after approval or a test build;
 - duplicate branch or PR for the same phase.
 
 Never start a phase with uncommitted changes or failing CI.

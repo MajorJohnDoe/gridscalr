@@ -12,17 +12,19 @@ Two-axis review of the diff between `HEAD` and a fixed point the user supplies:
 
 Both axes run as **parallel sub-agents** so they don't pollute each other's context, then this skill aggregates their findings. Start every sub-agent with a fresh context window.
 
-> **Repository context.** `AGENTS.md` is authoritative, and it is also the primary standards source. This skill supplements the conductor's defensive verification in `docs/plan/conductor-prompt.md`; it does not replace the SHA, check and scope verification the conductor already performs.
+> **Repository context.** `AGENTS.md` is authoritative, and it is also the primary standards source. This skill supplements the conductor's defensive verification in `docs/plan/conductor-prompt.md`; it does not replace the SHA, check and scope verification the conductor already performs. The conductor runs it on an exact local commit before push or on an exact PR head, with the issue/acceptance criteria as the spec and the worker's evidence pack (commands run, results and changed files).
 
 ## Process
 
 ### 1. Pin the fixed point
 
-Whatever the user said is the fixed point (a commit SHA, branch name, tag, `main`, `HEAD~5`, etc.). If they didn't specify one, ask for it.
+Whatever the user said is the fixed point (a commit SHA, branch name, tag, `main`, `HEAD~5`, etc.). If they didn't specify one, ask for it. Also record the exact head commit SHA being reviewed.
 
 Capture the diff command once: `git diff <fixed-point>...HEAD` (three-dot, so the comparison is against the merge-base). Also note the list of commits via `git log <fixed-point>..HEAD --oneline`.
 
 Before going further, confirm the fixed point resolves (`git rev-parse <fixed-point>`) and the diff is non-empty. A bad ref or empty diff should fail here, not inside two parallel sub-agents.
+
+When the conductor supplies a **previous reviewed SHA** for a delta re-review, review only `git diff <previous>..<head>` plus anything the fix could plausibly break. Confirm the earlier findings were addressed and report only new or still-unresolved findings; do not repeat already-filed findings.
 
 ### 2. Identify the spec source
 
@@ -77,13 +79,13 @@ Call the `subagent` tool twice **in the same message**, both with `agent: "explo
 - The list of standards-source files you found in step 3, **plus the smell baseline from step 3 pasted in full** (the sub-agent has no other access to it).
 - This repository's structural expectations, stated inline: new logic lives in `src/features/<area>/` behind its `index.ts`; `src/app/App.ts` and `src/canvas/CanvasView.ts` are wiring only (ADR 0001, 0008); `src/model` never imports `src/features`; files target 300 lines and must not exceed 400; Rust commands live in their own module.
 - This repository's product invariants to check line by line where the diff touches them: hidden items and hidden layers never render, hit-test or export; locked items stay visible and exportable but cannot be edited; effective layer visibility and lock inherit from ancestors; one bulk action is one undo step; derived quantities are calculated, never stored; invalid colours fall back to a layer or item default, never black; exports use the same visibility and lock rules as the canvas.
-- The brief: "Report, per file/hunk where relevant, (a) every place the diff violates a documented standard: cite the standard (file + the rule); and (b) any baseline smell you spot: name it and quote the hunk. Distinguish hard violations from judgement calls: documented-standard breaches can be hard, but baseline smells are always judgement calls, and a documented repo standard overrides the baseline. Skip anything tooling enforces. Under 400 words."
+- The brief: "Report only findings you can back with evidence. Give every finding a severity (P1/P2 block; P3 non-blocking, at most three notes) and `file:line`. For P1/P2 give the concrete scenario or failing path and the spec/standard violation, broken invariant or reproducible bug. Tag pre-existing issues separately as `Pre-existing`; they do not block this change. Skip style, cleanup, preference notes and anything tooling enforces unless a documented standard is broken. Report, per file/hunk where relevant, (a) every place the diff violates a documented standard: cite the standard (file + the rule); and (b) any baseline smell you spot: name it and quote the hunk. Distinguish hard violations from judgement calls: documented-standard breaches can be hard, but baseline smells are always judgement calls, and a documented repo standard overrides the baseline. Under 400 words."
 
 **Spec sub-agent prompt** should include:
 
 - The diff command and commit list.
 - The path or fetched contents of the spec.
-- The brief: "Report: (a) requirements the spec asked for that are missing or partial; (b) behaviour in the diff that wasn't asked for (scope creep); (c) requirements that look implemented but where the implementation looks wrong. Quote the spec line for each finding. Under 400 words."
+- The brief: "Report only findings you can back with evidence. Give every finding a severity (P1/P2 block; P3 non-blocking, at most three notes) and `file:line`. For P1/P2 give the concrete scenario or failing path and why it breaks the spec. Tag pre-existing issues separately as `Pre-existing`; they do not block this change. Report: (a) requirements the spec asked for that are missing or partial; (b) behaviour in the diff that wasn't asked for (scope creep); (c) requirements that look implemented but where the implementation looks wrong. Quote the spec line for each finding. Under 400 words."
 
 If the spec is missing, skip the Spec sub-agent and note this in the final report.
 
@@ -91,7 +93,7 @@ If the spec is missing, skip the Spec sub-agent and note this in the final repor
 
 Present the two reports under `## Standards` and `## Spec` headings, verbatim or lightly cleaned. Do **not** merge or rerank findings, because the two axes are deliberately separate (see _Why two axes_).
 
-End with a one-line summary: total findings per axis, and the worst issue _within each axis_ (if any). Don't pick a single winner across axes: that's the reranking the separation exists to prevent.
+Before reporting, drop any finding that is only style, cleanup or preference unless a documented standard is broken, and drop anything already reported in an earlier round. The conductor verifies every P1/P2 independently before fixing it, so give it the evidence it needs. End with a one-line summary: total findings per axis, the worst issue _within each axis_ (if any), and the verdict (`pass`, `pass-with-findings` or `fail`) with `Open P1/P2: none` only when no P1/P2 remains open. Don't pick a single winner across axes: that's the reranking the separation exists to prevent.
 
 ### 6. What this skill does not decide
 

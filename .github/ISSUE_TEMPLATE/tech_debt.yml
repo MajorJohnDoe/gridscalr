@@ -1,0 +1,42 @@
+name: Technical debt
+description: Internal quality work with no user-facing promise
+title: "tech-debt: "
+labels: ["tech-debt"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What is the debt, where is the evidence, and what does it cost?
+    validations:
+      required: true
+
+  - type: textarea
+    id: scope
+    attributes:
+      label: Proposed scope
+      description: What should change, and what stays out of scope?
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      placeholder: |
+        1. ...
+        2. ...
+    validations:
+      required: true
+
+  - type: dropdown
+    id: tier
+    attributes:
+      label: Risk tier
+      options:
+        - Small
+        - Feature
+        - Foundation
+        - Meta (workflow, CI, agent rules, security, tests or release tooling)
+    validations:
+      required: true
