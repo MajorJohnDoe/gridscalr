@@ -2,10 +2,10 @@
 
 ## State
 
-- Current phase: B3 (#636) — CI shards, single coverage run, isolated a11y and macOS gating
-- Base SHA: a6ad143da5bf5be1904a26b854d3bec30be91421
-- Next step: combined B4+B5 (#637 + #638)
-- Open findings: none
+- Current phase: combined B4+B5 (#637 + #638) — verification evidence, verify skill, property/differential tests, reliability checklist, metrics, eval suite and deferred pilots
+- Base SHA: a217a17c79c418926f0402ba84cbfa674d00cad9
+- Next step: Phase B complete / Phase C
+- Open findings: none in the register; the owner-approved deferral of the B5 effort/subagent/DSH pilots to open follow-up issue #638 and their runbooks are documented in `docs/evals/report.md`.
 
 Separate docs-only handover PRs are skipped to save CI runs; handover updates
 ride the phase or next phase PR.
@@ -194,8 +194,8 @@ the 61.6 s sequential baseline above.
 
 - Risk tier: Meta
 - Issue: #636
-- PR: pending independent review (ready PR opened after the local verdict)
-- Commit: pending local candidate
+- PR: #643 (squash merged)
+- Commit: a217a17c79c418926f0402ba84cbfa674d00cad9
 - Schema: unchanged
 
 ### Completed
@@ -224,9 +224,9 @@ the 61.6 s sequential baseline above.
 - Independent review round 1 returned `pass-with-findings` with Open P1/P2 none on commit `be948b587bc11c705279e80fb3f7b6b1001da10d` and three trivial doc/comment notes. All three are fixed in a new local commit on top of it: the aggregator module header now describes the unconditional `if: always()` gate and its correct test file; `docs/testing.md` states that the full and CI full guards channels run the single coverage run and production build while browser shard channels contain only browser steps; the B2 CI line attributes pull_request run `50667387200` to reviewed head `04f35da8` and the merged main squash commit `a6ad143d` to push run `50668645978`. No P3 was deferred.
 
 ### Review
-- Reviewer: independent review round 1
-- Reviewed commit: be948b587bc11c705279e80fb3f7b6b1001da10d
-- Verdict: pass-with-findings (Open P1/P2: none; three P3 notes fixed in the next local commit)
+- Reviewer: independent review round 1 on `be948b587bc11c705279e80fb3f7b6b1001da10d` (`pass-with-findings`, Open P1/P2 none; three trivial P3 docs/comment notes fixed in local commit `13e62265c5d9422f69664678d7a88d12e4d34741`); delta review round 2 `pass`, Open P1/P2 none.
+- Reviewed commit: 13e62265c5d9422f69664678d7a88d12e4d34741
+- Verdict: round 1 pass-with-findings, delta round 2 pass
 - Open P1/P2: none
 
 ### Findings
@@ -237,8 +237,69 @@ the 61.6 s sequential baseline above.
 - `npm run check:local`: pass, 17/17 steps in 41.4 s (concurrency 4) on the final candidate, including the one `tsc --noEmit` through `npm run build` and the full unit/robustness suites.
 - `npm run check:affected -- --base origin/main --concurrency 4`: conservative fallback selected every focused suite because `.github/`, `scripts/`, tests and docs changed; pass 16/16 in 559.1 s (accessibility 156.4 s, visual 13.0 s, docs-capture 56.7 s, Rust format/check/test 82.7 s, robustness, all browser suites and docs capture). Re-run after the final aggregator `if: always()` gate and documentation wording edits only; no browser or Rust code changed.
 - `npm run check:full`: pass 33/33 in 485.2 s (8.1 min) with exactly one `coverage` run replacing unit tests, one `tsc --noEmit` through build, dependency audit, performance budget (9.0 s), all browser/accessibility/touch/UI-scale/visual suites and Rust format/check/test. The final candidate reran the focused YAML/parity/aggregator tests and `check:local` after the `if: always()` edit.
-- Full-lane duration target and measurement: pre-B1 full p50 763.5 s; B1 PR 10m30s and B2 PR 10m21s on the single frontend job; B3 target roughly 5–6 min from the parallel guards/a11y/two-shard/performance split. Full CI on the pushed head SHA confirms the measured wall time.
-- CI: pending the single push after review.
+- Full-lane duration target and measurement: pre-B1 full p50 763.5 s; B1 PR 10m30s and B2 PR 10m21s on the single frontend job; B3 target roughly 5–6 min from the parallel guards/a11y/two-shard/performance split.
+- CI: full CI run [50674696395](https://github.com/MajorJohnDoe/gridscalr/actions/runs/50674696395) succeeded on exact reviewed head `13e62265c5d9422f69664678d7a88d12e4d34741` with the sharded layout: Frontend guards 2m58s, accessibility 3m43s, browser shards 3m19s and 2m37s, performance 46s, always-reporting aggregator Frontend tests and build 5s; Rust format and check 1m49s; macOS skipped on the ordinary PR; merged main push `a217a17c` run 50675257992 succeeded (325 s).
+- `npm run check:docs`: passed.
 
 ### Next
 - Combined B4+B5 (#637 + #638).
+
+## Phase B4+B5 — Verification evidence, verify skill, property tests, reliability checklist, metrics and eval pack
+
+- Risk tier: Meta
+- Issues: #637 (B4) + #638 (B5) — pilot remainder deferred to open follow-up #638; delivered in one Meta PR by owner decision
+- PR: pending independent review (ready PR opened after the local verdict; closes #637 and references #638)
+- Commit: pending local candidate
+- Schema: unchanged
+
+### Completed
+- Added `.opencode/skills/verify/SKILL.md` (<20 KB) and registered it in `.opencode/skills/README.md`: starts the real browser fallback or Tauri smoke path, opens the demo/test project, exercises the changed surface and requires observable command output or a screenshot/artifact; required for UI/flow changes in `AGENTS.md`, `docs/plan/conductor-prompt.md`, `.opencode/agents/worker.md` and the PR template with no new runtime dependency.
+- Added `tests/invariantProperties.test.ts` with deterministic property/differential tests in three critical invariant areas: schema 1-34 migration determinism/round-trip/idempotence on the committed fixture corpus (pre-category fixtures compared by canonical category slot while serialized IDs are idempotent), seeded geometry/units/quantity checks against an independent oracle, and byte-identical repeated flat/OCG PDF exports. No existing test removed, skipped or weakened; no real product defect was found (a first run exposed expected random default-category IDs for schema 1-2 fixtures, which are non-persistent until serialization and are canonicalized in the property view, matching the existing migration contract).
+- Added `scripts/verification-evidence.mjs` + `.d.mts` (self-contained parser/check for `- command: <cmd> | exit: <code> | artifact: <path|sha256:...|none>` in the PR body or head commit message), extended `.github/pull_request_template.md` with the evidence block and UI/flow verify checkbox, and added `tests/verificationEvidence.test.ts` for complete/missing/`none`, markers/comments, CLI modes and base-commit CI wiring.
+- Added the `Verification evidence` CI job on `pull_request` and `merge_group` with no path filter and no `needs`, loading the script from `BASE_SHA` via `git show` (never the PR copy; a rollout base without the script prints a notice). It defaults to observe (`VERIFICATION_EVIDENCE_MODE` unset, warns and exits 0), supports `off` and fail-closed `enforce`, and is not required. Documented the exact human step to enforce later: `gh variable set VERIFICATION_EVIDENCE_MODE --body enforce --repo MajorJohnDoe/gridscalr` and add the check as required. Tightened the existing `Review verdict` job to the same base-commit-only loading with a rollout notice instead of executing the PR copy.
+- Extended `tests/agentSecurityPolicy.test.ts` to pin CODEOWNERS and Meta-tier coverage for `.github/`, `.opencode/`, `AGENTS.md`, `docs/plan/conductor-prompt.md`, `security/`, `scripts/`, `tests/`, `docs/evals/`, `docs/reliability-checklist.md` and sandbox; proves review/evidence/reliability gates load from the base commit and keeps protected Meta paths editable (no Edit-deny). Added the new jobs to `tests/ciWorkflow.test.ts`.
+- Added `docs/reliability-checklist.md` and `scripts/reliability-checklist.mjs` with seven real incident-derived rows (PR #110/0.19.1 save/PDF failure, SVG compatibility #592-#601, page-scoped layer #107, OCG #257, scrollbar #496, Windows path #199, gate hardening #458). The script selects rows from changed files (a mixed diff triggers several, docs-only triggers none), prints check + real incident/issue link as advisory observe output, and is wired as the base-commit-loaded `Reliability checklist` CI job. `tests/reliabilityChecklist.test.ts` proves known triggers, no-trigger and doc/row sync. Escalation to a human after three failed fix attempts is documented in `AGENTS.md`, the conductor/worker prompts and the checklist.
+- B5 metrics: ran B1's `scripts/workflow-metrics.mjs` on `main@a217a17c` with the same window/limits as the recorded pre-B1 baseline and documented the comparison, commands, suggested-goal evaluation and explicit unavailable fields in `docs/evals/report.md`. Post-B1-B3 full-window: fast 26 runs p50 216 s/p95 359.1 s/cancelled 73.1 %; full 74 p50 754.5 s/p95 942.3 s/failed 6.8 %; 50 merged PRs median 673.5 lines; 1.4 runs/PR; 1.3 review rounds; 11.4 findings/PR; reverts 0; AGENTS 1 256 lines/130 349 bytes. B3 sharded PR run 50674696395 was 263 s and merged push 325 s. Unavailable fields (post-B4/B5 CI/merge values, local tokens/compactions, confirmed/false-positive split) are marked rather than invented.
+- B5 eval suite: added `docs/evals/README.md`, `docs/evals/tasks.json`, hashed fixtures under `docs/evals/fixtures/` and `scripts/eval-pack.mjs` + `tests/evalPack.test.ts` for six real GridScalr tasks (bugfix #620, schema 34 migration slice, seeded-defect review of real 0.19.1 floor-heating arc + #529 heading defects, SVG compatibility #599/#607, incident/revert control of the real floor-heating regression, and a real #529/#535 clean control). Each task records prompt/context, acceptance oracle, fixtures/SHA-256, runbook and scoring; offline CLI validates/show/prints hashes and rejects tampered/missing fixtures or secret/private-path content.
+- B5 delivered non-pilot scope: the workflow-metrics baseline/post-B1-B3 report and the six-task real-task eval pack with hashed fixtures and offline validator. **Owner-approved deferral (2026-12-20):** the timeboxed effort comparison, read-only worker subagent pilot and DSH sandbox pilot are deferred to open follow-up issue #638; no results are fabricated; default model pin/effort/subagent depth remain unchanged. The report keeps their limitations and executable runbooks: `.opencode/agents/worker.md` pins `opencode-go/deepseek-v4.1-flash` and denies `subagent`/`question`, no per-run effort switch is available without separate approval, and no DSH binary/network/credentials exist in the sandboxed worker environment. No results were invented; the default model pin, `experimental.subagent_depth` and OpenCode default harness remain unchanged; no DSH dependency/network/secret is added.
+
+### Modules
+- `.opencode/skills/verify/SKILL.md`, `.opencode/skills/README.md`, `.opencode/agents/worker.md`.
+- `scripts/verification-evidence.{mjs,d.mts}`, `scripts/reliability-checklist.{mjs,d.mts}`, `scripts/eval-pack.{mjs,d.mts}`.
+- `.github/workflows/ci.yml`, `.github/pull_request_template.md`, `.github/CODEOWNERS`.
+- `tests/invariantProperties.test.ts`, `tests/verificationEvidence.test.ts`, `tests/reliabilityChecklist.test.ts`, `tests/evalPack.test.ts`, updated `tests/agentSecurityPolicy.test.ts`, `tests/ciWorkflow.test.ts`, `tests/agentSecurityHardening.test.ts`.
+- `docs/reliability-checklist.md`, `docs/evals/{README.md,tasks.json,report.md,fixtures/*}`, `docs/testing.md`, `docs/agent-security.md`, `AGENTS.md`, `docs/plan/conductor-prompt.md`, this handover.
+
+### Decisions
+- Verification evidence is a PR/commit traceability check, not a claim validator: it requires at least one complete evidence line, accepts explicit `none`, rejects placeholders/malformed lines, defaults to observe and never runs the PR's own copy of the gate script. It is not required in this PR; enforcement is a documented human step (variable + required check) after observation.
+- The reliability checklist is advisory observe output from real incidents; no row is a hard gate, and the `agent-workflow-gates` row is broad on purpose because agent/CI/script changes affect the workflow surface.
+- Property tests compare pre-category schema 1-2 fixtures by canonical category slot while asserting full round-trip idempotence after serialization; this reflects the existing migration contract that newly invented default category IDs are project-local until saved, not a product defect.
+- **Owner-approved deferral (2026-12-20):** the timeboxed effort comparison, read-only worker subagent pilot and DSH sandbox pilot are deferred to open follow-up issue #638; no results are fabricated; default model pin/effort/subagent depth remain unchanged. The delivered B5 scope in this PR is the metrics report + six-task eval pack/validator; the eval pack and runbooks make the deferred runs reproducible when a human/conductor runs isolated sessions. No default model pin/effort/subagent-depth/harness change is made in this PR.
+- The Phase B status summary is posted on epic #630 (B1-B3 merged, B4+B5 candidate pending merge, metrics/decisions/manual GitHub steps/Phase C proposals, pilots deferred to #638); the conductor will post the final merged status after merge. This handover file carries the per-phase evidence and open follow-up #638 reference; separate docs-only handover PRs remain skipped and updates ride the phase PR.
+
+### Round 1 resolution
+- Independent review round 1 on the initial local commit `f97a3c8a153b0e322d04f9a43da170dc32f6fd26` returned `fail` with three P1 spec findings (missing pilot results for #638 AC3-AC5), one P2 (epic #630 carrying the Phase B completion update while the handover claimed it), and two trivial P3 notes. The owner explicitly approved a scope deferral of the pilots: follow-up issue #638 now scopes the remaining effort comparison, read-only subagent pilot and DSH sandbox pilot, and the combined PR closes #637 and references #638.
+- P1 resolution: `docs/evals/report.md`, `docs/evals/README.md`, `docs/testing.md` and this handover now explicitly record the owner-approved deferral to #638 ("no results are fabricated; default model pin/effort/subagent depth remain unchanged"), keep the limitation notes and executable runbooks, and name the delivered non-pilot B5 scope (metrics report + six-task eval pack/validator).
+- P2 resolution: handover wording now states the Phase B status summary is posted on epic #630 and the conductor will post the final merged status after merge, with the open follow-up #638 reference; it does not duplicate the epic comment.
+- P3 resolution: `scripts/reliability-checklist.mjs` now matches case-insensitive rawSvg Tool Chest paths (`src/features/toolChest/io/rawSvgToolIntake.ts`, `src/features/toolChest/rawSvgTools.ts`) without broadening unrelated toolChest files, with tests; `docs/evals/report.md` relabels the AGENTS.md size as the post-B1-B3 figure to refresh in Phase C.
+
+### Review
+- Independent review round 1 on `f97a3c8a153b0e322d04f9a43da170dc32f6fd26`: `fail` (3 P1 deferral-related spec findings, 1 P2 epic update wording, 2 P3 notes); all addressed in the next local commit for delta re-review.
+- Open P1/P2: pending delta re-review
+
+### Findings
+- No product defect or new open register row. The owner-approved deferral of the B5 effort/subagent/DSH pilots to #638 is recorded in `docs/evals/report.md`, `docs/evals/README.md` and the State header; no fake data was invented.
+
+### Checks
+- Focused tests: `PATH=… npx vitest run tests/agentSecurityPolicy.test.ts tests/agentSecurityHardening.test.ts tests/ciWorkflow.test.ts tests/reviewVerdict.test.ts tests/verificationEvidence.test.ts tests/reliabilityChecklist.test.ts tests/evalPack.test.ts tests/invariantProperties.test.ts` — 8 files, 91 tests passed.
+- `node scripts/eval-pack.mjs --validate` — 6 tasks validated, all fixture hashes match.
+- Metrics: `PATH=… node scripts/workflow-metrics.mjs --since 2026-11-16T00:00:00Z --limit 100 --pr-limit 50 --base HEAD --json` — post-B1-B3 report recorded in `docs/evals/report.md` (baseline recorded earlier at `39f4f3f2`; unavailable fields explicitly marked).
+- `npm run check:docs`: pass (400 links, 92 images, 42 screenshots).
+- `npm run check:local`: pass, 17/17 steps in 42.6 s (concurrency 4), one `tsc --noEmit` via build.
+- `npm run check:affected -- --base origin/main --concurrency 4`: conservative fallback selected all 16 focused steps (scripts/CI/tests changed); pass 16/16 in 557.9 s (accessibility 156.6 s, browser suites, docs-capture 56.2 s, Rust format/check/test).
+- `npm run check:full`: pass, 33/33 steps in 480.5 s with exactly one coverage run replacing unit tests, dependency audit, performance budget (8.9 s), browser/accessibility/touch/UI-scale/visual suites and Rust format/check/test.
+- Round 1 fix checks (follow-up commit): `PATH=… npx vitest run tests/reliabilityChecklist.test.ts tests/evalPack.test.ts tests/verificationEvidence.test.ts tests/invariantProperties.test.ts tests/ciWorkflow.test.ts` — 5 files, 64 tests passed; handover/policy focused run including `tests/agentSecurityHardening.test.ts` — 6 files, 74 tests passed; `npm run check:docs` pass (400 links, 92 images, 42 screenshots); `npm run check:local` pass, 17/17 steps in 42.6 s (323 files, 3 875 tests). Parent `check:affected` 16/16 (557.9 s) and `check:full` 33/33 (480.5 s) remain applicable; targeted delta not rerun.
+- Full CI on the pushed head SHA remains the CI authority; push waits for the independent local review verdict and is a single ready PR closing #637 and referencing #638.
+
+### Next
+- Phase B complete / Phase C proposals (AGENTS.md slimming + `check:agents`, stacked PR policy, run the effort/read-only-subagent/DSH pilots deferred to #638, observe enforcement decision).

@@ -210,11 +210,14 @@ grow a static TODO list in the roadmap.
 - Documentation-only changes may be committed directly to `main`. Every change
   under `src/`, `src-tauri/`, `scripts/`, `tests/`, `.github/`, `.opencode/`, a
   configuration file, or a workflow/rule document goes through a pull request.
-- **Meta changes** — `.github/workflows/**`, `.opencode/**`, `AGENTS.md` beyond
-  pure documentation, `docs/plan/conductor-prompt.md`, `security/**`,
+- **Meta changes** — `.github/**`, `.opencode/**`, `AGENTS.md` beyond pure
+  documentation, `docs/plan/conductor-prompt.md`, `docs/evals/**`,
+  `docs/reliability-checklist.md`, `security/**`, `scripts/**`, `tests/**`,
   verification/check scripts, release/build tooling, build configuration beyond
   routine dependency version bumps, or a PR that removes/skips tests, weakens
-  assertions or lowers coverage — never auto-merge. The conductor posts the
+  assertions or lowers coverage — never auto-merge. Protected paths stay
+  editable by an authorised Meta PR; the controls are `CODEOWNERS`, the Meta
+  tier and explicit human approval, not an Edit-deny. The conductor posts the
   exact PR and head SHA in the chat and waits for the user's explicit approval
   of that SHA before merging. A new commit needs a new approval. Meta changes
   also carry the Meta risk tier in the PR.
@@ -270,7 +273,14 @@ Add what the change actually affects:
 - rendered or interaction changes: `npm run test:visual`, the matching
   browser suite (`test:ui`, `test:tabs`, `test:import`, `test:canvas`, `test:count`,
   `test:touch`, `test:csp`), and the accessibility, touch-target and UI-scale
-  gates (`test:a11y`, `test:touch-targets`, `test:ui-scale`);
+  gates (`test:a11y`, `test:touch-targets`, `test:ui-scale`). UI/flow changes
+  also require the `verify` skill (`.opencode/skills/verify/SKILL.md`): start
+  the real browser fallback or Tauri smoke path, open the demo/test project,
+  exercise the changed surface and record command + exit code + artifact/hash
+  (or explicit `none`) in the PR Verification evidence field;
+- any diff: run `node scripts/reliability-checklist.mjs --base origin/main`
+  and check the triggered advisory rows (real incident/issue links); a typical
+  mixed diff triggers 3-10 rows;
 - performance-sensitive changes: `npm run check:performance`;
 - a change to a panel, dialog or control name that the documentation
   screenshots depend on: `npm run test:docs-capture` (the same capture steps
@@ -301,10 +311,19 @@ macOS job runs only on a push to `main`, an explicit `desktop-build` PR label or
 a schema change, never on an ordinary PR path. The `Review verdict` job runs on
 every pull request and merge group without a path filter; it warns in observe
 mode until the repository variable `REVIEW_VERDICT_ENFORCE=true` is set, then
-fails closed and becomes the third required check. Merge groups and manual
-dispatch remain supported. The worker commits locally and the conductor runs the
-independent review before the one push; the worker then opens a ready pull
-request directly. Reserve drafts for deliberate WIP.
+fails closed and becomes the third required check. The `Verification evidence`
+job also runs on `pull_request` and `merge_group` without a path filter: it
+loads `scripts/verification-evidence.mjs` from the base commit (never the PR
+under test) and parses `- command: ... | exit: ... | artifact: ...` from the PR
+body or head commit message. It defaults to observe (`VERIFICATION_EVIDENCE_MODE`
+unset) and exits 0 with warnings; `off` disables it and `enforce` fails closed.
+It is not required yet; the human later enforces it with
+`gh variable set VERIFICATION_EVIDENCE_MODE --body enforce --repo MajorJohnDoe/gridscalr`
+and adds the check as required. The `Reliability checklist` job prints the
+diff-triggered advisory rows from the base-commit script in observe mode.
+Merge groups and manual dispatch remain supported. The worker commits locally
+and the conductor runs the independent review before the one push; the worker
+then opens a ready pull request directly. Reserve drafts for deliberate WIP.
 
 `.github/workflows/docs-capture.yml` runs the screenshot dry run
 (`npm run test:docs-capture`) weekly, on demand, and on a pull request labelled
@@ -499,12 +518,24 @@ The reusable prompts live in
   uncommitted `#max` or effort variant experiments. Keep the conductor context
   to phase status, PR links, short summaries and the handover file; do not paste
   full diffs or full test logs into it.
+- **Verification evidence and reliability checklist.** Every PR carries at
+  least one machine-readable evidence line in the PR body or head commit
+  message: `- command: <cmd> | exit: <code> | artifact: <path|sha256:...|none>`;
+  `none` is explicit and must not be a placeholder. The Verification evidence
+  job warns by default and never blocks until the human sets
+  `VERIFICATION_EVIDENCE_MODE=enforce`; the review verdict and evidence jobs
+  load their rules from the base commit, never the PR under test. The
+  diff-triggered checklist in `docs/reliability-checklist.md` (run by
+  `scripts/reliability-checklist.mjs`) is advisory observe output with real
+  incident/issue links.
 - **Stop conditions.** Stop for an explicit user stop, a blocked worker, CI that
   cannot be made green, an unsafe migration, a missing product decision, a P0
   finding, two runs touching the same branch or PR, three review rounds without
   convergence, missing Meta approval, or a changed head SHA after approval.
   Never start a phase with uncommitted changes or failing CI. There is no
-  wall-clock limit; stop when the work is blocked, not on a timer.
+  wall-clock limit; stop when the work is blocked, not on a timer. If the same
+  failure persists after three failed fix attempts, stop and escalate to a
+  human with the failing step and first error line.
 
 ## Versioning and releases
 
@@ -953,6 +984,8 @@ docs/user-guide.md         in-app user guide
 docs/workflows.md          role-based workflows for site work and procurement
 docs/shortcuts.md          in-app shortcut reference
 docs/screenshots/          versioned screenshots and capture manifest
+docs/reliability-checklist.md advisory diff-triggered checklist with real incident/issue links
+docs/evals/                real-task evaluation pack, hashed fixtures and Phase B metrics/pilot report
 tests/                     model, project-file, hit-test, selection, TIFF, PDF, Markdown, help image, demo project, canvas geometry, canvas pointer and autosave tests
 tests/robustness/          seeded page/save sequences, competing saves, the schema 1–34 migration corpus and source-storage gates
 fixtures/legacy/           committed project fixtures for every supported schema
@@ -999,6 +1032,9 @@ scripts/affected-rules.mjs pure changed-file classification for check:affected
 scripts/check-affected.mjs check:affected CLI (base ref + working tree, conservative fallback)
 scripts/workflow-metrics-rules.mjs pure workflow-metrics parsers and aggregation
 scripts/workflow-metrics.mjs read-only workflow-metrics CLI and baseline collector
+scripts/verification-evidence.mjs self-contained PR/commit verification-evidence parser and CI check
+scripts/reliability-checklist.mjs audit advisory diff-triggered reliability checklist from real incidents
+scripts/eval-pack.mjs validator and runner helpers for the docs/evals task pack
 scripts/agent-shell-parse.mjs fail-closed shell parser (chains, subshells, env prefixes, base64-like encodings)
 scripts/agent-shell-common.mjs shared path, environment, redirection and branch rules for the shell guard
 scripts/agent-shell-git-commands.mjs, scripts/agent-shell-git-options.mjs Git allowlist and .git/config/force-push/worktree rules
@@ -1080,10 +1116,13 @@ When adding a layer or item operation, put lock and visibility semantics in `src
 - `npm run check:cycles` follows value imports and value re-exports across `src` and fails on any runtime import cycle; type-only cycles are ignored. `tests/cycleGate.test.ts` proves the parser, the directory-index resolution and the live-repository baseline.
 - `npm run check:actions` requires every remote `uses:` reference in `.github/workflows` to be a full 40-character commit SHA with a `# <version>` comment, so a moved tag cannot change the release build. `tests/actionPins.test.ts` proves the tag, branch, short-SHA and missing-comment failures. The bump procedure is in `docs/releasing.md`.
 - `npm run check:affected` maps changed files (against a base ref plus staged, unstaged and untracked files) to focused suites: UI to browser suites, save/page/source to `tests/robustness/`, Rust to `cargo fmt --check`/`cargo check`/`cargo test --lib`, visual/docs-capture to `test:visual` and the docs-capture dry run. Unknown, global, config, shared and failed-diff inputs fall back conservatively to every focused suite. `tests/affectedRules.test.ts` proves the mapping, base-ref/working-tree collection and conservative fallback.
+- `tests/invariantProperties.test.ts` adds deterministic property/differential tests for three critical invariant areas: schema 1-34 migration determinism/round-trip/idempotence with the committed fixtures, geometry/units/quantity values against an independent seeded oracle, and byte-identical repeated flat/OCG PDF exports. `tests/verificationEvidence.test.ts` proves complete/missing/`none` evidence parsing, observe/off/enforce modes, the PR template field and base-commit CI wiring; `tests/reliabilityChecklist.test.ts` proves known triggers, the no-trigger case, advisory formatting and real incident links. `tests/evalPack.test.ts` validates the six-task `docs/evals/tasks.json` pack, fixture hashes, offline CLI and no secret/private-path content.
 - `tests/agentShellGuard.test.ts` runs the attack and normal command corpora through the pure shell parser/policy and checks role separation, chains, subshells, env prefixes, base64-like encodings and the plugin wiring; `tests/agentShellSecurityRegression.test.ts` covers Git option/secret-path hardening, full-command `tool.execute.before` enforcement, `gh auth status` token exposure, role-selectable `agent-git`, and merged-config alignment; `tests/agentSecurityPolicy.test.ts` and `tests/agentSecurityHardening.test.ts` prove the OpenCode allowlist/policies, model pin and no-subagent-depth drift, protected Meta-path intent, CODEOWNERS coverage, no secret-shaped strings, plugin loading, Git hardening, worktree force-removal blocking and sandbox arguments.
 - `tests/gateSteps.test.ts` proves the shared gate catalogue, local/full/CI channel and shard parity (a step missing from any side fails), isolated `test:a11y` and two grouped browser shards, one coverage run and one `tsc --noEmit` per lane, ordered dependencies, bounded concurrency, fail-fast and non-fail-fast scheduling, exclusive full steps and the CI workflow wiring. `tests/ciWorkflow.test.ts` parses `.github/workflows/ci.yml` with `yaml` and proves the required job names, the always-running frontend aggregator (only the unconditional `if: always()` gate, no docs/draft skip condition) over every frontend job, shard `needs`, the isolated a11y shard, one coverage run, no manual step drift, the aggregator fail/allow decision rules and the macOS main/`desktop-build`/schema conditions. `npm run lint` includes `scripts/`.
 - `npm run workflow:metrics` collects read-only CI/PR workflow metrics (`--input` reads a local fixture without network or secrets); `tests/workflowMetrics.test.ts` proves the deterministic parsers and aggregation, including explicit unavailable local-only fields. The baseline is recorded in `docs/plan/agent-workflow-handover.md`.
-- The `Review verdict` CI job runs `scripts/review-verdict.mjs` on `pull_request` and `merge_group` events. It requires a `<!-- gridscalr-review -->` PR comment whose `Reviewed-commit` is the current head SHA, whose `Verdict` is `pass` or `pass-with-findings`, and whose `Open P1/P2` is `none`; the latest marked comment wins. It is in observe mode until the repository variable `REVIEW_VERDICT_ENFORCE=true`; `tests/reviewVerdict.test.ts` proves valid, stale, fail, missing, wrong-SHA, open-P1/P2 and latest-wins cases.
+- The `Review verdict` CI job runs `scripts/review-verdict.mjs` from the base commit on `pull_request` and `merge_group` events. It requires a `<!-- gridscalr-review -->` PR comment whose `Reviewed-commit` is the current head SHA, whose `Verdict` is `pass` or `pass-with-findings`, and whose `Open P1/P2` is `none`; the latest marked comment wins. It is in observe mode until the repository variable `REVIEW_VERDICT_ENFORCE=true`; `tests/reviewVerdict.test.ts` proves valid, stale, fail, missing, wrong-SHA, open-P1/P2 and latest-wins cases.
+- The `Verification evidence` CI job runs `scripts/verification-evidence.mjs` from the base commit on `pull_request` and `merge_group` with no path filter. It parses the PR body/head commit message evidence lines, defaults to observe (`VERIFICATION_EVIDENCE_MODE` unset), supports `off` and fail-closed `enforce`, and is not a required check yet. The exact human step to enforce later is `gh variable set VERIFICATION_EVIDENCE_MODE --body enforce --repo MajorJohnDoe/gridscalr` and adding `Verification evidence` as a required check. The `Reliability checklist` job prints advisory rows from `scripts/reliability-checklist.mjs` (also base-commit loaded); escalation after three failed fix attempts is documented in this file and `docs/plan/conductor-prompt.md`.
+- The `verify` skill lives in `.opencode/skills/verify/SKILL.md` and is listed in `.opencode/skills/README.md`; `docs/evals/` holds the real-task eval suite and `docs/evals/report.md` the Phase B metrics, pilot limitations and decisions.
 - `npm run check:dependencies` runs `npm audit` and `cargo audit` and applies the reviewed `security/dependency-allowlist.json`; it fails on a new moderate-or-higher advisory, an expired or stale entry and an unreadable audit report, and writes its summary and reports to CI. `tests/dependencyGate.test.ts` proves the threshold, acceptance, expiry and fail-closed rules with synthetic reports.
 - `cargo test --manifest-path src-tauri/Cargo.toml --lib` covers atomic saves and project-package create/inspect/extract, manifest checks, checksums, cancellation and ZIP limits. It runs on the Ubuntu `rust` job and on the strict Ubuntu/Windows `desktop` entries (plus the best-effort macOS job on `main`, the `desktop-build` label or a schema change); `src-tauri/src/path_guard_windows_tests.rs` adds the Windows-only cases (verbatim prefix, case-insensitive volume, trailing dot, drive-relative, UNC, junction).
 - `npm run bench:history` runs the synthetic undo/history benchmark. Use `GRIDSCALR_BENCH_ITEMS=5000` for a larger project.

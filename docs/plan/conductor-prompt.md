@@ -21,11 +21,14 @@ Use this workflow for Foundation, Feature and Meta work:
   issue, one PR, `check:local` plus `check:affected` before the push,
   broad/release `check:full` when required, and one independent review before
   merge.
-- **Meta** — CI workflows, `.opencode/**`, agent instructions and
-  configuration, `docs/plan/conductor-prompt.md`, security policy,
+- **Meta** — `.github/**`, `.opencode/**`, agent instructions and
+  configuration, `AGENTS.md`, `docs/plan/conductor-prompt.md`, `docs/evals/**`,
+  `docs/reliability-checklist.md`, `security/**`, `scripts/**`, `tests/**`,
   verification/check scripts, release/build tooling, or tests that are removed,
-  skipped or weakened or coverage that is lowered. Same loop plus explicit
-  human approval of the exact head SHA in the chat before merge.
+  skipped or weakened or coverage that is lowered. Protected paths stay editable
+  by an authorised Meta PR; `CODEOWNERS`, the Meta tier and explicit human
+  approval are the controls. Same loop plus explicit human approval of the exact
+  head SHA in the chat before merge.
 
 Small fixes, documentation links, formatting and routine dependency bumps stay
 direct pull requests unless they change the rules that govern the workflow.
@@ -166,8 +169,10 @@ Defensive review:
 - Verify the local commit and, after push, that the PR head SHA equals it.
 - Verify both required checks (`Frontend tests and build`, `Rust format and
   check`), the full CI lane pass on that exact SHA, and the `Review verdict`
-  check once enforced (inspect its observe output before then). Inspect failed
-  logs.
+  check once enforced (inspect its observe output before then). Inspect the
+  observe output of `Verification evidence` and `Reliability checklist` and the
+  PR/commit evidence lines; neither new job is required in this rollout. Inspect
+  failed logs.
 - Verify the PR targets main, is mergeable and its file list matches scope.
 - Confirm the acceptance criteria are actually present.
 - For schema, save, page, source or package changes, re-run the focused local
@@ -180,6 +185,28 @@ Defensive review:
   Feature, once per Foundation or Meta phase. Every P1/P2 finding is fixed or
   explicitly deferred with an issue; P3 findings follow the policy below.
 - Merge only after this pass.
+
+Verification evidence and reliability:
+- Every PR carries at least one machine-readable evidence line in the PR body or
+  head commit message: `- command: <cmd> | exit: <code> | artifact: <path|sha256:...|none>`.
+  `none` is explicit; placeholders do not count.
+- A UI or flow change requires the `verify` skill
+  (`.opencode/skills/verify/SKILL.md`): start the browser fallback or Tauri
+  smoke path, open the demo/test project, exercise the changed surface and show
+  command output or a screenshot/artifact.
+- The `Verification evidence` CI job runs on `pull_request` and `merge_group`
+  with no path filter, loads its script from the base commit (never the PR under
+  test), defaults to observe (`VERIFICATION_EVIDENCE_MODE` unset) and exits 0
+  with warnings; `off` disables it and `enforce` fails closed. It is not required
+  yet. The human step to enforce later is
+  `gh variable set VERIFICATION_EVIDENCE_MODE --body enforce --repo MajorJohnDoe/gridscalr`
+  and adding `Verification evidence` as a required check.
+- The diff-triggered checklist in `docs/reliability-checklist.md`
+  (`node scripts/reliability-checklist.mjs --base origin/main`) is advisory
+  observe output with real incident/issue links; the CI `Reliability checklist`
+  job prints it from the base-commit script.
+- If the same failure persists after three failed fix attempts, stop and
+  escalate to a human with the failing step and first error line.
 
 Independent review:
 - One fresh `reviewer` subagent — not the worker and not the conductor — reviews
@@ -277,8 +304,21 @@ Record larger or out-of-scope findings as one row in
 docs/plan/foundation-findings.md with severity and an owner issue. Do not add
 history there; a fixed finding moves to docs/plan/archive/foundation-findings.md.
 Update the relevant documentation in the same change.
-Add focused tests, including migration tests for schema changes and invariant
-tests for page changes.
+Add focused tests, including migration tests for schema changes, invariant
+tests for page changes and property/differential tests where a critical
+invariant is at risk. If a property test uncovers a new product defect, record
+an owner issue and stop/report for decision instead of changing product
+behavior in a Meta PR.
+For a UI or flow change, run the `verify` skill
+(`.opencode/skills/verify/SKILL.md`): start the browser fallback or Tauri smoke
+path, open the demo/test project, exercise the changed surface and show
+command output or a screenshot/artifact. Record at least one
+`- command: <cmd> | exit: <code> | artifact: <path|sha256:...|none>` line in
+the PR body or head commit message; `none` is explicit and placeholders do not
+count. Run `node scripts/reliability-checklist.mjs --base origin/main` and
+address triggered advisory rows. If the same failure persists after three
+failed fix attempts, stop and escalate to a human with the failing step and
+first error line.
 
 {SCHEMA_ADDENDUM}
 
@@ -299,7 +339,11 @@ Run the local gates:
   AGENTS.md (`tests/robustness/` for save, lease, recovery and path work;
   `test:visual` and the matching browser suite for rendered or interaction
   changes; `tauri build -- --no-bundle` once for desktop shell changes;
-  `docs:capture` when a captured screen changed).
+  `docs:capture` when a captured screen changed);
+- for UI/flow changes, the `verify` skill and verification-evidence line; for
+  any diff, `node scripts/reliability-checklist.mjs --base origin/main`; if the
+  same failure persists after three failed fix attempts, stop and escalate to
+  a human with the failing step and first error line.
 
 Commit the complete candidate locally with a conventional message and return
 `STATUS: local-ready` with the branch, commit, checks, findings and handover
@@ -363,7 +407,9 @@ Confirm:
 
 - `headRefOid` equals the reviewed local commit and the worker's `COMMIT`;
 - every required check passes on that SHA, including the full CI lane and the
-  `Review verdict` check when enforced;
+  `Review verdict` check when enforced; inspect the observe output of
+  `Verification evidence` and `Reliability checklist` and the PR/commit evidence
+  lines (neither new job is required in this rollout);
 - the verdict comment exists for that exact SHA with `Open P1/P2: none` and a
   passing verdict;
 - the base is `main`;
@@ -454,7 +500,9 @@ The loop is bounded by a green local candidate, not by a clock.
 - **Stop when blocked, not on a timer.** There is no wall-clock limit. If the
   same failure persists after two attempts, or the work needs a product
   decision, return `STATUS: blocked` with the failing step and the first error
-  line. Do not spin.
+  line. Across a phase, if the same failure persists after three failed fix
+  attempts, escalate to a human with the failing step and first error line
+  instead of looping. Do not spin.
 - **Duplicate runs are cancelled.** The conductor cancels superseded runs rather
   than letting six jobs queue behind a commit that will never be merged.
 
@@ -468,6 +516,8 @@ The loop is bounded by a green local candidate, not by a clock.
 - P0 finding;
 - an independent review returns fail and the findings are not resolved;
 - three review rounds without convergence;
+- the same failure persists after three failed fix attempts — escalate to a
+  human with the failing step and first error line;
 - missing Meta approval for the exact head SHA;
 - a commit changed after approval or a test build;
 - duplicate branch or PR for the same phase.

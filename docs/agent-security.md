@@ -112,9 +112,10 @@ Blocked categories include:
 `policies` adds hard-deny rules that cannot be lifted by saved approvals:
 prohibited shell command families, `edit`/`read` on `.git` internals and common
 secret paths. `permissions` and `policies` also leave `.github/**`,
-`.opencode/**`, `AGENTS.md`, `security/**`, `scripts/**` and `tests/**`
-editable by an authorised worker PR, relying on `CODEOWNERS`, the Meta tier and
-the human approval gate instead of a false Edit-deny.
+`.opencode/**`, `AGENTS.md`, `docs/evals/**`, `docs/reliability-checklist.md`,
+`security/**`, `scripts/**` and `tests/**` editable by an authorised worker PR,
+relying on `CODEOWNERS`, the Meta tier and the human approval gate instead of a
+false Edit-deny.
 
 **Honest limits:** an allowed `npm run` script, `node` repository script,
 `cargo` build script or compiled tool executes arbitrary code with the same
@@ -234,7 +235,8 @@ facts (2026-12-20): the repository has one owner account (`MajorJohnDoe`);
 legacy branch protection on `main` requires the checks `Frontend tests and
 build` and `Rust format and check` (strict, admin bypass still allowed); there
 are no rulesets and no merge queue configured; the review verdict check is in
-observe mode.
+observe mode; the Verification evidence and Reliability checklist jobs are
+advisory observe jobs and not required.
 
 ### 1. Separate identities and minimal tokens
 
@@ -304,7 +306,15 @@ do not grant administrators an agent bypass. Rules:
   observed; then set the repository variable
   (`gh variable set REVIEW_VERDICT_ENFORCE --body true --repo MajorJohnDoe/gridscalr`)
   and add `Review verdict` as a required check. The check fails closed and runs
-  on `pull_request` and `merge_group`.
+  on `pull_request` and `merge_group`. The `Verification evidence` job is also
+  observe-only in this rollout (`VERIFICATION_EVIDENCE_MODE` unset defaults to
+  observe; `off` disables it and `enforce` fails closed). After observing it on
+  several PRs, the human sets
+  `gh variable set VERIFICATION_EVIDENCE_MODE --body enforce --repo MajorJohnDoe/gridscalr`
+  and adds `Verification evidence` as a required check. `Reliability checklist`
+  stays advisory observe output and is never required. Both new jobs run on
+  `pull_request`/`merge_group` with no path filter and run the script from the
+  base commit, never from the PR under test.
 - **Require merge queue** for `main` (squash merge; CI already handles
   `merge_group`). Merge queue must run the same required checks on the combined
   group; never merge a stale verdict or a changed head SHA.
@@ -334,8 +344,12 @@ do not grant administrators an agent bypass. Rules:
   config; release credentials stay in the human secret manager/environment.
 - Keep `.github/CODEOWNERS` protecting `.github/`, `.opencode/`, `AGENTS.md`,
   `docs/plan/conductor-prompt.md`, `docs/plan/agent-workflow-handover.md`,
-  `docs/agent-security.md`, `security/`, `scripts/`, `tests/` and `sandbox/`,
-  and keep the Meta tier defined in `AGENTS.md`.
+  `docs/agent-security.md`, `docs/evals/`, `docs/reliability-checklist.md`,
+  `security/`, `scripts/`, `tests/` and `sandbox/`, and keep the Meta tier
+  defined in `AGENTS.md`. The policy tests in
+  `tests/agentSecurityPolicy.test.ts` and `tests/agentSecurityHardening.test.ts`
+  pin this coverage and prove the review/evidence gates load their rules from
+  the base/main commit while authorised Meta PRs remain editable.
 
 ### 4. Why Meta approval remains explicit chat approval
 

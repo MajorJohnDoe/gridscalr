@@ -22,6 +22,7 @@ conductor workflow in [`docs/plan/conductor-prompt.md`](../../docs/plan/conducto
 | `prototype` | Answering a UI or state-model question with throwaway code |
 | `research` | Delegating reading to a background agent, with citations |
 | `phase-ledger` | Keeping the worktree-local task plan, findings and progress files across compaction or a fresh session |
+| `verify` | Running the browser/Tauri harness on a changed UI or flow and recording observable evidence (command, exit code, artifact/hash) |
 
 ## Provenance
 
@@ -61,6 +62,9 @@ have, and each was changed where the upstream assumptions do not hold here:
 - `phase-ledger` is a local GridScalr skill, not an upstream adaptation; it
   keeps the worktree-local task plan, findings and progress notes resumable
   across compaction or a fresh session.
+- `verify` is a local GridScalr skill; it runs the real browser fallback or
+  Tauri smoke path on the demo/test project, exercises the changed surface and
+  records observable evidence for UI/flow changes.
 
 ## Adding or updating a skill
 

@@ -11,7 +11,10 @@ changed, then `npm run check:local` and `npm run check:affected` before you push
 | `npm run check:affected` | Focused suites selected by changed files against a base ref plus staged/unstaged/untracked files: UI -> browser suites; save/page/source -> `tests/robustness/`; Rust -> cargo fmt/check/test; visual/docs-capture -> visual and docs-capture dry run. Global/config/shared/unknown files and failed diffs fall back conservatively. `--base <ref>`, `--list`. |
 | `npm run check:full` | Broad/release/offline verification: the fast lane with unit tests replaced by one coverage run, plus the dependency audit, every browser and accessibility suite, the performance budget and `cargo fmt --check`, `cargo check` and `cargo test --lib`. Full-only steps run sequentially. |
 | `npm run workflow:metrics` | Read-only CI/PR workflow metrics: p50/p95 per lane, failed/cancelled %, runs per merged PR, PR size, review rounds and findings from verdict comments, review-to-merge time, reverts, AGENTS.md size and explicit unavailable local-only fields. `--input <json>` is offline and needs no secrets. |
-| `npm test -- --run` | Model, I/O, project-file, source-storage, report, PDF, geometry and package logic in Node, including `tests/robustness/`. |
+| `node scripts/verification-evidence.mjs --text-file <file>` | Parses the PR/commit verification evidence lines (`- command: ... \| exit: ... \| artifact: path\|sha256:...\|none`); CI runs the base-commit copy on `pull_request` and `merge_group` in observe mode (`VERIFICATION_EVIDENCE_MODE=off\|observe\|enforce`, default observe). `tests/verificationEvidence.test.ts` proves complete/missing/`none`, modes and base-commit wiring. |
+| `node scripts/reliability-checklist.mjs --base origin/main` | Advisory diff-triggered checklist: selects rows from changed files and prints the check plus a real GridScalr incident/issue link. CI runs the base-commit copy in observe mode. `tests/reliabilityChecklist.test.ts` proves known triggers and the no-trigger case. |
+| `node scripts/eval-pack.mjs --validate` / `--show <id>` | Validates the real-task eval pack in `docs/evals/tasks.json` and its fixture hashes, or prints one task/runbook; offline, no secrets. `tests/evalPack.test.ts` proves the pack and CLI. |
+| `npm test -- --run` | Model, I/O, project-file, source-storage, report, PDF, geometry and package logic in Node, including `tests/robustness/`. `tests/invariantProperties.test.ts` adds fast property/differential tests for schema 1-34 migration idempotence, geometry/quantity oracle and PDF export idempotence. |
 | `npm run test:robustness` | The robustness gate only: seeded page and save sequences, concurrent and crash-safe writes, the schema 1–33 migration corpus, source storage and empty projects. |
 | `npx vitest run tests/agentShellGuard.test.ts tests/agentSecurityPolicy.test.ts tests/agentSecurityHardening.test.ts tests/agentShellSecurityRegression.test.ts` | Agent workflow controls: attack and normal command corpora, shell parser chains/subshells/env prefixes/base64-like encodings, role separation, OpenCode hook wiring, Git option/secret-path hardening, full-command tool-hook enforcement, gh token exposure, Git hardening/worktree-force blocking, sandbox invocation, model-pin/no-secret drift and CODEOWNERS/protected-path intent. See [`agent-security.md`](agent-security.md). |
 | `npm run test:coverage` | The same suite with V8 coverage and the CI thresholds. |
@@ -143,7 +146,7 @@ comparison, and falls back to true whenever classification cannot run:
   desktop matrix while the required `Frontend tests and build` and
   `Rust format and check` checks still report success.
 
-### Agent workflow metrics
+### Agent workflow metrics and evaluation
 
 `npm run workflow:metrics` reports CI p50/p95 durations per fast/full lane,
 failed/cancelled percentages, runs per merged PR, PR size, review rounds and
@@ -153,8 +156,26 @@ tokens and compactions) are reported explicitly as unavailable. The collector
 uses only read-only `gh` list/view queries and local `git show`/`git log`; pass
 `--input <file>` to aggregate a normalized JSON fixture without network or
 secrets, or `--since <ISO> --base <ref> --limit <n> --pr-limit <n> --json` for a
-reproducible baseline. The pre-B1 baseline at `main@39f4f3f2` is recorded in
-[`plan/agent-workflow-handover.md`](plan/agent-workflow-handover.md).
+reproducible baseline. The pre-B1 baseline at `main@39f4f3f2`, the post-B1-B3
+comparison and the owner-approved deferral of the effort/subagent/DSH pilots
+to follow-up issue #638 with their limitations and runbooks are in
+[`plan/agent-workflow-handover.md`](plan/agent-workflow-handover.md) and
+[`evals/report.md`](evals/report.md). The real-task eval pack lives in
+[`evals/README.md`](evals/README.md).
+
+The `Verify` skill (`.opencode/skills/verify/SKILL.md`) is required for UI and
+flow changes: it starts the browser fallback or Tauri smoke path, opens the
+demo/test project, exercises the changed surface and records command output or
+a screenshot/artifact. Verification evidence lines are parsed by
+`scripts/verification-evidence.mjs` from the PR body/head commit message; the
+CI `Verification evidence` job loads the base-commit script on
+`pull_request`/`merge_group`, defaults to observe, supports `off`/`enforce` via
+`VERIFICATION_EVIDENCE_MODE`, and is not required yet. The human step to
+enforce later is `gh variable set VERIFICATION_EVIDENCE_MODE --body enforce
+--repo MajorJohnDoe/gridscalr` plus adding the check as required. The
+diff-triggered checklist in [`reliability-checklist.md`](reliability-checklist.md)
+is advisory observe output with real incident/issue links; escalation after
+three failed fix attempts is recorded in `AGENTS.md` and the conductor prompt.
 
 ### Worktree `node_modules` and the PDF.js worker
 

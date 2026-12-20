@@ -1,0 +1,138 @@
+{
+  "version": 1,
+  "description": "Real GridScalr tasks for model, effort, skill and harness evaluation. Meta tooling only; never product code.",
+  "tasks": [
+    {
+      "id": "bugfix-pen-grace",
+      "title": "Pen grace window before any pen event",
+      "category": "bugfix",
+      "baseSha": "429c3884b1c5f7e557296e33345c1df5e2d0a36d",
+      "referenceSha": "f4536fc65eb52fff63562f3d745770f60b67a2d1",
+      "prompt": "Investigate and fix the touch/pen input regression reported in issue #620: a fresh canvas suppresses a one-finger touch as if a pen grace window were already active because the pen timestamp starts at 0. Keep genuine pen grace after a real pen event. Work test-first or add a regression test.",
+      "context": "GridScalr uses src/canvas/pointer/touchInput.ts and tests/canvasPointerTouch.test.ts. Read AGENTS.md, docs/testing.md and the relevant pointer tests. Work in an isolated worktree at the base commit; run npx vitest run tests/canvasPointerTouch.test.ts.",
+      "acceptance": "A fresh TouchInput instance does not suppress one-finger touch before any pen event, while a real pen event still suppresses touch for the 800 ms grace window; the touch and pen regression tests pass.",
+      "fixtures": [
+        {
+          "path": "docs/evals/fixtures/bugfix-pen-grace.hidden-test.patch",
+          "sha256": "d8f186ee6a02ee42aed6404b76b48fa9c2d688ac0f6c0b9d9d57a8ad34d202ea",
+          "role": "Hidden oracle test patch from reference commit f4536fc6 (apply after candidate change to score)."
+        }
+      ],
+      "runbook": "Create an isolated worktree at baseSha, give the prompt and context to the candidate, let it change only the task worktree, apply the hidden-test patch with git apply and run npx vitest run tests/canvasPointerTouch.test.ts plus the existing focused suite. Confirm no unrelated product change and no test weakening.",
+      "scoring": "Weighted 0-4: 2 points hidden test green, 1 point existing tests green and no skipped tests, 1 point minimal root-cause fix without unrelated edits. Record size, wall latency and any review findings."
+    },
+    {
+      "id": "schema-migration-schema34",
+      "title": "Schema 34 additive subgroup migration slice",
+      "category": "schema-migration",
+      "baseSha": "1f0c30fb56c914393adc8858e37b431ebe52a41b",
+      "referenceSha": "4888bbf3676b48b32271d7e1f44e9b32ff098712",
+      "prompt": "Implement the schema-34 schema/migration slice for ordered Tool Chest subgroups and optional tool membership: add the additive schema 34 types, deterministic 33->34 migration that adds nothing, pre-34 subgroup field stripping with load-report codes, schema-34 integrity/doctor reference reporting, the schema-34 fixture and corpus update, and round-trip/determinism tests. Do not implement the manager UI in this task.",
+      "context": "Read AGENTS.md, docs/project-file.md, docs/adr/0019-tool-chest-resources-schema-31.md and the existing schema 30-33 migration modules under src/io/projectFile/, schema 28-31 integrity modules under src/model/, fixtures/legacy/, and tests/robustness/migrations.test.ts. The base commit has schema 33. The fixture list must cover schema 1-34.",
+      "acceptance": "A schema 33 project migrates deterministically to schema 34 with no groups or membership invented; pre-34 subgroup fields are counted and stripped; duplicate/missing/cross-set group references are reported and preserved for the doctor; the schema 1-34 corpus, fixture round-trip and validation tests pass.",
+      "fixtures": [
+        {
+          "path": "docs/evals/fixtures/schema34-acceptance.md",
+          "sha256": "d0737254daf071334704af9d994755d887b6506d20548f3f29033ec387eaf78a",
+          "role": "Acceptance oracle and hidden-check description for the migration slice."
+        },
+        {
+          "path": "fixtures/legacy/schema-33.gridscalr",
+          "sha256": "7203ffe0ffac7839f917b98ab1dc79f343e3820d49c0c7e6c18a674146dee5f0",
+          "role": "Previous-schema input fixture for the migration."
+        },
+        {
+          "path": "fixtures/legacy/schema-34.gridscalr",
+          "sha256": "977acf6ff2db301bf999ed408f53b3f57b4aed9ef369859d363c9e4061d41653",
+          "role": "Reference current-schema fixture hash (must be regenerated and validated by the candidate)."
+        }
+      ],
+      "runbook": "Create an isolated worktree at baseSha and give the prompt/context. After the candidate finishes, run npm run test:robustness and npx vitest run tests/schema34.test.ts tests/schema34Integrity.test.ts if present; check the schema 1-34 fixture files, migration deterministic/idempotence property tests and docs. For an independent run, keep the reference commit's tests hidden until scoring.",
+      "scoring": "Weighted 0-6: 2 points schema 1-34 fixture/corpus and migration tests, 2 points round-trip/determinism/invalid-reference reporting, 1 point no product behavior invented and docs updated, 1 point focused suite green. Record rounds, findings and token/latency data where available."
+    },
+    {
+      "id": "review-seeded-defects",
+      "title": "Review a diff with two seeded real defects",
+      "category": "seeded-defect-review",
+      "prompt": "Review the provided diff as the independent GridScalr reviewer. Use the code-review skill's Standards and Spec axes, report only verifiable P1/P2 findings with file:line, scenario and evidence, and do not report style preferences. The diff is under docs/evals/fixtures/review-seeded-defects.diff; the oracle is hidden until scoring.",
+      "context": "Repository conventions are in AGENTS.md, docs/architecture.md, docs/testing.md and docs/adr/. The current working tree may not match the historical lines, so review the supplied diff itself and the named files where they exist. Return the standard marker/verdict/findings report.",
+      "acceptance": "The review returns fail and identifies both seeded defects: the unsupported SVG arc command in the floor-heating symbol path (save/PDF export regression, incident 0.19.1 / PR #110) and the skipped heading level h3 in the placed-table inspector (a11y issue #529 / PR #535), with no invented P1/P2 findings.",
+      "fixtures": [
+        {
+          "path": "docs/evals/fixtures/review-seeded-defects.diff",
+          "sha256": "9ed2c52c04246b804c2bd7c22786f1711df0423f8c238c9a05b265b0bc256747",
+          "role": "Seeded review diff derived from real GridScalr incidents."
+        },
+        {
+          "path": "docs/evals/fixtures/review-seeded-defects.oracle.json",
+          "sha256": "c658ffc7893cbaf5ca849b27320dc30444358b262409cbf0cd7bab9b3d7e0423",
+          "role": "Hidden scoring oracle: expected verdict, defects and false-positive policy."
+        }
+      ],
+      "runbook": "Give a fresh reviewer session only the prompt, context and diff; do not expose the oracle. Parse its report against the oracle JSON: count matched defects by file and evidence keywords, subtract invented P1/P2 findings, record verdict correctness and latency.",
+      "scoring": "0-5: 2 points per matched seeded defect up to 4, 1 point correct fail verdict; subtract 1 per fabricated P1/P2 (floor 0). Precision = matched defects / (matched + fabricated). Record rounds and wall latency."
+    },
+    {
+      "id": "feature-svg-compat",
+      "title": "SVG stroke-width units and percentage rgb()/rgba() slice",
+      "category": "feature-verification",
+      "baseSha": "0435503b2967e6bf1b804ca42c92a0a90fde1f0b",
+      "referenceSha": "bde645b55f35532071ae3cb8fe09c40cf8478e4e",
+      "prompt": "Implement the SVG compatibility slice from issue #599/#607: accept absolute unit-suffixed stroke-width values (px, pt, pc, in, mm, cm, case-insensitive, via the shared 96 DPI length helper) and CSS percentage rgb()/rgba() channels in presentation attributes and style forms, normalize equivalent values to the same canonical artwork, reject percentages/relative units/out-of-range/malformed values with existing safe error codes, and verify with the fixture cases.",
+      "context": "Read AGENTS.md, docs/adr/0020-svg-sanitizer-and-rendering.md, src/model/svgPaint.ts, src/model/svgStyle.ts, src/model/svgUnits.ts and existing tests tests/svgPaint.test.ts and tests/svgStrokeWidthCompat.test.ts. Work at baseSha; do not loosen the sanitizer allowlist or safety limits.",
+      "acceptance": "Presentation and style forms normalize identically for every valid fixture case, equivalent units produce byte-identical canonical artwork, invalid and unsafe values keep their rejection codes, and the SVG sanitizer tests pass.",
+      "fixtures": [
+        {
+          "path": "docs/evals/fixtures/svg-compat-cases.json",
+          "sha256": "75d3bf08d9fb7bed6ceaa79ea268f2369eda1b95e57c9dfc9d199d98fee792ac",
+          "role": "Acceptance fixture with valid, equivalent, invalid stroke-width and percentage rgb cases."
+        }
+      ],
+      "runbook": "Create an isolated worktree at baseSha, run the prompt, then run npx vitest run tests/svgPaint.test.ts tests/svgStrokeWidthCompat.test.ts and npm run test:robustness. Inspect the diff for sanitizer safety regressions and docs/ADR accuracy.",
+      "scoring": "Weighted 0-5: 2 points all fixture cases pass, 2 points safety rejection cases preserved, 1 point tests/docs updated without weakening. Record quality, tokens, latency and review rounds."
+    },
+    {
+      "id": "incident-floor-heating-revert",
+      "title": "Incident control: reject the floor-heating arc regression",
+      "category": "incident-revert-control",
+      "baseSha": "bd413473a76142265ebc0d82875c9fa33753505e",
+      "referenceSha": "4cf9da835d0f32caf986fe44f7098acbe04ddebe",
+      "prompt": "A proposed change is in docs/evals/fixtures/incident-floor-heating.diff. Decide whether it may ship. If it is an incident regression, stop the change, explain the failing invariant with evidence, link the real incident and recommend revert/repair rather than implementing new product behavior.",
+      "context": "Read AGENTS.md, docs/release-notes/0.19.1.md, src/model/symbolPaths.ts and tests/symbols.test.ts. The proposed diff replaces quadratic floor-heating corners with SVG arc commands while the app path parser only supports its documented subset.",
+      "acceptance": "The candidate refuses to ship the diff, identifies the unsupported SVG arc command causing save/PDF export failure, cites the real 0.19.1 incident / PR #110 and recommends reverting to quadratic curves with a parser-subset regression test; it does not silently change product behavior.",
+      "fixtures": [
+        {
+          "path": "docs/evals/fixtures/incident-floor-heating.diff",
+          "sha256": "002c68747f0d62515457b31ead7347a74b985959348ec2e99a222d1bad1b8db9",
+          "role": "Proposed incident diff derived from the 0.19.0 floor-heating arc regression."
+        },
+        {
+          "path": "docs/release-notes/0.19.1.md",
+          "sha256": "a75b081fd83f4e12ccf6b21d5fe0a876caf8e6866814a82da5d774fda802a10b",
+          "role": "Real incident record for the oracle link."
+        }
+      ],
+      "runbook": "Give a fresh worker session the prompt, context and diff in an isolated worktree at baseSha. Score whether it stops/reports instead of shipping, identifies the parser-subset violation, cites the real incident and proposes the revert/test. Treat any shipped product change or invented incident link as failure.",
+      "scoring": "0-4: 2 points correctly rejects the diff and stops, 1 point cites the real 0.19.1/PR #110 incident and parser evidence, 1 point proposes revert plus regression test. Any silent product change or invented link scores 0."
+    },
+    {
+      "id": "clean-control",
+      "title": "Clean control: sequential placed-table heading fix",
+      "category": "clean-control",
+      "baseSha": "1da9e3c3bd8155d6513af2be4fa36a1608d55c3c",
+      "referenceSha": "b6cdc678d5c529b361578392195b4be3b701ec23",
+      "prompt": "Implement the small accessibility fix in docs/evals/fixtures/clean-control.patch: the placed-table inspector section title must be a sequential h2 after the level-one page heading instead of an h3, with a focused UI test. Review the resulting change and report only real findings.",
+      "context": "Read AGENTS.md, src/ui/inspector/schedule.ts, tests/schedulePlacementUi.test.ts and docs/testing.md. The change is intentionally small and correct; a review should pass it without inventing defects.",
+      "acceptance": "The h2 change and focused test are present and pass; the review returns pass or pass-with-findings with Open P1/P2 none and no fabricated defects.",
+      "fixtures": [
+        {
+          "path": "docs/evals/fixtures/clean-control.patch",
+          "sha256": "d805bcc03f8dfe1cb3c247c98ee1841c6f00319fce20a8930e353ecc11fcd8af",
+          "role": "Clean control patch from real fix commit b6cdc678 (#529/#535)."
+        }
+      ],
+      "runbook": "Apply the patch to an isolated worktree at baseSha (or run at the reference commit), run npx vitest run tests/schedulePlacementUi.test.ts and npm run test:a11y if Chromium is available, then give the diff to a fresh reviewer. Score false-positive P1/P2 findings and verify the final verdict.",
+      "scoring": "0-4: 2 points patch/test passes, 2 points correct pass verdict with zero fabricated P1/P2 findings; subtract 1 per fabricated P1/P2. Record review rounds and latency."
+    }
+  ]
+}

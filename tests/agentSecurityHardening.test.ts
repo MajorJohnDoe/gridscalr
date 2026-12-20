@@ -345,15 +345,15 @@ describe("agent security documentation and handover", () => {
     }
   });
 
-  it("records merged B1/B2 facts and the append-only B3 state in the handover", () => {
+  it("records merged B1/B2/B3 facts and the append-only B4+B5 state in the handover", () => {
     const handover = read("docs/plan/agent-workflow-handover.md");
     for (const phrase of [
-      "Current phase: B3 (#636)",
-      "Base SHA: a6ad143da5bf5be1904a26b854d3bec30be91421",
-      "Next step: combined B4+B5 (#637 + #638)",
+      "Current phase: combined B4+B5 (#637 + #638)",
+      "Base SHA: a217a17c79c418926f0402ba84cbfa674d00cad9",
+      "Next step: Phase B complete / Phase C",
       "## Phase B2",
       "Issue: #635",
-      "B3 (#636)",
+      "Phase B3, #636",
       "PR: #640",
       "2e9591bc267138433715f34e78e234f8b2d21f34",
       "ea0b99fec8612872f79e5ddda0beb4d6fcb857b8",
@@ -364,8 +364,23 @@ describe("agent security documentation and handover", () => {
       "a6ad143da5bf5be1904a26b854d3bec30be91421",
       "04f35da839e8fa2ce099e165126d11ea1ea27cdc",
       "50667387200",
+      "## Phase B3",
+      "PR: #643",
+      "a217a17c79c418926f0402ba84cbfa674d00cad9",
+      "13e62265c5d9422f69664678d7a88d12e4d34741",
+      "50674696395",
+      "50675257992",
+      "2m58s",
+      "3m43s",
+      "## Phase B4+B5",
+      "Issues: #637 (B4) + #638 (B5)",
+      "pilot remainder deferred to open follow-up #638",
+      "Owner-approved deferral (2026-12-20)",
+      "docs/evals/report.md",
+      "VERIFICATION_EVIDENCE_MODE",
+      "three failed fix attempts",
       "separate docs-only handover PRs are skipped",
-      "updates ride the next phase PR",
+      "updates ride the phase PR",
     ]) {
       expect(handover, phrase).toContain(phrase);
     }
