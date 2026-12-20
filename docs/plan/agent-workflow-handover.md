@@ -2,10 +2,13 @@
 
 ## State
 
-- Current phase: B1 — shared gate steps, fast local gate, check:affected and workflow-metrics baseline (issue #634)
-- Base SHA: 39f4f3f2c3052d91442a99d6a9f06eb6fdf96a39
-- Next step: B2 (#635)
+- Current phase: B2 (#635) — agent identities, role least privilege, allowlist/pre-execution hook, git hardening and sandbox
+- Base SHA: 2e9591bc267138433715f34e78e234f8b2d21f34
+- Next step: B3 (#636)
 - Open findings: none
+
+Separate docs-only handover PRs are skipped to save CI runs; handover updates
+ride the phase or next phase PR.
 
 ## Phase A — Meta gate, review-before-push and agent configuration
 
@@ -36,8 +39,8 @@
 
 - Risk tier: Meta
 - Issue: #634
-- PR: pending (local candidate on `meta/agent-gates-local-affected`)
-- Commit: pending local candidate (see PR head after push)
+- PR: #640 (squash merged)
+- Commit: 2e9591bc267138433715f34e78e234f8b2d21f34
 - Schema: unchanged
 
 ### Completed
@@ -64,11 +67,10 @@
 - Workflow-metrics durations exclude cancelled runs; review-to-merge uses GitHub reviews or verdict-comment timestamps; local-only worker context/compactions are explicit unavailable objects.
 
 ### Review
-- Reviewer: conductor independent review (reviewer subagent)
-- Reviewed commit: f0eae88811373868ce94f608357a9347bf70609a (round 1)
-- Verdict: fail (round 1) — two P2 findings and three P3 notes returned for delta re-review
-- Round 1 resolution: P2 `CONTRIBUTING.md` stale check contract fixed locally; P2 epic #630 baseline already resolved by conductor's baseline comment; P3 `projectImport` affected classification fixed with test; P3 `.github/workflows/release.yml` direct dependency command deferred to rolling issue #639; pre-existing schema 1–33 doc lines remain #639.
-- Open P1/P2: none after local fix; delta re-review pending on review-fix commit
+- Reviewer: code-review skill (independent reviewer subagent)
+- Reviewed commit: ea0b99fec8612872f79e5ddda0beb4d6fcb857b8
+- Verdict: pass
+- Open P1/P2: none (round 1 failed on two P2 findings, fixed and resolved; delta re-review passed)
 
 ### Findings
 - None new. `docs/plan/foundation-findings.md` unchanged (no open rows added).
@@ -80,7 +82,7 @@
 - `check:full` (new full channel, one coverage run replacing unit tests, one `tsc --noEmit` via build, full-only steps exclusive): pass, 33/33 steps in 569.5 s (9.5 min).
 - Focused tests: `npx vitest run tests/gateSteps.test.ts tests/affectedRules.test.ts tests/workflowMetrics.test.ts tests/localCiTooling.test.ts` — 4 files, 58 tests passed; `npx tsc --noEmit` passed; `eslint scripts` passed.
 - Review round 1 fix checks: `npx vitest run tests/affectedRules.test.ts` 11 tests passed; `npm run check:docs` passed (386 links, 92 images, 42 screenshots); new `check:local` passed 17/17 in 41.0 s (41 s wall).
-- CI: pending push after review.
+- CI: full CI run 50649006328 succeeded and MSIX run 50649006333 succeeded on the exact merged head; deferred P3s are tracked in #639.
 
 ### Next
 - Phase B2, #635.
@@ -115,3 +117,54 @@ unavailable.
 Local wall time after B1: `npm run check:local` ran 17 parallel fast-lane steps
 in 41.2 s (41 s measured wall time) at concurrency 4, 20.4 s / ~33 % faster than
 the 61.6 s sequential baseline above.
+
+## Phase B2 — Agent identities, role least privilege, allowlist/pre-execution hook, git hardening and sandbox
+
+- Risk tier: Meta
+- Issue: #635
+- PR: pending independent review (ready PR opened after the local verdict)
+- Commit: pending local candidate (see PR head after push)
+- Schema: unchanged
+
+### Completed
+- Verified the installed OpenCode 2.1.4 surface: ordered `permissions` with the built-in shell scanner, hard-deny `policies` (`tool.use`), project plugins under `.opencode/plugins/`, `ctx.permission.hook("evaluate")`, and `ctx.shell.hook("create.before")`.
+- Configured role separation and least privilege in all three agent files while keeping the explicit `opencode-go/deepseek-v4.1-flash` model pin identical and leaving `experimental.subagent_depth` unchanged: worker supports branch work/push only, conductor is the only merge-intended role, reviewer is read-only with no write/comment/push/merge permission. Protected Meta paths remain editable by an authorised worker PR behind CODEOWNERS, the Meta tier and the human gate.
+- Added a narrow shell allowlist in `.opencode/opencode.json` (default deny), hard-deny policies, and the fail-closed pre-execution plugin `.opencode/plugins/agent-shell-guard.js` over the pure parser/policy in `scripts/agent-shell-{parse,common,git-commands,commands,policy}.mjs`. The parser handles chains, subshells, env prefixes and base64-like encodings and fails closed on parse errors, unknown commands and encoded payloads. Remaining limitations are documented honestly in `docs/agent-security.md` (allowed interpreters and npm scripts still run with host authority).
+- Added `scripts/agent-git-hardening.mjs`, `scripts/agent-git.mjs`, the shell-hook Git environment hardening, repo-config audit and worktree lock/locked-run/cleanup alignment in `docs/plan/conductor-prompt.md` and `.opencode/agents/conductor.md`; blocked `.git` writes/config/hooks/fsmonitor/filter changes and force worktree/branch removal.
+- Added the reproducible container recipe (`sandbox/agent/Dockerfile`, `scripts/agent-sandbox.mjs`) with only the phase worktree mounted, `--read-only`, dropped capabilities, `--network none` default/restricted internal network option, no host credentials or home mounts, and an explicit statement that a worktree is not a security boundary.
+- Added the exact human GitHub settings checklist in `docs/agent-security.md`: separate GitHub App/fine-grained tokens, minimal scopes and storage outside the repository, ruleset/branch protection, merge queue, required checks, labels, environments, CODEOWNERS and what remains explicit Meta chat approval because the repository has one owner account (current facts: legacy protection on `main` requires `Frontend tests and build` + `Rust format and check`, strict, admin bypass allowed; no rulesets; one owner).
+- Added `tests/agentShellGuard.test.ts` attack/normal corpora plus parser, role and hook tests, and `tests/agentSecurityPolicy.test.ts`/`tests/agentSecurityHardening.test.ts` config/pin/protected-path/secret-drift, plugin, Git-hardening, sandbox and documentation tests. No existing test was removed, skipped or weakened.
+- Clarified that separate docs-only handover PRs are skipped to save CI runs; handover updates ride the next phase PR.
+
+### Modules
+- `.opencode/opencode.json`, `.opencode/agents/{conductor,worker,reviewer}.md`, `.opencode/plugins/agent-shell-guard.js`.
+- `scripts/agent-shell-parse.mjs`, `agent-shell-common.mjs`, `agent-shell-git-commands.mjs`, `agent-shell-commands.mjs`, `agent-shell-policy.mjs`, `agent-git-hardening.mjs`, `agent-git.mjs`, `agent-sandbox.mjs` and their `.d.mts` declarations.
+- `sandbox/agent/Dockerfile`, `.github/CODEOWNERS`.
+- `tests/agentShellGuard.test.ts`, `tests/agentSecurityPolicy.test.ts`, `tests/agentSecurityHardening.test.ts`.
+- `docs/agent-security.md`, `docs/plan/agent-workflow-handover.md`, `docs/plan/conductor-prompt.md`, `docs/security-policy.md`, `docs/testing.md`, `AGENTS.md`.
+
+### Decisions
+- OpenCode 2.1.4 has no single global shell binary hook; the documented plugin `permission.hook("evaluate")` is the fail-closed pre-execution decision point, with the config allowlist and `policies` hard-deny as fallback. The plugin catches its own errors and denies; a missing plugin still falls back to the default-deny allowlist and hard-deny policies.
+- The shell guard is defence in depth, not a sandbox; container isolation and separate least-privilege identities carry the real boundary, and the human settings checklist records what GitHub cannot enforce with one owner account.
+- Git hardening neutralises hooks, fsmonitor, pager, bare-repository discovery and interactive prompts via args/env; repo-controlled filter drivers are audited by pure helper/tests and the guard blocks config/hook/filter changes.
+- Separate docs-only handover PRs are skipped to save CI runs and updates ride the next phase PR.
+
+### Review
+- Reviewer: pending independent review on the local candidate
+- Reviewed commit: pending
+- Verdict: pending
+- Open P1/P2: pending
+
+### Findings
+- None new. `docs/plan/foundation-findings.md` unchanged (no open rows added).
+
+### Checks
+- Focused tests: `npx vitest run tests/agentShellGuard.test.ts tests/agentSecurityPolicy.test.ts tests/agentSecurityHardening.test.ts` — 3 files, 171 tests passed; `npx tsc --noEmit` passed; `eslint` on the changed scripts/tests passed.
+- `check:local`: pass, 17/17 steps in 43.1 s (concurrency 4).
+- `check:affected --base origin/main --concurrency 4`: conservative fallback selected every focused suite (16 focused steps because `.opencode/`, `scripts/`, tests and config changed); pass 16/16 in 475.2 s, covering robustness, all browser/accessibility/touch/UI-scale/visual suites, docs-capture dry run and Rust format/check/test.
+- `check:full`: not run locally; this change does not alter the CI workflow, gate catalogue or cross-platform runtime code, and `check:affected` already ran every focused browser, accessibility, visual, docs-capture and Rust suite. Full CI (including the single coverage run and dependency audit) runs on the exact pushed head SHA.
+- OpenCode 2.1.4 surface verification: a fresh copy of `.opencode/plugins/agent-shell-guard.js` loaded successfully with the permission-evaluate and shell hooks; `opencode debug agents` parsed the three agent configurations and merged permissions. The pre-existing `compaction.buffer` normalization warning is unchanged.
+- CI: pending the single push after review.
+
+### Next
+- Phase B3, #636.

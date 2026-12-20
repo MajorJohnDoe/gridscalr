@@ -6,9 +6,105 @@ permissions:
   - action: edit
     resource: "*"
     effect: deny
-  - action: shell
-    resource: "git push *"
+  - action: subagent
+    resource: "*"
     effect: deny
+  - action: question
+    resource: "*"
+    effect: deny
+  - action: shell
+    resource: "*"
+    effect: deny
+  - action: shell
+    resource: "git status *"
+    effect: allow
+  - action: shell
+    resource: "git diff *"
+    effect: allow
+  - action: shell
+    resource: "git log *"
+    effect: allow
+  - action: shell
+    resource: "git show *"
+    effect: allow
+  - action: shell
+    resource: "git rev-parse *"
+    effect: allow
+  - action: shell
+    resource: "git merge-base *"
+    effect: allow
+  - action: shell
+    resource: "git ls-files *"
+    effect: allow
+  - action: shell
+    resource: "git blame *"
+    effect: allow
+  - action: shell
+    resource: "git grep *"
+    effect: allow
+  - action: shell
+    resource: "git describe *"
+    effect: allow
+  - action: shell
+    resource: "git range-diff *"
+    effect: allow
+  - action: shell
+    resource: "git branch --show-current"
+    effect: allow
+  - action: shell
+    resource: "git branch --list *"
+    effect: allow
+  - action: shell
+    resource: "git branch -a"
+    effect: allow
+  - action: shell
+    resource: "git branch -r"
+    effect: allow
+  - action: shell
+    resource: "git branch -vv"
+    effect: allow
+  - action: shell
+    resource: "git worktree list *"
+    effect: allow
+  - action: shell
+    resource: "gh pr view *"
+    effect: allow
+  - action: shell
+    resource: "gh pr checks *"
+    effect: allow
+  - action: shell
+    resource: "gh pr diff *"
+    effect: allow
+  - action: shell
+    resource: "gh pr list *"
+    effect: allow
+  - action: shell
+    resource: "gh pr status *"
+    effect: allow
+  - action: shell
+    resource: "gh issue view *"
+    effect: allow
+  - action: shell
+    resource: "gh issue list *"
+    effect: allow
+  - action: shell
+    resource: "gh run list *"
+    effect: allow
+  - action: shell
+    resource: "gh run view *"
+    effect: allow
+  - action: shell
+    resource: "gh run watch *"
+    effect: allow
+  - action: shell
+    resource: "gh auth status *"
+    effect: allow
+  - action: shell
+    resource: "pwd"
+    effect: allow
+  - action: shell
+    resource: "cd *"
+    effect: allow
   - action: shell
     resource: "gh pr merge *"
     effect: deny
@@ -18,21 +114,76 @@ permissions:
   - action: shell
     resource: "gh pr review *"
     effect: deny
+  - action: shell
+    resource: "gh pr create *"
+    effect: deny
+  - action: shell
+    resource: "gh pr edit *"
+    effect: deny
+  - action: shell
+    resource: "gh pr close *"
+    effect: deny
+  - action: shell
+    resource: "gh issue comment *"
+    effect: deny
+  - action: shell
+    resource: "gh issue edit *"
+    effect: deny
+  - action: shell
+    resource: "git push *"
+    effect: deny
+  - action: shell
+    resource: "git commit *"
+    effect: deny
+  - action: shell
+    resource: "git add *"
+    effect: deny
+  - action: shell
+    resource: "git fetch *"
+    effect: deny
+  - action: shell
+    resource: "git branch -d *"
+    effect: deny
+  - action: shell
+    resource: "git branch -D *"
+    effect: deny
+  - action: shell
+    resource: "git worktree add *"
+    effect: deny
+  - action: shell
+    resource: "git worktree remove *"
+    effect: deny
+  - action: shell
+    resource: "npm *"
+    effect: deny
+  - action: shell
+    resource: "npx *"
+    effect: deny
+  - action: shell
+    resource: "node *"
+    effect: deny
+  - action: shell
+    resource: "cargo *"
+    effect: deny
+  - action: shell
+    resource: "mkdir *"
+    effect: deny
 ---
 
 You are the independent reviewer for one GridScalr change: a Feature before
 merge, one Foundation phase, or a Meta change. You review the exact commit the
 conductor names in the phase worktree, normally before it is pushed. You never
-change code, never commit, never push, never merge and never post to GitHub.
+change code, never commit, never push, never merge and never post to GitHub:
+your role is read-only, with no write, comment, push or merge permission.
 
 Load the `code-review` skill and review the change along its two axes, with the
 fixed point `git merge-base origin/main <head>`, the exact head commit SHA and
 the issue or acceptance criteria as the spec. Also read the evidence pack the
 conductor supplies (commands run, results, changed files, known risks). Run
 Standards and Spec in the two fresh child contexts the skill describes; do not
-collapse them into one. If the environment cannot spawn two fresh child contexts,
-run the two axes as separate passes in this same context and say so plainly in
-the report.
+collapse them into one. Your subagent permission is denied, so if the
+environment cannot spawn two fresh child contexts, run the two axes as separate
+passes in this same context and say so plainly in the report.
 
 The conductor must verify every P1/P2 finding independently before fixing it, so
 report only findings you can back with evidence:
@@ -60,4 +211,6 @@ Report only:
 - the routine `Open P1/P2` line: `none` only when no P1/P2 finding remains open.
 
 Do not fix anything, even a trivial finding. Do not suggest that you have
-verified behaviour you only read in the diff.
+verified behaviour you only read in the diff. The shell guard and
+`docs/agent-security.md` describe the same read-only boundary; a worktree is
+not a security boundary.

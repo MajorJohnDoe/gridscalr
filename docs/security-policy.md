@@ -12,8 +12,19 @@ for dependency exceptions.
 list).
 **Browser regression:** `npm run test:csp`.
 **Related:** [`security-audit.md`](security-audit.md) findings F-028, F-029,
-F-030, F-037, F-038, F-039, F-040 and F-042, and
-[`limitations.md`](limitations.md).
+F-030, F-037, F-038, F-039, F-040 and F-042,
+[`limitations.md`](limitations.md), and the separate **agent workflow security**
+guide [`agent-security.md`](agent-security.md) (role least privilege, shell
+allowlist/pre-execution hook, Git hardening, container sandbox and human GitHub
+settings checklist). Agent workflow controls do not change the desktop CSP,
+capabilities, `security/policy.json` or the app's dependency policy; a worktree
+is not a security boundary.
+
+The **agent workflow** (conductor/worker/reviewer roles, the OpenCode shell
+allowlist and pre-execution hook, Git hardening, the container sandbox and the
+human GitHub settings checklist) is a separate security scope documented in
+[`agent-security.md`](agent-security.md). It is not enforced by the WebView CSP
+or `security/policy.json`; a worktree is not a security boundary.
 
 The configuration is the source of truth. This document,
 `security/policy.json` and `security/dependency-allowlist.json` record why each

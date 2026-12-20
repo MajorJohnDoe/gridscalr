@@ -1,0 +1,301 @@
+import { readFileSync, existsSync } from "node:fs";
+import { resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+
+const ROOT = resolve(__dirname, "..");
+
+function read(path: string) {
+  return readFileSync(resolve(ROOT, path), "utf8");
+}
+
+interface Rule {
+  action: string;
+  resource: string;
+  effect: string;
+}
+
+function parseAgentFrontmatter(path: string) {
+  const text = read(path);
+  const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text)?.[1] ?? "";
+  const model = /^model:\s*(.+)$/m.exec(frontmatter)?.[1]?.trim() ?? "";
+  const rules: Rule[] = [];
+  let current: Partial<Rule> | null = null;
+  for (const line of frontmatter.split(/\r?\n/)) {
+    const action = /^\s*-\s*action:\s*"?([^"]+)"?\s*$/.exec(line);
+    const resource = /^\s*resource:\s*"?([^"]+)"?\s*$/.exec(line);
+    const effect = /^\s*effect:\s*"?([^"]+)"?\s*$/.exec(line);
+    if (action) {
+      if (current?.action && current.resource && current.effect) {
+        rules.push(current as Rule);
+      }
+      current = { action: action[1] };
+    } else if (resource && current) current.resource = resource[1];
+    else if (effect && current) current.effect = effect[1];
+  }
+  if (current?.action && current.resource && current.effect) rules.push(current as Rule);
+  return { text, frontmatter, model, rules };
+}
+
+const config = JSON.parse(read(".opencode/opencode.json")) as {
+  default_agent?: string;
+  compaction?: unknown;
+  experimental?: unknown;
+  permissions?: Rule[];
+  policies?: Rule[];
+  agents?: Record<string, unknown>;
+};
+
+const agents = {
+  conductor: parseAgentFrontmatter(".opencode/agents/conductor.md"),
+  worker: parseAgentFrontmatter(".opencode/agents/worker.md"),
+  reviewer: parseAgentFrontmatter(".opencode/agents/reviewer.md"),
+};
+
+describe("agent role configuration and protected intent", () => {
+  it("keeps the explicit model pin identical and leaves subagent depth unchanged", () => {
+    for (const [role, agent] of Object.entries(agents)) {
+      expect(agent.model, role).toBe("opencode-go/deepseek-v4.1-flash");
+      expect(agent.model, role).not.toContain("#");
+      expect(agent.frontmatter, role).not.toMatch(/subagent_depth/);
+    }
+    expect(config.default_agent).toBe("conductor");
+    expect(config.compaction).toMatchObject({
+      auto: true,
+      background: true,
+      buffer: "55%",
+      keep: { tokens: 30000 },
+    });
+    expect(config.experimental).toBeUndefined();
+    expect(read(".opencode/opencode.json")).not.toMatch(/subagent_depth/);
+  });
+
+  it("uses a fail-closed shell allowlist with hard-deny policies", () => {
+    const permissions = config.permissions ?? [];
+    expect(permissions.length).toBeGreaterThan(20);
+    const shellRules = permissions.filter((rule) => rule.action === "shell");
+    expect(shellRules[0]).toMatchObject({ resource: "*", effect: "deny" });
+    for (const pattern of [
+      "npm run *",
+      "npm test *",
+      "node scripts/*",
+      "npx vitest *",
+      "git status *",
+      "git diff *",
+      "git commit *",
+      "git push *",
+      "gh pr create *",
+      "cargo test *",
+      "export PATH=*",
+    ]) {
+      expect(
+        shellRules.some((rule) => rule.resource === pattern && rule.effect === "allow"),
+        pattern,
+      ).toBe(true);
+    }
+    const policies = config.policies ?? [];
+    expect(policies.every((rule) => rule.action === "tool.use" && rule.effect === "deny")).toBe(
+      true,
+    );
+    const resources = policies.map((rule) => rule.resource);
+    for (const pattern of [
+      "shell:git push origin main*",
+      "shell:git push * HEAD:main*",
+      "shell:git push * --force*",
+      "shell:git tag*",
+      "shell:git merge*",
+      "shell:git config*",
+      "shell:gh api*",
+      "shell:gh workflow*",
+      "shell:gh release*",
+      "shell:gh pr review*",
+      "edit:.git/*",
+      "edit:*/.git/*",
+      "read:*/.ssh/*",
+      "read:*.env",
+    ]) {
+      expect(resources, pattern).toContain(pattern);
+    }
+    expect(resources.some((resource) => resource.startsWith("shell:gh pr merge"))).toBe(false);
+  });
+
+  it("gives the worker branch work only and keeps protected paths editable", () => {
+    const workerRules = agents.worker.rules;
+    for (const [action, resource] of [
+      ["subagent", "*"],
+      ["question", "*"],
+      ["shell", "gh pr merge *"],
+      ["shell", "gh pr comment *"],
+      ["shell", "gh pr review *"],
+      ["shell", "gh workflow *"],
+      ["shell", "gh release *"],
+      ["shell", "gh api *"],
+      ["shell", "git tag *"],
+      ["shell", "git push origin main*"],
+      ["shell", "git push -u origin main*"],
+      ["shell", "git push * HEAD:main*"],
+      ["shell", "git push * --force*"],
+      ["shell", "git worktree remove *"],
+      ["shell", "git branch -D *"],
+    ] as const) {
+      expect(
+        workerRules.some(
+          (rule) => rule.action === action && rule.resource === resource && rule.effect === "deny",
+        ),
+        `${action} ${resource}`,
+      ).toBe(true);
+    }
+    expect(workerRules.some((rule) => rule.action === "edit" && rule.effect === "deny")).toBe(
+      false,
+    );
+    for (const protectedPath of [
+      ".github/workflows/ci.yml",
+      ".opencode/agents/worker.md",
+      "AGENTS.md",
+      "security/policy.json",
+      "scripts/check-local.mjs",
+      "tests/agentShellGuard.test.ts",
+    ]) {
+      expect(
+        (config.permissions ?? []).some(
+          (rule) =>
+            rule.action === "edit" &&
+            rule.effect === "deny" &&
+            (rule.resource === protectedPath || rule.resource === `${protectedPath}*`),
+        ),
+        protectedPath,
+      ).toBe(false);
+    }
+  });
+
+  it("keeps reviewer read-only with no write, comment, push or merge permission", () => {
+    const reviewerRules = agents.reviewer.rules;
+    expect(
+      reviewerRules.some(
+        (rule) => rule.action === "edit" && rule.resource === "*" && rule.effect === "deny",
+      ),
+    ).toBe(true);
+    expect(
+      reviewerRules.some(
+        (rule) => rule.action === "shell" && rule.resource === "*" && rule.effect === "deny",
+      ),
+    ).toBe(true);
+    for (const [resource, effect] of [
+      ["gh pr merge *", "deny"],
+      ["gh pr comment *", "deny"],
+      ["gh pr review *", "deny"],
+      ["gh pr create *", "deny"],
+      ["gh pr edit *", "deny"],
+      ["git push *", "deny"],
+      ["git commit *", "deny"],
+      ["git add *", "deny"],
+    ] as const) {
+      expect(
+        reviewerRules.some(
+          (rule) => rule.action === "shell" && rule.resource === resource && rule.effect === effect,
+        ),
+        resource,
+      ).toBe(true);
+    }
+    expect(
+      reviewerRules.some(
+        (rule) =>
+          rule.action === "shell" &&
+          rule.effect === "allow" &&
+          /gh pr (?:merge|comment|review|create|edit)/.test(rule.resource),
+      ),
+    ).toBe(false);
+    expect(agents.reviewer.text).toMatch(/no write|read-only/i);
+    expect(agents.reviewer.text).toMatch(/merge/i);
+  });
+
+  it("makes the conductor the only merge-intended role and keeps its edit scope", () => {
+    const conductorRules = agents.conductor.rules;
+    expect(
+      conductorRules.some(
+        (rule) =>
+          rule.action === "shell" && rule.resource === "gh pr merge *" && rule.effect === "allow",
+      ),
+    ).toBe(true);
+    expect(
+      conductorRules.some(
+        (rule) =>
+          rule.action === "shell" && rule.resource === "gh pr comment *" && rule.effect === "allow",
+      ),
+    ).toBe(true);
+    expect(
+      conductorRules.some(
+        (rule) => rule.action === "subagent" && rule.resource === "*" && rule.effect === "deny",
+      ),
+    ).toBe(true);
+    expect(
+      conductorRules.some(
+        (rule) => rule.action === "edit" && rule.resource === "*" && rule.effect === "deny",
+      ),
+    ).toBe(true);
+    expect(
+      conductorRules.filter((rule) => rule.action === "edit" && rule.effect === "allow"),
+    ).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ resource: "docs/*" }),
+        expect.objectContaining({ resource: "README.md" }),
+        expect.objectContaining({ resource: "AGENTS.md" }),
+      ]),
+    );
+    expect(
+      conductorRules.some((rule) => rule.action === "edit" && rule.resource === ".github/*"),
+    ).toBe(false);
+  });
+
+  it("retains CODEOWNERS protection for Meta surfaces", () => {
+    const codeowners = read(".github/CODEOWNERS");
+    for (const path of [
+      "/.github/",
+      "/.opencode/",
+      "/AGENTS.md",
+      "/docs/plan/conductor-prompt.md",
+      "/docs/agent-security.md",
+      "/security/",
+      "/scripts/",
+      "/tests/",
+      "/sandbox/",
+    ]) {
+      expect(codeowners, path).toContain(path);
+    }
+  });
+
+  it("never commits credential-shaped strings in the new agent security files", () => {
+    const patterns = [
+      ["gh", "p_"].join(""),
+      ["github", "_pat_"].join(""),
+      ["gh", "o_"].join(""),
+      ["AK", "IA"].join(""),
+      "-----BEGIN " + "PRIVATE KEY-----",
+      ["OPENAI", "_API_KEY="].join(""),
+      ["GITHUB", "_TOKEN="].join(""),
+    ];
+    const files = [
+      ".opencode/opencode.json",
+      ".opencode/agents/conductor.md",
+      ".opencode/agents/worker.md",
+      ".opencode/agents/reviewer.md",
+      ".opencode/plugins/agent-shell-guard.js",
+      "scripts/agent-shell-parse.mjs",
+      "scripts/agent-shell-common.mjs",
+      "scripts/agent-shell-git-commands.mjs",
+      "scripts/agent-shell-commands.mjs",
+      "scripts/agent-shell-policy.mjs",
+      "scripts/agent-git-hardening.mjs",
+      "scripts/agent-git.mjs",
+      "scripts/agent-sandbox.mjs",
+      "docs/agent-security.md",
+      "docs/plan/agent-workflow-handover.md",
+    ];
+    for (const file of files) {
+      if (!existsSync(resolve(ROOT, file))) continue;
+      const text = read(file);
+      for (const pattern of patterns)
+        expect(text.includes(pattern), `${file}: ${pattern}`).toBe(false);
+    }
+    expect(existsSync(resolve(ROOT, ".env"))).toBe(false);
+  });
+});

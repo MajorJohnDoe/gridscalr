@@ -1,0 +1,324 @@
+# Agent workflow security
+
+This document covers the **agent development workflow** for GridScalr
+(conductor, worker and reviewer), not the shipped desktop app's WebView
+security policy. The desktop CSP, capabilities and dependency policy remain in
+[`security-policy.md`](security-policy.md) and
+[`../security/policy.json`](../security/policy.json).
+
+**A worktree is working isolation, not a security boundary.** An OpenCode shell
+runs with the host user's filesystem, process and network authority. The
+configured allowlist, pre-execution hook and Git hardening are defence in depth;
+the container recipe and separate least-privilege GitHub identities are the
+real isolation controls. The guard does not pretend to sandbox an allowed `node`
+script, `npm` lifecycle or repository toolchain: those run with the same host
+authority, so keep untrusted work in the container and keep host credentials out
+of the agent environment.
+
+## Verified OpenCode 2.1.4 surface
+
+The installed client is OpenCode `2.1.4` (`opencode --version`). The supported
+surfaces used here were checked against the 2.1.4 client and its configuration
+schema (`https://opencode.ai/config.json`):
+
+- `permissions` rules (`action`, `resource`, `effect`) with ordered matching and
+  last-match-wins semantics, including the built-in shell scanner that extracts
+  compound commands, subshells and command substitutions into resources;
+- top-level `policies` with `tool.use` hard-deny rules evaluated after rules and
+  saved approvals, so a repository allow/approve rule cannot weaken them;
+- project plugins discovered under `.opencode/plugins/`; `setup(ctx)` registers
+  `ctx.permission.hook("evaluate", event => ...)` where setting
+  `event.effect = "deny"` and `event.message` rejects a tool call before it
+  executes, and `ctx.shell.hook("create.before", event => ...)` mutates the
+  command environment before a shell process starts;
+- agent Markdown frontmatter with `permissions` and explicit model pin.
+
+OpenCode 2.1.4 also supports a `tool.hook("execute.before")` that can throw to
+block a tool. This change intentionally uses the documented permission evaluate
+hook, which is role-aware and returns a normal permission denial, and keeps the
+policy/allowlist as a second fail-closed layer if the plugin fails to load.
+
+The plugin is `.opencode/plugins/agent-shell-guard.js`. It imports the pure
+validator in [`../scripts/agent-shell-policy.mjs`](../scripts/agent-shell-policy.mjs),
+which is shared by the tests. A parse error, unknown command, encoded payload,
+unknown agent role or thrown exception returns a deny; the plugin's catch also
+sets `effect = "deny"`.
+
+## Roles and least privilege
+
+| Role | Purpose | Edit | Shell | Subagents | Merge |
+| --- | --- | --- | --- | --- | --- |
+| `conductor` | plans phases, runs review, verifies CI, merges after human gate | only `docs/*`, `README.md`, `AGENTS.md` | worktree lifecycle, `gh pr merge`/comment, issue comment/edit, common allowlist | only `worker`, `reviewer`, `explore` | only role intended to merge, never auto-merge Meta |
+| `worker` | implements one issue on one branch, commits, pushes branch, opens ready PR | yes, including Meta paths (human gate decides merge) | branch work and branch push only, common allowlist | denied | denied |
+| `reviewer` | read-only two-axis review of an exact commit | denied | read-only Git/gh views and `pwd`/`cd` only; no write, comment, push or merge | denied | denied |
+
+The explicit model pin is `opencode-go/deepseek-v4.1-flash` in all three files.
+This phase does not change `experimental.subagent_depth`, effort or the model
+pin. Protected Meta paths stay editable by an authorised worker PR: the
+controls are `CODEOWNERS`, the Meta tier and explicit human approval of the exact
+head SHA — not an Edit-deny that would make Meta work impossible.
+
+### Shell allowlist and fail-closed parser
+
+`.opencode/opencode.json` denies all shell commands by default and allows only
+the narrow command families needed for local verification, Git branch work,
+`gh` read/PR creation, Cargo/Rust commands, `cd`, `mkdir -p` and the documented
+`export PATH=…`/`PATH=…` environment prefixes. The common allowlist is refined by
+each agent's frontmatter: conductor-only merge/comment/worktree/branch cleanup
+rules are added there, worker shell denies cover merge, comment, main/tag,
+release, dispatch, config and worktree removal, and the reviewer's shell is
+read-only.
+
+`scripts/agent-shell-parse.mjs` parses the command before it runs. It handles
+quoting, chains (`;`, `&&`, `||`, `|`), subshells and brace groups, redirections,
+environment prefixes, variable expansion and base64-like encoded payloads. It
+fails closed on malformed syntax, command substitution, backticks, here-docs,
+special parameter expansion, background operators and encoded command text; a
+base64-like token that decodes to command text is rejected even when wrapped in
+a harmless-looking command. `scripts/agent-shell-common.mjs`,
+`scripts/agent-shell-git-commands.mjs` and `scripts/agent-shell-commands.mjs`
+own the path, redirection, environment, Git, package-manager, Cargo, `gh` and
+role checks.
+
+Blocked categories include:
+
+- pushes to `main`/`master`, force pushes, deleting refspecs and tags;
+- tag creation/push, local `git merge`, rebase/reset/clean and branch switching;
+- `gh api`, workflow dispatch, release/publish, `gh pr review` and GitHub
+  settings commands;
+- `.git` writes and explicit `.git` access, Git config/hooks/fsmonitor/filter
+  changes including `-c` overrides and dangerous `GIT_*` environment prefixes;
+- force worktree/branch removal and worker/reviewer worktree mutation;
+- secret-path reading/exfiltration (`.ssh`, `.aws`, `.config/gh`,
+  `.git-credentials`, `.env*`, keys, process environments), network tools and
+  environment dumps;
+- shell interpreters, inline `node -e`/`python -c`, `base64`/`xxd` and arbitrary
+  unlisted executables.
+
+`policies` adds hard-deny rules that cannot be lifted by saved approvals:
+prohibited shell command families, `edit`/`read` on `.git` internals and common
+secret paths. `permissions` and `policies` also leave `.github/**`,
+`.opencode/**`, `AGENTS.md`, `security/**`, `scripts/**` and `tests/**`
+editable by an authorised worker PR, relying on `CODEOWNERS`, the Meta tier and
+the human approval gate instead of a false Edit-deny.
+
+**Honest limits:** an allowed `npm run` script, `node` repository script,
+`cargo` build script or compiled tool executes arbitrary code with the same
+host rights. The parser blocks the direct command surface, not arbitrary code
+inside trusted repository tooling. Use the sandbox and no host credentials when
+that distinction matters.
+
+## Git hardening and worktree safety
+
+`scripts/agent-git-hardening.mjs` builds the hardening used by both the OpenCode
+shell hook and the helper:
+
+- `git --no-pager` and `GIT_PAGER=cat`/`PAGER=cat` (no pager execution);
+- `-c core.fsmonitor=false` (no repository fsmonitor command);
+- `-c safe.bareRepository=explicit` (no implicit bare-repository discovery);
+- `-c core.hooksPath=/dev/null` (`NUL` on Windows) and `GIT_CONFIG_NOSYSTEM=1`
+  (no repo/system hook execution);
+- `GIT_TERMINAL_PROMPT=0`, `GIT_EDITOR=true` and the config entries exported via
+  `GIT_CONFIG_COUNT` so an interactive prompt or editor cannot run.
+
+The plugin's `shell.hook("create.before")` injects that environment for every
+shell command; `node scripts/agent-git.mjs <git arguments>` is the explicit
+helper for shells without the hook. The helper applies the same worker role
+allowlist before spawning Git, so it cannot be used to bypass the guard.
+`unsafeGitConfigLines()` is the pure audit used by the tests for repo-controlled
+`filter.*`, `include.path`, `core.fsmonitor`, `core.hooksPath`, `core.sshCommand`,
+shell aliases, external diff/textconv and credential helpers. Avoid
+repo-controlled hooks and filter drivers; the guard blocks writes to `.git` and
+Git config changes, and the hardening neutralises the hook/fsmonitor/pager
+surfaces that remain.
+
+### Worktree lock, locked run and cleanup
+
+The conductor and worker follow the same sequence as
+[`plan/conductor-prompt.md`](plan/conductor-prompt.md):
+
+```bash
+git worktree add ../gridscalr-<slug> -b <branch> origin/main
+git worktree lock --reason "phase #<issue>" <path>
+git worktree list --porcelain   # verify the phase worktree reports locked
+npm run setup:worktree
+# worker runs only inside <path>; never switch or commit in the primary checkout
+git worktree unlock <path>
+git worktree remove <path>
+git branch -d <branch>
+git worktree prune
+```
+
+Never use `--force` for worktree or branch removal. Inspect the worktree for
+uncommitted or untracked files and stop and ask before removing anything dirty.
+The guard blocks `git worktree remove --force`/`-f`, `git branch -D`/force delete,
+`git worktree` changes for non-conductor roles and explicit `.git` writes.
+
+## Container sandbox recipe
+
+Use the sandbox for untrusted or high-risk work. It is the real isolation
+control, not the worktree path or the shell parser. The recipe is:
+
+- [`../sandbox/agent/Dockerfile`](../sandbox/agent/Dockerfile) — Node 24.11.0
+  Debian slim, Git, ripgrep, the pinned host `opencode` and `gh` binaries with
+  SHA-256 build-argument verification, an unprivileged `agent` user and no
+  credentials. Build it from a temporary context outside the repository:
+
+  ```bash
+  mkdir -p /tmp/gridscalr-sandbox-context
+  cp "$(command -v opencode)" /tmp/gridscalr-sandbox-context/opencode
+  cp "$(command -v gh)" /tmp/gridscalr-sandbox-context/gh
+  docker build -f sandbox/agent/Dockerfile \
+    --build-arg OPENCODE_SHA256="$(sha256sum /tmp/gridscalr-sandbox-context/opencode | cut -d' ' -f1)" \
+    --build-arg GH_SHA256="$(sha256sum /tmp/gridscalr-sandbox-context/gh | cut -d' ' -f1)" \
+    -t gridscalr-agent-sandbox:opencode-2.1.4 /tmp/gridscalr-sandbox-context
+  ```
+
+- `node scripts/agent-sandbox.mjs --worktree <path>` prints the `docker run`
+  invocation. It mounts **only** the phase worktree at `/worktree` read-write,
+  uses a read-only root filesystem with tmpfs `/home/agent` and `/tmp`, drops all
+  capabilities, sets `no-new-privileges`, limits pids, runs as uid 1000 and
+  defaults to `--network none`. It never mounts home, SSH, gh configuration,
+  the Docker socket or the primary checkout and never passes an env file or host
+  credentials. It refuses `/`, `/root`, `/home`, the `host`/`bridge` networks
+  and unknown network names.
+- **Linked-worktree caveat:** a `git worktree` `.git` file points at the primary
+  checkout's common Git dir, which is deliberately not mounted. For Git work
+  inside the sandbox, create a self-contained clone/copy of the phase branch as
+  the mounted workspace (or accept that only the worktree directory is shared);
+  never mount the primary checkout or its `.git` to make Git work.
+- **Network:** `--network none` is the default and is the right choice for
+  offline verification. For model/GitHub access create an internal network and
+  an allowlisting egress proxy, then pass
+  `--network gridscalr-agent-internal --proxy http://proxy:3128`; do not use
+  host networking or the default bridge as a substitute for a restriction.
+- **Credentials:** the container starts with no host credentials. If a phase
+  needs a GitHub push or PR, the human injects only that role's short-lived
+  minimal token from an external password manager or `--env-file` outside the
+  repository for that step; never mount `~/.config/gh`, `~/.ssh`, `~/.gitconfig`
+  or an SSH agent, and never commit or log the token. The model-provider
+  credential is handled the same way.
+
+The script also documents the honest boundary: a container with a token or a
+mounted socket is only as strong as those choices; check the printed invocation
+before running it and never add a host mount.
+
+## Human settings checklist (not performed by an agent)
+
+The agent never creates tokens, changes GitHub settings or commits secrets. The
+human owner performs these steps outside the repository. Current repository
+facts (2026-12-20): the repository has one owner account (`MajorJohnDoe`);
+legacy branch protection on `main` requires the checks `Frontend tests and
+build` and `Rust format and check` (strict, admin bypass still allowed); there
+are no rulesets and no merge queue configured; the review verdict check is in
+observe mode.
+
+### 1. Separate identities and minimal tokens
+
+Prefer GitHub Apps (distinct bot audit identity and short-lived installation
+tokens) over personal fine-grained tokens; both are stored outside the
+repository.
+
+1. **Worker identity** — Settings → Developer settings → GitHub Apps → **New
+   GitHub App**, name it e.g. `gridscalr-worker-agent`, homepage the repository,
+   webhook inactive. Repository permissions: **Metadata: Read-only**,
+   **Contents: Read and write** (branch work), **Pull requests: Read and write**
+   (create a ready PR), **Issues: Read-only**, **Actions: Read-only**,
+   **Checks: Read-only**. Add **Workflows: Read and write** only when the phase
+   is allowed to touch `.github/workflows` (Meta/B3/B4); grant no
+   **Administration**, **Secrets**, **Variables**, **Environments**, **Pages**
+   or **Actions: write**. Install the app only on `MajorJohnDoe/gridscalr`.
+   Generate a private key and installation ID and store them in the OS keychain
+   or external secret manager; do not put them in the repository or an agent
+   prompt. The worker must not be able to run workflows (`Actions: write` is
+   absent), change settings, merge, or push `main` (protected below).
+2. **Conductor identity** — a second GitHub App `gridscalr-conductor-agent` (or
+   a separate short-lived fine-grained token) with **Metadata: Read-only**,
+   **Contents: Read and write** (required to merge), **Pull requests: Read and
+   write**, **Issues: Read and write** (verdict comments/epic updates),
+   **Actions: Read-only**, **Checks: Read-only**. No Administration, Secrets,
+   Variables, Environments or Workflows write; no branch bypass. Only the
+   conductor should hold merge capability.
+3. **Reviewer identity** — no write token. Prefer no token at all; the conductor
+   supplies the exact commit, diff point, issue/acceptance criteria and evidence
+   pack. If `gh` read access is needed, use a separate fine-grained token with
+   Metadata/Contents/Issues/Pull requests/Actions read-only and a very short
+   expiry stored outside the repository; never a write token.
+4. **Fine-grained PAT alternative** — Settings → Developer settings → Personal
+   access tokens → Fine-grained tokens → **Generate new token**; Resource owner
+   `MajorJohnDoe`; Repository access: **Only select repositories** →
+   `MajorJohnDoe/gridscalr`; choose the same minimal permission sets above;
+   expiry 7–30 days. A PAT belongs to the single owner account, so audit
+   attribution is weaker than a GitHub App. Store it in the OS credential
+   manager or an external secret manager; never in `.env`, the repository,
+   shell history or a committed script.
+5. **Use outside the repository** — for each role use a separate `GH_CONFIG_DIR`
+   or keychain entry, e.g. `GH_CONFIG_DIR="$XDG_CONFIG_HOME/gh-worker"
+   gh auth login --with-token < /run/secrets/worker-token` (read from a secret
+   manager, not the repository), then `gh auth status`. Never reuse the broad
+   local `gh` token with `workflow` scope; never copy tokens into the sandbox or
+   logs; revoke the token/key after the phase. The guard blocks `gh auth token`
+   so a token cannot be printed into the session.
+
+### 2. Ruleset, branch protection, merge queue and required checks
+
+GitHub UI: Repository → **Settings** → **Rules** → **Rulesets** → **New branch
+ruleset** (target `main`, Enforcement **Active**). Leave the bypass list empty;
+do not grant administrators an agent bypass. Rules:
+
+- **Restrict deletions** and **Block force pushes**.
+- **Require a pull request before merging**; dismiss stale approvals when new
+  commits are pushed; require conversation resolution. Require Code Owners
+  review once a second independent approving identity exists. With one owner
+  account, required approvals cannot be met by the owner's own PR — do not
+  pretend a bot approval or a chat message is a GitHub review; keep the Meta
+  chat approval below as the human gate.
+- **Require status checks to pass** and **Require branches to be up to date**:
+  add `Frontend tests and build` and `Rust format and check` (the two current
+  required checks). Keep `Review verdict` in observe mode until a few PRs are
+  observed; then set the repository variable
+  (`gh variable set REVIEW_VERDICT_ENFORCE --body true --repo MajorJohnDoe/gridscalr`)
+  and add `Review verdict` as a required check. The check fails closed and runs
+  on `pull_request` and `merge_group`.
+- **Require merge queue** for `main` (squash merge; CI already handles
+  `merge_group`). Merge queue must run the same required checks on the combined
+  group; never merge a stale verdict or a changed head SHA.
+- After the ruleset is active, remove or tighten the legacy branch protection
+  rule with `gh api repos/MajorJohnDoe/gridscalr/branches/main/protection`
+  (inspect read-only) so there is one enforced policy. Existing legacy rule:
+  two required checks, strict, admin bypass allowed; close that gap by using the
+  ruleset with no bypass.
+
+### 3. Tags, releases, labels and environments
+
+- Create a tag ruleset for `v*`: Settings → Rules → Rulesets → New tag ruleset,
+  target `v*`, restrict creations/updates/deletions to the owner so an agent or
+  release workflow cannot create release tags. Release tags and
+  `gh release create` remain human-only.
+- Create or verify labels in Settings → Labels (or from the human shell with
+  `gh label create`): `desktop-build` (manual Windows debug build),
+  `docs-capture` (optional documentation capture dry run), and `meta` for Meta
+  tier PRs, alongside existing `tooling`, `security`, `bug`, `enhancement`,
+  `refactor`, `tech-debt`, `tests`, `documentation`.
+- Create Settings → Environments → **New environment** `release` with a
+  deployment branch/tag rule limited to `main` and `v*` and the owner as
+  required reviewer. Environments only gate workflows that reference them; the
+  current release workflow does not, so adding the reference is a separate Meta
+  PR and never an agent side change. Never store repository secrets in agent
+  config; release credentials stay in the human secret manager/environment.
+- Keep `.github/CODEOWNERS` protecting `.github/`, `.opencode/`, `AGENTS.md`,
+  `docs/plan/conductor-prompt.md`, `docs/plan/agent-workflow-handover.md`,
+  `docs/agent-security.md`, `security/`, `scripts/`, `tests/` and `sandbox/`,
+  and keep the Meta tier defined in `AGENTS.md`.
+
+### 4. Why Meta approval remains explicit chat approval
+
+With one owner account, GitHub cannot enforce an independent second human
+reviewer: the owner can change rulesets, and the same account cannot approve its
+own PR as a different reviewer. The owner's explicit approval in the conductor
+chat of the **exact PR head SHA** is therefore the Meta human gate. The
+conductor posts the PR link and head SHA and waits; a new commit cancels the
+approval and needs a new one. Never auto-merge Meta; never merge a stale verdict
+or a changed head SHA. Adding a second trusted maintainer or approved GitHub App
+reviewer later can enable required independent approval, but that is a human
+settings decision, not something this repository or an agent performs.

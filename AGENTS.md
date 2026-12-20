@@ -30,7 +30,8 @@ Persistent working instructions for agents and maintainers of GridScalr. Read th
 10. `docs/limitations.md` — known gaps that must not be regressed.
 11. `docs/security-policy.md` — the desktop CSP, capability and worker policy; change it together with `security/policy.json`.
 12. `docs/releasing.md` — the manual release checklist.
-13. The relevant source and tests for the area being changed.
+13. `docs/agent-security.md` — agent identities, shell allowlist/pre-execution hook, Git hardening, worktree lock/cleanup, sandbox recipe and the human GitHub settings checklist.
+14. The relevant source and tests for the area being changed.
 
 If a plan and the code disagree, stop and surface the conflict rather than silently choosing one.
 
@@ -461,6 +462,16 @@ The reusable prompts live in
   with a short state header (current phase, base SHA, next step, open findings)
   followed by an append-only phase log; archive old phases so the conductor
   reads only the current state. Update the epic checklist after each merge.
+  Separate docs-only handover PRs are skipped to save CI runs; handover updates
+  ride the next phase PR (or the phase PR that changes the handover).
+- **Worktree lock and sandbox.** The conductor locks the phase worktree with
+  `git worktree lock --reason "phase #<N>" <path>`, verifies the locked entry,
+  and unlocks/removes it without force after merge. Use
+  `node scripts/agent-git.mjs <args>` for hardened Git operations and keep
+  untrusted work in the container recipe in `docs/agent-security.md` (only the
+  phase worktree mounted, restricted network, no host credentials). Separate
+  docs-only handover PRs are skipped to save CI runs; handover updates ride the
+  phase or next phase PR.
 - **Context, phase ledger and model pin.** Worker and conductor keep short
   `.planning/<phase>/task_plan.md`, `findings.md` and `progress.md` files in the
   worktree (gitignored; never committed) per the `phase-ledger` skill: goal,
@@ -972,6 +983,19 @@ scripts/affected-rules.mjs pure changed-file classification for check:affected
 scripts/check-affected.mjs check:affected CLI (base ref + working tree, conservative fallback)
 scripts/workflow-metrics-rules.mjs pure workflow-metrics parsers and aggregation
 scripts/workflow-metrics.mjs read-only workflow-metrics CLI and baseline collector
+scripts/agent-shell-parse.mjs fail-closed shell parser (chains, subshells, env prefixes, base64-like encodings)
+scripts/agent-shell-common.mjs shared path, environment, redirection and branch rules for the shell guard
+scripts/agent-shell-git-commands.mjs Git allowlist and .git/config/force-push/worktree rules
+scripts/agent-shell-commands.mjs npm/npx/node/cargo/gh/export/cd command validators
+scripts/agent-shell-policy.mjs role-aware shell policy, permission-event and pre-execution decisions
+scripts/agent-git-hardening.mjs --no-pager/fsmonitor/bareRepository/hooks Git hardening and config audit
+scripts/agent-git.mjs hardened worker Git wrapper enforcing the same allowlist
+scripts/agent-sandbox.mjs single-worktree restricted-network container invocation
+.opencode/plugins/agent-shell-guard.js OpenCode 2.1.4 permission/shell pre-execution hook
+sandbox/agent/Dockerfile reproducible agent sandbox image (no credentials, unprivileged)
+tests/agentShellGuard.test.ts attack/normal command corpora and parser/hook/role tests
+tests/agentSecurityPolicy.test.ts role/config pin, protected-path, secret-drift, Git-hardening and sandbox tests
+docs/agent-security.md agent identities, allowlist/hook, Git hardening, sandbox and human settings checklist
 scripts/check-write-sites.mjs ratchet for inline project writes inside store.mutate closures
 scripts/write-site-rules.mjs pure write-site analyzer and budget rules
 write-sites.json          reviewed per-file inline-write baseline (currently store.ts only)
@@ -1038,6 +1062,7 @@ When adding a layer or item operation, put lock and visibility semantics in `src
 - `npm run check:cycles` follows value imports and value re-exports across `src` and fails on any runtime import cycle; type-only cycles are ignored. `tests/cycleGate.test.ts` proves the parser, the directory-index resolution and the live-repository baseline.
 - `npm run check:actions` requires every remote `uses:` reference in `.github/workflows` to be a full 40-character commit SHA with a `# <version>` comment, so a moved tag cannot change the release build. `tests/actionPins.test.ts` proves the tag, branch, short-SHA and missing-comment failures. The bump procedure is in `docs/releasing.md`.
 - `npm run check:affected` maps changed files (against a base ref plus staged, unstaged and untracked files) to focused suites: UI to browser suites, save/page/source to `tests/robustness/`, Rust to `cargo fmt --check`/`cargo check`/`cargo test --lib`, visual/docs-capture to `test:visual` and the docs-capture dry run. Unknown, global, config, shared and failed-diff inputs fall back conservatively to every focused suite. `tests/affectedRules.test.ts` proves the mapping, base-ref/working-tree collection and conservative fallback.
+- `tests/agentShellGuard.test.ts` runs the attack and normal command corpora through the pure shell parser/policy and checks role separation, chains, subshells, env prefixes, base64-like encodings and the plugin wiring; `tests/agentSecurityPolicy.test.ts` and `tests/agentSecurityHardening.test.ts` prove the OpenCode allowlist/policies, model pin and no-subagent-depth drift, protected Meta-path intent, CODEOWNERS coverage, no secret-shaped strings, plugin loading, Git hardening, worktree force-removal blocking and sandbox arguments.
 - `tests/gateSteps.test.ts` proves the shared gate catalogue, local/full/CI channel parity (a step missing on either side fails), one coverage run and one `tsc --noEmit` per lane, ordered dependencies, bounded concurrency, fail-fast and non-fail-fast scheduling, exclusive full steps and the CI workflow wiring. `npm run lint` includes `scripts/`.
 - `npm run workflow:metrics` collects read-only CI/PR workflow metrics (`--input` reads a local fixture without network or secrets); `tests/workflowMetrics.test.ts` proves the deterministic parsers and aggregation, including explicit unavailable local-only fields. The baseline is recorded in `docs/plan/agent-workflow-handover.md`.
 - The `Review verdict` CI job runs `scripts/review-verdict.mjs` on `pull_request` and `merge_group` events. It requires a `<!-- gridscalr-review -->` PR comment whose `Reviewed-commit` is the current head SHA, whose `Verdict` is `pass` or `pass-with-findings`, and whose `Open P1/P2` is `none`; the latest marked comment wins. It is in observe mode until the repository variable `REVIEW_VERDICT_ENFORCE=true`; `tests/reviewVerdict.test.ts` proves valid, stale, fail, missing, wrong-SHA, open-P1/P2 and latest-wins cases.
@@ -1144,17 +1169,33 @@ recorded eval and logged in the handover. `.opencode/opencode.json` configures
 early automatic compaction (`buffer: "55%"`, `keep.tokens: 30000`); the worker
 remains unable to spawn subagents in Phase A, and raising subagent depth needs
 a recorded pilot. Permission rules, not instructions, keep them in their lane: a
-worker cannot spawn a subagent, ask the user, merge a PR or push `main`, and a
-reviewer cannot edit, push, merge or write to GitHub. The `code-review` skill
-runs in that reviewer child against `git merge-base origin/main <head>` with
-the issue as the spec. It reports only; the conductor verifies every P1/P2
-finding in a fresh context before fixing it and posts the verdict as a PR
-comment. A phase with `fail`, an unverified finding, or a stale verdict never
-merges.
+worker cannot spawn a subagent, ask the user, merge a PR, push `main`, create
+or push tags, dispatch workflows, publish releases, write `.git`, change Git
+config/hooks/filters or read secrets, and a reviewer is read-only with no edit,
+comment, push or merge permission. The conductor is the only merge-intended
+role; it cannot write `main` or force-remove worktrees. `.opencode/opencode.json`,
+the agent frontmatter and the pre-execution hook in
+`.opencode/plugins/agent-shell-guard.js` enforce the role allowlist; see
+[`docs/agent-security.md`](docs/agent-security.md) for the verified OpenCode
+2.1.4 surface, what the harness cannot enforce, the container sandbox and the
+human GitHub settings checklist. **A worktree is working isolation, not a
+security boundary.** The `code-review` skill runs in that reviewer child
+against `git merge-base origin/main <head>` with the issue as the spec. It
+reports only; the conductor verifies every P1/P2 finding in a fresh context
+before fixing it and posts the verdict as a PR comment. A phase with `fail`, an
+unverified finding, or a stale verdict never merges.
 
 `default_agent` applies to new sessions; an open session keeps the agent it
 started with. When a session deliberately wants to edit directly, it switches
 agent. That is an explicit exception, not the default.
+
+Role least privilege, the shell allowlist and fail-closed pre-execution guard,
+Git hardening, worktree lock/locked-run/non-force cleanup, the container
+sandbox recipe and the human GitHub settings checklist are documented in
+[`docs/agent-security.md`](docs/agent-security.md). Worktrees are working
+isolation, not a security boundary; the container and separate least-privilege
+GitHub identities are the actual controls. Protected Meta paths stay editable
+by an authorised worker PR under CODEOWNERS, the Meta tier and human approval.
 
 ## Agent skills
 

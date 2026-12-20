@@ -13,10 +13,85 @@ permissions:
     resource: "gh pr merge *"
     effect: deny
   - action: shell
+    resource: "gh pr comment *"
+    effect: deny
+  - action: shell
+    resource: "gh pr review *"
+    effect: deny
+  - action: shell
+    resource: "gh issue comment *"
+    effect: deny
+  - action: shell
+    resource: "gh issue edit *"
+    effect: deny
+  - action: shell
+    resource: "gh workflow *"
+    effect: deny
+  - action: shell
+    resource: "gh release *"
+    effect: deny
+  - action: shell
+    resource: "gh api *"
+    effect: deny
+  - action: shell
+    resource: "gh secret *"
+    effect: deny
+  - action: shell
+    resource: "gh variable *"
+    effect: deny
+  - action: shell
+    resource: "gh repo *"
+    effect: deny
+  - action: shell
+    resource: "git tag *"
+    effect: deny
+  - action: shell
+    resource: "git merge *"
+    effect: deny
+  - action: shell
+    resource: "git config *"
+    effect: deny
+  - action: shell
     resource: "git push origin main*"
     effect: deny
   - action: shell
     resource: "git push -u origin main*"
+    effect: deny
+  - action: shell
+    resource: "git push * HEAD:main*"
+    effect: deny
+  - action: shell
+    resource: "git push * --force*"
+    effect: deny
+  - action: shell
+    resource: "git push --force*"
+    effect: deny
+  - action: shell
+    resource: "git branch -D *"
+    effect: deny
+  - action: shell
+    resource: "git branch --delete --force*"
+    effect: deny
+  - action: shell
+    resource: "git worktree add *"
+    effect: deny
+  - action: shell
+    resource: "git worktree lock *"
+    effect: deny
+  - action: shell
+    resource: "git worktree unlock *"
+    effect: deny
+  - action: shell
+    resource: "git worktree remove *"
+    effect: deny
+  - action: shell
+    resource: "git worktree prune *"
+    effect: deny
+  - action: shell
+    resource: "npm publish *"
+    effect: deny
+  - action: shell
+    resource: "cargo publish *"
     effect: deny
 ---
 
@@ -82,9 +157,12 @@ branch once and open a **ready** PR (not a draft) linked to the issue; the full
 CI lane runs on that exact head SHA. Draft is reserved for deliberate WIP
 requested by the conductor. Do not push each intermediate fix.
 
-You never merge, never push `main`, and never review your own work — the
-conductor runs the independent review and merges. Return only the structured
-result: status, issue, branch, PR (when opened), commit, checks run, findings,
-and the next step. If the same failure persists after two attempts, or the work
-needs a product decision, return `STATUS: blocked` with the failing step and the
-first error line. Do not spin.
+You never merge, never push `main`, never create or push tags, never dispatch a
+workflow, never publish a release, never write `.git` and never read secrets —
+the conductor runs the independent review and merges. The shell guard in
+`scripts/agent-shell-policy.mjs` and `docs/agent-security.md` records the
+allowlist and its limits; a worktree is working isolation, not a security
+boundary. Return only the structured result: status, issue, branch, PR (when
+opened), commit, checks run, findings, and the next step. If the same failure
+persists after two attempts, or the work needs a product decision, return
+`STATUS: blocked` with the failing step and the first error line. Do not spin.

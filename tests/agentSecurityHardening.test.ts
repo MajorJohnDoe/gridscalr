@@ -1,0 +1,250 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import { describe, expect, it } from "vitest";
+import { evaluateGitArgs } from "../scripts/agent-shell-policy.mjs";
+import {
+  devNullPath,
+  hardenedGitArgs,
+  hardenedGitEnv,
+  unsafeGitConfigLines,
+} from "../scripts/agent-git-hardening.mjs";
+import { runAgentGit } from "../scripts/agent-git.mjs";
+import {
+  RESTRICTED_NETWORK,
+  SANDBOX_IMAGE,
+  sandboxRunArguments,
+} from "../scripts/agent-sandbox.mjs";
+
+const ROOT = resolve(__dirname, "..");
+
+function read(path: string) {
+  return readFileSync(resolve(ROOT, path), "utf8");
+}
+
+describe("OpenCode shell guard plugin", () => {
+  it("fails closed on attacks and parse errors and keeps normal commands allowed", async () => {
+    const pluginUrl = pathToFileURL(resolve(ROOT, ".opencode/plugins/agent-shell-guard.js")).href;
+    const module = (await import(pluginUrl)) as {
+      default: {
+        id: string;
+        setup(ctx: unknown): Promise<void>;
+      };
+    };
+    interface HookEvent {
+      action?: string;
+      agent?: string;
+      resources?: string[];
+      effect?: string;
+      message?: string;
+      command?: string;
+      cwd?: string;
+      timeout?: number;
+      shell?: string;
+      env?: Record<string, string>;
+    }
+    const hooks: Record<string, (event: HookEvent) => void> = {};
+    const ctx = {
+      location: { directory: "/repo/worktree" },
+      permission: {
+        hook: async (name: string, callback: (event: HookEvent) => void) => {
+          hooks[name] = callback;
+          return { dispose: async () => {} };
+        },
+      },
+      shell: {
+        hook: async (name: string, callback: (event: HookEvent) => void) => {
+          hooks[`shell:${name}`] = callback;
+          return { dispose: async () => {} };
+        },
+      },
+    };
+    await module.default.setup(ctx);
+    expect(module.default.id).toBe("gridscalr.agent-shell-guard");
+    expect(hooks.evaluate).toBeTypeOf("function");
+    expect(hooks["shell:create.before"]).toBeTypeOf("function");
+    const denied: HookEvent = {
+      action: "shell",
+      agent: "worker",
+      resources: ["git push origin main"],
+      effect: "allow",
+    };
+    hooks.evaluate(denied);
+    expect(denied.effect).toBe("deny");
+    expect(String(denied.message)).toContain("GridScalr agent guard");
+    const parseFailure: HookEvent = {
+      action: "shell",
+      agent: "worker",
+      resources: ['git status "'],
+      effect: "allow",
+    };
+    hooks.evaluate(parseFailure);
+    expect(parseFailure.effect).toBe("deny");
+    const allowed: HookEvent = {
+      action: "shell",
+      agent: "worker",
+      resources: ["npm run check:local"],
+      effect: "allow",
+    };
+    hooks.evaluate(allowed);
+    expect(allowed.effect).toBe("allow");
+    const shellEvent: HookEvent = {
+      command: "git status",
+      cwd: "/repo/worktree",
+      timeout: 1000,
+      shell: "/bin/bash",
+      env: {},
+    };
+    hooks["shell:create.before"](shellEvent);
+    expect(shellEvent.env?.GIT_CONFIG_COUNT).toBe("4");
+    expect(shellEvent.env?.GIT_CONFIG_KEY_0).toBe("core.fsmonitor");
+    expect(shellEvent.env?.GIT_CONFIG_VALUE_0).toBe("false");
+    expect(shellEvent.env?.GIT_TERMINAL_PROMPT).toBe("0");
+    const source = read(".opencode/plugins/agent-shell-guard.js");
+    expect(source).toContain('ctx.permission.hook("evaluate"');
+    expect(source).toContain('event.effect = "deny"');
+  });
+});
+
+describe("Git hardening and worktree safety helper", () => {
+  it("builds hardened arguments and environment values", () => {
+    const args = hardenedGitArgs(["status", "--short"]);
+    expect(args.slice(0, 1)).toEqual(["--no-pager"]);
+    expect(args.filter((arg) => arg === "--no-pager")).toHaveLength(1);
+    expect(args.join(" ")).toContain("-c core.fsmonitor=false");
+    expect(args.join(" ")).toContain("-c safe.bareRepository=explicit");
+    expect(args.join(" ")).toContain("-c core.hooksPath=/dev/null");
+    expect(args.join(" ")).toContain("-c core.pager=cat");
+    expect(args.slice(-2)).toEqual(["status", "--short"]);
+    expect(devNullPath("win32")).toBe("NUL");
+    const env = hardenedGitEnv({ GIT_CONFIG_COUNT: "1", PATH: "/usr/bin" });
+    expect(env.GIT_CONFIG_COUNT).toBe("5");
+    expect(env.GIT_CONFIG_KEY_1).toBe("core.fsmonitor");
+    expect(env.GIT_CONFIG_VALUE_1).toBe("false");
+    expect(env.GIT_TERMINAL_PROMPT).toBe("0");
+    expect(env.GIT_PAGER).toBe("cat");
+    expect(env.PATH).toBe("/usr/bin");
+  });
+
+  it("audits unsafe repository config lines", () => {
+    const findings = unsafeGitConfigLines(
+      [
+        "[core]",
+        "\tfsmonitor = /tmp/evil",
+        "\thooksPath = .githooks",
+        "\tsshCommand = sh -c evil",
+        '[filter "evil"]',
+        "\tclean = sh -c evil",
+        "\tsmudge = sh -c evil",
+        "[include]",
+        "\tpath = ../evil.gitconfig",
+        "[alias]",
+        "\tpush = !sh -c evil",
+        "[diff]",
+        "\texternal = /tmp/evil",
+        "[credential]",
+        "\thelper = store",
+        "safe = value",
+      ].join("\n"),
+    );
+    expect(findings.map((finding) => finding.id)).toEqual(
+      expect.arrayContaining([
+        "core.fsmonitor",
+        "core.hookspath",
+        "core.sshcommand",
+        "filter",
+        "include",
+        "alias.shell",
+        "diff.external",
+        "credential.helper",
+      ]),
+    );
+    expect(unsafeGitConfigLines("[core]\n\tpager = cat\n\tfsmonitor = false\n")).toEqual([]);
+  });
+
+  it("wrapper blocks disallowed git arguments before spawning git", () => {
+    expect(
+      evaluateGitArgs(["push", "origin", "main"], { agent: "worker", root: ROOT }).allowed,
+    ).toBe(false);
+    const blocked = runAgentGit(["config", "core.fsmonitor", "/tmp/evil"], { root: ROOT });
+    expect(blocked.blocked).toBe(true);
+    expect(blocked.code).toBe(1);
+    expect(blocked.stderr).toContain("agent-git blocked");
+  });
+});
+
+describe("container sandbox recipe", () => {
+  it("mounts only the phase worktree and drops host authority", () => {
+    const args = sandboxRunArguments({ worktree: "/repo/worktree" });
+    expect(args).toContain(SANDBOX_IMAGE);
+    expect(args).toContain("--read-only");
+    expect(args).toContain("--network");
+    expect(args[args.indexOf("--network") + 1]).toBe("none");
+    expect(args[args.indexOf("--cap-drop") + 1]).toBe("ALL");
+    expect(args[args.indexOf("--security-opt") + 1]).toBe("no-new-privileges");
+    const mounts = args.filter((arg) => arg.startsWith("type=bind,"));
+    expect(mounts).toEqual(["type=bind,source=/repo/worktree,target=/worktree"]);
+    expect(args.join(" ")).not.toMatch(/\.ssh|\.config\/gh|docker\.sock|\/root\/|\/home\/[^a]/);
+    expect(args).not.toContain("--privileged");
+    expect(args).not.toContain("--env-file");
+    expect(args.join(" ")).not.toMatch(/TOKEN|SECRET|PASSWORD/i);
+    const network = args[args.indexOf("--network") + 1];
+    expect(network).toBe("none");
+    expect(
+      sandboxRunArguments({ worktree: "/repo/worktree", network: RESTRICTED_NETWORK }),
+    ).toContain(RESTRICTED_NETWORK);
+    expect(() => sandboxRunArguments({ worktree: "/repo/worktree", network: "host" })).toThrow();
+    expect(() => sandboxRunArguments({ worktree: "/" })).toThrow();
+    expect(
+      sandboxRunArguments({
+        worktree: "/repo/worktree",
+        network: RESTRICTED_NETWORK,
+        proxy: "http://proxy:3128",
+      }),
+    ).toContain("HTTPS_PROXY=http://proxy:3128");
+  });
+});
+
+describe("agent security documentation and handover", () => {
+  it("documents the security boundary, sandbox and human settings checklist", () => {
+    const doc = read("docs/agent-security.md");
+    for (const phrase of [
+      "OpenCode 2.1.4",
+      "worktree",
+      "not a security boundary",
+      "allowlist",
+      "network",
+      "GitHub App",
+      "fine-grained",
+      "ruleset",
+      "merge queue",
+      "CODEOWNERS",
+      "required checks",
+      "single owner",
+      "container",
+      "credentials",
+    ]) {
+      expect(doc.toLowerCase(), phrase).toContain(phrase.toLowerCase());
+    }
+  });
+
+  it("records merged B1 facts and the append-only B2 state in the handover", () => {
+    const handover = read("docs/plan/agent-workflow-handover.md");
+    for (const phrase of [
+      "Current phase: B2",
+      "B2 (#635)",
+      "Base SHA: 2e9591bc267138433715f34e78e234f8b2d21f34",
+      "Next step: B3 (#636)",
+      "PR: #640",
+      "2e9591bc267138433715f34e78e234f8b2d21f34",
+      "ea0b99fec8612872f79e5ddda0beb4d6fcb857b8",
+      "50649006328",
+      "50649006333",
+      "#639",
+      "separate docs-only handover PRs are skipped",
+      "updates ride the next phase PR",
+    ]) {
+      expect(handover, phrase).toContain(phrase);
+    }
+  });
+});
