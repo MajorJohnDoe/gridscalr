@@ -3,13 +3,15 @@
  * CI invokes it so the workflow and local gates share one step catalogue.
  */
 import { formatStepCommand, getChannel, getStep } from "./gate-steps.mjs";
+// Channel membership and CI shard definitions live in gate-steps.mjs.
 import { resolveConcurrency, resolveStepExecution, runGateSteps } from "./gate-runner.mjs";
 import { invokedDirectly } from "./scriptEntry.mjs";
 
 const USAGE = `Usage: node scripts/run-gate.mjs (--channel <name> | --step <id>) [options] [-- extra args]
 
-  --channel <name>    Run a named channel: local, full, ci-fast,
-                      ci-full-frontend, ci-dependencies, ci-rust.
+  --channel <name>    Run a named channel from scripts/gate-steps.mjs: local,
+                      full, ci-fast, ci-full-guards, the ci-browser-* shard
+                      channels, ci-performance, ci-dependencies or ci-rust.
   --step <id>         Run one step id from scripts/gate-steps.mjs (repeatable).
   --concurrency <n>   Maximum parallel steps (default 4 or GRIDSCALR_GATE_CONCURRENCY).
   --fail-fast         Stop scheduling after the first failure (default).

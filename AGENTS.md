@@ -255,9 +255,10 @@ Workers run `npm run check:local` plus `npm run check:affected` before returning
 or pushing. `npm run check:full` is reserved for broad, release or offline
 CI-equivalent verification, or when a phase changes the gate itself; it runs the
 local fast lane with unit tests replaced by one coverage run and full-only steps
-sequentially. The step catalogue lives in `scripts/gate-steps.mjs` and is shared
-by `check:local`, `check:full`, CI (`scripts/run-gate.mjs`) and the parity test.
-`npm run lint` also covers `scripts/`.
+sequentially. The step catalogue and CI browser shard definitions live in
+`scripts/gate-steps.mjs` and are shared by `check:local`, `check:full`, CI
+(`scripts/run-gate.mjs`) and the parity and workflow YAML tests. `npm run lint`
+also covers `scripts/`.
 
 Add what the change actually affects:
 
@@ -278,17 +279,30 @@ Add what the change actually affects:
   push rather than after every intermediate fix;
 - a captured screen changed: `npm run docs:capture`.
 
-`.github/workflows/ci.yml` runs a fast lane on every push and draft pull request
-(guards, docs, site build/check, format, lint, i18n, themes, unit tests, build)
-and the full lane when the pull request is not a draft and on a push to `main`
-that changes code. The full lane adds the browser and accessibility suites,
-coverage, performance, Rust and the three-platform desktop build when the
-changed files need them. A docs-only change skips the heavy lanes. The required
-checks `Frontend tests and build` and `Rust format and check` always report. The
-`Review verdict` job runs on every pull request and merge group without a path
-filter; it warns in observe mode until the repository variable
-`REVIEW_VERDICT_ENFORCE=true` is set, then fails closed and becomes the third
-required check. The worker commits locally and the conductor runs the
+`.github/workflows/ci.yml` splits frontend CI into a guards job (the fast lane
+on every push and draft pull request: docs, site build/check, format, lint, i18n,
+themes, guards, unit tests, robustness and build; on a non-draft pull request or
+a push to `main` that changes a frontend file it runs the full guards lane with
+exactly one Vitest coverage run replacing the unit run), a Chromium-only
+isolated accessibility browser job for `test:a11y`, two grouped Chromium-only
+Playwright browser shards and a small performance job. The browser,
+accessibility and performance jobs run only for a non-draft pull request or a
+push to `main` when a frontend file changed, so a docs-only change skips the
+heavy lanes. The required check `Frontend tests and build` is a small aggregator
+job with `needs` on the changes and frontend jobs and the unconditional
+`if: always()` gate (GitHub otherwise skips a dependent job and a skipped
+required check counts as success): it always reports, fails if a required
+frontend job failed or was cancelled, and allows skipped shards only for
+intended docs-only or draft runs. The `Rust format and check`
+required job also always reports; Rust commands run when Rust, workflow or
+toolchain files changed. Desktop builds run strictly on Windows and Ubuntu when
+Rust, workflow, toolchain or project schema files changed; the best-effort
+macOS job runs only on a push to `main`, an explicit `desktop-build` PR label or
+a schema change, never on an ordinary PR path. The `Review verdict` job runs on
+every pull request and merge group without a path filter; it warns in observe
+mode until the repository variable `REVIEW_VERDICT_ENFORCE=true` is set, then
+fails closed and becomes the third required check. Merge groups and manual
+dispatch remain supported. The worker commits locally and the conductor runs the
 independent review before the one push; the worker then opens a ready pull
 request directly. Reserve drafts for deliberate WIP.
 
@@ -536,7 +550,7 @@ do not change the released version must not change the version shown on the site
 
 ## CI and build hosts
 
-- `.github/workflows/ci.yml` has a fast lane and a full lane driven by the shared catalogue in `scripts/gate-steps.mjs` through `scripts/run-gate.mjs`. The fast lane runs on every push and draft pull request: guards, documentation, site build/check, formatting, lint, translations, themes, unit/robustness tests and build (one `tsc --noEmit` through `npm run build`). The full lane runs when the pull request is not a draft and on a push to `main` that changes code: it replaces the unit run with one coverage run, then runs the browser/accessibility suites, performance, the dependency audit, Rust formatting/checking/tests and the three-platform desktop build. Changed-file classification skips the heavy lanes for docs-only changes and skips the Rust/desktop work when no Rust or desktop file changed. The required checks are `Frontend tests and build` and `Rust format and check`; both always report, even when their heavy steps are skipped. The `Review verdict` job always runs on pull requests and merge groups: it reads `scripts/review-verdict.mjs` from the base commit and warns in observe mode until the repository variable `REVIEW_VERDICT_ENFORCE=true` is set, then it fails closed; add it to the required checks after observing a few PRs. Local use is `npm run check:local` plus `npm run check:affected` before a push; `npm run check:full` is broad/release/offline verification.
+- `.github/workflows/ci.yml` drives its lanes from the shared catalogue and shard definitions in `scripts/gate-steps.mjs` through `scripts/run-gate.mjs`. Frontend work is split into a guards job (fast lane on every push and draft pull request: guards, documentation, site build/check, formatting, lint, translations, themes, unit/robustness tests and build with one `tsc --noEmit`; full guards lane with exactly one coverage run replacing the unit run on a non-draft pull request or a push to `main` that changes a frontend file), an isolated Chromium-only `test:a11y` browser job, two grouped Chromium-only Playwright browser shards and a small performance job. The required check `Frontend tests and build` is a small aggregator job with `needs` on the changes and frontend jobs and the unconditional `if: always()` gate (GitHub otherwise skips a dependent job and a skipped required check counts as success); it always reports, fails on failure or cancellation and accepts skipped shards only for intended docs-only/draft runs. The full lane runs when the pull request is not a draft and on a push to `main` that changes code; browser/accessibility/performance work runs only when a frontend file changed, and the dependency audit and Rust formatting/checking/tests run per their change classes. Windows and Ubuntu desktop builds stay strict when Rust, workflow, toolchain or project schema files changed; the best-effort macOS job runs only on a push to `main`, an explicit `desktop-build` PR label or a schema change, never on an ordinary PR path. Changed-file classification skips the heavy lanes for docs-only changes and skips the Rust/desktop work when no relevant file changed. The required checks `Frontend tests and build` and `Rust format and check` always report, even when their heavy steps are skipped. The `Review verdict` job always runs on pull requests and merge groups: it reads `scripts/review-verdict.mjs` from the base commit and warns in observe mode until the repository variable `REVIEW_VERDICT_ENFORCE=true` is set, then it fails closed; add it to the required checks after observing a few PRs. Local use is `npm run check:local` plus `npm run check:affected` before a push; `npm run check:full` is broad/release/offline verification.
 - CI keeps one authoritative run per branch: the `concurrency` group with `cancel-in-progress` cancels a superseded run when a branch is rebased or re-pushed, so a phase cannot accumulate competing runs. Every job has a `timeout-minutes` cap.
 - The system-package and Playwright installation steps retry three times with a five-minute cap per attempt. A failure there is a **runner or mirror problem, not a code failure**: re-run the job, and if it repeats, record an environment finding instead of changing code to chase it. Changing application code to satisfy a broken package mirror has happened once and cost hours.
 - `.github/workflows/docs-capture.yml` runs the documentation screenshot dry run (`npm run test:docs-capture`) weekly, on demand and on a pull request labelled `docs-capture`. It writes the images to a temporary folder and never rewrites `docs/screenshots/`, so a renamed panel or accessible name breaks a labelled or scheduled run instead of the next documentation pass. It is not part of every pull request.
@@ -974,11 +988,13 @@ scripts/file-budget-rules.mjs pure budget scope, exception and --update rules
 scripts/check-module-boundaries.mjs foundation feature index, deep-import and Rust command-cap guard
 scripts/check-cycles.mjs   runtime import-cycle gate over src
 scripts/check-cycles.d.mts declaration for the cycle-gate pure exports
-scripts/gate-steps.mjs     shared local/full/CI gate step catalogue and channels
-scripts/gate-parity.mjs    pure local/full/CI channel parity checks
+scripts/gate-steps.mjs     shared local/full/CI gate step catalogue, channels and browser shard definitions
+scripts/gate-parity.mjs    pure local/full/CI channel and shard parity checks
 scripts/gate-runner.mjs    bounded parallel/exclusive gate executor and summary formatter
 scripts/check-local.mjs    check:local/check:full CLI over the gate catalogue
 scripts/run-gate.mjs       CI/generic gate channel and single-step CLI
+scripts/ci-change-classes.mjs ui/rust/schema changed-file classification for CI
+scripts/ci-frontend-aggregate.mjs always-reporting frontend check aggregator rules and CLI
 scripts/affected-rules.mjs pure changed-file classification for check:affected
 scripts/check-affected.mjs check:affected CLI (base ref + working tree, conservative fallback)
 scripts/workflow-metrics-rules.mjs pure workflow-metrics parsers and aggregation
@@ -1065,11 +1081,11 @@ When adding a layer or item operation, put lock and visibility semantics in `src
 - `npm run check:actions` requires every remote `uses:` reference in `.github/workflows` to be a full 40-character commit SHA with a `# <version>` comment, so a moved tag cannot change the release build. `tests/actionPins.test.ts` proves the tag, branch, short-SHA and missing-comment failures. The bump procedure is in `docs/releasing.md`.
 - `npm run check:affected` maps changed files (against a base ref plus staged, unstaged and untracked files) to focused suites: UI to browser suites, save/page/source to `tests/robustness/`, Rust to `cargo fmt --check`/`cargo check`/`cargo test --lib`, visual/docs-capture to `test:visual` and the docs-capture dry run. Unknown, global, config, shared and failed-diff inputs fall back conservatively to every focused suite. `tests/affectedRules.test.ts` proves the mapping, base-ref/working-tree collection and conservative fallback.
 - `tests/agentShellGuard.test.ts` runs the attack and normal command corpora through the pure shell parser/policy and checks role separation, chains, subshells, env prefixes, base64-like encodings and the plugin wiring; `tests/agentShellSecurityRegression.test.ts` covers Git option/secret-path hardening, full-command `tool.execute.before` enforcement, `gh auth status` token exposure, role-selectable `agent-git`, and merged-config alignment; `tests/agentSecurityPolicy.test.ts` and `tests/agentSecurityHardening.test.ts` prove the OpenCode allowlist/policies, model pin and no-subagent-depth drift, protected Meta-path intent, CODEOWNERS coverage, no secret-shaped strings, plugin loading, Git hardening, worktree force-removal blocking and sandbox arguments.
-- `tests/gateSteps.test.ts` proves the shared gate catalogue, local/full/CI channel parity (a step missing on either side fails), one coverage run and one `tsc --noEmit` per lane, ordered dependencies, bounded concurrency, fail-fast and non-fail-fast scheduling, exclusive full steps and the CI workflow wiring. `npm run lint` includes `scripts/`.
+- `tests/gateSteps.test.ts` proves the shared gate catalogue, local/full/CI channel and shard parity (a step missing from any side fails), isolated `test:a11y` and two grouped browser shards, one coverage run and one `tsc --noEmit` per lane, ordered dependencies, bounded concurrency, fail-fast and non-fail-fast scheduling, exclusive full steps and the CI workflow wiring. `tests/ciWorkflow.test.ts` parses `.github/workflows/ci.yml` with `yaml` and proves the required job names, the always-running frontend aggregator (only the unconditional `if: always()` gate, no docs/draft skip condition) over every frontend job, shard `needs`, the isolated a11y shard, one coverage run, no manual step drift, the aggregator fail/allow decision rules and the macOS main/`desktop-build`/schema conditions. `npm run lint` includes `scripts/`.
 - `npm run workflow:metrics` collects read-only CI/PR workflow metrics (`--input` reads a local fixture without network or secrets); `tests/workflowMetrics.test.ts` proves the deterministic parsers and aggregation, including explicit unavailable local-only fields. The baseline is recorded in `docs/plan/agent-workflow-handover.md`.
 - The `Review verdict` CI job runs `scripts/review-verdict.mjs` on `pull_request` and `merge_group` events. It requires a `<!-- gridscalr-review -->` PR comment whose `Reviewed-commit` is the current head SHA, whose `Verdict` is `pass` or `pass-with-findings`, and whose `Open P1/P2` is `none`; the latest marked comment wins. It is in observe mode until the repository variable `REVIEW_VERDICT_ENFORCE=true`; `tests/reviewVerdict.test.ts` proves valid, stale, fail, missing, wrong-SHA, open-P1/P2 and latest-wins cases.
 - `npm run check:dependencies` runs `npm audit` and `cargo audit` and applies the reviewed `security/dependency-allowlist.json`; it fails on a new moderate-or-higher advisory, an expired or stale entry and an unreadable audit report, and writes its summary and reports to CI. `tests/dependencyGate.test.ts` proves the threshold, acceptance, expiry and fail-closed rules with synthetic reports.
-- `cargo test --manifest-path src-tauri/Cargo.toml --lib` covers atomic saves and project-package create/inspect/extract, manifest checks, checksums, cancellation and ZIP limits. It runs on the Ubuntu `rust` job and on every `desktop` matrix entry; `src-tauri/src/path_guard_windows_tests.rs` adds the Windows-only cases (verbatim prefix, case-insensitive volume, trailing dot, drive-relative, UNC, junction).
+- `cargo test --manifest-path src-tauri/Cargo.toml --lib` covers atomic saves and project-package create/inspect/extract, manifest checks, checksums, cancellation and ZIP limits. It runs on the Ubuntu `rust` job and on the strict Ubuntu/Windows `desktop` entries (plus the best-effort macOS job on `main`, the `desktop-build` label or a schema change); `src-tauri/src/path_guard_windows_tests.rs` adds the Windows-only cases (verbatim prefix, case-insensitive volume, trailing dot, drive-relative, UNC, junction).
 - `npm run bench:history` runs the synthetic undo/history benchmark. Use `GRIDSCALR_BENCH_ITEMS=5000` for a larger project.
 - `npm run test:a11y` runs the axe gate against the shell, the Project settings, Preferences, Quantities, Drawing export, Help and Custom fields dialogs and the custom-fields inspector section; serious and critical violations fail with no allowlist. `npm run test:touch-targets` asserts every visible control is at least 24 × 24 CSS px with an emulated coarse pointer, and `npm run test:ui-scale` checks the shell, menus and dialogs at 100, 150 and 200 % UI scale. The manual canvas and keyboard checklist is in `docs/testing.md`.
 - `npm run check:performance` runs the large-project harness against the budgets in `docs/limitations.md`; the CI profile is 40 pages and 4 000 items, `GRIDSCALR_PERF_PROFILE=reference` is the documented 150-page project. A missing measurement fails. `scripts/performance-budget-rules.mjs` holds the numbers and `tests/performanceBudget.test.ts` pins them to the table.

@@ -1,6 +1,7 @@
 export interface ChangeClasses {
   ui: boolean;
   rust: boolean;
+  schema: boolean;
 }
 
 export interface DiffRange {
@@ -27,6 +28,13 @@ export const ALL_ZERO_SHA: string;
 
 export const FALLBACK_CLASSES: Readonly<ChangeClasses>;
 
-export function classifyChanges(files: readonly string[]): ChangeClasses;
+export function schemaVersionFromSource(source: unknown): number | null;
+
+export function schemaVersionChanged(baseSource: unknown, headSource: unknown): boolean;
+
+export function classifyChanges(
+  files: readonly string[],
+  options?: { schemaVersionDiff?: boolean },
+): ChangeClasses;
 
 export function resolveDiffRange(input: DiffInput): DiffRange;

@@ -94,26 +94,51 @@ for example a change to the gate itself or a release candidate; the per-push
 loop is `check:local` plus `check:affected`. CI remains authoritative on the
 pull request head.
 
-The CI workflow consumes the same catalogue through `scripts/run-gate.mjs`
-(`--channel ci-fast`, `--channel ci-full-frontend`, `--step dependencies`,
-`--step rust-format`/`rust-check`/`rust-tests`). `tests/gateSteps.test.ts`
-proves local/full/CI parity — a step missing from either side fails — and that
-the full and CI full lanes run exactly one coverage step and one `tsc --noEmit`
-through the production build. `npm run lint` also lints `scripts/`.
+The CI workflow consumes the same catalogue through `scripts/run-gate.mjs`:
+the guards job runs `--channel ci-fast` or `--channel ci-full-guards`, the
+browser jobs run the `ci-browser-*` shard channels defined in
+`scripts/gate-steps.mjs` (`ci-browser-a11y` and `ci-browser-shard-1`/`2`), the
+performance job runs `--channel ci-performance`, and the dependency and Rust
+jobs run their single steps (`--step dependencies`, `--step
+rust-format`/`rust-check`/`rust-tests`). `tests/gateSteps.test.ts` proves
+local/full/CI parity — a step missing from any channel or shard fails — and that
+the full, CI full guards and shard channels run exactly one coverage step and
+one `tsc --noEmit` through the production build. `tests/ciWorkflow.test.ts`
+parses `.github/workflows/ci.yml` with `yaml` and proves the required job names,
+the aggregator needs every frontend job and uses only the unconditional
+`if: always()` gate (no docs/draft condition that could skip it), the browser shards
+declare their `needs`, `test:a11y` is isolated in its own shard, no full
+frontend suite is lost or duplicated, the macOS conditions and the absence of
+manual gate-step lists. `npm run lint` also lints `scripts/`.
 
-The CI workflow computes a `ui` and a `rust` change class before the jobs run:
+The CI workflow computes `ui`, `rust` and `schema` change classes before the jobs
+run. The `schema` class is true for the schema version file, migration and
+integrity rules, the legacy fixture corpus or an unreadable `SCHEMA_VERSION`
+comparison, and falls back to true whenever classification cannot run:
 
-- the **fast lane** runs on every pull request and push: guards, docs, site
-  build and check, formatting, lint, translations, themes, the unit suite, the
-  robustness command and the build;
-- the **full lane** runs on a non-draft pull request (including the
-  `ready_for_review` event) or a push to `main`; its browser, accessibility,
-  touch-target, UI-scale, visual, coverage and performance steps run only when a
-  frontend file changed;
-- `cargo fmt --check`, `cargo check`, `cargo test --lib` and the three-platform
-  desktop matrix run when a Rust, workflow or toolchain file changed, including
-  a merge to `main`; a docs-only push to `main` skips them;
-- a docs-only change therefore skips the browser suites, the Rust build and the
+- the **fast guards lane** runs on every pull request and push (docs, site build
+  and check, formatting, lint, translations, themes, guards, the unit suite,
+  robustness and build); the **full guards lane** replaces the unit run with one
+  Vitest coverage run on a non-draft pull request (including
+  `ready_for_review`) or a push to `main` when a frontend file changed;
+- the full lane's browser work runs in parallel Chromium-only jobs when a
+  frontend file changed: an isolated accessibility job for `test:a11y`, two
+  grouped browser shards for the remaining Playwright suites, and a small
+  separate performance job (all `test:a11y`, touch-target, UI-scale, visual,
+  touch, CSP, import, canvas, count, tabs and smoke suites still run);
+- the required `Frontend tests and build` check is a small aggregator job with
+  `needs` on the changes and frontend jobs and the unconditional `if: always()`
+  gate, because GitHub otherwise skips a dependent job when a needed job fails
+  or is skipped and a skipped required check counts as success. It always
+  reports, fails if any required frontend job failed or was cancelled, and
+  accepts skipped shards only for the intended docs-only or draft cases;
+- `cargo fmt --check`, `cargo check` and `cargo test --lib` run when a Rust,
+  workflow or toolchain file changed, including a merge to `main`; Windows and
+  Ubuntu desktop builds stay strict when Rust, workflow, toolchain or schema
+  files changed; the best-effort macOS desktop job runs only on a push to
+  `main`, an explicit `desktop-build` PR label or a schema change, never on an
+  ordinary PR path;
+- a docs-only change therefore skips the browser shards, the Rust build and the
   desktop matrix while the required `Frontend tests and build` and
   `Rust format and check` checks still report success.
 
@@ -502,14 +527,17 @@ The `rust` job runs `cargo fmt --check`, `cargo check` and `cargo test --lib` on
 Ubuntu for fast feedback. The job always reports, but its steps run only when a
 Rust, workflow or toolchain file changed, including a merge to `main`; a
 frontend-only or docs-only change skips them and the required check stays
-green. The `desktop` job repeats `cargo test --lib` on Ubuntu, Windows and macOS
-before it builds the shell, and is skipped altogether in the same cases. Its
-Windows and macOS entries then run the packaged `--smoke-test`. The macOS entry
-is best-effort (`continue-on-error`): a macOS runner loss, cancellation or
-build failure is recorded on that job but cannot fail the workflow run, while
-the Ubuntu and Windows entries stay strict. The path guard encodes Windows and
-macOS file-system rules, so it has to be exercised on those platforms rather
-than inferred from a POSIX run.
+green. The strict `desktop` job repeats `cargo test --lib` on Ubuntu and Windows
+before it builds the shell; it runs when Rust, workflow, toolchain or project
+schema files changed and is skipped altogether for docs-only or frontend-only
+changes. Its Windows and Ubuntu entries then run the packaged `--smoke-test`.
+The separate macOS job runs only on a push to `main`, an explicit
+`desktop-build` PR label or a project schema change, never on an ordinary PR
+path, and is best-effort (`continue-on-error`): a macOS runner loss,
+cancellation or build failure is recorded on that job but cannot fail the
+workflow run, while the Ubuntu and Windows entries stay strict. The path guard
+encodes Windows and macOS file-system rules, so it has to be exercised on those
+platforms rather than inferred from a POSIX run.
 
 `src-tauri/src/path_guard_windows_tests.rs` is compiled on Windows only (the
 module is skipped elsewhere, so it may not depend on a POSIX path) and adds the
@@ -636,9 +664,12 @@ locator.
 ## Accessibility, touch-target, UI-scale and performance gates
 
 These four gates turn the 1.0 quality items that used to be manual review into
-CI steps. They run in the full lane of the `frontend` job in
+CI steps. They run in the full lane of the split frontend browser jobs in
 `.github/workflows/ci.yml`, after Chromium is installed, when a frontend file
-changed on a non-draft pull request or on a push to `main`. Each one is a
+changed on a non-draft pull request or on a push to `main`. `test:a11y` runs in
+its own isolated Chromium-only accessibility shard; the touch-target, UI-scale,
+visual and remaining Playwright suites run across two grouped Chromium-only
+shards, and the performance budget runs in its own small job. Each gate is a
 separate named step so a failure is visible without reading the full log. Their
 baseline results are recorded in the release pull request and the release notes;
 they are part of the release checklist in [`releasing.md`](releasing.md).
@@ -821,8 +852,11 @@ opt-in debug build for this check only.
 1. Make sure the `desktop-build` label is on the pull request **before** the run
    that should produce the artifact. The label is the gate, and it is read from
    the webhook payload captured when a run is created: the workflow does not
-   trigger on `labeled`, and a re-run reuses the original payload. Add the label
-   and then start a new run in one of these ways:
+   trigger on `labeled`, and a re-run reuses the original payload. On a pull
+   request that already requires the desktop builds (a Rust/workflow/toolchain
+   or schema change), the same label also opts the best-effort macOS desktop
+   job into that run. Add the label and then start a new run in one of these
+   ways:
 
    - push any commit to the branch, which is a `synchronize` event; or
    - close and reopen the pull request, which is a `reopened` event and changes

@@ -345,19 +345,25 @@ describe("agent security documentation and handover", () => {
     }
   });
 
-  it("records merged B1 facts and the append-only B2 state in the handover", () => {
+  it("records merged B1/B2 facts and the append-only B3 state in the handover", () => {
     const handover = read("docs/plan/agent-workflow-handover.md");
     for (const phrase of [
-      "Current phase: B2",
-      "B2 (#635)",
-      "Base SHA: 2e9591bc267138433715f34e78e234f8b2d21f34",
-      "Next step: B3 (#636)",
+      "Current phase: B3 (#636)",
+      "Base SHA: a6ad143da5bf5be1904a26b854d3bec30be91421",
+      "Next step: combined B4+B5 (#637 + #638)",
+      "## Phase B2",
+      "Issue: #635",
+      "B3 (#636)",
       "PR: #640",
       "2e9591bc267138433715f34e78e234f8b2d21f34",
       "ea0b99fec8612872f79e5ddda0beb4d6fcb857b8",
       "50649006328",
       "50649006333",
       "#639",
+      "PR: #642",
+      "a6ad143da5bf5be1904a26b854d3bec30be91421",
+      "04f35da839e8fa2ce099e165126d11ea1ea27cdc",
+      "50667387200",
       "separate docs-only handover PRs are skipped",
       "updates ride the next phase PR",
     ]) {

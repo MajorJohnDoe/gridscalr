@@ -55,6 +55,7 @@ export type MetricsReport = {
 export const LOCAL_ONLY_FIELDS: readonly string[];
 export function percentile(values: readonly number[], p: number): number | null;
 export function classifyRunLane(frontendJob: unknown): "fast" | "full";
+// Accepts a single job object or an array of jobs from `gh run view --json jobs`.
 export function summarizeRuns(runs?: readonly object[]): MetricsReport["ci"];
 export function countReverts(subjects?: readonly string[]): number;
 export function parseVerdictComment(body: unknown): VerdictComment | null;

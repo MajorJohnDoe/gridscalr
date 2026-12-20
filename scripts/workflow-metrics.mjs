@@ -142,8 +142,10 @@ async function collect(options) {
           "jobs",
         ]),
       );
-      const frontend = (payload.jobs ?? []).find((job) => job.name === "Frontend tests and build");
-      lane = classifyRunLane(frontend);
+      // The required check is an aggregator over the guards, browser shard and
+      // performance jobs; classify from all jobs so a full-lane shard is not
+      // misread as a fast run.
+      lane = classifyRunLane(payload.jobs ?? []);
     } catch {
       lane = "fast";
     }

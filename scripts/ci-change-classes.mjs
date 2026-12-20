@@ -1,6 +1,7 @@
 /**
  * Classifies the files a CI run changed so the fast lane can skip the browser,
- * Rust and desktop work on a docs-only change. The `changes` job in
+ * Rust and desktop work on a docs-only change, and so the desktop matrix can
+ * tell ordinary changes from a project schema change. The `changes` job in
  * `.github/workflows/ci.yml` runs this script with `fetch-depth: 0`, because it
  * needs the pull-request base or the push `before` commit in local history.
  *
@@ -52,15 +53,50 @@ const RUST_PATTERNS = [
   /^\.github\/workflows\//,
 ];
 
-/** Returns whether each changed path needs the `ui` and `rust` lanes. */
-export function classifyChanges(files) {
+/**
+ * Changes that may be a project-file schema change. The `SCHEMA_VERSION` bump
+ * lives in `src/model/types.ts`; migrations, integrity rules and the legacy
+ * fixture corpus travel with it. These paths are treated as schema changes
+ * conservatively, and the version comparison below also catches a bump that
+ * somehow edits another file. When the class cannot be determined the safe
+ * direction is `schema: true`, which lets the best-effort macOS job run.
+ */
+const SCHEMA_PATTERNS = [
+  /^src\/model\/types\.ts$/,
+  /^src\/model\/schema\d+Integrity\.ts$/,
+  /^src\/io\/projectFile\/schema\d+\.ts$/,
+  /^fixtures\/legacy\//,
+];
+
+/** Reads the `SCHEMA_VERSION` constant from a `types.ts` source text. */
+export function schemaVersionFromSource(source) {
+  const match = /export\s+const\s+SCHEMA_VERSION\s*=\s*(\d+)/.exec(String(source ?? ""));
+  return match ? Number(match[1]) : null;
+}
+
+/** True when the two sources differ in schema version or either is unreadable. */
+export function schemaVersionChanged(baseSource, headSource) {
+  const base = schemaVersionFromSource(baseSource);
+  const head = schemaVersionFromSource(headSource);
+  if (base === null || head === null) return true;
+  return base !== head;
+}
+
+/**
+ * Returns whether each changed path needs the `ui`, `rust` and `schema` lanes.
+ * `schemaVersionDiff` is the result of comparing `SCHEMA_VERSION` on the base
+ * and head commits; an unreadable comparison is passed as `true`.
+ */
+export function classifyChanges(files, { schemaVersionDiff = false } = {}) {
   let ui = false;
   let rust = false;
+  let schema = schemaVersionDiff;
   for (const file of files) {
     if (!ui && UI_PATTERNS.some((pattern) => pattern.test(file))) ui = true;
     if (!rust && RUST_PATTERNS.some((pattern) => pattern.test(file))) rust = true;
+    if (!schema && SCHEMA_PATTERNS.some((pattern) => pattern.test(file))) schema = true;
   }
-  return { ui, rust };
+  return { ui, rust, schema };
 }
 
 /**
@@ -135,18 +171,35 @@ function readEvent(eventPath) {
  * unwritable `GITHUB_OUTPUT` is a different case: it fails the job, because
  * empty outputs would silently skip the heavy lane.
  */
-export const FALLBACK_CLASSES = Object.freeze({ ui: true, rust: true });
+export const FALLBACK_CLASSES = Object.freeze({ ui: true, rust: true, schema: true });
 
 function emitClasses(classes) {
-  console.log(`ui=${classes.ui}, rust=${classes.rust}`);
+  console.log(`ui=${classes.ui}, rust=${classes.rust}, schema=${classes.schema}`);
   if (!process.env.GITHUB_OUTPUT) return;
   try {
-    appendFileSync(process.env.GITHUB_OUTPUT, `ui=${classes.ui}\nrust=${classes.rust}\n`);
+    appendFileSync(
+      process.env.GITHUB_OUTPUT,
+      `ui=${classes.ui}\nrust=${classes.rust}\nschema=${classes.schema}\n`,
+    );
   } catch (error) {
     console.error(
       `::error::Could not write GITHUB_OUTPUT (${error instanceof Error ? error.message : error}); failing the changes job.`,
     );
     process.exitCode = 1;
+  }
+}
+
+function schemaVersionDiffForRange(range) {
+  try {
+    if (!range.base) return true;
+    const baseSource = git(["show", `${range.base}:src/model/types.ts`]);
+    const headSource = git(["show", `${range.head}:src/model/types.ts`]);
+    return schemaVersionChanged(baseSource, headSource);
+  } catch (error) {
+    console.warn(
+      `Could not compare SCHEMA_VERSION (${error instanceof Error ? error.message.split(/\r?\n/)[0] : error}); treating schema as changed.`,
+    );
+    return true;
   }
 }
 
@@ -168,7 +221,8 @@ function main() {
         ? `No usable diff range; classified all ${files.length} tracked files.`
         : `Classified ${files.length} changed files between ${range.base} and ${range.head}.`,
     );
-    classes = classifyChanges(files);
+    const schemaVersionDiff = range.allFiles ? true : schemaVersionDiffForRange(range);
+    classes = classifyChanges(files, { schemaVersionDiff });
   } catch (error) {
     console.warn(
       `Could not classify changed files (${error instanceof Error ? error.message : error}); running every lane.`,
