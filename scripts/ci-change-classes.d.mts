@@ -17,6 +17,10 @@ export interface DiffInput {
     base?: { sha?: string };
     head?: { sha?: string };
   } | null;
+  mergeGroup?: {
+    base_sha?: string;
+    head_sha?: string;
+  } | null;
 }
 
 export const ALL_ZERO_SHA: string;
