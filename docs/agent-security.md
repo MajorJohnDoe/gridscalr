@@ -321,10 +321,11 @@ do not grant administrators an agent bypass. Rules:
   release workflow cannot create release tags. Release tags and
   `gh release create` remain human-only.
 - Create or verify labels in Settings → Labels (or from the human shell with
-  `gh label create`): `desktop-build` (manual Windows debug build),
-  `docs-capture` (optional documentation capture dry run), and `meta` for Meta
-  tier PRs, alongside existing `tooling`, `security`, `bug`, `enhancement`,
-  `refactor`, `tech-debt`, `tests`, `documentation`.
+  `gh label create`): `desktop-build` (manual Windows debug build opt-in and
+  best-effort macOS desktop job opt-in on a Rust/schema PR), `docs-capture`
+  (optional documentation capture dry run), and `meta` for Meta tier PRs,
+  alongside existing `tooling`, `security`, `bug`, `enhancement`, `refactor`,
+  `tech-debt`, `tests`, `documentation`.
 - Create Settings → Environments → **New environment** `release` with a
   deployment branch/tag rule limited to `main` and `v*` and the owner as
   required reviewer. Environments only gate workflows that reference them; the

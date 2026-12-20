@@ -2,9 +2,9 @@
 
 ## State
 
-- Current phase: B2 (#635) — agent identities, role least privilege, allowlist/pre-execution hook, git hardening and sandbox
-- Base SHA: 2e9591bc267138433715f34e78e234f8b2d21f34
-- Next step: B3 (#636)
+- Current phase: B3 (#636) — CI shards, single coverage run, isolated a11y and macOS gating
+- Base SHA: a6ad143da5bf5be1904a26b854d3bec30be91421
+- Next step: combined B4+B5 (#637 + #638)
 - Open findings: none
 
 Separate docs-only handover PRs are skipped to save CI runs; handover updates
@@ -122,8 +122,8 @@ the 61.6 s sequential baseline above.
 
 - Risk tier: Meta
 - Issue: #635
-- PR: pending independent review (ready PR opened after the local verdict)
-- Commit: pending local candidate (round-3 fixes on top of `511df1060a803dc00a466e1d92e48b71a2612c94`)
+- PR: #642 (squash merged)
+- Commit: a6ad143da5bf5be1904a26b854d3bec30be91421
 - Schema: unchanged
 
 ### Completed
@@ -168,13 +168,13 @@ the 61.6 s sequential baseline above.
 - R3-1 script path aliases: `isAgentGitScript` now normalizes backslashes, duplicate slashes, leading `./`, interior `.` and `..` segments and absolute/relative paths against the worktree root; malformed, glob, sensitive and escaping paths fail closed. `checkNode` uses the same normalized helper decision for path validation and helper role/Git binding, and regression tests cover every alias form for worker/conductor/reviewer plus non-helper `node scripts/*.mjs` commands.
 
 ### Review
-- Reviewer: independent delta review round 3 failed on `511df1060a803dc00a466e1d92e48b71a2612c94`; local fix committed for delta re-review
-- Reviewed commit: pending delta re-review
-- Verdict: pending
-- Open P1/P2: pending verification on the new commit
+- Reviewer: code-review skill (independent reviewer subagent, four rounds)
+- Reviewed commit: 04f35da839e8fa2ce099e165126d11ea1ea27cdc (owner-authorized final round)
+- Verdict: pass — round 1 fail (3 P1), round 2 fail (1 P1 + 2 P2), round 3 fail (1 P2), round 4 pass after owner authorization
+- Open P1/P2: none
 
 ### Findings
-- None new. `docs/plan/foundation-findings.md` unchanged (no open rows added).
+- None new. `docs/plan/foundation-findings.md` unchanged (no open rows added). No deferred P3 findings; the three round 1 P3 notes were fixed in the phase.
 
 ### Checks
 - Focused tests: `npx vitest run tests/agentShellGuard.test.ts tests/agentSecurityPolicy.test.ts tests/agentSecurityHardening.test.ts` — 3 files, 171 tests passed; `npx tsc --noEmit` passed; `eslint` on the changed scripts/tests passed.
@@ -185,7 +185,60 @@ the 61.6 s sequential baseline above.
 - Round 1 fix checks: `npx vitest run tests/agentShellGuard.test.ts tests/agentSecurityPolicy.test.ts tests/agentSecurityHardening.test.ts tests/agentShellSecurityRegression.test.ts` — 4 files, 242 tests passed; requested 3-file command `npx vitest run tests/agentShellGuard.test.ts tests/agentSecurityPolicy.test.ts tests/agentSecurityHardening.test.ts` — 3 files, 172 tests passed; `npm run check:local` pass 17/17 in 42.8 s; `npm run check:docs` pass (395 links, 92 images, 42 screenshots); `opencode --version` remains `2.1.4`, and `opencode debug agents` parsed the three roles with top-level `pwd` and `git branch -vv` allow rules. The parent candidate's `check:affected` 16/16 (475.2 s) remains applicable and was not rerun for this targeted security delta per the conductor instruction.
 - Round 2 fix checks: `npx vitest run tests/agentShellGuard.test.ts tests/agentSecurityPolicy.test.ts tests/agentSecurityHardening.test.ts tests/agentShellSecurityRegression.test.ts` — 4 files, 261 tests passed; `npm run check:local` pass 17/17 in 42.4 s; `npm run check:docs` pass (395 links, 92 images, 42 screenshots); `opencode --version` remains `2.1.4`.
 - Round 3 fix checks: `npx vitest run tests/agentShellGuard.test.ts tests/agentSecurityPolicy.test.ts tests/agentSecurityHardening.test.ts tests/agentShellSecurityRegression.test.ts` — 4 files, 262 tests passed; `npm run check:local` pass 17/17 in 41.8 s; `npm run check:docs` pass (395 links, 92 images, 42 screenshots).
-- CI: pending the single push after review.
+- CI: full CI pull_request run [50667387200](https://github.com/MajorJohnDoe/gridscalr/actions/runs/50667387200) succeeded on the exact reviewed head `04f35da839e8fa2ce099e165126d11ea1ea27cdc` (frontend job 10m21s on the pre-B3 single-job layout); the merged main squash commit `a6ad143da5bf5be1904a26b854d3bec30be91421` was verified by push run [50668645978](https://github.com/MajorJohnDoe/gridscalr/actions/runs/50668645978) success.
 
 ### Next
 - Phase B3, #636.
+
+## Phase B3 — CI shards, single coverage run, isolated a11y and macOS gating
+
+- Risk tier: Meta
+- Issue: #636
+- PR: pending independent review (ready PR opened after the local verdict)
+- Commit: pending local candidate
+- Schema: unchanged
+
+### Completed
+- Split the frontend CI work into a guards job, an isolated Chromium-only `test:a11y` accessibility job, two grouped Chromium-only Playwright browser shards and a small separate performance job, all defined in `scripts/gate-steps.mjs` and invoked through `scripts/run-gate.mjs` channels.
+- Kept the required `Frontend tests and build` check as a small always-reporting aggregator job with `needs` on `changes` and every frontend job, the unconditional `if: always()` gate, and a fail-closed decision script that fails on failure, cancellation, unexpected skips or missing results while allowing skipped shards only for intended docs-only/draft runs.
+- Guards run the fast lane on every push/draft and the full guards lane with exactly one Vitest `test:coverage` run (no unit run, no duplicate `tsc --noEmit`) when a non-draft pull request or push to `main` changes a frontend file.
+- Extended schema change classification (`ui`/`rust`/`schema`) with conservative schema paths, `SCHEMA_VERSION` base/head comparison and an all-true fallback. Windows and Ubuntu desktop builds stay strict when Rust/workflow/toolchain/schema files change; the best-effort macOS job runs only on a push to `main`, the existing `desktop-build` PR label or a schema change, never on an ordinary PR path. No branch-protection change and no new label.
+- Enhanced `scripts/gate-parity.mjs` to cover guards, shards, performance, Rust and dependency channels with no dead duplicate CI step lists; updated the pure aggregation and workflow-metrics lane parsing for the split jobs.
+- Added `tests/ciWorkflow.test.ts` (YAML parser from the existing `yaml` dependency) proving required job names, the aggregator's unconditional `if: always()` gate with no docs/draft condition, shard `needs`, isolated a11y, single coverage run/no duplicate tsc, macOS conditions, no manual step drift and aggregator fail/allow logic; extended `tests/gateSteps.test.ts`, `tests/localCiTooling.test.ts` and `tests/workflowMetrics.test.ts`.
+- Recorded the full-lane target (roughly 5–6 min against the 763.5 s p50 baseline and 10m21s B2 run) for confirmation by full CI on the pushed head SHA; no Playwright caching, supply-chain work, dependency or product changes.
+
+### Modules
+- `.github/workflows/ci.yml`, `scripts/gate-steps.mjs`, `scripts/gate-parity.mjs`, `scripts/run-gate.mjs`, `scripts/ci-change-classes.mjs`, `scripts/workflow-metrics-rules.mjs`, `scripts/workflow-metrics.mjs`.
+- New `scripts/ci-frontend-aggregate.mjs` and its `.d.mts`; updated `.d.mts` declarations for `gate-steps`, `gate-parity`, `ci-change-classes`, `workflow-metrics-rules`.
+- `tests/gateSteps.test.ts`, new `tests/ciWorkflow.test.ts`, `tests/localCiTooling.test.ts`, `tests/workflowMetrics.test.ts`.
+- `AGENTS.md`, `docs/testing.md`, `docs/agent-security.md`, this handover.
+
+### Decisions
+- Guards own all non-browser fast/full work; `ci-full-guards` is the local fast lane minus `unit-tests` plus the single `coverage` step. Browser shards reuse exclusive gate steps so suites never overlap a shared Vite port on a runner.
+- The aggregator runs a checked-out pure JS script over `toJSON(needs)` rather than an inline shell test, so failure/cancel/skip decisions are unit-tested; it needs `changes` and every frontend job and fails closed when classification output is missing. Issue #636 said "no `if` on the aggregator", but GitHub skips a dependent job when a needed job fails, is cancelled or is skipped, and a skipped required check counts as success; the job therefore carries only the unconditional `if: always()` gate and no docs/draft/event condition, which is the minimum needed to satisfy the always-reporting and fails-on-failure/cancellation criteria.
+- `test:a11y` is the sole step in the `browser-a11y` shard; the remaining Playwright suites are split into two shards of five steps each. Only Chromium is installed, in the browser and performance jobs.
+- Schema changes join Rust/workflow/toolchain changes in requiring the strict desktop job; the macOS condition is desktop-required AND (schema change OR push to `main` OR `desktop-build` label). Manual `workflow_dispatch` classifies all files so `schema=true` and the full desktop matrix runs as documented.
+- No Playwright browser cache is added in this batch; compare at least ~20 runs before considering one. No new dependencies, no test weakening and no branch-protection edits.
+
+### Round 1 P3 resolution
+- Independent review round 1 returned `pass-with-findings` with Open P1/P2 none on commit `be948b587bc11c705279e80fb3f7b6b1001da10d` and three trivial doc/comment notes. All three are fixed in a new local commit on top of it: the aggregator module header now describes the unconditional `if: always()` gate and its correct test file; `docs/testing.md` states that the full and CI full guards channels run the single coverage run and production build while browser shard channels contain only browser steps; the B2 CI line attributes pull_request run `50667387200` to reviewed head `04f35da8` and the merged main squash commit `a6ad143d` to push run `50668645978`. No P3 was deferred.
+
+### Review
+- Reviewer: independent review round 1
+- Reviewed commit: be948b587bc11c705279e80fb3f7b6b1001da10d
+- Verdict: pass-with-findings (Open P1/P2: none; three P3 notes fixed in the next local commit)
+- Open P1/P2: none
+
+### Findings
+- None new. `docs/plan/foundation-findings.md` unchanged (no open rows added).
+
+### Checks
+- Focused tests: `npx vitest run tests/gateSteps.test.ts tests/localCiTooling.test.ts tests/ciWorkflow.test.ts tests/workflowMetrics.test.ts tests/agentSecurityHardening.test.ts` — 5 files, 71 tests passed.
+- `npm run check:local`: pass, 17/17 steps in 41.4 s (concurrency 4) on the final candidate, including the one `tsc --noEmit` through `npm run build` and the full unit/robustness suites.
+- `npm run check:affected -- --base origin/main --concurrency 4`: conservative fallback selected every focused suite because `.github/`, `scripts/`, tests and docs changed; pass 16/16 in 559.1 s (accessibility 156.4 s, visual 13.0 s, docs-capture 56.7 s, Rust format/check/test 82.7 s, robustness, all browser suites and docs capture). Re-run after the final aggregator `if: always()` gate and documentation wording edits only; no browser or Rust code changed.
+- `npm run check:full`: pass 33/33 in 485.2 s (8.1 min) with exactly one `coverage` run replacing unit tests, one `tsc --noEmit` through build, dependency audit, performance budget (9.0 s), all browser/accessibility/touch/UI-scale/visual suites and Rust format/check/test. The final candidate reran the focused YAML/parity/aggregator tests and `check:local` after the `if: always()` edit.
+- Full-lane duration target and measurement: pre-B1 full p50 763.5 s; B1 PR 10m30s and B2 PR 10m21s on the single frontend job; B3 target roughly 5–6 min from the parallel guards/a11y/two-shard/performance split. Full CI on the pushed head SHA confirms the measured wall time.
+- CI: pending the single push after review.
+
+### Next
+- Combined B4+B5 (#637 + #638).

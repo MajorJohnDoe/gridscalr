@@ -17,8 +17,9 @@ permissions:
   contents: read
 
 # One authoritative run per branch or pull request. A rebase, a re-push or a
-# follow-up commit cancels the superseded run instead of queueing another six
-# jobs behind it. Without this a phase can accumulate four competing runs.
+# follow-up commit cancels the superseded run instead of queueing another
+# bundle of jobs behind it. Without this a phase can accumulate four competing
+# runs.
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -34,6 +35,7 @@ jobs:
     outputs:
       ui: ${{ steps.classes.outputs.ui }}
       rust: ${{ steps.classes.outputs.rust }}
+      schema: ${{ steps.classes.outputs.schema }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -111,15 +113,15 @@ jobs:
             node scripts/review-verdict.mjs
           fi
 
-  frontend:
-    name: Frontend tests and build
+  # Fast guards job. It always runs on every push and pull request: the fast
+  # lane on a draft or docs-only change, and the full guards lane with exactly
+  # one Vitest coverage run when a non-draft pull request or push to main
+  # changes a frontend file. Browser suites run in the shard jobs below.
+  frontend-guards:
+    name: Frontend guards
     needs: changes
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    # The fast lane runs on every pull request and push. The browser,
-    # accessibility, touch, UI-scale, visual, coverage and performance steps run
-    # on a non-draft pull request or a push to main, and only when a frontend
-    # file changed. Skipped steps keep this required check green.
     env:
       RUN_BROWSER: ${{ needs.changes.outputs.ui == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
     steps:
@@ -134,13 +136,41 @@ jobs:
 
       # Gate step order and membership live in scripts/gate-steps.mjs; this
       # runner executes the same catalogue as check:local and check:full. The
-      # parity test fails if a channel drifts.
+      # parity test fails if a channel or shard drifts.
       - name: Fast gate
         if: env.RUN_BROWSER != 'true'
         run: node scripts/run-gate.mjs --channel ci-fast
 
-      - name: Install Chromium for the browser suites
+      - name: Full guards gate and coverage
         if: env.RUN_BROWSER == 'true'
+        run: node scripts/run-gate.mjs --channel ci-full-guards
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && env.RUN_BROWSER == 'true'
+        with:
+          name: coverage
+          path: coverage/
+          retention-days: 14
+
+  # Isolated accessibility browser shard: test:a11y is the longest Playwright
+  # suite, so it gets its own Chromium-only job.
+  browser-a11y:
+    name: Frontend accessibility
+    needs: changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    if: needs.changes.outputs.ui == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Install Chromium for the accessibility shard
         timeout-minutes: 18
         run: |
           # `--with-deps` calls apt. On 2026-11-11 the runner could not resolve
@@ -167,25 +197,178 @@ jobs:
           echo "::error::Playwright browser install failed after all attempts."
           exit 1
 
-      # Full lane: fast checks plus one coverage run and the browser suites.
-      - name: Full gate and coverage
-        if: env.RUN_BROWSER == 'true'
-        run: node scripts/run-gate.mjs --channel ci-full-frontend
+      - name: Accessibility browser shard
+        run: node scripts/run-gate.mjs --channel ci-browser-a11y
 
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always() && env.RUN_BROWSER == 'true'
+  # Grouped browser shard 1 (remaining Playwright suites, Chromium only).
+  browser-shard-1:
+    name: Frontend browser shard 1
+    needs: changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    if: needs.changes.outputs.ui == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          name: coverage
-          path: coverage/
-          retention-days: 14
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Install Chromium for browser shard 1
+        timeout-minutes: 18
+        run: |
+          # Same retry and fallback policy as the other browser jobs (see
+          # AGENTS.md, "CI and build hosts").
+          for attempt in 1 2 3; do
+            if timeout 300 npx playwright install --with-deps chromium; then
+              exit 0
+            fi
+            echo "::warning::Playwright install with system packages failed (attempt ${attempt})"
+            sleep $((attempt * 10))
+          done
+          echo "::warning::Falling back to the browser alone; apt appears unreachable on this runner."
+          for attempt in 1 2 3; do
+            if timeout 240 npx playwright install chromium; then
+              exit 0
+            fi
+            echo "::warning::Browser-only install attempt ${attempt} failed; retrying"
+            sleep $((attempt * 10))
+          done
+          echo "::error::Playwright browser install failed after all attempts."
+          exit 1
+
+      - name: Browser shard 1
+        run: node scripts/run-gate.mjs --channel ci-browser-shard-1
+
+  # Grouped browser shard 2 (remaining Playwright suites, Chromium only).
+  browser-shard-2:
+    name: Frontend browser shard 2
+    needs: changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    if: needs.changes.outputs.ui == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Install Chromium for browser shard 2
+        timeout-minutes: 18
+        run: |
+          # Same retry and fallback policy as the other browser jobs (see
+          # AGENTS.md, "CI and build hosts").
+          for attempt in 1 2 3; do
+            if timeout 300 npx playwright install --with-deps chromium; then
+              exit 0
+            fi
+            echo "::warning::Playwright install with system packages failed (attempt ${attempt})"
+            sleep $((attempt * 10))
+          done
+          echo "::warning::Falling back to the browser alone; apt appears unreachable on this runner."
+          for attempt in 1 2 3; do
+            if timeout 240 npx playwright install chromium; then
+              exit 0
+            fi
+            echo "::warning::Browser-only install attempt ${attempt} failed; retrying"
+            sleep $((attempt * 10))
+          done
+          echo "::error::Playwright browser install failed after all attempts."
+          exit 1
+
+      - name: Browser shard 2
+        run: node scripts/run-gate.mjs --channel ci-browser-shard-2
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: failure() && env.RUN_BROWSER == 'true'
+        if: failure()
         with:
           name: visual-regression-failures
           path: visual-regression-failures/
           if-no-files-found: ignore
           retention-days: 14
+
+  # Small separate performance job with the same CI profile and Chromium-only
+  # setup as before.
+  performance:
+    name: Performance budget
+    needs: changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    if: needs.changes.outputs.ui == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Install Chromium for the performance budget
+        timeout-minutes: 18
+        run: |
+          # Same retry and fallback policy as the other browser jobs (see
+          # AGENTS.md, "CI and build hosts").
+          for attempt in 1 2 3; do
+            if timeout 300 npx playwright install --with-deps chromium; then
+              exit 0
+            fi
+            echo "::warning::Playwright install with system packages failed (attempt ${attempt})"
+            sleep $((attempt * 10))
+          done
+          echo "::warning::Falling back to the browser alone; apt appears unreachable on this runner."
+          for attempt in 1 2 3; do
+            if timeout 240 npx playwright install chromium; then
+              exit 0
+            fi
+            echo "::warning::Browser-only install attempt ${attempt} failed; retrying"
+            sleep $((attempt * 10))
+          done
+          echo "::error::Playwright browser install failed after all attempts."
+          exit 1
+
+      - name: Performance budget
+        run: node scripts/run-gate.mjs --channel ci-performance
+
+  # Required check name preserved. GitHub skips a job whose `needs` dependency
+  # failed, was cancelled or was skipped, and a skipped required check counts as
+  # success; `if: always()` is the unconditional gate that makes this aggregator
+  # always report. It never skips itself: the decision script fails on failure,
+  # cancellation, unexpected skips or missing results and allows skipped shards
+  # only for an intended docs-only or draft run.
+  frontend:
+    name: Frontend tests and build
+    if: always()
+    needs:
+      - changes
+      - frontend-guards
+      - browser-a11y
+      - browser-shard-1
+      - browser-shard-2
+      - performance
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      - name: Aggregate frontend results
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+          EVENT_NAME: ${{ github.event_name }}
+          PR_DRAFT: ${{ github.event.pull_request.draft == true }}
+        run: node scripts/ci-frontend-aggregate.mjs
 
   rust:
     name: Rust format and check
@@ -243,23 +426,18 @@ jobs:
         if: env.RUN_RUST == 'true'
         run: node scripts/run-gate.mjs --step rust-tests
 
+  # Strict desktop builds: Windows and Ubuntu. Not a required check. Docs-only
+  # and frontend-only changes skip them; a Rust, workflow, toolchain or project
+  # schema change runs them.
   desktop:
     name: Desktop shell (${{ matrix.os }})
     needs: changes
-    # Not a required check. Docs-only and frontend-only changes, including a
-    # docs-only push to main, skip the three platform builds; a Rust, workflow
-    # or toolchain change runs them.
-    if: needs.changes.outputs.rust == 'true'
+    if: needs.changes.outputs.rust == 'true' || needs.changes.outputs.schema == 'true'
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-22.04, windows-latest, macos-latest]
+        os: [ubuntu-22.04, windows-latest]
     runs-on: ${{ matrix.os }}
-    # macOS is a best-effort platform: the project has no Mac hardware and its
-    # artifacts are unverified downloads. A macOS runner loss or build failure
-    # is still recorded on that job, but must not redden an otherwise green
-    # run. Windows and Ubuntu stay strict.
-    continue-on-error: ${{ matrix.os == 'macos-latest' }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -318,15 +496,6 @@ jobs:
           xvfb-run -a src-tauri/target/debug/gridscalr --smoke-test "$directory"
           cat "$directory/result.json"
 
-      - name: Smoke test the packaged app (macOS)
-        if: matrix.os == 'macos-latest'
-        shell: bash
-        run: |
-          set -euo pipefail
-          directory="$RUNNER_TEMP/gridscalr-smoke"
-          src-tauri/target/debug/gridscalr --smoke-test "$directory"
-          cat "$directory/result.json"
-
       - name: Smoke test the packaged app (Windows)
         if: matrix.os == 'windows-latest'
         shell: pwsh
@@ -347,3 +516,53 @@ jobs:
           path: src-tauri/target/debug/gridscalr.exe
           if-no-files-found: error
           retention-days: 7
+
+  # macOS is a best-effort platform: the project has no Mac hardware and its
+  # artifacts are unverified downloads. This job runs only on a push to main,
+  # an explicit `desktop-build` PR label or a project schema change, never on
+  # an ordinary PR path. A failure is recorded on the job but does not redden
+  # an otherwise green run.
+  desktop-macos:
+    name: Desktop shell (macos-latest)
+    needs: changes
+    if: >-
+      (needs.changes.outputs.rust == 'true' || needs.changes.outputs.schema == 'true') &&
+      (needs.changes.outputs.schema == 'true' ||
+       contains(github.event.pull_request.labels.*.name, 'desktop-build') ||
+       (github.event_name == 'push' && github.ref == 'refs/heads/main'))
+    runs-on: macos-latest
+    continue-on-error: true
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master 2026-10-16
+        with:
+          toolchain: stable
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: src-tauri
+
+      - run: npm ci
+
+      - name: Run Rust unit tests
+        working-directory: src-tauri
+        shell: bash
+        run: cargo test --lib
+
+      - name: Build the desktop shell
+        run: npm run tauri build -- --debug --no-bundle
+
+      - name: Smoke test the packaged app (macOS)
+        shell: bash
+        run: |
+          set -euo pipefail
+          directory="$RUNNER_TEMP/gridscalr-smoke"
+          src-tauri/target/debug/gridscalr --smoke-test "$directory"
+          cat "$directory/result.json"

@@ -3,8 +3,11 @@ import { resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { describe, expect, it } from "vitest";
 import {
+  CI_BROWSER_SHARDS,
+  CI_BROWSER_STEP_IDS,
   CI_FAST_STEP_IDS,
-  CI_FULL_FRONTEND_EXTRA_STEP_IDS,
+  CI_GUARDS_FULL_STEP_IDS,
+  CI_PERFORMANCE_STEP_IDS,
   CI_RUST_STEP_IDS,
   FULL_EXTRA_STEP_IDS,
   GATE_STEPS,
@@ -31,7 +34,7 @@ describe("gate step catalogue", () => {
     expect(parityProblems()).toEqual([]);
   });
 
-  it("fails parity when a step is missing from either channel side", () => {
+  it("fails parity when a step is missing from any channel or shard side", () => {
     expect(
       parityProblems({ local: LOCAL_STEP_IDS.filter((id) => id !== "docs") }).join("\n"),
     ).toContain("docs");
@@ -40,9 +43,23 @@ describe("gate step catalogue", () => {
     );
     expect(
       parityProblems({
-        ciFullFrontendExtra: CI_FULL_FRONTEND_EXTRA_STEP_IDS.filter((id) => id !== "test-ui"),
+        ciGuardsFull: CI_GUARDS_FULL_STEP_IDS.filter((id) => id !== "coverage"),
       }),
-    ).toContain("full frontend extras vs CI: missing step test-ui");
+    ).toContain("full guards vs CI: missing step coverage");
+    expect(
+      parityProblems({
+        browserShards: CI_BROWSER_SHARDS.map((shard) =>
+          shard.id === "shard-1"
+            ? { ...shard, stepIds: shard.stepIds.filter((id) => id !== "test-ui") }
+            : shard,
+        ),
+      }),
+    ).toContain("full browser steps vs CI: missing step test-ui");
+    expect(
+      parityProblems({
+        ciPerformance: CI_PERFORMANCE_STEP_IDS.filter((id) => id !== "performance"),
+      }),
+    ).toContain("full performance steps vs CI: missing step performance");
     expect(parityProblems({ ciRust: CI_RUST_STEP_IDS.slice(0, 2) })).toContain(
       "full Rust steps vs CI: missing step rust-tests",
     );
@@ -51,28 +68,65 @@ describe("gate step catalogue", () => {
     );
   });
 
+  it("isolates a11y and groups the remaining browser suites into two shards", () => {
+    const a11y = CI_BROWSER_SHARDS.find((shard) => shard.id === "a11y");
+    expect(a11y?.stepIds).toEqual(["test-a11y"]);
+    const grouped = CI_BROWSER_SHARDS.filter((shard) => shard.id !== "a11y");
+    expect(grouped).toHaveLength(2);
+    expect(new Set(CI_BROWSER_STEP_IDS).size).toBe(CI_BROWSER_STEP_IDS.length);
+    for (const id of [
+      "test-ui",
+      "test-tabs",
+      "test-import",
+      "test-canvas",
+      "test-count",
+      "test-touch",
+      "test-csp",
+      "test-a11y",
+      "test-touch-targets",
+      "test-ui-scale",
+      "test-visual",
+    ]) {
+      expect(CI_BROWSER_STEP_IDS).toContain(id);
+    }
+    const browserExtras = FULL_EXTRA_STEP_IDS.filter((id) =>
+      String(getStep(id).ciJob ?? "").startsWith("browser-"),
+    );
+    expect([...CI_BROWSER_STEP_IDS].sort()).toEqual([...browserExtras].sort());
+    for (const shard of CI_BROWSER_SHARDS) {
+      expect(getChannel(shard.channel).stepIds).toEqual([...shard.stepIds]);
+      for (const id of shard.stepIds) expect(getStep(id).ciJob, id).toBe(shard.job);
+    }
+    expect(getChannel("ci-browser-a11y").stepIds).toEqual(["test-a11y"]);
+    const shardStepUnion = CI_BROWSER_SHARDS.flatMap((shard) => [...shard.stepIds]);
+    expect([...new Set(shardStepUnion)].sort()).toEqual([...new Set(CI_BROWSER_STEP_IDS)].sort());
+  });
+
   it("replaces unit tests with one coverage run in full and CI full lanes", () => {
     const local = getChannel("local").stepIds;
     const ciFast = getChannel("ci-fast").stepIds;
     const full = getChannel("full").stepIds;
-    const ciFull = getChannel("ci-full-frontend").stepIds;
+    const guardsFull = getChannel("ci-full-guards").stepIds;
     expect(local).toEqual([...LOCAL_STEP_IDS]);
     expect(ciFast).toEqual([...CI_FAST_STEP_IDS]);
+    expect(ciFast).toEqual([...LOCAL_STEP_IDS]);
     expect(local.filter((id) => id === "unit-tests")).toHaveLength(1);
     expect(full.filter((id) => id === "coverage")).toHaveLength(1);
     expect(full).not.toContain("unit-tests");
-    expect(ciFull.filter((id) => id === "coverage")).toHaveLength(1);
-    expect(ciFull).not.toContain("unit-tests");
+    expect(guardsFull.filter((id) => id === "coverage")).toHaveLength(1);
+    expect(guardsFull).not.toContain("unit-tests");
     for (const id of FULL_EXTRA_STEP_IDS) {
-      if (getStep(id).ciJob === "frontend") expect(ciFull).toContain(id);
+      if (getStep(id).ciJob === "frontend-guards") expect(guardsFull).toContain(id);
     }
+    expect(getChannel("ci-performance").stepIds).toEqual(["performance"]);
+    expect(getChannel("ci-performance").stepIds).toEqual([...CI_PERFORMANCE_STEP_IDS]);
   });
 
   it("runs exactly one tsc --noEmit per lane through npm run build", () => {
     const packageJson = JSON.parse(readFileSync(resolve("package.json"), "utf8"));
     expect(packageJson.scripts.build).toBe("tsc --noEmit && vite build");
     expect(packageJson.scripts.build.match(/tsc --noEmit/g)).toHaveLength(1);
-    for (const channel of ["local", "full", "ci-fast", "ci-full-frontend"]) {
+    for (const channel of ["local", "full", "ci-fast", "ci-full-guards"]) {
       const ids = getChannel(channel).stepIds;
       expect(ids.filter((id) => formatStepCommand(getStep(id)).includes("tsc"))).toEqual([]);
       expect(ids.filter((id) => id === "production-build")).toHaveLength(1);
@@ -92,7 +146,12 @@ describe("gate step catalogue", () => {
   it("is consumed by CI with channel and step invocations and no manual gate list", () => {
     const workflow = readFileSync(resolve(".github/workflows/ci.yml"), "utf8");
     expect(workflow).toContain("node scripts/run-gate.mjs --channel ci-fast");
-    expect(workflow).toContain("node scripts/run-gate.mjs --channel ci-full-frontend");
+    expect(workflow).toContain("node scripts/run-gate.mjs --channel ci-full-guards");
+    expect(workflow).toContain("node scripts/run-gate.mjs --channel ci-performance");
+    for (const shard of CI_BROWSER_SHARDS) {
+      expect(workflow).toContain(`node scripts/run-gate.mjs --channel ${shard.channel}`);
+    }
+    expect(workflow).not.toContain("ci-full-frontend");
     expect(workflow).toContain(
       "node scripts/run-gate.mjs --step dependencies -- --report-dir dependency-reports",
     );

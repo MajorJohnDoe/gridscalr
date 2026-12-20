@@ -55,6 +55,33 @@ describe("workflow metric parsers", () => {
     ).toBe("full");
     expect(classifyRunLane(undefined)).toBe("fast");
     expect(classifyRunLane({ name: "Frontend tests and build" })).toBe("fast");
+    expect(
+      classifyRunLane([
+        {
+          name: "Frontend guards",
+          steps: [
+            { name: "Fast gate", conclusion: "success" },
+            { name: "Full guards gate and coverage", conclusion: "success" },
+          ],
+        },
+        {
+          name: "Frontend tests and build",
+          steps: [{ name: "Aggregate frontend results", conclusion: "success" }],
+        },
+      ]),
+    ).toBe("full");
+    expect(
+      classifyRunLane([
+        {
+          name: "Frontend guards",
+          steps: [{ name: "Fast gate", conclusion: "success" }],
+        },
+        {
+          name: "Frontend accessibility",
+          steps: [{ name: "Accessibility browser shard", conclusion: "skipped" }],
+        },
+      ]),
+    ).toBe("fast");
   });
 
   it("parses verdict comments and counts findings", () => {

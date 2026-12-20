@@ -30,11 +30,13 @@ function secondsBetween(start, end) {
 }
 
 /**
- * Classifies a CI `Frontend tests and build` job as the full lane when a
- * coverage/browser/full-gate step was not skipped, otherwise the fast lane.
+ * Classifies a CI run as the full lane when a coverage/browser/full-gate step
+ * ran on the frontend job, its split guards job or a browser shard, otherwise
+ * the fast lane. Accepts one job object (the pre-shard shape) or a job array.
  */
 export function classifyRunLane(frontendJob) {
-  const steps = Array.isArray(frontendJob?.steps) ? frontendJob.steps : [];
+  const jobs = Array.isArray(frontendJob) ? frontendJob : [frontendJob];
+  const steps = jobs.flatMap((job) => (Array.isArray(job?.steps) ? job.steps : []));
   const fullMarkers =
     /coverage|install chromium|browser smoke|accessibility|touch targets|ui scale|visual regression|performance budget|full gate|open-pages tab|project import|canvas regression|count workflow|touch regression|csp regression/i;
   const ranFull = steps.some(

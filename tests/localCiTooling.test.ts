@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { lstatSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -9,6 +9,8 @@ import {
   FALLBACK_CLASSES,
   classifyChanges,
   resolveDiffRange,
+  schemaVersionChanged,
+  schemaVersionFromSource,
 } from "../scripts/ci-change-classes.mjs";
 import { commandFor } from "../scripts/command-resolution.mjs";
 import { invokedDirectly } from "../scripts/scriptEntry.mjs";
@@ -19,7 +21,7 @@ afterEach(() => {
 });
 
 describe("CI change classes", () => {
-  it("keeps a docs-only change out of the ui and rust lanes", () => {
+  it("keeps a docs-only change out of the ui, rust and schema lanes", () => {
     expect(
       classifyChanges([
         "docs/testing.md",
@@ -28,7 +30,7 @@ describe("CI change classes", () => {
         "CONTRIBUTING.md",
         "site/release.json",
       ]),
-    ).toEqual({ ui: false, rust: false });
+    ).toEqual({ ui: false, rust: false, schema: false });
   });
 
   it("classifies frontend, test and build-config changes as ui", () => {
@@ -49,7 +51,7 @@ describe("CI change classes", () => {
       "scripts/smoke-ui.mjs",
     ];
     for (const file of files) {
-      expect(classifyChanges([file]), file).toEqual({ ui: true, rust: false });
+      expect(classifyChanges([file]), file).toEqual({ ui: true, rust: false, schema: false });
     }
   });
 
@@ -60,30 +62,79 @@ describe("CI change classes", () => {
       "Cargo.lock",
       "rust-toolchain.toml",
     ]) {
-      expect(classifyChanges([file]), file).toEqual({ ui: false, rust: true });
+      expect(classifyChanges([file]), file).toEqual({ ui: false, rust: true, schema: false });
     }
   });
 
-  it("classifies a workflow-only change as both lanes", () => {
-    expect(classifyChanges([".github/workflows/ci.yml"])).toEqual({ ui: true, rust: true });
-    expect(classifyChanges([".github/dependabot.yml"])).toEqual({ ui: true, rust: false });
+  it("classifies project schema paths and a version diff as schema changes", () => {
+    for (const file of [
+      "src/model/types.ts",
+      "src/model/schema35Integrity.ts",
+      "src/io/projectFile/schema35.ts",
+      "fixtures/legacy/schema-35.gridscalr",
+    ]) {
+      expect(classifyChanges([file]).schema, file).toBe(true);
+    }
+    expect(classifyChanges(["src/ui/app.ts"])).toEqual({
+      ui: true,
+      rust: false,
+      schema: false,
+    });
+    expect(classifyChanges(["src/ui/app.ts"], { schemaVersionDiff: true })).toEqual({
+      ui: true,
+      rust: false,
+      schema: true,
+    });
+    expect(schemaVersionFromSource("export const SCHEMA_VERSION = 34 as const;")).toBe(34);
+    expect(schemaVersionFromSource("no version")).toBeNull();
+    expect(
+      schemaVersionChanged(
+        "export const SCHEMA_VERSION = 34 as const;",
+        "export const SCHEMA_VERSION = 35 as const;",
+      ),
+    ).toBe(true);
+    expect(
+      schemaVersionChanged(
+        "export const SCHEMA_VERSION = 34 as const;",
+        "export const SCHEMA_VERSION = 34 as const;",
+      ),
+    ).toBe(false);
+    expect(schemaVersionChanged("missing", "export const SCHEMA_VERSION = 34;")).toBe(true);
+  });
+
+  it("classifies a workflow-only change as ui and rust, not schema", () => {
+    expect(classifyChanges([".github/workflows/ci.yml"])).toEqual({
+      ui: true,
+      rust: true,
+      schema: false,
+    });
+    expect(classifyChanges([".github/dependabot.yml"])).toEqual({
+      ui: true,
+      rust: false,
+      schema: false,
+    });
   });
 
   it("runs the browser lane for a fixture-only change", () => {
     expect(classifyChanges(["fixtures/demo-project.gridscalr"])).toEqual({
       ui: true,
       rust: false,
+      schema: false,
     });
   });
 
-  it("falls back to both lanes when classification cannot run", () => {
-    expect(FALLBACK_CLASSES).toEqual({ ui: true, rust: true });
+  it("falls back to every lane when classification cannot run", () => {
+    expect(FALLBACK_CLASSES).toEqual({ ui: true, rust: true, schema: true });
   });
 
-  it("treats a shared config as both lanes and an unknown file as neither", () => {
-    expect(classifyChanges(["rust-commands.json"])).toEqual({ ui: true, rust: true });
-    expect(classifyChanges(["LICENSE"])).toEqual({ ui: false, rust: false });
-    expect(classifyChanges([])).toEqual({ ui: false, rust: false });
+  it("treats a shared config as ui and rust, and an unknown file as no lane", () => {
+    expect(classifyChanges(["rust-commands.json"])).toEqual({
+      ui: true,
+      rust: true,
+      schema: false,
+    });
+    expect(classifyChanges(["LICENSE"])).toEqual({ ui: false, rust: false, schema: false });
+    expect(classifyChanges([])).toEqual({ ui: false, rust: false, schema: false });
   });
 });
 
@@ -259,8 +310,8 @@ describe("change-classification output", () => {
       });
       expect(result.status).toBe(0);
       // A missing event file falls back to every tracked file, which lives in
-      // both `src` and `src-tauri`, so both lanes run.
-      expect(readFileSync(output, "utf8")).toBe("ui=true\nrust=true\n");
+      // both `src` and `src-tauri`, so every lane runs.
+      expect(readFileSync(output, "utf8")).toBe("ui=true\nrust=true\nschema=true\n");
     } finally {
       rmSync(directory, { recursive: true, force: true });
     }
@@ -286,7 +337,65 @@ describe("change-classification output", () => {
       });
       expect(result.status).toBe(0);
       expect(result.stderr).toContain("Could not classify changed files");
-      expect(readFileSync(output, "utf8")).toBe("ui=true\nrust=true\n");
+      expect(readFileSync(output, "utf8")).toBe("ui=true\nrust=true\nschema=true\n");
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
+  it("classifies a SCHEMA_VERSION bump from the base and head commits as schema", () => {
+    const directory = mkdtempSync(join(tmpdir(), "gridscalr-ci-schema-"));
+    const output = join(directory, "output.txt");
+    const event = join(directory, "event.json");
+    try {
+      const git = (args: string[]) => {
+        const result = spawnSync("git", args, { cwd: directory, encoding: "utf8" });
+        expect(result.status, result.stderr).toBe(0);
+        return result.stdout.trim();
+      };
+      git(["init", "-b", "main"]);
+      git(["config", "user.email", "test@example.invalid"]);
+      git(["config", "user.name", "Test"]);
+      mkdirSync(join(directory, "src/model"), { recursive: true });
+      mkdirSync(join(directory, "src/ui"), { recursive: true });
+      const typesPath = join(directory, "src/model/types.ts");
+      writeFileSync(typesPath, "export const SCHEMA_VERSION = 34 as const;\n");
+      git(["add", "."]);
+      git(["commit", "-m", "chore: base"]);
+      const base = git(["rev-parse", "HEAD"]);
+      git(["checkout", "-b", "schema"]);
+      writeFileSync(join(directory, "src/ui/app.ts"), "export const app = 1;\n");
+      git(["add", "."]);
+      git(["commit", "-m", "feat: ui"]);
+      const uiHead = git(["rev-parse", "HEAD"]);
+      const runClassifier = (head: string) => {
+        rmSync(output, { force: true });
+        writeFileSync(
+          event,
+          JSON.stringify({ pull_request: { base: { sha: base }, head: { sha: head } } }),
+        );
+        return spawnSync(process.execPath, [resolve("scripts/ci-change-classes.mjs")], {
+          cwd: directory,
+          env: {
+            ...process.env,
+            GITHUB_EVENT_NAME: "pull_request",
+            GITHUB_EVENT_PATH: event,
+            GITHUB_SHA: head,
+            GITHUB_OUTPUT: output,
+          },
+          encoding: "utf8",
+        });
+      };
+      const uiResult = runClassifier(uiHead);
+      expect(uiResult.status, uiResult.stderr).toBe(0);
+      expect(readFileSync(output, "utf8")).toBe("ui=true\nrust=false\nschema=false\n");
+      writeFileSync(typesPath, "export const SCHEMA_VERSION = 35 as const;\n");
+      git(["add", "."]);
+      git(["commit", "-m", "feat: schema bump"]);
+      const head = git(["rev-parse", "HEAD"]);
+      const result = runClassifier(head);
+      expect(result.status, result.stderr).toBe(0);
+      expect(readFileSync(output, "utf8")).toBe("ui=true\nrust=false\nschema=true\n");
     } finally {
       rmSync(directory, { recursive: true, force: true });
     }
