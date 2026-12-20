@@ -611,8 +611,8 @@ export async function seedToolChest(page) {
 /**
  * Adds an empty project set with one empty subgroup after `seedToolChest`, so
  * the accessibility gate inspects the manager's empty-set teaching state (drop
- * zone, real file/action buttons, subgroup chips and example table) in every
- * palette without changing the non-empty seeded set other gates rely on.
+ * zone, real file/action buttons and subgroup chips) in every palette without
+ * changing the non-empty seeded set other gates rely on.
  */
 export async function seedEmptyToolChestSet(page) {
   await page.evaluate(() => {

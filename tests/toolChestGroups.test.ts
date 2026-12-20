@@ -48,7 +48,6 @@ import {
   type DropTarget as ManagerDropTarget,
   type ManagerDragSource,
 } from "../src/features/toolChest/model/drag";
-import { exampleRows } from "../src/features/toolChest/model/manager";
 import {
   createManagerState,
   normalizeGroupFilter,
@@ -182,11 +181,6 @@ describe("pure subgroup model", () => {
     expect(plan.set.tools[0].groupId).toBe("toolgroup_new");
     expect(plan.set.tools[1].groupId).toBe("group_missing");
     expect(plan.set.copiedFrom?.setId).toBe(latest.id);
-  });
-
-  it("keeps the pure example rows as structure metadata for the empty state", () => {
-    expect(exampleRows()).toHaveLength(4);
-    expect(exampleRows().every((row) => typeof row.key === "string")).toBe(true);
   });
 });
 

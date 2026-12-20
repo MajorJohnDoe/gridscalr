@@ -46,13 +46,12 @@ export function attr(element: Element, name: string): string {
   return element.getAttribute(name) ?? "";
 }
 
-export function targetFromEvent(
-  event: DragEvent,
+export function targetFromElement(
+  raw: Element,
   ctx: ManagerContext,
   root: HTMLElement,
 ): { target: DropTarget; element: HTMLElement } | null {
-  const raw = event.target;
-  if (!(raw instanceof Element) || !root.contains(raw)) return null;
+  if (!root.contains(raw)) return null;
   const current = ctx.currentSet();
   const toolElement = raw.closest<HTMLElement>("[data-drop-tool-id]");
   if (toolElement) {
@@ -120,6 +119,16 @@ export function targetFromEvent(
     };
   }
   return null;
+}
+
+export function targetFromEvent(
+  event: DragEvent,
+  ctx: ManagerContext,
+  root: HTMLElement,
+): { target: DropTarget; element: HTMLElement } | null {
+  const raw = event.target;
+  if (!(raw instanceof Element)) return null;
+  return targetFromElement(raw, ctx, root);
 }
 
 export function targetLabel(ctx: ManagerContext, target: DropTarget): string {

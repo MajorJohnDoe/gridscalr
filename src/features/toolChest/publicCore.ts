@@ -143,6 +143,12 @@ export {
 
 export { dropImageFilesOnToolChest, installToolChestImageDrop } from "./ui/imageDrop";
 
+export {
+  dropFilesOnToolChestManager,
+  leaveToolChestManager,
+  overToolChestManager,
+} from "./ui/manager/nativeDrop";
+
 export { imageOverrideControls } from "./ui/imageOverridesBar";
 
 export {

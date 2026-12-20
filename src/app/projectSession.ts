@@ -46,7 +46,12 @@ import type {
   RecoveryRecord,
 } from "../features/sessionRecovery";
 import type { DroppedFile } from "../features/pageFileDrop";
-import { dropImageFilesOnToolChest } from "../features/toolChest";
+import {
+  dropFilesOnToolChestManager,
+  dropImageFilesOnToolChest,
+  leaveToolChestManager,
+  overToolChestManager,
+} from "../features/toolChest";
 
 export interface ProjectSessionHost {
   resetProject(): Promise<void>;
@@ -79,6 +84,8 @@ function projectFilters() {
 export class ProjectSession {
   private unlistenClose: (() => void) | null = null;
   private unlistenLaunch: (() => void) | null = null;
+  private windowDragOver: ((event: DragEvent) => void) | null = null;
+  private windowDrop: ((event: DragEvent) => void) | null = null;
   private closeInProgress = false;
   private recovery: SessionRecoveryController | null = null;
 
@@ -562,6 +569,22 @@ export class ProjectSession {
       try {
         const { getCurrentWebview } = await import("@tauri-apps/api/webview");
         let dragged: DroppedFile[] = [];
+        let managerHover = false;
+        const overPoint = (point: { x: number; y: number }): void => {
+          const client = this.clientPoint(point);
+          if (overToolChestManager(dragged, client)) {
+            if (!managerHover) {
+              managerHover = true;
+              this.host.pageDrop.leave();
+            }
+            return;
+          }
+          if (managerHover) {
+            managerHover = false;
+            leaveToolChestManager();
+          }
+          this.host.pageDrop.over(dragged, client);
+        };
         await getCurrentWebview().onDragDropEvent((event) => {
           const payload = event.payload as {
             type: string;
@@ -570,25 +593,25 @@ export class ProjectSession {
           };
           if (payload.type === "enter") {
             dragged = this.droppedFiles(payload.paths ?? []);
-            if (payload.position) {
-              this.host.pageDrop.over(dragged, this.clientPoint(payload.position));
-            }
+            if (payload.position) overPoint(payload.position);
             return;
           }
           if (payload.type === "over") {
-            if (dragged.length && payload.position) {
-              this.host.pageDrop.over(dragged, this.clientPoint(payload.position));
-            }
+            if (dragged.length && payload.position) overPoint(payload.position);
             return;
           }
           if (payload.type === "leave") {
             dragged = [];
+            managerHover = false;
+            leaveToolChestManager();
             this.host.pageDrop.leave();
             return;
           }
           if (payload.type === "drop" && payload.paths?.length) {
             const files = dragged.length ? dragged : this.droppedFiles(payload.paths);
             dragged = [];
+            managerHover = false;
+            leaveToolChestManager();
             const point = payload.position ? this.clientPoint(payload.position) : { x: 0, y: 0 };
             void this.handleNativeDrop(files, point);
           }
@@ -598,14 +621,17 @@ export class ProjectSession {
       }
       return;
     }
-    window.addEventListener("dragover", (event) => {
+    this.windowDragOver = (event) => {
       event.preventDefault();
-    });
-    window.addEventListener("drop", (event) => {
+    };
+    this.windowDrop = (event) => {
+      if (event.defaultPrevented) return;
       event.preventDefault();
       const file = event.dataTransfer?.files?.[0];
       if (file) void this.openDroppedFile(file);
-    });
+    };
+    window.addEventListener("dragover", this.windowDragOver);
+    window.addEventListener("drop", this.windowDrop);
   }
 
   private droppedFiles(paths: readonly string[]): DroppedFile[] {
@@ -622,6 +648,7 @@ export class ProjectSession {
     files: readonly DroppedFile[],
     point: { x: number; y: number },
   ): Promise<void> {
+    if (dropFilesOnToolChestManager(files, point)) return;
     if (dropImageFilesOnToolChest(files, point)) return;
     const handled = await this.host.pageDrop.drop(files, point);
     if (!handled && files.length) await this.openPath(files[0].path ?? files[0].name);
@@ -632,5 +659,10 @@ export class ProjectSession {
     this.unlistenClose = null;
     this.unlistenLaunch?.();
     this.unlistenLaunch = null;
+    if (this.windowDragOver) window.removeEventListener("dragover", this.windowDragOver);
+    if (this.windowDrop) window.removeEventListener("drop", this.windowDrop);
+    this.windowDragOver = null;
+    this.windowDrop = null;
+    leaveToolChestManager();
   }
 }

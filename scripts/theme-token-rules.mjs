@@ -35,6 +35,7 @@ export const DIALOG_TOKENS = [
   "--dialog-head",
   "--dialog-side",
   "--dialog-local",
+  "--dialog-local-soft",
   "--dialog-border",
   "--dialog-border-strong",
 ];
@@ -100,6 +101,7 @@ export const REQUIRED = [
   "--dialog-head",
   "--dialog-side",
   "--dialog-local",
+  "--dialog-local-soft",
   "--dialog-border",
   "--dialog-border-strong",
   "--chrome-topbar",

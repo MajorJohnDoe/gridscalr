@@ -32,12 +32,10 @@ function setRow(ctx: ManagerContext, home: ToolChestSource, set: ToolSet): HTMLE
   const expanded = groups.length > 0 && state.expandedSets.has(set.id);
   const node = el("div", "mgr-set-node");
 
-  const row = el(
-    "div",
-    `mgr-set-row${active ? " is-active" : ""}${filtering ? " is-parent" : ""}${
-      expanded ? " is-expanded" : ""
-    }`,
-  ) as HTMLElement;
+  const rowClasses = ["mgr-set-row"];
+  if (active) rowClasses.push(filtering ? "is-parent" : "is-active");
+  if (expanded) rowClasses.push("is-expanded");
+  const row = el("div", rowClasses.join(" ")) as HTMLElement;
   row.dataset.setId = set.id;
   row.dataset.dropHome = home;
   row.dataset.dropSetId = set.id;

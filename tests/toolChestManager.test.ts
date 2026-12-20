@@ -187,7 +187,10 @@ describe("Hantera verktygslådan workspace dialog", () => {
     expect(homes.map((home) => home.dataset.home)).toEqual(["project", "local"]);
     expect(modal.querySelector(".mgr-home-head.is-project")?.textContent).toContain("Project");
     expect(modal.querySelector(".mgr-home-head.is-project")?.textContent).toContain(
-      "Follows the .gridscalr file and project packages",
+      "Only included with the project file",
+    );
+    expect(modal.querySelector(".mgr-home-head.is-local")?.textContent).toContain(
+      "Only on this computer",
     );
     expect(modal.querySelector(".mgr-home-head.is-local")?.textContent).toContain("This computer");
     expect(modal.querySelector(".mgr-home-head.is-project .mgr-home-add")).not.toBeNull();
@@ -256,6 +259,7 @@ describe("Hantera verktygslådan workspace dialog", () => {
       modal.querySelector<HTMLButtonElement>(".mgr-tree-group-row.is-active")?.textContent,
     ).toContain("Safe condition");
     expect(modal.querySelector(".mgr-set-row")?.classList.contains("is-parent")).toBe(true);
+    expect(modal.querySelector(".mgr-set-row")?.classList.contains("is-active")).toBe(false);
     let cards = [...modal.querySelectorAll<HTMLElement>(".mgr-tool-card")];
     expect(cards.map((card) => card.querySelector(".mgr-card-name")?.textContent)).toEqual([
       "Exit left",
@@ -266,6 +270,9 @@ describe("Hantera verktygslådan workspace dialog", () => {
     cards = [...modal.querySelectorAll<HTMLElement>(".mgr-tool-card")];
     expect(cards).toHaveLength(3);
     expect(modal.querySelector(".mgr-tree-group-row.is-active")).toBeNull();
+    const selectedSet = modal.querySelector(".mgr-set-row")!;
+    expect(selectedSet.classList.contains("is-active")).toBe(true);
+    expect(selectedSet.classList.contains("is-parent")).toBe(false);
   });
 
   it("renders the single-row toolbar without subgroup chips or drag-handle note", async () => {
@@ -386,7 +393,7 @@ describe("Hantera verktygslådan workspace dialog", () => {
     expect(manager().querySelector(".mgr-bulk-bar")).not.toBeNull();
   });
 
-  it("shows the empty set dropzone, example table, limits and supports creating a subgroup", async () => {
+  it("shows the empty set dropzone, limits and supports creating a subgroup", async () => {
     makeSet("project", { name: "Empty set" });
     openManager();
     await nextFrame();
@@ -399,12 +406,8 @@ describe("Hantera verktygslådan workspace dialog", () => {
     expect(dropzone.hasAttribute("aria-label")).toBe(false);
     expect(content.textContent).toContain("SVG is sanitized and may be at most 2 MiB");
     expect(content.textContent).toContain("Nothing leaves the computer");
-    expect(content.querySelector(".mgr-empty-example")?.textContent).toContain("Structure preview");
-    expect(content.querySelector(".mgr-empty-example")?.textContent).toContain("Example");
-    expect(content.querySelectorAll(".mgr-example-table tbody tr")).toHaveLength(4);
-    expect(
-      [...content.querySelectorAll(".mgr-example-table thead th")].map((th) => th.textContent),
-    ).toEqual(["Name", "Type", "Mode", "Subgroup", "Saved in", "Size"]);
+    expect(content.querySelector(".mgr-empty-example, .mgr-example-table")).toBeNull();
+    expect(content.textContent).not.toContain("Structure preview");
 
     // The drop zone is not a nested interactive button: each action is its own
     // real button, Enter/Space are not hijacked, and one activation opens the
@@ -625,6 +628,13 @@ describe("Hantera verktygslådan workspace dialog", () => {
     await nextFrame();
     const help = modal.querySelector("#mgr-panel-help")!;
     expect(help.querySelector(".mgr-help-diagram")?.textContent).toContain("Home");
+    expect(help.querySelector(".help-hero")).not.toBeNull();
+    expect(help.querySelector(".help-diagram .hd-box.project")).not.toBeNull();
+    expect(help.querySelector(".help-diagram .hd-box.local")).not.toBeNull();
+    expect(help.querySelectorAll(".help-card")).toHaveLength(6);
+    expect(help.querySelector(".panel-card .help-shortcuts")).not.toBeNull();
+    expect(help.querySelectorAll("kbd.mgr-kbd")).toHaveLength(5);
+    expect(help.querySelector(".mgr-help-shortcut-alt")).not.toBeNull();
     expect(help.textContent).toContain("Two homes – Project and This computer");
     expect(help.textContent).toContain("Sets and subgroups");
     expect(help.textContent).toContain("Tools, types and modes");
@@ -632,7 +642,9 @@ describe("Hantera verktygslådan workspace dialog", () => {
     expect(help.textContent).toContain("Files, formats and limits");
     expect(help.textContent).toContain("Import, export, packages and storage");
     expect(help.textContent).toContain("Keyboard and alternative paths");
+    expect(help.textContent).toContain("Move before…");
     expect(help.textContent).toContain("raw raster fallback");
+    expect(help.textContent).not.toContain("example table");
     // Storage tab reuses the existing storage view.
     modal.querySelector<HTMLButtonElement>('.mgr-tab[data-tab="storage"]')!.click();
     await nextFrame();

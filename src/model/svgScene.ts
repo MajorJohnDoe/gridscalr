@@ -56,7 +56,7 @@ export interface SvgScene {
 }
 
 export interface SvgSceneOptions {
-  /** Item/layer colour used for `currentColor` and omitted fills. */
+  /** Item/layer colour used for explicit `currentColor` paints. */
   defaultColor?: string;
   /** Item opacity and any caller alpha (0..1). */
   opacity?: number;
@@ -140,9 +140,9 @@ function resolveFill(
   defaultColor: string,
 ): { r: number; g: number; b: number } | null {
   if (paint === "none") return null;
-  if (paint === undefined || paint === "currentColor") {
-    return rgbOf(svgPaintToRgba("currentColor", defaultColor));
-  }
+  // SVG's initial fill is black: an omitted fill must not inherit currentColor.
+  if (paint === undefined) return { r: 0, g: 0, b: 0 };
+  if (paint === "currentColor") return rgbOf(svgPaintToRgba("currentColor", defaultColor));
   return rgbOf(svgPaintToRgba(paint, defaultColor));
 }
 

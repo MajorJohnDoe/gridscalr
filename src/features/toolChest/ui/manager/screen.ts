@@ -2,6 +2,7 @@ import { isEditableTarget } from "../../../../ui/dom";
 import { initializeLocalLibrary, localLibrarySnapshotView } from "../../io/localLibrary";
 import { ManagerControllerBase } from "./controllerBase";
 import { installManagerDragDrop } from "./dragDrop";
+import { registerManagerNativeDrop } from "./nativeDrop";
 import { renderExchangeTab } from "./exchangeTab";
 import { renderHelpTab } from "./helpTab";
 import { renderHero } from "./hero";
@@ -24,6 +25,7 @@ export class ToolChestManager extends ManagerControllerBase {
   private readonly tabsHost: HTMLElement;
   private nav: TabsNavHandle | null = null;
   private cleanupDrag: (() => void) | null = null;
+  private cleanupNativeDrop: (() => void) | null = null;
   private keyHandler: ((event: KeyboardEvent) => void) | null = null;
   private hosts: LibraryHosts | null = null;
   private disposed = false;
@@ -37,6 +39,7 @@ export class ToolChestManager extends ManagerControllerBase {
   mount(): void {
     this.nav = createTabsNav(this.tabsHost, (tab) => this.setTab(tab));
     this.cleanupDrag = installManagerDragDrop(this, this.root);
+    this.cleanupNativeDrop = registerManagerNativeDrop(this);
     this.keyHandler = (event) => {
       if (event.key !== "/" || isEditableTarget(event.target)) return;
       if (this.state.tab !== "library") return;
@@ -60,6 +63,8 @@ export class ToolChestManager extends ManagerControllerBase {
     if (this.keyHandler) this.root.removeEventListener("keydown", this.keyHandler);
     this.cleanupDrag?.();
     this.cleanupDrag = null;
+    this.cleanupNativeDrop?.();
+    this.cleanupNativeDrop = null;
   }
 
   refresh(): void {

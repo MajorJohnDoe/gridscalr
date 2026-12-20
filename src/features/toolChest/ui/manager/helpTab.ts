@@ -20,26 +20,28 @@ function iconSpan(name: string, size = 14): HTMLElement {
 }
 
 function diagramBox(label: string, iconName?: string, tone?: "project" | "local"): HTMLElement {
-  const box = el("div", `mgr-hd-box${tone ? ` is-${tone}` : ""}`);
+  const toneClass =
+    tone === "project" ? " is-project project" : tone === "local" ? " is-local local" : "";
+  const box = el("div", `mgr-hd-box hd-box${toneClass}`);
   if (iconName) box.append(iconSpan(iconName, 14));
   box.append(el("span", "", label));
   return box;
 }
 
 function diagramColumn(kicker: string, boxes: HTMLElement[]): HTMLElement {
-  const col = el("div", "mgr-hd-col");
-  col.append(el("span", "mgr-hd-k", kicker), ...boxes);
+  const col = el("div", "mgr-hd-col hd-col");
+  col.append(el("span", "mgr-hd-k hd-k", kicker), ...boxes);
   return col;
 }
 
 function arrow(): HTMLElement {
-  const node = el("div", "mgr-hd-arrow", "→");
+  const node = el("div", "mgr-hd-arrow hd-arrow", "→");
   node.setAttribute("aria-hidden", "true");
   return node;
 }
 
 function structureDiagram(): HTMLElement {
-  const diagram = el("div", "mgr-help-diagram");
+  const diagram = el("div", "mgr-help-diagram help-diagram");
   diagram.setAttribute("role", "group");
   diagram.setAttribute("aria-label", t("toolChest.mgr.help.diagramAria"));
   diagram.append(
@@ -71,7 +73,7 @@ function helpCard(
   paragraphs: Array<{ key: MessageKey }>,
   bullets: MessageKey[] = [],
 ): HTMLElement {
-  const card = el("article", "mgr-help-card");
+  const card = el("article", "mgr-help-card help-card");
   const heading = el("h4");
   heading.append(iconSpan(iconName, 14), el("span", "", t(titleKey)));
   card.append(heading);
@@ -90,9 +92,12 @@ export function renderHelpTab(_ctx: ManagerContext, host: HTMLElement): void {
   panel.setAttribute("role", "tabpanel");
   panel.id = "mgr-panel-help";
   panel.setAttribute("aria-labelledby", "mgr-tab-help");
+  // This pane scrolls without buttons or links of its own, so the region
+  // itself is keyboard-focusable for Page Up/Down and arrow scrolling.
+  panel.tabIndex = 0;
 
-  const hero = el("div", "mgr-help-hero");
-  const heroIcon = el("div", "mgr-hh-ic") as HTMLElement;
+  const hero = el("div", "mgr-help-hero help-hero");
+  const heroIcon = el("div", "mgr-hh-ic hh-ic") as HTMLElement;
   heroIcon.innerHTML = icon("library", 22);
   heroIcon.setAttribute("aria-hidden", "true");
   const heroText = el("div");
@@ -103,7 +108,7 @@ export function renderHelpTab(_ctx: ManagerContext, host: HTMLElement): void {
   hero.append(heroIcon, heroText);
   panel.append(hero, structureDiagram());
 
-  const grid = el("div", "mgr-help-grid");
+  const grid = el("div", "mgr-help-grid help-grid");
   grid.append(
     helpCard("folder", "toolChest.mgr.help.homesTitle", [
       { key: "toolChest.mgr.help.homesBody1" },
@@ -153,27 +158,40 @@ export function renderHelpTab(_ctx: ManagerContext, host: HTMLElement): void {
   );
   panel.append(grid);
 
-  const shortcuts = el("section", "mgr-panel-card");
-  const head = el("div", "mgr-panel-card-head");
+  const shortcuts = el("section", "mgr-panel-card panel-card");
+  const head = el("div", "mgr-panel-card-head panel-card-head");
   const title = el("div", "mgr-panel-card-title");
   title.append(
     el("h3", "", t("toolChest.mgr.help.shortcutsTitle")),
     el("p", "", t("toolChest.mgr.help.shortcutsBody")),
   );
   head.append(title);
-  const body = el("div", "mgr-panel-card-body");
-  const rows = el("div", "mgr-help-shortcuts");
-  const shortcutsList: Array<[MessageKey, string]> = [
-    ["toolChest.mgr.help.shortcutSearch", "/"],
-    ["toolChest.mgr.help.shortcutClose", "Esc"],
-    ["toolChest.mgr.help.shortcutOpen", "Enter"],
-    ["toolChest.mgr.help.shortcutToggle", "Space"],
-    ["toolChest.mgr.help.shortcutRange", t("toolChest.mgr.help.keyShiftClick")],
-    ["toolChest.mgr.help.shortcutShowAll", t("toolChest.mgr.help.keyClickSet")],
+  const body = el("div", "mgr-panel-card-body panel-card-body");
+  const rows = el("div", "mgr-help-shortcuts help-shortcuts");
+  const shortcutsList: Array<{ label: MessageKey; value: string; key: boolean }> = [
+    { label: "toolChest.mgr.help.shortcutSearch", value: "/", key: true },
+    { label: "toolChest.mgr.help.shortcutClose", value: "Esc", key: true },
+    { label: "toolChest.mgr.help.shortcutOpen", value: "Enter", key: true },
+    { label: "toolChest.mgr.help.shortcutToggle", value: "Space", key: true },
+    {
+      label: "toolChest.mgr.help.shortcutRange",
+      value: t("toolChest.mgr.help.keyShiftClick"),
+      key: true,
+    },
+    {
+      label: "toolChest.mgr.help.shortcutShowAll",
+      value: t("toolChest.mgr.help.keyClickSet"),
+      key: false,
+    },
   ];
-  for (const [labelKey, value] of shortcutsList) {
+  for (const shortcut of shortcutsList) {
     const row = el("div", "mgr-help-shortcut-row");
-    row.append(el("span", "", t(labelKey)), el("kbd", "mgr-kbd", value));
+    row.append(
+      el("span", "", t(shortcut.label)),
+      shortcut.key
+        ? el("kbd", "mgr-kbd", shortcut.value)
+        : el("span", "mgr-help-shortcut-alt", shortcut.value),
+    );
     rows.append(row);
   }
   const note = el("div", "mgr-simple-note");

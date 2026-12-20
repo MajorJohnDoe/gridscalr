@@ -47,6 +47,7 @@
   --dialog-head: var(--panel-hover);
   --dialog-side: var(--panel);
   --dialog-local: var(--warning);
+  --dialog-local-soft: color-mix(in srgb, var(--dialog-local) 13%, transparent);
   /* Dialog borders (#557): every palette defines tuned values (steel/light
      in themes/*, the shared dark group below); these defaults only keep an
      unlisted palette sane, at the palette's own border strength. */
@@ -132,6 +133,7 @@
   /* Workspace side rail and warm computer-home marker (v8 mockup). */
   --dialog-side: #262a30;
   --dialog-local: #e3c892;
+  --dialog-local-soft: rgba(227, 200, 146, 0.13);
   /* Border roles on the same fixed ramp (border #444B56: 1.36–1.83:1,
      strong #5A6371: 1.97–2.66:1 against panel/shell/inset; the gate minima
      in theme-token-rules.mjs follow these shipped v8 values). */

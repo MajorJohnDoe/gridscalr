@@ -1362,12 +1362,13 @@ fältuppsättning eller urval.
   utan det lokala biblioteket. Det lokala biblioteket lagras i en separat lokal
   databas utanför varje projekt och befintliga set flyttas dit automatiskt.
   **Hantera Verktygslådan → Lagring** visar lagringsläget (inklusive äldre
-  fallback eller otillgängligt läge), setens och resursernas storlek mot
-  gränsen 256 MiB, miniatyrcachen på 32 MiB, **Rensa miniatyrcachen…** samt **Rensa oanvända
-  bildresurser…**, som bara tar bort lokala resurser och miniatyrer utan
-  referenser efter bekräftelse. Att rensa miniatyrcachen påverkar inga verktyg
-  eller lagrade bilder. Refererade resurser och projektets resurser tas aldrig
-  bort automatiskt.
+  fallback eller otillgängligt läge), korten för datorns bibliotek och
+  projektets resurser med sina bytebudgetar, miniatyrcachen på 32 MiB,
+  **Rensa miniatyrcachen…**, en tabell med setens resursstorlek sorterad
+  störst först samt **Rensa oanvända bildresurser…**, som bara tar bort
+  lokala resurser och miniatyrer utan referenser efter bekräftelse. Att rensa
+  miniatyrcachen påverkar inga verktyg eller lagrade bilder. Refererade
+  resurser och projektets resurser tas aldrig bort automatiskt.
 - **Egna set.** Setraden visar **Favoriter** och **Senaste**, sedan dina
   projekt- och datorset och **+ Nytt verktygsset**; ditt första egna set väljs
   som standard, eller panelen erbjuder att skapa ett när inget finns. **+ Nytt
@@ -1394,11 +1395,12 @@ fältuppsättning eller urval.
   **Flytta** inom samma hem eller **Kopiera** mellan hem, och varje dragåtgärd
   har också en meny- eller knappväg – till exempel **Flytta före…** i
   kortmenyn, inspektören eller massåtgärdsraden som lägger ett eller flera
-  verktyg före ett annat verktyg och flyttar dem till dess undergrupp. Tomma set visar en släppzon, gränsnotering och en dämpad
-  exempeltabell; fliken **Hjälp** förklarar strukturen, kopieringsreglerna för
-  två hem, undergrupper, filgränser och rå SVG-fallback, medan kontextuella `?`
-  förklarar begrepp på plats. Projektändringar är ett ångra-steg per
-  massåtgärd; lokala skrivningar sparas direkt.
+  verktyg före ett annat verktyg och flyttar dem till dess undergrupp. Tomma
+  set visar en släppzon, gränsnotering, fil- och urvalsåtgärder samt tomma
+  undergruppschips; fliken **Hjälp** förklarar strukturen, kopieringsreglerna
+  för två hem, undergrupper, filgränser och rå SVG-fallback, medan
+  kontextuella `?` förklarar begrepp på plats. Projektändringar är ett
+  ångra-steg per massåtgärd; lokala skrivningar sparas direkt.
 - **Mängdmallar som verktyg.** Verktygslådan har ingen fäst mallkollektion. I
   **Spara som mall…** (fliken Mängdning eller Mängdningsinställningar →
   Tabeller) markerar du **Lägg även till som verktyg i Verktygslådan** och

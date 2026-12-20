@@ -1,12 +1,10 @@
 import type { ToolChestTool, ToolSet, ToolType } from "../../../model/types";
-export { exampleRows, type ManagerExampleRow } from "./managerExamples";
 import { orderedGroups, UNGROUPED_GROUP_FILTER } from "./groups";
 
 /**
  * Pure manager view rules for Hantera verktygslådan: filter tree, search,
- * type/favourite filters, sorting, grouped sections, selection ranges and the
- * canonical unchanged-empty/example state data. No DOM, storage or locale
- * lookups live here.
+ * type/favourite filters, sorting, grouped sections and selection ranges. No
+ * DOM, storage or locale lookups live here.
  */
 
 export type ManagerTab = "library" | "exchange" | "package" | "storage" | "help";

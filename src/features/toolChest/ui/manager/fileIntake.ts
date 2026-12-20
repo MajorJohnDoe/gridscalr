@@ -11,9 +11,23 @@ import { pickToolFiles } from "../../../../io/platform";
  * file is ever sent anywhere and source files are never modified.
  */
 
-export interface DroppedFileLike {
+export interface ManagerFileInput {
   name: string;
-  file: File;
+  /** Browser File/Blob when the drop came through the DOM fallback. */
+  file?: File | Blob;
+  /** Native path when the drop came through the Tauri shell. */
+  path?: string | null;
+}
+
+function normalizeInput(entry: File | ManagerFileInput): ManagerFileInput {
+  if (typeof File !== "undefined" && entry instanceof File) {
+    return { name: entry.name, file: entry };
+  }
+  if (typeof Blob !== "undefined" && entry instanceof Blob) {
+    const name = "name" in entry && typeof entry.name === "string" ? entry.name : "file";
+    return { name, file: entry };
+  }
+  return entry;
 }
 
 export function classifyToolFile(name: string, type?: string): "svg" | "image" | "other" {
@@ -52,16 +66,21 @@ export function filesFromDataTransfer(transfer: DataTransfer | null): File[] {
 export async function addManagerFiles(
   home: ToolChestSource,
   setId: string,
-  files: readonly File[],
+  files: readonly (File | ManagerFileInput)[],
   groupId?: string,
 ): Promise<boolean> {
   if (!files.length) return false;
-  const svg: DroppedFileLike[] = [];
-  const images: DroppedFileLike[] = [];
-  const others: DroppedFileLike[] = [];
-  for (const file of files) {
-    const kind = classifyToolFile(file.name, file.type);
-    const entry = { name: file.name || "file", file };
+  const svg: ManagerFileInput[] = [];
+  const images: ManagerFileInput[] = [];
+  const others: ManagerFileInput[] = [];
+  for (const raw of files) {
+    const file = normalizeInput(raw);
+    const type =
+      file.file && "type" in file.file && typeof file.file.type === "string"
+        ? file.file.type
+        : undefined;
+    const kind = classifyToolFile(file.name, type);
+    const entry: ManagerFileInput = { ...file, name: file.name || "file" };
     if (kind === "svg") svg.push(entry);
     else if (kind === "image") images.push(entry);
     else others.push(entry);

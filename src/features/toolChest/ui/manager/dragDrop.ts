@@ -3,13 +3,13 @@ import { el } from "../../../../ui/dom";
 import { icon } from "../../../../ui/icons";
 import {
   canDropManagerSource,
-  fileDropGroupId,
   planToolDrop,
   type DropTarget,
   type ManagerDragSource,
 } from "../../model/drag";
 import type { ManagerContext } from "./context";
-import { filesFromDataTransfer, addManagerFiles } from "./fileIntake";
+import { filesFromDataTransfer } from "./fileIntake";
+import { dropTargetGroupId, handleManagerDropFiles } from "./fileDrop";
 import { applySetDrop, applyToolDrop, hintFor } from "./dragExecutor";
 import {
   attr,
@@ -103,6 +103,9 @@ export function installManagerDragDrop(ctx: ManagerContext, root: HTMLElement): 
 
   const onDragOver = (event: DragEvent): void => {
     if (!state && isFilesEvent(event)) {
+      // File drops inside the manager never bubble to the global drawing opener.
+      event.preventDefault();
+      event.stopPropagation();
       const resolved = targetFromEvent(event, ctx, root);
       if (!resolved) {
         if (fileTarget) {
@@ -114,9 +117,15 @@ export function installManagerDragDrop(ctx: ManagerContext, root: HTMLElement): 
         return;
       }
       const { target, element } = resolved;
-      if (targetReadOnly(ctx, target)) return;
-      if (target.kind === "tool") return;
-      event.preventDefault();
+      if (targetReadOnly(ctx, target)) {
+        if (fileTarget) {
+          fileTarget.classList.remove("is-drop", "is-file-drop");
+          fileTarget = null;
+          fileKey = "";
+        }
+        if (fileHint) fileHint.hidden = true;
+        return;
+      }
       if (event.dataTransfer) event.dataTransfer.dropEffect = "copy";
       const key = `${target.home}:${target.setId}:${target.groupId ?? ""}:${target.kind}`;
       if (!fileHint) {
@@ -131,13 +140,7 @@ export function installManagerDragDrop(ctx: ManagerContext, root: HTMLElement): 
         fileTarget = element;
         fileKey = key;
         element.classList.add("is-drop", "is-file-drop");
-        const current = ctx.currentSet();
-        const groupId = fileDropGroupId(
-          target,
-          current?.home === target.home && current?.set.id === target.setId
-            ? ctx.state.groupFilter
-            : null,
-        );
+        const groupId = dropTargetGroupId(ctx, target);
         let label = targetLabel(ctx, target);
         if (target.kind === "surface" && groupId) {
           const set = ctx.setsFor(target.home).find((entry) => entry.id === target.setId);
@@ -210,31 +213,17 @@ export function installManagerDragDrop(ctx: ManagerContext, root: HTMLElement): 
 
   const onDrop = (event: DragEvent): void => {
     if (!state && isFilesEvent(event)) {
-      const resolved = targetFromEvent(event, ctx, root);
       event.preventDefault();
+      event.stopPropagation();
       const files = filesFromDataTransfer(event.dataTransfer);
-      if (!resolved || !files.length || targetReadOnly(ctx, resolved.target)) {
-        cleanup();
-        return;
-      }
-      if (resolved.target.kind === "tool") {
-        cleanup();
-        return;
-      }
-      const { target } = resolved;
-      const current = ctx.currentSet();
-      const groupId = fileDropGroupId(
-        target,
-        current?.home === target.home && current?.set.id === target.setId
-          ? ctx.state.groupFilter
-          : null,
-      );
-      const home = target.home;
-      const setId = target.setId;
+      const element = event.target instanceof Element ? event.target : null;
       cleanup();
-      void addManagerFiles(home, setId, files, groupId ?? undefined).then((changed) => {
-        if (changed) ctx.refresh();
-      });
+      if (!files.length) return;
+      void handleManagerDropFiles(
+        ctx,
+        files.map((file) => ({ name: file.name, file })),
+        element,
+      ).catch(() => undefined);
       return;
     }
     if (!state) return;
@@ -257,11 +246,38 @@ export function installManagerDragDrop(ctx: ManagerContext, root: HTMLElement): 
     cleanup();
   };
 
+  const dialog = root.closest<HTMLElement>(".modal");
+  const onDialogDragOver = (event: DragEvent): void => {
+    if (!isFilesEvent(event)) return;
+    if (event.target instanceof Node && root.contains(event.target)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (event.dataTransfer) event.dataTransfer.dropEffect = "copy";
+  };
+  const onDialogDrop = (event: DragEvent): void => {
+    if (!isFilesEvent(event)) return;
+    if (event.target instanceof Node && root.contains(event.target)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const files = filesFromDataTransfer(event.dataTransfer);
+    if (!files.length) return;
+    const element = event.target instanceof Element ? event.target : null;
+    void handleManagerDropFiles(
+      ctx,
+      files.map((file) => ({ name: file.name, file })),
+      element,
+    ).catch(() => undefined);
+  };
+
   root.addEventListener("dragstart", onDragStart);
   root.addEventListener("dragover", onDragOver);
   root.addEventListener("dragleave", onDragLeave);
   root.addEventListener("drop", onDrop);
   root.addEventListener("dragend", onDragEnd);
+  if (dialog) {
+    dialog.addEventListener("dragover", onDialogDragOver);
+    dialog.addEventListener("drop", onDialogDrop);
+  }
   // A captured drag can end outside the window without a local dragend.
   window.addEventListener("dragend", onDragEnd);
 
@@ -271,6 +287,10 @@ export function installManagerDragDrop(ctx: ManagerContext, root: HTMLElement): 
     root.removeEventListener("dragleave", onDragLeave);
     root.removeEventListener("drop", onDrop);
     root.removeEventListener("dragend", onDragEnd);
+    if (dialog) {
+      dialog.removeEventListener("dragover", onDialogDragOver);
+      dialog.removeEventListener("drop", onDialogDrop);
+    }
     window.removeEventListener("dragend", onDragEnd);
     cleanup();
   };

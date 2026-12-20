@@ -48,7 +48,6 @@ export {
 
 export {
   createManagerState,
-  exampleRows,
   filtersFromState,
   hasActiveQuery,
   leadTool,
@@ -66,7 +65,6 @@ export {
   visibleOrderedToolIds,
   visibleOrderedTools,
   visibleSelectionCount,
-  type ManagerExampleRow,
   type ManagerFilters,
   type ManagerGroupFilter,
   type ManagerGroupSection,

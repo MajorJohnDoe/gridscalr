@@ -3,20 +3,19 @@ import { formatBytes } from "../../../../io/platform";
 import type { ToolSet } from "../../../../model/types";
 import { el } from "../../../../ui/dom";
 import { icon } from "../../../../ui/icons";
-import { toast } from "../../../../ui/toast";
 import { toolSetApproxBytes, toolSetForExport } from "../../io/toolsFile";
 import type { ToolChestSource } from "../../model/sourceFilter";
 import { exportSetAction, importSetAction } from "./actions";
 import type { ManagerContext } from "./context";
 import { homeBadge, homeIcon, homeLabel } from "./dom";
+import { filesFromDataTransfer } from "./fileIntake";
+import { importDroppedToolsFile } from "./fileDrop";
 
 /**
  * Import & export tab in the new shell. Import reuses the existing
  * `.gridscalr-tools` picker/preview flow (target home selector, checksum and
  * conflict notice in the preview) and export runs the existing per-set flow.
  */
-
-const MAX_IMPORT_FILE_BYTES = 20 * 1024 * 1024;
 
 function secondaryPanel(): HTMLElement {
   const panel = el("div", "mgr-secondary");
@@ -110,22 +109,17 @@ export function renderExchangeTab(ctx: ManagerContext, host: HTMLElement): void 
   dropzone.addEventListener("click", () => void importSetAction(ctx));
   dropzone.addEventListener("dragover", (event) => {
     event.preventDefault();
+    event.stopPropagation();
     dropzone.classList.add("is-drop");
   });
   dropzone.addEventListener("dragleave", () => dropzone.classList.remove("is-drop"));
   dropzone.addEventListener("drop", (event) => {
     event.preventDefault();
+    event.stopPropagation();
     dropzone.classList.remove("is-drop");
-    const file = event.dataTransfer?.files?.[0];
+    const file = filesFromDataTransfer(event.dataTransfer)[0];
     if (!file) return;
-    if (file.size > MAX_IMPORT_FILE_BYTES) {
-      toast(t("toolChest.importFailed"), "warning");
-      return;
-    }
-    void file
-      .text()
-      .then((text) => importSetAction(ctx, { name: file.name, path: null, text }))
-      .catch(() => toast(t("toolChest.importFailed"), "warning"));
+    void importDroppedToolsFile(ctx, { name: file.name, file });
   });
   const field = el("div", "mgr-field");
   field.append(el("span", "mgr-field-label", t("toolChest.mgr.exchange.targetLabel")));

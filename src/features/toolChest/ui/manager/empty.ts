@@ -1,20 +1,18 @@
-import { t, type MessageKey } from "../../../../i18n";
+import { t } from "../../../../i18n";
 import type { ToolSet } from "../../../../model/types";
 import { el } from "../../../../ui/dom";
 import { icon } from "../../../../ui/icons";
-import { exampleRows } from "../../model/manager";
 import type { ToolChestSource } from "../../model/sourceFilter";
 import { createGroupAction, importSetAction } from "./actions";
 import type { ManagerContext } from "./context";
-import { homeBadge, homeMini, modeLabel, typeLabel } from "./dom";
+import { homeBadge } from "./dom";
 import { chooseToolFiles } from "./fileIntake";
 import { openSaveToolDialog } from "../saveDialog";
 
 /**
- * Empty-set teaching state, no-results state and the muted example table.
- * The empty set shows a drop zone, primary/secondary file and selection
- * actions, a limits note and an example structured exactly like the real
- * table. Empty groups accept dropped files wherever they appear.
+ * Empty-set teaching state and no-results state. The empty set shows a drop
+ * zone, primary/secondary file and selection actions, a limits note and empty
+ * subgroup chips. Empty groups accept dropped files wherever they appear.
  */
 
 function pickFiles(
@@ -34,82 +32,6 @@ function pickFiles(
   void chooseToolFiles(home, set.id, kind, groupId).then((changed) => {
     if (changed) ctx.refresh();
   });
-}
-
-function exampleTable(): HTMLElement {
-  const wrap = el("div", "mgr-empty-example");
-  const head = el("div", "mgr-empty-example-head");
-  head.append(
-    el("strong", "", t("toolChest.mgr.emptyExampleTitle")),
-    el("span", "mgr-pill", t("toolChest.mgr.emptyExampleBadge")),
-  );
-  const tableWrap = el("div", "table-wrap mgr-example-table-wrap");
-  const table = el("table", "mgr-example-table") as HTMLTableElement;
-  table.setAttribute("aria-label", t("toolChest.mgr.exampleAria"));
-  const thead = el("thead");
-  const headRow = el("tr");
-  for (const key of [
-    "toolChest.mgr.col.name",
-    "toolChest.mgr.col.type",
-    "toolChest.mgr.col.mode",
-    "toolChest.mgr.col.group",
-    "toolChest.mgr.col.home",
-    "toolChest.mgr.col.size",
-  ] as const) {
-    headRow.append(el("th", "", t(key)));
-  }
-  thead.append(headRow);
-  const tbody = el("tbody");
-  const rows = exampleRows();
-  const nameKeys: Record<string, MessageKey> = {
-    exit: "toolChest.mgr.example.name1",
-    extinguisher: "toolChest.mgr.example.name2",
-    sign: "toolChest.mgr.example.name3",
-    template: "toolChest.mgr.example.name4",
-  };
-  const groupKeys: Record<string, MessageKey> = {
-    safe: "toolChest.mgr.example.group1",
-    fire: "toolChest.mgr.example.group2",
-    crescent: "toolChest.mgr.example.group3",
-  };
-  const iconNames: Record<string, string> = {
-    exit: "pen",
-    extinguisher: "pen",
-    sign: "image",
-    template: "grid",
-  };
-  rows.forEach((row) => {
-    const tr = el("tr");
-    const nameCell = el("td");
-    const nameRow = el("div", "mgr-example-name");
-    const glyph = el("span", "mgr-example-thumb") as HTMLElement;
-    glyph.innerHTML = icon(iconNames[row.key] ?? "grid", 14);
-    glyph.setAttribute("aria-hidden", "true");
-    nameRow.append(
-      glyph,
-      el("span", "mgr-example-tag", t("toolChest.mgr.exampleRowLabel")),
-      el("span", "", t(nameKeys[row.key])),
-    );
-    nameCell.append(nameRow);
-    const typeCell = el("td", "", typeLabel(row.type));
-    const modeCell = el("td", "", modeLabel(row.mode));
-    const groupCell = el("td", "", row.group ? t(groupKeys[row.group]) : "—");
-    const homeCell = el("td");
-    homeCell.append(homeMini(row.home));
-    const sizeCell = el("td", "mgr-num", row.size || "—");
-    tr.append(nameCell, typeCell, modeCell, groupCell, homeCell, sizeCell);
-    tbody.append(tr);
-  });
-  table.append(thead, tbody);
-  tableWrap.append(table);
-  wrap.append(head, tableWrap, exampleNote());
-  return wrap;
-}
-
-function exampleNote(): HTMLElement {
-  const note = el("div", "mgr-empty-example-note");
-  note.append(el("span", "mgr-muted", t("toolChest.mgr.emptyExampleNote")));
-  return note;
 }
 
 export function renderEmptySet(
@@ -218,7 +140,6 @@ export function renderEmptySet(
     }
     root.append(groups);
   }
-  root.append(exampleTable());
   host.append(root);
 }
 

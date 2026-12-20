@@ -587,14 +587,16 @@ they are part of the release checklist in [`releasing.md`](releasing.md).
 ### Automated accessibility check
 
 `npm run test:a11y` opens the demo project in the browser fallback, injects
-`axe-core` through `@axe-core/playwright` and analyses twenty-nine surfaces:
+`axe-core` through `@axe-core/playwright` and analyses thirty-one surfaces:
 
 | Surface | What is opened |
 | --- | --- |
 | Main shell | The shell with the demo project, without a dialog |
 | Tool Chest panel | Seeded project set with a content-addressed image tool tile and thumbnail |
 | Manage Tool Chest workspace dialog | The panel gear, with both homes, toolbar and inspector in the shared workspace shell |
-| Manage Tool Chest workspace empty set | The empty project set with its drop zone, real file and action buttons, empty subgroup chip and example table |
+| Manage Tool Chest workspace empty set | The empty project set with its drop zone, real file and action buttons and empty subgroup chip |
+| Manage Tool Chest workspace Storage tab | The Storage tab with its overview cards, per-set resource table and cleanup summary |
+| Manage Tool Chest workspace Help tab | The Help tab with its hero, structure diagram, help cards and shortcuts panel |
 | Raw SVG fallback results dialog | **Add SVG tool…** with a sanitizer-rejected file through the real browser picker; the raw action is disabled with its visible desktop-only explanation |
 | Measurement flyout | The Area tool, then the **New measurement options** summary |
 | Project settings dialog | `Ctrl/Cmd+,` |
@@ -628,8 +630,8 @@ that each dialog receives focus when it opens, that every palette/surface pair
 ran, and that the run raises no page errors.
 
 Each of the 7 palettes — **Steel**, **Medium Gray**, **Light Green**, **Light Gray**,
-**Dark Gray**, **Navy** and **Slate** — runs the same twenty-nine surfaces, so
-the gate records 203 palette/surface checks (208 with the five Swedish re-runs). The measurement flyout and the four Takeoff settings tabs run a second
+**Dark Gray**, **Navy** and **Slate** — runs the same thirty-one surfaces, so
+the gate records 217 palette/surface checks (222 with the five Swedish re-runs). The measurement flyout and the four Takeoff settings tabs run a second
 time in Swedish, so a localized label that clips or breaks an accessible name
 fails too. The palette is
 chosen through **Settings → Preferences…**, which is itself one of the checked
@@ -651,7 +653,8 @@ the documented surface list and the theme × surface matrix.
 the layout the real CSS produces instead of overriding `matchMedia`.
 
 Every visible control on the shell, the Tool Chest panel and its armed image
-override controls, the Manage Tool Chest workspace dialog, the raw SVG fallback results dialog (including its disabled
+override controls, the Manage Tool Chest workspace dialog (Library and Storage
+tabs), the raw SVG fallback results dialog (including its disabled
 raw action and desktop-only note), the selection tool save dialog, the
 measurement flyout, the expanded Layers panel, the Markups panel, the Project
 settings, Preferences and Order dialogs, and the Custom fields, Spaces register

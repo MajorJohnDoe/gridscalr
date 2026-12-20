@@ -234,6 +234,13 @@ try {
     await managerDialog.locator('[data-select-set="set_harness_empty"]').click();
     await managerDialog.locator(".mgr-empty-dropzone").waitFor();
     await analyze(page, checkFor(theme, "tool-chest-manager-empty"), ".modal-workspace");
+    await managerDialog.locator('.mgr-tab[data-tab="storage"]').click();
+    await managerDialog.locator("#mgr-panel-storage .storage-grid").waitFor();
+    await analyze(page, checkFor(theme, "tool-chest-manager-storage"), ".modal-workspace");
+    await managerDialog.locator('.mgr-tab[data-tab="help"]').click();
+    await managerDialog.locator("#mgr-panel-help .help-hero").waitFor();
+    await analyze(page, checkFor(theme, "tool-chest-manager-help"), ".modal-workspace");
+    await managerDialog.locator('.mgr-tab[data-tab="library"]').click();
     await managerDialog.locator('[data-select-set="set_harness_media"]').click();
     await managerDialog.locator(".mgr-tool-card").first().waitFor();
     await page.keyboard.press("Escape");

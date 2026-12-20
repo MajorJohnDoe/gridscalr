@@ -137,6 +137,9 @@ try {
   const managerDialog = page.locator(".modal-workspace");
   await managerDialog.waitFor();
   await collect("tool-chest-manager", ".modal-workspace");
+  await managerDialog.locator('.mgr-tab[data-tab="storage"]').click();
+  await managerDialog.locator("#mgr-panel-storage .storage-grid").waitFor();
+  await collect("tool-chest-manager-storage", ".modal-workspace");
   await page.keyboard.press("Escape");
   await managerDialog.waitFor({ state: "detached" });
   if (!(await page.locator(".toolchest-panel").isVisible())) {

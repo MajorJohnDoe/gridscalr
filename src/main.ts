@@ -57,6 +57,7 @@ import "./styles/toolChestManagerPanels.css";
 import "./styles/toolChestManagerPackage.css";
 import "./styles/toolChestManagerForms.css";
 import "./styles/toolChestManagerHelp.css";
+import "./styles/toolChestManagerStorage.css";
 import "./styles/themes/chrome.css";
 import "./styles/status.css";
 import "./styles/perfMonitor.css";
