@@ -1,7 +1,10 @@
 // GridScalr agent shell guard for OpenCode 2.1.4.
 // The permission evaluate hook runs after configured rules/saved approvals and
-// before a tool executes; a deny is final. The shell hook hardens Git's env.
-import { evaluatePermissionEvent } from "../../scripts/agent-shell-policy.mjs";
+// protects resource-scanned calls; the tool execute.before hook sees the full
+// shell command string before execution so declarations and env-prefix/chdir
+// chains omitted from scanner resources cannot bypass the policy. The shell
+// hook hardens Git's environment before the process starts.
+import { evaluatePermissionEvent, evaluateToolBeforeEvent } from "../../scripts/agent-shell-policy.mjs";
 import { hardenedGitEnv } from "../../scripts/agent-git-hardening.mjs";
 
 export default {
@@ -22,6 +25,26 @@ export default {
         }`;
       }
     });
+    if (typeof ctx.tool?.hook !== "function") {
+      throw new Error("GridScalr agent guard requires ctx.tool.hook(execute.before)");
+    }
+    await ctx.tool.hook("execute.before", (event) => {
+      try {
+        const decision = evaluateToolBeforeEvent(event, { agent: event?.agent, root });
+        if (!decision.allowed) {
+          throw new Error(`GridScalr agent guard: ${decision.reason}`);
+        }
+      } catch (error) {
+        if (error instanceof Error && error.message.startsWith("GridScalr agent guard")) {
+          throw error;
+        }
+        throw new Error(
+          `GridScalr agent guard failed closed: ${
+            error instanceof Error ? error.message : String(error)
+          }`,
+        );
+      }
+    });
     if (ctx.shell?.hook) {
       await ctx.shell.hook("create.before", (event) => {
         try {
@@ -30,7 +53,7 @@ export default {
             if (value !== undefined) event.env[key] = value;
           }
         } catch {
-          // The permission hook still enforces the command policy.
+          // The permission and tool hooks still enforce the command policy.
         }
       });
     }

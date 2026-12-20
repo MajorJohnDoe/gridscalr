@@ -123,37 +123,44 @@ the 61.6 s sequential baseline above.
 - Risk tier: Meta
 - Issue: #635
 - PR: pending independent review (ready PR opened after the local verdict)
-- Commit: pending local candidate (see PR head after push)
+- Commit: pending local candidate (round-1 fixes on top of `6b92ec92de105c5c82ba48ded34bc32dd8815efb`)
 - Schema: unchanged
 
 ### Completed
-- Verified the installed OpenCode 2.1.4 surface: ordered `permissions` with the built-in shell scanner, hard-deny `policies` (`tool.use`), project plugins under `.opencode/plugins/`, `ctx.permission.hook("evaluate")`, and `ctx.shell.hook("create.before")`.
+- Verified the installed OpenCode 2.1.4 surface: ordered `permissions` with the built-in shell scanner, hard-deny `policies` (`tool.use`), project plugins under `.opencode/plugins/`, `ctx.permission.hook("evaluate")`, `ctx.tool.hook("execute.before")`, and `ctx.shell.hook("create.before")`.
 - Configured role separation and least privilege in all three agent files while keeping the explicit `opencode-go/deepseek-v4.1-flash` model pin identical and leaving `experimental.subagent_depth` unchanged: worker supports branch work/push only, conductor is the only merge-intended role, reviewer is read-only with no write/comment/push/merge permission. Protected Meta paths remain editable by an authorised worker PR behind CODEOWNERS, the Meta tier and the human gate.
-- Added a narrow shell allowlist in `.opencode/opencode.json` (default deny), hard-deny policies, and the fail-closed pre-execution plugin `.opencode/plugins/agent-shell-guard.js` over the pure parser/policy in `scripts/agent-shell-{parse,common,git-commands,commands,policy}.mjs`. The parser handles chains, subshells, env prefixes and base64-like encodings and fails closed on parse errors, unknown commands and encoded payloads. Remaining limitations are documented honestly in `docs/agent-security.md` (allowed interpreters and npm scripts still run with host authority).
+- Added a narrow shell allowlist in `.opencode/opencode.json` (default deny), hard-deny policies, and the fail-closed pre-execution plugin `.opencode/plugins/agent-shell-guard.js` over the pure parser/policy in `scripts/agent-shell-{parse,common,git-options,git-commands,commands,policy}.mjs`. The parser handles chains, subshells, env prefixes and base64-like encodings and fails closed on parse errors, unknown commands and encoded payloads. The tool `execute.before` hook enforces the complete command string because OpenCode's permission scanner omits declaration commands and `cd`. Remaining limitations are documented honestly in `docs/agent-security.md` (allowed interpreters and npm scripts still run with host authority).
 - Added `scripts/agent-git-hardening.mjs`, `scripts/agent-git.mjs`, the shell-hook Git environment hardening, repo-config audit and worktree lock/locked-run/cleanup alignment in `docs/plan/conductor-prompt.md` and `.opencode/agents/conductor.md`; blocked `.git` writes/config/hooks/fsmonitor/filter changes and force worktree/branch removal.
 - Added the reproducible container recipe (`sandbox/agent/Dockerfile`, `scripts/agent-sandbox.mjs`) with only the phase worktree mounted, `--read-only`, dropped capabilities, `--network none` default/restricted internal network option, no host credentials or home mounts, and an explicit statement that a worktree is not a security boundary.
 - Added the exact human GitHub settings checklist in `docs/agent-security.md`: separate GitHub App/fine-grained tokens, minimal scopes and storage outside the repository, ruleset/branch protection, merge queue, required checks, labels, environments, CODEOWNERS and what remains explicit Meta chat approval because the repository has one owner account (current facts: legacy protection on `main` requires `Frontend tests and build` + `Rust format and check`, strict, admin bypass allowed; no rulesets; one owner).
-- Added `tests/agentShellGuard.test.ts` attack/normal corpora plus parser, role and hook tests, and `tests/agentSecurityPolicy.test.ts`/`tests/agentSecurityHardening.test.ts` config/pin/protected-path/secret-drift, plugin, Git-hardening, sandbox and documentation tests. No existing test was removed, skipped or weakened.
+- Added `tests/agentShellGuard.test.ts` attack/normal corpora plus parser, role and hook tests, `tests/agentShellSecurityRegression.test.ts` for Git option/secret-path hardening, full-command tool-hook enforcement, `gh auth status` token exposure, role-selectable `agent-git` and merged-config alignment, and `tests/agentSecurityPolicy.test.ts`/`tests/agentSecurityHardening.test.ts` config/pin/protected-path/secret-drift, plugin, Git-hardening, sandbox and documentation tests. No existing test was removed, skipped or weakened.
 - Clarified that separate docs-only handover PRs are skipped to save CI runs; handover updates ride the next phase PR.
 
 ### Modules
 - `.opencode/opencode.json`, `.opencode/agents/{conductor,worker,reviewer}.md`, `.opencode/plugins/agent-shell-guard.js`.
-- `scripts/agent-shell-parse.mjs`, `agent-shell-common.mjs`, `agent-shell-git-commands.mjs`, `agent-shell-commands.mjs`, `agent-shell-policy.mjs`, `agent-git-hardening.mjs`, `agent-git.mjs`, `agent-sandbox.mjs` and their `.d.mts` declarations.
+- `scripts/agent-shell-parse.mjs`, `agent-shell-common.mjs`, `agent-shell-git-options.mjs`, `agent-shell-git-commands.mjs`, `agent-shell-commands.mjs`, `agent-shell-policy.mjs`, `agent-git-hardening.mjs`, `agent-git.mjs`, `agent-sandbox.mjs` and their `.d.mts` declarations.
 - `sandbox/agent/Dockerfile`, `.github/CODEOWNERS`.
-- `tests/agentShellGuard.test.ts`, `tests/agentSecurityPolicy.test.ts`, `tests/agentSecurityHardening.test.ts`.
+- `tests/agentShellGuard.test.ts`, `tests/agentShellSecurityRegression.test.ts`, `tests/agentSecurityPolicy.test.ts`, `tests/agentSecurityHardening.test.ts`.
 - `docs/agent-security.md`, `docs/plan/agent-workflow-handover.md`, `docs/plan/conductor-prompt.md`, `docs/security-policy.md`, `docs/testing.md`, `AGENTS.md`.
 
 ### Decisions
-- OpenCode 2.1.4 has no single global shell binary hook; the documented plugin `permission.hook("evaluate")` is the fail-closed pre-execution decision point, with the config allowlist and `policies` hard-deny as fallback. The plugin catches its own errors and denies; a missing plugin still falls back to the default-deny allowlist and hard-deny policies.
+- OpenCode 2.1.4 has no single global shell binary hook; the plugin `tool.hook("execute.before")` is the fail-closed full-command decision point because shell permission resources omit declaration commands and `cd`. The `permission.hook("evaluate")` remains for file resources and defence in depth, with the config allowlist and `policies` hard-deny as fallback. The plugin catches its own errors, throws on a denied shell tool call or malformed/missing command input, refuses to load without the tool hook, and the config allowlist still fails closed if the plugin is missing.
 - The shell guard is defence in depth, not a sandbox; container isolation and separate least-privilege identities carry the real boundary, and the human settings checklist records what GitHub cannot enforce with one owner account.
 - Git hardening neutralises hooks, fsmonitor, pager, bare-repository discovery and interactive prompts via args/env; repo-controlled filter drivers are audited by pure helper/tests and the guard blocks config/hook/filter changes.
 - Separate docs-only handover PRs are skipped to save CI runs and updates ride the next phase PR.
 
+### Round 1 resolution
+- Independent review round 1 failed on commit `6b92ec92de105c5c82ba48ded34bc32dd8815efb` with three verified P1 findings and three P3 notes; all are fixed locally in a new commit on top of it.
+- P1 Git option/secret-path bug class: read-only Git options now block pager/external-program and arbitrary-file options including `--open-files-in-pager`/`-O`, `--ext-diff`, `--textconv`, `--output`, `--no-index`, `--show-signature` and `--ext-grep`; blame/grep/ls-files file options are path-validated; commit/add file options and forbidden modifiers are validated in attached short-flag clusters and `--flag=value` forms; secret path normalization catches `-F.env`, `--contents=.env` and similar across all roles.
+- P1 `gh auth status --show-token`/`-t` is blocked for every role, including boolean values and combined short flags; hard-deny policies were added for the same token forms.
+- P1 the plugin now enforces the policy on the complete shell command through `ctx.tool.hook("execute.before")`, failing closed on malformed/missing command input and refusing to load without the hook; tests simulate the scanner's resource-only event and cover `export`/`declare`/`readonly`, env-prefix and `cd` poisoning plus normal authoring commands.
+- P3 fixed the duplicate `core.hookspath` override (platform null device), made `agent-git.mjs` role-selectable with explicit `--agent <role>` and fail-closed unknown roles (conductor instructions updated), and aligned `pwd`/`git branch -vv` across config, guard and normal corpus. No P3s deferred.
+
 ### Review
-- Reviewer: pending independent review on the local candidate
-- Reviewed commit: pending
+- Reviewer: independent review round 1 failed on `6b92ec92de105c5c82ba48ded34bc32dd8815efb`; local fixes committed for delta re-review
+- Reviewed commit: pending round-2 delta re-review
 - Verdict: pending
-- Open P1/P2: pending
+- Open P1/P2: pending verification on the new commit
 
 ### Findings
 - None new. `docs/plan/foundation-findings.md` unchanged (no open rows added).
@@ -164,6 +171,7 @@ the 61.6 s sequential baseline above.
 - `check:affected --base origin/main --concurrency 4`: conservative fallback selected every focused suite (16 focused steps because `.opencode/`, `scripts/`, tests and config changed); pass 16/16 in 475.2 s, covering robustness, all browser/accessibility/touch/UI-scale/visual suites, docs-capture dry run and Rust format/check/test.
 - `check:full`: not run locally; this change does not alter the CI workflow, gate catalogue or cross-platform runtime code, and `check:affected` already ran every focused browser, accessibility, visual, docs-capture and Rust suite. Full CI (including the single coverage run and dependency audit) runs on the exact pushed head SHA.
 - OpenCode 2.1.4 surface verification: a fresh copy of `.opencode/plugins/agent-shell-guard.js` loaded successfully with the permission-evaluate and shell hooks; `opencode debug agents` parsed the three agent configurations and merged permissions. The pre-existing `compaction.buffer` normalization warning is unchanged.
+- Round 1 fix checks: `npx vitest run tests/agentShellGuard.test.ts tests/agentSecurityPolicy.test.ts tests/agentSecurityHardening.test.ts tests/agentShellSecurityRegression.test.ts` — 4 files, 242 tests passed; requested 3-file command `npx vitest run tests/agentShellGuard.test.ts tests/agentSecurityPolicy.test.ts tests/agentSecurityHardening.test.ts` — 3 files, 172 tests passed; `npm run check:local` pass 17/17 in 42.8 s; `npm run check:docs` pass (395 links, 92 images, 42 screenshots); `opencode --version` remains `2.1.4`, and `opencode debug agents` parsed the three roles with top-level `pwd` and `git branch -vv` allow rules. The parent candidate's `check:affected` 16/16 (475.2 s) remains applicable and was not rerun for this targeted security delta per the conductor instruction.
 - CI: pending the single push after review.
 
 ### Next

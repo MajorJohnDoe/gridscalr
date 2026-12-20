@@ -62,6 +62,7 @@ describe("agent shell guard: normal command corpus", () => {
     "git push -u origin feat/example",
     "git branch --show-current",
     "git branch --list",
+    "git branch -vv",
     "git worktree list",
     'gh pr create --title "Phase B2" --body "Closes #635"',
     "gh pr view 640 --json headRefOid,state",

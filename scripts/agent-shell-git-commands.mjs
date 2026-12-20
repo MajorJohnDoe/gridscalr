@@ -9,13 +9,17 @@
 import {
   checkGitConfigOverride,
   fail,
-  isGitInternalPath,
   isOption,
-  isSecretPath,
+  isSecretToken,
   pass,
-  pathTokenSafe,
   safeBranch,
 } from "./agent-shell-common.mjs";
+import {
+  checkAddGitArguments,
+  checkCommitGitArguments,
+  checkReadOnlyGitArguments,
+  scanShortToken,
+} from "./agent-shell-git-options.mjs";
 
 const READ_ONLY = new Set([
   "status",
@@ -87,33 +91,39 @@ export function checkGit(role, root, args) {
   const subcommand = args[index];
   if (!subcommand) return fail("git", "git subcommand is required");
   const rest = args.slice(index + 1);
-  for (const token of rest) {
-    if (isGitInternalPath(token)) return fail("git_write", "explicit .git access is blocked");
-  }
   if (subcommand === "tag") return fail("tag", "creating or changing git tags is blocked");
   if (BLOCKED.has(subcommand))
     return fail("git", `git ${subcommand} is not in the shell allowlist`);
   if (READ_ONLY.has(subcommand)) {
-    for (const token of rest) {
-      if (
-        /^--output(?:=|$)/.test(token) ||
-        ["--ext-diff", "--textconv", "--no-index"].includes(token)
-      ) {
-        return fail("git", `git ${subcommand} option ${token} is not allowed`);
-      }
-      if (isSecretPath(token))
-        return fail("secret", "reading a sensitive path through git is blocked");
-    }
-    return pass();
+    const problem = checkReadOnlyGitArguments(subcommand, rest, root);
+    return problem ?? pass();
   }
   if (subcommand === "config") {
     return fail("git_config", "git config changes are blocked by the agent guard");
   }
   if (subcommand === "branch") {
-    if (rest.some(isForceFlag) || rest.some((token) => token === "-D")) {
+    const shortScans = rest
+      .filter((token) => isOption(token) && !token.startsWith("--"))
+      .map((token) =>
+        scanShortToken(token, {
+          argTaking: new Set(["u"]),
+          forbidden: new Set(),
+          file: new Set(),
+        }),
+      );
+    const shortFlags = shortScans.flatMap((scan) => scan?.flags ?? []);
+    const forceRemoval =
+      rest.some(isForceFlag) ||
+      shortFlags.includes("D") ||
+      shortFlags.includes("f") ||
+      shortScans.some((scan) => scan?.kind === "forbidden" && scan.flag === "D");
+    if (forceRemoval) {
       return fail("force_removal", "force branch removal is blocked");
     }
-    if (rest.some((token) => token === "-d" || token === "--delete")) {
+    const deleteRequested =
+      shortFlags.includes("d") ||
+      rest.some((token) => token === "--delete" || token.startsWith("--delete="));
+    if (deleteRequested) {
       if (role !== "conductor")
         return fail("role_denied", "only the conductor may delete a merged branch");
       const branch = rest.find((token) => !isOption(token));
@@ -129,6 +139,7 @@ export function checkGit(role, root, args) {
       "-r",
       "--remotes",
       "-v",
+      "-vv",
       "--verbose",
       "--contains",
       "--no-contains",
@@ -147,34 +158,19 @@ export function checkGit(role, root, args) {
       rest.includes("--no-merged");
     if (positional.length > 0 && !splitAllowed)
       return fail("git", "branch creation is not allowed");
-    if (rest.some((token) => isSecretPath(token)))
+    if (rest.some((token) => isSecretToken(token)))
       return fail("secret", "sensitive git branch argument");
     return pass();
   }
   if (subcommand === "add") {
     if (role === "reviewer") return fail("role_denied", "reviewer is read-only");
-    if (rest.some((token) => ["--pathspec-from-file", "--pathspec-file-nul"].includes(token))) {
-      return fail("git", "git add pathspec files are blocked");
-    }
-    for (const token of rest) {
-      if (isOption(token)) continue;
-      const problem = pathTokenSafe(token, root, { allowGlob: true });
-      if (problem) return fail("path", problem);
-    }
-    return pass();
+    const problem = checkAddGitArguments(rest, root);
+    return problem ?? pass();
   }
   if (subcommand === "commit") {
     if (role === "reviewer") return fail("role_denied", "reviewer is read-only");
-    if (rest.some((token) => token === "--no-verify" || token === "-n")) {
-      return fail("git", "git commit --no-verify is not allowed");
-    }
-    for (let argIndex = 0; argIndex < rest.length; argIndex += 1) {
-      if (["--file", "-F", "--pathspec-from-file"].includes(rest[argIndex])) {
-        const problem = pathTokenSafe(rest[argIndex + 1] ?? "", root);
-        if (problem) return fail("path", problem);
-      }
-    }
-    return pass();
+    const problem = checkCommitGitArguments(rest, root);
+    return problem ?? pass();
   }
   if (subcommand === "push") {
     if (role === "reviewer") return fail("role_denied", "reviewer cannot push");

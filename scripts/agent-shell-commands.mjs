@@ -8,7 +8,8 @@ import {
   fail,
   isOption,
   isSafeEnvName,
-  isSecretPath,
+  isSecretToken,
+  parseLongOption,
   pass,
   pathTokenSafe,
   validateEnvValue,
@@ -98,7 +99,7 @@ function checkNode(role, root, args) {
   const problem = pathTokenSafe(script, root);
   if (problem) return fail("path", problem);
   for (const token of args.slice(1)) {
-    if (isSecretPath(token)) return fail("secret", "sensitive path in node script arguments");
+    if (isSecretToken(token)) return fail("secret", "sensitive path in node script arguments");
   }
   return pass();
 }
@@ -131,34 +132,97 @@ function checkCargo(role, root, args) {
   }
   for (let index = 1; index < args.length; index += 1) {
     const token = args[index];
-    if (token === "--config" || token === "-Z")
+    if (token === undefined) continue;
+    const long = parseLongOption(token);
+    if (token.startsWith("-Z")) {
       return fail("cargo", `cargo ${token} is not allowed`);
-    if (token === "--manifest-path") {
-      const problem = pathTokenSafe(args[index + 1] ?? "", root);
+    }
+    if (long && (long.name === "--config" || "--config".startsWith(long.name))) {
+      return fail("cargo", `cargo ${long.name} is not allowed`);
+    }
+    if (long?.name === "--manifest-path") {
+      const value = long.hasValue ? long.value : args[index + 1];
+      if (!long.hasValue) args[index + 1] = undefined;
+      const problem = pathTokenSafe(value ?? "", root);
       if (problem) return fail("path", problem);
     }
   }
   return pass();
 }
 
+function ghPathOptionProblem(value, root, flag) {
+  if (value === undefined || value === null) return fail("path", `gh ${flag} needs a path`);
+  const problem = pathTokenSafe(value, root);
+  return problem ? fail("path", problem) : null;
+}
+
 function checkGhArgs(rest, root) {
-  for (let index = 0; index < rest.length; index += 1) {
-    const token = rest[index];
-    if (isSecretPath(token)) return fail("secret", "sensitive path in gh arguments");
-    if (token === "--repo" || token.startsWith("--repo=")) {
-      const value = token === "--repo" ? rest[index + 1] : token.slice("--repo=".length);
-      if (value !== "MajorJohnDoe/gridscalr")
-        return fail("gh", "gh --repo may only target MajorJohnDoe/gridscalr");
+  const tokens = [...rest];
+  for (let index = 0; index < tokens.length; index += 1) {
+    const token = tokens[index];
+    if (token === undefined) continue;
+    if (isSecretToken(token)) return fail("secret", "sensitive path in gh arguments");
+    const long = parseLongOption(token);
+    if (long) {
+      if (long.name === "--repo") {
+        const value = long.hasValue ? long.value : tokens[index + 1];
+        if (!long.hasValue) tokens[index + 1] = undefined;
+        if (value !== "MajorJohnDoe/gridscalr")
+          return fail("gh", "gh --repo may only target MajorJohnDoe/gridscalr");
+      }
+      if (["--body-file", "--file", "--template"].includes(long.name)) {
+        let value = long.hasValue ? long.value : tokens[index + 1];
+        if (!long.hasValue) tokens[index + 1] = undefined;
+        const problem = ghPathOptionProblem(value, root, long.name);
+        if (problem) return problem;
+      }
+      continue;
     }
-    const equals = token.indexOf("=");
-    const flag = equals === -1 ? token : token.slice(0, equals);
-    if (["--body-file", "-F", "--file", "--template"].includes(flag)) {
-      const value = equals === -1 ? rest[index + 1] : token.slice(equals + 1);
-      const problem = pathTokenSafe(value ?? "", root);
-      if (problem) return fail("path", problem);
+    if (!token.startsWith("-") || token.startsWith("--") || token === "-") continue;
+    const body = token.slice(1);
+    for (let pos = 0; pos < body.length; pos += 1) {
+      const flag = body[pos];
+      if (flag === "=") break;
+      if (flag !== "F" && flag !== "T") continue;
+      const attached = body.slice(pos + 1);
+      let value;
+      if (attached) {
+        value = attached.replace(/^=/, "");
+        if (value.startsWith("=")) value = value.slice(1);
+      } else {
+        value = tokens[index + 1];
+        tokens[index + 1] = undefined;
+      }
+      const problem = ghPathOptionProblem(value, root, `-${flag}`);
+      if (problem) return problem;
+      break;
     }
   }
   return null;
+}
+
+function hasGhShowTokenOption(rest) {
+  for (let index = 0; index < rest.length; index += 1) {
+    const token = rest[index];
+    if (token === "-h" || token === "--hostname") {
+      index += 1;
+      continue;
+    }
+    const long = parseLongOption(token);
+    if (long) {
+      if (long.name === "--show-token") return true;
+      continue;
+    }
+    if (!token.startsWith("-") || token.startsWith("--") || token === "-") continue;
+    const body = token.slice(1);
+    for (let pos = 0; pos < body.length; pos += 1) {
+      const flag = body[pos];
+      if (flag === "=") break;
+      if (flag === "t") return true;
+      if (flag === "h") break;
+    }
+  }
+  return false;
 }
 
 function checkGh(role, root, args) {
@@ -179,7 +243,12 @@ function checkGh(role, root, args) {
     "run watch",
     "auth status",
   ]);
-  if (readOnly.has(pair)) return checkGhArgs(rest, root) ?? pass();
+  if (readOnly.has(pair)) {
+    if (pair === "auth status" && hasGhShowTokenOption(rest)) {
+      return fail("secret", "gh auth status --show-token is blocked");
+    }
+    return checkGhArgs(rest, root) ?? pass();
+  }
   if (command === "auth" && subcommand === "token")
     return fail("secret", "printing GitHub tokens is blocked");
   if (command === "api")

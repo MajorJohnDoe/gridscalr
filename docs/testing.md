@@ -13,7 +13,7 @@ changed, then `npm run check:local` and `npm run check:affected` before you push
 | `npm run workflow:metrics` | Read-only CI/PR workflow metrics: p50/p95 per lane, failed/cancelled %, runs per merged PR, PR size, review rounds and findings from verdict comments, review-to-merge time, reverts, AGENTS.md size and explicit unavailable local-only fields. `--input <json>` is offline and needs no secrets. |
 | `npm test -- --run` | Model, I/O, project-file, source-storage, report, PDF, geometry and package logic in Node, including `tests/robustness/`. |
 | `npm run test:robustness` | The robustness gate only: seeded page and save sequences, concurrent and crash-safe writes, the schema 1–33 migration corpus, source storage and empty projects. |
-| `npx vitest run tests/agentShellGuard.test.ts tests/agentSecurityPolicy.test.ts tests/agentSecurityHardening.test.ts` | Agent workflow controls: attack and normal command corpora, shell parser chains/subshells/env prefixes/base64-like encodings, role separation, OpenCode hook wiring, Git hardening/worktree-force blocking, sandbox invocation, model-pin/no-secret drift and CODEOWNERS/protected-path intent. See [`agent-security.md`](agent-security.md). |
+| `npx vitest run tests/agentShellGuard.test.ts tests/agentSecurityPolicy.test.ts tests/agentSecurityHardening.test.ts tests/agentShellSecurityRegression.test.ts` | Agent workflow controls: attack and normal command corpora, shell parser chains/subshells/env prefixes/base64-like encodings, role separation, OpenCode hook wiring, Git option/secret-path hardening, full-command tool-hook enforcement, gh token exposure, Git hardening/worktree-force blocking, sandbox invocation, model-pin/no-secret drift and CODEOWNERS/protected-path intent. See [`agent-security.md`](agent-security.md). |
 | `npm run test:coverage` | The same suite with V8 coverage and the CI thresholds. |
 | `npm run test:ui` | Playwright smoke flow through the browser fallback: open, measure, help, save, package menu state, and themed Layers inset surfaces (Light Green, System-light, Medium Grey and each dark palette). It also asserts the hidden open-pages row on the welcome screen and a zero-page project at 1440 × 900 and 1024 × 700 (status bar 28 px, workspace keeps the free space), and the two-tab close geometry with a left-edge tab click. It drags a page, a layer and a takeoff builder column and asserts, during the gesture, that the insertion line is visible at the landing slot, follows the pointer, paints above the panels, and that the moving rows are held. |
 | `npm run test:tabs` | Playwright open-pages flow: one seeded preview, preview replacement, the quick second-click pin, tab menus from pointer and keyboard, close and close others, roving focus and activation keys, rename and reorder label/order rules, page-delete pruning and the hidden zero-page row. |
@@ -40,16 +40,18 @@ changed, then `npm run check:local` and `npm run check:affected` before you push
 
 ## Agent workflow security checks
 
-Agent role separation, the OpenCode shell allowlist and pre-execution hook,
+Agent role separation, the OpenCode shell allowlist and pre-execution hooks,
 Git hardening and the sandbox recipe are covered by
-`tests/agentShellGuard.test.ts`, `tests/agentSecurityPolicy.test.ts` and
-`tests/agentSecurityHardening.test.ts`, and documented in
-[`agent-security.md`](agent-security.md). The hook relies on the
-verified OpenCode 2.1.4 plugin surface (`.opencode/plugins/agent-shell-guard.js`);
-the shell guard is defence in depth, while the container and separate
-least-privilege identities remain the security boundary. Run the focused tests
-above after changing `.opencode/**`, `scripts/agent-*`, the Git helper or the
-sandbox recipe; `check:local` also runs them in the unit suite.
+`tests/agentShellGuard.test.ts`, `tests/agentSecurityPolicy.test.ts`,
+`tests/agentSecurityHardening.test.ts` and
+`tests/agentShellSecurityRegression.test.ts`, and documented in
+[`agent-security.md`](agent-security.md). The guard relies on the verified
+OpenCode 2.1.4 plugin surface (`.opencode/plugins/agent-shell-guard.js`),
+including the full-command `tool.hook("execute.before")` enforcement; it is
+defence in depth, while the container and separate least-privilege identities
+remain the security boundary. Run the focused tests above after changing
+`.opencode/**`, `scripts/agent-*`, the Git helper or the sandbox recipe;
+`check:local` also runs them in the unit suite.
 
 ## Local gate, worktree setup and CI lanes
 

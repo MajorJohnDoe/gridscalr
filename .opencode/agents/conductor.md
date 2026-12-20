@@ -261,7 +261,7 @@ means a new local candidate, a delta re-review and one new push.
 ## Worktree safety
 
 Use the hardened helper for Git commands where practical
-(`node scripts/agent-git.mjs <args>`), keep `origin/main` and the worktree path
+(`node scripts/agent-git.mjs --agent conductor <args>`), keep `origin/main` and the worktree path
 recorded, and verify `git worktree list --porcelain` shows the active phase
 worktree as locked before spawning. Never use `--force` for worktree or branch
 removal, never write `.git`, and never use a repo-controlled hook or filter

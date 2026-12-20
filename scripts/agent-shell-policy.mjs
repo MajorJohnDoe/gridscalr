@@ -34,7 +34,7 @@ export function roleForAgent(agent) {
 }
 
 /** Evaluates one shell resource for a role. Never throws. */
-export function evaluateShellCommand(command, { agent = "worker", root } = {}) {
+export function evaluateShellCommand(command, { agent, root } = {}) {
   try {
     const role = roleForAgent(agent);
     if (!role) return fail("role", `agent role ${agent} is not permitted to use the shell`);
@@ -123,10 +123,27 @@ export function evaluatePermissionEvent(event, options = {}) {
 }
 
 export function evaluateToolBeforeEvent(event, options = {}) {
-  if (!event || event.tool !== "shell") return pass();
-  const command = event.input?.command;
-  if (typeof command !== "string") return fail("shell", "shell tool call has no command string");
-  return evaluateShellCommand(command, { agent: options.agent ?? "worker", root: options.root });
+  try {
+    if (!event || typeof event !== "object" || typeof event.tool !== "string" || !event.tool) {
+      return fail("event", "tool execution event is malformed");
+    }
+    if (event.tool !== "shell") return pass();
+    const input = event.input;
+    if (!input || typeof input !== "object" || Array.isArray(input)) {
+      return fail("shell", "shell tool call has no command input");
+    }
+    const command = input.command;
+    if (typeof command !== "string" || !command.trim()) {
+      return fail("shell", "shell tool call has no command string");
+    }
+    const agent = options.agent ?? event.agent;
+    return evaluateShellCommand(command, { agent, root: options.root });
+  } catch (error) {
+    return fail(
+      "error",
+      `guard failed closed: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
 }
 
 export function evaluateGitArgs(args = [], { agent = "worker", root } = {}) {

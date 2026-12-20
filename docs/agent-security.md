@@ -28,21 +28,26 @@ schema (`https://opencode.ai/config.json`):
   saved approvals, so a repository allow/approve rule cannot weaken them;
 - project plugins discovered under `.opencode/plugins/`; `setup(ctx)` registers
   `ctx.permission.hook("evaluate", event => ...)` where setting
-  `event.effect = "deny"` and `event.message` rejects a tool call before it
-  executes, and `ctx.shell.hook("create.before", event => ...)` mutates the
-  command environment before a shell process starts;
+  `event.effect = "deny"` and `event.message` rejects a resource-scanned call
+  before it executes, `ctx.tool.hook("execute.before", event => ...)` throws to
+  stop a tool call before execution, and `ctx.shell.hook("create.before", event
+  => ...)` mutates the command environment before a shell process starts;
 - agent Markdown frontmatter with `permissions` and explicit model pin.
 
-OpenCode 2.1.4 also supports a `tool.hook("execute.before")` that can throw to
-block a tool. This change intentionally uses the documented permission evaluate
-hook, which is role-aware and returns a normal permission denial, and keeps the
-policy/allowlist as a second fail-closed layer if the plugin fails to load.
+The 2.1.4 shell permission scanner emits command nodes as resources but skips
+declaration commands such as `export`, `declare`, `readonly` and `cd`, so the
+permission-evaluate hook alone cannot see the complete command string. The
+plugin therefore enforces the role-aware policy on the full shell command in
+`tool.hook("execute.before")`, where missing or malformed command input fails
+closed; it also refuses to load if that pre-execution hook is unavailable. The
+permission hook remains in place for file resources and defence in depth, and
+the allowlist/policies remain a fail-closed fallback if the plugin fails.
 
 The plugin is `.opencode/plugins/agent-shell-guard.js`. It imports the pure
 validator in [`../scripts/agent-shell-policy.mjs`](../scripts/agent-shell-policy.mjs),
 which is shared by the tests. A parse error, unknown command, encoded payload,
-unknown agent role or thrown exception returns a deny; the plugin's catch also
-sets `effect = "deny"`.
+unknown agent role or thrown exception returns a deny; the tool hook throws
+`GridScalr agent guard: …` and the permission hook sets `effect = "deny"`.
 
 ## Roles and least privilege
 
@@ -84,14 +89,19 @@ Blocked categories include:
 
 - pushes to `main`/`master`, force pushes, deleting refspecs and tags;
 - tag creation/push, local `git merge`, rebase/reset/clean and branch switching;
-- `gh api`, workflow dispatch, release/publish, `gh pr review` and GitHub
-  settings commands;
+- `gh api`, workflow dispatch, release/publish, `gh pr review`, `gh auth
+  token`, `gh auth status --show-token`/`-t` and GitHub settings commands;
 - `.git` writes and explicit `.git` access, Git config/hooks/fsmonitor/filter
   changes including `-c` overrides and dangerous `GIT_*` environment prefixes;
 - force worktree/branch removal and worker/reviewer worktree mutation;
 - secret-path reading/exfiltration (`.ssh`, `.aws`, `.config/gh`,
-  `.git-credentials`, `.env*`, keys, process environments), network tools and
-  environment dumps;
+  `.git-credentials`, `.env*`, keys, process environments), including attached
+  and `--flag=value` forms such as `-F.env` and `--contents=.env`;
+- read-only Git options that run a pager/external program or read/write
+  arbitrary files (`--open-files-in-pager`/`-O`, `--ext-diff`, `--textconv`,
+  `--output`, `--no-index`, `--show-signature`, blame/grep/ls-files file
+  options), plus workflows that remove or force-delete branches;
+- network tools and environment dumps;
 - shell interpreters, inline `node -e`/`python -c`, `base64`/`xxd` and arbitrary
   unlisted executables.
 
@@ -117,14 +127,17 @@ shell hook and the helper:
 - `-c core.fsmonitor=false` (no repository fsmonitor command);
 - `-c safe.bareRepository=explicit` (no implicit bare-repository discovery);
 - `-c core.hooksPath=/dev/null` (`NUL` on Windows) and `GIT_CONFIG_NOSYSTEM=1`
-  (no repo/system hook execution);
+  (no repo/system hook execution); the guard accepts only the platform null
+  device for an explicit `-c core.hooksPath=...` override;
 - `GIT_TERMINAL_PROMPT=0`, `GIT_EDITOR=true` and the config entries exported via
   `GIT_CONFIG_COUNT` so an interactive prompt or editor cannot run.
 
 The plugin's `shell.hook("create.before")` injects that environment for every
-shell command; `node scripts/agent-git.mjs <git arguments>` is the explicit
-helper for shells without the hook. The helper applies the same worker role
-allowlist before spawning Git, so it cannot be used to bypass the guard.
+shell command; `node scripts/agent-git.mjs [--agent <role>] <git arguments>` is
+the explicit helper for shells without the hook. The helper defaults to the
+worker role (pass `--agent conductor` for conductor worktree/branch cleanup or
+`--agent reviewer` for read-only use), applies the selected role allowlist
+before spawning Git, and fails closed on an unknown role.
 `unsafeGitConfigLines()` is the pure audit used by the tests for repo-controlled
 `filter.*`, `include.path`, `core.fsmonitor`, `core.hooksPath`, `core.sshCommand`,
 shell aliases, external diff/textconv and credential helpers. Avoid
@@ -257,7 +270,9 @@ repository.
    gh auth login --with-token < /run/secrets/worker-token` (read from a secret
    manager, not the repository), then `gh auth status`. Never reuse the broad
    local `gh` token with `workflow` scope; never copy tokens into the sandbox or
-   logs; revoke the token/key after the phase. The guard blocks `gh auth token`
+   logs; revoke the token/key after the phase. The guard blocks `gh auth token`,
+  `gh auth status --show-token` and its `-t` short form (including combined
+  short flags)
    so a token cannot be printed into the session.
 
 ### 2. Ruleset, branch protection, merge queue and required checks

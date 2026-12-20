@@ -3,6 +3,7 @@
  * Pure functions only; the command validators and policy module compose them.
  */
 import { posix } from "node:path";
+import { devNullPath } from "./agent-git-hardening.mjs";
 
 export const KNOWN_AGENT_ROLES = Object.freeze({
   conductor: "conductor",
@@ -98,6 +99,34 @@ export function isSecretPath(value) {
 
 export function isSensitivePath(value) {
   return isGitInternalPath(value) || isSecretPath(value);
+}
+
+/** Checks raw tokens as well as --flag=value and attached short-flag values. */
+export function isSecretToken(value) {
+  if (typeof value !== "string") return false;
+  const normalized = normalizePath(value);
+  const candidates = [normalized];
+  const equals = normalized.indexOf("=");
+  if (equals >= 0) {
+    const rhs = normalized.slice(equals + 1).replace(/^=/, "");
+    if (rhs) candidates.push(rhs);
+  }
+  const withoutOption = normalized
+    .replace(/^--?[A-Za-z][A-Za-z0-9-]*=/, "")
+    .replace(/^--?[A-Za-z][A-Za-z0-9-]*/, "")
+    .replace(/^=/, "");
+  if (withoutOption) candidates.push(withoutOption);
+  return candidates.some((candidate) => isSecretPath(candidate));
+}
+
+export function parseLongOption(token) {
+  if (typeof token !== "string" || !token.startsWith("--") || token === "--") return null;
+  const equals = token.indexOf("=");
+  return {
+    name: equals === -1 ? token : token.slice(0, equals),
+    value: equals === -1 ? null : token.slice(equals + 1),
+    hasValue: equals !== -1,
+  };
 }
 
 export function fail(code, reason) {
@@ -204,7 +233,7 @@ export function checkRedirections(redirections) {
   return null;
 }
 
-export function checkGitConfigOverride(value) {
+export function checkGitConfigOverride(value, platform = process.platform) {
   const equals = String(value).indexOf("=");
   if (equals <= 0) return "malformed git -c override";
   const key = String(value).slice(0, equals).toLowerCase();
@@ -212,13 +241,12 @@ export function checkGitConfigOverride(value) {
     .slice(equals + 1)
     .toLowerCase();
   const allowed = new Map([
-    ["core.fsmonitor", "false"],
-    ["safe.barepository", "explicit"],
-    ["core.hookspath", "/dev/null"],
-    ["core.hookspath", "nul"],
-    ["core.pager", "cat"],
+    ["core.fsmonitor", ["false"]],
+    ["safe.barepository", ["explicit"]],
+    ["core.hookspath", [devNullPath(platform).toLowerCase()]],
+    ["core.pager", ["cat"]],
   ]);
-  if (allowed.get(key) !== val) return `git -c ${key} is not an allowed hardening override`;
+  if (!allowed.get(key)?.includes(val)) return `git -c ${key} is not an allowed hardening override`;
   return null;
 }
 

@@ -86,6 +86,8 @@ describe("agent role configuration and protected intent", () => {
       "gh pr create *",
       "cargo test *",
       "export PATH=*",
+      "pwd",
+      "git branch -vv",
     ]) {
       expect(
         shellRules.some((rule) => rule.resource === pattern && rule.effect === "allow"),
@@ -108,6 +110,8 @@ describe("agent role configuration and protected intent", () => {
       "shell:gh workflow*",
       "shell:gh release*",
       "shell:gh pr review*",
+      "shell:gh auth status*--show-token*",
+      "shell:gh auth status -t*",
       "edit:.git/*",
       "edit:*/.git/*",
       "read:*/.ssh/*",

@@ -467,7 +467,7 @@ The reusable prompts live in
 - **Worktree lock and sandbox.** The conductor locks the phase worktree with
   `git worktree lock --reason "phase #<N>" <path>`, verifies the locked entry,
   and unlocks/removes it without force after merge. Use
-  `node scripts/agent-git.mjs <args>` for hardened Git operations and keep
+  `node scripts/agent-git.mjs --agent conductor <args>` for hardened Git operations and keep
   untrusted work in the container recipe in `docs/agent-security.md` (only the
   phase worktree mounted, restricted network, no host credentials). Separate
   docs-only handover PRs are skipped to save CI runs; handover updates ride the
@@ -985,11 +985,11 @@ scripts/workflow-metrics-rules.mjs pure workflow-metrics parsers and aggregation
 scripts/workflow-metrics.mjs read-only workflow-metrics CLI and baseline collector
 scripts/agent-shell-parse.mjs fail-closed shell parser (chains, subshells, env prefixes, base64-like encodings)
 scripts/agent-shell-common.mjs shared path, environment, redirection and branch rules for the shell guard
-scripts/agent-shell-git-commands.mjs Git allowlist and .git/config/force-push/worktree rules
+scripts/agent-shell-git-commands.mjs, scripts/agent-shell-git-options.mjs Git allowlist and .git/config/force-push/worktree rules
 scripts/agent-shell-commands.mjs npm/npx/node/cargo/gh/export/cd command validators
 scripts/agent-shell-policy.mjs role-aware shell policy, permission-event and pre-execution decisions
 scripts/agent-git-hardening.mjs --no-pager/fsmonitor/bareRepository/hooks Git hardening and config audit
-scripts/agent-git.mjs hardened worker Git wrapper enforcing the same allowlist
+scripts/agent-git.mjs hardened role-selectable Git wrapper enforcing the same allowlist
 scripts/agent-sandbox.mjs single-worktree restricted-network container invocation
 .opencode/plugins/agent-shell-guard.js OpenCode 2.1.4 permission/shell pre-execution hook
 sandbox/agent/Dockerfile reproducible agent sandbox image (no credentials, unprivileged)
@@ -1062,7 +1062,7 @@ When adding a layer or item operation, put lock and visibility semantics in `src
 - `npm run check:cycles` follows value imports and value re-exports across `src` and fails on any runtime import cycle; type-only cycles are ignored. `tests/cycleGate.test.ts` proves the parser, the directory-index resolution and the live-repository baseline.
 - `npm run check:actions` requires every remote `uses:` reference in `.github/workflows` to be a full 40-character commit SHA with a `# <version>` comment, so a moved tag cannot change the release build. `tests/actionPins.test.ts` proves the tag, branch, short-SHA and missing-comment failures. The bump procedure is in `docs/releasing.md`.
 - `npm run check:affected` maps changed files (against a base ref plus staged, unstaged and untracked files) to focused suites: UI to browser suites, save/page/source to `tests/robustness/`, Rust to `cargo fmt --check`/`cargo check`/`cargo test --lib`, visual/docs-capture to `test:visual` and the docs-capture dry run. Unknown, global, config, shared and failed-diff inputs fall back conservatively to every focused suite. `tests/affectedRules.test.ts` proves the mapping, base-ref/working-tree collection and conservative fallback.
-- `tests/agentShellGuard.test.ts` runs the attack and normal command corpora through the pure shell parser/policy and checks role separation, chains, subshells, env prefixes, base64-like encodings and the plugin wiring; `tests/agentSecurityPolicy.test.ts` and `tests/agentSecurityHardening.test.ts` prove the OpenCode allowlist/policies, model pin and no-subagent-depth drift, protected Meta-path intent, CODEOWNERS coverage, no secret-shaped strings, plugin loading, Git hardening, worktree force-removal blocking and sandbox arguments.
+- `tests/agentShellGuard.test.ts` runs the attack and normal command corpora through the pure shell parser/policy and checks role separation, chains, subshells, env prefixes, base64-like encodings and the plugin wiring; `tests/agentShellSecurityRegression.test.ts` covers Git option/secret-path hardening, full-command `tool.execute.before` enforcement, `gh auth status` token exposure, role-selectable `agent-git`, and merged-config alignment; `tests/agentSecurityPolicy.test.ts` and `tests/agentSecurityHardening.test.ts` prove the OpenCode allowlist/policies, model pin and no-subagent-depth drift, protected Meta-path intent, CODEOWNERS coverage, no secret-shaped strings, plugin loading, Git hardening, worktree force-removal blocking and sandbox arguments.
 - `tests/gateSteps.test.ts` proves the shared gate catalogue, local/full/CI channel parity (a step missing on either side fails), one coverage run and one `tsc --noEmit` per lane, ordered dependencies, bounded concurrency, fail-fast and non-fail-fast scheduling, exclusive full steps and the CI workflow wiring. `npm run lint` includes `scripts/`.
 - `npm run workflow:metrics` collects read-only CI/PR workflow metrics (`--input` reads a local fixture without network or secrets); `tests/workflowMetrics.test.ts` proves the deterministic parsers and aggregation, including explicit unavailable local-only fields. The baseline is recorded in `docs/plan/agent-workflow-handover.md`.
 - The `Review verdict` CI job runs `scripts/review-verdict.mjs` on `pull_request` and `merge_group` events. It requires a `<!-- gridscalr-review -->` PR comment whose `Reviewed-commit` is the current head SHA, whose `Verdict` is `pass` or `pass-with-findings`, and whose `Open P1/P2` is `none`; the latest marked comment wins. It is in observe mode until the repository variable `REVIEW_VERDICT_ENFORCE=true`; `tests/reviewVerdict.test.ts` proves valid, stale, fail, missing, wrong-SHA, open-P1/P2 and latest-wins cases.

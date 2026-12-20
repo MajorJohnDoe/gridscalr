@@ -96,8 +96,8 @@ How to run one phase:
    `git worktree add ../gridscalr-<slug> -b <branch> origin/main`), lock it with
    `git worktree lock --reason "phase #<N>" <path>`, verify the locked entry in
    `git worktree list --porcelain`, and run `npm run setup:worktree` in it. Use
-   the hardened Git helper (`node scripts/agent-git.mjs <args>`) for helper-safe
-   Git operations and never force worktree or branch removal. For a Foundation
+   the hardened Git helper (`node scripts/agent-git.mjs --agent conductor <args>`)
+   for helper-safe Git operations and never force worktree or branch removal. For a Foundation
    phase, a Meta change, or an unclear scope/product decision, post the plan and
    wait for explicit user approval before spawning. For a large phase, spawn
    parallel read-only investigation subagents first and consolidate their
@@ -253,8 +253,8 @@ Work only on this phase. Do not start another phase. Read
 `docs/agent-security.md` as well: you have branch work/branch push only, cannot
 merge, push `main`, create or push tags, dispatch workflows, publish a release,
 write `.git`, change Git config/hooks/filters or read secrets, and a worktree is
-not a security boundary. Use `node scripts/agent-git.mjs <args>` for hardened
-Git operations where practical.
+not a security boundary. Use `node scripts/agent-git.mjs --agent worker <args>` for
+hardened Git operations where practical.
 
 Work in the worktree the conductor created for {BRANCH}. Run every command there,
 including the commit and the push, and read AGENTS.md from that worktree. Never

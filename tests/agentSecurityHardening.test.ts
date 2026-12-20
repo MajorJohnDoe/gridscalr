@@ -42,6 +42,8 @@ describe("OpenCode shell guard plugin", () => {
       timeout?: number;
       shell?: string;
       env?: Record<string, string>;
+      tool?: string;
+      input?: { command?: string };
     }
     const hooks: Record<string, (event: HookEvent) => void> = {};
     const ctx = {
@@ -49,6 +51,12 @@ describe("OpenCode shell guard plugin", () => {
       permission: {
         hook: async (name: string, callback: (event: HookEvent) => void) => {
           hooks[name] = callback;
+          return { dispose: async () => {} };
+        },
+      },
+      tool: {
+        hook: async (name: string, callback: (event: HookEvent) => void) => {
+          hooks[`tool:${name}`] = callback;
           return { dispose: async () => {} };
         },
       },
@@ -62,6 +70,7 @@ describe("OpenCode shell guard plugin", () => {
     await module.default.setup(ctx);
     expect(module.default.id).toBe("gridscalr.agent-shell-guard");
     expect(hooks.evaluate).toBeTypeOf("function");
+    expect(hooks["tool:execute.before"]).toBeTypeOf("function");
     expect(hooks["shell:create.before"]).toBeTypeOf("function");
     const denied: HookEvent = {
       action: "shell",
@@ -95,6 +104,18 @@ describe("OpenCode shell guard plugin", () => {
       shell: "/bin/bash",
       env: {},
     };
+    const poisonedToolCall: HookEvent = {
+      tool: "shell",
+      agent: "worker",
+      input: { command: "export GIT_CONFIG_COUNT=1 && git status" },
+    };
+    expect(() => hooks["tool:execute.before"](poisonedToolCall)).toThrow(/GridScalr agent guard/);
+    const normalToolCall: HookEvent = {
+      tool: "shell",
+      agent: "worker",
+      input: { command: "npm run check:local" },
+    };
+    expect(() => hooks["tool:execute.before"](normalToolCall)).not.toThrow();
     hooks["shell:create.before"](shellEvent);
     expect(shellEvent.env?.GIT_CONFIG_COUNT).toBe("4");
     expect(shellEvent.env?.GIT_CONFIG_KEY_0).toBe("core.fsmonitor");
@@ -102,6 +123,7 @@ describe("OpenCode shell guard plugin", () => {
     expect(shellEvent.env?.GIT_TERMINAL_PROMPT).toBe("0");
     const source = read(".opencode/plugins/agent-shell-guard.js");
     expect(source).toContain('ctx.permission.hook("evaluate"');
+    expect(source).toContain('ctx.tool.hook("execute.before"');
     expect(source).toContain('event.effect = "deny"');
   });
 });

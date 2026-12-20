@@ -41,7 +41,7 @@ export function evaluatePermissionEvent(
   options?: { root?: string },
 ): GuardDecision;
 export function evaluateToolBeforeEvent(
-  event: { tool?: string; input?: { command?: string } },
+  event: { tool?: string; agent?: string; input?: { command?: string } },
   options?: { agent?: string; root?: string },
 ): GuardDecision;
 export function evaluateGitArgs(
