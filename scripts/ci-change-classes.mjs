@@ -65,15 +65,22 @@ export function classifyChanges(files) {
 
 /**
  * Resolves the commit range and whether every tracked file must be treated as
- * changed. A pull request uses its base and head SHAs; a push uses `before` and
- * `sha`. A first push (`before` is all zeros or empty) and a malformed pull
- * request fall back to the whole tree, which is the safe direction: it runs
- * every lane instead of skipping one.
+ * changed. A pull request uses its base and head SHAs; a merge group uses its
+ * base and head SHAs; a push uses `before` and `sha`. A first push (`before` is
+ * all zeros or empty) and a malformed pull request or merge group fall back to
+ * the whole tree, which is the safe direction: it runs every lane instead of
+ * skipping one.
  */
-export function resolveDiffRange({ eventName, before, sha, pullRequest }) {
+export function resolveDiffRange({ eventName, before, sha, pullRequest, mergeGroup }) {
   if (eventName === "pull_request") {
     const base = pullRequest?.base?.sha;
     const head = pullRequest?.head?.sha;
+    if (!base || !head) return { base: null, head: sha ?? "", allFiles: true };
+    return { base, head, allFiles: false };
+  }
+  if (eventName === "merge_group") {
+    const base = mergeGroup?.base_sha;
+    const head = mergeGroup?.head_sha;
     if (!base || !head) return { base: null, head: sha ?? "", allFiles: true };
     return { base, head, allFiles: false };
   }
@@ -152,6 +159,7 @@ function main() {
       before: event.before,
       sha: process.env.GITHUB_SHA ?? event.after,
       pullRequest: event.pull_request,
+      mergeGroup: event.merge_group,
     });
     const files = changedFiles(range);
 

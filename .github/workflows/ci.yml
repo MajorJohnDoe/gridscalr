@@ -6,6 +6,8 @@ on:
   pull_request:
     # `ready_for_review` is what turns a draft pull request into the full lane.
     types: [opened, synchronize, reopened, ready_for_review]
+  # Merge queue runs the same checks on the combined main + queued PR group.
+  merge_group:
   # Manual reruns, e.g. the packaged tile-path probe on the Windows WebView2
   # and macOS WKWebView runners (#389). A dispatch has no diff range, so the
   # changes job classifies every file and the desktop matrix runs.
@@ -71,6 +73,43 @@ jobs:
           path: dependency-reports/
           if-no-files-found: ignore
           retention-days: 14
+
+  review-verdict:
+    name: Review verdict
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Runs on every PR and merge group with no path filter. The check reads the
+    # `<-- gridscalr-review -->` PR comment and fails closed once
+    # REVIEW_VERDICT_ENFORCE=true; before that it runs in observe mode.
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      - name: Check the review verdict for the head commit
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REVIEW_VERDICT_ENFORCE: ${{ vars.REVIEW_VERDICT_ENFORCE }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.sha }}
+        run: |
+          # Run the script from the base commit, never from the pull request
+          # under test. During the rollout PR that first adds the script, the
+          # base has no copy yet, so that candidate uses its own copy once.
+          if [ -n "$BASE_SHA" ] && git cat-file -e "$BASE_SHA:scripts/review-verdict.mjs" 2>/dev/null; then
+            git show "$BASE_SHA:scripts/review-verdict.mjs" > "$RUNNER_TEMP/review-verdict.mjs"
+            node "$RUNNER_TEMP/review-verdict.mjs"
+          else
+            node scripts/review-verdict.mjs
+          fi
 
   frontend:
     name: Frontend tests and build
