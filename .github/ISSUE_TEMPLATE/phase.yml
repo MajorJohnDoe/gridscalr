@@ -1,0 +1,78 @@
+name: Phase or Foundation issue
+description: A scoped phase of an epic or a Foundation workstream change
+title: "feat: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this for a phase of a multi-issue effort or a Foundation change.
+        Keep problem, scope, non-goals and acceptance criteria in the issue;
+        implementation detail and verification belong in the pull request.
+
+  - type: dropdown
+    id: tier
+    attributes:
+      label: Risk tier
+      options:
+        - Foundation
+        - Feature
+        - Meta (workflow, CI, agent rules, security, tests or release tooling)
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What is wrong or missing, and why does it matter?
+    validations:
+      required: true
+
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope
+      description: What is included in this phase?
+    validations:
+      required: true
+
+  - type: textarea
+    id: non_goals
+    attributes:
+      label: Non-goals
+      description: What must not change in this phase?
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Numbered acceptance criteria
+      placeholder: |
+        1. ...
+        2. ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: module_map
+    attributes:
+      label: Module map (Foundation and large phases)
+      description: Planned files, modules, tests and docs; or "not applicable".
+
+  - type: textarea
+    id: stack_plan
+    attributes:
+      label: Stack or PR split plan
+      description: Planned layers or small PRs if the phase is over about 1 500 changed lines or 20 files.
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I checked open issues, the roadmap and docs/plan/foundation-findings.md for duplicates.
+          required: true
+        - label: The scope is one phase, not several unrelated changes.
+          required: true

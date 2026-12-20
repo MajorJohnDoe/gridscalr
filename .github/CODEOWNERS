@@ -1,1 +1,12 @@
+# Default owner for the repository.
 * @MajorJohnDoe
+
+# Meta surfaces: changes govern agents, CI, tests, security and releases and
+# require the Meta risk tier plus explicit human approval of the exact head SHA.
+/.github/ @MajorJohnDoe
+/.opencode/ @MajorJohnDoe
+/AGENTS.md @MajorJohnDoe
+/docs/plan/conductor-prompt.md @MajorJohnDoe
+/security/ @MajorJohnDoe
+/scripts/ @MajorJohnDoe
+/tests/ @MajorJohnDoe

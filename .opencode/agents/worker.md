@@ -1,5 +1,5 @@
 ---
-description: GridScalr phase worker. Implements one issue on a branch and opens a PR. Cannot merge or push main.
+description: GridScalr phase worker. Implements one issue locally, hands off for review, then pushes one ready PR. Cannot merge or push main.
 mode: subagent
 model: opencode-go/deepseek-v4.1-flash
 permissions:
@@ -33,7 +33,10 @@ Vitest. Create no second worktree.
 
 Work only on this issue. Do not start another phase, do not spawn a subagent,
 and do not ask the user questions — a phase that needs a decision returns
-`STATUS: blocked` with the decision it needs.
+`STATUS: blocked` with the decision it needs. Keep the short `.planning/<phase>/`
+ledger required by the `phase-ledger` skill (gitignored and never committed):
+update `task_plan.md`, `findings.md` and `progress.md` after each meaningful
+step so a compacted or fresh session can resume from git plus the ledger.
 
 Create a branch from current `main` and implement the issue scope and its
 acceptance criteria:
@@ -50,22 +53,30 @@ acceptance criteria:
 
 Run the local gate and the focused suites for what changed:
 
-- `npm run check:local` before the push: guards, docs, format, lint, i18n,
+- `npm run check:local` before handing off: guards, docs, format, lint, i18n,
   themes, `tsc`, the full unit suite and the build;
-- `npm run check:full` once before marking the PR ready: the dependency audit,
-  every browser and accessibility suite, the performance budget and Rust;
+- `npm run check:full` once before returning `local-ready`: the dependency
+  audit, every browser and accessibility suite, the performance budget and Rust;
 - the focused suites this change can break, as listed in `AGENTS.md`
   (`tests/robustness/` for save, lease, recovery and path work; `test:visual` and
   the matching browser suite for rendered or interaction changes;
   `tauri build -- --no-bundle` once for desktop shell changes; `docs:capture`
   when a captured screen changed).
 
-Open the PR as a draft, push the green candidate once and mark it ready so the
-full CI lane runs on that exact head SHA. Do not push each intermediate fix. You
-never merge, never push `main`, and never review your own work — the conductor
-runs the independent review and merges.
+Commit the complete candidate locally with a conventional message and return
+`STATUS: local-ready` with the branch, local commit SHA, checks, findings and
+handover summary. **Do not push and do not open a PR yet.** The conductor runs
+the independent reviewer on that exact local commit. If the conductor returns
+verified P1/P2 findings, fix them locally, re-run the affected checks, commit,
+and return `local-ready` again for a delta re-review. Only after the conductor
+reports the local verdict as `pass` or `pass-with-findings` do you push the
+branch once and open a **ready** PR (not a draft) linked to the issue; the full
+CI lane runs on that exact head SHA. Draft is reserved for deliberate WIP
+requested by the conductor. Do not push each intermediate fix.
 
-Return only the structured result: status, issue, branch, PR, commit, checks run,
-findings, and the next step. If the same failure persists after two attempts, or
-the work needs a product decision, return `STATUS: blocked` with the failing step
-and the first error line. Do not spin.
+You never merge, never push `main`, and never review your own work — the
+conductor runs the independent review and merges. Return only the structured
+result: status, issue, branch, PR (when opened), commit, checks run, findings,
+and the next step. If the same failure persists after two attempts, or the work
+needs a product decision, return `STATUS: blocked` with the failing step and the
+first error line. Do not spin.

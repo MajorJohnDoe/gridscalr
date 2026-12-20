@@ -26,6 +26,9 @@ coverage/
 exports/
 visual-regression-failures/
 
+# Worktree-local phase ledger (never commit)
+.planning/
+
 # Generated symbol catalogue, screenshots and local release artifacts
 artifacts/
 

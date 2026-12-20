@@ -21,6 +21,7 @@ conductor workflow in [`docs/plan/conductor-prompt.md`](../../docs/plan/conducto
 | `tdd` | Building a feature or fixing a bug test-first |
 | `prototype` | Answering a UI or state-model question with throwaway code |
 | `research` | Delegating reading to a background agent, with citations |
+| `phase-ledger` | Keeping the worktree-local task plan, findings and progress files across compaction or a fresh session |
 
 ## Provenance
 
@@ -57,6 +58,9 @@ have, and each was changed where the upstream assumptions do not hold here:
 - `research` writes to `docs/research/`.
 - `retro` routes each kind of improvement to the artifact this repository
   actually uses, and drops the `CODING_STANDARDS.md` convention.
+- `phase-ledger` is a local GridScalr skill, not an upstream adaptation; it
+  keeps the worktree-local task plan, findings and progress notes resumable
+  across compaction or a fresh session.
 
 ## Adding or updating a skill
 
