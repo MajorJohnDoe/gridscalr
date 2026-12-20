@@ -7,6 +7,9 @@
 /.opencode/ @MajorJohnDoe
 /AGENTS.md @MajorJohnDoe
 /docs/plan/conductor-prompt.md @MajorJohnDoe
+/docs/plan/agent-workflow-handover.md @MajorJohnDoe
+/docs/agent-security.md @MajorJohnDoe
 /security/ @MajorJohnDoe
 /scripts/ @MajorJohnDoe
 /tests/ @MajorJohnDoe
+/sandbox/ @MajorJohnDoe

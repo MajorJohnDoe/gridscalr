@@ -65,6 +65,7 @@ approval, or an explicit user stop.
 Read first:
 - AGENTS.md
 - docs/plan/conductor-prompt.md
+- docs/agent-security.md
 - the epic issue #{EPIC} and milestone {MILESTONE}
 - the plan/ADR for this effort
 - docs/plan/foundation-findings.md
@@ -93,15 +94,20 @@ How to run one phase:
    `--ff-only` as housekeeping, otherwise stop and report.
 3. Create the phase worktree from `origin/main` (the harness worktree tool, or
    `git worktree add ../gridscalr-<slug> -b <branch> origin/main`), lock it with
-   `git worktree lock --reason "phase #<N>" <path>`, and run
-   `npm run setup:worktree` in it. For a Foundation phase, a Meta change, or an
-   unclear scope/product decision, post the plan and wait for explicit user
-   approval before spawning. For a large phase, spawn parallel read-only
-   investigation subagents first and consolidate their findings into the plan.
-   Then spawn one fresh `worker` subagent for the phase there, in the
-   background. Only one phase may be in flight. Never check out a phase branch
-   in the primary checkout: the user and other sessions share it. Never reuse a
-   child session for a different issue.
+   `git worktree lock --reason "phase #<N>" <path>`, verify the locked entry in
+   `git worktree list --porcelain`, and run `npm run setup:worktree` in it. Use
+   the hardened Git helper (`node scripts/agent-git.mjs --agent conductor <args>`)
+   for helper-safe Git operations and never force worktree or branch removal. For a Foundation
+   phase, a Meta change, or an unclear scope/product decision, post the plan and
+   wait for explicit user approval before spawning. For a large phase, spawn
+   parallel read-only investigation subagents first and consolidate their
+   findings into the plan. Then spawn one fresh `worker` subagent for the phase
+   there, in the background. Only one phase may be in flight. Never check out a
+   phase branch in the primary checkout: the user and other sessions share it.
+   Never reuse a child session for a different issue. Role permissions keep the
+   conductor the only merge-intended role, the worker on branch work/branch
+   push only and the reviewer read-only; a worktree is not a security boundary
+   (see `docs/agent-security.md`).
 4. Give the child the worker prompt below with {PHASE}, {ISSUE}, {BRANCH} and
    the worktree path.
 5. Post one status line to the user (phase, issue, branch) and return to the
@@ -140,16 +146,20 @@ How to run one phase:
     (`git worktree remove <path>`), delete the branch (`git branch -d <branch>`)
     and run `git worktree prune`. Ask before removing anything with uncommitted
     or untracked files; never use force.
-11. Update the handover on `main` and the epic checklist. Start the handover
-    with a short state header (current phase, base SHA, next step, open
-    findings) followed by an append-only phase log. A single-issue run has no
-    handover file: the PR verdict is the record, so write one only when the
-    effort already has one. Push the handover before the next phase starts.
-12. Start the next phase once the handover commit is pushed, rather than waiting
-    for its CI run to finish. The next branch is cut from that pushed commit, so
-    the base is fixed and reviewable; if the handover run later fails, stop and
-    re-verify every branch cut from it before merging anything. A phase never
-    merges until its own PR and the `main` commit it is based on are both green.
+11. Update the handover and the epic checklist. Start the handover with a short
+    state header (current phase, base SHA, next step, open findings) followed by
+    an append-only phase log. A single-issue run has no handover file: the PR
+    verdict is the record, so write one only when the effort already has one.
+    Separate docs-only handover PRs are skipped to save CI runs; handover
+    updates ride the next phase PR (or the phase PR that changes the handover).
+    Never push a handover directly to `main`; open a branch PR if a standalone
+    change is needed.
+12. Start the next phase once the handover update is pushed in the phase/next
+    PR, rather than waiting for its CI run to finish. The next branch is cut from
+    that pushed commit, so the base is fixed and reviewable; if the handover run
+    later fails, stop and re-verify every branch cut from it before merging
+    anything. A phase never merges until its own PR and the `main` commit it is
+    based on are both green.
 
 Defensive review:
 - The worker STATUS is a claim, not proof.
@@ -239,7 +249,12 @@ Read before touching code:
 - docs/project-file.md, docs/limitations.md and docs/testing.md
 - the relevant source and tests
 
-Work only on this phase. Do not start another phase.
+Work only on this phase. Do not start another phase. Read
+`docs/agent-security.md` as well: you have branch work/branch push only, cannot
+merge, push `main`, create or push tags, dispatch workflows, publish a release,
+write `.git`, change Git config/hooks/filters or read secrets, and a worktree is
+not a security boundary. Use `node scripts/agent-git.mjs --agent worker <args>` for
+hardened Git operations where practical.
 
 Work in the worktree the conductor created for {BRANCH}. Run every command there,
 including the commit and the push, and read AGENTS.md from that worktree. Never
