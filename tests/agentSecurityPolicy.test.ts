@@ -154,9 +154,14 @@ describe("agent role configuration and protected intent", () => {
     for (const protectedPath of [
       ".github/workflows/ci.yml",
       ".opencode/agents/worker.md",
+      ".opencode/skills/verify/SKILL.md",
       "AGENTS.md",
+      "docs/plan/conductor-prompt.md",
+      "docs/evals/tasks.json",
+      "docs/reliability-checklist.md",
       "security/policy.json",
       "scripts/check-local.mjs",
+      "scripts/verification-evidence.mjs",
       "tests/agentShellGuard.test.ts",
     ]) {
       expect(
@@ -250,21 +255,56 @@ describe("agent role configuration and protected intent", () => {
     ).toBe(false);
   });
 
-  it("retains CODEOWNERS protection for Meta surfaces", () => {
+  it("retains CODEOWNERS and Meta-tier coverage for protected surfaces", () => {
     const codeowners = read(".github/CODEOWNERS");
+    const agents = read("AGENTS.md");
+    const prompt = read("docs/plan/conductor-prompt.md");
+    const protectedPaths = [
+      ".github/",
+      ".opencode/",
+      "AGENTS.md",
+      "docs/plan/conductor-prompt.md",
+      "security/",
+      "scripts/",
+      "tests/",
+    ];
     for (const path of [
-      "/.github/",
-      "/.opencode/",
-      "/AGENTS.md",
-      "/docs/plan/conductor-prompt.md",
+      ...protectedPaths,
       "/docs/agent-security.md",
-      "/security/",
-      "/scripts/",
-      "/tests/",
+      "/docs/plan/agent-workflow-handover.md",
+      "/docs/evals/",
+      "/docs/reliability-checklist.md",
       "/sandbox/",
     ]) {
-      expect(codeowners, path).toContain(path);
+      const needle = path.startsWith("/") ? path : `/${path}`;
+      expect(codeowners, needle).toContain(needle);
     }
+    for (const path of protectedPaths) {
+      expect(agents, `AGENTS.md Meta path ${path}`).toContain(path);
+      expect(prompt, `conductor prompt Meta path ${path}`).toContain(path);
+    }
+    expect(agents).toContain("explicit human approval");
+    expect(agents).toContain("Protected paths stay");
+    expect(prompt).toContain("explicit human approval");
+    expect(prompt).toContain("Protected paths stay editable");
+  });
+
+  it("proves review and evidence gates load their rules from the base commit", () => {
+    const workflow = read(".github/workflows/ci.yml");
+    for (const script of ["review-verdict.mjs", "verification-evidence.mjs"]) {
+      expect(workflow).toContain(`git cat-file -e "$BASE_SHA:scripts/${script}"`);
+      expect(workflow).toContain(`git show "$BASE_SHA:scripts/${script}"`);
+      expect(workflow).toContain(`node "$RUNNER_TEMP/${script}"`);
+      expect(workflow).not.toMatch(
+        new RegExp(`^\\s*node scripts/${script.replace(".", "\\.")}`, "m"),
+      );
+    }
+    expect(workflow).toContain("REVIEW_VERDICT_ENFORCE: ${{ vars.REVIEW_VERDICT_ENFORCE }}");
+    expect(workflow).toContain(
+      "VERIFICATION_EVIDENCE_MODE: ${{ vars.VERIFICATION_EVIDENCE_MODE }}",
+    );
+    expect(workflow).toContain('git cat-file -e "$BASE_SHA:scripts/reliability-checklist.mjs"');
+    expect(workflow).toContain('node "$RUNNER_TEMP/reliability-checklist.mjs" --base "$BASE_SHA"');
   });
 
   it("never commits credential-shaped strings in the new agent security files", () => {

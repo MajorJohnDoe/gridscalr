@@ -165,4 +165,9 @@ allowlist and its limits; a worktree is working isolation, not a security
 boundary. Return only the structured result: status, issue, branch, PR (when
 opened), commit, checks run, findings, and the next step. If the same failure
 persists after two attempts, or the work needs a product decision, return
-`STATUS: blocked` with the failing step and the first error line. Do not spin.
+`STATUS: blocked` with the failing step and the first error line. If the same
+failure persists after three failed fix attempts, stop and escalate to a human
+with the failing step and first error line. Do not spin. For a UI or flow
+change, run the `verify` skill and record evidence; if a property test uncovers
+a real product defect, record an owner issue and stop/report for decision rather
+than changing product behavior in a Meta PR.

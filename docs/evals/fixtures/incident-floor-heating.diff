@@ -1,0 +1,28 @@
+diff --git a/src/model/symbols/schematic/library/heating.ts b/src/model/symbols/schematic/library/heating.ts
+--- a/src/model/symbols/schematic/library/heating.ts
++++ b/src/model/symbols/schematic/library/heating.ts
+@@ -168,19 +168,19 @@ export const HEATING_SYMBOLS: SymbolDefinition[] = [
+         joinPaths(
+           linePath(2, 14, 14, 14),
+           linePath(14, 14, 14, 40),
+-          "Q 14 45 19 45",
+-          "Q 24 45 24 40",
++          "A 5 5 0 0 0 24 40",
+           linePath(24, 40, 24, 20),
+-          "Q 24 15 29 15",
+-          "Q 34 15 34 20",
++          "A 5 5 0 0 1 34 20",
+           linePath(34, 20, 34, 40),
+-          "Q 34 45 39 45",
+-          "Q 44 45 44 40",
++          "A 5 5 0 0 0 44 40",
+           linePath(44, 40, 44, 20),
+-          "Q 44 15 49 15",
+-          "Q 54 15 54 20",
++          "A 5 5 0 0 1 54 20",
+           linePath(54, 20, 54, 45),
+-          "Q 54 50 49 50",
++          "A 5 5 0 0 1 49 50",
+           linePath(49, 50, 2, 50),
+         ),
+       ),

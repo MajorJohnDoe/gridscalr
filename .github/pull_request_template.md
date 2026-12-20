@@ -18,6 +18,7 @@ exact head SHA in the chat before merging. -->
 - [ ] Export or report change
 - [ ] Desktop shell or file I/O change
 - [ ] Documentation only
+- [ ] UI/flow change: verify skill run with command + exit code + artifact/hash or explicit `none` in Verification evidence
 - [ ] New feature logic lives in a feature module; `App.ts`/`CanvasView.ts` only wire it
 - [ ] File budgets are respected; `npm run check:file-budgets` and `npm run check:modules` pass
 - [ ] Foundation findings register reviewed; new out-of-scope risks are in `docs/plan/foundation-findings.md`
@@ -53,8 +54,17 @@ Docs impact: <!-- "none", or "deferred — <what>", or list updated docs/screens
 - [ ] Schema or migration change: previous-schema fixture, migration tests and round-trip tests pass
 - [ ] Desktop shell change: `npm run tauri build -- --no-bundle` passes
 - [ ] Rendered or interaction change: matching browser suite, `test:visual`, `test:a11y`, `test:touch-targets`, `test:ui-scale`
+- [ ] UI/flow change verified with the verify skill (`.opencode/skills/verify/SKILL.md`): real app/harness run, changed surface exercised, observable output
 - [ ] Test build (only when requested): label and artifact path, e.g. `exports/test-releases/<label>/`
 - [ ] Manual test plan / steps and known risks or rollback
+
+## Verification evidence
+
+<!-- Required for every PR. One line per command, in the PR body or the head
+     commit message. Artifact is a repository-relative path, sha256:<64 hex>,
+     or the explicit word none. Do not leave the placeholders below. -->
+<!-- gridscalr-verification -->
+- command: | exit: | artifact:
 
 ## Notes for reviewers
 

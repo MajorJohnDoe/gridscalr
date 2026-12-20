@@ -104,13 +104,74 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.sha }}
         run: |
           # Run the script from the base commit, never from the pull request
-          # under test. During the rollout PR that first adds the script, the
-          # base has no copy yet, so that candidate uses its own copy once.
+          # under test. A rollout base that predates the script simply reports
+          # an observe notice instead of executing the PR's own copy.
           if [ -n "$BASE_SHA" ] && git cat-file -e "$BASE_SHA:scripts/review-verdict.mjs" 2>/dev/null; then
             git show "$BASE_SHA:scripts/review-verdict.mjs" > "$RUNNER_TEMP/review-verdict.mjs"
             node "$RUNNER_TEMP/review-verdict.mjs"
           else
-            node scripts/review-verdict.mjs
+            echo "::notice::Base commit $BASE_SHA has no review-verdict script yet (rollout); skipping."
+          fi
+
+  # Advisory verification evidence and reliability checklist jobs. Neither is
+  # a required check and neither has a path filter; they run on pull_request
+  # and merge_group (the scripts exit 0 on other events) and load their rules
+  # from the base commit, never the pull request under test.
+  verification-evidence:
+    name: Verification evidence
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      - name: Check verification evidence for the head commit
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERIFICATION_EVIDENCE_MODE: ${{ vars.VERIFICATION_EVIDENCE_MODE }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.sha }}
+        run: |
+          if [ -n "$BASE_SHA" ] && git cat-file -e "$BASE_SHA:scripts/verification-evidence.mjs" 2>/dev/null; then
+            git show "$BASE_SHA:scripts/verification-evidence.mjs" > "$RUNNER_TEMP/verification-evidence.mjs"
+            node "$RUNNER_TEMP/verification-evidence.mjs"
+          else
+            echo "::notice::Base commit $BASE_SHA has no verification-evidence script yet (rollout); skipping."
+          fi
+
+  reliability-checklist:
+    name: Reliability checklist
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      - name: Print advisory reliability checklist
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.sha }}
+        run: |
+          if [ -n "$BASE_SHA" ] && git cat-file -e "$BASE_SHA:scripts/reliability-checklist.mjs" 2>/dev/null; then
+            git show "$BASE_SHA:scripts/reliability-checklist.mjs" > "$RUNNER_TEMP/reliability-checklist.mjs"
+            node "$RUNNER_TEMP/reliability-checklist.mjs" --base "$BASE_SHA"
+          else
+            echo "::notice::Base commit $BASE_SHA has no reliability-checklist script yet (rollout); skipping."
           fi
 
   # Fast guards job. It always runs on every push and pull request: the fast

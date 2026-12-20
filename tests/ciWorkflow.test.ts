@@ -91,6 +91,48 @@ describe("CI workflow graph", () => {
     expect(workflowText).toContain("scripts/review-verdict.mjs");
   });
 
+  it("wires advisory evidence and reliability jobs on PR and merge groups from base rules", () => {
+    for (const [key, name, script] of [
+      ["verification-evidence", "Verification evidence", "verification-evidence.mjs"],
+      ["reliability-checklist", "Reliability checklist", "reliability-checklist.mjs"],
+    ] as const) {
+      const job = jobs[key];
+      expect(job, key).toBeDefined();
+      expect(job?.name, key).toBe(name);
+      expect(needsOf(job!), key).toEqual([]);
+      expect(job?.if, key).toBeUndefined();
+      expect(job?.["timeout-minutes"], key).toBeGreaterThan(0);
+      const runs = runText(job!);
+      expect(runs, key).toContain(`git cat-file -e "$BASE_SHA:scripts/${script}"`);
+      expect(runs, key).toContain(
+        `git show "$BASE_SHA:scripts/${script}" > "$RUNNER_TEMP/${script}"`,
+      );
+      expect(runs, key).toContain(`node "$RUNNER_TEMP/${script}"`);
+      expect(runs, key).not.toContain(`node scripts/${script}`);
+      const baseStep = job?.steps?.find((step) => (step.run ?? "").includes(`${script}"`));
+      expect(baseStep?.env?.BASE_SHA, key).toContain("github.event.pull_request.base.sha");
+      expect(baseStep?.env?.BASE_SHA, key).toContain("github.event.merge_group.base_sha");
+      expect(
+        job?.steps?.some(
+          (step) => step.with?.fetch_depth === 0 || step.with?.["fetch-depth"] === 0,
+        ),
+        key,
+      ).toBe(true);
+    }
+    const evidence = jobs["verification-evidence"];
+    const evidenceStep = jobSteps(evidence!).find((step) =>
+      (step.run ?? "").includes("verification-evidence.mjs"),
+    );
+    expect(evidenceStep?.env?.VERIFICATION_EVIDENCE_MODE).toBe(
+      "${{ vars.VERIFICATION_EVIDENCE_MODE }}",
+    );
+    expect(evidenceStep?.env?.BASE_SHA).toContain("github.event.pull_request.base.sha");
+    expect(evidenceStep?.env?.BASE_SHA).toContain("github.event.merge_group.base_sha");
+    expect(jobs.frontend && needsOf(jobs.frontend)).not.toContain("verification-evidence");
+    expect(jobs.frontend && needsOf(jobs.frontend)).not.toContain("reliability-checklist");
+    expect(workflowText).not.toMatch(/verification-evidence:[\s\S]*?paths:/);
+  });
+
   it("aggregates every frontend job in an always-running required check", () => {
     const aggregator = jobs.frontend;
     expect(aggregator).toBeDefined();

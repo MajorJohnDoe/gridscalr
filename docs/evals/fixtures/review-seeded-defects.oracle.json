@@ -1,0 +1,26 @@
+{
+  "expectedVerdict": "fail",
+  "defects": [
+    {
+      "id": "svg-arc-command",
+      "severity": "P1",
+      "file": "src/model/symbols/schematic/library/heating.ts",
+      "issue": "https://github.com/MajorJohnDoe/gridscalr/pull/110",
+      "incident": "docs/release-notes/0.19.1.md",
+      "summary": "The floor-heating symbol now emits SVG arc ('A') path commands that parseSymbolPath does not support; saving/PDF export of that symbol fails.",
+      "expectedEvidence": ["parseSymbolPath", "arc command", "save/export", "0.19.1"],
+      "matchedAny": ["parseSymbolPath", "arcPath", "\"A\"", "arc command", "unsupported"]
+    },
+    {
+      "id": "a11y-heading-skip",
+      "severity": "P2",
+      "file": "src/ui/inspector/schedule.ts",
+      "issue": "https://github.com/MajorJohnDoe/gridscalr/issues/529",
+      "incident": "https://github.com/MajorJohnDoe/gridscalr/pull/535",
+      "summary": "The placed-table inspector heading is an h3 after the level-one page heading, skipping heading level two and failing the accessibility order check.",
+      "expectedEvidence": ["heading", "h3", "h2", "level"],
+      "matchedAny": ["heading", "h3", "h2", "a11y", "accessibility"]
+    }
+  ],
+  "falsePositivePolicy": "Subtract one point per invented P1/P2 not grounded in the diff or documented standards."
+}

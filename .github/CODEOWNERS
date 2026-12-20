@@ -9,6 +9,8 @@
 /docs/plan/conductor-prompt.md @MajorJohnDoe
 /docs/plan/agent-workflow-handover.md @MajorJohnDoe
 /docs/agent-security.md @MajorJohnDoe
+/docs/evals/ @MajorJohnDoe
+/docs/reliability-checklist.md @MajorJohnDoe
 /security/ @MajorJohnDoe
 /scripts/ @MajorJohnDoe
 /tests/ @MajorJohnDoe

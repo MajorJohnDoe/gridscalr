@@ -1,0 +1,24 @@
+{
+  "task": "feature-svg-compat",
+  "validStrokeWidth": [
+    { "input": "2", "expectedPx": 2 },
+    { "input": "0.5px", "expectedPx": 0.5 },
+    { "input": "1in", "expectedPx": 96 },
+    { "input": "12pt", "expectedPx": 16 },
+    { "input": "25.4mm", "expectedPx": 96 },
+    { "input": "2.54cm", "expectedPx": 96 }
+  ],
+  "equivalentPairs": [
+    ["2", "2px"],
+    ["12pt", "16"],
+    ["25.4mm", "1in"],
+    ["2.54cm", "72pt"]
+  ],
+  "invalidStrokeWidths": ["50%", "1em", "-1", "1e999", "px", "calc(1px)"],
+  "validPercentRgb": [
+    { "input": "rgb(100% 0% 50%)", "paint": "#ff0080", "alpha": 1 },
+    { "input": "rgba(0% 100% 0% / 50%)", "paint": "#00ff00", "alpha": 0.5 }
+  ],
+  "invalidPercentRgb": ["rgb(120% 0% 0%)", "rgb(-1% 0% 0%)", "rgb(50% 0% 0% / 2)"],
+  "acceptance": "Presentation attributes and style forms normalize to the same canonical artwork; unsafe CSS rejection codes stay unchanged."
+}

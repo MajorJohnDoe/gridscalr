@@ -546,6 +546,9 @@ scripts/build-site.mjs build site-dist from site/, icons, screenshots and releas
 scripts/check-site.mjs link, asset, language parity, release and SEO checks for the built site
 scripts/msix-rules.mjs pure MSIX identity version, manifest rendering and packed-package comparison rules
 scripts/build-msix.mjs Windows MSIX layout assembly, makeappx pack/unpack verification and artifact size report
+scripts/verification-evidence.mjs PR/commit verification-evidence parser and base-commit CI check
+scripts/reliability-checklist.mjs advisory diff-triggered reliability checklist from real incidents
+scripts/eval-pack.mjs validator and runner helpers for the docs/evals task pack
 site/                  bilingual landing page and feature tour
 site/features/         English feature tour
 site/sv/funktioner/    Swedish feature tour
