@@ -54,6 +54,13 @@ describe("affected file classification", () => {
     }
   });
 
+  it("selects the robustness suite for project import model changes, not just ui", () => {
+    const plan = classifyAffectedFiles(["src/features/projectImport/model.ts"]);
+    expect(plan.fallback).toBe(false);
+    expect(plan.categories).toEqual(["save-page-source", "ui"]);
+    expect(plan.stepIds).toContain("robustness");
+  });
+
   it("maps Rust changes to cargo format, check and test steps", () => {
     for (const file of [
       "src-tauri/src/commands.rs",

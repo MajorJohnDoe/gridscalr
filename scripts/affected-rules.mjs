@@ -12,7 +12,7 @@ const SAVE_PAGE_SOURCE_PATTERNS = [
   /^src\/io\//,
   /^src\/model\/(?:pages|pageList|documents|integrity|types|metadata|layerHierarchy|schema\d+Integrity)\.ts$/,
   /^src\/state\//,
-  /^src\/features\/(?:saveIntegrity|sourceStorage|sessionRecovery|pageModel|projectIntegrity|conflictedCopies|projectPackage)\//,
+  /^src\/features\/(?:saveIntegrity|sourceStorage|sessionRecovery|pageModel|projectIntegrity|conflictedCopies|projectPackage|projectImport)\//,
   /^src\/app\/(?:projectImport|documentImport|packageFlows|sourceStorageHost|documentFlows|pageFlows|pageActions|sheetFlows|droppedDrawingFlows)/,
   /^tests\/robustness\//,
   /^fixtures\/legacy\//,

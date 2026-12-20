@@ -47,13 +47,14 @@
 - Added `npm run check:affected` (`scripts/affected-rules.mjs`, `scripts/check-affected.mjs`) with base-ref plus working-tree diff and conservative fallback for global/config/shared/unknown files or failed diffs.
 - Included `scripts/` in ESLint and fixed existing script lint findings without weakening rules or tests.
 - Added `scripts/workflow-metrics.mjs`/`workflow-metrics-rules.mjs` with deterministic parser/aggregation tests, read-only `gh`/git collection, offline `--input` fixtures and explicit unavailable local-only fields.
-- Updated `AGENTS.md`, `docs/plan/conductor-prompt.md`, `.opencode/agents/`, `.github/pull_request_template.md`, `docs/testing.md`, `docs/dialog-guidelines.md` and the architecture map for the new command contract.
+- Updated `AGENTS.md`, `CONTRIBUTING.md`, `docs/plan/conductor-prompt.md`, `.opencode/agents/`, `.github/pull_request_template.md`, `docs/testing.md`, `docs/dialog-guidelines.md` and the architecture map for the new command contract.
+- Review round 1 fix: updated `CONTRIBUTING.md` checks to the new contract (`check:local` + `check:affected`, `check:full` broad/release/offline with one coverage run replacing the unit step); added `src/features/projectImport/` to the save/page/source affected classification with a regression test.
 
 ### Modules
 - `scripts/gate-steps.mjs`, `scripts/gate-parity.mjs`, `scripts/gate-runner.mjs`, `scripts/check-local.mjs`, `scripts/run-gate.mjs`, `scripts/affected-rules.mjs`, `scripts/check-affected.mjs`, `scripts/workflow-metrics.mjs`, `scripts/workflow-metrics-rules.mjs` and their `.d.mts` declarations.
 - `.github/workflows/ci.yml`, `eslint.config.mjs`, `package.json`.
 - `tests/gateSteps.test.ts`, `tests/affectedRules.test.ts`, `tests/workflowMetrics.test.ts`.
-- Docs listed above and this handover.
+- `CONTRIBUTING.md`, docs listed above and this handover.
 
 ### Decisions
 - `npm run build` stays `tsc --noEmit && vite build`; the production build is the one type check per lane, so the duplicate standalone type-check step was removed rather than weakening `npm run build`.
@@ -63,10 +64,11 @@
 - Workflow-metrics durations exclude cancelled runs; review-to-merge uses GitHub reviews or verdict-comment timestamps; local-only worker context/compactions are explicit unavailable objects.
 
 ### Review
-- Reviewer: pending conductor review
-- Reviewed commit: pending local candidate
-- Verdict: pending
-- Open P1/P2: pending
+- Reviewer: conductor independent review (reviewer subagent)
+- Reviewed commit: f0eae88811373868ce94f608357a9347bf70609a (round 1)
+- Verdict: fail (round 1) — two P2 findings and three P3 notes returned for delta re-review
+- Round 1 resolution: P2 `CONTRIBUTING.md` stale check contract fixed locally; P2 epic #630 baseline already resolved by conductor's baseline comment; P3 `projectImport` affected classification fixed with test; P3 `.github/workflows/release.yml` direct dependency command deferred to rolling issue #639; pre-existing schema 1–33 doc lines remain #639.
+- Open P1/P2: none after local fix; delta re-review pending on review-fix commit
 
 ### Findings
 - None new. `docs/plan/foundation-findings.md` unchanged (no open rows added).
@@ -77,6 +79,7 @@
 - `check:affected`: `--list --base origin/main` confirmed conservative fallback (16 focused steps) because this change touches `scripts/`, `.github/`, config and shared files; focused mapping/CLI tests pass; `test:docs-capture` dry run passed 42 screenshots in 57 s.
 - `check:full` (new full channel, one coverage run replacing unit tests, one `tsc --noEmit` via build, full-only steps exclusive): pass, 33/33 steps in 569.5 s (9.5 min).
 - Focused tests: `npx vitest run tests/gateSteps.test.ts tests/affectedRules.test.ts tests/workflowMetrics.test.ts tests/localCiTooling.test.ts` — 4 files, 58 tests passed; `npx tsc --noEmit` passed; `eslint scripts` passed.
+- Review round 1 fix checks: `npx vitest run tests/affectedRules.test.ts` 11 tests passed; `npm run check:docs` passed (386 links, 92 images, 42 screenshots); new `check:local` passed 17/17 in 41.0 s (41 s wall).
 - CI: pending push after review.
 
 ### Next
