@@ -109,6 +109,20 @@ describe("CI diff range", () => {
     });
   });
 
+  it("uses the merge-group base and head SHAs", () => {
+    expect(
+      resolveDiffRange({
+        eventName: "merge_group",
+        mergeGroup: { base_sha: base, head_sha: head },
+      }),
+    ).toEqual({ base, head, allFiles: false });
+    expect(resolveDiffRange({ eventName: "merge_group", sha: head })).toEqual({
+      base: null,
+      head,
+      allFiles: true,
+    });
+  });
+
   it("uses before and sha for a push", () => {
     expect(resolveDiffRange({ eventName: "push", before: base, sha: head })).toEqual({
       base,
