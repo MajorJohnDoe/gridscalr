@@ -114,8 +114,6 @@ export function captureLabels(locale = "en") {
     if (typeof value !== "string") throw new Error(`Missing i18n key "${key}" for "${locale}".`);
     return value;
   };
-  const fromKey = (semantic) => t(CAPTURE_LABEL_KEYS[semantic]);
-
   const labels = {};
   for (const [semantic, key] of Object.entries(CAPTURE_LABEL_KEYS)) {
     labels[semantic] = t(key);

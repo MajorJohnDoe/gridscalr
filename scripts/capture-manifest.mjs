@@ -12,7 +12,7 @@
 export function serializeManifest(manifest) {
   const json = JSON.stringify(manifest, null, 2);
   return `${json.replace(
-    /[^\x00-\x7F]/g,
+    /[\u0080-\uffff]/g,
     (character) => `\\u${character.charCodeAt(0).toString(16).padStart(4, "0")}`,
   )}\n`;
 }

@@ -25,24 +25,6 @@ function line(page, x1, y1, x2, y2, width = 1, color = ink) {
   page.drawLine({ start: { x: x1, y: y1 }, end: { x: x2, y: y2 }, thickness: width, color });
 }
 
-function dashed(page, x1, y1, x2, y2, color = mid) {
-  const length = Math.hypot(x2 - x1, y2 - y1);
-  const steps = Math.max(1, Math.floor(length / 8));
-  for (let i = 0; i < steps; i += 2) {
-    const t0 = i / steps;
-    const t1 = Math.min(1, (i + 1) / steps);
-    line(
-      page,
-      x1 + (x2 - x1) * t0,
-      y1 + (y2 - y1) * t0,
-      x1 + (x2 - x1) * t1,
-      y1 + (y2 - y1) * t1,
-      0.7,
-      color,
-    );
-  }
-}
-
 function dimension(page, x1, y1, x2, y2, label, offset = 0) {
   const horizontal = Math.abs(y2 - y1) < 0.01;
   const nx = horizontal ? 0 : offset;

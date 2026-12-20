@@ -98,7 +98,7 @@ async function readRelease() {
   try {
     release = JSON.parse(await readFile(path, "utf8"));
   } catch (error) {
-    throw new Error(`site/release.json does not parse: ${error.message}`);
+    throw new Error(`site/release.json does not parse: ${error.message}`, { cause: error });
   }
   for (const field of [
     "version",

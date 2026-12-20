@@ -409,5 +409,6 @@ clamp to the viewport with a 16–32 px margin and keep the header reachable.
       24 px target and 44 px coarse pointer checks pass.
 - [ ] i18n keys added in all catalogs; user guide/help updated or `Docs impact:
       deferred` stated; dialogs' screenshots regenerated when visible UI changes.
-- [ ] Tests: focused UI tests, axe, touch-target and UI-scale gates; full
-      `check:local` (and `check:full` where rendered/browser/Rust gates apply).
+- [ ] Tests: focused UI tests, axe, touch-target and UI-scale gates;
+      `check:local` plus `check:affected`, and `check:full` for broad/release/offline
+      verification.

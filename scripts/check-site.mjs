@@ -818,7 +818,6 @@ const pages = [
   },
 ];
 
-const downloadUrl = `${baseUrl}/`;
 const sourceUrl = "https://github.com/MajorJohnDoe/gridscalr#install-and-run";
 
 const domCache = new Map();

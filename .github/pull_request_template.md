@@ -47,7 +47,8 @@ Docs impact: <!-- "none", or "deferred — <what>", or list updated docs/screens
 ## Verification
 
 - [ ] `npm run check:local` — result: <!-- pass or failure details -->
-- [ ] `npm run check:full` — result: <!-- pass or why only focused suites ran -->
+- [ ] `npm run check:affected` — result: <!-- pass, conservative fallback, or docs-only no focused suites -->
+- [ ] `npm run check:full` — result: <!-- pass for broad/release/offline verification, or why not required -->
 - [ ] Focused suites: <!-- commands and outcomes -->
 - [ ] Schema or migration change: previous-schema fixture, migration tests and round-trip tests pass
 - [ ] Desktop shell change: `npm run tauri build -- --no-bundle` passes

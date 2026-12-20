@@ -40,8 +40,9 @@ Classify the issue before starting, and apply the tier's loop:
   Rust/package or release tooling. Full loop, full gates, one independent review
   for the phase.
 - **Feature** — a new module or user-facing UI with no schema change. One issue,
-  one worktree, `check:local` before the push, `check:full` before handing off
-  the local candidate, and one independent review before merge.
+  one worktree, `check:local` plus `check:affected` before the push,
+  broad/release `check:full` when required, and one independent review before
+  merge.
 - **Small** — documentation, links, formatting, routine dependency bumps or a
   comparable fix. Direct pull request; the conductor runs the fast gate and
   reviews the diff itself.
@@ -156,8 +157,9 @@ answer the user from the state you have and queue the next phase.
    untracked, stop and ask the user. Summarize the phase ledger into the
    handover and remove the local `.planning` scratch files.
 9. Update the handover with the risk tier, phase, issue, PR, commit, completed
-   work, modules, decisions, findings, the `check:local`/`check:full` results,
-   a `### Review` section and the next phase. Put a short state header (current
+   work, modules, decisions, findings, the
+   `check:local`/`check:affected`/`check:full` results, a `### Review` section
+   and the next phase. Put a short state header (current
    phase, base SHA, next step, open findings) at the top and append the phase
    log below; update the epic checklist. Push the handover before the next phase
    starts. A single-issue run has no handover file: the PR verdict is the

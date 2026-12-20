@@ -139,7 +139,7 @@ async function enableRecorder(page) {
     async ({ module, viewport }) => {
       const perf = await import(/* @vite-ignore */ module);
       const longTasks = [];
-      let observer = null;
+      let observer;
       try {
         observer = new PerformanceObserver((list) => {
           for (const entry of list.getEntries())
@@ -551,7 +551,7 @@ const summary = {
   benchmark: "browser fallback, Chromium",
   profile: {
     requested: shapeName,
-    demo: Boolean(shape) ? null : first.project,
+    demo: shape ? null : first.project,
     pages: first.shape?.pages ?? null,
     items: first.shape?.items ?? null,
     documents: first.shape?.documents ?? null,

@@ -11,7 +11,7 @@ const output = resolve(outputDir, "industrial-plan.pdf");
 const doc = await PDFDocument.create();
 const font = await doc.embedFont(StandardFonts.Helvetica);
 const bold = await doc.embedFont(StandardFonts.HelveticaBold);
-const oblique = await doc.embedFont(StandardFonts.HelveticaOblique);
+await doc.embedFont(StandardFonts.HelveticaOblique);
 
 const C = Object.fromEntries(
   Object.entries(COLORS).map(([key, value]) => [key, rgb(value[0], value[1], value[2])]),
@@ -389,7 +389,6 @@ function drawDock(page, wall, opening) {
   const x = P(wall.x, 0).x;
   const y1 = P(wall.x, opening.from).y;
   const y2 = P(wall.x, opening.to).y;
-  const mid = (y1 + y2) / 2;
 
   // Sectional door leaf in the wall plane.
   for (let y = y1 + 4; y < y2 - 2; y += 7) {
@@ -1429,7 +1428,6 @@ function drawSitePlan() {
   for (const bay of PLAN.loadingBays) {
     const y1 = building.y + bay.y1;
     const y2 = building.y + bay.y2;
-    const y = (y1 + y2) / 2;
     rect(
       page,
       SP(building.x - 0.9, y1 - 0.4).x,

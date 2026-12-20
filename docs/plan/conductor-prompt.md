@@ -18,8 +18,9 @@ Use this workflow for Foundation, Feature and Meta work:
   Rust/package or release tooling. Full loop, full gates, an independent review
   per phase.
 - **Feature** — a new module or user-facing UI with no schema change. One
-  issue, one PR, `check:local` before the push, `check:full` before the local
-  handoff, and one independent review before merge.
+  issue, one PR, `check:local` plus `check:affected` before the push,
+  broad/release `check:full` when required, and one independent review before
+  merge.
 - **Meta** — CI workflows, `.opencode/**`, agent instructions and
   configuration, `docs/plan/conductor-prompt.md`, security policy,
   verification/check scripts, release/build tooling, or tests that are removed,
@@ -267,11 +268,18 @@ tests for page changes.
 {SCHEMA_ADDENDUM}
 
 Run the local gates:
-- `npm run check:local` before handing off: every guard script, documentation,
-  formatting, lint, translations, themes, `tsc`, the full unit suite and the
-  build;
-- `npm run check:full` once before returning `local-ready`: the dependency
-  audit, every browser and accessibility suite, the performance budget and Rust;
+- `npm run check:local` before handing off: the parallel fast lane — guards,
+  documentation, site build/check, formatting, lint, translations, themes, the
+  unit and robustness suites and the build (which includes the one
+  `tsc --noEmit`);
+- `npm run check:affected` before handing off: the focused suites selected by
+  the changed files against the base ref plus working tree, with a conservative
+  fallback for global/config/shared/unknown files and failed diffs;
+- `npm run check:full` for broad, release or offline CI-equivalent verification
+  (for example a gate/CI change, a release candidate, or when a focused suite
+  needs the full offline path): it runs the fast lane with one coverage run
+  instead of the unit step, then the dependency audit, browser/accessibility
+  suites, performance budget and Rust format/check/test;
 - the focused tests this phase can break, and the area-specific additions in
   AGENTS.md (`tests/robustness/` for save, lease, recovery and path work;
   `test:visual` and the matching browser suite for rendered or interaction
@@ -292,7 +300,7 @@ Do not merge.
 Write or update the effort handover only when the effort already has one, with a
 compact entry: risk tier, phase, issue, PR, commit, completed work,
 files/modules, decisions, findings, open questions,
-`check:local`/`check:full` results, next phase.
+`check:local`/`check:affected`/`check:full` results, next phase.
 
 Return only:
 STATUS: local-ready | pr-ready | blocked
@@ -399,7 +407,8 @@ repeat the review.
 
 ### Checks
 - check:local: <result>
-- check:full: <result>
+- check:affected: <result or not needed>
+- check:full: <result, when broad/release/offline verification ran>
 - CI: <fast/full lane, exact SHA>
 - Review verdict: <observe/pass, exact SHA>
 
@@ -412,7 +421,8 @@ repeat the review.
 The loop is bounded by a green local candidate, not by a clock.
 
 - **Review before push, one candidate per push.** Implement and commit locally,
-  run `check:local`, then `check:full`, fix locally, and let the conductor run
+  run `check:local` and `check:affected` (and `check:full` for broad, release or
+  offline CI-equivalent verification), fix locally, and let the conductor run
   the independent review on that exact local commit. Only a passing local verdict
   becomes the single push to a ready PR. A fix cycle means a new local candidate,
   a delta re-review and one new push, not a push per edit.

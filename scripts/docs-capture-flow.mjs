@@ -226,7 +226,7 @@ export async function captureDocumentation(page, { outputDir, base, locale = "en
         return;
       }
     }
-    document.activeElement instanceof HTMLElement ? document.activeElement.blur() : undefined;
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
   });
   await page.locator("#canvas-interaction").click({ position: { x: 8, y: 8 } });
   await page.waitForTimeout(150);
