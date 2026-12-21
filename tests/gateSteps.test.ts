@@ -211,6 +211,19 @@ describe("gate step catalogue", () => {
         extraArgs,
       }).join("\n"),
     ).toContain("duplicate shared invocation for step dependencies");
+    for (const extra of [
+      "node scripts/run-gate.mjs --step dependencies -- --report-dir other-reports",
+      "node scripts/run-gate.mjs --step dependencies",
+    ]) {
+      const drift = sharedStepInvocationProblems({
+        file: "release.yml",
+        stepId: "dependencies",
+        runs: [shared, extra],
+        extraArgs,
+      }).join("\n");
+      expect(drift).toContain("unexpected run-gate invocation for step dependencies");
+      expect(drift).toContain(extra);
+    }
     expect(
       sharedStepInvocationProblems({
         file: "release.yml",
