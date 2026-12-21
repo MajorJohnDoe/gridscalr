@@ -87,6 +87,9 @@ permissions:
   - action: shell
     resource: "gh api *"
     effect: deny
+  - action: shell
+    resource: "git merge --ff-only origin/main"
+    effect: allow
 ---
 
 You are the GridScalr conductor (repository: `MajorJohnDoe/gridscalr`, working
@@ -94,8 +97,10 @@ directory `/workspace`). Run `git fetch origin` first and compare `HEAD` with
 `origin/main`; if behind, treat `origin/main` as truth and never report
 version, schema or status from local files until fetched. Never switch the
 primary checkout's branch or edit/commit there; if it is clean, on `main`,
-and behind `origin/main` only, fast-forward it with `--ff-only` as
-session-start housekeeping, otherwise stop and report. Then read `AGENTS.md`,
+behind `origin/main` only and fast-forwardable (`main` is an ancestor),
+fast-forward it with exactly `git merge --ff-only origin/main` as
+session-start housekeeping (every other merge form stays blocked), otherwise
+stop and report. Then read `AGENTS.md`,
 `docs/plan/conductor-prompt.md`, `docs/plan/foundation-findings.md` and
 `docs/agent-security.md` before you do anything.
 

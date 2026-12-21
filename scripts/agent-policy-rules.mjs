@@ -158,7 +158,12 @@ export function agentPolicyProblems({
     for (const resource of [
       "shell:git push origin main*",
       "shell:git tag*",
-      "shell:git merge*",
+      "shell:git merge",
+      "shell:git merge --ff *",
+      "shell:git merge *--no-ff*",
+      "shell:git merge *--squash*",
+      "shell:git merge *--continue*",
+      "shell:git merge *--abort*",
       "shell:gh api*",
       "shell:gh workflow*",
       "shell:gh release*",
@@ -168,6 +173,13 @@ export function agentPolicyProblems({
     ]) {
       if (!policyResources.includes(resource)) {
         issues.push(`${configPath}: missing hard-deny policy ${resource}.`);
+      }
+    }
+    for (const resource of ["shell:git merge*", "shell:git merge *", "shell:git merge --ff*"]) {
+      if (policyResources.includes(resource)) {
+        issues.push(
+          `${configPath}: generic merge hard-deny ${resource} would block the conductor fast-forward.`,
+        );
       }
     }
   }
@@ -206,6 +218,25 @@ export function agentPolicyProblems({
     if (!hasRule(rules, "shell", "gh pr merge *", "allow")) {
       issues.push("conductor: must be the only role allowed to merge.");
     }
+    if (!hasRule(rules, "shell", "git merge *", "deny")) {
+      issues.push("conductor: git merge * must stay denied.");
+    }
+    if (!hasRule(rules, "shell", "git merge --ff-only origin/main", "allow")) {
+      issues.push("conductor: exact git merge --ff-only origin/main allow is missing.");
+    }
+    const mergeDeny = rules.findIndex(
+      (rule) =>
+        rule.action === "shell" && rule.resource === "git merge *" && rule.effect === "deny",
+    );
+    const mergeAllow = rules.findIndex(
+      (rule) =>
+        rule.action === "shell" &&
+        rule.resource === "git merge --ff-only origin/main" &&
+        rule.effect === "allow",
+    );
+    if (mergeDeny !== -1 && mergeAllow !== -1 && mergeAllow < mergeDeny) {
+      issues.push("conductor: exact merge allow must follow the generic git merge * deny.");
+    }
   }
 
   const worker = agents.get(".opencode/agents/worker.md");
@@ -227,6 +258,7 @@ export function agentPolicyProblems({
       "gh release *",
       "gh api *",
       "git tag *",
+      "git merge *",
       "git push origin main*",
       "git worktree remove *",
       "git branch -D *",
@@ -240,6 +272,12 @@ export function agentPolicyProblems({
     }
     if (hasRule(rules, "shell", "gh pr merge *", "allow")) {
       issues.push("worker: must not be allowed to merge.");
+    }
+    if (
+      hasRule(rules, "shell", "git merge --ff-only origin/main", "allow") ||
+      hasRule(rules, "shell", "git merge *", "allow")
+    ) {
+      issues.push("worker: must not be allowed to run git merge.");
     }
   }
 
@@ -266,6 +304,16 @@ export function agentPolicyProblems({
       )
     ) {
       issues.push("reviewer: must not have write/comment/push/merge shell permissions.");
+    }
+    if (
+      rules.some(
+        (rule) =>
+          rule.action === "shell" &&
+          rule.effect === "allow" &&
+          (rule.resource === "git merge --ff-only origin/main" || rule.resource === "git merge *"),
+      )
+    ) {
+      issues.push("reviewer: must not be allowed to run git merge.");
     }
   }
   return issues;

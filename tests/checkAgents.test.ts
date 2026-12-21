@@ -289,6 +289,31 @@ describe("agent model pin, permissions and subagent-depth baseline", () => {
     expect(agentPolicyProblems({ configText, agentTexts: conductor }).join("\n")).toContain(
       "conductor: edit * must stay denied",
     );
+    const mergeAllow = new Map(agentTexts);
+    mergeAllow.set(
+      ".opencode/agents/conductor.md",
+      mergeAllow
+        .get(".opencode/agents/conductor.md")!
+        .replace(
+          '  - action: shell\n    resource: "git merge --ff-only origin/main"\n    effect: allow',
+          "",
+        ),
+    );
+    expect(agentPolicyProblems({ configText, agentTexts: mergeAllow }).join("\n")).toContain(
+      "conductor: exact git merge --ff-only origin/main allow is missing",
+    );
+    const genericPolicy = JSON.parse(configText) as { policies: { resource?: string }[] };
+    genericPolicy.policies = genericPolicy.policies.map((rule) =>
+      rule.resource === "shell:git merge *--no-ff*"
+        ? { ...rule, resource: "shell:git merge*" }
+        : rule,
+    );
+    expect(
+      agentPolicyProblems({
+        configText: JSON.stringify(genericPolicy),
+        agentTexts,
+      }).join("\n"),
+    ).toContain("generic merge hard-deny shell:git merge* would block the conductor fast-forward");
     const config = JSON.parse(configText) as { permissions: unknown[] };
     config.permissions = config.permissions.filter(
       (rule) => (rule as { action: string }).action !== "shell",
