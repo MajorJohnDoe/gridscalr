@@ -2,10 +2,10 @@
 
 ## State
 
-- Current phase: Phase C combined (#630) — AGENTS.md slimming + `check:agents`, stacked PR policy, supply-chain/release hardening, eval/retro cadence
-- Base SHA: e8775cca08000410b4ca6889346756cde7fa190b
-- Next step: Phase C complete / open follow-up #638 pilots / remaining manual GitHub settings
-- Open findings: none in the register; the owner-approved deferral of the B5 effort/subagent/DSH pilots remains open in #638 and the rolling P3 backlog is #639.
+- Current phase: #639 P3 residuals cleanup (Meta) — release dependency gate through the shared catalogue and stale schema 1–34 docs
+- Base SHA: 973157058facc84e9af0217eec8a01f6ac4be80a
+- Next step: #639 cleanup merge approval / next container or product backlog choice; remaining manual GitHub settings; #638 read-only-subagent and DSH pilots
+- Open findings: none in the register; #630 is closed and Phase C is merged; #638 remains open with the effort comparison skipped and the read-only-subagent/DSH pilots remaining; #639 stays open until this cleanup merges.
 
 Separate docs-only handover PRs are skipped to save CI runs; handover updates
 ride the phase or next phase PR.
@@ -313,8 +313,9 @@ the 61.6 s sequential baseline above.
 
 - Risk tier: Meta
 - Issue: #630 (combined Phase C; references open follow-up #638; does not close #638)
-- PR: pending independent review (ready PR opened after the local verdict; references #630 and #638)
-- Commit: pending local candidate
+- PR: #645 (squash merged; closed #630 and references open follow-up #638)
+- Commit: 973157058facc84e9af0217eec8a01f6ac4be80a (squash commit)
+- Reviewed head: b8fc2ed32a1763db4a611ab4cc02fb488e1632fa
 - Schema: unchanged
 
 ### Completed
@@ -346,8 +347,10 @@ the 61.6 s sequential baseline above.
 - P3 resolution: root `AGENTS.md` is now `236` lines / `15,119` bytes (comfortable margin under 150–250 / 15 KB); updated the stale Phase C size references in this handover from 15,355/15,359 to 15,119 bytes.
 
 ### Review
-- Independent review round 1 on `9bc4cb05f6117c64d0ac8f780e89914cae3dc91b`: `fail` (one verified P2 relocated rules, one P3 stale counts); fixed in a new local commit for delta re-review.
-- Independent review: pending delta re-review on the new local candidate.
+- Independent review round 1 on `9bc4cb05f6117c64d0ac8f780e89914cae3dc91b`: `fail` (one verified P2 relocated rules, one P3 stale counts); fixed in local commits for delta re-review.
+- Reviewed commit: b8fc2ed32a1763db4a611ab4cc02fb488e1632fa
+- Verdict: pass on the final reviewed head; Meta merge approved and squash-merged as `97315705`
+- Open P1/P2: none
 
 ### Findings
 - No new product defect or open `docs/plan/foundation-findings.md` row; no out-of-scope findings. Open follow-up #638 and P3 backlog #639 remain.
@@ -361,9 +364,40 @@ the 61.6 s sequential baseline above.
 - `npm run check:local` — passed 18/18 steps in 39.8 s (concurrency 4), including `check:agents` (236 lines / 15,119 bytes), 325 test files / 3,899 tests, robustness and one `tsc --noEmit` via build.
 - Parent `check:affected` 16/16 in 551.3 s and `check:full` 34/34 in 473.5 s remain applicable per the conductor instruction (round-1 delta is focused rules/docs only, no gate/workflow/behavior change).
 - No tag, GitHub Release, release upload, GitHub setting, network/telemetry dependency, model pin/effort/subagent-depth change, product behavior/schema change or new dependency was made; #638 remains open; external action SHAs remain the verified pinned values.
+- Merged facts: PR #645 squash-merged to `973157058facc84e9af0217eec8a01f6ac4be80a`; reviewed head `b8fc2ed32a1763db4a611ab4cc02fb488e1632fa`; CI run `50757698419`, CodeQL run `50757698512` and MSIX run `50757698354`; #630 closed; #638 remains open with the effort comparison skipped and the read-only-subagent/DSH pilots remaining.
 
 ### Next
 - Phase C complete / open follow-up #638 pilots / remaining manual GitHub settings (immutable releases, CodeQL/dependency-review/secret-scanning/Scorecard settings, observe->enforce decisions, separate identities checklist); Meta merge approval of the exact head SHA.
 
 ### Phase C after merge
-- Phase C complete; #638 remains open for the deferred pilots; handover state refreshes ride the next phase PR (separate docs-only handover PRs skipped).
+- Phase C complete and merged as `973157058facc84e9af0217eec8a01f6ac4be80a` (PR #645); #630 closed; #638 remains open with the effort comparison skipped and the read-only-subagent/DSH pilots remaining; handover state refreshes ride the next phase PR (separate docs-only handover PRs skipped).
+
+## P3 cleanup — #639
+
+- Risk tier: Meta
+- Issue: #639
+- PR: pending independent review (ready PR opened after the local verdict)
+- Commit: pending local candidate
+- Schema: unchanged
+
+### Completed
+- Routed `.github/workflows/release.yml`'s dependency gate through `node scripts/run-gate.mjs --step dependencies -- --report-dir dependency-reports`, sharing the `scripts/gate-steps.mjs` definition with CI while keeping the `dependency-audit` artifact, report directory and `build` dependency on the gate.
+- Added `sharedStepInvocationProblems()` in `scripts/gate-parity.mjs` and extended `tests/gateSteps.test.ts`/`tests/workflowHardening.test.ts`; a missing, duplicated or direct dependency invocation now fails, and `release.yml` is pinned to the shared invocation and artifact wiring.
+- Updated stale schema 1–33 migration corpus/current-schema wording to 1–34 in `docs/testing.md` and `docs/architecture.md` (including the 33 → 34 migration and `tests/schema34.test.ts`), plus the gate documentation for the release dependency invocation.
+- Updated the handover with Phase C merged facts and the current #639 state; `tests/agentSecurityHardening.test.ts` pins the new state and merged facts.
+
+### Decisions
+- Keep the release `dependencies` job's report directory (`dependency-reports`), artifact name `dependency-audit`, `if: always()` upload and `build` dependency unchanged; only the invocation routes through the shared catalogue.
+- Leave historical release notes, plans, archives and unrelated docs untouched; only the two #639 rows and direct doc accuracy for the release gate changed.
+
+### Checks
+- Focused Vitest: `npx vitest run tests/agentSecurityHardening.test.ts tests/gateSteps.test.ts tests/workflowHardening.test.ts tests/ciWorkflow.test.ts tests/actionPins.test.ts` — 5 files, 58 tests passed.
+- `npm run check:actions`: pass (79 pinned references across 17 actions).
+- `npm run check:docs`: pass (410 links, 92 images, 42 screenshots).
+- `npm run check:local`: pass 18/18 steps in 40.9 s (concurrency 4), including 325 test files / 3,901 tests, robustness, docs and one `tsc --noEmit` via build; rerun on the final docs log pass 18/18 in 42.8 s.
+- `npm run check:affected -- --base origin/main --concurrency 4`: conservative fallback selected all 16 focused steps because `.github/`, `scripts/` and tests changed; pass 16/16 in 557.9 s (accessibility, browser/UI/touch/visual suites, docs-capture dry run and Rust format/check/test).
+- `npm run check:full`: pass 34/34 steps in 480.5 s with one coverage run replacing unit tests, dependency audit (2.4 s), performance budget, browser/accessibility/touch/visual suites and Rust format/check/test.
+- `node scripts/reliability-checklist.mjs --base origin/main`: 1 advisory row (`agent-workflow-gates`); addressed by `check:local`, `check:affected` and `check:full`.
+
+### Next
+- Independent review, then Meta merge approval of the exact head SHA.

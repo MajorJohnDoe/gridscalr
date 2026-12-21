@@ -2,6 +2,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
+import { sharedStepInvocationProblems } from "../scripts/gate-parity.mjs";
 
 interface WorkflowStep {
   name?: string;
@@ -142,6 +143,27 @@ describe("workflow hardening invariants", () => {
     expect(jobSteps.some((step) => step.with?.name === "gridscalr-checksums")).toBe(true);
     expect(jobSteps.some((step) => step.with?.name === "gridscalr-sbom")).toBe(true);
     expect(executableText(text)).not.toMatch(/gh release create|git tag|gh release edit/);
+  });
+
+  it("routes the release dependency gate through the shared gate catalogue", () => {
+    const workflow = loadWorkflow("release.yml");
+    const job = workflow.jobs?.dependencies;
+    expect(job?.name).toBe("Dependency advisory gate");
+    const jobSteps = steps(job);
+    expect(
+      sharedStepInvocationProblems({
+        file: "release.yml",
+        stepId: "dependencies",
+        runs: jobSteps.map((step) => step.run ?? "").filter(Boolean),
+        extraArgs: ["--report-dir", "dependency-reports"],
+      }),
+    ).toEqual([]);
+    const upload = jobSteps.find((step) => step.with?.name === "dependency-audit");
+    expect(upload?.if).toBe("always()");
+    expect(upload?.with?.path).toBe("dependency-reports/");
+    expect(upload?.with?.["if-no-files-found"]).toBe("ignore");
+    expect(String(upload?.uses ?? "")).toMatch(/^actions\/upload-artifact@[0-9a-f]{40}$/);
+    expect(workflow.jobs?.build?.needs).toBe("dependencies");
   });
 
   it("adds CodeQL for JS/TS and Rust, dependency review and optional Scorecard", () => {

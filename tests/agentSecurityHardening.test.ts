@@ -348,9 +348,9 @@ describe("agent security documentation and handover", () => {
   it("records merged B1/B2/B3 facts and the append-only Phase C state in the handover", () => {
     const handover = read("docs/plan/agent-workflow-handover.md");
     for (const phrase of [
-      "Current phase: Phase C combined (#630)",
-      "Base SHA: e8775cca08000410b4ca6889346756cde7fa190b",
-      "Next step: Phase C complete / open follow-up #638 pilots / remaining manual GitHub settings",
+      "Current phase: #639 P3 residuals cleanup (Meta)",
+      "Base SHA: 973157058facc84e9af0217eec8a01f6ac4be80a",
+      "Next step: #639 cleanup merge approval / next container or product backlog choice",
       "## Phase B2",
       "Issue: #635",
       "Phase B3, #636",
@@ -382,6 +382,14 @@ describe("agent security documentation and handover", () => {
       "50682345364",
       "#637 is closed; #638 remains open",
       "## Phase C",
+      "PR: #645",
+      "973157058facc84e9af0217eec8a01f6ac4be80a",
+      "b8fc2ed32a1763db4a611ab4cc02fb488e1632fa",
+      "50757698419",
+      "50757698512",
+      "50757698354",
+      "#630 closed",
+      "effort comparison skipped",
       "check:agents",
       "1 500 changed lines",
       "actions/attest",
@@ -392,6 +400,7 @@ describe("agent security documentation and handover", () => {
       "three failed fix attempts",
       "separate docs-only handover PRs are skipped",
       "updates ride the phase PR",
+      "## P3 cleanup — #639",
     ]) {
       expect(handover.includes(phrase), phrase).toBe(true);
     }

@@ -13,6 +13,7 @@ import {
   FULL_EXTRA_STEP_IDS,
   GATE_STEPS,
   LOCAL_STEP_IDS,
+  formatStepCommand,
   getStep,
 } from "./gate-steps.mjs";
 
@@ -166,6 +167,43 @@ export function parityProblems({
   }
   for (const id of fullExtra) {
     if (STEP_IDS.has(id) && !ciJobOf(id)) problems.push(`full extra ${id}: missing ciJob`);
+  }
+  return problems;
+}
+
+/**
+ * Checks that a workflow delegates a catalogue step to `run-gate.mjs` with the
+ * expected extra arguments instead of copying the step's underlying command.
+ * `runs` is the list of `run:` scripts for the workflow or job under test.
+ */
+export function sharedStepInvocationProblems({
+  file = "workflow",
+  stepId,
+  runs,
+  extraArgs = [],
+} = {}) {
+  if (typeof stepId !== "string" || !STEP_IDS.has(stepId)) {
+    return [`${file}: unknown gate step ${stepId}`];
+  }
+  if (!Array.isArray(runs)) return [`${file}: missing run commands`];
+  if (!Array.isArray(extraArgs)) return [`${file}: extraArgs must be an array`];
+  const expected =
+    `node scripts/run-gate.mjs --step ${stepId}` +
+    (extraArgs.length > 0 ? ` -- ${extraArgs.join(" ")}` : "");
+  const commands = runs
+    .map((run) =>
+      String(run ?? "")
+        .replace(/\s+/g, " ")
+        .trim(),
+    )
+    .filter(Boolean);
+  const problems = [];
+  const shared = commands.filter((run) => run === expected);
+  if (shared.length === 0) problems.push(`${file}: missing shared invocation \`${expected}\``);
+  if (shared.length > 1) problems.push(`${file}: duplicate shared invocation for step ${stepId}`);
+  const direct = formatStepCommand(getStep(stepId));
+  if (commands.some((run) => run.includes(direct))) {
+    problems.push(`${file}: bypasses the shared gate catalogue with \`${direct}\``);
   }
   return problems;
 }
