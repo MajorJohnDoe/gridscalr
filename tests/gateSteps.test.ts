@@ -134,6 +134,13 @@ describe("gate step catalogue", () => {
     expect(packageJson.scripts["typecheck"]).toBeUndefined();
   });
 
+  it("runs check:agents in local, full and CI fast lanes", () => {
+    expect(getStep("agents")).toMatchObject({ tool: "npm", args: ["run", "check:agents"] });
+    for (const channel of ["local", "full", "ci-fast", "ci-full-guards"]) {
+      expect(getChannel(channel).stepIds, channel).toContain("agents");
+    }
+  });
+
   it("keeps dependent steps ordered and full-only steps exclusive", () => {
     expect(getStep("site-check").dependsOn).toEqual(["site-build"]);
     expect(getStep("site-build").dependsOn).toBeUndefined();

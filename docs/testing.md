@@ -35,6 +35,7 @@ changed, then `npm run check:local` and `npm run check:affected` before you push
 | `npm run test:docs-capture` | The documentation screenshot steps and locators, written to a temporary folder instead of `docs/screenshots/`. Runs in `docs-capture.yml` weekly, on demand and on a `docs-capture` label. |
 | `npm run check:dependencies` | `npm audit` and `cargo audit` against the reviewed allowlist in `security/dependency-allowlist.json`; fails on a new moderate-or-higher advisory, an expired entry or a stale entry. |
 | `npm run check:actions` | Every remote `uses:` reference in `.github/workflows` is a 40-character commit SHA with a `# <version>` comment, and one action release never carries two SHAs. |
+| `npm run check:agents` | Root `AGENTS.md` stays within its 150–250 line / 10–15 KB budget with all required pointers; path-scoped `AGENTS.md` files stay concise; the three agent files keep one model pin and the permissions/no-subagent-depth baseline; every `SKILL.md` is under 20 KB with a description; the skills README table, provenance, licence and third-party review rule stay intact; relative links and skill pointers resolve. Pure rules live in `scripts/agent-{policy,doc}-rules.mjs` and are tested by `tests/checkAgents.test.ts`. |
 | `npx vitest run tests/releaseArtifactCheck.test.ts` | The release-artifact rules: universal versus thin `lipo` output, bundle identity, `Info.plist` version, checksum listings, and the release workflow wiring that runs them. |
 | `npm run check:themes` | Theme token completeness (including the Layers inset surfaces and the dialog steps — Steel, Medium Grey and the light palettes define their own, the other dark palettes share the fixed ramp in `tokens.css`, #556) and WCAG AA contrast checks for the seven selectable palettes. |
 | `npm run theme:preview` | Captures a candidate palette from `docs/theme-preview/` over the demo project (`--themes=light,navy` by default). |
@@ -52,16 +53,18 @@ Git hardening and the sandbox recipe are covered by
 OpenCode 2.1.4 plugin surface (`.opencode/plugins/agent-shell-guard.js`),
 including the full-command `tool.hook("execute.before")` enforcement; it is
 defence in depth, while the container and separate least-privilege identities
-remain the security boundary. Run the focused tests above after changing
-`.opencode/**`, `scripts/agent-*`, the Git helper or the sandbox recipe;
-`check:local` also runs them in the unit suite.
+remain the security boundary. `npm run check:agents` guards the agent
+instructions, model-pin parity, permissions baseline, skills size/table/provenance
+and pointers; `tests/checkAgents.test.ts` proves each failure. Run the focused
+tests above after changing `.opencode/**`, `scripts/agent-*`, the Git helper or
+the sandbox recipe; `check:local` also runs them in the unit suite.
 
 ## Local gate, worktree setup and CI lanes
 
 `npm run check:local` runs the pre-push fast lane from the shared catalogue in
 `scripts/gate-steps.mjs`: `check:versions`, `check:file-budgets`,
 `check:write-sites`, `check:modules`, `check:cycles`, `check:security`,
-`check:actions`, `check:docs`, `site:build`, `site:check` (after `site:build`),
+`check:actions`, `check:agents`, `check:docs`, `site:build`, `site:check` (after `site:build`),
 `format:check`, `lint`, `check:i18n`, `check:themes`, `npm test -- --run`,
 `test:robustness` and `npm run build`. Independent steps run in a parallel pool
 (default concurrency 4; `--concurrency <n>` or `GRIDSCALR_GATE_CONCURRENCY`),
@@ -94,8 +97,8 @@ in `src-tauri`. Full-only steps are exclusive and run sequentially after the
 fast steps (browser suites share the Vite port and cargo commands share the
 target lock). Use it for broad, release or offline CI-equivalent verification,
 for example a change to the gate itself or a release candidate; the per-push
-loop is `check:local` plus `check:affected`. CI remains authoritative on the
-pull request head.
+loop is `check:local` plus `check:affected`. CI is authoritative on the exact SHA that gets merged: do not report a change as
+complete, and do not merge, until the full CI lane is green on that SHA.
 
 The CI workflow consumes the same catalogue through `scripts/run-gate.mjs`:
 the guards job runs `--channel ci-fast` or `--channel ci-full-guards`, the
@@ -144,7 +147,78 @@ comparison, and falls back to true whenever classification cannot run:
   ordinary PR path;
 - a docs-only change therefore skips the browser shards, the Rust build and the
   desktop matrix while the required `Frontend tests and build` and
-  `Rust format and check` checks still report success.
+  `Rust format and check` checks still report success. Docs-only changes do not
+  need the full build, but links, images, anchors and instructions must remain
+  correct.
+
+### UI text and the i18n gate
+
+- Every user-facing string goes through `t()` with a key in `src/i18n/locales/en.json`
+  and the matching catalogs. Use `translate(locale, key, params)` only for
+  intentionally locale-specific lookups.
+- `npm run check:i18n` scans every `src` directory except `src/i18n`. It fails on
+  quoted multi-word prose, single-word literals assigned to `textContent`,
+  `innerText`, `title`, `placeholder` or `aria-label`, text passed directly to
+  `el(tag, class, text)` or `option(value, text)`, template literals with prose
+  outside `${…}`, duplicate catalog keys, missing or extra keys, empty values,
+  placeholder drift and invalid ICU.
+- `src/i18n/hardcoded-baseline.json` must stay `{}`; do not add exceptions there.
+  Deliberately technical English (diagnostics, package-manifest validation,
+  Markdown/XLSX internals, developer geometry errors) is excluded by file in
+  `TEMPLATE_EXCLUDE_FILES` in `scripts/check-i18n.mjs` with a reason.
+- The gate does not scan Rust (`src-tauri`), the `index.html` boot fallback, or
+  literal branches inside ternaries such as `cond ? "A" : "B"`; review those
+  manually.
+- A language change must relabel the open interface without a restart. Add new
+  static chrome to `relabelShell()`/`relabelMenuBar()` or render it from `t()` on
+  every update, and keep `document.documentElement.lang` in sync. English must stay
+  complete; add a locale by adding `src/i18n/locales/<id>.json` and one
+  `src/i18n/registry.ts` entry, then run `npm run i18n:types` and `npm run i18n:report`.
+
+### CI and build hosts
+
+- `.github/workflows/ci.yml` drives its lanes from the shared catalogue and shard
+  definitions in `scripts/gate-steps.mjs` through `scripts/run-gate.mjs`. CI keeps
+  one authoritative run per branch through its `concurrency` group with
+  `cancel-in-progress`; every job has a `timeout-minutes` cap, checkout steps use
+  `persist-credentials: false` and permissions are least-privilege.
+- The system-package and Playwright installation steps retry three times with a
+  five-minute cap per attempt. A failure there is a **runner or mirror problem,
+  not a code failure**: re-run the job, and if it repeats record an environment
+  finding instead of changing code to chase it. Changing application code to
+  satisfy a broken package mirror has happened once and cost hours.
+- The Linux build host produces a Linux binary, not a Windows `.exe`; use the
+  `Release build` workflow for Windows and macOS artifacts. Release workflow
+  hardening, action pins, immutable-release flow and supply-chain settings are in
+  [`releasing.md`](releasing.md). If GitHub rejects a push because the OAuth token
+  lacks a scope, refresh it with `gh auth refresh -h github.com -s workflow` when
+  adding or changing workflow files. GitHub CLI authentication stays outside the
+  repository; never copy tokens into committed files.
+- Fixture facts: `fixtures/industrial-plan.pdf` is three A3 landscape pages
+  (ground floor 1:100, mezzanine 1:50, site plan 1:400; page 1 has a 10.00 m
+  calibration dimension); `npm run fixture:legacy` regenerates the historical A4
+  `fixtures/sample-plan.pdf` only for the Milestone 3 checklist. Browser-only
+  development (`npm run dev`) is a UI fallback — native paths and recents need
+  Tauri. Do not delete `tests/` fixtures or generated sample files without checking
+  which tests depend on them.
+- Additional commands: `npm run format:check` (Prettier for source, tests and
+  scripts; `npm run format` applies), `npm run i18n:types`, `npm run i18n:report`,
+  `npm run theme:preview` (captures previews under `docs/theme-preview/`),
+  `npm run docs:demo`, `npm run check:themes` (palette token completeness and WCAG
+  AA contrast), `npm run site:build`/`site:check`, `npm run site:capture` (site
+  marketing WebP shots, separate from `docs:capture`) and `npx playwright install
+  chromium` once for browser suites.
+- `npm run check:versions` checks app-version agreement across the four version
+  fields; `npm run check:cycles` follows value imports and value re-exports across
+  `src`, fails on any runtime import cycle and ignores type-only cycles
+  (`tests/cycleGate.test.ts` proves the parser and live baseline);
+  `npm run check:security` compares the shipped CSP and capabilities with
+  `security/policy.json`, rejects a second page policy and inline styles, and
+  verifies the debug-only smoke commands and worker bootstraps (see
+  [`security-policy.md`](security-policy.md)); `npm run test:csp` opens the demo
+  in the browser fallback, checks the single dev policy, starts the real
+  Tesseract worker, and proves a blob worker inherits the policy and cannot fetch
+  a remote origin.
 
 ### Agent workflow metrics and evaluation
 
@@ -161,7 +235,11 @@ comparison and the owner-approved deferral of the effort/subagent/DSH pilots
 to follow-up issue #638 with their limitations and runbooks are in
 [`plan/agent-workflow-handover.md`](plan/agent-workflow-handover.md) and
 [`evals/report.md`](evals/report.md). The real-task eval pack lives in
-[`evals/README.md`](evals/README.md).
+[`evals/README.md`](evals/README.md), which also documents the recurring monthly
+metrics cadence, epic retro and size-matched incident/revert control-group eval
+(lessons land in checks/templates/skills; no telemetry or automatic model/depth
+change; the deferred pilots remain in open issue
+[#638](https://github.com/MajorJohnDoe/gridscalr/issues/638)).
 
 The `Verify` skill (`.opencode/skills/verify/SKILL.md`) is required for UI and
 flow changes: it starts the browser fallback or Tauri smoke path, opens the
@@ -176,6 +254,14 @@ enforce later is `gh variable set VERIFICATION_EVIDENCE_MODE --body enforce
 diff-triggered checklist in [`reliability-checklist.md`](reliability-checklist.md)
 is advisory observe output with real incident/issue links; escalation after
 three failed fix attempts is recorded in `AGENTS.md` and the conductor prompt.
+The `Review verdict` CI job runs `scripts/review-verdict.mjs` from the base
+commit on `pull_request` and `merge_group`; it requires a
+`<!-- gridscalr-review -->` PR comment whose `Reviewed-commit` is the head SHA,
+whose `Verdict` is `pass` or `pass-with-findings` and whose `Open P1/P2` is
+`none`, and the latest marked comment wins. It stays in observe mode until the
+repository variable `REVIEW_VERDICT_ENFORCE=true`; `tests/reviewVerdict.test.ts`
+proves valid, stale, fail, missing, wrong-SHA, open-P1/P2 and latest-wins
+cases.
 
 ### Worktree `node_modules` and the PDF.js worker
 
@@ -351,7 +437,9 @@ shipped tree itself.
 
 `npm run check:docs` runs the documentation half of the tooling gates. Besides
 links, anchors, images and the schema reference it pins the shortcut tables
-(F-100):
+(F-100). Update the catalogue in the same change when you add, rename or remove
+a documented shortcut row. Deferred documentation is cleared before a release
+tag, or earlier when the user asks for a documentation pass.
 
 - `scripts/shortcut-catalogue.mjs` lists every documented shortcut row, the
   table it belongs to and the `tools`/`actions` keys it must quote.
@@ -854,6 +942,19 @@ release binary cannot run the debug-only smoke harness (F-037, F-074):
   present. The macOS names are required whenever macOS produced artifacts. A
   missing best-effort platform is named as a warning and in the job summary
   instead of failing the release, and the release notes must name it too.
+- The `checksums` job also generates an SPDX SBOM, creates build-provenance and
+  SBOM attestations for every artifact plus `SHA256SUMS.txt` with pinned
+  `anchore/sbom-action` and `actions/attest`, and verifies both with
+  `gh attestation verify` (including `--predicate-type
+  https://spdx.dev/Document`) before uploading `gridscalr-checksums` and
+  `gridscalr-sbom`. Its `id-token`/`attestations`/`artifact-metadata` write
+  permissions are job-local; all checkouts use `persist-credentials: false` and
+  every workflow job has `timeout-minutes`. CodeQL
+  (`javascript-typescript` + `rust`, `build-mode: none`), dependency review and
+  the optional Scorecard workflow are pinned, least-privilege workflows tested
+  by `tests/workflowHardening.test.ts`; immutable-release publication and
+  secret-scanning settings are human-only and listed in
+  [`releasing.md`](releasing.md) and [`agent-security.md`](agent-security.md).
 
 Both CLIs are thin wrappers over `scripts/release-artifact-rules.mjs`, so the
 decisions are testable without macOS: `tests/releaseArtifactCheck.test.ts`

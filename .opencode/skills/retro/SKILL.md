@@ -12,7 +12,18 @@ The user has asked for a **retrospective**. You are suggesting improvements to t
 
 2. Read the primary sources for the session the user specifies. This may mean searching through session logs on this machine. If the user doesn't specify a session, default to the current one.
 
-3. Look for candidates for improvement in these categories.
+3. Check the repository's recurring feedback evidence before proposing
+   candidates: the latest workflow-metrics report in
+   [`docs/evals/report.md`](../../../docs/evals/report.md) and the cadence in
+   [`docs/evals/README.md`](../../../docs/evals/README.md), the phase handover and
+   ledger in `docs/plan/`, and any incident/revert or escaped-defect notes. For
+   an incident/revert, compare its eval result with size-matched clean control
+   PRs (same tier, comparable changed lines/files, no revert) and record recall,
+   false-positive rate, review rounds and where each lesson landed. If the
+   evidence is unavailable, say so instead of inventing it; there is no
+   telemetry and no automatic model/depth change.
+
+4. Look for candidates for improvement in these categories.
 
 - **Navigation**: how easy was it for the agent to find the right files? Are there hidden dependencies between files? Would a **navigation pointer** make it easier? _Use when_ the session took a long time to find a piece of information.
 - **Automated checks**: are there automated checks that could catch errors the agent made? Linting, typing, tests, filesystem linters? Read the repo's own check command first (its `package.json`/build-tool `lint`/`check` scripts, its CI workflow), so a check that already exists but sits unwired or silently broken is the finding, not a reinvention. A repo with no **guardrail** (no pre-commit hook and no CI job running its lint/typecheck/test command) is itself a finding: an un-linted repo is a standing missed opportunity, not a neutral default. _Use when_ the agent made a mistake an automated check could have caught, or the repo has no guardrail at all.
@@ -22,7 +33,12 @@ The user has asked for a **retrospective**. You are suggesting improvements to t
 - **No-ops**: look for instructions in steering files that don't modify the agent's behavior. _Use when_ the steering files are large and unwieldy.
 - **Information access**: look for opportunities to increase the agent's access to information. Teeing dev server logs, readonly access to third-party services. _Use when_ a crucial piece of information was not available to the agent.
 
-4. Present these candidates to the user, in order of severity.
+5. Present these candidates to the user, in order of severity. For each one
+   name the concrete destination: a `check:*` command + CI wiring and test, an
+   issue/PR/conductor prompt or path-scoped AGENTS template, a skill under
+   `.opencode/skills/` (update its README table; third-party skills are reviewed
+   before adoption), or an ADR/doc. A lesson that only changes prose in the retro
+   is incomplete.
 
 ## Reference
 
@@ -47,6 +63,7 @@ This repository's equivalents, and where each improvement belongs:
 | Durable design decision | an ADR in `docs/adr/` |
 | Domain term | `docs/glossary.md` |
 | Test layers and the manual visual checklist | `docs/testing.md` |
+| Workflow metrics, eval pack, retro/incident cadence | `docs/evals/README.md` and `docs/evals/report.md` |
 | Larger out-of-scope finding | `docs/plan/foundation-findings.md`, then an issue |
 | Reusable agent procedure | a skill under `.opencode/skills/` |
 

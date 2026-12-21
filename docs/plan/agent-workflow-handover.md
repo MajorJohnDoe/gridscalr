@@ -2,10 +2,10 @@
 
 ## State
 
-- Current phase: combined B4+B5 (#637 + #638) — verification evidence, verify skill, property/differential tests, reliability checklist, metrics, eval suite and deferred pilots
-- Base SHA: a217a17c79c418926f0402ba84cbfa674d00cad9
-- Next step: Phase B complete / Phase C
-- Open findings: none in the register; the owner-approved deferral of the B5 effort/subagent/DSH pilots to open follow-up issue #638 and their runbooks are documented in `docs/evals/report.md`.
+- Current phase: Phase C combined (#630) — AGENTS.md slimming + `check:agents`, stacked PR policy, supply-chain/release hardening, eval/retro cadence
+- Base SHA: e8775cca08000410b4ca6889346756cde7fa190b
+- Next step: Phase C complete / open follow-up #638 pilots / remaining manual GitHub settings
+- Open findings: none in the register; the owner-approved deferral of the B5 effort/subagent/DSH pilots remains open in #638 and the rolling P3 backlog is #639.
 
 Separate docs-only handover PRs are skipped to save CI runs; handover updates
 ride the phase or next phase PR.
@@ -248,8 +248,9 @@ the 61.6 s sequential baseline above.
 
 - Risk tier: Meta
 - Issues: #637 (B4) + #638 (B5) — pilot remainder deferred to open follow-up #638; delivered in one Meta PR by owner decision
-- PR: pending independent review (ready PR opened after the local verdict; closes #637 and references #638)
-- Commit: pending local candidate
+- PR: #644 (squash merged; closes #637 and references open follow-up #638)
+- Commit: e8775cca08000410b4ca6889346756cde7fa190b (squash commit)
+- Reviewed head: 2247a5c63784f7d3b8e2d520a743e8aa308226a9
 - Schema: unchanged
 
 ### Completed
@@ -284,11 +285,14 @@ the 61.6 s sequential baseline above.
 - P3 resolution: `scripts/reliability-checklist.mjs` now matches case-insensitive rawSvg Tool Chest paths (`src/features/toolChest/io/rawSvgToolIntake.ts`, `src/features/toolChest/rawSvgTools.ts`) without broadening unrelated toolChest files, with tests; `docs/evals/report.md` relabels the AGENTS.md size as the post-B1-B3 figure to refresh in Phase C.
 
 ### Review
-- Independent review round 1 on `f97a3c8a153b0e322d04f9a43da170dc32f6fd26`: `fail` (3 P1 deferral-related spec findings, 1 P2 epic update wording, 2 P3 notes); all addressed in the next local commit for delta re-review.
-- Open P1/P2: pending delta re-review
+- Independent review round 1 on `f97a3c8a153b0e322d04f9a43da170dc32f6fd26`: `fail` (three P1 pilot-result deferral findings, one P2 epic-summary wording finding and two trivial P3 notes); owner approved deferring the pilots to open follow-up #638, the conductor posted the Phase B status summary on epic #630, and the worker fixed the P3 notes in local commit `2247a5c63784f7d3b8e2d520a743e8aa308226a9`.
+- Delta re-review round 2 on `2247a5c63784f7d3b8e2d520a743e8aa308226a9`: `pass`, Open P1/P2 none.
+- Reviewed commit: 2247a5c63784f7d3b8e2d520a743e8aa308226a9
+- Verdict: round 1 fail, delta round 2 pass
+- Open P1/P2: none
 
 ### Findings
-- No product defect or new open register row. The owner-approved deferral of the B5 effort/subagent/DSH pilots to #638 is recorded in `docs/evals/report.md`, `docs/evals/README.md` and the State header; no fake data was invented.
+- No product defect or new open register row. The owner-approved deferral of the B5 effort/subagent/DSH pilots to #638 is recorded in `docs/evals/report.md`, `docs/evals/README.md` and the State header; no fake data was invented. #637 is closed; #638 remains open for the deferred pilots.
 
 ### Checks
 - Focused tests: `PATH=… npx vitest run tests/agentSecurityPolicy.test.ts tests/agentSecurityHardening.test.ts tests/ciWorkflow.test.ts tests/reviewVerdict.test.ts tests/verificationEvidence.test.ts tests/reliabilityChecklist.test.ts tests/evalPack.test.ts tests/invariantProperties.test.ts` — 8 files, 91 tests passed.
@@ -299,7 +303,67 @@ the 61.6 s sequential baseline above.
 - `npm run check:affected -- --base origin/main --concurrency 4`: conservative fallback selected all 16 focused steps (scripts/CI/tests changed); pass 16/16 in 557.9 s (accessibility 156.6 s, browser suites, docs-capture 56.2 s, Rust format/check/test).
 - `npm run check:full`: pass, 33/33 steps in 480.5 s with exactly one coverage run replacing unit tests, dependency audit, performance budget (8.9 s), browser/accessibility/touch/UI-scale/visual suites and Rust format/check/test.
 - Round 1 fix checks (follow-up commit): `PATH=… npx vitest run tests/reliabilityChecklist.test.ts tests/evalPack.test.ts tests/verificationEvidence.test.ts tests/invariantProperties.test.ts tests/ciWorkflow.test.ts` — 5 files, 64 tests passed; handover/policy focused run including `tests/agentSecurityHardening.test.ts` — 6 files, 74 tests passed; `npm run check:docs` pass (400 links, 92 images, 42 screenshots); `npm run check:local` pass, 17/17 steps in 42.6 s (323 files, 3 875 tests). Parent `check:affected` 16/16 (557.9 s) and `check:full` 33/33 (480.5 s) remain applicable; targeted delta not rerun.
-- Full CI on the pushed head SHA remains the CI authority; push waits for the independent local review verdict and is a single ready PR closing #637 and referencing #638.
+- Full CI on the pushed head SHA remains the CI authority; push waited for the independent local review verdict and was a single ready PR closing #637 and referencing #638.
+- Merged facts: PR #644 squash merged to `e8775cca08000410b4ca6889346756cde7fa190b`; reviewed head `2247a5c63784f7d3b8e2d520a743e8aa308226a9`; full CI run `50682345364` succeeded on that exact head with the sharded lane and observe jobs green; #637 closed; #638 remains open for the deferred effort/read-only-subagent/DSH pilots.
 
 ### Next
-- Phase B complete / Phase C proposals (AGENTS.md slimming + `check:agents`, stacked PR policy, run the effort/read-only-subagent/DSH pilots deferred to #638, observe enforcement decision).
+- Phase C (#630): AGENTS.md slimming + `check:agents`, stacked PR policy, release supply-chain hardening and eval/retro cadence.
+
+## Phase C — AGENTS slimming and check:agents, stacked PR policy, supply-chain hardening and eval/retro cadence
+
+- Risk tier: Meta
+- Issue: #630 (combined Phase C; references open follow-up #638; does not close #638)
+- PR: pending independent review (ready PR opened after the local verdict; references #630 and #638)
+- Commit: pending local candidate
+- Schema: unchanged
+
+### Completed
+- R-10: Slimmed root `AGENTS.md` to `236` lines / `15,119` bytes inside the `150–250` line / `10–15 KB` budget while preserving the product/data-integrity/security/command/workflow rules and required pointer-with-trigger links; moved architecture/test/schema detail into `docs/architecture.md`, `docs/testing.md` and `docs/project-file.md`; added concise path-scoped `AGENTS.md` files for `src-tauri/`, `src/features/`, `tests/` and `scripts/`; added `check:agents` (`scripts/check-agents.mjs` + pure `scripts/agent-policy-rules.mjs`/`agent-doc-rules.mjs` + `agent-rules.mjs`/`.d.mts` + `package.json` script) and wired the `agents` step into the shared gate catalogue, local/CI fast/full parity and `check:local`; it guards root budget/required pointers, path files, model-pin parity across the three agent files, permissions/no-subagent-depth baseline, every `SKILL.md` under 20 KB with a description, skills README table/provenance/licence/third-party review rule, relative/skill links and required relocated-rule content in linked docs; `tests/checkAgents.test.ts` proves each failure. Skills sync removed obsolete 400-word lines from `code-review` and updated the skills README differences/table plus `retro`; `verify`/`phase-ledger` remain accurate; no model pin/subagent-depth change.
+- R-11: Documented the stacked PR policy (~1 500 changed lines / 20 files excluding pure migrations/generated files; stack plan in the issue before code; layers such as L1 schema/migration+fixtures, L2 model/IO, L3 UI, L4 tests/docs; per-layer review and CI, delta re-review, merge-queue group; smaller batches default; Meta approval and auto-merge unchanged) consistently in `AGENTS.md`, `docs/plan/conductor-prompt.md`, `.github/ISSUE_TEMPLATE/phase.yml` and `.github/pull_request_template.md`; `tests/workflowHardening.test.ts` pins the consistency.
+- R-08: Verified and pinned release/supply-chain actions (`actions/attest` v4.2.2, `anchore/sbom-action` v0.24.4, `github/codeql-action` v4.39.7, `actions/dependency-review-action` v5.0.1, `ossf/scorecard-action` v2.6.0). The release `checksums` job generates an SPDX SBOM, creates build-provenance and SBOM attestations for every downloaded artifact plus `SHA256SUMS.txt`, runs `gh attestation verify` (default provenance and `--predicate-type https://spdx.dev/Document`) before uploading `gridscalr-checksums`/`gridscalr-sbom`, and holds `id-token: write`/`attestations: write`/`artifact-metadata: write` only on that job. All workflow checkouts use `persist-credentials: false`; every job has `timeout-minutes` (including `pages.yml`); write permissions are job-scoped (Pages write/id-token only on deploy). Added `codeql.yml` (`javascript-typescript` + `rust`, `build-mode: none`, pinned Rust toolchain), `dependency-review.yml` (fail on moderate) and `scorecard.yml` (optional default-branch SARIF), all pinned, timeout-capped and least-privilege. Updated `docs/releasing.md` with the draft -> upload all assets -> verify -> publish immutable-release flow, attestation verification and scanning/Scorecard settings; updated `docs/agent-security.md` human-only supply-chain checklist and `docs/testing.md` release verification; `tests/workflowHardening.test.ts` pins the workflow/doc invariants. No tags, releases, GitHub settings or invented SHAs.
+- R-12/R-15: Documented the recurring cadence in `docs/evals/README.md` — Monthly workflow metrics (read-only collector), epic retro routing lessons to checks/templates/skills/ADRs, and incident/revert eval with size-matched clean control groups (±25%, same tier/area) and evidence rules (unavailable fields explicit, no telemetry, no fabricated results); referenced the existing eval pack/report and open #638 pilots, and updated `docs/testing.md`, `docs/evals/report.md`, the `retro` skill and skills README. No automatic model/effort/subagent-depth/harness change.
+- Handover updated with B4+B5 merged facts: PR #644, squash commit `e8775cca08000410b4ca6889346756cde7fa190b`, reviewed head `2247a5c63784f7d3b8e2d520a743e8aa308226a9`, CI run `50682345364`, #637 closed, #638 open pilots; state header advanced to Phase C base `e8775cca`; separate docs-only handover PRs remain skipped and updates ride the phase/next PR.
+
+### Modules
+- `AGENTS.md`, `src-tauri/AGENTS.md`, `src/features/AGENTS.md`, `tests/AGENTS.md`, `scripts/AGENTS.md`; `docs/{architecture,testing,project-file,releasing,agent-security}.md`, `docs/plan/conductor-prompt.md`, `docs/evals/{README,report}.md`, `docs/plan/agent-workflow-handover.md`.
+- `scripts/agent-policy-rules.mjs`, `scripts/agent-doc-rules.mjs`, `scripts/agent-rules.mjs`, `scripts/agent-rules.d.mts`, `scripts/check-agents.mjs`, `scripts/gate-steps.mjs`, `package.json`.
+- `tests/checkAgents.test.ts`, `tests/workflowHardening.test.ts`, `tests/gateSteps.test.ts`, `tests/agentSecurityHardening.test.ts`.
+- `.opencode/skills/{README.md,code-review/SKILL.md,retro/SKILL.md}`; `.github/workflows/{ci,release,pages,docs-capture,msix,codeql,dependency-review,scorecard}.yml`; `.github/ISSUE_TEMPLATE/phase.yml`, `.github/pull_request_template.md`.
+
+### Decisions
+- Root `AGENTS.md` stays at 236 lines / 15,119 bytes; `check:agents` enforces 150–250 lines and 10–15 KB for root, ≤80 lines/6 KB for path files, `<20,000` bytes for every `SKILL.md`, one model pin (`opencode-go/deepseek-v4.1-flash`), no `subagent_depth` drift, the permissions baseline and required relocated-rule content in linked docs.
+- Use `actions/attest` v4.2.2 directly for both provenance and SBOM (`sbom-path`) instead of deprecated wrapper actions; SBOM generated with pinned `anchore/sbom-action` without release upload; only the release `checksums` job receives attestation write/id-token permissions and verifies both attestations with `gh attestation verify` before artifact upload.
+- CodeQL uses `javascript-typescript` and `rust` with `build-mode: none` and installs Rust via the existing pinned `dtolnay/rust-toolchain`; dependency review fails on moderate; optional Scorecard runs on the default branch only. Secret-scanning push protection, immutable releases, CodeQL/dependency-review enablement and the protected release environment stay documented human-only settings; no tags/releases/settings/network/telemetry/runtime deps were added.
+- Stacked PR policy documents the threshold/stack plan/layer review/CI/delta re-review/merge-queue flow without changing smaller batches, Meta approval per exact head SHA or auto-merge.
+- #638 remains open for the deferred effort/read-only-subagent/DSH pilots; no results were fabricated and no pin/effort/depth/harness change made.
+
+### Round 1 resolution
+- Independent review round 1 on `9bc4cb05f6117c64d0ac8f780e89914cae3dc91b` returned `fail` with one verified P2 (relocated root rules missing) and one P3 (stale AGENTS size counts); fixed in a new local commit on top (no amend).
+- P2 resolution: restored the exact type-label list (`bug`, `enhancement`, `refactor`, `tech-debt`, `tooling`, `tests`, `post-release`, `dependencies`, `documentation`) and milestone-scope rule (`Use milestones for release scope, not priority labels. Only work that is actually planned for a release belongs in its milestone; everything else stays in the backlog.`) in a real `## Issue labels, milestones and P3` section of `docs/plan/conductor-prompt.md`, with the complete issue-tracking bullets (issue/PR units, small-fix escape, `Closes #N`, multi-issue PR, scope/AC/decisions in issue, implementation/verification in PR, no TODO, findings register open-only, alerts, rolling P3). Root `AGENTS.md` now links to `docs/plan/conductor-prompt.md#issue-labels-milestones-and-p3`; `check:agents` gained `REQUIRED_DOC_RULES`/`requiredDocRuleProblems`, which verifies root pointer needles plus the required heading/type-label/milestone/archive rules in linked docs and the deferred-doc clearing rule in `docs/releasing.md`; `tests/checkAgents.test.ts` proves missing section/rule/pointer failures (no longer just a backticked path substring).
+- Restored deferred-documentation clearing (`Deferred documentation is cleared before a release tag, or earlier when the user asks for a documentation pass.`) in `docs/releasing.md` (and `docs/testing.md` plus the root docs bullet) so it is discoverable before a release tag.
+- Restored the handover archive rule (`Archive old phases so the conductor reads only the current state`) in root `AGENTS.md`, `docs/plan/conductor-prompt.md` step 11, worker prompt and handover template note, and the required-doc rule test.
+- Audit of `e8775cca:AGENTS.md` for other dropped unique rules: relocated the start-of-session behind/read-`git show origin/main:<path>`/never-report-before-fetch wording into `docs/plan/conductor-prompt.md` step 2; `Routine feature work does not need a version bump`, `no automatic release job or automatic GitHub Release publishing without an explicit decision` and `The site must never name a version that is not published` into `docs/releasing.md`; `CI is authoritative on the exact SHA that gets merged`, docs-only changes still needing correct links/images/anchors/instructions, shortcut-catalogue updates in the same change, `check:security`/`check:cycles`/`check:versions`/`test:csp` details and the `Review verdict` job details into `docs/testing.md`; `default_agent` new-session/open-session/switch-agent exception and the fresh-context separated-axes independence rationale into `docs/agent-security.md`; `A new responsibility gets a new file, not a larger existing one` into `src/features/AGENTS.md`. Confirmed existing linked equivalents for the schema gate (conductor schema addendum + `docs/project-file.md`), file/Rust command caps (ADR 0013 + `docs/testing.md`), findings/alerts, and release/site details.
+- P3 resolution: root `AGENTS.md` is now `236` lines / `15,119` bytes (comfortable margin under 150–250 / 15 KB); updated the stale Phase C size references in this handover from 15,355/15,359 to 15,119 bytes.
+
+### Review
+- Independent review round 1 on `9bc4cb05f6117c64d0ac8f780e89914cae3dc91b`: `fail` (one verified P2 relocated rules, one P3 stale counts); fixed in a new local commit for delta re-review.
+- Independent review: pending delta re-review on the new local candidate.
+
+### Findings
+- No new product defect or open `docs/plan/foundation-findings.md` row; no out-of-scope findings. Open follow-up #638 and P3 backlog #639 remain.
+
+### Checks
+- Focused Vitest (9 files): `npx vitest run tests/checkAgents.test.ts tests/workflowHardening.test.ts tests/gateSteps.test.ts tests/ciWorkflow.test.ts tests/actionPins.test.ts tests/agentSecurityHardening.test.ts tests/agentSecurityPolicy.test.ts tests/localCiTooling.test.ts tests/releaseArtifactCheck.test.ts` — 134 tests passed.
+- `node scripts/check-agents.mjs` — passed: root `AGENTS.md` 236 lines / 15,119 bytes; 3 agent pins; 12 skills; 26 pointer files.
+- `node scripts/check-action-pins.mjs` — passed: 79 pinned references across 17 actions (unchanged by round-1 rules/docs delta).
+- `node scripts/check-docs.mjs` — passed: 410 links, 92 images, 42 screenshots.
+- `npm run lint` / `npm run format:check` — passed; Prettier applied formatting to the new/changed script and test changes.
+- `npm run check:local` — passed 18/18 steps in 39.8 s (concurrency 4), including `check:agents` (236 lines / 15,119 bytes), 325 test files / 3,899 tests, robustness and one `tsc --noEmit` via build.
+- Parent `check:affected` 16/16 in 551.3 s and `check:full` 34/34 in 473.5 s remain applicable per the conductor instruction (round-1 delta is focused rules/docs only, no gate/workflow/behavior change).
+- No tag, GitHub Release, release upload, GitHub setting, network/telemetry dependency, model pin/effort/subagent-depth change, product behavior/schema change or new dependency was made; #638 remains open; external action SHAs remain the verified pinned values.
+
+### Next
+- Phase C complete / open follow-up #638 pilots / remaining manual GitHub settings (immutable releases, CodeQL/dependency-review/secret-scanning/Scorecard settings, observe->enforce decisions, separate identities checklist); Meta merge approval of the exact head SHA.
+
+### Phase C after merge
+- Phase C complete; #638 remains open for the deferred pilots; handover state refreshes ride the next phase PR (separate docs-only handover PRs skipped).

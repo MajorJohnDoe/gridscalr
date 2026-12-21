@@ -33,6 +33,56 @@ Use this workflow for Foundation, Feature and Meta work:
 Small fixes, documentation links, formatting and routine dependency bumps stay
 direct pull requests unless they change the rules that govern the workflow.
 
+## Issue labels, milestones and P3
+
+An issue is the unit of intent; a pull request is the unit of change.
+
+- Features, user-visible bugs, schema changes, architecture changes, security
+  follow-ups and refactors larger than roughly half a day get a GitHub issue.
+  Small fixes, documentation links, formatting and routine dependency bumps may
+  go directly to a pull request.
+- Use type labels: `bug`, `enhancement`, `refactor`, `tech-debt`, `tooling`,
+  `tests`, `post-release`, `dependencies`, `documentation`.
+- Use milestones for release scope, not priority labels. Only work that is
+  actually planned for a release belongs in its milestone; everything else
+  stays in the backlog.
+- Link the issue from the pull request with `Closes #N`. One pull request may
+  close more than one issue when the work is genuinely one change.
+- Keep the problem, scope, non-goals, acceptance criteria and decisions in the
+  issue. Keep implementation detail and verification in the pull request.
+- Do not add anonymous `TODO` comments. Record technical debt as an issue or a
+  roadmap item.
+- During a foundation phase, use `docs/plan/foundation-findings.md` for larger
+  out-of-scope findings as one row with a live owner issue; the register holds
+  open work only and fixed or accepted entries leave it.
+- Security and dependency alerts stay open until they are fixed or explicitly
+  accepted. A tracking issue may reference them but must not replace them.
+- P3 findings follow the rolling backlog policy below: one rolling backlog issue
+  for the epic, not one per phase; a trivial, low-risk P3 may be fixed in the
+  phase and the rest are not fixed in the review loop.
+
+## Stacked PR policy
+
+Keep batches small. A phase or PR expected to exceed about **1 500 changed lines
+or 20 files** (excluding pure migrations and generated files) is split into a
+stack or several phases before code is written:
+
+- The issue records the **stack plan** — layer boundaries and dependency order,
+  base branch, planned review/CI for each layer and the merge-queue group. A
+  typical split is L1 schema/migration + fixtures, L2 model/IO, L3 UI, L4
+  tests/docs.
+- Use `gh stack` where available or sequential stacked branches/worktrees on top
+  of the previous layer; one fresh worker session per layer is preferred. No
+  layer edits files owned by a lower layer without a clear restack/ownership
+  decision; never run two writers on the same branch.
+- Every layer gets its own independent review and CI against `main`. When a
+  lower layer changes, restack the upper layers and delta-review the changed
+  range; do not repeat already-filed findings. The whole stack merges through
+  the merge queue as a merge group where possible, preserving per-layer order.
+- This policy does not change the smaller-batch default, review/test rules,
+  stop conditions or the Meta gate: every Meta layer needs explicit human
+  approval of its exact head SHA and never auto-merges.
+
 ## Inputs
 
 Before the first phase, confirm:
@@ -42,6 +92,7 @@ Before the first phase, confirm:
 - every phase has an issue with problem, scope, non-goals and acceptance
   criteria;
 - foundation phases record their module map in the issue;
+- a phase over the stacked PR threshold records its stack plan in the issue;
 - the plan or ADR is linked from the epic;
 - the working tree is clean and `main` is green;
 - there is no existing branch or PR for the first phase.
@@ -91,10 +142,13 @@ If a phase is already complete, verify it and continue.
 How to run one phase:
 1. Check `gh issue view <N>`. If closed, skip it.
 2. Run `git fetch origin`, compare `HEAD` with `origin/main`, and confirm the
-   working tree is clean and `main` is green. If behind, treat
-   `origin/main` as truth. Never switch branch or edit/commit in the primary
-   checkout; if it is clean, on `main`, and behind only, fast-forward it with
-   `--ff-only` as housekeeping, otherwise stop and report.
+   working tree is clean and `main` is green. If behind, say so in one line and
+   treat `origin/main` as truth: read instructions via
+   `git show origin/main:<path>` or cut the worktree from it, and never report
+   version, schema or status from local files until fetched. Never switch branch
+   or edit/commit in the primary checkout; if it is clean, on `main`, and behind
+   only, fast-forward it with `--ff-only` as housekeeping, otherwise stop and
+   report.
 3. Create the phase worktree from `origin/main` (the harness worktree tool, or
    `git worktree add ../gridscalr-<slug> -b <branch> origin/main`), lock it with
    `git worktree lock --reason "phase #<N>" <path>`, verify the locked entry in
@@ -102,7 +156,10 @@ How to run one phase:
    the hardened Git helper (`node scripts/agent-git.mjs --agent conductor <args>`)
    for helper-safe Git operations and never force worktree or branch removal. For a Foundation
    phase, a Meta change, or an unclear scope/product decision, post the plan and
-   wait for explicit user approval before spawning. For a large phase, spawn
+   wait for explicit user approval before spawning. For a phase over the stacked
+   PR threshold, require the stack plan in the issue and create/restack one layer
+   at a time (a fresh worker session per layer where practical); each layer gets
+   its own review and CI, and the stack is merge-queued as a group. For a large phase, spawn
    parallel read-only investigation subagents first and consolidate their
    findings into the plan. Then spawn one fresh `worker` subagent for the phase
    there, in the background. Only one phase may be in flight. Never check out a
@@ -112,7 +169,8 @@ How to run one phase:
    push only and the reviewer read-only; a worktree is not a security boundary
    (see `docs/agent-security.md`).
 4. Give the child the worker prompt below with {PHASE}, {ISSUE}, {BRANCH} and
-   the worktree path.
+   the worktree path. For a stack, tell the worker which layer/base it owns and
+   that it must not start the next layer or touch an unreviewed lower layer.
 5. Post one status line to the user (phase, issue, branch) and return to the
    conversation. Answer questions and prepare the next phase while the worker
    runs. A running worker cannot be cancelled, and a scope change applies after
@@ -151,7 +209,8 @@ How to run one phase:
     or untracked files; never use force.
 11. Update the handover and the epic checklist. Start the handover with a short
     state header (current phase, base SHA, next step, open findings) followed by
-    an append-only phase log. A single-issue run has no handover file: the PR
+    an append-only phase log. Archive old phases so the conductor reads only the
+    current state. A single-issue run has no handover file: the PR
     verdict is the record, so write one only when the effort already has one.
     Separate docs-only handover PRs are skipped to save CI runs; handover
     updates ride the next phase PR (or the phase PR that changes the handover).
@@ -174,6 +233,10 @@ Defensive review:
   PR/commit evidence lines; neither new job is required in this rollout. Inspect
   failed logs.
 - Verify the PR targets main, is mergeable and its file list matches scope.
+- For a stacked phase, verify each layer's base is the previous layer/main, each
+  layer has its own review verdict matching its head SHA and its CI run, lower
+  layer changes are restacked and delta-reviewed, and the merge queue group
+  preserves order. Never treat one layer's approval as approval of another SHA.
 - Confirm the acceptance criteria are actually present.
 - For schema, save, page, source or package changes, re-run the focused local
   test. For a schema change, confirm the previous-schema fixture and migration
@@ -276,7 +339,9 @@ Read before touching code:
 - docs/project-file.md, docs/limitations.md and docs/testing.md
 - the relevant source and tests
 
-Work only on this phase. Do not start another phase. Read
+Work only on this phase and, when the issue records a stack plan, only the layer
+the conductor assigned (never start the next layer or edit an unreviewed lower
+layer's files without an explicit restack instruction). Read
 `docs/agent-security.md` as well: you have branch work/branch push only, cannot
 merge, push `main`, create or push tags, dispatch workflows, publish a release,
 write `.git`, change Git config/hooks/filters or read secrets, and a worktree is
@@ -359,7 +424,9 @@ Do not merge.
 Write or update the effort handover only when the effort already has one, with a
 compact entry: risk tier, phase, issue, PR, commit, completed work,
 files/modules, decisions, findings, open questions,
-`check:local`/`check:affected`/`check:full` results, next phase.
+`check:local`/`check:affected`/`check:full` results, next phase. Keep the state
+header at the top and archive old phases so the conductor reads only the current
+state.
 
 Return only:
 STATUS: local-ready | pr-ready | blocked
@@ -477,6 +544,9 @@ repeat the review.
 - Phase <N+1>, #<N+1>
 ```
 
+Archive old phases so the conductor reads only the current state; keep the
+state header at the top and the phase log append-only.
+
 ## Local-first loop and stop rules
 
 The loop is bounded by a green local candidate, not by a clock.
@@ -486,7 +556,9 @@ The loop is bounded by a green local candidate, not by a clock.
   offline CI-equivalent verification), fix locally, and let the conductor run
   the independent review on that exact local commit. Only a passing local verdict
   becomes the single push to a ready PR. A fix cycle means a new local candidate,
-  a delta re-review and one new push, not a push per edit.
+  a delta re-review and one new push, not a push per edit. For a stack, every
+  layer follows this loop on its own base and head SHA; the merge queue merges
+  the stack as a group only after each layer's verdict and CI are green.
 - **Classify the failure before changing code.** If the failing step is a setup
   step — `actions/checkout`, `setup-node`, `rust-toolchain`, an `apt-get` or
   Playwright install, a cache restore, an artifact download — it is an

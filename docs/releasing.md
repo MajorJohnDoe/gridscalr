@@ -2,7 +2,9 @@
 
 Releases are cut manually by the maintainer. One tag builds Windows, macOS and
 Linux artifacts with checksums; no release job runs on a schedule and the GitHub
-Release is still published by hand from tested artifacts.
+Release is still published by hand from tested artifacts. Do not add an
+automatic release job or automatic GitHub Release publishing without an explicit
+decision; tags and publication remain human-only.
 
 **Windows is the supported 1.0 platform and its artifacts are mandatory. macOS
 and Linux are best-effort, unverified downloads.** A failed or lost macOS or
@@ -29,7 +31,8 @@ After changing the Rust crate version, run `cargo check --manifest-path
 src-tauri/Cargo.toml` and commit the resulting `src-tauri/Cargo.lock` change.
 
 The project-file `schemaVersion` is independent of the app version. Do not bump
-the schema because the app version changed.
+the schema because the app version changed. Routine feature work does not need
+a version bump.
 
 Update the current version line at the top of `docs/roadmap.md`.
 
@@ -45,6 +48,8 @@ GRIDSCALR_DOCS_STRICT=1 npm run check:docs
 regenerates the seven `theme-*.png` images used by the README and the landing
 site, so run it after the version bump. Review the screenshots for a previous
 interface and confirm that every theme is still visible and correctly named.
+Deferred documentation is cleared before a release tag, or earlier when the
+user asks for a documentation pass.
 
 ## 3. Checks
 
@@ -120,7 +125,7 @@ git push origin "v$VERSION"
 gh run list --repo MajorJohnDoe/gridscalr --workflow "Release build"
 ```
 
-One run produces up to four artifacts from the same commit:
+One run produces up to five artifacts from the same commit:
 
 | Artifact | Policy | Contents |
 | --- | --- | --- |
@@ -128,6 +133,7 @@ One run produces up to four artifacts from the same commit:
 | `gridscalr-macos` | best-effort | `GridScalr_<version>_universal.dmg`, `GridScalr_<version>_universal.app.zip` |
 | `gridscalr-linux` | best-effort | `GridScalr_<version>_amd64.AppImage`, `GridScalr_<version>_amd64.deb`, `gridscalr_<version>_amd64.tar.gz` |
 | `gridscalr-checksums` | derived | `SHA256SUMS.txt`, merged from the platform files that were produced |
+| `gridscalr-sbom` | derived | `sbom.spdx.json`, SPDX JSON SBOM generated and attested in the checksums job |
 
 The Windows build job carries no `continue-on-error`, so a Windows failure fails
 the run and no release is published. macOS and Linux are best-effort
@@ -140,7 +146,10 @@ an absent platform as published.
 
 Every job in the release workflow has a job-level `timeout-minutes`
 (`dependencies` and `checksums` 30, `build` 180), so a lost runner cannot hold
-a job to GitHub's 360-minute default. One honest caveat, from GitHub's
+a job to GitHub's 360-minute default. Every checkout uses
+`persist-credentials: false`; only the `checksums` job adds `id-token: write`,
+`attestations: write` and `artifact-metadata: write` for attestations. One
+honest caveat, from GitHub's
 workflow-syntax documentation rather than a test dispatch (no release build
 was triggered to check this): `continue-on-error` is documented for a job that
 *fails* ("Prevents a workflow run from failing when a job fails") and GitHub
@@ -426,11 +435,75 @@ sha256sum GridScalr_<version>_amd64.AppImage
 Compare the values with `SHA256SUMS.txt`. The builds are unsigned, so the
 checksum is the only integrity check a user has; the README explains why.
 
+## 5a. Build provenance, SBOM and immutable releases
+
+The `checksums` job in `.github/workflows/release.yml` now also proves the
+supply chain of the release artifacts:
+
+- `anchore/sbom-action` (pinned `v0.24.4`) generates a repository SPDX JSON SBOM
+  (`sbom.spdx.json`) without uploading a release asset itself.
+- `actions/attest` (pinned `v4.2.2`) creates a SLSA build-provenance attestation
+  for every downloaded artifact plus `SHA256SUMS.txt`, and an SBOM attestation
+  (`sbom-path: sbom.spdx.json`) for the same subjects. Attestations are stored in
+  GitHub's attestations API for this repository and commit.
+- The job then runs `gh attestation verify` for every subject twice: default
+  provenance verification and SBOM verification with
+  `--predicate-type https://spdx.dev/Document`. A failed attestation or
+  verification stops the job before `gridscalr-checksums` and `gridscalr-sbom`
+  are uploaded.
+- Only the `checksums` job receives `id-token: write`, `attestations: write` and
+  `artifact-metadata: write`; top-level permissions remain `contents: read`.
+  Every checkout uses `persist-credentials: false`, and every workflow job has a
+  `timeout-minutes` cap.
+
+Verify a downloaded artifact locally or before publishing with:
+
+```bash
+gh attestation verify <artifact> --repo MajorJohnDoe/gridscalr
+gh attestation verify <artifact> --repo MajorJohnDoe/gridscalr \
+  --predicate-type https://spdx.dev/Document
+```
+
+**Immutable releases (human setting).** Before publishing, the maintainer
+enables **Settings → General → Releases → Enable immutable releases**. The
+release flow is then **draft → upload all assets → publish**: create a draft
+release, upload every final asset (including `SHA256SUMS.txt`, and the SBOM if
+you publish it), verify the downloaded assets and attestations, then publish.
+Once published, the tag and assets are immutable; never try to replace or
+re-upload an asset. If a correction is needed, bump the patch version and cut a
+new release. Draft assets can still be changed before publishing.
+
+Code scanning and dependency security are configured as workflows plus
+human-only GitHub settings:
+
+- `.github/workflows/codeql.yml` analyses `javascript-typescript` and `rust`
+  with `build-mode: none` using pinned `github/codeql-action` v4.39.7; it runs on
+  pushes/PRs to `main`, weekly and manually. Enable the repository's Code
+  scanning/CodeQL availability in **Settings → Code security** (or let the
+  workflow upload SARIF when enabled).
+- `.github/workflows/dependency-review.yml` runs the pinned
+  `actions/dependency-review-action` v5.0.1 on pull requests and fails new
+  moderate-or-higher advisories; keep the Dependency graph enabled and keep
+  `npm run check:dependencies` as the allowlist gate for npm and Cargo.
+- The optional OpenSSF Scorecard workflow (`.github/workflows/scorecard.yml`)
+  runs the pinned `ossf/scorecard-action` v2.6.0 on the default branch
+  weekly/on push and uploads SARIF. Publishing Scorecard results requires the
+  repository's Code scanning/Scorecard setting; it is advisory and not a
+  required check.
+- **Secret scanning push protection** and Dependabot alerts/security updates are
+  repository settings only (a workflow cannot enable them): enable **Secret
+  scanning** and **Push protection** in **Settings → Code security**, plus
+  Dependabot alerts and security updates, and complete the human-only checklist
+  in [`agent-security.md`](agent-security.md). No agent changes these settings,
+  tokens or secrets.
+
 ## 6. Publish
 
 Set `VERSION` to the version in `package.json`. The Windows artifacts are
 mandatory; add the macOS and Linux files only when those jobs produced them, so
-a partial release can still be published without a missing asset:
+a partial release can still be published without a missing asset. Publish as a
+**draft**, upload every asset, verify the attestations/checksums, then publish
+the immutable release:
 
 ```bash
 VERSION=0.18.0
@@ -450,17 +523,36 @@ done
 
 gh release create "v$VERSION" \
   --repo MajorJohnDoe/gridscalr \
+  --draft \
   --title "GridScalr $VERSION" \
   --notes-file "docs/release-notes/$VERSION.md" \
   "${assets[@]}" SHA256SUMS.txt
+
+# Verify every asset and both attestations before publishing:
+for file in "${assets[@]}" SHA256SUMS.txt; do
+  gh attestation verify "$file" --repo MajorJohnDoe/gridscalr
+  gh attestation verify "$file" --repo MajorJohnDoe/gridscalr \
+    --predicate-type https://spdx.dev/Document
+done
+
+# Upload any late asset while the release is still a draft (never after publish),
+# then publish the immutable release:
+gh release upload "v$VERSION" <late-asset> --repo MajorJohnDoe/gridscalr
+gh release edit "v$VERSION" --draft=false --repo MajorJohnDoe/gridscalr
 ```
+
+The pipeline does not create tags or GitHub Releases; a tag is pushed only by
+the maintainer after CI is green, and release publication stays manual. If the
+workflow produced `gridscalr-sbom` (`sbom.spdx.json`), download and include it
+as an asset while the release is a draft if you want the SBOM beside the
+binaries; the attestation already binds it to each artifact.
 
 `docs/release-notes/$VERSION.md` must name the platforms in `assets` under
 **Published platforms** and name every missing best-effort platform with its
 reason. A Windows-only release is a valid release; silently omitting a missing
 platform is not. Mark the newest release as latest
 (`gh release edit "v$VERSION" --latest`) if an older tag was published
-afterwards.
+afterwards; this does not change the immutable tag or assets.
 
 ## 7. Verify a clean install (Windows and Linux; macOS is unverified)
 
@@ -527,7 +619,9 @@ per platform with `SHA256SUMS.txt`.
 
 The landing site is updated for every tagged release, not for ordinary pull
 requests. Do this after the GitHub Release is published so the site never links
-to a missing asset.
+to a missing asset. The site must never name a version that is not published,
+and ordinary pull requests or commits that do not change the released version
+must not change the version shown on the site.
 
 1. Update `site/release.json` with `version`, `releasedAt`, `tag`, `releaseUrl`,
    `notesUrl` and the Windows `installerUrl`, `msiUrl`, `portableUrl` and
@@ -580,7 +674,11 @@ drifts out of date, and when a pinned line has no `# <version>` comment.
 
 The pins are not updated automatically: there is no Dependabot or Renovate rule
 for workflows. Review them before a release and when a security advisory names an
-action.
+action. Supply-chain actions added in Phase C are pinned the same way:
+`actions/attest` v4.2.2, `anchore/sbom-action` v0.24.4, `github/codeql-action`
+v4.39.7, `actions/dependency-review-action` v5.0.1 and
+`ossf/scorecard-action` v2.6.0; `npm run check:actions` rejects a missing comment
+or one release pinned to two SHAs.
 
 ### Bump a pin
 

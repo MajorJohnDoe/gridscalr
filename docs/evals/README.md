@@ -62,6 +62,87 @@ node scripts/eval-pack.mjs --print-hashes
 6. Update `docs/evals/report.md` and the handover with the results before
    proposing a default model, effort, subagent or harness change.
 
+## Recurring cadence (R-12/R-15)
+
+The loop is deliberately manual, read-only and local; there is no telemetry,
+no GitHub setting change and no automatic model/depth change.
+
+### Monthly workflow metrics
+
+On the first working week of each month, run the read-only collector against
+main (or a clean base commit) with the same window and limits as the previous
+report:
+
+```bash
+node scripts/workflow-metrics.mjs --since <ISO-window-start> \
+  --limit 100 --pr-limit 50 --base <main-sha> --json
+```
+
+`workflow-metrics.mjs` uses only read-only `gh` list/view queries and local
+`git show`/`git log`; `--input <file>` aggregates a normalized offline fixture
+without network or secrets. Record a compact table and interpretation in
+`docs/evals/report.md` (or a linked report) and the handover: CI fast/full
+p50/p95, failed/cancelled %, runs per merged PR, review rounds and findings,
+verdict mix, PR size (flag PRs over the ~1 500 line / 20 file stack threshold),
+review-to-merge time, reverts, `AGENTS.md` size and local `check:local`/
+`check:full` timings. Local worker context tokens/compactions stay explicitly
+`unavailable` because no telemetry store is permitted. Suggested reference goals
+from the Phase B report are full-lane p50 ≤ 6 min, ≤ 1.5 CI runs per merged PR,
+median review rounds ≤ 1, `AGENTS.md` ≤ 250 lines and 0 reverts from auto-merge;
+evaluate them against real samples rather than back-filling numbers.
+
+### Epic retro
+
+At the end of every epic, run the [`retro`](../../.opencode/skills/retro/SKILL.md)
+skill with the epic's metrics report, handover/phase ledger, review verdicts and
+incident-eval results. Route every lesson to an artifact rather than prose alone:
+
+- mechanical rule → `npm run check:*` (or a new check) wired into the shared gate
+  catalogue/CI with a failure test;
+- instruction/template → `AGENTS.md` pointer, path-scoped `AGENTS.md`,
+  `docs/plan/conductor-prompt.md`, issue/PR template or handover state header;
+- reusable procedure → a skill under `.opencode/skills/` with its README table
+  and provenance updated (third-party skills reviewed before adoption);
+- durable design decision → ADR or `docs/architecture.md`/`docs/testing.md`.
+
+Record the retro decisions in the handover and epic and ship them in a Meta PR
+with the normal review/approval loop. Keep rules concise; do not add a new check
+that duplicates an existing one.
+
+### Incident/revert eval with a clean control group
+
+Run this cadence after any revert, escaped defect, P0/P1 or security issue (and
+at least monthly while an incident is open), using the existing eval pack in
+`docs/evals/tasks.json` and `docs/evals/report.md`:
+
+1. Add or update one `incident-*` task with a one-sentence oracle, prompt/context,
+   hidden fixture/oracle hashes and runbook; keep an existing clean-control task
+   in the same pack. `node scripts/eval-pack.mjs --validate` must pass.
+2. Pick **size-matched clean control PRs**: same risk tier, comparable changed
+   lines and file count (for example within roughly ±25 % of the incident diff,
+   excluding migrations/generated files), similar area/flow and no revert or
+   escaped defect in the next release window. A clean incident (no defect found)
+   still needs a control pair; never compare a large incident with tiny fixes.
+3. Score both sides on the same rubric: seeded/real defect recall, fabricated or
+   false-positive P1/P2 rate (penalised), review rounds to pass, escaped defects
+   and CI time. Where GitHub verdict comments do not separate confirmed from
+   dismissed findings, sample and mark the count unavailable rather than
+   estimating; the conductor's independent verification is the source for
+   confirmed P1/P2.
+4. If recall drops or false positives rise, update the reviewer prompt/check/
+   skill/template through a Meta PR, re-run the affected eval tasks and record
+   the before/after evidence in `docs/evals/report.md` and the handover. Lessons
+   land in checks/templates/skills, not just a retrospective note.
+5. The deferred effort, read-only worker subagent and DSH sandbox pilots remain
+   tracked in open follow-up [#638](https://github.com/MajorJohnDoe/gridscalr/issues/638).
+   No pilot results are fabricated; changing the default model pin, effort,
+   subagent depth or harness still needs recorded eval data and separate explicit
+   approval.
+
+The current measured metrics, limitations and decisions are in
+[`report.md`](report.md); the workflow command contract is in
+[`../testing.md`](../testing.md#agent-workflow-metrics-and-evaluation).
+
 ## Scoring guidance
 
 - **Fix/feature tasks:** all hidden checks green, existing focused tests green
@@ -81,4 +162,6 @@ pilot and DSH sandbox pilot are deferred to open follow-up issue
 fabricated; the default model pin, effort and subagent depth remain unchanged.
 
 The current measured metrics, pilot deferral notes, limitations and decisions
-are in [`report.md`](report.md).
+are in [`report.md`](report.md). The recurring metrics, epic retro and
+incident/revert control-group cadence is documented above and in
+[`../testing.md`](../testing.md#agent-workflow-metrics-and-evaluation).

@@ -1,0 +1,11 @@
+# Tooling and check script rules
+
+Root `AGENTS.md` is authoritative. This file only adds directory-specific rules for `scripts/`; if the two disagree, root wins.
+
+- `scripts/` is a Meta-protected surface: changes need the Meta risk tier, independent review before push and explicit human approval of the exact head SHA. Scripts are linted by `npm run lint` and must stay formatted (`npm run format:check`).
+- Pure decision logic lives in a separate `.mjs` module exported for tests, with a matching `.d.mts` declaration when tests import it; the CLI file stays a thin file-reading/writing wrapper. Keep new files under the 300-line target and never above 400.
+- Checks fail closed: reject malformed input, missing files, unknown values and failed parses with a clear message and non-zero exit code. Never read secrets, call the network from a check step or write outside the repository/temporary test directory.
+- The gate step catalogue in `scripts/gate-steps.mjs` is the single source for `check:local`, `check:full`, CI and the parity tests. A new gate gets a step definition, local/CI channel membership through that catalogue, `package.json` script, documentation in `docs/testing.md` and focused tests; `tests/gateSteps.test.ts` and `tests/ciWorkflow.test.ts` must stay green.
+- Workflow `uses:` references remain full 40-character SHAs with `# <version>` comments (`npm run check:actions`); release/supply-chain invariants are tested in `tests/workflowHardening.test.ts` and `tests/releaseArtifactCheck.test.ts`. Do not weaken a guard to make a change pass.
+- `npm run check:agents` guards root AGENTS.md budget/pointers, path-scoped AGENTS files, model-pin parity, permissions/no-subagent-depth baseline, skills README/table/description/provenance, SKILL.md <20 KB and relative/skill pointers; keep its pure rules in `scripts/agent-policy-rules.mjs`/`agent-doc-rules.mjs` and its tests in `tests/checkAgents.test.ts`.
+- Scripts that change release artifacts, path guards, package limits or source storage keep their pure rules in `release-artifact-rules.mjs`/`agent-*`/`dependency-gate.mjs` etc., with synthetic failure tests; never run destructive file operations in tests outside `mkdtempSync` directories.

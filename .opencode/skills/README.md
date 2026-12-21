@@ -58,7 +58,9 @@ have, and each was changed where the upstream assumptions do not hold here:
   forbids touching `tests/visual/` or `docs/screenshots/`.
 - `research` writes to `docs/research/`.
 - `retro` routes each kind of improvement to the artifact this repository
-  actually uses, and drops the `CODING_STANDARDS.md` convention.
+  actually uses, drops the `CODING_STANDARDS.md` convention, and checks the
+  workflow-metrics report plus incident/revert control-group cadence in
+  `docs/evals/README.md`.
 - `phase-ledger` is a local GridScalr skill, not an upstream adaptation; it
   keeps the worktree-local task plan, findings and progress notes resumable
   across compaction or a fresh session.
@@ -72,9 +74,17 @@ have, and each was changed where the upstream assumptions do not hold here:
   beside it; OpenCode does not look inside a skill directory for more skills.
 - Frontmatter needs a `description` or the skill is never advertised. Set
   `disable-model-invocation: true` for anything that should only run when the
-  user asks for it.
-- Skills are documentation, not code. Nothing here is covered by
-  `check:file-budgets`, `check:i18n` or `check:docs`, and Prettier ignores
-  Markdown. That is not a licence to let it rot: a skill that describes a
-  command that no longer exists is worse than no skill.
+  user asks for it. Keep each `SKILL.md` under 20 KB and the description short
+  enough to route reliably; `npm run check:agents` enforces the size,
+  description and table integrity.
+- **Third-party skills are reviewed for provenance, licence, safety and fit
+  before adoption.** Record the upstream repository and exact commit in this
+  README, keep the licence text in this directory (the adopted mattpocock copy
+  is `LICENSE-mattpocock-skills.txt`), and re-review the diff on every update.
+  Do not adopt a skill that bypasses a check, container or approval rule.
+- Skills are documentation, not code. Prettier ignores Markdown; `check:agents`
+  validates pointers, table rows and sizes, while `check:file-budgets`,
+  `check:i18n` and `check:docs` stay focused on their own surfaces. That is not
+  a licence to let it rot: a skill that describes a command that no longer
+  exists is worse than no skill.
 - Update this table in the same change.
