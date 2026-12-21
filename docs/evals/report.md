@@ -85,24 +85,29 @@ validation rather than silently changing the benchmark.
 
 **Delivered B5 scope:** the workflow-metrics comparison above and the six-task
 eval pack plus offline validator in `docs/evals/`. **Owner-approved deferral
-(2026-12-20):** the timeboxed effort comparison, read-only worker subagent
-pilot and DSH sandbox pilot below are deferred to open follow-up issue
-[#638](https://github.com/MajorJohnDoe/gridscalr/issues/638); no results are
-fabricated; the default model pin, effort and subagent depth remain unchanged.
+(2026-12-20; #638 closed NOT PLANNED on 2026-12-21):** the timeboxed effort
+comparison was already skipped, and the read-only worker subagent and DSH
+sandbox pilots are not pursued because new models and agent harnesses arrive
+constantly and GridScalr must not lock its workflow to a specific AI agent or
+harness. No results are fabricated; the default model pin, effort and subagent
+depth remain unchanged; OpenCode `2.1.4` remains the current tool standard and
+the eval pack stays harness-neutral; no DSH dependency, network path or secret
+was or will be added. The runbooks below remain unscheduled reference, not open
+work or commitments.
 
-## Effort comparison (timeboxed) — deferred to follow-up issue #638
+## Effort comparison (timeboxed) — skipped; #638 closed NOT PLANNED
 
-**Owner-approved deferral (2026-12-20):** these timeboxed pilots are deferred
-to open follow-up issue #638; no results are fabricated; default model
+**Owner decision (2026-12-21):** #638 was closed as NOT PLANNED. The timeboxed
+effort comparison is skipped; no results are fabricated; default model
 pin/effort/subagent depth remain unchanged. This worker runs under
 `.opencode/agents/worker.md`, which pins
 `model: opencode-go/deepseek-v4.1-flash`, denies `subagent` and `question`,
 and the current repository config has no per-run effort switch. Changing the
-pin/effort in this PR is explicitly forbidden without separate approval, and
+pin/effort in this change is explicitly forbidden without separate approval, and
 leaving an uncommitted `#max` variant is forbidden. No second effort level was
-run for this PR and no quality/token/latency numbers were invented.
+run and no quality/token/latency numbers were invented.
 
-Documented runbook for the conductor/human decision:
+Unscheduled reference runbook (not a commitment or open work):
 
 1. Use an isolated worktree per effort level on the same base, with the same
    OpenCode `2.1.4` harness, skills directory, compaction settings and task
@@ -119,20 +124,24 @@ Documented runbook for the conductor/human decision:
    approval and a recorded decision here.
 
 **Decision now:** keep the default model pin and effort unchanged; no
-uncommitted variants exist. Follow-up: human-run effort comparison using the
-runbook above under open issue #638, before any future model/effort change.
+uncommitted variants exist. The effort comparison is not pursued under #638
+(closed NOT PLANNED 2026-12-21); any future model/effort change still needs
+recorded eval data and separate explicit approval.
 
-## Read-only worker subagent pilot (timeboxed) — deferred to follow-up issue #638
+## Read-only worker subagent pilot (timeboxed) — not pursued; #638 closed NOT PLANNED
 
-**Owner-approved deferral (2026-12-20):** these timeboxed pilots are deferred
-to open follow-up issue #638; no results are fabricated; default model
-pin/effort/subagent depth remain unchanged. The worker agent frontmatter
-denies `subagent: *` and `question: *`; the conductor alone may spawn
-`worker`, `reviewer` and `explore`, and this PR must not change
+**Owner decision (2026-12-21):** #638 was closed as NOT PLANNED. The timeboxed
+read-only worker subagent pilot is not pursued because new models and agent
+harnesses arrive constantly, and GridScalr must not lock its workflow to a
+specific AI agent or harness. No results are fabricated; default model
+pin/effort/subagent depth remain unchanged; OpenCode `2.1.4` remains the
+current tool standard and the eval pack stays harness-neutral. The worker agent
+frontmatter denies `subagent: *` and `question: *`; the conductor alone may
+spawn `worker`, `reviewer` and `explore`, and this change must not change
 `experimental.subagent_depth` or model pin without prior data and explicit
 approval. A worker cannot start the isolated read-only subagent pilot itself.
 
-Method/runbook for the deferred pilot under issue #638 (no config change here):
+Unscheduled reference runbook (not a commitment or open work; no config change here):
 
 - In a separate isolated config/worktree, add a read-only `explore` child for
   a small read-only investigation and a read-only verifier pass on one of the
@@ -144,21 +153,25 @@ Method/runbook for the deferred pilot under issue #638 (no config change here):
   and give an independent verification pass, but add orchestration latency and
   must not get edit/push authority. No measured result is claimed.
 - Decision now: keep `experimental.subagent_depth` unset and the three-role
-  permission model unchanged. Follow-up: run the measured comparison under
-  #638 and open a Meta issue/PR before enabling any depth; never let children
-  edit or merge.
+  permission model unchanged. The read-only subagent pilot is not pursued
+  under #638 (closed NOT PLANNED 2026-12-21); any future depth change still
+  needs a Meta issue/PR with recorded eval data and explicit approval; never
+  let children edit or merge.
 
-## DeepSeek Harness (DSH) sandbox pilot — deferred to follow-up issue #638
+## DeepSeek Harness (DSH) sandbox pilot — not pursued; #638 closed NOT PLANNED
 
-**Owner-approved deferral (2026-12-20):** these timeboxed pilots are deferred
-to open follow-up issue #638; no results are fabricated; default model
-pin/effort/subagent depth remain unchanged. No DSH binary or sandbox is
-available in this worktree/container: the worker shell allowlist does not
-expose DSH, the repo has no DSH dependency (and none may be added), and the
-sandbox recipe is offline by default with no model-provider credentials. No
-DSH version, setup or results are invented.
+**Owner decision (2026-12-21):** #638 was closed as NOT PLANNED. The DeepSeek
+Harness (DSH) sandbox pilot is not pursued because new models and agent
+harnesses arrive constantly, and GridScalr must not lock its workflow to a
+specific AI agent or harness. No results are fabricated; default model
+pin/effort/subagent depth remain unchanged; OpenCode `2.1.4` remains the
+current tool standard and the eval pack stays harness-neutral. No DSH binary or
+sandbox is available in this worktree/container: the worker shell allowlist
+does not expose DSH, the repo has no DSH dependency (and none was or will be
+added), and the sandbox recipe is offline by default with no model-provider
+credentials. No DSH version, setup or results are invented.
 
-Runbook for the deferred DSH sandbox evaluation under #638:
+Unscheduled reference runbook (not a commitment or open work):
 
 1. Build/run DSH in the isolated container recipe from
    `docs/agent-security.md` (only the worktree mounted, no host credentials,
@@ -173,9 +186,11 @@ Runbook for the deferred DSH sandbox evaluation under #638:
 5. Keep OpenCode as default unless a measured gain is documented; add no DSH
    dependency, network dependency or secret to app or CI.
 
-**Decision now:** OpenCode `2.1.4` remains the default harness; no DSH
-dependency/network/secret is added. Follow-up: run the sandbox comparison
-under #638 if the maintainer wants to evaluate DSH.
+**Decision now:** OpenCode `2.1.4` remains the current tool standard/default
+harness; no DSH dependency, network path or secret is or will be added. The DSH
+pilot is not pursued under #638 (closed NOT PLANNED 2026-12-21); the eval pack
+stays harness-neutral and any future harness change still needs recorded eval
+data and separate explicit approval.
 
 ## Phase C status
 
@@ -186,7 +201,9 @@ attestation/SBOM, immutable-release flow, CodeQL, dependency review and Scorecar
 hardening; and the recurring workflow-metrics, epic retro and size-matched
 incident/revert control-group cadence in `docs/evals/README.md`. The post-Phase-C
 `AGENTS.md` size and fresh metrics are recorded in
-`docs/plan/agent-workflow-handover.md` when measured; the deferred effort,
-read-only-subagent and DSH pilots remain open in #638 with no fabricated
-results. Keep observing the verification-evidence and reliability-checklist jobs
-before deciding whether to enforce either check.
+`docs/plan/agent-workflow-handover.md` when measured. The owner decision
+(2026-12-21) closed #638 as NOT PLANNED: the effort comparison was skipped and
+the read-only-subagent and DSH sandbox pilots are not pursued, with no fabricated
+results; OpenCode `2.1.4` remains the current tool standard and the eval pack
+stays harness-neutral. Keep observing the verification-evidence and
+reliability-checklist jobs before deciding whether to enforce either check.

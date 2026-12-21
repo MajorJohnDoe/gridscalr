@@ -28,7 +28,7 @@ jobs:
           tool: cargo-audit
 
       - name: Run the dependency and advisory gate
-        run: npm run check:dependencies -- --report-dir dependency-reports
+        run: node scripts/run-gate.mjs --step dependencies -- --report-dir dependency-reports
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()

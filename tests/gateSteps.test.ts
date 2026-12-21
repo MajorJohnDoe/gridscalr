@@ -16,7 +16,7 @@ import {
   getChannel,
   getStep,
 } from "../scripts/gate-steps.mjs";
-import { parityProblems } from "../scripts/gate-parity.mjs";
+import { parityProblems, sharedStepInvocationProblems } from "../scripts/gate-parity.mjs";
 import {
   executeSteps,
   formatSummary,
@@ -171,6 +171,66 @@ describe("gate step catalogue", () => {
     expect(readFileSync(resolve(".github/CODEOWNERS"), "utf8")).toContain(
       "/scripts/ @MajorJohnDoe",
     );
+  });
+
+  it("fails when a workflow dependency gate bypasses the shared catalogue", () => {
+    const extraArgs = ["--report-dir", "dependency-reports"];
+    const shared =
+      "node scripts/run-gate.mjs --step dependencies -- --report-dir dependency-reports";
+    expect(
+      sharedStepInvocationProblems({
+        file: "release.yml",
+        stepId: "dependencies",
+        runs: [shared],
+        extraArgs,
+      }),
+    ).toEqual([]);
+
+    const direct = sharedStepInvocationProblems({
+      file: "release.yml",
+      stepId: "dependencies",
+      runs: ["npm run check:dependencies -- --report-dir dependency-reports"],
+      extraArgs,
+    }).join("\n");
+    expect(direct).toContain("missing shared invocation");
+    expect(direct).toContain("bypasses the shared gate catalogue");
+
+    expect(
+      sharedStepInvocationProblems({
+        file: "release.yml",
+        stepId: "dependencies",
+        runs: ["node scripts/run-gate.mjs --step dependencies"],
+        extraArgs,
+      }).join("\n"),
+    ).toContain("-- --report-dir dependency-reports");
+    expect(
+      sharedStepInvocationProblems({
+        file: "release.yml",
+        stepId: "dependencies",
+        runs: [shared, shared],
+        extraArgs,
+      }).join("\n"),
+    ).toContain("duplicate shared invocation for step dependencies");
+    for (const extra of [
+      "node scripts/run-gate.mjs --step dependencies -- --report-dir other-reports",
+      "node scripts/run-gate.mjs --step dependencies",
+    ]) {
+      const drift = sharedStepInvocationProblems({
+        file: "release.yml",
+        stepId: "dependencies",
+        runs: [shared, extra],
+        extraArgs,
+      }).join("\n");
+      expect(drift).toContain("unexpected run-gate invocation for step dependencies");
+      expect(drift).toContain(extra);
+    }
+    expect(
+      sharedStepInvocationProblems({
+        file: "release.yml",
+        stepId: "not-a-step",
+        runs: [],
+      }).join("\n"),
+    ).toContain("unknown gate step not-a-step");
   });
 
   it("dry-run prints the same ordered steps as the channel", () => {

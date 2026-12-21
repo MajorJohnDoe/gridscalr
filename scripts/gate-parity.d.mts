@@ -10,3 +10,10 @@ export function parityProblems(overrides?: {
   ciRust?: readonly string[];
   ciDependencies?: readonly string[];
 }): string[];
+
+export function sharedStepInvocationProblems(input?: {
+  file?: string;
+  stepId?: string;
+  runs?: readonly string[];
+  extraArgs?: readonly string[];
+}): string[];

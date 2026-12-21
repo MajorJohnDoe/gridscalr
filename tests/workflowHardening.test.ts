@@ -2,6 +2,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
+import { sharedStepInvocationProblems } from "../scripts/gate-parity.mjs";
 
 interface WorkflowStep {
   name?: string;
@@ -144,6 +145,27 @@ describe("workflow hardening invariants", () => {
     expect(executableText(text)).not.toMatch(/gh release create|git tag|gh release edit/);
   });
 
+  it("routes the release dependency gate through the shared gate catalogue", () => {
+    const workflow = loadWorkflow("release.yml");
+    const job = workflow.jobs?.dependencies;
+    expect(job?.name).toBe("Dependency advisory gate");
+    const jobSteps = steps(job);
+    expect(
+      sharedStepInvocationProblems({
+        file: "release.yml",
+        stepId: "dependencies",
+        runs: jobSteps.map((step) => step.run ?? "").filter(Boolean),
+        extraArgs: ["--report-dir", "dependency-reports"],
+      }),
+    ).toEqual([]);
+    const upload = jobSteps.find((step) => step.with?.name === "dependency-audit");
+    expect(upload?.if).toBe("always()");
+    expect(upload?.with?.path).toBe("dependency-reports/");
+    expect(upload?.with?.["if-no-files-found"]).toBe("ignore");
+    expect(String(upload?.uses ?? "")).toMatch(/^actions\/upload-artifact@[0-9a-f]{40}$/);
+    expect(workflow.jobs?.build?.needs).toBe("dependencies");
+  });
+
   it("adds CodeQL for JS/TS and Rust, dependency review and optional Scorecard", () => {
     const codeql = loadWorkflow("codeql.yml");
     expect(codeql.on).toHaveProperty("push");
@@ -226,17 +248,40 @@ describe("stacked PR, cadence and supply-chain documentation", () => {
       "lessons land in checks/templates/skills",
       "docs/evals/tasks.json",
       "#638",
+      "closed as not planned",
+      "not pursued",
+      "harness-neutral",
+      "no results are fabricated",
       "no telemetry",
       "automatic model/depth change",
     ]) {
       expect(normalizedLower(evals).includes(normalizedLower(phrase)), phrase).toBe(true);
     }
+    for (const [label, text] of [
+      ["docs/evals/README.md", evals],
+      ["docs/evals/report.md", read("docs/evals/report.md")],
+      ["docs/testing.md", read("docs/testing.md")],
+    ] as const) {
+      const normalized = normalizedLower(text);
+      expect(normalized, label).toContain("closed as not planned");
+      expect(normalized, label).toContain("harness-neutral");
+      expect(normalized, label).not.toContain("open follow-up");
+      expect(normalized, label).not.toContain("deferred to open issue");
+      expect(normalized, label).not.toContain("remain open in #638");
+    }
+    const report = normalizedLower(read("docs/evals/report.md"));
+    expect(report).toContain("owner decision (2026-12-21)");
+    expect(report).toContain("effort comparison");
+    expect(report).toContain("not pursued");
+    expect(report).toContain("no results are fabricated");
+    expect(report).toContain("unscheduled reference runbook");
     const retro = read(".opencode/skills/retro/SKILL.md");
     expect(retro).toContain("docs/evals/README.md");
     expect(retro.toLowerCase()).toContain("size-matched clean control");
     const testing = normalizedLower(read("docs/testing.md"));
     expect(testing).toContain("evals/readme.md");
     expect(testing).toContain("recurring monthly");
+    expect(testing).toContain("owner decision (2026-12-21)");
   });
 
   it("documents immutable releases, scanning and human-only supply-chain settings", () => {
