@@ -3,7 +3,7 @@
 Root `AGENTS.md` is authoritative. This file only adds directory-specific rules for `src/features/`; if the two disagree, root wins.
 
 - Follow [ADR 0013](../../docs/adr/0013-module-first-foundation.md) and [ADR 0001](../../docs/adr/0001-feature-modules.md): every foundation feature lives in `src/features/<area>/` with an `index.ts` public surface; other modules import only that surface. `npm run check:modules` blocks deep imports.
-- Separate pure model (`model/` or `model.ts`), controller, UI (`ui/`) and IO (`io/`). Name files by domain; do not add `utils.ts`/`helpers.ts` grab bags. UI contains no business rules; IO contains no UI or model decisions; model never imports UI, app, canvas, Tauri or another feature.
+- Separate pure model (`model/` or `model.ts`), controller, UI (`ui/`) and IO (`io/`). Name files by domain; do not add `utils.ts`/`helpers.ts` grab bags. UI contains no business rules; IO contains no UI or model decisions; model never imports UI, app, canvas, Tauri or another feature. A new responsibility gets a new file, not a larger existing one.
 - New files target 300 lines and must never exceed 400 lines. Every `src/features/**` file has a hard 400-line directory budget with no new exception; `npm run check:file-budgets` fails on a new oversized file.
 - Move shared defaults and pure catalogues to `src/model`; never import into `src/model` from a feature. `npm run check:modules` and `tests/modelBoundary.test.ts` enforce the boundary.
 - User-facing strings go through `t()` with keys in `src/i18n/locales/en.json` and the matching catalogs, never hard-coded text (`npm run check:i18n`; baseline stays `{}`). Localized labels update the open interface without restart.

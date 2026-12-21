@@ -24,6 +24,16 @@ export const PATH_AGENTS_FILES: readonly string[];
 export const REQUIRED_ROOT_POINTERS: readonly string[];
 export const MAX_SKILL_BYTES: number;
 export const MAX_SKILL_DESCRIPTION_CHARS: number;
+export interface RequiredDocRule {
+  path: string;
+  rootNeedles: readonly string[];
+  phrases: readonly string[];
+}
+export const REQUIRED_DOC_RULES: readonly RequiredDocRule[];
+export function requiredDocRuleProblems(input?: {
+  docs?: Map<string, string> | Record<string, string>;
+  rootText?: string;
+}): string[];
 
 export function countLines(text: string): number;
 export function byteLength(text: string): number;
@@ -63,5 +73,6 @@ export function checkAgents(input: {
   readmeText: string;
   licenseExists: boolean;
   markdownFiles?: Map<string, string> | Record<string, string>;
+  docs?: Map<string, string> | Record<string, string>;
   exists?: (path: string) => boolean;
 }): { issues: string[]; summary: string };

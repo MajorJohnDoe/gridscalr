@@ -33,6 +33,34 @@ Use this workflow for Foundation, Feature and Meta work:
 Small fixes, documentation links, formatting and routine dependency bumps stay
 direct pull requests unless they change the rules that govern the workflow.
 
+## Issue labels, milestones and P3
+
+An issue is the unit of intent; a pull request is the unit of change.
+
+- Features, user-visible bugs, schema changes, architecture changes, security
+  follow-ups and refactors larger than roughly half a day get a GitHub issue.
+  Small fixes, documentation links, formatting and routine dependency bumps may
+  go directly to a pull request.
+- Use type labels: `bug`, `enhancement`, `refactor`, `tech-debt`, `tooling`,
+  `tests`, `post-release`, `dependencies`, `documentation`.
+- Use milestones for release scope, not priority labels. Only work that is
+  actually planned for a release belongs in its milestone; everything else
+  stays in the backlog.
+- Link the issue from the pull request with `Closes #N`. One pull request may
+  close more than one issue when the work is genuinely one change.
+- Keep the problem, scope, non-goals, acceptance criteria and decisions in the
+  issue. Keep implementation detail and verification in the pull request.
+- Do not add anonymous `TODO` comments. Record technical debt as an issue or a
+  roadmap item.
+- During a foundation phase, use `docs/plan/foundation-findings.md` for larger
+  out-of-scope findings as one row with a live owner issue; the register holds
+  open work only and fixed or accepted entries leave it.
+- Security and dependency alerts stay open until they are fixed or explicitly
+  accepted. A tracking issue may reference them but must not replace them.
+- P3 findings follow the rolling backlog policy below: one rolling backlog issue
+  for the epic, not one per phase; a trivial, low-risk P3 may be fixed in the
+  phase and the rest are not fixed in the review loop.
+
 ## Stacked PR policy
 
 Keep batches small. A phase or PR expected to exceed about **1 500 changed lines
@@ -114,10 +142,13 @@ If a phase is already complete, verify it and continue.
 How to run one phase:
 1. Check `gh issue view <N>`. If closed, skip it.
 2. Run `git fetch origin`, compare `HEAD` with `origin/main`, and confirm the
-   working tree is clean and `main` is green. If behind, treat
-   `origin/main` as truth. Never switch branch or edit/commit in the primary
-   checkout; if it is clean, on `main`, and behind only, fast-forward it with
-   `--ff-only` as housekeeping, otherwise stop and report.
+   working tree is clean and `main` is green. If behind, say so in one line and
+   treat `origin/main` as truth: read instructions via
+   `git show origin/main:<path>` or cut the worktree from it, and never report
+   version, schema or status from local files until fetched. Never switch branch
+   or edit/commit in the primary checkout; if it is clean, on `main`, and behind
+   only, fast-forward it with `--ff-only` as housekeeping, otherwise stop and
+   report.
 3. Create the phase worktree from `origin/main` (the harness worktree tool, or
    `git worktree add ../gridscalr-<slug> -b <branch> origin/main`), lock it with
    `git worktree lock --reason "phase #<N>" <path>`, verify the locked entry in
@@ -178,7 +209,8 @@ How to run one phase:
     or untracked files; never use force.
 11. Update the handover and the epic checklist. Start the handover with a short
     state header (current phase, base SHA, next step, open findings) followed by
-    an append-only phase log. A single-issue run has no handover file: the PR
+    an append-only phase log. Archive old phases so the conductor reads only the
+    current state. A single-issue run has no handover file: the PR
     verdict is the record, so write one only when the effort already has one.
     Separate docs-only handover PRs are skipped to save CI runs; handover
     updates ride the next phase PR (or the phase PR that changes the handover).
@@ -392,7 +424,9 @@ Do not merge.
 Write or update the effort handover only when the effort already has one, with a
 compact entry: risk tier, phase, issue, PR, commit, completed work,
 files/modules, decisions, findings, open questions,
-`check:local`/`check:affected`/`check:full` results, next phase.
+`check:local`/`check:affected`/`check:full` results, next phase. Keep the state
+header at the top and archive old phases so the conductor reads only the current
+state.
 
 Return only:
 STATUS: local-ready | pr-ready | blocked
@@ -509,6 +543,9 @@ repeat the review.
 ### Next
 - Phase <N+1>, #<N+1>
 ```
+
+Archive old phases so the conductor reads only the current state; keep the
+state header at the top and the phase log append-only.
 
 ## Local-first loop and stop rules
 

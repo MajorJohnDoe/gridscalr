@@ -4,12 +4,14 @@ import { spawnSync } from "node:child_process";
 import { describe, expect, it } from "vitest";
 import {
   MAX_SKILL_BYTES,
+  REQUIRED_DOC_RULES,
   REQUIRED_ROOT_POINTERS,
   agentPolicyProblems,
   checkAgents,
   parseSkillsTable,
   pathAgentsProblems,
   pointerProblems,
+  requiredDocRuleProblems,
   rootProblems,
   sizeProblems,
   skillProblems,
@@ -27,6 +29,44 @@ function liveAgents() {
     agentTexts.set(`.opencode/agents/${role}.md`, read(`.opencode/agents/${role}.md`));
   }
   return { configText: read(".opencode/opencode.json"), agentTexts };
+}
+
+function liveDocs() {
+  return new Map(REQUIRED_DOC_RULES.map((rule) => [rule.path, read(rule.path)]));
+}
+
+function liveCheckInputs() {
+  const { configText, agentTexts } = liveAgents();
+  const pathAgents = new Map();
+  for (const path of [
+    "src-tauri/AGENTS.md",
+    "src/features/AGENTS.md",
+    "tests/AGENTS.md",
+    "scripts/AGENTS.md",
+  ]) {
+    pathAgents.set(path, read(path));
+  }
+  const skills = new Map<string, Map<string, string>>();
+  const markdownFiles = new Map<string, string>();
+  for (const entry of readdirSync(resolve(ROOT, ".opencode/skills"), { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const path = `.opencode/skills/${entry.name}/SKILL.md`;
+    skills.set(entry.name, new Map([["SKILL.md", read(path)]]));
+    markdownFiles.set(path, read(path));
+  }
+  markdownFiles.set(".opencode/skills/README.md", read(".opencode/skills/README.md"));
+  return {
+    rootText: read("AGENTS.md"),
+    pathAgents,
+    configText,
+    agentTexts,
+    skills,
+    readmeText: read(".opencode/skills/README.md"),
+    licenseExists: existsSync(resolve(ROOT, ".opencode/skills/LICENSE-mattpocock-skills.txt")),
+    markdownFiles,
+    docs: liveDocs(),
+    exists: (path: string) => existsSync(resolve(ROOT, path)),
+  };
 }
 
 function validSkill(extra = "") {
@@ -87,38 +127,69 @@ describe("root and path AGENTS budgets", () => {
   });
 
   it("passes the live repository through the full pure check", () => {
-    const { configText, agentTexts } = liveAgents();
-    const pathAgents = new Map();
-    for (const path of [
-      "src-tauri/AGENTS.md",
-      "src/features/AGENTS.md",
-      "tests/AGENTS.md",
-      "scripts/AGENTS.md",
-    ]) {
-      pathAgents.set(path, read(path));
-    }
-    const skills = new Map<string, Map<string, string>>();
-    const markdownFiles = new Map<string, string>();
-    for (const entry of readdirSync(resolve(ROOT, ".opencode/skills"), { withFileTypes: true })) {
-      if (!entry.isDirectory()) continue;
-      const path = `.opencode/skills/${entry.name}/SKILL.md`;
-      skills.set(entry.name, new Map([["SKILL.md", read(path)]]));
-      markdownFiles.set(path, read(path));
-    }
-    markdownFiles.set(".opencode/skills/README.md", read(".opencode/skills/README.md"));
-    const result = checkAgents({
-      rootText: read("AGENTS.md"),
-      pathAgents,
-      configText,
-      agentTexts,
-      skills,
-      readmeText: read(".opencode/skills/README.md"),
-      licenseExists: existsSync(resolve(ROOT, ".opencode/skills/LICENSE-mattpocock-skills.txt")),
-      markdownFiles,
-      exists: (path) => existsSync(resolve(ROOT, path)),
-    });
+    const result = checkAgents(liveCheckInputs());
     expect(result.issues).toEqual([]);
     expect(result.summary).toContain("Agent rules check passed");
+  });
+
+  it("proves root pointers resolve to the relocated label and milestone rules", () => {
+    const docs = liveDocs();
+    const rootText = read("AGENTS.md");
+    expect(requiredDocRuleProblems({ docs, rootText })).toEqual([]);
+
+    const conductorPath = "docs/plan/conductor-prompt.md";
+    const prompt = docs.get(conductorPath)!;
+    for (const [mutation, expected] of [
+      [
+        prompt.replace("## Issue labels, milestones and P3", "## Removed"),
+        "missing relocated rule",
+      ],
+      [prompt.replace("Use type labels", "Use labels"), "Use type labels"],
+      [
+        prompt.replace("Use milestones for release scope, not priority labels.", ""),
+        "Use milestones for release scope",
+      ],
+      [
+        prompt.replace("Only work that is", "Nothing"),
+        "Only work that is actually planned for a release",
+      ],
+      [
+        prompt.replaceAll("Archive old phases", "Remove old phases"),
+        "Archive old phases so the conductor reads only the current state",
+      ],
+    ] as const) {
+      const mutated = new Map(docs);
+      mutated.set(conductorPath, mutation);
+      expect(requiredDocRuleProblems({ docs: mutated, rootText }).join("\n")).toContain(expected);
+    }
+
+    const releasingPath = "docs/releasing.md";
+    const releasingMissing = new Map(docs);
+    releasingMissing.set(
+      releasingPath,
+      docs.get(releasingPath)!.replace("Deferred documentation", "Removed documentation"),
+    );
+    expect(requiredDocRuleProblems({ docs: releasingMissing, rootText }).join("\n")).toContain(
+      "Deferred documentation is cleared before a release tag",
+    );
+
+    const rootWithoutAnchor = rootText.replace("#issue-labels-milestones-and-p3", "#removed");
+    expect(requiredDocRuleProblems({ docs, rootText: rootWithoutAnchor }).join("\n")).toContain(
+      "missing pointer needle #issue-labels-milestones-and-p3",
+    );
+  });
+
+  it("fails the full check when a linked relocated-rules section is missing", () => {
+    const inputs = liveCheckInputs();
+    const docs = new Map(inputs.docs);
+    docs.set(
+      "docs/plan/conductor-prompt.md",
+      docs
+        .get("docs/plan/conductor-prompt.md")!
+        .replace("Use milestones for release scope, not priority labels.", "Use release labels."),
+    );
+    const result = checkAgents({ ...inputs, docs });
+    expect(result.issues.join("\n")).toContain("missing relocated rule");
   });
 
   it("keeps a valid CLI invocation", () => {

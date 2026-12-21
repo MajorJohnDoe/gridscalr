@@ -2,7 +2,9 @@
 
 Releases are cut manually by the maintainer. One tag builds Windows, macOS and
 Linux artifacts with checksums; no release job runs on a schedule and the GitHub
-Release is still published by hand from tested artifacts.
+Release is still published by hand from tested artifacts. Do not add an
+automatic release job or automatic GitHub Release publishing without an explicit
+decision; tags and publication remain human-only.
 
 **Windows is the supported 1.0 platform and its artifacts are mandatory. macOS
 and Linux are best-effort, unverified downloads.** A failed or lost macOS or
@@ -29,7 +31,8 @@ After changing the Rust crate version, run `cargo check --manifest-path
 src-tauri/Cargo.toml` and commit the resulting `src-tauri/Cargo.lock` change.
 
 The project-file `schemaVersion` is independent of the app version. Do not bump
-the schema because the app version changed.
+the schema because the app version changed. Routine feature work does not need
+a version bump.
 
 Update the current version line at the top of `docs/roadmap.md`.
 
@@ -45,6 +48,8 @@ GRIDSCALR_DOCS_STRICT=1 npm run check:docs
 regenerates the seven `theme-*.png` images used by the README and the landing
 site, so run it after the version bump. Review the screenshots for a previous
 interface and confirm that every theme is still visible and correctly named.
+Deferred documentation is cleared before a release tag, or earlier when the
+user asks for a documentation pass.
 
 ## 3. Checks
 
@@ -614,7 +619,9 @@ per platform with `SHA256SUMS.txt`.
 
 The landing site is updated for every tagged release, not for ordinary pull
 requests. Do this after the GitHub Release is published so the site never links
-to a missing asset.
+to a missing asset. The site must never name a version that is not published,
+and ordinary pull requests or commits that do not change the released version
+must not change the version shown on the site.
 
 1. Update `site/release.json` with `version`, `releasedAt`, `tag`, `releaseUrl`,
    `notesUrl` and the Windows `installerUrl`, `msiUrl`, `portableUrl` and

@@ -58,10 +58,18 @@ unknown agent role or thrown exception returns a deny; the tool hook throws
 | `reviewer` | read-only two-axis review of an exact commit | denied | read-only Git/gh views and `pwd`/`cd` only; no write, comment, push or merge | denied | denied |
 
 The explicit model pin is `opencode-go/deepseek-v4.1-flash` in all three files.
-This phase does not change `experimental.subagent_depth`, effort or the model
-pin. Protected Meta paths stay editable by an authorised worker PR: the
+Conductor, worker and reviewer independence comes from fresh contexts, the
+reviewer's separated Standards/Spec axes and mechanical CI gates, not model
+routing. This phase does not change `experimental.subagent_depth`, effort or the
+model pin. Protected Meta paths stay editable by an authorised worker PR: the
 controls are `CODEOWNERS`, the Meta tier and explicit human approval of the exact
 head SHA — not an Edit-deny that would make Meta work impossible.
+
+`.opencode/opencode.json` sets `default_agent: conductor`, so a new session
+starts as the conductor instead of `build`. `default_agent` applies to new
+sessions only; an open session keeps the agent it started with. When a session
+deliberately wants to edit directly, it switches agent — that is an explicit
+exception, not the default.
 
 ### Shell allowlist and fail-closed parser
 

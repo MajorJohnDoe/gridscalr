@@ -18,6 +18,7 @@ import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   PATH_AGENTS_FILES,
+  REQUIRED_DOC_RULES,
   checkAgents,
   countLines,
   rootProblems,
@@ -82,6 +83,10 @@ export async function collectRepository() {
   const readmeText = await readFile(resolve(skillsDirectory, "README.md"), "utf8");
   const markdownFiles = await collectSkillMarkdown(skillsDirectory, new Map());
   const licenseExists = existsSync(resolve(skillsDirectory, "LICENSE-mattpocock-skills.txt"));
+  const docs = new Map();
+  for (const rule of REQUIRED_DOC_RULES) {
+    docs.set(rule.path, await readFile(resolve(root, rule.path), "utf8"));
+  }
   return {
     rootText,
     pathAgents,
@@ -91,6 +96,7 @@ export async function collectRepository() {
     readmeText,
     licenseExists,
     markdownFiles,
+    docs,
     exists: (path) => existsSync(resolve(root, path)),
   };
 }

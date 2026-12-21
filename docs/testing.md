@@ -97,8 +97,8 @@ in `src-tauri`. Full-only steps are exclusive and run sequentially after the
 fast steps (browser suites share the Vite port and cargo commands share the
 target lock). Use it for broad, release or offline CI-equivalent verification,
 for example a change to the gate itself or a release candidate; the per-push
-loop is `check:local` plus `check:affected`. CI remains authoritative on the
-pull request head.
+loop is `check:local` plus `check:affected`. CI is authoritative on the exact SHA that gets merged: do not report a change as
+complete, and do not merge, until the full CI lane is green on that SHA.
 
 The CI workflow consumes the same catalogue through `scripts/run-gate.mjs`:
 the guards job runs `--channel ci-fast` or `--channel ci-full-guards`, the
@@ -147,7 +147,9 @@ comparison, and falls back to true whenever classification cannot run:
   ordinary PR path;
 - a docs-only change therefore skips the browser shards, the Rust build and the
   desktop matrix while the required `Frontend tests and build` and
-  `Rust format and check` checks still report success.
+  `Rust format and check` checks still report success. Docs-only changes do not
+  need the full build, but links, images, anchors and instructions must remain
+  correct.
 
 ### UI text and the i18n gate
 
@@ -206,6 +208,17 @@ comparison, and falls back to true whenever classification cannot run:
   AA contrast), `npm run site:build`/`site:check`, `npm run site:capture` (site
   marketing WebP shots, separate from `docs:capture`) and `npx playwright install
   chromium` once for browser suites.
+- `npm run check:versions` checks app-version agreement across the four version
+  fields; `npm run check:cycles` follows value imports and value re-exports across
+  `src`, fails on any runtime import cycle and ignores type-only cycles
+  (`tests/cycleGate.test.ts` proves the parser and live baseline);
+  `npm run check:security` compares the shipped CSP and capabilities with
+  `security/policy.json`, rejects a second page policy and inline styles, and
+  verifies the debug-only smoke commands and worker bootstraps (see
+  [`security-policy.md`](security-policy.md)); `npm run test:csp` opens the demo
+  in the browser fallback, checks the single dev policy, starts the real
+  Tesseract worker, and proves a blob worker inherits the policy and cannot fetch
+  a remote origin.
 
 ### Agent workflow metrics and evaluation
 
@@ -241,6 +254,14 @@ enforce later is `gh variable set VERIFICATION_EVIDENCE_MODE --body enforce
 diff-triggered checklist in [`reliability-checklist.md`](reliability-checklist.md)
 is advisory observe output with real incident/issue links; escalation after
 three failed fix attempts is recorded in `AGENTS.md` and the conductor prompt.
+The `Review verdict` CI job runs `scripts/review-verdict.mjs` from the base
+commit on `pull_request` and `merge_group`; it requires a
+`<!-- gridscalr-review -->` PR comment whose `Reviewed-commit` is the head SHA,
+whose `Verdict` is `pass` or `pass-with-findings` and whose `Open P1/P2` is
+`none`, and the latest marked comment wins. It stays in observe mode until the
+repository variable `REVIEW_VERDICT_ENFORCE=true`; `tests/reviewVerdict.test.ts`
+proves valid, stale, fail, missing, wrong-SHA, open-P1/P2 and latest-wins
+cases.
 
 ### Worktree `node_modules` and the PDF.js worker
 
@@ -416,7 +437,9 @@ shipped tree itself.
 
 `npm run check:docs` runs the documentation half of the tooling gates. Besides
 links, anchors, images and the schema reference it pins the shortcut tables
-(F-100):
+(F-100). Update the catalogue in the same change when you add, rename or remove
+a documented shortcut row. Deferred documentation is cleared before a release
+tag, or earlier when the user asks for a documentation pass.
 
 - `scripts/shortcut-catalogue.mjs` lists every documented shortcut row, the
   table it belongs to and the `tools`/`actions` keys it must quote.

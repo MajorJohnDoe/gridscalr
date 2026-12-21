@@ -46,6 +46,64 @@ export const REQUIRED_ROOT_POINTERS = Object.freeze([
 export const MAX_SKILL_BYTES = 20_000;
 export const MAX_SKILL_DESCRIPTION_CHARS = 1024;
 
+/**
+ * Pointer targets that carry relocated root rules. Each entry proves both the
+ * root pointer needles and the required content in the linked document, so a
+ * backticked path cannot pass while the destination section is missing.
+ */
+export const REQUIRED_DOC_RULES = Object.freeze([
+  Object.freeze({
+    path: "docs/plan/conductor-prompt.md",
+    rootNeedles: Object.freeze([
+      "docs/plan/conductor-prompt.md",
+      "#issue-labels-milestones-and-p3",
+    ]),
+    phrases: Object.freeze([
+      "## Issue labels, milestones and P3",
+      "Use type labels: `bug`, `enhancement`, `refactor`, `tech-debt`, `tooling`, `tests`, `post-release`, `dependencies`, `documentation`",
+      "Use milestones for release scope, not priority labels.",
+      "Only work that is actually planned for a release belongs in its milestone; everything else stays in the backlog.",
+      "Archive old phases so the conductor reads only the current state",
+    ]),
+  }),
+  Object.freeze({
+    path: "docs/releasing.md",
+    rootNeedles: Object.freeze(["docs/releasing.md"]),
+    phrases: Object.freeze([
+      "Deferred documentation is cleared before a release tag, or earlier when the user asks for a documentation pass.",
+    ]),
+  }),
+]);
+
+function collapseWhitespace(text) {
+  return String(text).replace(/\s+/g, " ").trim();
+}
+
+/** Proves root pointers resolve to the expected relocated rules in linked docs. */
+export function requiredDocRuleProblems({ docs = new Map(), rootText = "" } = {}) {
+  const issues = [];
+  const docMap = docs instanceof Map ? docs : new Map(Object.entries(docs ?? {}));
+  for (const rule of REQUIRED_DOC_RULES) {
+    for (const needle of rule.rootNeedles) {
+      if (!rootText.includes(needle)) {
+        issues.push(`AGENTS.md: missing pointer needle ${needle} for ${rule.path}.`);
+      }
+    }
+    const text = docMap.get(rule.path);
+    if (typeof text !== "string") {
+      issues.push(`${rule.path}: missing relocated-rules document.`);
+      continue;
+    }
+    const normalized = collapseWhitespace(text);
+    for (const phrase of rule.phrases) {
+      if (!normalized.includes(collapseWhitespace(phrase))) {
+        issues.push(`${rule.path}: missing relocated rule "${phrase}".`);
+      }
+    }
+  }
+  return issues;
+}
+
 /** Counts maintained lines; a trailing newline does not start another line. */
 export function countLines(text) {
   if (!text) return 0;
@@ -247,11 +305,13 @@ export function checkAgents({
   readmeText,
   licenseExists,
   markdownFiles = new Map(),
+  docs = new Map(),
   exists,
 }) {
   const issues = [];
   issues.push(...rootProblems(rootText));
   issues.push(...pathAgentsProblems(pathAgents));
+  issues.push(...requiredDocRuleProblems({ docs, rootText }));
   issues.push(...agentPolicyProblems({ configText, agentTexts }));
   issues.push(
     ...skillProblems({
