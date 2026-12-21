@@ -400,7 +400,7 @@ the 61.6 s sequential baseline above.
 
 ### Round 1 P3 resolution
 - Independent review round 1 on `0e7243a0af5bc3efd449033769d1f891e5a05261` returned `pass-with-findings`, Open P1/P2 none; the single in-scope P3 noted that `sharedStepInvocationProblems()` did not flag an extra `run-gate.mjs --step dependencies` invocation with different or missing arguments alongside the exact expected line. Hardened `scripts/gate-parity.mjs` to report any additional mismatched run-gate invocation for the step as drift and added focused regression cases in `tests/gateSteps.test.ts` for wrong `--report-dir` and missing arguments alongside the exact invocation; the valid `ci.yml` and `release.yml` invocations remain accepted. The historical append-only handover wording P3 was intentionally left historical, clarified by the current State header and subsequent status.
-- Checks: focused Vitest `tests/gateSteps.test.ts tests/workflowHardening.test.ts` — 2 files, 27 tests passed; `npm run check:local` pass 18/18 in 39.6 s (325 test files / 3,901 tests); parent `check:affected` 16/16 and `check:full` 34/34 remain applicable.
+- Checks: focused Vitest `tests/gateSteps.test.ts tests/workflowHardening.test.ts` — 2 files, 27 tests passed; `npm run check:local` pass 18/18 in 41.7 s (325 test files / 3,901 tests); parent `check:affected` 16/16 and `check:full` 34/34 remain applicable.
 
 ### Checks
 - Focused Vitest: `npx vitest run tests/agentSecurityHardening.test.ts tests/gateSteps.test.ts tests/workflowHardening.test.ts tests/ciWorkflow.test.ts tests/actionPins.test.ts` — 5 files, 58 tests passed.
