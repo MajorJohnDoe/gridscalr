@@ -133,11 +133,17 @@ at least monthly while an incident is open), using the existing eval pack in
    skill/template through a Meta PR, re-run the affected eval tasks and record
    the before/after evidence in `docs/evals/report.md` and the handover. Lessons
    land in checks/templates/skills, not just a retrospective note.
-5. The deferred effort, read-only worker subagent and DSH sandbox pilots remain
-   tracked in open follow-up [#638](https://github.com/MajorJohnDoe/gridscalr/issues/638).
-   No pilot results are fabricated; changing the default model pin, effort,
-   subagent depth or harness still needs recorded eval data and separate explicit
-   approval.
+5. **Owner decision (2026-12-21):** issue
+   [#638](https://github.com/MajorJohnDoe/gridscalr/issues/638) was closed as NOT
+   PLANNED. The effort comparison was already skipped, and the read-only worker
+   subagent and DSH sandbox pilots are also not pursued: new models and agent
+   harnesses arrive constantly, and GridScalr must not lock its workflow to a
+   specific AI agent or harness. OpenCode `2.1.4` remains the current tool
+   standard, while the eval pack stays harness-neutral. No results are
+   fabricated; no default model pin, effort, subagent depth or harness change is
+   made, and no DSH dependency, network path or secret was or will be added.
+   Changing the default pin, effort, subagent depth or harness still needs
+   recorded eval data and separate explicit approval.
 
 The current measured metrics, limitations and decisions are in
 [`report.md`](report.md); the workflow command contract is in
@@ -156,12 +162,16 @@ The current measured metrics, limitations and decisions are in
 
 **Delivered B5 scope** in this phase is the workflow-metrics comparison and
 this six-task eval pack with its offline validator. **Owner-approved deferral
-(2026-12-20):** the timeboxed effort comparison, read-only worker subagent
-pilot and DSH sandbox pilot are deferred to open follow-up issue
-[#638](https://github.com/MajorJohnDoe/gridscalr/issues/638); no results are
-fabricated; the default model pin, effort and subagent depth remain unchanged.
+(2026-12-20; #638 closed NOT PLANNED on 2026-12-21):** the timeboxed effort
+comparison, read-only worker subagent pilot and DSH sandbox pilot were deferred;
+the effort comparison is skipped and the pilots are not pursued. No results are
+fabricated; the default model pin, effort and subagent depth remain unchanged;
+OpenCode `2.1.4` remains the current tool standard and the eval pack stays
+harness-neutral; no DSH dependency, network path or secret was or will be added.
+The runbooks in [`report.md`](report.md) remain unscheduled reference, not open
+work or commitments.
 
-The current measured metrics, pilot deferral notes, limitations and decisions
-are in [`report.md`](report.md). The recurring metrics, epic retro and
+The current measured metrics, #638 owner-decision notes, limitations and
+decisions are in [`report.md`](report.md). The recurring metrics, epic retro and
 incident/revert control-group cadence is documented above and in
 [`../testing.md`](../testing.md#agent-workflow-metrics-and-evaluation).

@@ -345,12 +345,15 @@ describe("agent security documentation and handover", () => {
     }
   });
 
-  it("records merged B1/B2/B3 facts and the append-only Phase C state in the handover", () => {
+  it("records merged B1/B2/B3 facts, the Phase C state and the #638 owner decision in the handover", () => {
     const handover = read("docs/plan/agent-workflow-handover.md");
     for (const phrase of [
       "Current phase: #639 P3 residuals cleanup (Meta)",
       "Base SHA: 973157058facc84e9af0217eec8a01f6ac4be80a",
       "Next step: #639 cleanup merge approval / next container or product backlog choice",
+      "#638 is closed NOT PLANNED (owner decision 2026-12-21",
+      "OpenCode 2.1.4 remains the current tool standard",
+      "eval pack is harness-neutral",
       "## Phase B2",
       "Issue: #635",
       "Phase B3, #636",
@@ -374,13 +377,16 @@ describe("agent security documentation and handover", () => {
       "3m43s",
       "## Phase B4+B5",
       "Issues: #637 (B4) + #638 (B5)",
-      "pilot remainder deferred to open follow-up #638",
       "Owner-approved deferral (2026-12-20)",
+      "Subsequent status (2026-12-21)",
+      "Owner decision: #638 was closed as NOT PLANNED",
+      "read-only worker subagent and DSH sandbox pilots are not pursued",
+      "GridScalr must not lock its workflow to a specific AI agent or harness",
       "PR: #644",
       "e8775cca08000410b4ca6889346756cde7fa190b",
       "2247a5c63784f7d3b8e2d520a743e8aa308226a9",
       "50682345364",
-      "#637 is closed; #638 remains open",
+      "#637 is closed",
       "## Phase C",
       "PR: #645",
       "973157058facc84e9af0217eec8a01f6ac4be80a",
@@ -401,6 +407,7 @@ describe("agent security documentation and handover", () => {
       "separate docs-only handover PRs are skipped",
       "updates ride the phase PR",
       "## P3 cleanup — #639",
+      "### Owner decision (2026-12-21)",
     ]) {
       expect(handover.includes(phrase), phrase).toBe(true);
     }

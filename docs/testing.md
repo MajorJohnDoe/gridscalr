@@ -237,15 +237,21 @@ uses only read-only `gh` list/view queries and local `git show`/`git log`; pass
 `--input <file>` to aggregate a normalized JSON fixture without network or
 secrets, or `--since <ISO> --base <ref> --limit <n> --pr-limit <n> --json` for a
 reproducible baseline. The pre-B1 baseline at `main@39f4f3f2`, the post-B1-B3
-comparison and the owner-approved deferral of the effort/subagent/DSH pilots
-to follow-up issue #638 with their limitations and runbooks are in
+comparison and the owner decision (2026-12-21) are in
 [`plan/agent-workflow-handover.md`](plan/agent-workflow-handover.md) and
-[`evals/report.md`](evals/report.md). The real-task eval pack lives in
-[`evals/README.md`](evals/README.md), which also documents the recurring monthly
-metrics cadence, epic retro and size-matched incident/revert control-group eval
-(lessons land in checks/templates/skills; no telemetry or automatic model/depth
-change; the deferred pilots remain in open issue
-[#638](https://github.com/MajorJohnDoe/gridscalr/issues/638)).
+[`evals/report.md`](evals/report.md): #638 was closed as NOT PLANNED, so the
+effort comparison was skipped and the read-only-subagent and DSH sandbox pilots
+are not pursued because new models and agent harnesses arrive constantly and
+GridScalr must not lock its workflow to a specific AI agent or harness. OpenCode `2.1.4` remains the current tool
+standard, the eval pack stays harness-neutral, no results are fabricated, no
+default model pin/effort/subagent-depth/harness change is made and no DSH
+dependency, network path or secret was or will be added; the runbooks are
+unscheduled reference, not open work or commitments. The real-task eval pack
+lives in [`evals/README.md`](evals/README.md), which also documents the
+recurring monthly metrics cadence, epic retro and size-matched incident/revert
+control-group eval (lessons land in checks/templates/skills; no telemetry or
+automatic model/depth change; #638 is closed NOT PLANNED and the pilots are not
+pursued).
 
 The `Verify` skill (`.opencode/skills/verify/SKILL.md`) is required for UI and
 flow changes: it starts the browser fallback or Tauri smoke path, opens the

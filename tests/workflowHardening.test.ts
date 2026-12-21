@@ -248,17 +248,40 @@ describe("stacked PR, cadence and supply-chain documentation", () => {
       "lessons land in checks/templates/skills",
       "docs/evals/tasks.json",
       "#638",
+      "closed as not planned",
+      "not pursued",
+      "harness-neutral",
+      "no results are fabricated",
       "no telemetry",
       "automatic model/depth change",
     ]) {
       expect(normalizedLower(evals).includes(normalizedLower(phrase)), phrase).toBe(true);
     }
+    for (const [label, text] of [
+      ["docs/evals/README.md", evals],
+      ["docs/evals/report.md", read("docs/evals/report.md")],
+      ["docs/testing.md", read("docs/testing.md")],
+    ] as const) {
+      const normalized = normalizedLower(text);
+      expect(normalized, label).toContain("closed as not planned");
+      expect(normalized, label).toContain("harness-neutral");
+      expect(normalized, label).not.toContain("open follow-up");
+      expect(normalized, label).not.toContain("deferred to open issue");
+      expect(normalized, label).not.toContain("remain open in #638");
+    }
+    const report = normalizedLower(read("docs/evals/report.md"));
+    expect(report).toContain("owner decision (2026-12-21)");
+    expect(report).toContain("effort comparison");
+    expect(report).toContain("not pursued");
+    expect(report).toContain("no results are fabricated");
+    expect(report).toContain("unscheduled reference runbook");
     const retro = read(".opencode/skills/retro/SKILL.md");
     expect(retro).toContain("docs/evals/README.md");
     expect(retro.toLowerCase()).toContain("size-matched clean control");
     const testing = normalizedLower(read("docs/testing.md"));
     expect(testing).toContain("evals/readme.md");
     expect(testing).toContain("recurring monthly");
+    expect(testing).toContain("owner decision (2026-12-21)");
   });
 
   it("documents immutable releases, scanning and human-only supply-chain settings", () => {
