@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { evaluateShellCommand, evaluateToolBeforeEvent } from "../scripts/agent-shell-policy.mjs";
 import { parseAgentGitCli, runAgentGit } from "../scripts/agent-git.mjs";
 import { devNullPath } from "../scripts/agent-git-hardening.mjs";
+import { parseAgent } from "../scripts/agent-rules.mjs";
 
 const ROOT = resolve(__dirname, "..");
 const WORKTREE = "/repo/worktree";
@@ -254,6 +255,59 @@ function mergedPermission(
     );
 }
 
+function readAgentRules(role: "conductor" | "worker" | "reviewer") {
+  return parseAgent(readFileSync(resolve(ROOT, `.opencode/agents/${role}.md`), "utf8")).rules;
+}
+
+function mergedAgentPermission(
+  config: { permissions: { action: string; resource: string; effect: string }[] },
+  role: "conductor" | "worker" | "reviewer",
+  command: string,
+) {
+  return mergedPermission([...config.permissions, ...readAgentRules(role)], "shell", command);
+}
+
+function policyDenies(
+  policies: { action: string; resource: string; effect: string }[],
+  command: string,
+) {
+  return policies.some(
+    (policy) =>
+      policy.action === "tool.use" &&
+      policy.effect === "deny" &&
+      matchesGlob(policy.resource, `shell:${command}`),
+  );
+}
+
+const CONDUCTOR_SYNC_MERGE = "git merge --ff-only origin/main";
+const OTHER_MERGE_FORMS = [
+  "git merge",
+  "git merge origin/main",
+  "git merge main",
+  "git merge --ff-only",
+  "git merge --ff-only origin/main extra",
+  "git merge --ff-only origin/main --no-edit",
+  "git merge --ff-only --no-edit origin/main",
+  "git merge --ff-only origin/other",
+  "git merge --ff-only upstream/main",
+  "git merge --ff-only origin/main:main",
+  "git merge --ff-only HEAD",
+  "git merge --no-ff origin/main",
+  "git merge --squash origin/main",
+  "git merge --ff origin/main",
+  "git merge --no-edit origin/main",
+  "git merge --continue",
+  "git merge --abort",
+  'git merge -m "sync" origin/main',
+  "git merge -s ours origin/main",
+  "git merge -X theirs origin/main",
+  "git merge origin/main --ff-only",
+  "git -c core.fsmonitor=false merge --ff-only origin/main",
+  "git -c core.hooksPath=/tmp/evil merge --ff-only origin/main",
+  "git -c alias.merge=!sh merge --ff-only origin/main",
+  "git merge --ff-only origin/main && git push origin main",
+];
+
 describe("round 1 P1 regressions: full-command pre-execution enforcement", () => {
   it("catches declaration/env-prefix/cd bypasses the scanner resources omit", async () => {
     const { hooks } = await loadPluginHooks();
@@ -393,6 +447,104 @@ describe("round 1 P3 regressions: role-configurable agent-git and merged config"
       for (const role of ["worker", "conductor", "reviewer"] as const) {
         expect(shellAllowed(resource, role), `${role}: ${resource}`).toBe(true);
       }
+    }
+  });
+});
+
+describe("conductor main-sync fast-forward guard exception", () => {
+  it("allows only the exact conductor command through the plugin hooks", async () => {
+    const { hooks } = await loadPluginHooks();
+    expect(() =>
+      hooks["tool:execute.before"]({
+        tool: "shell",
+        agent: "conductor",
+        input: { command: CONDUCTOR_SYNC_MERGE },
+      }),
+    ).not.toThrow();
+    for (const command of OTHER_MERGE_FORMS) {
+      expect(
+        () =>
+          hooks["tool:execute.before"]({
+            tool: "shell",
+            agent: "conductor",
+            input: { command },
+          }),
+        `conductor: ${command}`,
+      ).toThrow(/GridScalr agent guard/);
+    }
+    for (const role of ["worker", "reviewer"] as const) {
+      for (const command of [CONDUCTOR_SYNC_MERGE, ...OTHER_MERGE_FORMS]) {
+        expect(
+          () =>
+            hooks["tool:execute.before"]({
+              tool: "shell",
+              agent: role,
+              input: { command },
+            }),
+          `${role}: ${command}`,
+        ).toThrow(/GridScalr agent guard/);
+      }
+    }
+    const allowedEvent = {
+      action: "shell",
+      agent: "conductor",
+      resources: [CONDUCTOR_SYNC_MERGE],
+      effect: "allow",
+    };
+    hooks.evaluate(allowedEvent);
+    expect(allowedEvent.effect).toBe("allow");
+    for (const role of ["worker", "reviewer"] as const) {
+      const deniedEvent = {
+        action: "shell",
+        agent: role,
+        resources: [CONDUCTOR_SYNC_MERGE],
+        effect: "allow",
+      };
+      hooks.evaluate(deniedEvent);
+      expect(deniedEvent.effect, role).toBe("deny");
+    }
+  });
+
+  it("enforces the exact merge exception in merged OpenCode rules and policies", () => {
+    const config = JSON.parse(readFileSync(resolve(ROOT, ".opencode/opencode.json"), "utf8")) as {
+      permissions: { action: string; resource: string; effect: string }[];
+      policies: { action: string; resource: string; effect: string }[];
+    };
+    for (const command of [CONDUCTOR_SYNC_MERGE, ...OTHER_MERGE_FORMS]) {
+      const expected = command === CONDUCTOR_SYNC_MERGE ? "allow" : "deny";
+      expect(
+        mergedAgentPermission(config, "conductor", command)?.effect,
+        `conductor: ${command}`,
+      ).toBe(expected);
+      for (const role of ["worker", "reviewer"] as const) {
+        expect(mergedAgentPermission(config, role, command)?.effect, `${role}: ${command}`).toBe(
+          "deny",
+        );
+      }
+    }
+    expect(policyDenies(config.policies, CONDUCTOR_SYNC_MERGE)).toBe(false);
+    for (const command of [
+      "git merge",
+      "git merge --ff origin/main",
+      "git merge --no-ff origin/main",
+      "git merge --squash origin/main",
+      "git merge --no-edit origin/main",
+      "git merge --continue",
+      "git merge --abort",
+      'git merge -m "sync" origin/main',
+      "git merge -s ours origin/main",
+      "git merge -X theirs origin/main",
+    ]) {
+      expect(policyDenies(config.policies, command), `policy: ${command}`).toBe(true);
+    }
+    expect(
+      evaluateShellCommand(CONDUCTOR_SYNC_MERGE, { agent: "conductor", root: WORKTREE }).allowed,
+    ).toBe(true);
+    for (const role of ["worker", "reviewer"] as const) {
+      expect(
+        evaluateShellCommand(CONDUCTOR_SYNC_MERGE, { agent: role, root: WORKTREE }).allowed,
+        role,
+      ).toBe(false);
     }
   });
 });

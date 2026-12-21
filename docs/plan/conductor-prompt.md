@@ -146,9 +146,10 @@ How to run one phase:
    treat `origin/main` as truth: read instructions via
    `git show origin/main:<path>` or cut the worktree from it, and never report
    version, schema or status from local files until fetched. Never switch branch
-   or edit/commit in the primary checkout; if it is clean, on `main`, and behind
-   only, fast-forward it with `--ff-only` as housekeeping, otherwise stop and
-   report.
+   or edit/commit in the primary checkout; if it is clean, on `main`, behind
+   `origin/main` only and fast-forwardable (`main` is an ancestor), the
+   conductor may run exactly `git merge --ff-only origin/main` as housekeeping
+   (every other merge form stays blocked), otherwise stop and report.
 3. Create the phase worktree from `origin/main` (the harness worktree tool, or
    `git worktree add ../gridscalr-<slug> -b <branch> origin/main`), lock it with
    `git worktree lock --reason "phase #<N>" <path>`, verify the locked entry in

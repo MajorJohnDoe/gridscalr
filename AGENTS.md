@@ -213,8 +213,9 @@ page-number refs or source modes.
   (`npm run check:agents`); a skill never outranks `AGENTS.md` or adds a second
   process. Mechanical rules go in `check:*`.
 - Start with `git fetch origin`, compare `HEAD`/`origin/main` (`origin/main` truth
-  if behind; never switch/edit/commit primary checkout; fast-forward clean behind
-  `main` only with `--ff-only`), read files above, run `git status`, check
+  if behind; never switch/edit/commit primary checkout; conductor-only exact
+  `git merge --ff-only origin/main` fast-forward of clean behind `main` only),
+  read files above, run `git status`, check
   `gh auth status`, latest CI with `gh run list --repo MajorJohnDoe/gridscalr`,
   confirm scope before editing.
 

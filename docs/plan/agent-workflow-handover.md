@@ -2,10 +2,10 @@
 
 ## State
 
-- Current phase: #639 P3 residuals cleanup (Meta) — release dependency gate through the shared catalogue, stale schema 1–34 docs and #638 owner-decision docs
-- Base SHA: 973157058facc84e9af0217eec8a01f6ac4be80a
-- Next step: #639 cleanup merge approval / next container or product backlog choice; remaining manual GitHub settings
-- Open findings: none in the register; #630 is closed and Phase C is merged; #638 is closed NOT PLANNED (owner decision 2026-12-21: effort comparison skipped, read-only-subagent and DSH sandbox pilots not pursued; OpenCode 2.1.4 remains the current tool standard and the eval pack is harness-neutral); #639 stays open until this cleanup merges.
+- Current phase: Conductor main-sync guard follow-up (Meta) — narrow conductor-only `git merge --ff-only origin/main` fast-forward exception
+- Base SHA: 29d3996f25a6c1a888713534e8045b1b016b39ae
+- Next step: independent review of the local candidate, then Meta merge approval of the exact head SHA / next container or product backlog choice; remaining manual GitHub settings
+- Open findings: none in the register; #630 is closed and Phase C is merged; #639 merged in #646; #638 is closed NOT PLANNED (owner decision 2026-12-21: effort comparison skipped, read-only-subagent and DSH sandbox pilots not pursued; OpenCode 2.1.4 remains the current tool standard and the eval pack is harness-neutral).
 
 Separate docs-only handover PRs are skipped to save CI runs; handover updates
 ride the phase or next phase PR.
@@ -379,8 +379,8 @@ the 61.6 s sequential baseline above.
 
 - Risk tier: Meta
 - Issue: #639
-- PR: pending independent review (ready PR opened after the local verdict)
-- Commit: pending local candidate
+- PR: #646 (squash merged)
+- Commit: 29d3996f25a6c1a888713534e8045b1b016b39ae
 - Schema: unchanged
 
 ### Completed
@@ -414,3 +414,32 @@ the 61.6 s sequential baseline above.
 
 ### Next
 - Independent review, then Meta merge approval of the exact head SHA.
+
+## Conductor main-sync guard follow-up (Meta)
+
+- Risk tier: Meta
+- Issue: none in GitHub (owner chat request; `gh issue create` is denied by the B2 conductor guard; the PR documents the owner request and Phase C guard gap)
+- Branch: `fix/conductor-main-sync` (worktree `/tmp/opencode/gridscalr-conductor-sync`)
+- Base: `29d3996f25a6c1a888713534e8045b1b016b39ae` (after #639 merged in #646)
+- PR: pending independent review and Meta merge approval
+- Schema: unchanged
+
+### Completed
+- Allowed only role `conductor` and only the exact command `git merge --ff-only origin/main` in `scripts/agent-shell-git-commands.mjs` (in that argument order; no extra flags, options, refs, remotes, pathspecs, `-c` overrides or helper/alias chains). All other merge forms stay denied for conductor, worker and reviewer.
+- Wired `.opencode/opencode.json` and `.opencode/agents/conductor.md`: the generic merge hard-deny policy was narrowed to dangerous merge variants that do not match the exact command, the conductor keeps the generic `git merge *` permission deny and adds the exact allow after it (last-match-wins), and worker/reviewer have no merge allow.
+- Extended guard/security tests (`agentShellGuard`, `agentShellSecurityRegression`, `agentSecurityPolicy`, `agentSecurityHardening`, `checkAgents`) and updated `scripts/agent-policy-rules.mjs` baseline for the exact allow, the narrowed policies and the generic-policy guard.
+- Updated `docs/agent-security.md`, `AGENTS.md` and `docs/plan/conductor-prompt.md` with the single narrow conductor fast-forward exception and the clean/on-main/behind check.
+
+### Decisions
+- Keep the exception exact and narrow: only `conductor`, only `--ff-only origin/main` after `merge`; global `-c` overrides remain denied for merge even if a hardening override would otherwise be accepted.
+- Keep defense in depth: OpenCode default shell deny and conductor `git merge *` deny remain, dangerous merge variants stay hard-denied by policies, and the fail-closed plugin still enforces role plus exact arguments.
+- No product, schema, dependency, model-pin, effort, subagent-depth, release, GitHub settings or tag change.
+
+### Checks
+- Focused Vitest: `npx vitest run tests/agentShellGuard.test.ts tests/agentShellSecurityRegression.test.ts tests/agentSecurityPolicy.test.ts tests/agentSecurityHardening.test.ts tests/checkAgents.test.ts` — 5 files, 317 tests passed.
+- `npm run check:local`: pass 18/18 steps in 39.5 s (concurrency 4), including agent rules (root `AGENTS.md` 237 lines / 15,162 bytes), docs (411 links, 92 images, 42 screenshots), 325 test files / 3,939 tests, robustness and one `tsc --noEmit` via build.
+- `npm run check:affected -- --base origin/main --concurrency 4`: conservative fallback selected all 16 focused steps because `.opencode/`, `scripts/`, tests and docs changed; pass 16/16 in 550.2 s (robustness, browser/UI/touch/visual, accessibility, docs-capture dry run and Rust format/check/test).
+- Full CI runs on the exact pushed head SHA after independent review.
+
+### Next
+- Independent review of the exact local commit, then Meta merge approval of the exact head SHA.

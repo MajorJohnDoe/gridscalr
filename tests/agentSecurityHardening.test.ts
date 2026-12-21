@@ -116,6 +116,22 @@ describe("OpenCode shell guard plugin", () => {
       input: { command: "npm run check:local" },
     };
     expect(() => hooks["tool:execute.before"](normalToolCall)).not.toThrow();
+    expect(() =>
+      hooks["tool:execute.before"]({
+        tool: "shell",
+        agent: "conductor",
+        input: { command: "git merge --ff-only origin/main" },
+      }),
+    ).not.toThrow();
+    for (const [agent, command] of [
+      ["worker", "git merge --ff-only origin/main"],
+      ["reviewer", "git merge --ff-only origin/main"],
+      ["conductor", "git merge --no-ff origin/main"],
+    ] as const) {
+      expect(() =>
+        hooks["tool:execute.before"]({ tool: "shell", agent, input: { command } }),
+      ).toThrow(/GridScalr agent guard/);
+    }
     hooks["shell:create.before"](shellEvent);
     expect(shellEvent.env?.GIT_CONFIG_COUNT).toBe("4");
     expect(shellEvent.env?.GIT_CONFIG_KEY_0).toBe("core.fsmonitor");
@@ -345,12 +361,14 @@ describe("agent security documentation and handover", () => {
     }
   });
 
-  it("records merged B1/B2/B3 facts, the Phase C state and the #638 owner decision in the handover", () => {
+  it("records merged B1/B2/B3 facts, the Phase C state, the #638 owner decision and the main-sync follow-up in the handover", () => {
     const handover = read("docs/plan/agent-workflow-handover.md");
     for (const phrase of [
-      "Current phase: #639 P3 residuals cleanup (Meta)",
-      "Base SHA: 973157058facc84e9af0217eec8a01f6ac4be80a",
-      "Next step: #639 cleanup merge approval / next container or product backlog choice",
+      "Current phase: Conductor main-sync guard follow-up (Meta)",
+      "Base SHA: 29d3996f25a6c1a888713534e8045b1b016b39ae",
+      "Next step: independent review of the local candidate, then Meta merge approval of the exact head SHA / next container or product backlog choice",
+      "## Conductor main-sync guard follow-up (Meta)",
+      "git merge --ff-only origin/main",
       "#638 is closed NOT PLANNED (owner decision 2026-12-21",
       "OpenCode 2.1.4 remains the current tool standard",
       "eval pack is harness-neutral",

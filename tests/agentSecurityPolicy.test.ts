@@ -104,7 +104,12 @@ describe("agent role configuration and protected intent", () => {
       "shell:git push * HEAD:main*",
       "shell:git push * --force*",
       "shell:git tag*",
-      "shell:git merge*",
+      "shell:git merge",
+      "shell:git merge --ff *",
+      "shell:git merge *--no-ff*",
+      "shell:git merge *--squash*",
+      "shell:git merge *--continue*",
+      "shell:git merge *--abort*",
       "shell:git config*",
       "shell:gh api*",
       "shell:gh workflow*",
@@ -120,6 +125,9 @@ describe("agent role configuration and protected intent", () => {
       expect(resources, pattern).toContain(pattern);
     }
     expect(resources.some((resource) => resource.startsWith("shell:gh pr merge"))).toBe(false);
+    for (const resource of ["shell:git merge*", "shell:git merge *", "shell:git merge --ff*"]) {
+      expect(resources, resource).not.toContain(resource);
+    }
   });
 
   it("gives the worker branch work only and keeps protected paths editable", () => {
@@ -134,6 +142,7 @@ describe("agent role configuration and protected intent", () => {
       ["shell", "gh release *"],
       ["shell", "gh api *"],
       ["shell", "git tag *"],
+      ["shell", "git merge *"],
       ["shell", "git push origin main*"],
       ["shell", "git push -u origin main*"],
       ["shell", "git push * HEAD:main*"],
@@ -148,6 +157,14 @@ describe("agent role configuration and protected intent", () => {
         `${action} ${resource}`,
       ).toBe(true);
     }
+    expect(
+      workerRules.some(
+        (rule) =>
+          rule.action === "shell" &&
+          rule.effect === "allow" &&
+          /^git merge(?: |$)/.test(rule.resource),
+      ),
+    ).toBe(false);
     expect(workerRules.some((rule) => rule.action === "edit" && rule.effect === "deny")).toBe(
       false,
     );
@@ -213,6 +230,14 @@ describe("agent role configuration and protected intent", () => {
           /gh pr (?:merge|comment|review|create|edit)/.test(rule.resource),
       ),
     ).toBe(false);
+    expect(
+      reviewerRules.some(
+        (rule) =>
+          rule.action === "shell" &&
+          rule.effect === "allow" &&
+          /^git merge(?: |$)/.test(rule.resource),
+      ),
+    ).toBe(false);
     expect(agents.reviewer.text).toMatch(/no write|read-only/i);
     expect(agents.reviewer.text).toMatch(/merge/i);
   });
@@ -231,6 +256,35 @@ describe("agent role configuration and protected intent", () => {
           rule.action === "shell" && rule.resource === "gh pr comment *" && rule.effect === "allow",
       ),
     ).toBe(true);
+    expect(
+      conductorRules.some(
+        (rule) =>
+          rule.action === "shell" &&
+          rule.resource === "git merge --ff-only origin/main" &&
+          rule.effect === "allow",
+      ),
+    ).toBe(true);
+    const mergeDenyIndex = conductorRules.findIndex(
+      (rule) =>
+        rule.action === "shell" && rule.resource === "git merge *" && rule.effect === "deny",
+    );
+    const mergeAllowIndex = conductorRules.findIndex(
+      (rule) =>
+        rule.action === "shell" &&
+        rule.resource === "git merge --ff-only origin/main" &&
+        rule.effect === "allow",
+    );
+    expect(mergeDenyIndex).toBeGreaterThanOrEqual(0);
+    expect(mergeAllowIndex).toBeGreaterThan(mergeDenyIndex);
+    expect(
+      conductorRules.some(
+        (rule) =>
+          rule.action === "shell" &&
+          rule.effect === "allow" &&
+          rule.resource !== "git merge --ff-only origin/main" &&
+          /^git merge(?: |$)/.test(rule.resource),
+      ),
+    ).toBe(false);
     expect(
       conductorRules.some(
         (rule) => rule.action === "subagent" && rule.resource === "*" && rule.effect === "deny",

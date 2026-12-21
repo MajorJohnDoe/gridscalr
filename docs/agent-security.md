@@ -53,7 +53,7 @@ unknown agent role or thrown exception returns a deny; the tool hook throws
 
 | Role | Purpose | Edit | Shell | Subagents | Merge |
 | --- | --- | --- | --- | --- | --- |
-| `conductor` | plans phases, runs review, verifies CI, merges after human gate | only `docs/*`, `README.md`, `AGENTS.md` | worktree lifecycle, `gh pr merge`/comment, issue comment/edit, common allowlist | only `worker`, `reviewer`, `explore` | only role intended to merge, never auto-merge Meta |
+| `conductor` | plans phases, runs review, verifies CI, merges after human gate | only `docs/*`, `README.md`, `AGENTS.md` | worktree lifecycle, `gh pr merge`/comment, issue comment/edit, exact clean-main fast-forward, common allowlist | only `worker`, `reviewer`, `explore` | only role intended to merge, never auto-merge Meta; exact `git merge --ff-only origin/main` cleanup only |
 | `worker` | implements one issue on one branch, commits, pushes branch, opens ready PR | yes, including Meta paths (human gate decides merge) | branch work and branch push only, common allowlist | denied | denied |
 | `reviewer` | read-only two-axis review of an exact commit | denied | read-only Git/gh views and `pwd`/`cd` only; no write, comment, push or merge | denied | denied |
 
@@ -78,9 +78,9 @@ the narrow command families needed for local verification, Git branch work,
 `gh` read/PR creation, Cargo/Rust commands, `cd`, `mkdir -p` and the documented
 `export PATH=…`/`PATH=…` environment prefixes. The common allowlist is refined by
 each agent's frontmatter: conductor-only merge/comment/worktree/branch cleanup
-rules are added there, worker shell denies cover merge, comment, main/tag,
-release, dispatch, config and worktree removal, and the reviewer's shell is
-read-only.
+rules plus the single exact clean-main fast-forward allow are added there,
+worker shell denies cover merge, comment, main/tag, release, dispatch, config and
+worktree removal, and the reviewer's shell is read-only.
 
 `scripts/agent-shell-parse.mjs` parses the command before it runs. It handles
 quoting, chains (`;`, `&&`, `||`, `|`), subshells and brace groups, redirections,
@@ -97,7 +97,9 @@ checks.
 Blocked categories include:
 
 - pushes to `main`/`master`, force pushes, deleting refspecs and tags;
-- tag creation/push, local `git merge`, rebase/reset/clean and branch switching;
+- tag creation/push, local `git merge` except the conductor-only exact
+  `git merge --ff-only origin/main` fast-forward below, rebase/reset/clean and
+  branch switching;
 - `gh api`, workflow dispatch, release/publish, `gh pr review`, `gh auth
   token`, `gh auth status --show-token`/`-t` and GitHub settings commands;
 - `.git` writes and explicit `.git` access, Git config/hooks/fsmonitor/filter
@@ -116,6 +118,23 @@ Blocked categories include:
 - network tools and environment dumps;
 - shell interpreters, inline `node -e`/`python -c`, `base64`/`xxd` and arbitrary
   unlisted executables.
+
+The single local merge exception is the conductor's session-start sync of a
+clean primary checkout that is on `main`, behind `origin/main` only and
+fast-forwardable (`main` is an ancestor of `origin/main`): exactly
+`git merge --ff-only origin/main` (optionally with the global `--no-pager`
+handling above). The guard requires role `conductor` and exactly the two
+arguments `--ff-only`, `origin/main` in that order after `merge`. Every other
+merge form — no arguments, another ref/remote, extra flags such as `--no-ff`,
+`--squash`, `--ff`, `--no-edit`, `--continue`/`--abort`, `-m`/`-s`/`-X`,
+`-c` overrides, quoted/pathspec forms or any helper/alias/shell chain — stays
+blocked for conductor, worker and reviewer. `.opencode/opencode.json` keeps the
+default shell deny, hard-denies the dangerous merge variants without matching
+the exact command, and `.opencode/agents/conductor.md` places the exact allow
+after its `git merge *` deny; worker and reviewer cannot run it. The conductor
+still verifies the primary checkout is clean, on `main`, only behind and
+fast-forwardable (`main` is an ancestor of `origin/main`) before syncing and
+stops otherwise.
 
 `policies` adds hard-deny rules that cannot be lifted by saved approvals:
 prohibited shell command families, `edit`/`read` on `.git` internals and common

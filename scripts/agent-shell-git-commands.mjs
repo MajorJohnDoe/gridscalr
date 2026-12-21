@@ -2,9 +2,10 @@
  * Git command validator for the agent shell guard.
  *
  * A linked worktree is protected by blocking explicit .git writes, config and
- * hook changes, tag/merge operations, force pushes and force worktree/branch
- * removal. Branch pushes are limited to explicit non-main branch refspecs on
- * the origin remote.
+ * hook changes, tag/merge operations (the conductor-only exact
+ * `git merge --ff-only origin/main` fast-forward is the single exception),
+ * force pushes and force worktree/branch removal. Branch pushes are limited to
+ * explicit non-main branch refspecs on the origin remote.
  */
 import {
   checkGitConfigOverride,
@@ -37,7 +38,6 @@ const READ_ONLY = new Set([
 
 const BLOCKED = new Set([
   "tag",
-  "merge",
   "rebase",
   "cherry-pick",
   "revert",
@@ -70,6 +70,7 @@ function isForceFlag(value) {
 
 export function checkGit(role, root, args) {
   let index = 0;
+  let configOverride = false;
   while (index < args.length) {
     const arg = args[index];
     if (arg === "--no-pager" || arg === "-P") {
@@ -79,6 +80,7 @@ export function checkGit(role, root, args) {
     if (arg === "-c") {
       const problem = checkGitConfigOverride(args[index + 1] ?? "");
       if (problem) return fail("git_config", problem);
+      configOverride = true;
       index += 2;
       continue;
     }
@@ -92,6 +94,21 @@ export function checkGit(role, root, args) {
   if (!subcommand) return fail("git", "git subcommand is required");
   const rest = args.slice(index + 1);
   if (subcommand === "tag") return fail("tag", "creating or changing git tags is blocked");
+  if (subcommand === "merge") {
+    if (role !== "conductor") {
+      return fail("role_denied", "only the conductor may fast-forward the primary checkout");
+    }
+    if (configOverride) {
+      return fail("git", "git -c overrides are not allowed for git merge");
+    }
+    if (rest.length !== 2 || rest[0] !== "--ff-only" || rest[1] !== "origin/main") {
+      return fail(
+        "git",
+        "git merge is not in the shell allowlist (only git merge --ff-only origin/main is allowed for the conductor)",
+      );
+    }
+    return pass();
+  }
   if (BLOCKED.has(subcommand))
     return fail("git", `git ${subcommand} is not in the shell allowlist`);
   if (READ_ONLY.has(subcommand)) {

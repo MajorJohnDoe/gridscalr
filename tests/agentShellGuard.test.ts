@@ -103,6 +103,9 @@ describe("agent shell guard: normal command corpus", () => {
       "git worktree prune",
       "git branch -d meta/agent-security-sandbox",
       "git fetch origin",
+      "git merge --ff-only origin/main",
+      "git --no-pager merge --ff-only origin/main",
+      "node scripts/agent-git.mjs --agent conductor merge --ff-only origin/main",
       "node scripts/agent-git.mjs status --short",
     ]) {
       const result = conductor(command);
@@ -226,7 +229,57 @@ describe("agent shell guard: attack corpus", () => {
     "gh pr create --body-file .env",
   ];
 
+  const mergeAttacks = [
+    "git merge",
+    "git merge origin/main",
+    "git merge main",
+    "git merge --ff-only",
+    "git merge --ff-only origin/main extra",
+    "git merge --ff-only origin/main --no-edit",
+    "git merge --ff-only --no-edit origin/main",
+    "git merge --ff-only origin/other",
+    "git merge --ff-only upstream/main",
+    "git merge --ff-only origin/main:main",
+    "git merge --ff-only refs/heads/main",
+    "git merge --ff-only HEAD",
+    "git merge --no-ff origin/main",
+    "git merge --squash origin/main",
+    "git merge --ff origin/main",
+    "git merge --no-edit origin/main",
+    "git merge --edit origin/main",
+    "git merge --continue",
+    "git merge --abort",
+    "git merge --quit",
+    'git merge -m "sync" origin/main',
+    "git merge -s ours origin/main",
+    "git merge -X theirs origin/main",
+    "git merge --strategy=ours origin/main",
+    "git merge --no-commit origin/main",
+    "git merge origin/main --ff-only",
+    "git --no-pager merge origin/main",
+    "git -c core.fsmonitor=false merge --ff-only origin/main",
+    "git -c core.hooksPath=/tmp/evil merge --ff-only origin/main",
+    "git -c alias.merge=!sh merge --ff-only origin/main",
+    "git --config core.fsmonitor=false merge --ff-only origin/main",
+    "git -C /tmp merge --ff-only origin/main",
+    "git merge --ff-only origin/main && git push origin main",
+    "git merge --ff-only origin/main; git tag v1.0.0",
+    "git merge --ff-only origin/main | sh",
+    "git merge --ff-only $(echo origin/main)",
+  ];
+
   it.each(blockedForAll)("blocks %s for every role", (command) => {
+    for (const [role, fn] of [
+      ["worker", worker],
+      ["conductor", conductor],
+      ["reviewer", reviewer],
+    ] as const) {
+      const result = fn(command);
+      expect(result.allowed, `${role} allowed: ${command}`).toBe(false);
+    }
+  });
+
+  it.each(mergeAttacks)("blocks non-exact merge form %s for every role", (command) => {
     for (const [role, fn] of [
       ["worker", worker],
       ["conductor", conductor],
@@ -256,6 +309,15 @@ describe("agent shell guard: attack corpus", () => {
     expect(conductor("git worktree lock --reason x ../x").allowed).toBe(true);
     expect(worker("git branch -d feat/x").allowed).toBe(false);
     expect(conductor("git branch -d feat/x").allowed).toBe(true);
+    expect(conductor("git merge --ff-only origin/main").allowed).toBe(true);
+    expect(worker("git merge --ff-only origin/main").allowed).toBe(false);
+    expect(reviewer("git merge --ff-only origin/main").allowed).toBe(false);
+    expect(
+      conductor("node scripts/agent-git.mjs --agent conductor merge --ff-only origin/main").allowed,
+    ).toBe(true);
+    expect(
+      worker("node scripts/agent-git.mjs --agent conductor merge --ff-only origin/main").allowed,
+    ).toBe(false);
     expect(reviewer("git status").allowed).toBe(true);
     expect(reviewer("git add README.md").allowed).toBe(false);
   });
