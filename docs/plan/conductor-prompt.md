@@ -33,6 +33,28 @@ Use this workflow for Foundation, Feature and Meta work:
 Small fixes, documentation links, formatting and routine dependency bumps stay
 direct pull requests unless they change the rules that govern the workflow.
 
+## Stacked PR policy
+
+Keep batches small. A phase or PR expected to exceed about **1 500 changed lines
+or 20 files** (excluding pure migrations and generated files) is split into a
+stack or several phases before code is written:
+
+- The issue records the **stack plan** — layer boundaries and dependency order,
+  base branch, planned review/CI for each layer and the merge-queue group. A
+  typical split is L1 schema/migration + fixtures, L2 model/IO, L3 UI, L4
+  tests/docs.
+- Use `gh stack` where available or sequential stacked branches/worktrees on top
+  of the previous layer; one fresh worker session per layer is preferred. No
+  layer edits files owned by a lower layer without a clear restack/ownership
+  decision; never run two writers on the same branch.
+- Every layer gets its own independent review and CI against `main`. When a
+  lower layer changes, restack the upper layers and delta-review the changed
+  range; do not repeat already-filed findings. The whole stack merges through
+  the merge queue as a merge group where possible, preserving per-layer order.
+- This policy does not change the smaller-batch default, review/test rules,
+  stop conditions or the Meta gate: every Meta layer needs explicit human
+  approval of its exact head SHA and never auto-merges.
+
 ## Inputs
 
 Before the first phase, confirm:
@@ -42,6 +64,7 @@ Before the first phase, confirm:
 - every phase has an issue with problem, scope, non-goals and acceptance
   criteria;
 - foundation phases record their module map in the issue;
+- a phase over the stacked PR threshold records its stack plan in the issue;
 - the plan or ADR is linked from the epic;
 - the working tree is clean and `main` is green;
 - there is no existing branch or PR for the first phase.
@@ -102,7 +125,10 @@ How to run one phase:
    the hardened Git helper (`node scripts/agent-git.mjs --agent conductor <args>`)
    for helper-safe Git operations and never force worktree or branch removal. For a Foundation
    phase, a Meta change, or an unclear scope/product decision, post the plan and
-   wait for explicit user approval before spawning. For a large phase, spawn
+   wait for explicit user approval before spawning. For a phase over the stacked
+   PR threshold, require the stack plan in the issue and create/restack one layer
+   at a time (a fresh worker session per layer where practical); each layer gets
+   its own review and CI, and the stack is merge-queued as a group. For a large phase, spawn
    parallel read-only investigation subagents first and consolidate their
    findings into the plan. Then spawn one fresh `worker` subagent for the phase
    there, in the background. Only one phase may be in flight. Never check out a
@@ -112,7 +138,8 @@ How to run one phase:
    push only and the reviewer read-only; a worktree is not a security boundary
    (see `docs/agent-security.md`).
 4. Give the child the worker prompt below with {PHASE}, {ISSUE}, {BRANCH} and
-   the worktree path.
+   the worktree path. For a stack, tell the worker which layer/base it owns and
+   that it must not start the next layer or touch an unreviewed lower layer.
 5. Post one status line to the user (phase, issue, branch) and return to the
    conversation. Answer questions and prepare the next phase while the worker
    runs. A running worker cannot be cancelled, and a scope change applies after
@@ -174,6 +201,10 @@ Defensive review:
   PR/commit evidence lines; neither new job is required in this rollout. Inspect
   failed logs.
 - Verify the PR targets main, is mergeable and its file list matches scope.
+- For a stacked phase, verify each layer's base is the previous layer/main, each
+  layer has its own review verdict matching its head SHA and its CI run, lower
+  layer changes are restacked and delta-reviewed, and the merge queue group
+  preserves order. Never treat one layer's approval as approval of another SHA.
 - Confirm the acceptance criteria are actually present.
 - For schema, save, page, source or package changes, re-run the focused local
   test. For a schema change, confirm the previous-schema fixture and migration
@@ -276,7 +307,9 @@ Read before touching code:
 - docs/project-file.md, docs/limitations.md and docs/testing.md
 - the relevant source and tests
 
-Work only on this phase. Do not start another phase. Read
+Work only on this phase and, when the issue records a stack plan, only the layer
+the conductor assigned (never start the next layer or edit an unreviewed lower
+layer's files without an explicit restack instruction). Read
 `docs/agent-security.md` as well: you have branch work/branch push only, cannot
 merge, push `main`, create or push tags, dispatch workflows, publish a release,
 write `.git`, change Git config/hooks/filters or read secrets, and a worktree is
@@ -486,7 +519,9 @@ The loop is bounded by a green local candidate, not by a clock.
   offline CI-equivalent verification), fix locally, and let the conductor run
   the independent review on that exact local commit. Only a passing local verdict
   becomes the single push to a ready PR. A fix cycle means a new local candidate,
-  a delta re-review and one new push, not a push per edit.
+  a delta re-review and one new push, not a push per edit. For a stack, every
+  layer follows this loop on its own base and head SHA; the merge queue merges
+  the stack as a group only after each layer's verdict and CI are green.
 - **Classify the failure before changing code.** If the failing step is a setup
   step — `actions/checkout`, `setup-node`, `rust-toolchain`, an `apt-get` or
   Playwright install, a cache restore, an artifact download — it is an

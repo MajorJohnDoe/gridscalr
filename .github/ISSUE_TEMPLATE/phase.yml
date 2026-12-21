@@ -65,7 +65,18 @@ body:
     id: stack_plan
     attributes:
       label: Stack or PR split plan
-      description: Planned layers or small PRs if the phase is over about 1 500 changed lines or 20 files.
+      description: >-
+        Required when the phase is expected to exceed about 1 500 changed lines or
+        20 files (excluding pure migrations/generated files). Record the stack plan:
+        layer boundaries and order, base branches/worktrees, one fresh worker
+        session per layer where practical, per-layer review and CI, delta
+        re-review after a lower-layer change, and the merge queue group. Example:
+        L1 schema + migration + fixtures, L2 model/IO, L3 UI, L4 tests/docs.
+      placeholder: |
+        Stack plan: Layers L1 ... / L2 ... / L3 ...
+        Base: main -> L1 -> L2 -> L3
+        Review/CI per layer; restack + delta re-review when lower changes; merge queue group.
+        Not a stack (within threshold) — reason: ...
 
   - type: checkboxes
     id: checks

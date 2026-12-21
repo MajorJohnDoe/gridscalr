@@ -72,6 +72,13 @@ itself stays deferred until the quality gate in
 [`roadmap.md`](roadmap.md#10-release-gate) is met; freezing the schema does not
 freeze the release.
 
+Adding a project field is a schema change: update `src/model/types.ts`, the
+normalizer in `src/io/projectFile/`, serialization, migration and round-trip tests
+(including a committed fixture for the previous schema), `README.md` and this
+document's schema status together. Never persist array indexes or display page
+numbers as references; every persistent entity needs a stable unique ID and page
+references use `PageId`.
+
 Drawing PDFs, optional-content layer groups and review annotations are export
 artifacts. They are generated on demand, are not stored in the project and are
 never read back. Interoperability export options therefore do not change the

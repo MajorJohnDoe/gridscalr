@@ -351,7 +351,51 @@ do not grant administrators an agent bypass. Rules:
   pin this coverage and prove the review/evidence gates load their rules from
   the base/main commit while authorised Meta PRs remain editable.
 
-### 4. Why Meta approval remains explicit chat approval
+### 4. Supply chain, releases and scanning settings (human only)
+
+These are repository settings and cannot be changed by an agent or a workflow:
+
+- **Immutable releases:** Settings → General → Releases → enable **Immutable
+  releases**. Create the GitHub Release as a draft, upload every final asset and
+  `SHA256SUMS.txt` (and `sbom.spdx.json` if published), verify with
+  `gh attestation verify` and `--predicate-type https://spdx.dev/Document`, then
+  publish. Never replace an asset or move a tag after publishing; cut a new patch
+  version. Release tags and `gh release create` remain human-only (tag ruleset
+  above).
+- **Provenance and SBOM:** `.github/workflows/release.yml` must keep its
+  `checksums` job as the only job with `id-token: write`, `attestations: write`
+  and `artifact-metadata: write`; it attests every release artifact
+  (`actions/attest` provenance and SBOM via `sbom-path`) and runs
+  `gh attestation verify` before uploading the checksum/SBOM artifacts. Keep
+  checkouts on `persist-credentials: false` and every job capped by
+  `timeout-minutes`.
+- **Code scanning / CodeQL:** enable Code scanning in Settings → Code security
+  and let `.github/workflows/codeql.yml` upload SARIF for `javascript-typescript`
+  and `rust` (or configure GitHub default setup with the same languages). Keep
+  the workflow's pinned `github/codeql-action` refs and its
+  `security-events: write` permission scoped to the analysis job. The workflow
+  is advisory until the human adds it as a required check.
+- **Dependency review and Dependabot:** keep the dependency graph enabled and
+  let `.github/workflows/dependency-review.yml` run the pinned
+  `actions/dependency-review-action` on pull requests (fail on moderate or
+  higher); keep Dependabot alerts and security updates on, and keep
+  `npm run check:dependencies` plus `security/dependency-allowlist.json` as the
+  advisory allowlist gate.
+- **Secret scanning and push protection:** enable **Secret scanning** and
+  **Push protection** in Settings → Code security. This is a repository setting
+  only; no workflow can enable it. Do not add credential-shaped strings or
+  tokens to workflows, docs, tests or `security/` files.
+- **OpenSSF Scorecard (optional):** `.github/workflows/scorecard.yml` runs the
+  pinned `ossf/scorecard-action` on the default branch; enable its SARIF/publish
+  setting if you want the public score. It stays advisory and is not a required
+  check.
+- **Protected release environment:** create the `release` environment with a
+  deployment branch/tag rule limited to `main` and `v*` and the owner as
+  required reviewer (section 3). The current release workflow does not reference
+  that environment yet; adding the reference is a separate Meta PR, never an
+  agent side change.
+
+### 5. Why Meta approval remains explicit chat approval
 
 With one owner account, GitHub cannot enforce an independent second human
 reviewer: the owner can change rulesets, and the same account cannot approve its

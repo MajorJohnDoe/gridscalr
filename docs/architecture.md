@@ -616,6 +616,33 @@ placement on missing resources without partial writes or black rendering.
 - **The landing site is separate from the app.** `site/` is hand-authored HTML, CSS and a small progressive-enhancement script with a native-dialog screenshot lightbox. `scripts/build-site.mjs` copies it with the app icon, all documentation screenshots and `site/release.json` values into the gitignored `site-dist/`, and `.github/workflows/pages.yml` deploys that output. The site reuses screenshots and brand assets but no application code or build output. `site/release.json` is the single source for the displayed release version and download links and is updated for every tagged release.
 - **Tauri prototype freezing stays off.** pdf-lib assigns `PDFHeader.prototype.toString` and `@pdf-lib/fontkit` assigns another property inherited from `Object.prototype`; Tauri's `freezePrototype` makes those assignments throw and prevents the window from starting. GridScalr does not execute untrusted JavaScript, so this hardening stays disabled; the value and reason are recorded in `security/policy.json` and `docs/security-policy.md`.
 
+## Feature module and tooling map
+
+`src/features/` is the only home for user-facing feature modules; every foundation
+module exposes `index.ts` and separates pure model, controller, UI and IO
+([ADR 0013](adr/0013-module-first-foundation.md)). The source map above covers the
+core files; the feature directories are the authoritative list on disk. Newer
+modules beyond the original map include `fields/`, `spaces/`, `schedules/`
+(model, sources, summary, layout, builder, panel), `takeoffTemplates/`,
+`takeoffSettings/` (objects, fields, tables, cards, custom key figures),
+`takeoffDialog/`, `quantities/`, `toolChest/` (project + IndexedDB homes, resources,
+storage budget, thumbnails, exchange v1/v2, image/SVG/field-set/selection/rawSvg
+tools, subgroup manager), `dialogHost/`, `transientOverlay/`, `helpTip/`,
+`shareByEmail/`, `printSheet/`, `projectPackage/`, `projectImport/`,
+`pageFileDrop/`, `pageStatus/`, `pageWindow/`, `pageMenu/`, `openPages/`,
+`listInteraction/`, `importProvenance/`, `measurementFlyout/`, `projectIntegrity/`,
+`conflictedCopies/`, `statusOverview/`, `viewOnly/`, `sessionRecovery/`,
+`perfMonitor/`, `gestureRender/`, `tileCache/`, `tileProbe/`, `displayLevels/`,
+`schematics/`, `rawSvgRaster/`, `derivedPdfCache/`, `layerTree/`, `pageModel/`,
+`saveIntegrity/` and `sourceStorage/`. Tooling under `scripts/` is catalogued by
+`docs/testing.md` and `docs/agent-security.md`; agent roles, the fail-closed shell
+guard and sandbox recipe live in `.opencode/` and `sandbox/`.
+
+When adding a layer or item operation, put lock and visibility semantics in
+`src/model/commands.ts` and keep the App, canvas, layer list, inspector and export
+call sites aligned. A project field also updates `src/model/types.ts`, the
+normalizer in `src/io/projectFile/`, serialization/migration tests and `README.md`.
+
 ## Planned foundation work
 
 The data-integrity work is accepted and progressively implemented. The source

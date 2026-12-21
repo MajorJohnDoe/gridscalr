@@ -177,14 +177,16 @@ Runbook for the deferred DSH sandbox evaluation under #638:
 dependency/network/secret is added. Follow-up: run the sandbox comparison
 under #638 if the maintainer wants to evaluate DSH.
 
-## Phase C proposals
+## Phase C status
 
-- Slim `AGENTS.md` (post-B1-B3 size 1 256 lines / 130 349 bytes; this PR adds
-  documentation, so refresh the measurement in Phase C) and add
-  `check:agents` as proposed in epic #630.
-- Stacked PR policy for large phases so median PR size does not grow further.
-- Run the effort, read-only-subagent and DSH pilots deferred to #638 with real
-  data before any pin/depth/harness change; add eval cadence to the retro.
-- Keep evaluating the new verification-evidence and reliability-checklist
-  observe jobs over several PRs before deciding whether to set
-  `VERIFICATION_EVIDENCE_MODE=enforce` or add any new required check.
+Phase C (epic #630) implements the prepared structural items: root `AGENTS.md`
+slimming to a concise, budgeted core with path-scoped `AGENTS.md` files and
+`check:agents`; the stacked PR policy (~1 500 changed lines / ~20 files); release
+attestation/SBOM, immutable-release flow, CodeQL, dependency review and Scorecard
+hardening; and the recurring workflow-metrics, epic retro and size-matched
+incident/revert control-group cadence in `docs/evals/README.md`. The post-Phase-C
+`AGENTS.md` size and fresh metrics are recorded in
+`docs/plan/agent-workflow-handover.md` when measured; the deferred effort,
+read-only-subagent and DSH pilots remain open in #638 with no fabricated
+results. Keep observing the verification-evidence and reliability-checklist jobs
+before deciding whether to enforce either check.

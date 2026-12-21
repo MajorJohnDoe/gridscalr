@@ -29,6 +29,20 @@ Changed modules: <!-- e.g. src/features/toolChest/, scripts/, .github/workflows/
 
 Docs impact: <!-- "none", or "deferred — <what>", or list updated docs/screenshots -->
 
+## Stacked PRs
+
+<!-- Required check when this PR is above about 1 500 changed lines or 20 files,
+     excluding pure migrations/generated files. The stack plan belongs in the issue
+     before code; each layer gets its own review and CI against main, a delta
+     re-review after a lower-layer change, and the whole stack enters the merge
+     queue as a group. Meta approval remains per exact head SHA. -->
+
+- [ ] Within the small-batch threshold, or not a stack (reason: )
+- [ ] Stack plan recorded in the issue: layer <!-- N --> of <!-- M -->; base layer/branch: <!-- ... -->
+- [ ] Each layer has its own independent review verdict matching its head SHA and its CI run against main
+- [ ] Lower-layer changes were restacked and delta-reviewed; merge queue group preserves layer order
+- [ ] Meta approval remains per exact head SHA (stack approval never covers another layer)
+
 ## Spec trace
 
 | Acceptance criterion | Test or file that proves it |
