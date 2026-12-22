@@ -108,11 +108,16 @@ describe("V5 dialog tokens and shape contract (#649)", () => {
       expect(lightGrey.has(token), `light-grey: ${token}`).toBe(true);
     }
     // Fixed dark V5 ramp values and Light Green's approved light steps.
-    expect(shared.get("--dialog-accent")).toBe("#b8d4f1");
-    expect(shared.get("--dialog-danger")).toBe("#f8cdcd");
-    expect(shared.get("--dialog-warn")).toBe("#f0cc8a");
-    expect(shared.get("--dialog-success")).toBe("#b9e3b0");
-    expect(lightGreen.get("--dialog-accent")).toBe("#087c61");
+    expect(shared.get("--dialog-accent")).toBe("#cfe2f6");
+    expect(shared.get("--dialog-danger")).toBe("#f9d7d7");
+    expect(shared.get("--dialog-warn")).toBe("#f4daaa");
+    expect(shared.get("--dialog-success")).toBe("#c6e8bf");
+    expect(shared.get("--dialog-text-3")).toBe("#c2c6ce");
+    expect(shared.get("--dialog-local")).toBe("#eddcbe");
+    expect(lightGreen.get("--dialog-accent")).toBe("#065b48");
+    expect(lightGreen.get("--dialog-danger")).toBe("#8b2424");
+    expect(lightGrey.get("--dialog-accent")).toBe("#073b71");
+    expect(lightGrey.get("--dialog-danger")).toBe("#721c1c");
     expect(lightGreen.get("--dialog-head-grad")).toBe("linear-gradient(180deg, #eef3f9, #e9eff7)");
     expect(lightGreen.get("--dialog-accent-soft")).toBe("rgba(8, 124, 97, 0.1)");
     for (const theme of THEMES) {

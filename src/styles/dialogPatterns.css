@@ -14,8 +14,8 @@
   margin: 0;
   padding: 11px 13px;
   overflow-wrap: anywhere;
-  border: 1px solid var(--dialog-border);
-  border-radius: var(--radius-card);
+  border: 0;
+  border-bottom: 1px solid var(--dialog-border);
   background: var(--dialog-inset);
   color: var(--dialog-text-2);
   font-family: var(--font-mono);
@@ -51,6 +51,11 @@
 
 .d-thumb-card:hover {
   border-color: var(--dialog-border-strong);
+}
+
+.d-thumb-card:has(:focus-visible) {
+  outline: 2px solid var(--dialog-accent);
+  outline-offset: 1px;
 }
 
 .d-thumb-card.is-selected {

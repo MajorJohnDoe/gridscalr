@@ -213,9 +213,10 @@ const PAIRS = [
   ["--text-strong", "--dialog-panel", 4.5],
   ["--text-strong", "--dialog-head", 4.5],
   /* V5 dialog text and semantic roles (#649): all dark palettes share the
-     fixed ramp; Light Green and Light Grey tune their own values. Transparent
-     line/wash roles are not solid hex pairs, so they are checked by component
-     tests, while every solid text/status/ink pair is pinned here. */
+     fixed ramp; Light Green and Light Grey tune their own values. Every solid
+     text/status pair is pinned on all six dialog steps here, while the
+     translucent washes and nested composites are computed by
+     `dialogCompositeChecks` below (called from `checkThemeTokens`). */
   ["--dialog-text", "--dialog-shell", 4.5],
   ["--dialog-text", "--dialog-panel", 4.5],
   ["--dialog-text", "--dialog-inset", 4.5],
@@ -236,17 +237,35 @@ const PAIRS = [
   ["--dialog-text-3", "--dialog-pop", 4.5],
   ["--dialog-accent", "--dialog-shell", 4.5],
   ["--dialog-accent", "--dialog-panel", 4.5],
+  ["--dialog-accent", "--dialog-inset", 4.5],
+  ["--dialog-accent", "--dialog-head", 4.5],
+  ["--dialog-accent", "--dialog-side", 4.5],
   ["--dialog-accent", "--dialog-pop", 4.5],
+  ["--dialog-accent-hover", "--dialog-shell", 4.5],
+  ["--dialog-accent-hover", "--dialog-panel", 4.5],
+  ["--dialog-accent-hover", "--dialog-inset", 4.5],
+  ["--dialog-accent-hover", "--dialog-head", 4.5],
+  ["--dialog-accent-hover", "--dialog-side", 4.5],
+  ["--dialog-accent-hover", "--dialog-pop", 4.5],
   ["--dialog-accent-ink", "--dialog-accent", 4.5],
   ["--dialog-danger", "--dialog-shell", 4.5],
   ["--dialog-danger", "--dialog-panel", 4.5],
+  ["--dialog-danger", "--dialog-inset", 4.5],
+  ["--dialog-danger", "--dialog-head", 4.5],
+  ["--dialog-danger", "--dialog-side", 4.5],
   ["--dialog-danger", "--dialog-pop", 4.5],
   ["--dialog-danger-ink", "--dialog-danger", 4.5],
   ["--dialog-warn", "--dialog-shell", 4.5],
   ["--dialog-warn", "--dialog-panel", 4.5],
+  ["--dialog-warn", "--dialog-inset", 4.5],
+  ["--dialog-warn", "--dialog-head", 4.5],
+  ["--dialog-warn", "--dialog-side", 4.5],
   ["--dialog-warn", "--dialog-pop", 4.5],
   ["--dialog-success", "--dialog-shell", 4.5],
   ["--dialog-success", "--dialog-panel", 4.5],
+  ["--dialog-success", "--dialog-inset", 4.5],
+  ["--dialog-success", "--dialog-head", 4.5],
+  ["--dialog-success", "--dialog-side", 4.5],
   ["--dialog-success", "--dialog-pop", 4.5],
   /* Dialog borders (#557, v8 ramp #562): a border is drawn between two
      neighbouring surfaces, so each role must stay visible against shell,
@@ -425,6 +444,161 @@ function contrastOf(first, second) {
   return contrast([first.r, first.g, first.b], [second.r, second.g, second.b]);
 }
 
+export const DIALOG_COMPOSITE_MINIMUM = 4.5;
+
+const DIALOG_SOLID_SURFACES = [
+  "--dialog-shell",
+  "--dialog-panel",
+  "--dialog-inset",
+  "--dialog-head",
+  "--dialog-side",
+  "--dialog-pop",
+];
+
+const DIALOG_SOFT_ROLES = [
+  ["--dialog-accent-soft", ["--dialog-accent", "--dialog-accent-hover"]],
+  ["--dialog-danger-soft", ["--dialog-danger"]],
+  ["--dialog-warn-soft", ["--dialog-warn"]],
+  ["--dialog-success-soft", ["--dialog-success"]],
+  ["--dialog-local-soft", ["--dialog-local"]],
+];
+
+/**
+ * Computes the V5 dialog contrast contract against the composite grounds the
+ * shared `.dlg` primitives actually paint on (#649): solid steps, header
+ * gradient stops, accent-selected washes, semantic washes, nested washes
+ * (status pill inside a selected row), hover washes, danger hover and tinted
+ * primary mixes. The caller compares each `ratio` against AA (4.5:1).
+ */
+export function dialogCompositeChecks(tokens) {
+  const checks = [];
+  const seen = new Set();
+  const readColor = (token) => parseColor(tokens.get(token));
+  const add = (foreground, backgroundLabel, background) => {
+    const fg = readColor(foreground);
+    if (!fg) return;
+    const key = `${foreground}|${backgroundLabel}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    checks.push({
+      foreground,
+      background: backgroundLabel,
+      ratio: contrastOf(fg, background),
+    });
+  };
+
+  const solids = DIALOG_SOLID_SURFACES.map((token) => ({ token, color: readColor(token) })).filter(
+    (entry) => entry.color,
+  );
+  const softRoles = DIALOG_SOFT_ROLES.map(([softToken, foregrounds]) => ({
+    softToken,
+    foregrounds,
+    color: readColor(softToken),
+  })).filter((entry) => entry.color);
+  const accentSoft = readColor("--dialog-accent-soft");
+  const hover = readColor("--dialog-hover");
+  const hoverStrong = readColor("--dialog-hover-strong");
+  const danger = readColor("--dialog-danger");
+  const accent = readColor("--dialog-accent");
+  const panel = readColor("--dialog-panel");
+
+  for (const { token, color: solid } of solids) {
+    for (const role of [
+      "--dialog-text",
+      "--dialog-text-2",
+      "--dialog-text-3",
+      "--dialog-accent",
+      "--dialog-accent-hover",
+      "--dialog-danger",
+      "--dialog-warn",
+      "--dialog-success",
+      "--dialog-local",
+    ]) {
+      add(role, token, solid);
+    }
+
+    if (hover) {
+      const hovered = composite(hover, solid);
+      for (const role of ["--dialog-text", "--dialog-text-2", "--dialog-text-3"]) {
+        add(role, `--dialog-hover over ${token}`, hovered);
+      }
+    }
+    if (hoverStrong) {
+      add("--dialog-text", `--dialog-hover-strong over ${token}`, composite(hoverStrong, solid));
+    }
+
+    const accentWash = accentSoft ? composite(accentSoft, solid) : null;
+    if (accentWash) {
+      for (const role of [
+        "--dialog-text",
+        "--dialog-text-2",
+        "--dialog-text-3",
+        "--dialog-danger",
+        "--dialog-warn",
+        "--dialog-success",
+        "--dialog-local",
+      ]) {
+        add(role, `--dialog-accent-soft over ${token}`, accentWash);
+      }
+    }
+
+    for (const { softToken, foregrounds, color: soft } of softRoles) {
+      const wash = composite(soft, solid);
+      for (const role of foregrounds) add(role, `${softToken} over ${token}`, wash);
+      add("--dialog-text", `${softToken} over ${token}`, wash);
+      add("--dialog-text-2", `${softToken} over ${token}`, wash);
+      if (accentWash) {
+        // A status pill inside a selected row: its wash over the accent wash.
+        const nested = composite(soft, accentWash);
+        for (const role of foregrounds) {
+          add(role, `${softToken} over --dialog-accent-soft over ${token}`, nested);
+        }
+      }
+    }
+
+    if (danger) {
+      // `.d-btn.is-danger:hover` mixes the danger token 20% over its ground.
+      add(
+        "--dialog-danger",
+        `--dialog-danger 20% over ${token}`,
+        composite({ ...danger, a: 0.2 }, solid),
+      );
+    }
+  }
+
+  if (accent && panel) {
+    for (const weight of [0.14, 0.22, 0.28]) {
+      add(
+        "--dialog-text",
+        `--dialog-accent ${Math.round(weight * 100)}% mixed with --dialog-panel`,
+        mixOpaque(accent, panel, weight),
+      );
+    }
+  }
+
+  const headGradStops = colorsIn(tokens.get("--dialog-head-grad") ?? "");
+  for (const [index, stop] of headGradStops.entries()) {
+    const label = `--dialog-head-grad stop ${index + 1}`;
+    for (const role of ["--dialog-text", "--dialog-text-2", "--dialog-text-3", "--dialog-accent"]) {
+      add(role, label, stop);
+    }
+    if (hoverStrong) {
+      add("--dialog-text", `--dialog-hover-strong over ${label}`, composite(hoverStrong, stop));
+    }
+    if (accentSoft) {
+      const wash = composite(accentSoft, stop);
+      add("--dialog-accent", `--dialog-accent-soft over ${label}`, wash);
+      add("--dialog-accent-hover", `--dialog-accent-soft over ${label}`, wash);
+    }
+    for (const { softToken, foregrounds, color: soft } of softRoles) {
+      const wash = composite(soft, stop);
+      for (const role of foregrounds) add(role, `${softToken} over ${label}`, wash);
+    }
+  }
+
+  return checks;
+}
+
 /* The component mixes in shell.css; tests/theme.test.ts pins the same numbers. */
 const DANGER_TEXT_MIX = 0.22;
 const DANGER_TINTS = { default: 0.12, hover: 0.22, disabled: 0.04 };
@@ -510,26 +684,17 @@ export function checkThemeTokens(theme, css, sharedDialogTokens) {
     }
   }
 
-  // The V5 dialog header gradient carries the dialog title and tertiary
-  // metadata on every stop in every palette.
-  const headGrad = tokens.get("--dialog-head-grad");
-  if (headGrad) {
-    const stops = colorsIn(headGrad);
-    if (!stops.length) {
-      issues.push(`${theme}: --dialog-head-grad is not a gradient or colour`);
-    } else {
-      for (const token of ["--dialog-text", "--dialog-text-3"]) {
-        const foreground = parseColor(tokens.get(token));
-        if (!foreground) continue;
-        for (const [index, stop] of stops.entries()) {
-          const ratio = contrastOf(foreground, stop);
-          if (ratio + 0.005 < 4.5) {
-            issues.push(
-              `${theme}: ${token} on --dialog-head-grad stop ${index + 1} is ${ratio.toFixed(2)}:1 (needs 4.5:1)`,
-            );
-          }
-        }
-      }
+  if (tokens.has("--dialog-head-grad") && !colorsIn(tokens.get("--dialog-head-grad")).length) {
+    issues.push(`${theme}: --dialog-head-grad is not a gradient or colour`);
+  }
+  // V5 dialog composite contrast (#649): composite washes, selected-row
+  // overlays, header gradient stops, hover tints and primary mixes are
+  // computed and checked here, so a palette cannot pass on flat pairs alone.
+  for (const check of dialogCompositeChecks(tokens)) {
+    if (check.ratio + 0.005 < DIALOG_COMPOSITE_MINIMUM) {
+      issues.push(
+        `${theme}: ${check.foreground} on ${check.background} is ${check.ratio.toFixed(2)}:1 (needs ${DIALOG_COMPOSITE_MINIMUM}:1)`,
+      );
     }
   }
 

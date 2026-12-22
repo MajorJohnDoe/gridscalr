@@ -50,7 +50,8 @@
 .d-input::placeholder,
 .d-textarea::placeholder {
   color: var(--dialog-text-3);
-  opacity: 0.85;
+  /* Full tertiary colour: the mockup's .85 blend dropped placeholders below AA. */
+  opacity: 1;
 }
 
 .d-input:focus,

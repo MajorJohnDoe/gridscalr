@@ -52,15 +52,23 @@ type WindowOptions = Omit<DialogOptions, "body"> & { body?: HTMLElement };
 
 let titleSequence = 0;
 
+function isUnavailableForInitialFocus(element: HTMLElement): boolean {
+  if (element.hasAttribute("disabled")) return true;
+  if (element.hidden || element.closest("[hidden]") || element.closest("[inert]")) return true;
+  return element instanceof HTMLInputElement && element.type === "hidden";
+}
+
 function initialFocusFor(
   variant: "modal" | "dlg",
   modal: HTMLElement,
   footer: HTMLElement,
 ): HTMLElement | null {
-  const marked = modal.querySelector<HTMLElement>("[data-dialog-autofocus]");
+  const marked = [...modal.querySelectorAll<HTMLElement>("[data-dialog-autofocus]")].find(
+    (element) => !isUnavailableForInitialFocus(element),
+  );
   if (marked) return marked;
   const input = [...modal.querySelectorAll<HTMLElement>("input, textarea, select")].find(
-    (element) => !element.hasAttribute("disabled"),
+    (element) => !isUnavailableForInitialFocus(element),
   );
   const primarySelector =
     variant === "dlg"
@@ -71,12 +79,14 @@ function initialFocusFor(
   const dangerClasses = variant === "dlg" ? ["is-danger", "is-solid-danger"] : ["btn-danger"];
   const isDanger = (button: HTMLButtonElement) =>
     dangerClasses.some((name) => button.classList.contains(name));
-  const primary = footer.querySelector<HTMLButtonElement>(primarySelector);
+  const primary = [...footer.querySelectorAll<HTMLButtonElement>(primarySelector)].find(
+    (button) => !isUnavailableForInitialFocus(button),
+  );
   const safe = [...footer.querySelectorAll<HTMLButtonElement>(buttonSelector)].find(
-    (button) => !isDanger(button),
+    (button) => !isUnavailableForInitialFocus(button) && !isDanger(button),
   );
   // Destructive primary actions must not receive focus by default.
-  return input ?? (primary && !isDanger(primary) ? primary : safe) ?? primary;
+  return input ?? (primary && !isDanger(primary) ? primary : safe) ?? primary ?? null;
 }
 
 function actionClass(action: DialogAction, variant: "modal" | "dlg"): string {

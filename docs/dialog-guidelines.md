@@ -75,15 +75,15 @@ values shown are the fixed dark reference.
 | Strong border | `--dialog-border-strong` | `#5A6371` | Dialog shell outline, hovered controls |
 | Primary text | `--dialog-text` | `#F0F2F5` | Titles, names, primary labels |
 | Secondary text | `--dialog-text-2` | `#DADEE3` | Body copy and values |
-| Tertiary text | `--dialog-text-3` | `#AFB4BF` | Metadata, hints, placeholders |
-| Accent | `--dialog-accent` | `#B8D4F1` | Active rules, selection borders, links, focus |
+| Tertiary text | `--dialog-text-3` | `#C2C6CE` | Metadata, hints, placeholders |
+| Accent | `--dialog-accent` | `#CFE2F6` | Active rules, selection borders, links, focus |
 | Accent hover | `--dialog-accent-hover` | `#D7E8F8` | Hover on accent controls |
 | Accent ink | `--dialog-accent-ink` | `#122536` | Text/icons on a solid accent fill |
 | Accent wash / line | `--dialog-accent-soft` / `--dialog-accent-line` | `rgba(184, 212, 241, .13)` / `.34` | Selected rows, active tabs, notice/pill washes and borders |
-| Danger / soft / line / ink | `--dialog-danger`, `--dialog-danger-soft`, `--dialog-danger-line`, `--dialog-danger-ink` | `#F8CDCD`, `.12`, `.34`, `#2A1111` | Destructive text, washes, final confirm fill |
-| Warning / soft / line | `--dialog-warn`, `--dialog-warn-soft`, `--dialog-warn-line` | `#F0CC8A`, `.12`, `.3` | Warnings, pending states |
-| Success / soft / line | `--dialog-success`, `--dialog-success-soft`, `--dialog-success-line` | `#B9E3B0`, `.12`, `.3` | Confirmed/complete states, used sparingly |
-| Computer-home marker | `--dialog-local` / `--dialog-local-soft` / `--dialog-local-line` | `#E3C892` / `.13` / `.3` | Warm badge/marker for "Den här datorn" |
+| Danger / soft / line / ink | `--dialog-danger`, `--dialog-danger-soft`, `--dialog-danger-line`, `--dialog-danger-ink` | `#F9D7D7`, `.12`, `.34`, `#2A1111` | Destructive text, washes, final confirm fill |
+| Warning / soft / line | `--dialog-warn`, `--dialog-warn-soft`, `--dialog-warn-line` | `#F4DAAA`, `.12`, `.3` | Warnings, pending states |
+| Success / soft / line | `--dialog-success`, `--dialog-success-soft`, `--dialog-success-line` | `#C6E8BF`, `.12`, `.3` | Confirmed/complete states, used sparingly |
+| Computer-home marker | `--dialog-local` / `--dialog-local-soft` / `--dialog-local-line` | `#EDDCBE` / `.13` / `.3` | Warm badge/marker for "Den här datorn" |
 | Hover washes | `--dialog-hover` / `--dialog-hover-strong` | `rgba(255,255,255,.06)` / `.1` | Row/control hover states |
 | Shell shadow | `--dialog-shadow` | `0 26px 70px rgba(0,0,0,.36), inset 0 1px 0 rgba(255,255,255,.04)` | Dialog window elevation |
 | Scrollbar | `--dialog-scroll` / `--dialog-scroll-hover` | `#4B525D` / `#5A6371` | In-dialog scroll thumbs |
@@ -101,8 +101,11 @@ values shown are the fixed dark reference.
   (`--dialog-danger` fill with `--dialog-danger-ink`) is reserved for the final
   confirm action in a destructive confirmation dialog.
 - Light themes define all dialog roles with their own steps and pass the WCAG AA
-  contrast contract in `npm run check:themes`. No component may assume the dark
-  hex values.
+  contrast contract in `npm run check:themes`. The contract checks every text
+  and status role on every dialog step, header-gradient stop, accent wash,
+  semantic wash, nested selected-row wash, hover state, destructive hover and
+  tinted primary mix — not just flat surface pairs. No component may assume the
+  dark hex values.
 - The shared `.dlg` surface maps its local semantic aliases to the V5 dialog
   roles so migrated children never fall back to a palette's non-dialog accents.
 
@@ -187,7 +190,9 @@ values shown are the fixed dark reference.
   actions right-aligned. Show only actions (and, in a confirmation, consequence
   copy in the body). Do not repeat set counts, storage totals or "ändringar går
   att ångra" in the footer; those facts belong in the relevant header, inspector
-  or help surface.
+  or help surface. A quiet `.dlg-foot-note` (tertiary 10.5 px, `margin-right:
+  auto`) is reserved for a live selection count V5 specifies, never stored
+  totals or help prose.
 - **No modal backdrop for work dialogs:** the window is non-modal per ADR 0017.
   A dimmed backdrop is reserved for a true blocking confirmation or media
   viewer, not for ordinary editors.
@@ -370,7 +375,9 @@ to the viewport with a 16–32 px margin and keep the header reachable.
 - Follow ADR 0017 for non-modal behavior: no focus trap, deterministic stacking,
   Escape closes the owning transient surface or dialog, header drag excludes
   inputs/buttons, dialogs return focus to their opener.
-- Every control has a visible focus-visible ring (2 px accent, 1 px offset).
+- Every control has a visible focus-visible ring (2 px accent, 1 px offset);
+  hidden native radios/checkboxes on `.d-choice`, `.d-radio-row` and
+  `.d-thumb-card` ring the card via `:has(:focus-visible)`.
   Keyboard reachability matches pointer behavior; every drag-and-drop action has
   a menu or button alternative (move/copy/regroup/rename/delete).
 - Shared tab/rail navigation follows the WAI-ARIA tablist pattern: one active

@@ -159,3 +159,10 @@
   margin-left: auto;
   font-size: 10px;
 }
+
+@media (pointer: coarse) {
+  .dlg .ws-set,
+  .dlg .ws-child {
+    min-height: 44px;
+  }
+}
