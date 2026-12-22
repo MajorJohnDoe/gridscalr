@@ -673,17 +673,43 @@ describe("shared dialog chrome (#523)", () => {
 });
 
 describe("shared dark dialog ramp (#556, v8 #562)", () => {
-  // The v8 steps, defined once for every shared dark palette.
+  // The V5 steps, defined once for every shared dark palette.
   const RAMP = {
     "--dialog-shell": "#2b2f36",
     "--dialog-panel": "#313740",
     "--dialog-inset": "#1e2126",
     "--dialog-head": "#383e48",
+    "--dialog-head-grad": "linear-gradient(180deg, #3a404a, #343a42)",
     "--dialog-side": "#262a30",
-    "--dialog-local": "#e3c892",
-    "--dialog-local-soft": "rgba(227, 200, 146, 0.13)",
     "--dialog-border": "#444b56",
     "--dialog-border-strong": "#5a6371",
+    "--dialog-text": "#f0f2f5",
+    "--dialog-text-2": "#dadee3",
+    "--dialog-text-3": "#c2c6ce",
+    "--dialog-accent": "#cfe2f6",
+    "--dialog-accent-hover": "#d7e8f8",
+    "--dialog-accent-ink": "#122536",
+    "--dialog-accent-soft": "rgba(184, 212, 241, 0.13)",
+    "--dialog-accent-line": "rgba(184, 212, 241, 0.34)",
+    "--dialog-danger": "#f9d7d7",
+    "--dialog-danger-soft": "rgba(248, 205, 205, 0.12)",
+    "--dialog-danger-line": "rgba(248, 205, 205, 0.34)",
+    "--dialog-danger-ink": "#2a1111",
+    "--dialog-warn": "#f4daaa",
+    "--dialog-warn-soft": "rgba(240, 204, 138, 0.12)",
+    "--dialog-warn-line": "rgba(240, 204, 138, 0.3)",
+    "--dialog-success": "#c6e8bf",
+    "--dialog-success-soft": "rgba(185, 227, 176, 0.12)",
+    "--dialog-success-line": "rgba(185, 227, 176, 0.3)",
+    "--dialog-local": "#eddcbe",
+    "--dialog-local-soft": "rgba(227, 200, 146, 0.13)",
+    "--dialog-local-line": "rgba(227, 200, 146, 0.3)",
+    "--dialog-hover": "rgba(255, 255, 255, 0.06)",
+    "--dialog-hover-strong": "rgba(255, 255, 255, 0.1)",
+    "--dialog-shadow": "0 26px 70px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.04)",
+    "--dialog-pop": "#30353d",
+    "--dialog-scroll": "#4b525d",
+    "--dialog-scroll-hover": "#5a6371",
   };
   const lightness = (hex: string) => {
     const channels = [1, 3, 5].map(
@@ -695,6 +721,7 @@ describe("shared dark dialog ramp (#556, v8 #562)", () => {
   it("defines the ramp once in tokens.css for exactly the shared dark themes", () => {
     const css = readCss("src/styles/tokens.css");
     expect(Object.fromEntries(sharedDialogTokens())).toEqual(RAMP);
+    expect([...sharedDialogTokens().keys()]).toEqual(DIALOG_TOKENS);
     // Exactly one selector entry per shared theme in tokens.css, and none of
     // the palettes that keep their own steps leak into the shared group.
     for (const theme of SHARED_DARK_DIALOG_THEMES) {
@@ -794,14 +821,13 @@ describe("shared dark dialog ramp (#556, v8 #562)", () => {
     const shared = sharedDialogTokens();
     // A shared dark palette checked on its own file reports the steps missing:
     // the gate cannot pass it by silently skipping the dialog pairs.
+    const missing = DIALOG_TOKENS.join(", ");
     const navyCss = readCss("src/styles/themes/navy.css");
-    expect(checkThemeTokens("navy", navyCss)).toContain(
-      "navy: missing --dialog-shell, --dialog-panel, --dialog-inset, --dialog-head, --dialog-side, --dialog-local, --dialog-local-soft, --dialog-border, --dialog-border-strong",
-    );
+    expect(checkThemeTokens("navy", navyCss)).toContain(`navy: missing ${missing}`);
     // Steel shares the ramp too: checked without it, its own file reports
     // the steps missing, exactly like navy above.
     expect(checkThemeTokens("steel", readCss("src/styles/themes/steel.css"))).toContain(
-      "steel: missing --dialog-shell, --dialog-panel, --dialog-inset, --dialog-head, --dialog-side, --dialog-local, --dialog-local-soft, --dialog-border, --dialog-border-strong",
+      `steel: missing ${missing}`,
     );
     // A dark palette that re-adds its own step is a fork of the fixed ramp.
     const forked = navyCss.replace(

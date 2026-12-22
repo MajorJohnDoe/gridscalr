@@ -1,0 +1,722 @@
+# Dialog design V5 — pre-implementation parity baseline
+
+**Status:** baseline recorded before any V5 CSS, shell or component change ·
+2026-12-22 · issue #649 layer L1 · base `main` `48e57fe4`.
+
+This is the mandatory stage-1 audit: what the running application actually does
+today for every dialog, variant and runtime state, compared with the static
+Före column in `exports/dialog-design/dialoger-fore-efter-v5.html` (read-only,
+never committed). Later layers L2–L4 must preserve every item below or record
+an approved intentional change; the mockup's Före column is not the source of
+truth for functionality.
+
+## Method and evidence
+
+- Read the implementation, controllers, models and existing tests for all 40
+  pairs plus the reference manager, and the mockup's Före/Efter markup, change
+  matrix and variant inventory (mockup lines 820–933 and each `article.pair`).
+- Common runtime behaviour (below) applies to every legacy `.modal` /
+  `showModal` / `openDialog` surface and is not repeated in every row.
+- Stage 2 verification (L2–L4) compares each migrated dialog against both this
+  baseline and the V5 Efter column, records keyboard/focus, disabled, empty,
+  loading, error and read-only evidence, and runs the browser/a11y/visual/verify
+  checks for the changed surface.
+
+## Shared runtime baseline (all dialogs)
+
+- Movable, non-modal window per ADR 0017: header drag, stack fronting, Escape
+  routing, focus return to the trigger, no backdrop, no visible "flyttbar
+  dialog" marker. Header controls remain clickable inside the drag region.
+- Validation (`onValidate`) keeps the window open and shows the localized
+  problem near the action; rejected writes must not create an undo step.
+- Destructive actions confirm first with object name, owner/home and
+  consequence; confirmations revalidate the stable target id before mutating.
+- View-only mode (`store.readOnly`) disables mutating controls with a named
+  reason; navigation/view controls (filters, search, help tips, trace) remain
+  usable where explicitly allowed. Closed project closes project dialogs.
+- Store writes are single mutations (one undo step where undo is in scope);
+  page delete, document import, source replacement and document import stay
+  explicit/non-undoable/checkpointed. Sources and referenced drawings are
+  never modified or overwritten; save writes are conditional on the loaded
+  version.
+- All visible text, labels, placeholders and tooltips go through `t()` (sv/en).
+  Toasts report success/warning/failed outcomes; inline alerts use `role=alert`
+  or `role=status` (live regions). Hidden items/ancestors stay non-rendered,
+  non-hit-testable and non-exported; locked items stay visible/exportable but
+  are not editable/deletable.
+- Legacy chrome today: `.modal` (`modal-wide` 720, compact ~468, workspace
+  1320/1080, `.modal-header`, `.modal-close` 26 px, `.modal-body`,
+  `.modal-footer`). No `.dlg`/`.d-*` primitives exist yet; `dialogHost` builds
+  the legacy shell and `.modal` controls. Shared V5 work is additive and must
+  keep these tests and surfaces green.
+
+## Pair-by-pair inventory (40 pairs + reference)
+
+### 01 · Workspaces and library
+
+- **1.0 Hantera verktygslådan (reference, 1320×700):** five tabs (Bibliotek,
+  Importera & exportera, Projektpaket, Lagring, Hjälp), reference gallery,
+  selection/bulk actions, search/filter, import/export and package previews,
+  local set selection, storage cleanup confirmations, undo/toasts, empty and
+  view-only states, movable dialog. **Keep width and functionality unchanged.**
+  Mockup is a static reference; runtime manager covers more states and
+  nested set/group/transfer/reorder dialogs.
+- **1.1 Mängd (1080×700, 6 lenses):** `takeoffDialog` + `dialogHost`
+  (`extraWide`, `.takeoff-dialog-modal`); lenses Översikt, Objekt, Fält,
+  Schema, Nyckeltal, Beställning. Overview renders summary cards (built-in +
+  custom), KPI order figures with click-through trace, outside-takeoff notice
+  and deep links to objects/cards/order/space register. Objects/fields/tables/
+  cards reuse `takeoffSettings` builders; Order mounts the shared quantities
+  panel with filter/trace/export/legacy order behavior. Read-only banner and
+  disabled editing controls with reason; overview live-repaints on store
+  change; nested editors stack; closing unmounts quantities. **Baseline gap:**
+  mockup Före shows only the overview; all lens content, trace actions,
+  filter reset, view-only state and deep-link focus must be preserved. Lens
+  switching is interactive and keyboard reachable (active tab state).
+
+### 02 · Settings and category dialogs
+
+- **2.1 Inställningar (target 1000×640, 6 categories):** `preferencesDialog`
+  with side categories Allmänt, Arbetsyta, Lager, Stämplar, Data, Diagnostik.
+  Allmänt: language, theme, CSV format, tool-chest display name. Arbetsyta:
+  panel width summary, expand/reset panels. Lager: measure/draw default colour
+  pickers (colour + eyedropper), signal-red preset, reset. Stämplar: global
+  preset editor, copy project presets, reset. Data: autosave, backups,
+  recovery-card summary/counts/latest/review recovery (opens recovery center
+  from prefs)/clear recovery with confirm, recent list with missing-path check,
+  remove, clear-recents confirm, live search filter with no-match/clear.
+  Diagnostik: local diagnostics section. Repaints in place after preference
+  changes; reopening does not stack a second preferences window. **Baseline
+  gap:** mockup Före is a static subset; search filtering, confirmations,
+  missing-file status, async recovery summary and diagnostics must remain.
+- **2.2 Projektinställningar (target 1000×640, 5 categories):** `settingsDialog`
+  categories Projekt, Rapport, Mätningar, Visning, Stämplar. Projekt:
+  project name (max length, normalize, Enter blur) + storage summary
+  (serialized size, image/OCR/item counts, async source-status rows with
+  missing/changed warnings, desktop-only/checking states). Rapport: metadata
+  fields (report title, facility, client, project number, revision, prepared
+  by, date, notes textarea), report logo preview/pick/remove with error toast.
+  Mätningar: current-page scale readout (missing/reference/manual/locked),
+  length/area units, smart length units, compact area labels, label size range.
+  Visning: grid/scale/snap checkboxes, snap tolerance range, link to Mängdning
+  – inställningar. Stämplar: project preset editor + load global defaults.
+  **Baseline gap:** mockup Före simplifies to project/storage cards; storage
+  async refresh, logo ingestion, all measurement/display controls and their
+  validation must remain.
+- **2.3 Mängdning – inställningar (target 1000×640, 4 top tabs):**
+  `takeoffSettings` hub; refuses view-only with toast. Objekt: search, segmented
+  Alla/Mätta/Räknade with counts, grouped measured/counted rows, defaults strip,
+  add category/count type, inline rename, applicability, delete confirmations
+  (with usage consequences), reorder. Fält: measurement/space scopes, field
+  lists, field sets with save-as-tool, opens nested Anpassade fält dialog.
+  Schema: saved tables, place/edit/duplicate/delete (delete removes placements
+  after confirm; blocked `inUse` warning), new table, Spara som mall. Nyckeltal:
+  four built-in card visibility switches, Walls/Doors fed-by checkboxes, Rooms/
+  Area space-register note, custom card create/edit/delete, help tips, deep-link
+  focus. **Baseline gap:** mockup Före shows one tab; all four tabs, search,
+  empty/read-only states, confirmations and nested editor return must remain.
+
+### 03 · Create and edit
+
+- **3.1 Nytt mängdschema (720, editor):** name; source Mätningar/Rum och ytor
+  (source change resets columns/filters/group/sort/totals); row mode segmented
+  Items/Grupperat with note; Columns section (visible count, add-column popover
+  with disabled/already-added entries, pointer drag reorder + accessible
+  up/down, eye visibility toggle, inline heading rename Enter/Escape, invalid
+  field label); Rules section (group-by with "no grouping"; sort rows with
+  field/direction/add/remove; totals rows with field/op sum/count/avg/min/max/
+  add/remove; unknown stored references stay visible); Filters section (active
+  removable chips, multi-selects page/category/count type/item kind/space,
+  custom field filters with typed value control and inline validation,
+  inapplicable-for-space filters named rather than dropped); live preview
+  (first 20 display entries, count, scrollable region, invalid-field warning,
+  group rows/totals/foot). Saved/unsaved pill; problem strip with
+  "show section" focus action; header Save (text-only, one undo) + overflow
+  Duplicate/Delete; delete confirmation strip names placements; save repaints
+  in place keeping scroll/focus; right-side preview rail. **Baseline gap:**
+  V5 restored `Välj kolumner…`; mockup Före omits drag, visibility, inline
+  heading, chips, sort/total rows, problem focus, duplicate/delete, live
+  live-error and save-state details. Writes nothing until Save.
+- **3.2 Placera mängdschema på ritning (target 540) + row-range variant:**
+  placement dialog: page select (display names, defaults current page), width
+  mm field with hint and clamp 30..pageWidth-20, "all rows" checkbox (default
+  on) disabling start-row/row-limit inputs, range start ≥1 and limit ≥1,
+  show header (default on), show totals (default off); validation of width and
+  ranges; validates page still exists and range; no writes on cancel; creates
+  placement in one mutation and selects/reveals it with toast, or failure
+  toast. No project/pages/read-only returns silently/toast. Row-range variant
+  (`openRowRangeDialog`): missing schedule note, all-rows + start/limit + header
+  + totals, validation, update placement (`updatePlacement`) one undo. Also
+  used by create-and-place standard table and table list "Placera". **Baseline
+  gap:** mockup Före shows a schema picker and a placement radio pair
+  (new/under-existing) that `placement.ts` does not contain; actual fields are
+  page/width/all-rows/start/limit/header/totals and the schedule is chosen by
+  the caller. Do not drop width/range/header/totals; reconcile Efter cards to
+  the real fields (or record an approved mapping).
+- **3.3 Anpassade fält (720):** scope selector Mätningar/Utrymmen; field list
+  with usage counts, up/down order, edit, delete (confirm naming value count
+  when used; target revalidation; toast; rejected delete leaves data); add
+  field. Form: label, key (locked while editing, max 80), scope (locked when
+  editing), type (Text, Tal, Tal med enhet, Ja/nej, Datum, Lista, Flervalslista;
+  type locked once stored values exist), unit/min/max/max length/options rows
+  (dynamics per type), default value control validated against type,
+  applies-to checkbox group (measurement item kinds/categories/count types or
+  space kinds), required checkbox, description; inline errors with first
+  invalid focus and summary alert; rejected save creates no undo step. Field
+  sets: name, fields checkbox group (empty-field note), description, save/cancel
+  with validation; list of sets with field count, edit, "Spara som verktyg"
+  (opens save-tool dialog), delete set; add disabled when no fields in scope.
+  **Baseline gap:** mockup Före shows a two-tab Fält/Fältuppsättningar layout
+  and a static search that the current dialog does not have (current is one
+  stacked scroll with scope selector); preserve lock rules, validation, usage
+  confirm, set save-as-tool and empty states. Efter tabs are a V5
+  reorganization; any search must be wired if added.
+- **3.4 Utrymmen (720 register + space form):** search field (matches name,
+  number, kind; keeps ancestors in tree), toolbar Nytt utrymme / "Skapa rum från
+  rumstext" (disabled read-only/editing/no candidates; toast created/skipped;
+  clears search), summary chips (missing-area severity warning, selected
+  linkable count, pending room-text count; hidden when empty). Tree rows show
+  kind, number, name, derived area value + source badge (missing link pill),
+  floor/usage, warnings (area warnings, manual unused, duplicate number,
+  measurement count), named Link/Unlink/Edit/Reveal actions and per-row overflow
+  move/delete; delete confirmation blocks children and clears links after
+  confirm; read-only disables mutations. Space form: name, kind (building/
+  floor/room/zone), parent (cycle-safe candidate list), number, floor, usage,
+  status, area mode measured/manual + manual area field, page select, custom
+  applicable space fields with required markers/invalid errors; validation
+  summary and focus; cancel/save. Deep-link reveal clears search, scrolls and
+  focuses row edit; closed after reveal-to-drawing. **Baseline gap:** mockup
+  Före shows a static table without search/chips/room-text/link/overflow/
+  child-block/validation/read-only/delete-confirm; preserve all actual
+  behaviors.
+- **3.5 Nytt mängdjobb (720 wizard):** step 1 factory/project/local library
+  template groups (broken template validation marking), selection radio/cards,
+  empty start closes with no writes, project template delete with confirm,
+  export template JSON file (toast success/fail), import template JSON under
+  new id into local library (invalid/failed issues). Step 2 preview of apply
+  plan/conflicts, per-conflict choices, optional custom field/category/count
+  type quick-create forms with validation, main-category quantity form (waste
+  %, rounding, table width mm), error line; Starta performs one store mutation
+  (one undo step); read-only warns and stops. **Baseline gap:** mockup Före
+  shows only a simplified step 1/2 with three hard-coded templates; preserve
+  imports/exports/deletes, broken markers, conflict choices, custom quick
+  create, quantity fields, validation and no-write-until-start.
+- **3.6 Spara som mall (540):** name (required, max 120, placeholder); subtitle;
+  destination radios Projektet / Den här datorn / Båda (default project);
+  optional "Also add as tool in Tool Chest" section with target set selection
+  and validation (`toolSetRequired` when selected); export JSON file action
+  (requires name; save file + toast success/fail); validate name/tool set;
+  confirm replacement separately for project and library when same-name target
+  exists (never silent overwrite); project template + project-set ref one undo,
+  library local write outside project undo; toasts for added tool/saved/
+  replace/fail; errors surfaced. **Baseline gap:** mockup Före shows a name,
+  description textarea and a single generic replace checkbox that are not in
+  current `saveAsTemplate.ts` (no description field; three destinations, tool
+  chest target, JSON export and two replacement confirms exist). L3 must
+  preserve the real destinations/tool-section/JSON/replacement paths and may
+  add description only if decided/backed by field; V5 placeholder note refers
+  to name placeholder, not a new field.
+- **3.7 Duplicera sida (540) + bulk Duplicera sidor:** single: note with old/new
+  page, page-name input (max 80, default `defaultName`), copy-name checkbox
+  (disables name when off), copy-scale checkbox (disabled+title when page has
+  no scale), copy-markup checkbox (default off), duplicate note; focus/select
+  name on mount; validate action returns null on cancel; options returned.
+  Bulk: count/first-last new pages note, same three checkboxes (no name field),
+  each copy keeps source name; copy-scale disabled/title when none. **Baseline
+  gap:** mockup Före shows copy-scale "1:100", lock/no-scale disabled state,
+  bulk variant; preserve validation/focus and no-scale state.
+- **3.8 Linjetyper (720) + I/O-skena (railDialog, 720):** line types dialog
+  renders every type inline: name (max 80, placeholder), colour picker + text/
+  hex + eyedropper (`colorWithEyedropper`), width number 0.3–20 step 0.1,
+  dash select solid/dashed, remove (disabled for last row), add defaults
+  (`lineName`, #4cc9f0, 2 pt, solid); validate non-empty names; Apply replaces
+  line types in one mutation and keeps/selects a valid active line type. Rail
+  dialog: preset PLC/DUC buttons reset rows; per-row label (max 20, placeholder),
+  legend (max 80), up/down (disabled ends), remove (disabled last), add row;
+  show badges checkbox (default on), show legend checkbox (default on); empty
+  label validation; Apply updates rail options one undo. **Baseline gap:**
+  mockup Före shows search, media-class pill tags, "Lägg till…", selected-row
+  model, delete and reset that current line-type dialog does not have (current
+  `LineType` has id/name/color/widthPt/style only; no search or media
+  classes). Do not drop existing inline editing/eyedropper/Add/remove-last
+  rules/lock constraints; any new search/media-class affordance needs a model
+  decision, not a cosmetic fake. Rail dialog variant must stay in sync.
+- **3.9 Bladfält (720):** `sheetFieldsDialog` loads the page's template document
+  and edits actual fields: paper A3/A2 select (change callback),
+  Project section: project name textarea (rows 2, resize vertical), project
+  logo path, details textarea; Title block: handledBy, card, date, system,
+  assignment, page; Revisions grid: 4 rows × bet/rev/date/sign inputs;
+  table grid: dynamic rows × `TABLE_COLUMNS` inputs in horizontally scrolling
+  1320 px min-width grid; labels from localized template labels; text inputs
+  max 500; Apply writes `setSheetFields` one mutation and paper change callback
+  if changed with error toast; missing template/document/page guard + unknown
+  template warning; Cancel writes nothing. **Baseline gap (major):** mockup
+  Före shows only six generic fields (Projekt, Beställare, Ritningsnummer,
+  Skala readonly, Datum, Status) and omits the real paper, logo, details,
+  title-block, revision grid and 20+ column table grid. L3 must preserve every
+  actual field/grid; map Efter Projekt/Blad cards onto the real schema (or
+  record an approved reduction only with product decision).
+- **3.10 Nytt / redigera verktygsset (540):** name required (max 80, placeholder);
+  icon picker radio grid (TOOL_SET_ICONS, aria role radiogroup, tooltip/
+  aria-label labels, selected state); colour select none + preset hex colours;
+  tags comma input (trim, dedupe, max 12); description textarea (max 500);
+  home radios Projektet/Den här datorn only when creating + canChooseHome
+  (project disabled when no writable project, hint); edit mode omits home and
+  uses "Spara" verb; validation name required; focus name on mount; confirm
+  delete set names owner/count/images. **Baseline gap:** mockup Före shows
+  icon as select and no tags field; actual has icon picker, tags input and
+  conditional home. Preserve tags/icon picker/disabled project/hint/delete
+  confirmation; V5 Hem choice cards are intentional transformation of same
+  options.
+- **3.11 Byt namn på verktyg / Lägg till tagg (540) + underkategori variants:**
+  rename tool: single focused name field (max 120), subtitle names set + home,
+  validation non-empty, save toast, target revalidation via fresh set/tool;
+  add tag: field max 32, placeholder, existing tags note, lowercases/hyphenates
+  whitespace, rejects empty/exists/limit 12 with inline validation, outcome
+  toast/onDone; group dialogs (new/rename subcategory) use same single/name+
+  description form with their own labels/help and validation. **Baseline
+  gap:** mockup Före shows placeholder/help hint; actual labels/validation/
+  tag normalization/existing tags/limit/exists messaging must remain.
+- **3.12 Kopiera eller flytta verktyg (540) + target/group/reorder variants:**
+  transfer dialog: title varies copy/move × single/many; subtitle names source
+  set/home; target list grouped Projektet/Den här datorn with set icon/colour/
+  tool/group count/current-disabled badge, empty-home message; radio selection
+  enables primary only when valid target; live note explains copy vs same-home
+  move (with undo note for project) vs cross-home copy; conflict note;
+  validation target required/same set; primary label changes Copy/Move/Copy
+  here; conflict names trigger second conflict-choice dialog (copy/rename
+  policy choice); writes copy or same-home move (one undo project) vs cross-
+  home copy. Variants: Byt undergrupp / Flytta före use their own small target
+  forms (one/two fields, same options); group picker and tool reorder/group
+  actions; target revalidation and toasts. **Baseline gap:** mockup Före shows
+  new-set/new-group options inline and name field; actual target dialog lists
+  existing sets (plus separate conflict dialog), and no inline new-set input;
+  preserve grouped homes, disabled current set, dynamic action note, conflict
+  choice, target validation and toasts.
+- **3.13 Spara som verktyg (540) + image/SVG/raw SVG/result/field-set/update
+  variants:** selection save: blocks unsupported/mixed/hidden/etc. before form
+  with toast; summary type badge + item/layer counts + kinds; name required;
+  set select grouped by home (disabled project group when view-only, new-set
+  option); new-set name field; home radios when creating (project disabled);
+  both-homes checkbox when creating in writable project; view-only local hint;
+  validation name/new-set name; one undo project / confirmed local write;
+  view-only refusal. Single selection save/update dialog: type detection
+  (measure/count/symbol properties vs copy; image/SVG/raw SVG copy),
+  name/set/new-set/home/both, token template insert row, mode radios
+  (properties/copy) for supported types, copy hint, update-from-selection
+  variant, add-to-set variant, validation/toasts. Image/SVG result dialogs
+  list per-file status/messages/close; raw SVG fallback confirmation requires
+  renderer availability, lists file, four storage/renderer/limit facts,
+  explicit checkbox (disabled until checked in V5), cancel/close during async
+  aborts and writes nothing, native rejection keeps dialog open with localized
+  reason and no partial data. Field-set save tool dialog (save field set as
+  tool: target home/set/new set/name/conflict choices, result). **Baseline
+  gap:** mockup Före shows one generic form; actual has per-type variants,
+  raw-SVG gating/cancel-during-async, update/add-to-set paths, token template
+  and field-set tool save. Preserve all variants and file-result lists.
+- **3.14 Importera mängdschema-CSV (720):** file pick (10 MB/row caps),
+  blocked modal for tooLarge/tooManyRows/notUtf8/empty/missingHeader/
+  groupedSchedule/missingSchedule; dry-run report: summary counts
+  total/changed/unchanged/rejected, updates-only/nothing-to-apply notes,
+  missing row count, unknown/duplicate/read-only header issues, changed
+  preview table capped 100 rows with column headers row/id/field/before/after
+  and limited note, rejected sections (unknownId, duplicateId, wrongType,
+  invalid values with reasons), rejected reason keys; Apply button disabled
+  when nothing to change; Cancel no write; revision check before apply
+  (project changed toast, no write); single mutation apply accepted updates
+  only; refresh and result toast. **Baseline gap:** mockup Före shows generic
+  mapping table and duplicate radio but no file-replacement picker (actual
+  picker is before dialog), no blocked states, no 100-row cap/reason lists,
+  no revision guard, no disabled apply/no-op states. Preserve all.
+
+### 04 · Import, export and files
+
+- **4.1 Exportera ritning som PDF (720) — shared with Skicka by e-post/Skriv
+  ut:** two-column body: Area radios whole/crop; crop note with percentages/
+  page/area, Draw/Redraw area + Clear (disabled when no crop), crop triggers
+  primary action and closes modal to draw; Pages radios current/all/range with
+  range input + inline error; Layers list all layers with colour swatch,
+  visible disabled+hidden tag, selected set default visible layers, Choose all/
+  Clear buttons, OCG checkbox with note; Content checkboxes labels/calibration/
+  legend/annotations (annotations in advanced details); summary aside rows
+  for pages, layers selected/total, labels/calibration/legend/OCG/annotations,
+  filename (when given) and warning when 0 layers; validation range/page/
+  crop-needed/no layers; primary disabled + title reason; Cancel/Export.
+  Callers share dialog for PDF export, email and print. **Baseline gap:**
+  mockup Före omits calibration labels, annotations/OCG advanced details,
+  OCG note, crop redraw/clear disabled state, filename/validation/disabled
+  primary, layer swatches/hidden tag and size preview; preserve all. V5
+  restored `Rensa` + `Välj alla`/`Rensa` controls.
+- **4.2 Paketera projekt (540):** options: intro count; checkboxes quantity
+  exports, drawing PDF, source scans (disabled + no-scans note when no TIFs),
+  local tool sets list with name/count/size and include checkbox, skipped
+  template-refs notice, estimated size line + size warnings (total and large
+  local set), desktop-only error/blocked primary, cancel/create. Destination
+  dialog: project name, destination path, uncompressed size, exists note;
+  actions choose another / extract here (new) / replace folder (danger) /
+  open existing (primary) when exists; progress dialog for package job with
+  phase, file, progressbar, cancel request disables button/cancelling state,
+  close aborts/cancels, outcome discarded/error notices, desktop-only guards.
+  Writes only after confirmation. **Baseline gap:** mockup Före is one
+  simplified check-list/banner; actual has destination-exists choices, size
+  warnings, skipped template refs, progress/cancel and desktop guard. Preserve.
+- **4.3 Öppna projektpaket (720):** manifest/package inspection modal lists
+  package metadata, project file, sources, exports, checksum status; result
+  table per file with kind/size/checksum status; warnings near affected file;
+  destination folder note; extract here primary; missing sources/changed
+  checksum variants have explicit notices/confirmations and open/extract
+  results/errors; package failure messages (invalid/desktop-only/cancelled);
+  never modifies existing files before confirmation. **Baseline gap:** mockup
+  Före shows simplified manifest card; actual includes checksum mismatch,
+  missing sources, package warnings, error states and extraction results;
+  preserve all.
+- **4.4 Nytt projekt / Lägg till sida (540):** source choice PDF/TIF-ritning,
+  Driftkortsblad, Blankt blad and (new project only) Tomt projekt radio cards;
+  conditional fields template select (sheet modes), paper A3/A2, sheet/page
+  name (required non-empty; default t("sheet.untitled")); note text per mode;
+  primary label changes choose file/create project/add blank/add sheet;
+  validation name required; read-only/closed guards; distinct sheet-flow
+  callers (new project import checkbox, project name, etc. live outside this
+  dialog and must stay wired). **Baseline gap:** mockup Före lists project name,
+  page name, template/paper, import checkbox; actual `sheetSourceDialog`
+  only chooses every source + template/paper/name (project creation fields
+  happen in downstream flow), and has no import checkbox here. Preserve real
+  dialogue contract and all four modes; reconcile mockup Efter accordingly.
+- **4.5 Välj sidor / Lägg till sidor (720):** page grid with checkboxes all
+  selected initially, per-page labels/aria, lazy thumbnail observer/placeholder
+  and missing-preview handling, summary selected/total, select-all/clear
+  disabled states, insertion note (new/add after page/start/drop insertAt),
+  primary label new project create vs add pages/one page/count and disabled at
+  zero, validation no pages; Cancel returns null; onMount primary sync; no
+  source modification. **Baseline gap:** mockup Före omits lazy loading/
+  placeholder, destination insertion note, validation, disabled states and new
+  vs add labels; preserve. V5 restored range row in picker description — no
+  actual range input exists yet; if added it must select real pages without
+  losing checkboxes/thumbnail/missing state.
+- **4.6 Importera sidor från projekt (720):** source-name/file + project
+  summary, groups per document with kind/page count, selectable page tiles
+  with name/location/itemCount, missing source tiles and "Lokalisera"/relink
+  action with locating/busy state and refresh on success, lazy thumbnails/
+  missing preview, selected/all/clear disabled sync, destination note,
+  missing-selected note, validation selected >0, import count label, cancel;
+  no source modification. Import options (categories/layers/custom fields/etc.)
+  may be chosen in caller/next step; preserve actual contract. **Baseline gap:**
+  mockup Före shows document group buttons and import content checkboxes;
+  actual current picker has document sections, not segmented group tabs or
+  content checkboxes (those belong to the import plan/preflight flow). Do not
+  drop locate/relink missing sources or lazy thumbnails; reconcile Efter
+  segmented control as presentation over real document sections.
+- **4.7 Förhandsgranskning av import (720):** counts rows (pages/items/
+  documents/categories/countTypes/lineTypes/assets); source rows with missing/
+  checksum/page-count/per-page selected/importable states; relink + unrelink
+  actions for PDF sources (busy disables action buttons; focus restoration by
+  document/action), skip/unskip missing-source selected pages with explicit
+  button, confirm changed source; notes for skipped pages, warnings, unresolved
+  spaces/schedules/custom values; clear-unresolved checkbox + note when
+  unresolved; live summary/footer status; primary disabled while blocked;
+  Cancel returns false without changes. **Baseline gap:** mockup Före shows
+  static source rows/notice/checkbox; actual has per-document actions, async
+  busy/focus semantics, skip/unskip, unresolved-clear option, counts and blocked
+  states; preserve all.
+- **4.8 Byt källritning (540) — TIF source replacement:** replacement dialog
+  shows document name, old-page rows with page/local page/name/calibrated/
+  scale-locked badges, new-page select per old page (keep superseded or map to
+  1..newPageCount), lazily loaded preview thumbnail for mapped page, warnings
+  for page count, page size, calibration, locked scale, apply note; Cancel
+  returns null (no change); Apply returns mappings only (no file change).
+  Missing-source variant and replacement flow error dialogs live in callers;
+  source files never modified; page identity stable. **Baseline gap:** mockup
+  Före shows two file rows and checksum compare; actual has per-old-page mapping
+  selects, keep-superseded default, preview and four warning types. Preserve
+  all mappings/warnings; mockup Efter two-file rows can present summary but must
+  not drop row-level selects/warnings.
+
+### 05 · Confirm, warn and recover
+
+- **5.1 Bekräfta borttagning (440 prompt):** shared `confirmDialog` with title,
+  message, confirm label, danger flag, optional target revalidation by stable
+  kind/id/name, Escape/cancel/close; callers include layers/sublayers/groups,
+  tool sets (owner/count/images named), tools single/many, subcategories,
+  conflicted copies, backups/delete-all, source copies, unused resources,
+  discarded view changes, replace open project. Inline builder/table/space
+  confirmations are separate strips. **Baseline gap:** mockup Före is one
+  static message + button; actual has target revalidation (`revalidateTargetNow`
+  warning if target disappeared), optional third action variants (unsaved),
+  count/owner/object consequences, cancel/Escape, focus return, double-confirm
+  safety. Preserve exact consequence text and count naming; V5 solid-danger
+  reserved for final destructive confirmation.
+- **5.2 Osparade ändringar (440 prompt, 3 choices):** `unsavedChangesDialog`
+  returns save / discard / cancel; message names project; used on close/project
+  switch/open. Cancel keeps editing, discard reverts to last saved with local
+  recovery possibility, save goes through conditional save/conflict flow.
+  Three distinct actions; Escape = cancel; focus handling via dialog stack.
+  **Baseline gap:** mockup Före omits recovery note and focus/escape/conflict
+  path; preserve three codepaths and never silently discard.
+- **5.3 Projektet har ändrats på disken (720) + compare:** `conflictDialog`
+  lists target path, current stamp presence/missing message, local and disk
+  version summaries (name, pages/items/size, updated/modified timestamps,
+  SHA-256 prefix; unknown version message for missing disk summary), five
+  actions: save conflicted copy (primary), compare, reload, overwrite (danger),
+  cancel; response maps export policies; `compareDialog` shows compare note,
+  local/disk summaries, diskError inline error or diff block: summary counts,
+  warnings, no-diff message, per-page added/removed/changed rows, changed item
+  rows capped 30 with status/page/kind/layer/label and up to 5 field changes
+  (before/after), plus "more items" count; read-only Close. No disk writes in
+  compare; conflict copy preserves both; overwrite only after explicit choice.
+  **Baseline gap:** mockup Före compresses dialog to two banners + radio group;
+  actual action set includes reload (not shown in mockup radio), compare
+  summary/hash timestamps, missing-disk/invalid-disk states, diff cap and
+  detailed diff rows. Preserve all five conflict paths and compare detail;
+  Avbryt footer in V5 must keep cancel action.
+- **5.4 Återställ arbete (440 prompt):** `recoveryDialog` offers local
+  autosave with project name and timestamp, restore primary vs discard ghost;
+  restore creates working copy without touching original on disk; hover/close/
+  escape semantics ADR 0017; return choice coded by dialog module. **Baseline
+  gap:** mockup Före omits consequence of working copy; preserve no-disk-write
+  invariant and exact choice values.
+- **5.5 Återställningscenter (target 720; actual source has tab bar):** intro,
+  budget bar with autosave/checkpoint segments and aria progressbar/tooltips,
+  empty state (no entries) with Close only (hidden from Preferences callback);
+  how-it-works `details` with autosave/checkpoint/budget notes; source has two
+  filter tabs Autosparningar/Kontrollpunkter; grouped by project and app
+  instance with version/id, entry radio rows, timestamp/size, state badge
+  (current/older etc.), project path/title and stored size; warning for older
+  base needing restore confirmation; empty-tab note; restore/delete disabled
+  until record selected; actions Close (unless opened from Preferences), Delete
+  (danger), Restore (primary); callers confirm deletion/older-base restore.
+  **Baseline gap:** mockup Före shows search, type filter, "Rensa äldre…" and
+  restore/open-copy per row; current `centerUi.ts` has two tab filters and
+  footer actions, no search/clear-older/per-row buttons (actually delete icon
+  and restore may be row/footer variants—source specifically uses footer
+  actions and tabs). Preserve selected-record requirement, older-base warning,
+  budget bar, how-it-works, empty state and fromPreferences no-duplicate-close;
+  any search/clear-older affordance needs real model support or explicit
+  documented gap.
+- **5.6 Säkerhetskopior (720):** empty state (title/note/retention, Close only);
+  entries list: total count/bytes, retention note, backup radio rows with
+  timestamp/size and origin path/unknown origin, origin warning when restoring
+  from different project path, copy note and replace note/unavailable; actions
+  Close, Delete (danger), Delete all (danger), optional Replace (if current
+  path), Restore as copy (primary); caller performs confirmations/selections;
+  every current backup path/warning preserved. **Baseline gap:** mockup Före
+  shows per-row Restore/Replace/Delete plus "Visa mapp"; current
+  `backupManagerUi.ts` uses radio selection + footer actions (Delete/Delete all/
+  Replace/Restore) and has no "Visa mapp" action (it may live in controller/
+  tests). Preserve warning, retention, delete-all, empty and replace-only-when-
+  available logic; reconcile row vs footer actions without losing commands.
+- **5.7 Några ritningar kunde inte hittas (540 form):** restore-link report
+  intro with count and optional origin path, list of entries with lazy reason
+  text (stale absolute / no link / missing with first candidate), restore note,
+  actions Cancel / Locate drawings primary; choices mapped to relink/cancel;
+  missing drawing never substituted silently; original/disk untouched until
+  explicit locate; restore flow revalidates. **Baseline gap:** mockup Före
+  shows generic list and action; actual entries can be many with reasons and
+  only a single binary outcome (`relink` opens existing locate flow; no per-row
+  button in dialog). Preserve reasons and explicit choice; V5 per-row primary
+  mapping must keep one action contract.
+- **5.8 Meddelande och varning (440 prompt):** shared `messageDialog(title,
+  message, kind)` with info/warning kinds, single OK/Copy text where required;
+  used for large attachment, missing sources, checksum changed, package
+  checksum mismatch, no email client, email client failed, project cannot be
+  saved, save with warnings, no recovery data, project already open elsewhere,
+  restored source checksum, desktop-only notices, import/save failures,
+  delete source copy errors, etc. Caller-supplied strings; no hardcoded copy;
+  info uses accent icon vs warning uses warning icon. **Baseline gap:** mockup
+  Före shows warning variant only with body paragraph; actual supports info
+  variant, long multi-paragraph messages, clipboard copy when relevant and
+  every caller message; preserve granularity/kind selection and OK action.
+- **5.9 Använd rå SVG-fallback? (720):** `rawSvgFallbackDialog` requires native
+  raw SVG renderer available (otherwise returns rejected code without UI);
+  lists candidate file, four facts (stored raw, native renderer, paint, raster/
+  PDF max 300 DPI, size limit 2 MiB), consent checkbox (disabled primary until
+  checked in V5), Cancel/Convert; on confirm runs `addRawSvgFilesToSet` with
+  `svg_inspect_raw` + native preview; native rejection returns localized
+  reason and leaves dialog open with no partial data; Cancel/Escape/header
+  close during pending aborts before write and stores nothing; file list
+  variant covers multiple files with reasons/sizes and affected/unaffected
+  status. **Baseline gap:** mockup Före omits checkbox-driven disabled button
+  state, async abort/inspection semantics, renderer unavailable early return
+  and native rejection; preserve all four facts, consent gate, abort and no
+  partial write; multi-file rejection list variant needs controller coverage.
+- **5.10 Konfliktkopior (720):** empty state (title/note/Close only); intro
+  names project file, explanation/notes (open/compare/delete), total count/bytes,
+  radio copy rows with filename/time/size; actions Close, Delete (danger),
+  Compare, Open (primary); caller confirms delete naming file/map, Only-copy
+  guard, open path action; `confirmDeleteCopy` revalidates stable conflicted
+  copy id before deleting; close never deletes; read-only? (no write unless
+  delete confirmed). **Baseline gap:** mockup Före shows list rows with "Visa
+  i mapp"/"Ta bort" and explanation; current UI has radio list, footer
+  delete/compare/open, no per-row folder button (controller likely opens on
+  Open); preserve only-copy guard, explicit delete confirm naming file and
+  directory, compare/open paths. V5 Efter row actions must map real commands
+  without adding dead controls.
+
+### 06 · Help, diagnosis and review
+
+- **6.1 Hjälp (780×600):** five topic tabs (Snabbstart, Arbetsflöden,
+  Handbok, Genvägar, Om) with icon+label, active state; sidebar search field;
+  dynamic TOC built from rendered markdown headings with active section on
+  scroll/link; search results capped 12 with snippets/no-matches empty note;
+  markdown content with localized fallback note when English fallback shown;
+  anchor links inside content and cross-document markdown links map to topics
+  and anchor scroll; image lightbox on click with alt/src; About pane hides
+  sidebar/layout class; empty TOC hidden; language change rerenders; scroll
+  focus management, close button; no network fetch. **Baseline gap:** mockup
+  Före/Efter uses 6 chapter buttons (Kom igång, Mäta och räkna, Lager och
+  markeringar, Exportera, Projekt och filer, Genvägar) whereas actual app has
+  five topic tabs and renders docs/user-guide markdown; preserve all five
+  topics, About pane, search results/TOC/fallback/lightbox/cross-doc behavior.
+  V5 chapter rail may be presentation over real topics/TOC, not a replacement
+  that drops Om/Arbetsflöden/Snabbstart/Genvägar.
+- **6.2 Rapportera ett problem (720):** `reportProblemDialog(diagnostics)`
+  shows note, full diagnostics in selectable `<pre>`, copy diagnostics button
+  with toast success/failure, issue URL read-only input + aria label, copy link
+  button, "Skapa ärende" not currently present in source (V5 adds primary
+  open/create issue action + explicit attach-diagnostics checkbox + update/
+  regenerate action from the V5 restored-parity note), actions Close; no
+  network dependency (URL copied/opened only by user). **Baseline gap:** mockup
+  Före omits copy-link/read-only URL input and exact diagnostics text; V5
+  restored `Uppdatera` and explicit `Bifoga diagnostiken i ärendet` checkbox
+  in mockup. L4 must preserve copy diagnostics, copy link, selectable
+  diagnostics and URL field, and must not add silent clipboard/network
+  behavior; wire any new checkbox/update/issue action to real logic and i18n.
+- **6.3 Projektdiagnostik (target 1000×640, 4 top tabs):** `projectDoctorDialog`
+  summary errors/warnings/pages/items, load report warnings/dropped/repaired
+  counts, applied repair notice, clean message; issue groups by severity when
+  no repairs; repair section filters severity/kind/availability, issue list,
+  repair-kind checkboxes with counts, Select all, selection note, preview
+  (capped rows), Apply repairs (request + confirm), explicit repair actions;
+  sources section with source statuses/state/missing/changed/managed/ref counts,
+  listing failure, cleanup notice/trash/folder info, per-source Relink/Copy
+  into project actions, orphan copy list with checkboxes and explicit cleanup
+  with confirmation (read-only/unavailable shows reason); actions Cancel,
+  Export diagnostics, Save repaired, optional Open (danger when errors),
+  Open read-only primary (or Save primary); controller reopens after repair,
+  never auto-repairs, creates backup before saving repaired copy. **Baseline
+  gap:** actual source is a single stacked dialog with sections rather than
+  V5 four top tabs (Projekt, Källor, Inläsning, Reparationer); mockup Före
+  shows source rows and one confirm. Preserve all filters, preview, repair
+  confirmations, source cleanup/relink/copy, no-auto-repair, backup and view-
+  only states; V5 tabs are a reorganization requiring hidden-panel content be
+  present and reachable.
+- **6.4 Jämför med versionen på disk (720):** `compareDialog` read-only summary
+  note, local/disk version summaries (name, sizes, pages/items, modified/
+  updated timestamps, SHA prefix or unknown), diskError inline error, diff
+  summary counts, warnings, no-diff message, per-page diff rows, changed items
+  capped 30 with kind/layer/label and up to 5 field before/after changes, more
+  items note; only Close action; never writes/changes current project or disk
+  file. **Baseline gap:** mockup Före simplifies to two summary columns;
+  preserve timestamps/hash/error/caps/diff details and strictly one Close
+  action.
+
+## Variants and shared templates checklist
+
+The mockup variant table (lines 913–931) and source callers were checked. L2–L4
+must cover:
+
+- **Confirm (5.1):** layer/sublayer/group delete, set delete (owner/set/tool/
+  image counts), tool delete single/many, subcategory delete, discard view
+  changes, replace open project, backup delete/delete-all, recovery entry/
+  clear-all, conflicted copy delete, unused managed copies, source copy delete,
+  clear unused assets/thumbnail cache. Inline strips: builder delete + table
+  delete + space delete + field delete; target revalidation before mutation.
+- **Message (5.8):** large attachment, missing source drawings, checksum
+  changed, package checksum mismatch, no email client, email client failed,
+  project cannot be saved, save with warnings, no recovery data, project open
+  elsewhere, restored source checksum, desktop/offline failures across
+  project/import/export/source flows; info vs warning.
+- **Text input (3.11):** rename markup, save markup view, rename view, rename
+  tool, add tag, new/rename subcategory; single/two-field form with contextual
+  subtitle/help and verb-specific confirm.
+- **Small pickers (3.2/3.12):** change row range, place next row, change group,
+  move before, new/existing group in copy/move; named primary and validation.
+- **Tool Chest set (3.10 + 5.1):** first-set create, new set, edit set home
+  locked/read-only, delete set confirmation; all fields and tags.
+- **Tool Chest tools (3.11/3.12/3.13 + 5.1):** rename, add tag, delete single/
+  many, update copy from original, update from selection, add to set; copy/move
+  single/many with target/home/group/name/conflict choice; save-as-tool
+  selection/image/SVG/raw SVG results and field-set save/apply/conflict.
+- **Tool Chest export/storage (4.3/4.2/5.1):** export preview table (name/type/
+  mode/changed), import set + conflict, unused image cleanup, thumbnail cleanup,
+  local sets in package (skipped template refs warning).
+- **Schematics/registers:** I/O rail dialog (presets/rows/badges/legend), bulk
+  duplicate pages, new project vs add page (4.4), rename drawing view.
+- **Import/export/files (4.1/4.3/3.2):** share by email, print, open package
+  missing sources/changed checksum, change file in place/export flows.
+- **Diagnosis/review (6.3/4.3/3.2/3.11):** load report, explicit repairs,
+  repair preview, calibration/manual scale small forms, depth/password text
+  prompts; preserve existing validation and disabled states.
+
+## Baseline gaps and required resolutions
+
+1. **Static mockup omissions:** the mockup Före column regularly omits runtime
+   states (read-only/disabled reasons, empty/loading/error, validation focus,
+   confirmations, target revalidation, undo/toast consequences, lazy thumbnails,
+   async jobs, bounded previews/caps, focus return/Escape). These are baseline
+   requirements even when not drawn; stage 2 must verify them.
+2. **Mockup/source mismatches:** 3.2 (schema picker/placement radio vs actual
+   width/range/header/totals), 3.3 (tabs/search vs actual scope selector +
+   stacked form), 3.8 (search/media classes/selected row vs actual inline list
+   and no media-class model), 3.9 (six simplified fields vs real template-field
+   schema incl. paper/logo/revisions/table grid), 3.10 (icon select/no tags vs
+   actual icon picker/tags), 3.12 (new-set/new-group inline vs grouped
+   existing-set list + conflict dialog), 3.13 (generic form vs per-type/raw SVG/
+   result/field-set variants), 4.4 (extra project fields/import checkbox vs
+   source-choice contract), 4.6 (segmented document tabs/content checkboxes vs
+   actual document groups/locate), 5.5/5.6 (row buttons/search vs radio+footer
+   actions and switchable tabs), 6.1 (six chapters vs five topics + markdown
+   TOC), 6.2 (Update/attach checkbox vs actual copy/link/URL actions),
+   6.3 (four tabs vs stacked sections). L3/L4 must preserve actual controls and
+   behavior; where V5 reorganises them, map every real control into the new
+   layout or record an approved change with rationale. Do not implement phantom
+   mockup controls at the cost of real fields or add unbacked product behavior.
+3. **Known intentional V5 transformations (from issue #649):** Bladfält scale
+   is read-only in both columns and shown as derived row; conflict dialog keeps
+   Avbryt in footer with same three paths (conflicted copy, overwrite, cancel);
+   Tool Chest set/transfer/save-as-tool Hem becomes two choice cards with the
+   same options instead of a select; `.d-search` fields are visual in the
+   static mockup and must be wired to real filtering/search in implementation;
+   V5 restored `Välj kolumner…` (Nytt mängdschema), `Rensa` + `Välj alla`/`Rensa`
+   (Exportera PDF), `Uppdatera` + explicit `Bifoga diagnostiken i ärendet`
+   checkbox (Rapportera ett problem), `Sök linjetyp` + `Färgkod` (Linjetyper),
+   and description placeholders (Spara som mall / Nytt verktygsset). Confirm any
+   newly implied behavior against source before claiming parity.
+4. **Shared layer gaps (L1 scope):** existing semantic tokens cover
+   `--dialog-*` fixed dark ramp, accent/danger/warn/success text and washes,
+   `--scrollbar*`, `--hover-soft`/`--hover-strong`, `--shadow-pop`, but V5 CSS
+   uses explicit head gradient, shell/popover shadows, accent/warn/danger/
+   success lines, local line, hover washes and status inks. Add these as
+   semantic theme roles through the theme contract/tests (no component palette
+   literals; all dark themes share fixed values; light themes including Light
+   Green get tuned values). Radii contract: shell 6, large/card 5, control 4,
+   small 3, pills 999. Compact header 7×14 padding, 30 px icon tile/18 px
+   glyph, 15 px title, 10.5 px sentence-case subtitle, 28 px close; top tabs
+   for 2–4 sections, side rail (216 px) for 5+ categories and Help chapters;
+   footer actions only; primary button tinted accent surface + accent border +
+   light text (not solid fill); solid danger only final destructive confirm;
+   focus-visible 2 px accent + 1 px offset; reduced-motion support; coarse
+   pointer ≥44 px targets (24 px min controls otherwise); fixed heights 700 for
+   workspaces/settings/diagnostics? target contract: Mängd 1080×700, Tool Chest
+   1320×700 reference, settings/diagnostics 1000×640, Help 780×600, standard
+   720 / form 540 / prompt 440 (`a-std-wide` 780). Existing `.modal` dialogs
+   and tests must stay green; add `.dlg`/`.d-*` shared primitives additively.
+5. **Docs drift:** `docs/dialog-guidelines.md` currently records legacy values
+   (16/14/10/7 px radii, solid accent primary, obsolete sizes/icon 38 px,
+   `--dialog-side`/`--dialog-local` as "proposed"). Reconcile to V5 in L1 and
+   update source map (`docs/architecture.md`, README) for any new shared module/
+   stylesheet; user-guide prose and screenshots for migrated dialogs are
+   deferred to L4 with a recorded docs-impact note.
+
+## Stage 2 evidence checklist (L2–L4)
+
+For each pair/variant record: all baseline fields/options/buttons/row actions/
+filters/lists/statuses preserved (or approved intentional change + rationale);
+V5 design moments from issue #649 (compact header, top tabs/rail, keyboard
+focus, radii tokens, primary treatment, cards/tables/pills/notices, footer-only
+actions, fixed dark palette + Light Green light mode, hover/pressed/disabled/
+focus-visible/reduced-motion, no overflow/clipping); functional invariants
+(no source modification, hidden/locked rules, stable IDs, one undo step, conditional
+saves/conflicts, i18n); browser/visual/a11y/touch-target/ui-scale/verify evidence
+line in the handover/PR; `npm run check:local`, `check:affected` and applicable
+full/browser checks. L1 records the baseline before code; L2–L4 record the
+post-implementation matrix against this file and the V5 Efter column.

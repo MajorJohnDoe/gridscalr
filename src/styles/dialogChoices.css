@@ -1,0 +1,224 @@
+/*
+ * V5 shared dialog choice controls, focus, scroll and input modes (issue #649).
+ * Choice cards/rows, segmented controls, visible focus, coarse-pointer targets
+ * and reduced motion. Tokens only.
+ */
+
+.d-choice-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.d-choice-grid.three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.d-choice {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  min-width: 0;
+  padding: 11px 12px;
+  border: 1px solid var(--dialog-border);
+  border-radius: var(--radius-card);
+  background: var(--dialog-panel);
+  color: var(--dialog-text-2);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.d-choice:hover {
+  border-color: var(--dialog-border-strong);
+}
+
+.d-choice:has(:focus-visible) {
+  outline: 2px solid var(--dialog-accent);
+  outline-offset: 1px;
+}
+
+.d-choice.is-selected {
+  border-color: var(--dialog-accent);
+  background: var(--dialog-accent-soft);
+  box-shadow: inset 2px 0 0 var(--dialog-accent);
+}
+
+.d-choice-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--dialog-border);
+  border-radius: var(--radius-control);
+  background: var(--dialog-inset);
+  color: var(--dialog-text-2);
+}
+
+.d-choice.is-selected .d-choice-icon {
+  border-color: var(--dialog-accent-line);
+  background: var(--dialog-accent-soft);
+  color: var(--dialog-accent);
+}
+
+.d-choice strong {
+  display: block;
+  color: var(--dialog-text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.d-choice small {
+  display: block;
+  margin-top: 2px;
+  color: var(--dialog-text-3);
+  font-size: 10.5px;
+  line-height: 1.45;
+}
+
+.d-radio-dot {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-top: 2px;
+  border: 1px solid var(--dialog-text-3);
+  border-radius: 50%;
+}
+
+.d-choice.is-selected .d-radio-dot,
+.d-radio-row.is-selected .d-radio-dot {
+  border-color: var(--dialog-accent);
+  background: var(--dialog-accent);
+}
+
+.d-choice.is-selected .d-radio-dot::after,
+.d-radio-row.is-selected .d-radio-dot::after {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--dialog-accent-ink);
+}
+
+.d-radio-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 9px 10px;
+  border: 1px solid var(--dialog-border);
+  border-radius: var(--radius-card);
+  background: var(--dialog-panel);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.d-radio-row:has(:focus-visible) {
+  outline: 2px solid var(--dialog-accent);
+  outline-offset: 1px;
+}
+
+.d-radio-row.is-selected {
+  border-color: var(--dialog-accent);
+  background: var(--dialog-accent-soft);
+  box-shadow: inset 2px 0 0 var(--dialog-accent);
+}
+
+.d-radio-row strong {
+  display: block;
+  color: var(--dialog-text);
+  font-weight: 600;
+}
+
+.d-radio-row small {
+  display: block;
+  margin-top: 1px;
+  color: var(--dialog-text-3);
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+
+.d-seg {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--dialog-border);
+  border-radius: var(--radius-control);
+  background: var(--dialog-inset);
+}
+
+.d-seg button {
+  min-height: 24px;
+  padding: 3px 9px;
+  border: 0;
+  border-radius: var(--radius-small);
+  background: transparent;
+  color: var(--dialog-text-3);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.d-seg button.is-active {
+  background: var(--dialog-accent);
+  color: var(--dialog-accent-ink);
+}
+
+.d-radio-group {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.dlg :focus-visible {
+  outline: 2px solid var(--dialog-accent);
+  outline-offset: 1px;
+}
+
+.dlg ::-webkit-scrollbar-thumb {
+  border-radius: var(--radius-pill);
+  background: var(--dialog-scroll);
+}
+
+.dlg ::-webkit-scrollbar-thumb:hover {
+  background: var(--dialog-scroll-hover);
+}
+
+@media (pointer: coarse) {
+  .dlg .d-btn,
+  .dlg .d-link,
+  .dlg .d-input,
+  .dlg .d-select,
+  .dlg .d-input-wrap,
+  .dlg .d-search,
+  .dlg .d-cat,
+  .dlg .dlg-tab,
+  .dlg .d-help-toc button,
+  .dlg .d-seg button {
+    min-height: 44px;
+  }
+  .dlg .dlg-close,
+  .dlg .d-iconbtn,
+  .dlg .d-btn.is-icon,
+  .dlg .d-help {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .dlg .d-choice,
+  .dlg .d-radio-row,
+  .dlg .d-check {
+    min-height: 44px;
+    align-items: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dlg,
+  .dlg * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

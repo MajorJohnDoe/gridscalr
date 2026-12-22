@@ -1,0 +1,160 @@
+/*
+ * V5 shared dialog form controls (issue #649): fields, inputs, search,
+ * checks and choices. Tokens only; radii follow the V5 radius scale.
+ */
+
+.d-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.d-label {
+  color: var(--dialog-text-2);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.d-hint {
+  color: var(--dialog-text-3);
+  font-size: 10.5px;
+  line-height: 1.45;
+}
+
+.d-input,
+.d-select,
+.d-textarea {
+  width: 100%;
+  height: 32px;
+  padding: 5px 8px;
+  border: 1px solid var(--dialog-border);
+  border-radius: var(--radius-control);
+  background: var(--dialog-inset);
+  color: var(--dialog-text);
+  font-size: 12px;
+  outline: none;
+}
+
+.d-select {
+  padding-right: 26px;
+}
+
+.d-textarea {
+  height: auto;
+  min-height: 68px;
+  resize: vertical;
+}
+
+.d-input::placeholder,
+.d-textarea::placeholder {
+  color: var(--dialog-text-3);
+  /* Full tertiary colour: the mockup's .85 blend dropped placeholders below AA. */
+  opacity: 1;
+}
+
+.d-input:focus,
+.d-select:focus,
+.d-textarea:focus {
+  border-color: var(--dialog-accent);
+  box-shadow: 0 0 0 2px var(--dialog-accent-soft);
+}
+
+.d-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--dialog-border);
+  border-radius: var(--radius-control);
+  background: var(--dialog-inset);
+}
+
+.d-input-wrap:focus-within {
+  border-color: var(--dialog-accent);
+  box-shadow: 0 0 0 2px var(--dialog-accent-soft);
+}
+
+.d-input-wrap :is(.ic, .icon) {
+  color: var(--dialog-text-3);
+}
+
+.d-input-wrap input {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--dialog-text);
+  font-size: 12px;
+  outline: none;
+}
+
+.d-search {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--dialog-border);
+  border-radius: var(--radius-control);
+  background: var(--dialog-inset);
+  color: var(--dialog-text-3);
+  font-size: 12px;
+}
+
+.d-search span {
+  flex: 1;
+  color: var(--dialog-text-3);
+}
+
+.d-search .d-kbd {
+  flex: none;
+}
+
+.d-input-row {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.d-input-row .d-input {
+  flex: 1;
+}
+
+.d-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--dialog-text-2);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.d-check input[type="checkbox"],
+.d-check input[type="radio"] {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin: 1px 0 0;
+  accent-color: var(--dialog-accent);
+}
+
+.d-check strong {
+  display: block;
+  color: var(--dialog-text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.d-check small {
+  display: block;
+  margin-top: 1px;
+  color: var(--dialog-text-3);
+  font-size: 10.5px;
+  line-height: 1.4;
+}

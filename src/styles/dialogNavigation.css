@@ -1,0 +1,215 @@
+/*
+ * V5 shared dialog navigation: side categories for 5+ sections, Help chapter
+ * rail, settings sections and reading prose (issue #649). Tokens only.
+ */
+
+.d-cat-layout {
+  display: grid;
+  grid-template-columns: 216px minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+
+.d-side-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 13px 10px;
+  overflow-y: auto;
+  border-right: 1px solid var(--dialog-border);
+  background: var(--dialog-side);
+}
+
+.d-side-label {
+  padding: 3px 8px 7px;
+  color: var(--dialog-text-3);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.d-cat {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 34px;
+  padding: 7px 9px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--dialog-text-2);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: left;
+}
+
+.d-cat :is(.ic, .icon) {
+  flex: none;
+  color: var(--dialog-text-3);
+}
+
+.d-cat:hover {
+  background: var(--dialog-hover);
+  color: var(--dialog-text);
+}
+
+.d-cat.is-active {
+  border-color: var(--dialog-accent-line);
+  background: var(--dialog-accent-soft);
+  box-shadow: inset 2px 0 0 var(--dialog-accent);
+  color: var(--dialog-text);
+}
+
+.d-cat.is-active :is(.ic, .icon) {
+  color: var(--dialog-accent);
+}
+
+.d-cat .count {
+  margin-left: auto;
+  color: var(--dialog-text-3);
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.d-cat-panels,
+.d-help-panels {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.d-pane {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  padding: 16px 20px 22px;
+  overflow-y: auto;
+}
+
+.d-settings-section + .d-settings-section {
+  margin-top: 18px;
+}
+
+.d-settings-desc {
+  max-width: 88ch;
+  margin: 3px 0 10px;
+  color: var(--dialog-text-3);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+/* Help uses its own chapter rail with the same active-state language. */
+.d-help-layout {
+  display: grid;
+  grid-template-columns: 196px minmax(0, 1fr);
+  height: 100%;
+  min-height: 0;
+}
+
+.d-help-toc {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 14px 10px;
+  overflow-y: auto;
+  border-right: 1px solid var(--dialog-border);
+  background: var(--dialog-side);
+}
+
+.d-help-toc button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 30px;
+  padding: 5px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--dialog-text-2);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  text-align: left;
+}
+
+.d-help-toc button:hover {
+  background: var(--dialog-hover);
+  color: var(--dialog-text);
+}
+
+.d-help-toc button.is-active {
+  border-color: var(--dialog-accent-line);
+  background: var(--dialog-accent-soft);
+  box-shadow: inset 2px 0 0 var(--dialog-accent);
+  color: var(--dialog-text);
+  font-weight: 600;
+}
+
+.d-prose {
+  color: var(--dialog-text-2);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.d-prose h3 {
+  margin: 0 0 5px;
+  color: var(--dialog-text);
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.d-prose h4 {
+  margin: 16px 0 5px;
+  color: var(--dialog-text);
+  font-size: 12.5px;
+  font-weight: 650;
+}
+
+.d-prose p {
+  margin: 0 0 9px;
+}
+
+.d-prose ul {
+  margin: 0 0 10px;
+  padding-left: 18px;
+}
+
+.d-prose li {
+  margin-bottom: 3px;
+}
+
+.d-toc-card {
+  display: flex;
+  gap: 9px;
+  padding: 10px 11px;
+  border: 1px solid var(--dialog-border);
+  border-radius: var(--radius-card);
+  background: var(--dialog-panel);
+}
+
+.d-toc-card :is(.ic, .icon) {
+  margin-top: 2px;
+  color: var(--dialog-accent);
+}
+
+.d-toc-card strong {
+  display: block;
+  color: var(--dialog-text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.d-toc-card span {
+  display: block;
+  margin-top: 2px;
+  color: var(--dialog-text-3);
+  font-size: 10.5px;
+  line-height: 1.45;
+}

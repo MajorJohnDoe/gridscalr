@@ -47,3 +47,19 @@ export {
   type DialogOptions,
   type UnsavedChangesChoice,
 } from "./ui";
+export { openDlg, type DlgOptions } from "./surface";
+export {
+  createDlgNavigation,
+  type DlgNavigation,
+  type DlgNavigationOptions,
+  type DlgSection,
+} from "./v5Navigation";
+export {
+  defaultDlgNavMode,
+  dlgShellClass,
+  nextDlgNavIndex,
+  type DlgArchetype,
+  type DlgHeight,
+  type DlgNavMode,
+  type DlgNavOrientation,
+} from "./v5Model";

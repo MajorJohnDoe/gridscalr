@@ -1,0 +1,218 @@
+/*
+ * V5 shared three-pane workspace main column, gallery and inspector (issue #649).
+ * Rail and tree patterns live in `dialogWorkspacePatterns.css`. Tokens only.
+ */
+
+.ws-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--dialog-shell);
+}
+
+.ws-hero {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--dialog-border);
+}
+
+.ws-hero h3 {
+  color: var(--dialog-text);
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.25;
+}
+
+.ws-hero p {
+  margin-top: 2px;
+  color: var(--dialog-text-3);
+  font-size: 10.5px;
+}
+
+.ws-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  padding: 9px 16px;
+  border-bottom: 1px solid var(--dialog-border);
+}
+
+.ws-toolbar .d-search {
+  width: 220px;
+  height: 30px;
+}
+
+.ws-toolbar .spacer {
+  flex: 1;
+}
+
+.ws-gallery {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 11px;
+  flex: 1;
+  align-content: start;
+  min-height: 0;
+  padding: 14px 16px 20px;
+  overflow-y: auto;
+}
+
+.ws-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--dialog-border);
+  border-radius: var(--radius-card);
+  background: var(--dialog-panel);
+}
+
+.ws-card.is-selected {
+  border-color: var(--dialog-accent);
+  box-shadow:
+    0 0 0 1px var(--dialog-accent),
+    0 1px 0 var(--dialog-hover);
+}
+
+.ws-preview {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 100px;
+  border-bottom: 1px solid var(--dialog-border);
+  background-color: var(--dialog-inset);
+  background-image: radial-gradient(var(--dialog-border) 1px, transparent 1px);
+  background-size: 12px 12px;
+}
+
+.ws-preview .glyph {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border: 1px solid var(--dialog-accent-line);
+  border-radius: var(--radius-lg);
+  background: var(--dialog-shell);
+  color: var(--dialog-accent);
+}
+
+.ws-preview .type {
+  position: absolute;
+  left: 7px;
+  bottom: 7px;
+}
+
+.ws-preview .fav {
+  position: absolute;
+  right: 7px;
+  top: 7px;
+  color: var(--dialog-warn);
+}
+
+.ws-card-body {
+  padding: 8px 10px 9px;
+}
+
+.ws-card-body strong {
+  display: block;
+  color: var(--dialog-text);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.ws-card-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 5px;
+  color: var(--dialog-text-3);
+  font-size: 10px;
+}
+
+.ws-inspector {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-left: 1px solid var(--dialog-border);
+  background: var(--dialog-side);
+}
+
+.ws-insp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 13px 9px;
+  border-bottom: 1px solid var(--dialog-border);
+}
+
+.ws-insp-head strong {
+  color: var(--dialog-text);
+  font-size: 12.5px;
+  font-weight: 650;
+}
+
+.ws-insp-body {
+  flex: 1;
+  min-height: 0;
+  padding: 13px;
+  overflow-y: auto;
+}
+
+.ws-insp-preview {
+  display: grid;
+  place-items: center;
+  height: 118px;
+  margin-bottom: 11px;
+  border: 1px solid var(--dialog-border);
+  border-radius: var(--radius-card);
+  background-color: var(--dialog-inset);
+  background-image: radial-gradient(var(--dialog-border) 1px, transparent 1px);
+  background-size: 12px 12px;
+}
+
+.ws-insp-preview .glyph {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border: 1px solid var(--dialog-accent-line);
+  border-radius: var(--radius-lg);
+  background: var(--dialog-shell);
+  color: var(--dialog-accent);
+}
+
+.ws-meta-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--dialog-border);
+  font-size: 11.5px;
+}
+
+.ws-meta-row span {
+  color: var(--dialog-text-3);
+}
+
+.ws-meta-row b {
+  color: var(--dialog-text-2);
+  font-weight: 500;
+  text-align: right;
+}
+
+.ws-insp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px 13px 13px;
+  border-top: 1px solid var(--dialog-border);
+  background: var(--dialog-side);
+}

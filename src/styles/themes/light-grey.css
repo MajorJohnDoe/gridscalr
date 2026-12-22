@@ -61,11 +61,37 @@
   --dialog-panel: #f2f2f2;
   --dialog-inset: #c6c6c6;
   --dialog-head: #d8d8d8;
+  --dialog-head-grad: linear-gradient(180deg, #dfdfdf, #d8d8d8);
   --dialog-side: #d2d2d2;
-  --dialog-local: #6b4700;
-  --dialog-local-soft: rgba(107, 71, 0, 0.12);
+  --dialog-local: #553800;
+  --dialog-local-soft: rgba(107, 71, 0, 0.1);
+  --dialog-local-line: rgba(107, 71, 0, 0.28);
   --dialog-border: #9a9a9a;
   --dialog-border-strong: #7a7a7a;
+  --dialog-text: #111111;
+  --dialog-text-2: #1d1d1f;
+  --dialog-text-3: #454549;
+  --dialog-accent: #073b71;
+  --dialog-accent-hover: #063566;
+  --dialog-accent-ink: #ffffff;
+  --dialog-accent-soft: rgba(8, 66, 127, 0.12);
+  --dialog-accent-line: rgba(8, 66, 127, 0.34);
+  --dialog-danger: #721c1c;
+  --dialog-danger-soft: rgba(161, 39, 39, 0.1);
+  --dialog-danger-line: rgba(161, 39, 39, 0.32);
+  --dialog-danger-ink: #ffffff;
+  --dialog-warn: #593600;
+  --dialog-warn-soft: rgba(116, 70, 0, 0.1);
+  --dialog-warn-line: rgba(116, 70, 0, 0.3);
+  --dialog-success: #174729;
+  --dialog-success-soft: rgba(33, 100, 58, 0.1);
+  --dialog-success-line: rgba(33, 100, 58, 0.3);
+  --dialog-hover: rgba(0, 0, 0, 0.06);
+  --dialog-hover-strong: rgba(0, 0, 0, 0.12);
+  --dialog-shadow: 0 26px 70px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  --dialog-pop: #f2f2f2;
+  --dialog-scroll: #8a8a8a;
+  --dialog-scroll-hover: #707070;
   --selection-section-wash: linear-gradient(
     180deg,
     color-mix(in srgb, #dcecff 55%, transparent),

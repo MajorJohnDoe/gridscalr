@@ -491,7 +491,11 @@ round-trip (`csv.ts`, `csv/` and `csvUi.ts`) and
 one shared layout for canvas and PDF. `src/features/dialogHost/` owns the movable,
 non-modal dialog window: stacking, header drag, viewport clamping, focus return,
 Escape routing and destructive-target revalidation
-([ADR 0017](docs/adr/0017-movable-non-modal-dialogs.md)).
+([ADR 0017](docs/adr/0017-movable-non-modal-dialogs.md)); its additive V5 layer
+adds the compact `.dlg` shell, top-tab/side-rail/Help navigation, archetype sizes
+and shared `.d-*` primitives in `src/styles/dialogPrimitives.css` and the other
+`dialog*.css` files. Existing `.modal` dialogs keep their legacy shell until the
+V5 migration layers move them.
 `src/features/transientOverlay/` owns the monotonic registry that stacks tool
 flyouts, top menus and popovers above the dialog band and routes Escape to the
 topmost surface, so no host is identified by a CSS class name.
@@ -555,9 +559,12 @@ manager, transfer and drag rules live in `model/groups.ts`,
 `model/groupMutations.ts`, `model/toolTransfers.ts`, `model/manager.ts` and
 `model/drag.ts`; `groupActions.ts` and `managerActions.ts` keep project bulk
 actions one undo step and local writes immediate. The shared dialog shell lives
-in `features/dialogHost/` and `src/styles/dialogWorkspace.css`, with semantic
-`--dialog-side`/`--dialog-local` theme roles in `src/styles/tokens.css` and the
-themes. Schema 34 adds additive `ToolSet.groups` and `ToolChestTool.groupId`;
+in `features/dialogHost/`: legacy `.modal` construction (`shell.ts`, `surface.ts`)
+and the additive V5 `.dlg` shell, tabs/rails, archetype sizes and `.d-*`
+primitives (`v5Model.ts`, `v5Navigation.ts`, `src/styles/dialogPrimitives.css`
+and the other `dialog*.css` files), with semantic `--dialog-*` theme roles in
+`src/styles/tokens.css` and the themes. The workspace pilot keeps
+`src/styles/dialogWorkspace.css` until its migration layer. Schema 34 adds additive `ToolSet.groups` and `ToolChestTool.groupId`;
 its deterministic 33 → 34 migration adds nothing, copies remap group ids with
 fresh ids and `copiedFrom`, and duplicate, missing or cross-set group references
 are preserved and reported by the doctor with explicit repairs.

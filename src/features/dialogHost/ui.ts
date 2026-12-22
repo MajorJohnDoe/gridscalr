@@ -3,207 +3,23 @@ import { el } from "../../ui/dom";
 import { appendSanitizedCopy } from "../../ui/errorDetails";
 import { icon } from "../../ui/icons";
 import type { LengthUnit } from "../../model/types";
-import { mountDialog } from "./controller";
+import { openDialog } from "./surface";
 import {
   checkDialogTarget,
   targetProblem,
-  type DialogAction,
   type DialogTarget,
   type ResolvedTarget,
   type TargetProblem,
 } from "./model";
 
+export { openDialog } from "./surface";
+export type { DialogOptions } from "./surface";
+
 /**
- * The dialog window shell and the small shared prompts. Every dialog built here
- * is movable, non-modal and closes with Escape; the window behaviour itself
- * lives in `controller.ts`.
+ * The small shared prompts and title editing. Window construction lives in
+ * `surface.ts`/`shell.ts`; stacking, focus, drag and Escape live in
+ * `controller.ts` (ADR 0017).
  */
-
-export interface DialogOptions {
-  title: string;
-  subtitle?: string;
-  body: HTMLElement;
-  actions: DialogAction[];
-  /** Returns a message to show and keep the dialog open instead of finishing. */
-  onValidate?: (value: string) => string | null | Promise<string | null>;
-  /** Called after the dialog is mounted, for dynamic button and field state. */
-  onMount?: (modal: HTMLElement, close: () => void) => void;
-  onClose?: () => void;
-  wide?: boolean;
-  /**
-   * A wider window for a surface whose table needs its columns. It is a size,
-   * not a rule: viewport clamping and the drag margins are unchanged.
-   */
-  extraWide?: boolean;
-  /**
-   * Workspace / library shell (docs/dialog-guidelines.md §5–6): a 16 px
-   * rounded shell with a strong outline, a header icon tile, optional top
-   * tabs and fixed footer. ADR 0017 window behaviour is unchanged.
-   */
-  workspace?: boolean;
-  /** Icon name for the workspace header tile (38 px accent wash tile). */
-  icon?: string;
-  /** Optional top tab row mounted between the header and the scrollable body. */
-  tabs?: HTMLElement;
-  className?: string;
-  /**
-   * Controls placed beside the close button in the header. Phase 4 uses this
-   * for the table editor actions; the dialog shell owns no action of its own.
-   */
-  headerActions?: readonly HTMLElement[];
-  /**
-   * Intercepts a footer action before the validation/close path. Returning
-   * `false` keeps the dialog open (the workspace `Import set…` action runs
-   * its own picker and preview while the manager stays open).
-   */
-  onAction?: (value: string) => boolean | void | Promise<boolean | void>;
-}
-
-let titleSequence = 0;
-
-export function openDialog(options: DialogOptions): Promise<string | null> {
-  return new Promise((resolve) => {
-    let result: string | null = null;
-    titleSequence += 1;
-
-    const layer = el("div", "dialog-layer");
-    const modal = el(
-      "div",
-      `modal${options.wide ? " modal-wide" : ""}${options.extraWide ? " modal-extra-wide" : ""}${
-        options.workspace ? " modal-workspace" : ""
-      }${options.className ? ` ${options.className}` : ""}`,
-    );
-    modal.setAttribute("role", "dialog");
-    // Non-modal by product decision: the drawing behind the dialog stays
-    // interactive, so assistive technology must not treat it as inert.
-    modal.setAttribute("aria-modal", "false");
-    modal.tabIndex = -1;
-
-    const header = el("div", "modal-header");
-    if (options.workspace && options.icon) {
-      const tile = el("div", "modal-title-icon");
-      tile.setAttribute("aria-hidden", "true");
-      tile.innerHTML = icon(options.icon, 22);
-      header.append(tile);
-    }
-    const titles = el("div", "modal-titles");
-    const title = el("h2", "", options.title);
-    title.id = `dialog-title-${titleSequence}`;
-    modal.setAttribute("aria-labelledby", title.id);
-    titles.append(title);
-    if (options.subtitle) titles.append(el("p", "modal-subtitle", options.subtitle));
-
-    const close = el("button", "icon-btn modal-close");
-    close.type = "button";
-    close.title = t("common.close");
-    close.setAttribute("aria-label", t("common.close"));
-    close.innerHTML = icon("close", 16);
-
-    header.append(titles);
-    if (options.headerActions?.length) {
-      const actions = el("div", "modal-header-actions");
-      for (const node of options.headerActions) actions.append(node);
-      header.append(actions);
-    }
-    header.append(close);
-
-    const body = el("div", "modal-body");
-    body.append(options.body);
-
-    const footer = el("div", "modal-footer");
-    let busy = false;
-    let error: HTMLElement | null = null;
-
-    const showError = (message: string): void => {
-      if (!error) {
-        error = el("p", "form-error");
-        error.setAttribute("role", "alert");
-        body.append(error);
-      }
-      error.textContent = message;
-    };
-
-    const mounted = mountDialog(
-      { layer, modal, dragHandle: header },
-      () => {
-        options.onClose?.();
-        resolve(result);
-      },
-      {
-        initialFocus: () => {
-          const marked = modal.querySelector<HTMLElement>("[data-dialog-autofocus]");
-          if (marked) return marked;
-          const input = [...modal.querySelectorAll<HTMLElement>("input, textarea, select")].find(
-            (element) => !element.hasAttribute("disabled"),
-          );
-          const primary = footer.querySelector<HTMLButtonElement>(
-            "button.btn-primary:not([disabled])",
-          );
-          const safe = [
-            ...footer.querySelectorAll<HTMLButtonElement>("button.btn:not([disabled])"),
-          ].find((button) => !button.classList.contains("btn-danger"));
-          // Destructive primary actions must not receive focus by default.
-          return (
-            input ??
-            (primary && !primary.classList.contains("btn-danger") ? primary : safe) ??
-            primary
-          );
-        },
-      },
-    );
-
-    const finish = (value: string | null): void => {
-      result = value;
-      mounted.close();
-    };
-
-    const runAction = async (action: DialogAction): Promise<void> => {
-      if (action.value === "__cancel__") {
-        finish(null);
-        return;
-      }
-      if (busy) return;
-      busy = true;
-      try {
-        if (options.onAction) {
-          const keepOpen = await options.onAction(action.value);
-          if (keepOpen === false) return;
-        }
-        const validation = await options.onValidate?.(action.value);
-        if (validation) {
-          showError(validation);
-          return;
-        }
-        finish(action.value);
-      } finally {
-        busy = false;
-      }
-    };
-
-    for (const action of options.actions) {
-      const btn = el(
-        "button",
-        `btn${action.primary ? " btn-primary" : ""}${action.danger ? " btn-danger" : ""}${
-          action.ghost ? " btn-ghost" : ""
-        }`,
-        action.label,
-      );
-      btn.type = "button";
-      // Stable, locale-proof hook for callers that need a footer button by
-      // action (data-action is the codebase convention for action buttons).
-      btn.dataset.action = action.value;
-      btn.addEventListener("click", () => void runAction(action));
-      footer.append(btn);
-    }
-
-    modal.append(header);
-    if (options.workspace && options.tabs) modal.append(options.tabs);
-    modal.append(body, footer);
-    layer.append(modal);
-    close.addEventListener("click", () => finish(null));
-    options.onMount?.(modal, () => finish(null));
-  });
-}
 
 export type UnsavedChangesChoice = "save" | "discard" | "cancel";
 
@@ -213,7 +29,7 @@ export type UnsavedChangesChoice = "save" | "discard" | "cancel";
  * repaints its own header rather than opening a second copy (ADR 0017 §5).
  */
 export function setDialogTitle(modal: HTMLElement, title: string): void {
-  const heading = modal.querySelector<HTMLElement>(".modal-titles h2");
+  const heading = modal.querySelector<HTMLElement>(".modal-titles h2, .dlg-titles h2");
   if (!heading) return;
   heading.textContent = title;
 }
