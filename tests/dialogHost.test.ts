@@ -41,9 +41,9 @@ function dialog(selector = ".modal"): HTMLElement | null {
 }
 
 function footerButton(label: string, root: ParentNode = document): HTMLButtonElement | undefined {
-  return [...root.querySelectorAll<HTMLButtonElement>(".modal-footer button")].find(
-    (entry) => entry.textContent === label,
-  );
+  return [
+    ...root.querySelectorAll<HTMLButtonElement>(".dlg-foot button, .modal-footer button"),
+  ].find((entry) => entry.textContent === label);
 }
 
 function pointer(target: Element, type: string, init: { clientX: number; clientY: number }): void {
@@ -326,11 +326,14 @@ describe("non-modal dialog window", () => {
     await expect(result).resolves.toBeNull();
   });
 
-  it("gives the shared confirm prompt a ghost cancel (#523)", async () => {
-    const result = confirmDialog("Delete layer", "Delete it?", "Delete");
+  it("gives the shared confirm prompt a ghost cancel and V5 solid danger (#523)", async () => {
+    const result = confirmDialog("Delete layer", "Delete it?", "Delete", { danger: true });
     await nextFrame();
-    expect(footerButton("Cancel")!.classList.contains("btn-ghost")).toBe(true);
-    expect(footerButton("Delete")!.classList.contains("btn-primary")).toBe(true);
+    const modal = dialog(".dlg.a-prompt")!;
+    expect(modal).not.toBeNull();
+    expect(footerButton("Cancel")!.classList.contains("is-ghost")).toBe(true);
+    expect(footerButton("Delete")!.classList.contains("is-solid-danger")).toBe(true);
+    expect(footerButton("Delete")!.classList.contains("is-primary")).toBe(false);
     footerButton("Cancel")!.click();
     await expect(result).resolves.toBe(false);
   });
@@ -372,7 +375,7 @@ describe("destructive confirmation revalidation", () => {
     footerButton("Delete")!.click();
     await tick();
 
-    const error = dialog(".form-error");
+    const error = dialog(".d-error");
     expect(error?.textContent).toContain("Walls");
     expect(error?.textContent).toContain("no longer exists");
     expect(dialogCount()).toBe(1);
@@ -395,7 +398,7 @@ describe("destructive confirmation revalidation", () => {
     current = "layer-2";
     footerButton("Delete")!.click();
     await tick();
-    expect(dialog(".form-error")?.textContent).toContain("changed");
+    expect(dialog(".d-error")?.textContent).toContain("changed");
     footerButton("Cancel")!.click();
     await expect(result).resolves.toBe(false);
   });

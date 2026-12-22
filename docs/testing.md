@@ -785,7 +785,18 @@ locator. `tests/dialogV5Shell.test.ts` covers the additive V5 `.dlg` shell,
 action hierarchy, destructive focus guard and tab/side/Help navigation with
 keyboard ARIA state; `tests/dialogDesignLanguage.test.ts` pins the V5 token
 contract, radius/size tokens, token-only primitive CSS, docs reconciliation and
-the L1 parity baseline inventory.
+the L1 parity baseline inventory. The L4 parity suites —
+`tests/dialogL4Parity.test.ts`, `tests/dialogL4RawSvgParity.test.ts`,
+`tests/dialogL4ConflictParity.test.ts`, `tests/dialogL4RecoveryParity.test.ts`,
+`tests/dialogL4ReadingParity.test.ts` and
+`tests/dialogL4DoctorParity.test.ts` — cover the shared prompts and small
+forms, conflict/compare paths, recovery center, backups, restore links,
+conflicted copies, raw-SVG consent and rejection, Help topics/search/About and
+lightbox, report-a-problem refresh/copy/link, and the Project doctor tabs with
+read-only and non-mutating guards. `node scripts/verify-dialog-l2.mjs`,
+`node scripts/verify-dialog-l3.mjs` and `node scripts/verify-dialog-l4.mjs`
+exercise the migrated shells in Steel dark and Light Green at 100 %, 150 % and
+200 % viewports and print the observable geometry/theme evidence.
 
 ## Accessibility, touch-target, UI-scale and performance gates
 
@@ -803,7 +814,7 @@ they are part of the release checklist in [`releasing.md`](releasing.md).
 ### Automated accessibility check
 
 `npm run test:a11y` opens the demo project in the browser fallback, injects
-`axe-core` through `@axe-core/playwright` and analyses thirty-one surfaces:
+`axe-core` through `@axe-core/playwright` and analyses thirty-eight surfaces:
 
 | Surface | What is opened |
 | --- | --- |
@@ -823,6 +834,13 @@ they are part of the release checklist in [`releasing.md`](releasing.md).
 | Drawing export dialog | **File → Export → Drawing PDF…** |
 | Spaces register dialog | **View → Spaces…** |
 | Help dialog | `F1` |
+| Help About tab | The **About** tab in the Help dialog |
+| Recovery center dialog | **Settings → Preferences… → Recovery** |
+| Report a problem dialog | **Help → Report a problem…** |
+| Project doctor Project tab | **Help → Project doctor…** |
+| Project doctor Sources tab | The **Sources** tab in the Project doctor dialog |
+| Project doctor Loading tab | The **Loading** tab in the Project doctor dialog |
+| Project doctor Repairs tab | The **Repairs** tab in the Project doctor dialog |
 | Custom fields dialog | **View → Takeoff settings… → Fields → Manage fields…** |
 | Selection tool save dialog | Right-click a two-item drawing selection and choose **Save as selection tool…** |
 | Custom fields inspector section | Select a measurement; the **Fields** section in Properties |
@@ -846,8 +864,8 @@ that each dialog receives focus when it opens, that every palette/surface pair
 ran, and that the run raises no page errors.
 
 Each of the 7 palettes — **Steel**, **Medium Gray**, **Light Green**, **Light Gray**,
-**Dark Gray**, **Navy** and **Slate** — runs the same thirty-one surfaces, so
-the gate records 217 palette/surface checks (222 with the five Swedish re-runs). The measurement flyout and the four Takeoff settings tabs run a second
+**Dark Gray**, **Navy** and **Slate** — runs the same thirty-eight surfaces, so
+the gate records 266 palette/surface checks (272 with the six Swedish re-runs). The measurement flyout, the four Takeoff settings tabs and the report-a-problem dialog run a second
 time in Swedish, so a localized label that clips or breaks an accessible name
 fails too. The palette is
 chosen through **Settings → Preferences…**, which is itself one of the checked
@@ -873,8 +891,9 @@ override controls, the Manage Tool Chest workspace dialog (Library and Storage
 tabs), the raw SVG fallback results dialog (including its disabled
 raw action and desktop-only note), the selection tool save dialog, the
 measurement flyout, the expanded Layers panel, the Markups panel, the Project
-settings, Preferences and Order dialogs, and the Custom fields, Spaces register
-and Custom fields inspector sections must measure at least
+settings, Preferences, Order, Help, recovery center, report-a-problem and
+Project doctor dialogs, and the Custom fields, Spaces register and Custom fields
+inspector sections must measure at least
 **24 × 24 CSS px**, the WCAG 2.2 AA Success Criterion 2.5.8 minimum:
 
 - a checkbox or radio is measured through its wrapping label, because the label
@@ -906,8 +925,9 @@ the top bar, context bar, Pages/Layers panel, Properties panel and status bar do
 not clip their content, the canvas keeps at least 240 CSS px, every menu item
 stays inside the window, and the raw SVG fallback results dialog, the selection
 tool save dialog, the measurement flyout, Project settings, Custom fields,
-Spaces, Help, Takeoff table builder, Place takeoff table and Takeoff table CSV
-import dialogs open entirely inside the viewport. It also opens the Takeoff tab with a seeded room and
+Spaces, Help, recovery center, report-a-problem, Project doctor, Takeoff table
+builder, Place takeoff table and Takeoff table CSV import dialogs open entirely
+inside the viewport. It also opens the Takeoff tab with a seeded room and
 measurement schedule and checks the placed-table inspector section for
 horizontal overflow. A menu that is taller than the window scrolls inside its
 panel (`max-height: calc(100vh - 16px)`), which keeps its last item reachable at

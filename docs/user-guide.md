@@ -314,28 +314,33 @@ and zero documents are valid, not corrupt.
 - **Load report:** when an opened project contains dropped, repaired or invalid
   data, the load report names it instead of filtering it silently.
 - **Project doctor:** open it from **File → Maintenance → Project doctor…**, or from a blocked
-  save or a load report. It lists issues by severity and entity. Filter the list
-  by severity, entity kind or repair availability; a filter only narrows the
-  list — it never changes which repairs are available — and **Select all shown
-  repairs** adds only the repairs for the filtered issues. Each repair shows how
-  many changes it would make, and the preview lists the concrete duplicate
-  renames (`from → to`) and the dangling references it would remove, with
-  before and after error and warning counts. Tick the repairs you want and
+  save or a load report. It has four tabs: **Project**, **Sources**, **Loading**
+  and **Repairs**. **Project** summarises the project's errors, warnings, pages
+  and items and lists issues by severity when no explicit repair is available;
+  **Sources** checks every external drawing; **Loading** holds the load report;
+  and **Repairs** lists the available repairs. A filter in **Repairs** narrows
+  the list by severity, entity kind or repair availability; a filter only narrows
+  the list — it never changes which repairs are available — and **Select all
+  shown repairs** adds only the repairs for the filtered issues. Each repair
+  shows how many changes it would make, and the preview lists the concrete
+  duplicate renames (`from → to`) and the dangling references it would remove,
+  with before and after error and warning counts. Tick the repairs you want and
   choose **Apply selected repairs**; only those kinds are applied. A repair
   changes an in-memory copy only; **Save repaired copy…** writes that copy to a
   new file. Cancelling writes nothing and leaves the open project unchanged. The
   source project is never repaired in place.
-- **Sources:** the doctor also checks every external drawing and reports it as
-  available, missing or changed, and separates reference drawings from managed
-  copies. A missing or changed source is a warning, never a save error.
-  **Relink…** opens the existing relink flow for that drawing, and **Copy into
-  project** stores an available reference as a managed copy. Source actions are
-  only offered while the project is open and writable; a load report checks
-  availability without changing anything. After an in-memory repair, save the
-  repaired copy first — source actions stay disabled until then so the repaired
-  copy and the open project cannot diverge.
-- **Unused managed copies:** the same section lists every file in the project's
-  drawings folder that no document references, with its size and the total.
+- **Sources:** the doctor's **Sources** tab checks every external drawing and
+  reports it as available, missing or changed, and separates reference drawings
+  from managed copies. A missing or changed source is a warning, never a save
+  error. **Relink…** opens the existing relink flow for that drawing, and
+  **Copy into project** stores an available reference as a managed copy. Source
+  actions are only offered while the project is open and writable; a load report
+  checks availability without changing anything. After an in-memory repair, save
+  the repaired copy first — source actions stay disabled until then so the
+  repaired copy and the open project cannot diverge.
+- **Unused managed copies:** the same **Sources** tab lists every file in the
+  project's drawings folder that no document references, with its size and the
+  total.
   Select the copies, choose **Remove unused drawings…**, review the full list and
   count, and confirm. The listing and the reference set are checked again
   immediately before the removal, so a copy that is still referenced, or became
@@ -345,9 +350,12 @@ and zero documents are valid, not corrupt.
   the project, and the doctor reports that path so you can restore or delete the
   files yourself. The action is disabled for a read-only project and when the
   folder holds no unused copy.
-- **View-only:** choose **Open view-only** in a load report to inspect the
-  damaged project without changing it. Use **Save a copy…** or **Save repaired
-  copy…** to keep work.
+- **View-only:** choose **Open view-only** in a load report (or from the doctor
+  footer while still available) to inspect the damaged project without changing
+  it. Use **Save a copy…** or **Save repaired copy…** to keep work.
+- **Loading tab:** lists dropped, repaired or invalid data from the last open
+  instead of filtering it silently; an empty load report shows a clear no-data
+  note.
 - **Diagnostics:** **Export diagnostics…** writes a technical text file with
   issue codes, entity kinds and counts. It contains no drawing names, labels,
   project metadata or file paths.
@@ -1076,7 +1084,7 @@ Closing the window with the title-bar X, **File → Quit** (`Ctrl/Cmd+Q`), or Al
 
 ### Recovery center and open-elsewhere
 
-**Recovery center** on the welcome screen and **Settings → Preferences… → Data → Open recovery center…** open the same dialog. It lists every autosave and structural checkpoint GridScalr stores on this computer, grouped by project and app instance. The top of the dialog shows how much of the 256 MiB recovery budget is in use, and every project shows its own stored size. Each record shows its label, save time, serialized size, the project name and path (**Not saved to a file yet** when the project has no file) and whether its base file hash still matches the file on disk. Nothing is restored automatically.
+**Recovery center** on the welcome screen and **Settings → Preferences… → Data → Open recovery center…** open the same dialog. It has **Autosaves** and **Checkpoints** tabs and lists every autosave and structural checkpoint GridScalr stores on this computer, grouped by project and app instance. The top of the dialog shows how much of the 256 MiB recovery budget is in use, and every project shows its own stored size. Each record shows its label, save time, serialized size, the project name and path (**Not saved to a file yet** when the project has no file) and whether its base file hash still matches the file on disk. Switching tabs clears the selection so a stale record cannot be restored or deleted by accident. Nothing is restored automatically.
 
 - An **autosave** is unsaved work written after a change while a project is open. Saving the project removes that session's autosave record.
 - A **checkpoint** is a labelled snapshot written before a structural action, such as **Before deleting page 12** or **Before replacing the source Plan.pdf**. Checkpoints stay until they are deleted or rotated out.
@@ -1211,16 +1219,27 @@ Project settings are stored in the `.gridscalr` file and are undoable while the 
 
 ## Help
 
-- The **Quick start** tab in **Help** opens a short workflow. Swedish users get the Swedish quick start, user guide, workflows and keyboard shortcuts, with the same structure as the English help.
-- **Help → Workflows** opens task-oriented guides for operations technicians and technical property managers.
+- **Help** opens a chapter rail with five topics — **Quick start**,
+  **Workflows**, **User guide**, **Keyboard shortcuts** and **About** — that
+  switch the reading pane with the keyboard (arrow keys, Home and End).
+  **Quick start** opens a short workflow. Swedish users get the Swedish quick
+  start, user guide, workflows and keyboard shortcuts, with the same structure
+  as the English help.
+- **Help → Workflows** opens the task-oriented guides for operations technicians and technical property managers.
 - **Help → User guide** (`F1`) opens this guide inside the app.
 - **Help → Keyboard shortcuts** (`?`) opens the shortcut reference.
 - **Help → Diagnostics → Copy diagnostics** copies a report with the app version, project schema, platform, WebView version, build mode, viewport, autosave state, recovery storage use (total and per project, without names or paths) and anonymised project statistics (documents, pages, layers, items by kind, categories, count types, embedded data size). It never includes the project name, drawing names, labels or file paths. The last few runtime events are included; see [Troubleshooting](#troubleshooting).
-- **Help → Diagnostics → Report a problem…** shows the same diagnostics next to the issue tracker link, with buttons to copy both.
+- **Help → Diagnostics → Report a problem…** shows the same diagnostics in a
+  read-only block next to the issue tracker link. **Refresh** regenerates the
+  diagnostics, **Copy diagnostics** copies the block, and **Copy issue link**
+  copies the issue URL; the **Attach diagnostics** checkbox (on by default)
+  decides whether that copy includes the diagnostics after the link. Both copy
+  actions report success or failure with a toast, and nothing is sent over the
+  network by the dialog.
 - **Help → Diagnostics → Performance panel** opens the opt-in performance panel. It is off until it is enabled in **Preferences → Diagnostics**, and closing the panel stops the recording. The panel is described under [The app feels slow](#the-app-feels-slow).
-- **Help → About GridScalr** shows the installed version and project schema, and credits the developer, John Pålsson, with his LinkedIn profile (`linkedin.com/in/johnpalsson`) as plain selectable text.
+- **Help → About GridScalr** (or the **About** topic in Help) shows the installed version and project schema, and credits the developer, John Pålsson, with his LinkedIn profile (`linkedin.com/in/johnpalsson`) as plain selectable text.
 
-The help content is bundled with the application. It does not use the network. Use the search field to filter the current topic, or the table of contents to jump between sections. Screenshots can be clicked to open them at full size.
+The help content is bundled with the application. It does not use the network. Use the search field in the reading pane to filter the current topic; results are capped at 12 and a query with no matches explains that instead of hiding the pane. The table of contents under the chapter rail jumps between sections of the current topic. Screenshots can be clicked to open them at full size.
 
 ## Project files
 

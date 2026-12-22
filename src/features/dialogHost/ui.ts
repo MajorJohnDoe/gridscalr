@@ -1,9 +1,10 @@
 import { t, type MessageKey } from "../../i18n";
 import { el } from "../../ui/dom";
 import { appendSanitizedCopy } from "../../ui/errorDetails";
-import { icon } from "../../ui/icons";
 import type { LengthUnit } from "../../model/types";
-import { openDialog } from "./surface";
+import { openDlg } from "./surface";
+import { v5Field, v5Input, v5Stack, v5Textarea } from "./v5Controls";
+import { v5Notice } from "./v5Choices";
 import {
   checkDialogTarget,
   targetProblem,
@@ -34,11 +35,22 @@ export function setDialogTitle(modal: HTMLElement, title: string): void {
   heading.textContent = title;
 }
 
+function copyParagraphs(message: string): HTMLElement {
+  const wrap = v5Stack();
+  for (const paragraph of message.split(/\n{2,}/)) {
+    wrap.append(el("p", "d-copy", paragraph));
+  }
+  return wrap;
+}
+
 export function unsavedChangesDialog(message: string): Promise<UnsavedChangesChoice> {
-  const body = el("div");
-  body.append(el("p", "modal-message", message));
-  return openDialog({
+  const body = v5Stack();
+  body.append(copyParagraphs(message), v5Notice("warn", t("dialogs.unsavedRecoveryNote")));
+  return openDlg({
     title: t("dialogs.unsavedTitle"),
+    icon: "save",
+    iconTone: "warn",
+    archetype: "prompt",
     body,
     actions: [
       { label: t("common.cancel"), value: "cancel", ghost: true },
@@ -88,11 +100,14 @@ export function confirmDialog(
   confirmLabel = t("common.confirm"),
   options: ConfirmOptions = {},
 ): Promise<boolean> {
-  const body = el("div");
-  body.append(el("p", "modal-message", message));
+  const body = v5Stack();
+  body.append(copyParagraphs(message));
   const target = options.target;
-  return openDialog({
+  return openDlg({
     title,
+    icon: options.danger ? "warning" : "info",
+    iconTone: options.danger ? "danger" : undefined,
+    archetype: "prompt",
     body,
     actions: [
       { label: t("common.cancel"), value: "__cancel__", ghost: true },
@@ -107,19 +122,18 @@ export function messageDialog(
   message: string,
   kind: "info" | "warning" = "info",
 ): Promise<void> {
-  const body = el("div", "modal-message-row");
-  const iconWrap = el("div", `modal-callout ${kind}`);
-  iconWrap.innerHTML = icon(kind === "warning" ? "warning" : "info", 20);
-  const text = el("div", "modal-message-text");
-  for (const paragraph of message.split(/\n{2,}/)) {
-    text.append(el("p", "modal-message", paragraph));
-  }
-  body.append(iconWrap, text);
+  const body = v5Stack();
+  const paragraphs = copyParagraphs(message);
+  if (kind === "warning") body.append(v5Notice("warn", paragraphs));
+  else body.append(paragraphs);
   // Absolute paths stay on screen because they help troubleshooting, but the
   // copy action writes a sanitized version (F-042).
   appendSanitizedCopy(body, message);
-  return openDialog({
+  return openDlg({
     title,
+    icon: kind === "warning" ? "warning" : "info",
+    iconTone: kind === "warning" ? "warn" : undefined,
+    archetype: "prompt",
     body,
     actions: [{ label: t("common.ok"), value: "ok", primary: true }],
   }).then(() => undefined);
@@ -132,18 +146,21 @@ export function textDialog(
   placeholder = "",
   multiline = false,
 ): Promise<string | null> {
-  const body = el("div", "form-stack");
-  const field = el("label", "field");
-  field.append(el("span", "field-label", t("dialogs.textLabel")));
-  const input = multiline ? el("textarea", "input textarea") : el("input", "input");
-  if (!multiline) (input as HTMLInputElement).type = "text";
-  input.value = initial;
-  input.placeholder = placeholder;
-  field.append(input);
-  body.append(field);
-  return openDialog({
+  const body = v5Stack();
+  const input = multiline
+    ? v5Textarea(initial, {
+        ariaLabel: t("dialogs.textLabel"),
+        placeholder: placeholder || undefined,
+      })
+    : v5Input("text", initial, {
+        ariaLabel: t("dialogs.textLabel"),
+        placeholder: placeholder || undefined,
+      });
+  body.append(v5Field(t("dialogs.textLabel"), input, { className: "dialogs-text-field" }));
+  return openDlg({
     title,
     subtitle,
+    archetype: "form",
     body,
     actions: [
       { label: t("common.cancel"), value: "__cancel__", ghost: true },
@@ -154,22 +171,22 @@ export function textDialog(
 }
 
 export function depthDialog(unit: LengthUnit, initial = 1): Promise<number | null> {
-  const body = el("div", "form-stack");
-  body.append(el("p", "modal-message", t("dialogs.depth.message")));
-  const field = el("label", "field");
-  field.append(el("span", "field-label", t("dialogs.depth.label")));
-  const wrap = el("div", "input-row");
-  const input = el("input", "input");
-  input.type = "number";
-  input.min = "0.001";
-  input.step = "0.01";
-  input.value = String(initial);
-  input.setAttribute("aria-label", t("dialogs.depth.aria"));
-  wrap.append(input, el("span", "context-unit", unit));
+  const body = v5Stack();
+  body.append(el("p", "d-copy", t("dialogs.depth.message")));
+  const field = el("label", "d-field");
+  field.append(el("span", "d-label", t("dialogs.depth.label")));
+  const wrap = el("div", "d-input-row");
+  const input = v5Input("number", String(initial), {
+    min: "0.001",
+    step: "0.01",
+    ariaLabel: t("dialogs.depth.aria"),
+  });
+  wrap.append(input, el("span", "d-copy d-input-unit", unit));
   field.append(wrap);
   body.append(field);
-  return openDialog({
+  return openDlg({
     title: t("dialogs.depth.title"),
+    archetype: "form",
     body,
     actions: [
       { label: t("common.cancel"), value: "__cancel__", ghost: true },
@@ -183,17 +200,15 @@ export function depthDialog(unit: LengthUnit, initial = 1): Promise<number | nul
 }
 
 export function passwordDialog(filename: string): Promise<string | null> {
-  const body = el("div", "form-stack");
-  body.append(el("p", "modal-message", t("dialogs.password.message", { filename })));
-  const field = el("label", "field");
-  field.append(el("span", "field-label", t("dialogs.password.label")));
-  const input = el("input", "input");
+  const body = v5Stack();
+  body.append(el("p", "d-copy", t("dialogs.password.message", { filename })));
+  const input = el("input", "d-input");
   input.type = "password";
   input.autocomplete = "off";
-  field.append(input);
-  body.append(field);
-  return openDialog({
+  body.append(v5Field(t("dialogs.password.label"), input));
+  return openDlg({
     title: t("dialogs.password.title"),
+    archetype: "form",
     body,
     actions: [
       { label: t("common.cancel"), value: "__cancel__", ghost: true },

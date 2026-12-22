@@ -3,6 +3,7 @@ import { validateProject, type ProjectIssue } from "../../model/integrity";
 import { sanitizePaths } from "../../model/pathText";
 import type { Project } from "../../model/types";
 import { el, option } from "../../ui/dom";
+import { v5Button } from "../dialogHost";
 import { entityLabel, issueMessage, issueReasonText, repairLabel } from "./issueText";
 import {
   DEFAULT_DOCTOR_FILTER,
@@ -77,9 +78,9 @@ function addSelect(
   filter: string,
   onChange: (next: string) => void,
 ): void {
-  const label = el("label", "doctor-filter");
-  label.append(el("span", "doctor-filter-label", t(labelKey)));
-  const select = el("select", "doctor-filter-select");
+  const label = el("label", "d-field doctor-filter");
+  label.append(el("span", "d-label doctor-filter-label", t(labelKey)));
+  const select = el("select", "d-select doctor-filter-select");
   for (const entry of entries) {
     select.append(option(entry.value, entry.label, entry.value === value));
   }
@@ -106,10 +107,10 @@ export function addRepairSection(body: HTMLElement, options: DoctorRepairSection
   };
   const counts = state.run.plan.counts;
 
-  body.append(el("h3", "settings-subtitle", t("projectIntegrity.repair.title")));
-  body.append(el("p", "settings-note", t("projectIntegrity.repair.intro")));
+  body.append(el("h3", "d-section-title", t("projectIntegrity.repair.title")));
+  body.append(el("p", "d-lead", t("projectIntegrity.repair.intro")));
 
-  const filters = el("div", "doctor-filters");
+  const filters = el("div", "d-toolbar doctor-filters");
   addSelect(
     filters,
     "projectIntegrity.repair.filter.severity",
@@ -158,14 +159,14 @@ export function addRepairSection(body: HTMLElement, options: DoctorRepairSection
   );
   body.append(filters);
 
-  const shown = el("p", "settings-note");
-  const issueList = el("div", "doctor-issue-list");
+  const shown = el("p", "d-hint");
+  const issueList = el("div", "d-list doctor-issue-list");
   body.append(shown, issueList);
 
-  const repairList = el("div", "doctor-repair-list");
+  const repairList = el("div", "d-card d-card-pad d-check-row-stack doctor-repair-list");
   const inputs = new Map<RepairKind, HTMLInputElement>();
   for (const repair of options.repairs) {
-    const row = el("label", "doctor-repair-row");
+    const row = el("label", "d-check doctor-repair-row");
     const box = el("input");
     box.type = "checkbox";
     box.checked = true;
@@ -191,10 +192,8 @@ export function addRepairSection(body: HTMLElement, options: DoctorRepairSection
   }
   body.append(repairList);
 
-  const selectAll = el("button", "btn btn-small", t("projectIntegrity.repair.selectAll"));
-  selectAll.type = "button";
-  selectAll.dataset.action = "select-all-repairs";
-  selectAll.addEventListener("click", () => {
+  const selectRow = el("div", "d-toolbar");
+  const selectAll = v5Button(t("projectIntegrity.repair.selectAll"), "is-small is-outline", () => {
     for (const repair of doctorShownRepairs(options.issues, state.filter)) {
       // A repairable code can point at a repair the planner cannot change
       // anything for; only an offered kind can enter the selection.
@@ -205,22 +204,22 @@ export function addRepairSection(body: HTMLElement, options: DoctorRepairSection
     }
     recalculate();
   });
-  body.append(selectAll);
+  selectAll.dataset.action = "select-all-repairs";
+  selectRow.append(selectAll);
+  body.append(selectRow);
 
-  const selectionNote = el("p", "settings-note");
+  const selectionNote = el("p", "d-hint");
   body.append(selectionNote);
 
-  const preview = el("div", "doctor-preview");
+  const preview = el("div", "d-card doctor-preview");
   body.append(preview);
 
-  const apply = el("button", "btn btn-small btn-primary", t("projectIntegrity.repair.apply"));
-  apply.type = "button";
-  apply.dataset.action = "apply-repairs";
-  apply.addEventListener("click", () => {
+  const apply = v5Button(t("projectIntegrity.repair.apply"), "is-primary", () => {
     const repairs = selectedKinds(state.selected);
     if (!repairs.length) return;
     options.request({ kind: "repair", repairs, filter: state.filter });
   });
+  apply.dataset.action = "apply-repairs";
   body.append(apply);
 
   function renderList(): void {
@@ -231,11 +230,12 @@ export function addRepairSection(body: HTMLElement, options: DoctorRepairSection
     });
     issueList.replaceChildren();
     if (!visible.length) {
-      issueList.append(el("p", "settings-note", t("projectIntegrity.repair.filter.none")));
+      issueList.append(el("p", "d-empty-inline", t("projectIntegrity.repair.filter.none")));
     }
     for (const issue of visible) {
-      const row = el("p", "settings-note", issueMessage(issue));
+      const row = el("div", "d-list-row doctor-issue-row");
       row.dataset.issueCode = issue.code;
+      row.append(el("span", "d-grow", issueMessage(issue)));
       issueList.append(row);
     }
     const shownRepairs = doctorShownRepairs(options.issues, state.filter);
@@ -258,11 +258,15 @@ export function addRepairSection(body: HTMLElement, options: DoctorRepairSection
     const before = countDoctorIssues(options.issues);
     const after = countDoctorIssues(validateProject(run.project));
     preview.replaceChildren();
-    preview.append(el("h4", "settings-subtitle", t("projectIntegrity.repair.previewTitle")));
-    preview.append(
+    const head = el("div", "d-card-head");
+    head.append(el("span", "d-grow", t("projectIntegrity.repair.previewTitle")));
+    preview.append(head);
+    const pad = el("div", "d-card-pad d-stack");
+    preview.append(pad);
+    pad.append(
       el(
         "p",
-        "settings-note",
+        "d-hint",
         t("projectIntegrity.repair.beforeAfter", {
           beforeErrors: before.errors,
           beforeWarnings: before.warnings,
@@ -272,24 +276,22 @@ export function addRepairSection(body: HTMLElement, options: DoctorRepairSection
       ),
     );
     if (!run.plan.changes.length) {
-      preview.append(el("p", "settings-note", t("projectIntegrity.repair.previewEmpty")));
+      pad.append(el("p", "d-hint", t("projectIntegrity.repair.previewEmpty")));
       return;
     }
-    const rows = el("div", "doctor-change-list");
+    const rows = el("div", "d-list doctor-change-list");
     for (const change of run.plan.changes.slice(0, MAX_PREVIEW_ROWS)) {
-      const row = el("div", "doctor-change-row");
+      const row = el("div", "d-list-row doctor-change-row");
       row.append(
         el("span", "doctor-change-label", changeText(change)),
         el("span", "doctor-change-reason", issueReasonText(change.reason)),
       );
       rows.append(row);
     }
-    preview.append(rows);
+    pad.append(rows);
     const hidden = run.plan.changes.length - MAX_PREVIEW_ROWS;
     if (hidden > 0) {
-      preview.append(
-        el("p", "settings-note", t("projectIntegrity.repair.previewMore", { count: hidden })),
-      );
+      pad.append(el("p", "d-hint", t("projectIntegrity.repair.previewMore", { count: hidden })));
     }
   }
 

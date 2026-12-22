@@ -1,3 +1,4 @@
+export { largeAttachmentDialog, showOutcomeDialog } from "./ui";
 export { sendByEmailFlow, type ShareByEmailHost } from "./controller";
 export {
   ATTACHMENT_WARN_BYTES,

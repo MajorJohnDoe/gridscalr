@@ -494,9 +494,10 @@ Escape routing and destructive-target revalidation
 ([ADR 0017](docs/adr/0017-movable-non-modal-dialogs.md)); its additive V5 layer
 adds the compact `.dlg` shell, top-tab/side-rail/Help navigation, archetype sizes
 and shared `.d-*` primitives in `src/styles/dialogPrimitives.css` and the other
-`dialog*.css` files. The Mängd workspace, Takeoff settings hub, Preferences and
-Project settings use that V5 layer (L2); existing `.modal` dialogs keep their
-legacy shell until the remaining migration layers move them.
+`dialog*.css` files. All 40 Före/Efter dialog pairs use that V5 layer (L2–L4),
+including the recovery, backup, raw-SVG fallback, Help, report-a-problem,
+project-doctor and compare surfaces; the shared host keeps the legacy `.modal`
+builder for compatibility and non-inventory legacy surfaces.
 `src/features/transientOverlay/` owns the monotonic registry that stacks tool
 flyouts, top menus and popovers above the dialog band and routes Escape to the
 topmost surface, so no host is identified by a CSS class name.
@@ -562,10 +563,11 @@ manager, transfer and drag rules live in `model/groups.ts`,
 actions one undo step and local writes immediate. The shared dialog shell lives
 in `features/dialogHost/`: legacy `.modal` construction (`shell.ts`, `surface.ts`)
 and the additive V5 `.dlg` shell, tabs/rails, archetype sizes and `.d-*`
-primitives (`v5Model.ts`, `v5Navigation.ts`, `v5Controls.ts`, `v5Choices.ts`, `src/styles/dialogPrimitives.css`
-and the other `dialog*.css` files), with semantic `--dialog-*` theme roles in
+primitives (`v5Model.ts`, `v5Navigation.ts`, `v5Controls.ts`, `v5Choices.ts`, `src/styles/dialogPrimitives.css`,
+the other `dialog*.css` files and the feature-layer layouts in
+`dialogL3*.css`/`dialogL4*.css`), with semantic `--dialog-*` theme roles in
 `src/styles/tokens.css` and the themes. The workspace pilot keeps
-`src/styles/dialogWorkspace.css` until its migration layer. Schema 34 adds additive `ToolSet.groups` and `ToolChestTool.groupId`;
+`src/styles/dialogWorkspace.css` for non-inventory compatibility. Schema 34 adds additive `ToolSet.groups` and `ToolChestTool.groupId`;
 its deterministic 33 → 34 migration adds nothing, copies remap group ids with
 fresh ids and `copiedFrom`, and duplicate, missing or cross-set group references
 are preserved and reported by the doctor with explicit repairs.

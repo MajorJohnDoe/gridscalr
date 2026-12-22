@@ -48,7 +48,8 @@ export function expectL3Shell(
   root: HTMLElement | null,
   options: {
     className: string;
-    archetype?: "a-std" | "a-form" | "a-prompt" | "a-std-wide" | "a-workspace";
+    archetype?:
+      "a-std" | "a-form" | "a-prompt" | "a-std-wide" | "a-settings" | "a-workspace" | "a-takeoff";
     footer?: number;
   },
 ): HTMLElement {

@@ -145,6 +145,12 @@ function modalButton(modal: HTMLElement, text: string): HTMLButtonElement {
   return button;
 }
 
+function acceptRawConsent(modal: HTMLElement): void {
+  const box = modal.querySelector<HTMLInputElement>(".raw-svg-consent input[type='checkbox']")!;
+  expect(box).not.toBeNull();
+  if (!box.checked) box.click();
+}
+
 function stubCanvasThumbnail(dataUrl = "data:image/png;base64,THUMB") {
   const context = {
     imageSmoothingEnabled: false,
@@ -272,7 +278,11 @@ describe("raw SVG fallback result dialog and confirmation", () => {
     expect(confirm.querySelector("h2")?.textContent).toBe("Use raw SVG fallback?");
     const files = confirm.querySelectorAll(".toolchest-raw-file-item");
     expect(files).toHaveLength(1);
-    expect(files[0].textContent).toBe("Complex.svg");
+    expect(files[0].textContent).toContain("Complex.svg");
+    expect(files[0].querySelector(".toolchest-raw-file-name")?.textContent).toBe("Complex.svg");
+    expect(modalButton(confirm, "Use raw raster fallback").disabled).toBe(true);
+    acceptRawConsent(confirm);
+    expect(modalButton(confirm, "Use raw raster fallback").disabled).toBe(false);
     const text = confirm.textContent ?? "";
     expect(text).toContain("up to 2 MiB");
     expect(text).toContain("content-addressed");
@@ -315,6 +325,7 @@ describe("raw SVG fallback result dialog and confirmation", () => {
     await nextFrame();
     dialog.querySelector<HTMLButtonElement>(".toolchest-raw-fallback-btn")!.click();
     const confirm = await waitForModals(2);
+    acceptRawConsent(confirm);
     modalButton(confirm, "Use raw raster fallback").click();
     await waitForModalCount(1);
     await waitFor(async () => {
@@ -400,14 +411,15 @@ describe("raw SVG fallback result dialog and confirmation", () => {
     await nextFrame();
     dialog.querySelector<HTMLButtonElement>(".toolchest-raw-fallback-btn")!.click();
     const confirm = await waitForModals(2);
+    acceptRawConsent(confirm);
     modalButton(confirm, "Use raw raster fallback").click();
-    const error = await waitFor(() => confirm.querySelector<HTMLElement>(".form-error"));
+    const error = await waitFor(() => confirm.querySelector<HTMLElement>(".d-error"));
     expect(error.getAttribute("role")).toBe("alert");
     expect(error.textContent).toContain("too complex to render within the limits");
     expect(error.textContent).toContain("feTurbulence");
     expect(document.querySelectorAll(".dialog-layer")).toHaveLength(2);
-    expect(document.querySelectorAll(".dialog-layer .dlg")).toHaveLength(1);
-    expect(document.querySelectorAll(".dialog-layer .modal")).toHaveLength(1);
+    expect(document.querySelectorAll(".dialog-layer .dlg")).toHaveLength(2);
+    expect(document.querySelectorAll(".dialog-layer .modal")).toHaveLength(0);
     expect(getProjectToolSets()[0].tools).toEqual([]);
     expect(Object.values(store.project!.assets)).toEqual([]);
     expect(store.canUndo).toBe(false);
@@ -417,6 +429,7 @@ describe("raw SVG fallback result dialog and confirmation", () => {
       height: 12,
       renderer: RAW_SVG_RENDERER_VERSION,
     });
+    acceptRawConsent(confirm);
     modalButton(confirm, "Use raw raster fallback").click();
     await waitForModalCount(1);
     await waitFor(() => dialog.querySelector(".toolchest-svg-result.is-raw-added"));
@@ -444,6 +457,7 @@ describe("raw SVG fallback result dialog and confirmation", () => {
       dialog.querySelector<HTMLButtonElement>(".toolchest-raw-fallback-btn")!.click();
       const confirm = await waitForModals(2);
       await nextFrame();
+      acceptRawConsent(confirm);
       modalButton(confirm, "Use raw raster fallback").click();
       await waitForInspectCall();
       expect(defaultRawSvgInspectClient.inspect).toHaveBeenCalledTimes(1);
@@ -451,7 +465,7 @@ describe("raw SVG fallback result dialog and confirmation", () => {
       else if (mode === "escape") {
         document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
       } else {
-        confirm.querySelector<HTMLButtonElement>(".modal-close")!.click();
+        confirm.querySelector<HTMLButtonElement>(".dlg-close")!.click();
       }
       await waitForModalCount(1);
       pending.resolve({ width: 24, height: 12, renderer: RAW_SVG_RENDERER_VERSION });
@@ -483,13 +497,14 @@ describe("raw SVG fallback result dialog and confirmation", () => {
     await nextFrame();
     dialog.querySelector<HTMLButtonElement>(".toolchest-raw-fallback-btn")!.click();
     const confirm = await waitForModals(2);
+    acceptRawConsent(confirm);
     modalButton(confirm, "Use raw raster fallback").click();
-    const error = await waitFor(() => confirm.querySelector<HTMLElement>(".form-error"));
+    const error = await waitFor(() => confirm.querySelector<HTMLElement>(".d-error"));
     expect(error.getAttribute("role")).toBe("alert");
     expect(error.textContent).toContain("Rendering the SVG took too long.");
     expect(document.querySelectorAll(".dialog-layer")).toHaveLength(2);
-    expect(document.querySelectorAll(".dialog-layer .dlg")).toHaveLength(1);
-    expect(document.querySelectorAll(".dialog-layer .modal")).toHaveLength(1);
+    expect(document.querySelectorAll(".dialog-layer .dlg")).toHaveLength(2);
+    expect(document.querySelectorAll(".dialog-layer .modal")).toHaveLength(0);
     expect(getProjectToolSets()[0].tools).toEqual([]);
     expect(Object.values(store.project!.assets)).toEqual([]);
     expect(store.canUndo).toBe(false);
@@ -498,6 +513,7 @@ describe("raw SVG fallback result dialog and confirmation", () => {
     expect(defaultRawSvgRasterClient.render).toHaveBeenCalledTimes(1);
 
     vi.mocked(defaultRawSvgRasterClient.render).mockResolvedValueOnce(REAL_PNG);
+    acceptRawConsent(confirm);
     modalButton(confirm, "Use raw raster fallback").click();
     await waitForModalCount(1);
     const row = await waitFor(() =>
@@ -549,8 +565,9 @@ describe("raw SVG fallback result dialog and confirmation", () => {
     buttons[0].click();
     const confirm = await waitForModals(2);
     expect(
-      [...confirm.querySelectorAll(".toolchest-raw-file-item")].map((node) => node.textContent),
+      [...confirm.querySelectorAll(".toolchest-raw-file-name")].map((node) => node.textContent),
     ).toEqual(["First.svg"]);
+    acceptRawConsent(confirm);
     modalButton(confirm, "Use raw raster fallback").click();
     await waitForModalCount(1);
     await waitFor(() => dialog.querySelector(".toolchest-svg-result.is-raw-added"));
@@ -593,8 +610,9 @@ describe("raw SVG fallback result dialog and confirmation", () => {
       code: "svgRenderTimeout",
       detail: "",
     });
+    acceptRawConsent(confirm);
     modalButton(confirm, "Använd rå rasterfallback").click();
-    const error = await waitFor(() => confirm.querySelector<HTMLElement>(".form-error"));
+    const error = await waitFor(() => confirm.querySelector<HTMLElement>(".d-error"));
     expect(error.textContent).toContain("Det tog för lång tid att rendera SVG-filen.");
     expect(getProjectToolSets()[0].tools).toEqual([]);
     expect(Object.values(store.project!.assets)).toEqual([]);

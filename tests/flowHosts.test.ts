@@ -319,17 +319,12 @@ describe("createFlowHosts", () => {
   });
 
   it("routes a damaged load report through confirmLoadReport to the repaired-copy save", async () => {
-    let dialogText = "";
     vi.mocked(showModal).mockClear();
-    vi.mocked(showModal).mockImplementationOnce(async (options) => {
-      dialogText = options.body.textContent ?? "";
-      return "save";
-    });
     const fake = fakePorts();
     const hosts = createFlowHosts(fake.ports);
     const project = withTestPageIds(createProject(defaultDocument("Plan.pdf", 1)));
 
-    const outcome = await hosts.documentFlowHost().confirmLoadReport(
+    const pending = hosts.documentFlowHost().confirmLoadReport(
       {
         warnings: [],
         dropped: [{ code: "droppedItem", count: 2 }],
@@ -340,11 +335,17 @@ describe("createFlowHosts", () => {
       project,
       "/tmp/flow-hosts/Plan.gridscalr",
     );
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const dialog = document.querySelector<HTMLElement>(".project-doctor-dialog");
+    expect(dialog).not.toBeNull();
+    // The report reached the V5 doctor dialog in the Loading tab.
+    expect(dialog?.textContent).toContain("droppedItem");
+    expect(showModal).not.toHaveBeenCalled();
+    dialog!.querySelector<HTMLButtonElement>('.dlg-foot button[data-action="save"]')!.click();
+    const outcome = await pending;
 
-    // The report reached the doctor dialog, and saving there went through
-    // projectDoctorHost() to the session port with the "-repaired" suffix.
-    expect(showModal).toHaveBeenCalledTimes(1);
-    expect(dialogText).toContain("droppedItem");
+    // Saving there went through projectDoctorHost() to the session port with
+    // the "-repaired" suffix.
     expect(fake.session.saveProjectCopyOf).toHaveBeenCalledWith(project, "-repaired");
     expect(outcome).toEqual({ decision: "cancel" });
   });

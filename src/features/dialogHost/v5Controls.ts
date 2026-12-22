@@ -106,7 +106,7 @@ export function v5Field(
   options: { hint?: string; className?: string; id?: string } = {},
 ): HTMLElement {
   const wrap = el("div", `d-field${options.className ? ` ${options.className}` : ""}`);
-  const id = options.id ?? control.id ?? `v5-field-${++fieldSequence}`;
+  const id = options.id || control.id || `v5-field-${++fieldSequence}`;
   if (control.hasAttribute("aria-label")) {
     // The control already carries its accessible name; avoid a second label
     // mechanism (axe form-field-multiple-labels) while keeping the visible text.

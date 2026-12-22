@@ -1,6 +1,7 @@
 import { t } from "../../i18n";
-import { showModal } from "../../ui/dialogs";
 import { el } from "../../ui/dom";
+import { icon } from "../../ui/icons";
+import { openDlg, v5Stack } from "../dialogHost";
 import type { RestoreLinkEntry } from "./restoreLinks";
 
 export type RestoreLinkDecision = "relink" | "cancel";
@@ -26,24 +27,33 @@ export async function showRestoreLinkReport(
   entries: readonly RestoreLinkEntry[],
   originPath: string | null,
 ): Promise<RestoreLinkDecision> {
-  const body = el("div", "form-stack");
+  const body = v5Stack("restore-links-body");
   body.append(
     el(
       "p",
-      "modal-message",
+      "d-copy",
       originPath
         ? t("saveIntegrity.restoreLinksIntroOrigin", { count: entries.length, path: originPath })
         : t("saveIntegrity.restoreLinksIntro", { count: entries.length }),
     ),
   );
-  const list = el("div", "form-stack");
-  for (const entry of entries) list.append(el("p", "modal-message", detail(entry)));
-  body.append(list, el("p", "settings-note", t("saveIntegrity.restoreLinksNote")));
-  const value = await showModal({
+  const list = el("div", "d-list");
+  for (const entry of entries) {
+    const row = el("div", "d-list-row restore-links-row");
+    const thumb = el("span", "d-thumb");
+    thumb.setAttribute("aria-hidden", "true");
+    thumb.innerHTML = icon("file", 16);
+    row.append(thumb, el("span", "d-grow", detail(entry)));
+    list.append(row);
+  }
+  body.append(list, el("p", "d-hint", t("saveIntegrity.restoreLinksNote")));
+  const value = await openDlg({
     title: t("saveIntegrity.restoreLinksTitle"),
+    icon: "file",
+    iconTone: "warn",
+    archetype: "form",
+    className: "restore-links-dialog",
     body,
-    wide: true,
-    className: "modal-restore-links",
     actions: [
       { label: t("common.cancel"), value: "cancel", ghost: true },
       { label: t("saveIntegrity.restoreLinksLocate"), value: "relink", primary: true },

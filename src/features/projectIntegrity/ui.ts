@@ -1,8 +1,9 @@
 import { t } from "../../i18n";
 import type { ProjectIssue } from "../../model/integrity";
 import type { Project } from "../../model/types";
-import { confirmDialog, showModal } from "../../ui/dialogs";
+import { confirmDialog } from "../../ui/dialogs";
 import { el } from "../../ui/dom";
+import { openDlg, v5Notice, type DlgSection } from "../dialogHost";
 import type { DoctorLoadReport } from "./doctor";
 import { issueMessage, repairLabel } from "./issueText";
 import type { DoctorIssueFilter } from "./repairFilter";
@@ -39,30 +40,47 @@ function totalItems(project: Project): number {
   return project.layers.reduce((total, layer) => total + layer.items.length, 0);
 }
 
-function addLine(body: HTMLElement, text: string, className = "settings-note"): void {
-  body.append(el("p", className, text));
-}
-
 function addIssueGroup(body: HTMLElement, title: string, issues: readonly ProjectIssue[]): void {
   if (!issues.length) return;
-  body.append(el("h3", "settings-subtitle", title));
+  body.append(el("h4", "d-section-title", title));
+  const list = el("div", "d-list");
   for (const issue of issues) {
-    body.append(el("p", "settings-note", issueMessage(issue)));
+    const row = el("div", "d-list-row");
+    row.append(el("span", "d-grow", issueMessage(issue)));
+    list.append(row);
   }
+  body.append(list);
 }
 
 function addLoadReport(body: HTMLElement, report: DoctorLoadReport): void {
-  if (!report.warnings.length && !report.dropped.length && !report.repaired.length) return;
-  body.append(el("h3", "settings-subtitle", t("projectIntegrity.load.title")));
+  if (!report.warnings.length && !report.dropped.length && !report.repaired.length) {
+    body.append(el("p", "d-hint", t("projectIntegrity.load.empty")));
+    return;
+  }
+  body.append(el("h3", "d-section-title", t("projectIntegrity.load.title")));
+  const lines = el("div", "d-stack");
   for (const key of report.warnings) {
-    addLine(body, t(key as MessageKey));
+    lines.append(el("p", "d-hint", t(key as MessageKey)));
   }
   for (const entry of report.dropped) {
-    addLine(body, t("projectIntegrity.load.dropped", { count: entry.count, code: entry.code }));
+    lines.append(
+      el(
+        "p",
+        "d-hint",
+        t("projectIntegrity.load.dropped", { count: entry.count, code: entry.code }),
+      ),
+    );
   }
   for (const entry of report.repaired) {
-    addLine(body, t("projectIntegrity.load.repaired", { count: entry.count, code: entry.code }));
+    lines.append(
+      el(
+        "p",
+        "d-hint",
+        t("projectIntegrity.load.repaired", { count: entry.count, code: entry.code }),
+      ),
+    );
   }
+  body.append(lines);
 }
 
 /** One doctor view. The controller reopens it after every explicit repair. */
@@ -77,11 +95,13 @@ export async function projectDoctorDialog(
     pending = next;
     closeDialog();
   };
-  const body = el("div", "form-stack");
-  body.append(
+
+  const projectPanel = el("section", "d-stack doctor-panel");
+  projectPanel.append(
+    el("h3", "d-section-title", t("projectIntegrity.doctor.tabProject")),
     el(
       "p",
-      "modal-message",
+      "d-copy",
       t("projectIntegrity.doctor.summary", {
         errors: errors.length,
         warnings: warnings.length,
@@ -90,21 +110,55 @@ export async function projectDoctorDialog(
       }),
     ),
   );
-  if (options.loadReport) addLoadReport(body, options.loadReport);
   if (options.notice) {
-    addLine(
-      body,
-      t("projectIntegrity.repair.applied", {
-        count: options.notice.changed,
-        repairs: options.notice.repairs.map(repairLabel).join(", "),
-      }),
+    projectPanel.append(
+      v5Notice(
+        "success",
+        t("projectIntegrity.repair.applied", {
+          count: options.notice.changed,
+          repairs: options.notice.repairs.map(repairLabel).join(", "),
+        }),
+      ),
     );
   }
   if (!options.issues.length) {
-    addLine(body, t("projectIntegrity.doctor.clean"));
+    projectPanel.append(el("p", "d-copy", t("projectIntegrity.doctor.clean")));
   }
+  if (!options.repairs.length) {
+    addIssueGroup(projectPanel, t("projectIntegrity.severity.error"), errors);
+    addIssueGroup(projectPanel, t("projectIntegrity.severity.warning"), warnings);
+  }
+
+  const sourcesPanel = el("section", "d-stack doctor-panel");
+  if (options.sources) {
+    addDoctorSources(sourcesPanel, {
+      snapshot: options.sources,
+      notice: options.sourceNotice,
+      canChange: options.canChangeSources ?? false,
+      canRelink: options.canRelinkSources ?? false,
+      canCopy: options.canCopySources ?? false,
+      request,
+    });
+  } else {
+    sourcesPanel.append(
+      el("h3", "d-section-title", t("projectIntegrity.sources.title")),
+      el("p", "d-hint", t("projectIntegrity.sources.unchecked")),
+    );
+  }
+
+  const loadPanel = el("section", "d-stack doctor-panel");
+  if (options.loadReport) {
+    addLoadReport(loadPanel, options.loadReport);
+  } else {
+    loadPanel.append(
+      el("h3", "d-section-title", t("projectIntegrity.load.title")),
+      el("p", "d-hint", t("projectIntegrity.load.empty")),
+    );
+  }
+
+  const repairsPanel = el("section", "d-stack doctor-panel");
   if (options.repairs.length) {
-    addRepairSection(body, {
+    addRepairSection(repairsPanel, {
       project: options.project,
       issues: options.issues,
       repairs: options.repairs,
@@ -112,17 +166,44 @@ export async function projectDoctorDialog(
       request,
     });
   } else {
-    addIssueGroup(body, t("projectIntegrity.severity.error"), errors);
-    addIssueGroup(body, t("projectIntegrity.severity.warning"), warnings);
+    repairsPanel.append(
+      el("h3", "d-section-title", t("projectIntegrity.doctor.tabRepairs")),
+      el("p", "d-hint", t("projectIntegrity.repair.none")),
+    );
   }
-  addDoctorSources(body, {
-    snapshot: options.sources,
-    notice: options.sourceNotice,
-    canChange: options.canChangeSources ?? false,
-    canRelink: options.canRelinkSources ?? false,
-    canCopy: options.canCopySources ?? false,
-    request,
-  });
+
+  const sourceCount = options.sources
+    ? options.sources.statuses.length + options.sources.orphans.length
+    : 0;
+  const sections: DlgSection[] = [
+    {
+      id: "project",
+      label: t("projectIntegrity.doctor.tabProject"),
+      icon: "activity",
+      panel: projectPanel,
+      ...(options.issues.length ? { count: String(options.issues.length) } : {}),
+    },
+    {
+      id: "sources",
+      label: t("projectIntegrity.doctor.tabSources"),
+      icon: "folder",
+      panel: sourcesPanel,
+      ...(sourceCount ? { count: String(sourceCount) } : {}),
+    },
+    {
+      id: "load",
+      label: t("projectIntegrity.doctor.tabLoad"),
+      icon: "file",
+      panel: loadPanel,
+    },
+    {
+      id: "repairs",
+      label: t("projectIntegrity.doctor.tabRepairs"),
+      icon: "refresh",
+      panel: repairsPanel,
+      ...(options.repairs.length ? { count: String(options.repairs.length) } : {}),
+    },
+  ];
 
   const actions = [
     { label: t("common.cancel"), value: "cancel", ghost: true },
@@ -154,11 +235,14 @@ export async function projectDoctorDialog(
     save.primary = true;
   }
 
-  const value = await showModal({
+  const value = await openDlg({
     title: t("projectIntegrity.doctor.title"),
     subtitle: options.project.name,
-    body,
-    wide: true,
+    icon: "activity",
+    archetype: "settings",
+    height: "settings",
+    className: "project-doctor-dialog",
+    sections,
     actions,
     onMount: (_modal, close) => {
       closeDialog = close;

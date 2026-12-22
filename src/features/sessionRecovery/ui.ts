@@ -1,6 +1,6 @@
 import { formatDate } from "../../i18n/format";
 import { t } from "../../i18n";
-import { showModal } from "../../ui/dialogs";
+import { openDlg, v5Notice, v5Stack } from "../dialogHost";
 import { el } from "../../ui/dom";
 import { icon } from "../../ui/icons";
 import type { LeaseState, ProjectLease } from "./lease";
@@ -15,15 +15,12 @@ export async function leaseConflictDialog(
   lease: ProjectLease,
   projectName: string,
 ): Promise<LeaseChoice> {
-  const body = el("div", "modal-message-row");
-  const callout = el("div", "modal-callout warning");
-  callout.innerHTML = icon("warning", 20);
-  const text = el("div", "modal-message-text");
-  text.append(el("p", "modal-message", t("sessionRecovery.lease.message", { name: projectName })));
-  text.append(
+  const body = v5Stack();
+  body.append(
+    v5Notice("warn", t("sessionRecovery.lease.message", { name: projectName })),
     el(
       "p",
-      "settings-note",
+      "d-hint",
       t("sessionRecovery.lease.detail", {
         host: lease.hostLabel,
         time: formatDate(lease.openedAt, { dateStyle: "medium", timeStyle: "short" }),
@@ -31,9 +28,12 @@ export async function leaseConflictDialog(
       }),
     ),
   );
-  body.append(callout, text);
-  const value = await showModal({
+  const value = await openDlg({
     title: t("sessionRecovery.lease.title"),
+    icon: "warning",
+    iconTone: "warn",
+    archetype: "prompt",
+    className: "lease-conflict-dialog",
     body,
     actions: [
       { label: t("common.cancel"), value: "cancel", ghost: true },

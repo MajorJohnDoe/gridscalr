@@ -15,6 +15,8 @@ export interface DialogShellInput {
   title: string;
   subtitle?: string;
   icon?: string;
+  /** Optional semantic tone on the compact V5 header icon tile. */
+  iconTone?: "warn" | "danger";
   headerActions?: readonly HTMLElement[];
   className?: string;
   wide?: boolean;
@@ -84,7 +86,7 @@ function buildDlgShell(input: DialogShellInput, close: HTMLButtonElement): Dialo
   const root = el("div", className);
   const header = el("div", "dlg-head");
   if (input.icon) {
-    const tile = el("div", "dlg-icon");
+    const tile = el("div", `dlg-icon${input.iconTone ? ` is-${input.iconTone}` : ""}`);
     tile.setAttribute("aria-hidden", "true");
     tile.innerHTML = icon(input.icon, 18);
     header.append(tile);

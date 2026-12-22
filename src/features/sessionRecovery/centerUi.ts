@@ -1,7 +1,7 @@
 import { t } from "../../i18n";
 import { formatDate, formatNumber } from "../../i18n/format";
-import { showModal } from "../../ui/dialogs";
 import { el } from "../../ui/dom";
+import { nextDlgNavIndex, openDlg, v5Empty, v5Notice, v5Stack, v5TableHead } from "../dialogHost";
 import type { RecoverableEntry } from "./recovery";
 import type { RecoveryKind } from "./record";
 import { RECOVERY_BUDGET, recoveryBudgetBar, serializedBytes } from "./budget";
@@ -40,42 +40,56 @@ function instanceLabel(entry: RecoverableEntry): string {
   });
 }
 
-function entryRow(entry: RecoverableEntry, selected: string | null): HTMLElement {
-  const row = el("label", "recovery-row");
-  row.dataset.recordId = entry.record.id;
+function statePill(entry: RecoverableEntry): HTMLElement {
+  const kind =
+    entry.state === "current"
+      ? "is-success"
+      : entry.state === "older" || entry.state === "unknown"
+        ? "is-warn"
+        : "is-neutral";
+  return el("span", `d-pill ${kind}`, t(baseVersionLabelKey(entry.state)));
+}
+
+function entryRow(entry: RecoverableEntry, selected: string | null): HTMLTableRowElement {
+  const tr = el("tr", "recovery-row");
+  tr.dataset.recordId = entry.record.id;
+  if (entry.record.id === selected) tr.classList.add("is-selected");
+  const record = el("td");
+  const label = el("label", "d-check recovery-select");
   const radio = el("input");
   radio.type = "radio";
   radio.name = "recovery-center-choice";
   radio.value = entry.record.id;
   radio.checked = entry.record.id === selected;
-  const text = el("span", "recovery-row-text");
-  const heading = el("span", "recovery-row-heading");
-  heading.append(el("strong", "", entryTitle(entry)));
-  const badge = el("span", `recovery-badge is-${entry.state}`);
-  badge.textContent = t(baseVersionLabelKey(entry.state));
-  heading.append(badge);
-  text.append(
-    heading,
+  label.append(radio, el("span", "d-strong", entryTitle(entry)));
+  record.append(label);
+  const kind = entry.record.kind === "checkpoint" ? "checkpoint" : "autosave";
+  const typeCell = el("td");
+  typeCell.append(
     el(
       "span",
-      "recovery-row-meta",
-      t("recoveryCenter.entryMeta", {
-        time: formatDate(entry.record.savedAt, { dateStyle: "medium", timeStyle: "short" }),
-        size: formatBytes(serializedBytes(entry.record)),
-      }),
+      `d-pill${kind === "autosave" ? " is-accent" : ""}`,
+      t(kind === "autosave" ? "recoveryCenter.autosaveLabel" : "recoveryCenter.checkpointLabel"),
     ),
   );
-  row.append(radio, text);
-  return row;
+  const stateCell = el("td");
+  stateCell.append(statePill(entry));
+  tr.append(
+    record,
+    typeCell,
+    el("td", "", formatDate(entry.record.savedAt, { dateStyle: "medium", timeStyle: "short" })),
+    el("td", "num", formatBytes(serializedBytes(entry.record))),
+    stateCell,
+  );
+  return tr;
 }
 
 function projectSection(group: RecoveryProjectGroup, selected: string | null): HTMLElement {
-  const section = el("section", "recovery-project");
-  const header = el("div", "recovery-project-header");
-  header.append(el("h3", "recovery-project-title", group.projectName));
+  const section = el("section", "d-card recovery-project");
+  const header = el("div", "d-card-head recovery-project-header");
   const path = el(
-    "p",
-    "recovery-project-path",
+    "span",
+    "d-hint recovery-project-path",
     group.projectPath ?? t("recoveryCenter.unsavedPath"),
   );
   if (group.projectPath) path.title = group.projectPath;
@@ -85,27 +99,46 @@ function projectSection(group: RecoveryProjectGroup, selected: string | null): H
     0,
   );
   header.append(
-    path,
+    el("h3", "d-grow recovery-project-title", group.projectName),
     el(
-      "p",
-      "recovery-project-size",
+      "span",
+      "d-pill recovery-project-size",
       t("recoveryCenter.projectStored", { size: formatBytes(bytes) }),
     ),
   );
-  section.append(header);
+  const pad = el("div", "d-card-pad");
+  pad.append(path);
   for (const instance of group.instances) {
-    section.append(el("h4", "recovery-instance-title", instanceLabel(instance.entries[0])));
-    const list = el("div", "recovery-list");
-    for (const entry of instance.entries) list.append(entryRow(entry, selected));
-    section.append(list);
+    pad.append(
+      el("h4", "d-section-title recovery-instance-title", instanceLabel(instance.entries[0])),
+    );
+    const table = el("table", "d-table recovery-list");
+    const thead = el("thead");
+    thead.append(
+      v5TableHead([
+        t("recoveryCenter.recordColumn"),
+        t("recoveryCenter.typeColumn"),
+        t("recoveryCenter.savedColumn"),
+        t("recoveryCenter.sizeColumn"),
+        t("recoveryCenter.stateColumn"),
+      ]),
+    );
+    const tbody = el("tbody");
+    for (const entry of instance.entries) tbody.append(entryRow(entry, selected));
+    table.append(thead, tbody);
+    const wrap = el("div", "d-table-wrap");
+    wrap.append(table);
+    pad.append(wrap);
   }
+  section.append(header, pad);
   return section;
 }
 
 function budgetBar(entries: readonly RecoverableEntry[]): HTMLElement {
   const bar = recoveryBudgetBar(entries.map((entry) => entry.record));
-  const wrap = el("div", "recovery-budget");
-  const track = el("div", "recovery-budget-bar");
+  const wrap = el("div", "d-card recovery-budget");
+  const pad = el("div", "d-card-pad d-stack");
+  const track = el("div", "d-progress recovery-budget-bar");
   track.setAttribute("role", "progressbar");
   track.setAttribute("aria-label", t("recoveryCenter.budgetBarLabel"));
   track.setAttribute("aria-valuemin", "0");
@@ -118,10 +151,10 @@ function budgetBar(entries: readonly RecoverableEntry[]): HTMLElement {
   checkpoint.style.width = `${bar.checkpointPercent}%`;
   checkpoint.title = `${t("recoveryCenter.checkpointLabel")}: ${formatBytes(bar.checkpointBytes)}`;
   track.append(autosave, checkpoint);
-  wrap.append(
+  pad.append(
     el(
       "p",
-      "recovery-storage",
+      "d-hint recovery-storage",
       t("recoveryCenter.storageUsage", {
         used: formatBytes(bar.totalBytes),
         budget: formatBytes(RECOVERY_BUDGET.totalBytes),
@@ -129,7 +162,21 @@ function budgetBar(entries: readonly RecoverableEntry[]): HTMLElement {
     ),
     track,
   );
+  wrap.append(pad);
   return wrap;
+}
+
+function howItWorks(): HTMLElement {
+  const how = el("details", "d-card recovery-how");
+  how.append(el("summary", "d-card-head", t("recoveryCenter.howItWorks")));
+  const howBody = el("div", "d-card-pad d-stack");
+  howBody.append(
+    el("p", "d-hint", t("recoveryCenter.autosaveExplanation")),
+    el("p", "d-hint", t("recoveryCenter.checkpointExplanation")),
+    el("p", "d-hint", t("recoveryCenter.budgetNote")),
+  );
+  how.append(howBody);
+  return how;
 }
 
 /**
@@ -150,41 +197,29 @@ export async function openRecoveryCenter(
     options.selectedId && findCenterEntry(allGroups, options.selectedId)
       ? options.selectedId
       : null;
-  const body = el("div", "form-stack recovery-center");
-  body.append(el("p", "modal-message", t("recoveryCenter.intro")));
+  const body = v5Stack("recovery-center");
+  body.append(el("p", "d-copy", t("recoveryCenter.intro")));
   body.append(budgetBar(entries));
 
   if (!entries.length) {
-    const empty = el("div", "recovery-empty");
-    empty.append(
-      el("strong", "", t("recoveryCenter.emptyTitle")),
-      el("p", "settings-note", t("recoveryCenter.emptyNote")),
-    );
+    const empty = v5Empty("refresh", t("recoveryCenter.emptyTitle"), t("recoveryCenter.emptyNote"));
+    empty.classList.add("recovery-empty");
     body.append(empty);
-    await showModal({
+    await openDlg({
       title: t("recoveryCenter.title"),
       subtitle: t("recoveryCenter.subtitle"),
+      icon: "refresh",
+      archetype: "standard",
+      className: "recovery-center-dialog recovery-center",
       body,
-      wide: true,
-      className: "modal-recovery-center",
-      actions: options.fromPreferences
-        ? []
-        : [{ label: t("common.close"), value: "close", primary: true }],
+      actions: options.fromPreferences ? [] : [{ label: t("common.close"), value: "close" }],
     });
     return { action: "cancel", record: null };
   }
 
-  const how = el("details", "recovery-how");
-  const howBody = el("div", "recovery-how-body");
-  howBody.append(
-    el("p", "settings-note", t("recoveryCenter.autosaveExplanation")),
-    el("p", "settings-note", t("recoveryCenter.checkpointExplanation")),
-    el("p", "settings-note", t("recoveryCenter.budgetNote")),
-  );
-  how.append(el("summary", "", t("recoveryCenter.howItWorks")), howBody);
-  body.append(how);
+  body.append(howItWorks());
 
-  const tabs = el("div", "recovery-tabs");
+  const tabs = el("div", "d-seg recovery-tabs");
   tabs.setAttribute("role", "tablist");
   tabs.setAttribute("aria-label", t("recoveryCenter.title"));
   const tabButtons = new Map<RecoveryKind, HTMLButtonElement>();
@@ -195,19 +230,37 @@ export async function openRecoveryCenter(
       t(kind === "autosave" ? "recoveryCenter.tabAutosaves" : "recoveryCenter.tabCheckpoints"),
     );
     button.type = "button";
+    button.id = `recovery-tab-${kind}`;
     button.setAttribute("role", "tab");
+    button.setAttribute("aria-controls", "recovery-center-list");
     button.dataset.kind = kind;
     tabButtons.set(kind, button);
     tabs.append(button);
   }
+  tabs.addEventListener("keydown", (event) => {
+    const kinds = ["autosave", "checkpoint"] as const;
+    const nextIndex = nextDlgNavIndex(kinds.indexOf(tab), kinds.length, event.key, "horizontal");
+    if (nextIndex === null) return;
+    event.preventDefault();
+    tab = kinds[nextIndex];
+    selected = null;
+    renderList();
+    tabButtons.get(tab)?.focus();
+  });
   body.append(tabs);
 
-  const list = el("div", "recovery-groups");
-  const warning = el("p", "recovery-warning hidden");
+  const list = el("div", "recovery-groups d-stack");
+  list.id = "recovery-center-list";
+  list.setAttribute("role", "tabpanel");
+  list.tabIndex = 0;
+  const warningText = el("span", "recovery-warning-text", "");
+  const warning = v5Notice("warn", warningText);
+  warning.classList.add("recovery-warning");
+  warning.hidden = true;
   const showWarning = (state: RecoverableEntry["state"]): void => {
     const needed = needsRestoreConfirmation(state);
-    warning.classList.toggle("hidden", !needed);
-    warning.textContent = needed
+    warning.hidden = !needed;
+    warningText.textContent = needed
       ? t("recoveryCenter.olderWarning", { state: t(baseVersionLabelKey(state)) })
       : "";
   };
@@ -227,9 +280,10 @@ export async function openRecoveryCenter(
     list.replaceChildren();
     const visible = entriesForKind(entries, tab);
     if (!visible.length) {
-      const empty = el("p", "recovery-empty-tab");
-      empty.textContent = t(
-        tab === "autosave" ? "recoveryCenter.emptyAutosaves" : "recoveryCenter.emptyCheckpoints",
+      const empty = el(
+        "p",
+        "d-empty-inline recovery-empty-tab",
+        t(tab === "autosave" ? "recoveryCenter.emptyAutosaves" : "recoveryCenter.emptyCheckpoints"),
       );
       list.append(empty);
     } else {
@@ -241,6 +295,8 @@ export async function openRecoveryCenter(
       const active = kind === tab;
       button.classList.toggle("is-active", active);
       button.setAttribute("aria-selected", String(active));
+      button.tabIndex = active ? 0 : -1;
+      if (active) list.setAttribute("aria-labelledby", button.id);
     }
     showWarning(selected ? (findCenterEntry(allGroups, selected)?.state ?? "current") : "current");
     syncActions();
@@ -250,6 +306,9 @@ export async function openRecoveryCenter(
     const target = event.target;
     if (!(target instanceof HTMLInputElement)) return;
     selected = target.value;
+    for (const row of list.querySelectorAll<HTMLElement>(".recovery-row")) {
+      row.classList.toggle("is-selected", row.dataset.recordId === selected);
+    }
     showWarning(findCenterEntry(allGroups, selected)?.state ?? "current");
     syncActions();
   });
@@ -268,19 +327,20 @@ export async function openRecoveryCenter(
     { label: t("recoveryCenter.deleteSelected"), value: "delete", danger: true },
     { label: t("recoveryCenter.restoreSelected"), value: "restore", primary: true },
   ];
-  const value = await showModal({
+  const value = await openDlg({
     title: t("recoveryCenter.title"),
     subtitle: t("recoveryCenter.subtitle"),
+    icon: "refresh",
+    archetype: "standard",
+    className: "recovery-center-dialog recovery-center",
     body,
-    wide: true,
-    className: "modal-recovery-center",
     actions,
     onMount: (modal) => {
       restoreButton = modal.querySelector<HTMLButtonElement>(
-        '.modal-footer button[data-action="restore"]',
+        '.dlg-foot button[data-action="restore"]',
       );
       deleteButton = modal.querySelector<HTMLButtonElement>(
-        '.modal-footer button[data-action="delete"]',
+        '.dlg-foot button[data-action="delete"]',
       );
       syncActions();
     },

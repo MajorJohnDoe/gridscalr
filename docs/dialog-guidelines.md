@@ -1,8 +1,10 @@
 # Dialog design guidelines
 
-**Status:** V5 shared standard · 2026-12-22 · shared layer landed in L1 (#649),
-L2 migrated the Mängd workspace, Takeoff settings hub, Preferences and Project
-settings; remaining dialogs migrate in L3–L4.
+**Status:** V5 shared standard · 2026-12-22 · shared layer landed in L1 (#649);
+L2 migrated Mängd, Takeoff settings, Preferences and Project settings; L3
+migrated the Group 3–4 forms, editors and file flows; L4 migrated the Group 5–6
+messages, recovery, Help, report and diagnostics surfaces. All 40 Före/Efter
+pairs now use `.dlg`.
 
 This document is the visual and interaction language for every dialog in
 GridScalr. It follows the approved V5 Före/Efter mockup and the shared
@@ -10,8 +12,10 @@ implementation in `src/styles/dialogPrimitives.css`, `dialogActions.css`,
 `dialogControls.css`, `dialogChoices.css`, `dialogCards.css`,
 `dialogStatus.css`, `dialogNavigation.css`, `dialogPatterns.css`,
 `dialogDetails.css`, `dialogWorkspacePatterns.css` and
-`dialogWorkspaceGallery.css`. Legacy `.modal` styles remain migration debt
-until the remaining dialogs move onto `.dlg` and the `.d-*` primitives.
+`dialogWorkspaceGallery.css`, with feature-layer layouts in
+`dialogL3.css`/`dialogL3Pieces.css` and `dialogL4.css`/`dialogL4Pieces.css`.
+Legacy `.modal` styles remain compatibility fallback for non-inventory
+surfaces until they move onto `.dlg` and the `.d-*` primitives.
 
 [ADR 0017](adr/0017-movable-non-modal-dialogs.md) remains authoritative for
 **behaviour**: every dialog with a close control is a movable, non-modal desktop
@@ -423,8 +427,19 @@ to the viewport with a 16–32 px margin and keep the header reachable.
   mutually exclusive values, and a search field in Data; footer has only Close.
 - **Projektinställningar / Mängdning – inställningar / Projektdiagnostik:**
   1000 × 640 px; Projektinställningar keeps the 5-category side rail;
-  Mängdning – inställningar and Projektdiagnostik use top tabs for 4 sections.
-- **Hjälp:** 780 × 600 px with the 196 px chapter rail and reading pane.
+  Mängdning – inställningar and Projektdiagnostik use top tabs for 4 sections
+  (`Objects`/`Fields`/`Tables`/`Key figures` and
+  `Project`/`Sources`/`Loading`/`Repairs` respectively).
+- **Hjälp:** 780 × 600 px with the 196 px chapter/content rail (five topic tabs
+  and the current topic's table of contents) and reading pane with its search
+  toolbar and image lightbox.
+- **Återställningscenter / Säkerhetskopior / Konfliktkopior:** 720 px standard
+  dialogs using inset tables, radio selection rows, state pill/notice and
+  footer actions only; the recovery center switches autosaves and checkpoints
+  with its tablist.
+- **Projektet har ändrats på disken / Jämför med versionen på disk:** 720 px
+  standard dialogs with side-by-side version cards, a single read-only diff
+  card and footer actions (compare/close only on the comparison).
 
 ## 11. Pull-request checklist
 

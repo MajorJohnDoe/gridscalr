@@ -87,43 +87,43 @@ describe("help content locale selection", () => {
     await setLanguagePreference("sv");
     openHelp("workflows");
     expect(document.querySelector(".help-fallback-note")).toBeNull();
-    expect(document.querySelector(".modal-help")?.textContent).toContain("Arbetsflöden");
-    expect(document.querySelector(".modal-help")?.textContent).toContain("Drifttekniker");
+    expect(document.querySelector(".help-dialog")?.textContent).toContain("Arbetsflöden");
+    expect(document.querySelector(".help-dialog")?.textContent).toContain("Drifttekniker");
 
     await setLanguagePreference("en");
     expect(document.querySelector(".help-fallback-note")).toBeNull();
-    expect(document.querySelector(".modal-help")?.textContent).toContain("Workflows");
+    expect(document.querySelector(".help-dialog")?.textContent).toContain("Workflows");
 
-    document.querySelector(".modal-help")?.remove();
+    document.querySelector(".help-dialog")?.remove();
   });
 
   it("renders the Swedish shortcuts without a fallback note", async () => {
     await setLanguagePreference("sv");
     openHelp("shortcuts");
     expect(document.querySelector(".help-fallback-note")).toBeNull();
-    expect(document.querySelector(".modal-help")?.textContent).toContain("Kortkommandon");
-    document.querySelector(".modal-help")?.remove();
+    expect(document.querySelector(".help-dialog")?.textContent).toContain("Kortkommandon");
+    document.querySelector(".help-dialog")?.remove();
 
     await setLanguagePreference("en");
     openHelp("shortcuts");
     expect(document.querySelector(".help-fallback-note")).toBeNull();
-    expect(document.querySelector(".modal-help")?.textContent).toContain("Keyboard shortcuts");
-    document.querySelector(".modal-help")?.remove();
+    expect(document.querySelector(".help-dialog")?.textContent).toContain("Keyboard shortcuts");
+    document.querySelector(".help-dialog")?.remove();
   });
 
   it("renders no fallback note for English or for the localized Swedish guide", async () => {
     await setLanguagePreference("en");
     openHelp("guide");
     expect(document.querySelector(".help-fallback-note")).toBeNull();
-    document.querySelector(".modal-help")?.remove();
+    document.querySelector(".help-dialog")?.remove();
 
     await setLanguagePreference("sv");
     openHelp("guide");
     expect(document.querySelector(".help-fallback-note")).toBeNull();
-    expect(document.querySelector(".modal-help")?.textContent).toContain(
+    expect(document.querySelector(".help-dialog")?.textContent).toContain(
       "Användarguide för GridScalr",
     );
-    document.querySelector(".modal-help")?.remove();
+    document.querySelector(".help-dialog")?.remove();
   });
 });
 

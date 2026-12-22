@@ -13,7 +13,10 @@ import {
   openDemoProject,
   openMarkupsItem,
   openPlacedTableInspector,
+  openProjectDoctorDialog,
   openRawSvgFallbackResultDialog,
+  openRecoveryCenterFromPreferences,
+  openReportProblemDialog,
   openScheduleBuilder,
   openScheduleCsvImport,
   openSchedulePlacementDialog,
@@ -283,6 +286,39 @@ try {
   }
   await page.keyboard.press("Escape");
   await preferences.waitFor({ state: "detached" });
+
+  // L4 reading and recovery surfaces.
+  await page.keyboard.press("F1");
+  const helpDialog = page.locator(".help-dialog");
+  await helpDialog.waitFor();
+  await collect("help-dialog", ".help-dialog");
+  await page.keyboard.press("Escape");
+  await helpDialog.waitFor({ state: "detached" });
+
+  const recoveryCenter = await openRecoveryCenterFromPreferences(page);
+  await collect("recovery-center", ".recovery-center-dialog");
+  await page.keyboard.press("Escape");
+  await recoveryCenter.waitFor({ state: "detached" });
+  await page.keyboard.press("Escape");
+  await page.getByRole("dialog", { name: "Preferences" }).waitFor({ state: "detached" });
+
+  const reportDialog = await openReportProblemDialog(page);
+  await collect("report-problem", ".report-problem-dialog");
+  await page.keyboard.press("Escape");
+  await reportDialog.waitFor({ state: "detached" });
+
+  const doctor = await openProjectDoctorDialog(page);
+  for (const [index, surface] of [
+    "project-doctor",
+    "project-doctor-sources",
+    "project-doctor-load",
+    "project-doctor-repairs",
+  ].entries()) {
+    if (index > 0) await doctor.locator('.dlg-tab[role="tab"]').nth(index).click();
+    await collect(surface, ".project-doctor-dialog");
+  }
+  await page.keyboard.press("Escape");
+  await doctor.waitFor({ state: "detached" });
 
   await page.keyboard.press("Control+Alt+q");
   const quantities = page.getByRole("dialog");

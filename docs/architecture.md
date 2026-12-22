@@ -253,9 +253,11 @@ src/
   styles/dialogL3.css    V5 L3 form, register, editor and file-flow layouts
   styles/dialogL3Pieces.css V5 L3 icon pickers, sheet grids, progress and previews
   styles/dialogL3Compat.css V5 L3 legacy-class compatibility overrides after all dialog/feature styles (chrome/status/perf/responsive follow)
+  styles/dialogL4.css    V5 L4 prompts, recovery/backup tables, Help rail and report-problem layout
+  styles/dialogL4Pieces.css V5 L4 Help markdown/About prose and project doctor repair/source sections
   styles/projectImport.css project page import picker and source-document groups
   styles/markups.css     Markups panel, revision compare and text search
-  styles/help.css        help dialog, search, TOC and image lightbox
+  styles/help.css        help image lightbox (dialog layout lives in dialogL4.css)
   styles/popovers.css    tool flyouts, Canvas options and the measurement flyout
   styles/reference.css   reference page navigation and follow-primary control
   styles/status.css      status, storage and welcome details
@@ -294,7 +296,8 @@ src/
   ui/menus/fileMenu.ts   grouped File menu: project, import, compare, share, export and maintenance
   ui/menus/menuItems.ts  shared menu item types and the action and separator factories
   ui/windowChrome.ts     minimize, maximize and close controls for the custom title row
-  ui/helpDialog.ts       bundled Markdown help, search, table of contents and image lightbox
+  ui/helpDialog.ts       bundled Markdown help, topic rail, search, table of contents and image lightbox
+  ui/helpAbout.ts        Help About pane and the shared image lightbox builder
   ui/settingsDialog.ts   settings dialog orchestrator
   ui/settings/           project, storage, metadata, scale, units, labels, display and stamps sections
   ui/settings/autosave.ts Preferences → Data autosave controls
