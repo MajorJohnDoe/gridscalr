@@ -19,22 +19,6 @@ export function dialogCard(): HTMLElement {
   return el("div", "d-card settings-card");
 }
 
-export function dialogCardHead(
-  label: string,
-  iconName?: string,
-  trailing?: HTMLElement,
-): HTMLElement {
-  const head = el("div", "d-card-head");
-  if (iconName) {
-    const mark = el("span", "d-card-head-icon");
-    mark.innerHTML = icon(iconName, 14);
-    head.append(mark);
-  }
-  head.append(el("span", "d-grow", label));
-  if (trailing) head.append(trailing);
-  return head;
-}
-
 export function dialogCardPad(): HTMLElement {
   return el("div", "d-card-pad");
 }
@@ -43,26 +27,6 @@ export function dialogActions(...children: HTMLElement[]): HTMLElement {
   const wrap = el("div", "d-inline settings-actions");
   wrap.append(...children);
   return wrap;
-}
-
-export function dialogNotice(
-  content: string | Node,
-  kind: "info" | "warn" | "danger" | "success" = "info",
-): HTMLElement {
-  const notice = el("div", `d-notice${kind === "info" ? "" : ` is-${kind}`}`);
-  const iconName = kind === "danger" ? "warning" : kind === "warn" ? "warning" : "info";
-  const mark = el("span", "d-notice-icon");
-  mark.innerHTML = icon(iconName, 16);
-  mark.setAttribute("aria-hidden", "true");
-  const body = el("span");
-  if (typeof content === "string") body.textContent = content;
-  else body.append(content);
-  notice.append(mark, body);
-  return notice;
-}
-
-export function dialogPill(label: string, tone = "neutral"): HTMLElement {
-  return el("span", `d-pill${tone === "neutral" ? " is-neutral" : ` is-${tone}`}`, label);
 }
 
 export function dialogButton(label: string, variant = ""): HTMLButtonElement {
@@ -84,7 +48,7 @@ export function dialogCheckRow(
   onChange: (checked: boolean) => void,
   options: { help?: string; ariaLabel?: string } = {},
 ): HTMLElement {
-  const row = el("label", "d-row settings-check-row");
+  const row = el("label", "d-row d-check settings-check-row");
   const text = el("span", "d-row-text");
   text.append(el("span", "d-row-title", label));
   if (options.help) text.append(el("span", "d-row-help", options.help));

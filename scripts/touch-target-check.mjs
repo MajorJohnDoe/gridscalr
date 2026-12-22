@@ -250,6 +250,37 @@ try {
   const preferences = page.getByRole("dialog", { name: "Preferences" });
   await preferences.waitFor();
   await collect("preferences", ".preferences-window");
+  // Data owns the autosave switches and interval segmented control; the
+  // default General category alone never measured those coarse targets.
+  await preferences.locator('.d-cat[data-section="data"]').click();
+  await preferences.locator('[data-settings-panel="data"]').waitFor({ state: "visible" });
+  await collect("preferences-data", ".preferences-window");
+  const dataTargets = await page.evaluate(() =>
+    [
+      ...document.querySelectorAll(
+        '.preferences-window button[role="switch"], .preferences-window .segmented-btn',
+      ),
+    ].map((node) => {
+      const box = node.getBoundingClientRect();
+      return {
+        className: node.className,
+        width: Math.round(box.width * 10) / 10,
+        height: Math.round(box.height * 10) / 10,
+      };
+    }),
+  );
+  assert.equal(
+    dataTargets.length,
+    5,
+    "Preferences Data should expose two switches and three interval buttons",
+  );
+  for (const target of dataTargets) {
+    assert.ok(
+      target.width >= 44 && target.height >= 44,
+      `Preferences Data ${target.className} is ${target.width}×${target.height} px; ` +
+        "V5 coarse targets require 44×44",
+    );
+  }
   await page.keyboard.press("Escape");
   await preferences.waitFor({ state: "detached" });
 

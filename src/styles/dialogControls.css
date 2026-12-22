@@ -168,6 +168,26 @@
   accent-color: var(--dialog-accent);
 }
 
+.d-row.d-check input[type="checkbox"],
+.d-row.d-check input[type="radio"] {
+  margin: 0;
+}
+
+.d-check input[type="checkbox"]:focus-visible,
+.d-check input[type="radio"]:focus-visible {
+  outline: 2px solid var(--dialog-accent);
+  outline-offset: 2px;
+}
+
+.d-check:has(input:disabled) {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.d-check input:disabled {
+  cursor: not-allowed;
+}
+
 .d-check strong {
   display: block;
   color: var(--dialog-text);

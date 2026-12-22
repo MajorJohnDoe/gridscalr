@@ -52,7 +52,7 @@ export function objectsSection(focusId?: string): HTMLElement {
     t("takeoffSettings.objects.searchPlaceholder"),
   );
   const search = searchControl.input;
-  search.classList.add("takeoff-object-search");
+  searchControl.element.classList.add("takeoff-object-search");
   search.addEventListener("input", () => {
     searchQuery = search.value;
     renderList();

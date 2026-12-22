@@ -335,4 +335,38 @@
     min-width: 44px;
     min-height: 44px;
   }
+
+  /*
+   * Data-section switches keep their 40 × 24 visual track centred in a
+   * 44 × 44 hit target; the segmented buttons grow to the same square.
+   */
+  .dlg .switch {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: transparent;
+  }
+
+  .dlg .switch .switch-track {
+    box-sizing: border-box;
+    width: 40px;
+    height: 24px;
+    margin: 10px auto;
+    border: 1px solid var(--dialog-border);
+    border-radius: var(--radius-pill);
+    background: var(--dialog-inset);
+  }
+
+  .dlg .switch[aria-checked="true"] .switch-track {
+    border-color: color-mix(in srgb, var(--dialog-accent) 45%, var(--dialog-border));
+    background: var(--dialog-accent-soft);
+  }
+
+  .dlg .segmented-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
 }

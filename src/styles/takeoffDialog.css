@@ -336,6 +336,30 @@
   font-size: 12px;
 }
 
+/* Shared quantity check rows inherit the V5 checkbox contract here. */
+.takeoff-dialog-window .check-row {
+  color: var(--dialog-text-2);
+  font-size: 12px;
+}
+
+.takeoff-dialog-window .check-row input[type="checkbox"] {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin: 1px 0 0;
+  accent-color: var(--dialog-accent);
+}
+
+.takeoff-dialog-window .check-row input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--dialog-accent);
+  outline-offset: 2px;
+}
+
+.takeoff-dialog-window .check-row:has(input:disabled) {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 .takeoff-dialog-window .quantity-filter-actions .btn,
 .takeoff-dialog-window .quantity-notice-action {
   min-height: 25px;

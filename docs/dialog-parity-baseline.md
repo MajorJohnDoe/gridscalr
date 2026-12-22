@@ -724,34 +724,68 @@ post-implementation matrix against this file and the V5 Efter column.
 ## Stage 2 post-implementation matrix — L2 (#649)
 
 **Status:** L2 implementation recorded 2026-12-22 · branch
-`feat/dialog-design-l2`. Shared additive delta used by L2: optional
-`onSelect`/`onSectionSelect` callback on the L1 navigation so migrated windows
-repaint their active section, the V5 icon paths used by the four windows, and
-scoped V5 control fixes in the shared dialog stylesheets. No schema, save,
-page, source or undo model behavior changed.
+`feat/dialog-design-l2` (independent review findings fixed in the follow-up
+commit; Meta tier because `scripts/` and `tests/**` changed). Shared additive
+delta used by L2: optional `onSelect`/`onSectionSelect` navigation callback,
+optional `sideLabel` for side-rail group headings, `setCount` for live count
+pills, the V5 icon paths used by the four windows, and scoped V5 control fixes
+in the shared dialog stylesheets. No schema, save, page, source or undo model
+behavior changed.
 
 | Pair | V5 surface | Preserved baseline and intentional transformation | Evidence |
 | --- | --- | --- | --- |
-| 1.1 Mängd | `.takeoff-dialog-window` = `.dlg.a-workspace.a-1080.h-workspace`, six top tabs (`Overview`, `Objects`, `Fields`, `Tables`, `Key figures`, `Order`) with ARIA tablist/tabpanel, roving arrow/Home/End focus and footer Close | All six lenses, overview live cards/KPIs, outside-takeoff notice and Show action, deep-link focus, read-only banner/disabled controls, trace region, lens switching and nested editor stack preserved. Shared summary-card and quantity components still emit legacy control classes; inside the Mängd window `takeoffDialog.css` maps them to V5 tokens and radii, with no `.modal` shell DOM. | `takeoffDialog.test.ts`, `takeoffTrace.test.ts`, `customSummaryCards.test.ts`, `helpTip.test.ts`, `dialogL2Parity.test.ts`; browser smoke/a11y/touch/ui-scale evidence below |
-| 2.1 Inställningar | `.preferences-window` = `.dlg.a-settings.h-settings`, six-category vertical side rail (`.d-side-nav` tablist) and footer Close | General language/theme/CSV/display name; Workspace summary/expand/reset; Layers colour defaults/eyedropper/reset; Stamps editor/copy/reset; Data recovery/backups/recent search/confirmations and live repaint; Diagnostics preserved. Repainting in place and replacing rather than stacking a reopened Preferences window kept intact. | `dialogL2Parity.test.ts`; browser `test:ui`, `test:a11y`, `test:touch-targets`, `test:ui-scale` |
-| 2.2 Projektinställningar | `.project-settings-window` = `.dlg.a-settings.h-settings`, five-category vertical side rail and footer Close | Project name/storage/async source status; report metadata/logo; measurement scale/units/labels; display grid/scale/snap plus link to Takeoff settings; stamps presets preserved as V5 cards/fields/notices. | `dialogL2Parity.test.ts`; browser `test:ui`, `test:a11y`, `test:touch-targets`, `test:ui-scale` |
-| 2.3 Mängdning – inställningar | `.takeoff-settings-window` = `.dlg.a-settings.h-settings`, four top tabs with count pills and footer Close | Objects search/filter/defaults/inline rename/delete/reorder; Fields scopes/lists/sets/nested editor; Tables list/place/edit/duplicate/delete/save-as-template; Key figures cards/fed-by/custom cards/help; view-only refusal, inline confirmations and nested editor repaint preserved. | `takeoffSettingsUi.test.ts`, `scheduleStandardTable.test.ts`, `summaryCardsSettings.test.ts`, `customSummaryCards.test.ts`, `helpTip.test.ts`, `dialogL2Parity.test.ts`; browser smoke/a11y/touch/ui-scale evidence below |
+| 1.1 Mängd | `.takeoff-dialog-window` = `.dlg.a-workspace.a-1080.h-workspace`, six top tabs (`Overview`, `Objects`, `Fields`, `Tables`, `Key figures`, `Order`) with ARIA tablist/tabpanel, roving arrow/Home/End focus and footer Close | All six lenses, overview live cards/KPIs, outside-takeoff notice and Show action, deep-link focus, read-only banner/disabled controls, trace region, lens switching and nested editor stack preserved. Shared summary-card and quantity components still emit legacy control classes; inside the Mängd window `takeoffDialog.css` maps them to V5 tokens, radii and the 15 px checkbox contract, with no `.modal` shell DOM. | `takeoffDialog.test.ts`, `takeoffTrace.test.ts`, `customSummaryCards.test.ts`, `helpTip.test.ts`, `dialogL2Parity.test.ts`, `dialogCssContract.test.ts`; browser smoke/a11y/touch/ui-scale/verify evidence below |
+| 2.1 Inställningar | `.preferences-window` = `.dlg.a-settings.h-settings`, six-category vertical side rail (`.d-side-rail` with `.d-side-label` + `.d-side-nav` tablist) and footer Close | General language/theme/CSV/display name; Workspace summary/expand/reset; Layers colour defaults/eyedropper/reset; Stamps editor/copy/reset; Data autosave switches/interval segment and recovery/backups/recent search/confirmations/live repaint; Diagnostics preserved. Repainting in place and replacing rather than stacking a reopened Preferences window kept intact. Coarse pointers give the two switches a 44×44 hit box around the 40×24 track and 44×44 interval buttons; diagnostics check rows carry `.d-check`. | `dialogL2Parity.test.ts`, `dialogCssContract.test.ts`, `dialogPresentation.test.ts`; browser `test:ui`, `test:a11y`, `test:touch-targets`, `test:ui-scale`, `verify-dialog-l2.mjs` |
+| 2.2 Projektinställningar | `.project-settings-window` = `.dlg.a-settings.h-settings`, five-category vertical side rail (`.d-side-label` `Projektet`/`The project`) and footer Close | Project name/storage/async source status; report metadata/logo; measurement scale/units/labels; display grid/scale/snap plus link to Takeoff settings; stamps presets preserved as V5 cards/fields/notices. Display, measurements and labels check rows now render 15×15 px token-accent `.d-check` controls with focus-visible and disabled states. | `dialogL2Parity.test.ts`, `dialogCssContract.test.ts`; browser `test:ui`, `test:a11y`, `test:touch-targets`, `test:ui-scale`, `verify-dialog-l2.mjs` |
+| 2.3 Mängdning – inställningar | `.takeoff-settings-window` = `.dlg.a-settings.h-settings`, four top tabs with live count pills and footer Close | Objects search/filter/defaults/inline rename/delete/reorder (search sizing now lives on the `.d-search` wrapper so the toolbar stays one row); Fields scopes/lists/sets/nested editor; Tables list/place/edit/duplicate/delete/save-as-template; Key figures cards/fed-by/custom cards/help; view-only refusal, inline confirmations and nested editor repaint preserved. Tab counts derive from `tabCounts(project)` on every render and subscribe to project changes, including nested edits and undo/redo; check rows use the V5 checkbox contract. | `takeoffSettingsUi.test.ts`, `scheduleStandardTable.test.ts`, `summaryCardsSettings.test.ts`, `customSummaryCards.test.ts`, `helpTip.test.ts`, `dialogL2Parity.test.ts`, `dialogCssContract.test.ts`; browser smoke/a11y/touch/ui-scale/verify evidence below |
 
 ### L2 verification evidence
 
+- Review follow-ups: Takeoff-settings counts update live from project data and
+  revert on undo/redo; Preferences → Data coarse targets are 44×44 and the
+  touch-target harness now visits Data and asserts the two switches plus three
+  interval buttons; `dialogCheckRow()` emits `.d-row`/`.d-check` V5 check
+  rows (15 px, token accent, focus-visible, disabled); unused `settingsLayout`
+  helper exports were removed; Objects search sizing moved to the `.d-search`
+  wrapper; Preferences and Project settings side rails render their
+  `.d-side-label` headings.
 - Focused suites: `npx vitest run tests/dialogL2Parity.test.ts
+  tests/dialogCssContract.test.ts tests/dialogV5Shell.test.ts
   tests/takeoffDialog.test.ts tests/takeoffSettingsUi.test.ts
-  tests/takeoffTrace.test.ts tests/helpTip.test.ts
+  tests/dialogDesignLanguage.test.ts tests/takeoffTrace.test.ts
   tests/customSummaryCards.test.ts tests/summaryCardsSettings.test.ts
-  tests/theme.test.ts tests/scheduleStandardTable.test.ts
-  tests/settingsCommands.test.ts tests/appPreferences.test.ts`; full unit suite
-  `npm test` (331 files, 3966 tests) and `npm run test:robustness` (120 tests)
-  pass.
-- Browser and visual gates: `npm run test:ui` (smoke, 82.6 s), `npm run
-  test:a11y` (7 palettes × 31 surfaces plus 5 Swedish checks; 0 serious/critical),
-  `npm run test:touch-targets` (938 controls across 30 surfaces),
-  `npm run test:ui-scale` (100/150/200 %), `npm run test:visual` (7 screens) and
-  `npm run test:docs-capture` (42 screenshot dry run) pass.
+  tests/helpTip.test.ts tests/scheduleStandardTable.test.ts
+  tests/settingsCommands.test.ts tests/appPreferences.test.ts
+  tests/dialogPresentation.test.ts tests/theme.test.ts` (15 files, 186 tests)
+  pass; full unit suite `npm test -- --run` (331 files, 3970 tests) and
+  `npm run test:robustness` (120 tests) pass.
+- Browser and visual gates: `npm run test:ui` (smoke, 83.0 s), `npm run
+  test:a11y` (7 palettes × 31 surfaces plus 5 Swedish checks = 222 checks; 0
+  serious/critical), `npm run test:touch-targets` (958 controls across 31
+  surfaces, including Preferences → Data and the 44 px coarse assertions),
+  `npm run test:ui-scale` (100/150/200 %), `npm run test:visual` (7 screens)
+  and `npm run test:docs-capture` (42 screenshot dry run) pass.
+- L2 browser verify: `node scripts/verify-dialog-l2.mjs` exercised
+  Preferences (including Data), Project settings, Takeoff settings and Mängd
+  in Steel dark and Light Green at 100/150/200 % viewports. Every window
+  stayed inside the viewport with no body overflow, one active tab/panel, four
+  numeric hub count pills, 15×15 px checkboxes whose computed accent matched
+  the dark (`rgb(207, 226, 246)`) and Light Green (`rgb(6, 91, 72)`) tokens,
+  and two Data switches plus three interval buttons per viewport.
+- Gates: `npm run check:local` 18/18, `npm run check:affected` 16/16, `npm run
+  check:full` 34/34 (coverage 331 files/3970 tests, dependency audit 0
+  unaccepted, performance budget passed, browser/a11y/touch/ui-scale/visual,
+  Rust 226 tests); `node scripts/reliability-checklist.mjs --base origin/main`
+  reports only the covered `ui-dialog-theme` and `agent-workflow-gates` rows.
+- Machine-readable evidence lines (also in the head commit message):
+  `- command: node scripts/verify-dialog-l2.mjs | exit: 0 | artifact: none`,
+  `- command: npm run check:local | exit: 0 | artifact: none`,
+  `- command: npm run check:affected | exit: 0 | artifact: none`,
+  `- command: npm run check:full | exit: 0 | artifact: none`,
+  `- command: npm run test:a11y | exit: 0 | artifact: none`,
+  `- command: npm run test:touch-targets | exit: 0 | artifact: none`,
+  `- command: npm run test:ui-scale | exit: 0 | artifact: none`,
+  `- command: npm run test:visual | exit: 0 | artifact: none`.
 - The four migrated roots use no `.modal` DOM and keep the footer Close action;
   the L2 parity suite asserts their V5 archetype/height classes, ARIA
   tablist/tabpanel wiring and roving arrow/Home/End focus. User-guide prose and

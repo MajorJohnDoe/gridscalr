@@ -57,6 +57,43 @@ describe("V5 dialog CSS contracts (#649)", () => {
     expect(coarse).toContain("min-height: 44px;");
   });
 
+  it("gives the coarse-pointer settings switches and segmented buttons 44 px targets", () => {
+    const settings = read("src/styles/settings.css");
+    const coarse = settings.slice(settings.indexOf("@media (pointer: coarse)"));
+    expect(coarse).toContain(".dlg .switch {");
+    expect(coarse).toContain("width: 44px;");
+    expect(coarse).toContain("height: 44px;");
+    expect(coarse).toContain("min-width: 44px;");
+    expect(coarse).toContain("min-height: 44px;");
+    expect(coarse).toContain(".dlg .switch .switch-track {");
+    expect(coarse).toContain("width: 40px;");
+    expect(coarse).toContain("height: 24px;");
+    expect(coarse).toContain("margin: 10px auto;");
+    expect(coarse).toContain('.dlg .switch[aria-checked="true"] .switch-track {');
+    expect(coarse).toContain(".dlg .segmented-btn {");
+    expect(coarse).toContain("min-width: 44px;");
+    expect(coarse).toContain("min-height: 44px;");
+  });
+
+  it("keeps V5 checkboxes on the shared 15 px token contract", () => {
+    const controls = read("src/styles/dialogControls.css");
+    const check =
+      /\.d-check input\[type="checkbox"\],\s*\.d-check input\[type="radio"\]\s*\{([^}]*)\}/.exec(
+        controls,
+      );
+    expect(check).toBeTruthy();
+    expect(check![1]).toContain("width: 15px;");
+    expect(check![1]).toContain("height: 15px;");
+    expect(check![1]).toContain("accent-color: var(--dialog-accent);");
+    expect(controls).toContain('.d-check input[type="checkbox"]:focus-visible');
+    expect(controls).toContain("outline: 2px solid var(--dialog-accent);");
+    expect(controls).toContain(".d-check:has(input:disabled)");
+    expect(controls).toContain("opacity: 0.55;");
+    const takeoff = read("src/styles/takeoffDialog.css");
+    expect(takeoff).toContain('.takeoff-dialog-window .check-row input[type="checkbox"]');
+    expect(takeoff).toContain("accent-color: var(--dialog-accent);");
+  });
+
   it("renders placeholders at full tertiary colour instead of a sub-AA opacity", () => {
     const controls = read("src/styles/dialogControls.css");
     const placeholder = /\.d-input::placeholder,\s*\.d-textarea::placeholder\s*\{([^}]*)\}/s.exec(

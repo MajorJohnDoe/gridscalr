@@ -291,7 +291,9 @@ describe("takeoff dialog view-only", () => {
     )!;
     expect(name.disabled).toBe(true);
     // Search only narrows the read-only list, so it stays usable.
-    expect(modal().querySelector<HTMLInputElement>(".takeoff-object-search")!.disabled).toBe(false);
+    expect(modal().querySelector<HTMLInputElement>(".takeoff-object-search input")!.disabled).toBe(
+      false,
+    );
 
     lensButton("Fields").click();
     const manage = [...modal().querySelectorAll<HTMLButtonElement>("button")].find(

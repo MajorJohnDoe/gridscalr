@@ -2,7 +2,7 @@ import { toast } from "../../../ui/toast";
 import { clear, el } from "../../../ui/dom";
 import { store } from "../../../state/store";
 import { t } from "../../../i18n";
-import { openDlg, type DlgSection } from "../../dialogHost";
+import { openDlg, type DlgNavigation, type DlgSection } from "../../dialogHost";
 import {
   TAKEOFF_CARD_IDS,
   TAKEOFF_SETTINGS_TABS,
@@ -53,7 +53,9 @@ export function openTakeoffSettingsDialog(
   }
 
   let currentTab: TakeoffSettingsTab = target.tab;
-  const counts = tabCounts(project);
+  let navigation: DlgNavigation | undefined;
+  let unsubscribe: (() => void) | null = null;
+  const initialCounts = tabCounts(project);
   const panels = new Map<TakeoffSettingsTab, HTMLElement>();
   const sections: DlgSection[] = TAKEOFF_SETTINGS_TABS.map((tab) => {
     const panel = el("section", "takeoff-settings-panel");
@@ -64,9 +66,16 @@ export function openTakeoffSettingsDialog(
       label: tabLabel(tab),
       panel,
       icon: TAB_ICONS[tab],
-      count: String(counts[tab]),
+      count: String(initialCounts[tab]),
     };
   });
+
+  const updateCounts = (): void => {
+    const current = store.project;
+    if (!current || !navigation) return;
+    const counts = tabCounts(current);
+    for (const tab of TAKEOFF_SETTINGS_TABS) navigation.setCount(tab, String(counts[tab]));
+  };
 
   const renderers: Record<TakeoffSettingsTab, () => HTMLElement[]> = {
     objects: () => [objectsSection(target.focusId)],
@@ -81,6 +90,7 @@ export function openTakeoffSettingsDialog(
     if (!panel) return;
     clear(panel);
     panel.append(...renderers[tab]());
+    updateCounts();
   }
 
   function renderCurrent(): void {
@@ -99,6 +109,21 @@ export function openTakeoffSettingsDialog(
     navLabel: t("takeoffSettings.tabsAria"),
     activeSection: target.tab,
     onSectionSelect: (id) => renderTab(id as TakeoffSettingsTab),
+    onMount: (_modal, close, nav) => {
+      navigation = nav;
+      updateCounts();
+      unsubscribe = store.subscribe(() => {
+        if (!store.project) {
+          close();
+          return;
+        }
+        updateCounts();
+      });
+    },
+    onClose: () => {
+      unsubscribe?.();
+      unsubscribe = null;
+    },
     actions: [{ label: t("common.close"), value: "close" }],
   }).then(() => undefined);
 }

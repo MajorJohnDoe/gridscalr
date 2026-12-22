@@ -524,6 +524,7 @@ export function openPreferencesDialog(): void {
       sections,
       navMode: "side",
       navLabel: t("preferences.categories"),
+      sideLabel: t("preferences.sideLabel"),
       activeSection: currentId,
       onSectionSelect: (id) => renderSection(id),
       actions: [{ label: t("common.close"), value: "close" }],

@@ -87,6 +87,7 @@ export function openSettingsDialog(initialCategory: SettingsCategory = "project"
     sections,
     navMode: "side",
     navLabel: t("settings.categories"),
+    sideLabel: t("settings.sideLabel"),
     activeSection: current,
     onSectionSelect: (id) => renderSection(id as SettingsCategory),
     actions: [{ label: t("settings.close"), value: "close" }],
