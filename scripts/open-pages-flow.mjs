@@ -658,7 +658,7 @@ try {
   await page.getByRole("menuitem", { name: "New project…" }).click();
   const newProject = page.getByRole("dialog", { name: "New project" });
   await newProject.waitFor();
-  await newProject.getByRole("radio", { name: /Blank project/ }).check();
+  await newProject.getByText("Blank project", { exact: true }).click();
   await newProject.getByRole("button", { name: "Create project" }).click();
   await newProject.waitFor({ state: "detached" });
   const unsaved = page.getByRole("dialog", { name: "Unsaved changes" });

@@ -148,7 +148,7 @@ function openWindow(options: WindowOptions, variant: "modal" | "dlg"): Promise<s
     let error: HTMLElement | null = null;
     const showError = (message: string): void => {
       if (!error) {
-        error = el("p", "form-error");
+        error = el("p", variant === "dlg" ? "d-error" : "form-error");
         error.setAttribute("role", "alert");
         body.append(error);
       }

@@ -34,7 +34,7 @@ function nextFrame(): Promise<void> {
 }
 
 function modal(): HTMLElement {
-  const node = document.querySelector<HTMLElement>(".modal");
+  const node = document.querySelector<HTMLElement>(".dlg");
   if (!node) throw new Error("save-as-template modal did not open");
   return node;
 }

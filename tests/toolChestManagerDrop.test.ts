@@ -106,8 +106,8 @@ function buttonByText(root: ParentNode, text: string): HTMLButtonElement {
 
 function modalWithTitle(title: string): HTMLElement | null {
   return (
-    [...document.querySelectorAll<HTMLElement>(".dialog-layer .modal")].find(
-      (modal) => modal.querySelector(".modal-titles h2")?.textContent === title,
+    [...document.querySelectorAll<HTMLElement>(".dialog-layer .dlg, .dialog-layer .modal")].find(
+      (modal) => modal.querySelector(".dlg-titles h2, .modal-titles h2")?.textContent === title,
     ) ?? null
   );
 }

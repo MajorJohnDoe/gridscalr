@@ -29,6 +29,7 @@ import {
 } from "../src/features/toolChest";
 import { TOOL_LIBRARY_DB_NAME } from "../src/features/toolChest/io/toolLibraryDb";
 import { base64ToBytes } from "../src/io/base64";
+import { expectNoLegacyDom } from "./helpers/dialogL3";
 import { pageIdFor, withTestPageIds } from "./helpers/pages";
 
 const NOW = "2026-01-01T00:00:00.000Z";
@@ -126,7 +127,9 @@ async function waitFor<T>(read: () => T | null | undefined): Promise<T> {
 }
 
 function modal(): HTMLElement | null {
-  return document.querySelector<HTMLElement>(".dialog-layer .modal");
+  const dialog = document.querySelector<HTMLElement>(".dialog-layer .dlg");
+  if (dialog) expectNoLegacyDom(dialog);
+  return dialog;
 }
 
 function buttonByText(root: ParentNode, text: string): HTMLButtonElement {

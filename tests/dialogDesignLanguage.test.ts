@@ -43,6 +43,8 @@ const V5_CSS = [
   "dialogDetails.css",
   "dialogWorkspacePatterns.css",
   "dialogWorkspaceGallery.css",
+  "dialogL3.css",
+  "dialogL3Pieces.css",
 ] as const;
 
 describe("V5 dialog tokens and shape contract (#649)", () => {

@@ -65,14 +65,17 @@ export function createBuilderActions(host: BuilderActionHost): BuilderActions {
   const { draft } = host;
 
   // Text only by maintainer decision: no floppy-disk icon on Save.
-  const save = el("button", "btn btn-small btn-primary modal-header-action schedules-builder-save");
+  const save = el(
+    "button",
+    "d-btn is-small is-primary schedules-builder-save",
+    t("schedules.builder.save"),
+  );
   save.type = "button";
-  save.textContent = t("schedules.builder.save");
   save.setAttribute("aria-label", t("schedules.builder.save"));
   save.title = t("schedules.builder.save");
   save.disabled = store.readOnly;
 
-  const more = el("button", "icon-btn modal-header-action schedules-builder-more");
+  const more = el("button", "d-iconbtn schedules-builder-more");
   more.type = "button";
   more.innerHTML = icon("moreHorizontal", 15);
   more.setAttribute("aria-label", t("schedules.builder.moreActions"));
@@ -175,10 +178,10 @@ export function createBuilderActions(host: BuilderActionHost): BuilderActions {
       ),
     );
     const actions = el("div", "inline-confirm-actions");
-    const cancel = el("button", "btn btn-small btn-ghost", t("common.cancel"));
+    const cancel = el("button", "d-btn is-small is-ghost", t("common.cancel"));
     cancel.type = "button";
     cancel.addEventListener("click", hideConfirm);
-    const destroy = el("button", "btn btn-small btn-danger", t("schedules.builder.delete"));
+    const destroy = el("button", "d-btn is-small is-danger", t("schedules.builder.delete"));
     destroy.type = "button";
     destroy.addEventListener("click", () => {
       const problem = deleteProblem(id, name);

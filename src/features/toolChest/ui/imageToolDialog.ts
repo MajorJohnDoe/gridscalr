@@ -1,7 +1,7 @@
 import { t } from "../../../i18n";
 import { pickImages } from "../../../io/platform";
 import { store } from "../../../state/store";
-import { showModal } from "../../../ui/dialogs";
+import { openDlg } from "../../dialogHost";
 import { el } from "../../../ui/dom";
 import { icon } from "../../../ui/icons";
 import { toast } from "../../../ui/toast";
@@ -19,26 +19,28 @@ export async function showImageToolResults(results: readonly ImageToolAddResult[
   if (!results.length) return;
   const added = results.filter((entry) => entry.status !== "rejected").length;
   const failed = results.length - added;
-  const body = el("div", "form-stack toolchest-image-results");
+  const body = el("div", "d-stack toolchest-image-results");
   const summary = el(
     "p",
-    "modal-message toolchest-image-results-summary",
+    "d-lead toolchest-image-results-summary",
     t("toolChest.image.resultsSummary", { added, failed }),
   );
-  const list = el("ul", "toolchest-image-result-list");
+  const list = el("ul", "toolchest-image-result-list d-result-list");
   for (const result of results) {
-    const item = el("li", `toolchest-image-result is-${result.status}`);
-    const mark = el("span", "toolchest-image-result-icon");
+    const item = el("li", `toolchest-image-result d-result-row is-${result.status}`);
+    const mark = el("span", "toolchest-image-result-icon d-result-icon");
     mark.innerHTML = icon(result.status === "rejected" ? "warning" : "check", 14);
     mark.setAttribute("aria-hidden", "true");
     item.append(mark, el("span", "toolchest-image-result-text", result.message));
     list.append(item);
   }
   body.append(summary, list);
-  await showModal({
+  await openDlg({
     title: t("toolChest.image.resultsTitle"),
+    icon: "image",
+    archetype: "standard",
+    className: "toolchest-image-results-window",
     body,
-    wide: true,
     actions: [{ label: t("common.close"), value: "close", primary: true }],
   });
 }

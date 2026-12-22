@@ -18,6 +18,8 @@ export interface ValueControlOptions {
   label: string;
   disabled?: boolean;
   onChange: (value: CustomValue | undefined) => void;
+  /** Render shared V5 dialog classes instead of the inspector's legacy controls. */
+  v5?: boolean;
 }
 
 function problemText(field: FieldDefinition, problem: FieldInputProblem): string {
@@ -46,10 +48,15 @@ export function clearValueLabel(label: string): string {
 }
 
 export function valueControl(options: ValueControlOptions): HTMLElement {
-  const { field, label, disabled = false } = options;
+  const { field, label, disabled = false, v5 = false } = options;
+  const inputClass = v5 ? "d-input" : "input";
+  const selectClass = v5 ? "d-select" : "select";
+  const errorClass = v5 ? "d-error" : "form-error";
+  const checkRowClass = v5 ? "d-check" : "check-row";
+  const groupClass = v5 ? "d-check-row-stack" : "check-group";
   const wrap = el("div", "field-value");
-  const row = el("div", "field-value-row");
-  const error = el("p", "form-error");
+  const row = el("div", `field-value-row${v5 ? " d-input-row" : ""}`);
+  const error = el("p", errorClass);
   error.setAttribute("role", "alert");
   error.hidden = true;
   wrap.append(row, error);
@@ -78,7 +85,7 @@ export function valueControl(options: ValueControlOptions): HTMLElement {
   let control: HTMLElement;
   switch (field.type) {
     case "boolean": {
-      const select = el("select", "select");
+      const select = el("select", selectClass);
       select.setAttribute("aria-label", label);
       select.disabled = disabled;
       select.append(
@@ -97,7 +104,7 @@ export function valueControl(options: ValueControlOptions): HTMLElement {
       break;
     }
     case "enum": {
-      const select = el("select", "select");
+      const select = el("select", selectClass);
       select.setAttribute("aria-label", label);
       select.disabled = disabled;
       const current = typeof options.value === "string" ? options.value : "";
@@ -116,13 +123,13 @@ export function valueControl(options: ValueControlOptions): HTMLElement {
       break;
     }
     case "multiEnum": {
-      const group = el("div", "check-group");
+      const group = el("div", groupClass);
       group.setAttribute("role", "group");
       group.setAttribute("aria-label", label);
       const selected = new Set(Array.isArray(options.value) ? options.value : []);
       const checks: { id: string; input: HTMLInputElement }[] = [];
       for (const entry of field.options ?? []) {
-        const check = el("label", "check-row");
+        const check = el("label", checkRowClass);
         const input = el("input");
         input.type = "checkbox";
         input.value = entry.id;
@@ -142,7 +149,7 @@ export function valueControl(options: ValueControlOptions): HTMLElement {
     }
     case "number":
     case "unitNumber": {
-      const input = el("input", "input");
+      const input = el("input", inputClass);
       input.type = "number";
       input.step = "any";
       if (field.validation?.min !== undefined) input.min = String(field.validation.min);
@@ -161,7 +168,7 @@ export function valueControl(options: ValueControlOptions): HTMLElement {
       break;
     }
     case "date": {
-      const input = el("input", "input");
+      const input = el("input", inputClass);
       input.type = "date";
       input.value = typeof options.value === "string" ? options.value.slice(0, 10) : "";
       input.setAttribute("aria-label", label);
@@ -177,7 +184,7 @@ export function valueControl(options: ValueControlOptions): HTMLElement {
       break;
     }
     case "text": {
-      const input = el("input", "input");
+      const input = el("input", inputClass);
       input.type = "text";
       input.maxLength = field.validation?.maxLength ?? 2000;
       input.value = typeof options.value === "string" ? options.value : "";
@@ -194,7 +201,7 @@ export function valueControl(options: ValueControlOptions): HTMLElement {
       break;
     }
     default: {
-      control = el("p", "form-error", t("fields.valueProblem.invalidValue"));
+      control = el("p", errorClass, t("fields.valueProblem.invalidValue"));
       break;
     }
   }
@@ -214,7 +221,7 @@ export function valueControl(options: ValueControlOptions): HTMLElement {
       clearButton.hidden = true;
       clear();
     },
-    "icon-btn field-value-clear",
+    v5 ? "d-iconbtn sm field-value-clear" : "icon-btn field-value-clear",
   );
   clearButton.disabled = disabled;
   clearButton.hidden = !hasValue;

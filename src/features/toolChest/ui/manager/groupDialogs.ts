@@ -1,9 +1,10 @@
 import { t } from "../../../../i18n";
 import { TOOL_SET_MAX_GROUPS } from "../../../../model/toolChest";
 import type { ToolSet } from "../../../../model/types";
-import { confirmDialog, showModal } from "../../../../ui/dialogs";
+import { confirmDialog } from "../../../../ui/dialogs";
 import { el } from "../../../../ui/dom";
 import { toast } from "../../../../ui/toast";
+import { openDlg, v5Notice } from "../../../dialogHost";
 import { createGroupForHome, deleteGroupForHome, renameGroupForHome } from "../../groupActions";
 import { groupNameTaken } from "../../model/groups";
 import type { ToolChestSource } from "../../model/sourceFilter";
@@ -26,34 +27,37 @@ export async function openNewGroupDialog(
 ): Promise<boolean> {
   const set = freshSet(home, setId);
   if (!set) return false;
-  const body = el("div", "form-stack");
-  const field = el("label", "field");
-  field.append(el("span", "field-label", t("toolChest.mgr.dialog.groupNameLabel")));
-  const input = el("input", "input") as HTMLInputElement;
+  const body = el("div", "d-stack");
+  const field = el("label", "d-field");
+  field.append(el("span", "d-label", t("toolChest.mgr.dialog.groupNameLabel")));
+  const input = el("input", "d-input") as HTMLInputElement;
   input.type = "text";
   input.maxLength = 80;
   input.placeholder = t("toolChest.mgr.dialog.groupNamePlaceholder");
   input.dataset.dialogAutofocus = "";
+  input.setAttribute("aria-label", t("toolChest.mgr.dialog.groupNameLabel"));
   field.append(input);
   body.append(field);
   const existing = set.groups ?? [];
   if (existing.length) {
     body.append(
-      el(
-        "p",
-        "settings-note",
+      v5Notice(
+        "info",
         t("toolChest.mgr.dialog.existingGroups", {
           names: existing.map((group) => group.name).join(", "),
         }),
       ),
     );
   }
-  const result = await showModal({
+  const result = await openDlg({
     title: t("toolChest.mgr.dialog.newGroupTitle"),
     subtitle: t("toolChest.mgr.dialog.newGroupSubtitle", {
       name: set.name,
       home: homeLabel(home),
     }),
+    icon: "layers",
+    archetype: "form",
+    className: "toolchest-new-group-window",
     body,
     actions: [
       { label: t("common.cancel"), value: "__cancel__", ghost: true },
@@ -92,22 +96,26 @@ export async function openRenameGroupDialog(
   const set = freshSet(home, setId);
   const group = set?.groups?.find((entry) => entry.id === groupId);
   if (!set || !group) return false;
-  const body = el("div", "form-stack");
-  const field = el("label", "field");
-  field.append(el("span", "field-label", t("toolChest.mgr.dialog.nameLabel")));
-  const input = el("input", "input") as HTMLInputElement;
+  const body = el("div", "d-stack");
+  const field = el("label", "d-field");
+  field.append(el("span", "d-label", t("toolChest.mgr.dialog.nameLabel")));
+  const input = el("input", "d-input") as HTMLInputElement;
   input.type = "text";
   input.maxLength = 80;
   input.value = group.name;
   input.dataset.dialogAutofocus = "";
+  input.setAttribute("aria-label", t("toolChest.mgr.dialog.nameLabel"));
   field.append(input);
   body.append(field);
-  const result = await showModal({
+  const result = await openDlg({
     title: t("toolChest.mgr.dialog.renameGroupTitle"),
     subtitle: t("toolChest.mgr.dialog.groupSubtitle", {
       name: set.name,
       home: homeLabel(home),
     }),
+    icon: "pen",
+    archetype: "form",
+    className: "toolchest-rename-group-window",
     body,
     actions: [
       { label: t("common.cancel"), value: "__cancel__", ghost: true },

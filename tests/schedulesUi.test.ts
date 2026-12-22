@@ -493,8 +493,8 @@ describe("summary panel", () => {
     expect(picker.compareDocumentPosition(add) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
     add.click();
-    const dialog = document.querySelector(".modal")!;
-    expect(dialog.querySelector(".modal-titles h2")?.textContent).toBe("New takeoff table");
+    const dialog = document.querySelector(".dlg")!;
+    expect(dialog.querySelector(".dlg-titles h2")?.textContent).toBe("New takeoff table");
     button("Close", dialog)?.click();
   });
 
@@ -544,8 +544,8 @@ describe("summary panel", () => {
 
     openMoreMenu(container);
     menuButton("Edit takeoff table…")!.click();
-    const dialog = document.querySelector(".modal")!;
-    expect(dialog.querySelector(".modal-titles h2")?.textContent).toBe("Edit takeoff table");
+    const dialog = document.querySelector(".dlg")!;
+    expect(dialog.querySelector(".dlg-titles h2")?.textContent).toBe("Edit takeoff table");
     button("Close", dialog)?.click();
   });
 
@@ -682,8 +682,8 @@ describe("schedule builder", () => {
     expect(project.schedules[0].name).toBe("Doors and walls");
     expect(project.schedules[0].columns.length).toBeGreaterThan(0);
     // Saving keeps the window open, so the test closes it explicitly.
-    expect(document.querySelector(".modal")).toBeTruthy();
-    button("Close", document.querySelector(".modal")!)!.click();
+    expect(document.querySelector(".dlg")).toBeTruthy();
+    button("Close", document.querySelector(".dlg")!)!.click();
     store.undo();
     expect(store.project!.schedules).toHaveLength(0);
     store.redo();
@@ -718,7 +718,7 @@ describe("schedule builder", () => {
     moveUp!.click();
     expect(fieldNames()).toContain("Room");
     expect(fieldNames().indexOf("Room")).toBe(fieldNames().length - 2);
-    button("Close", document.querySelector(".modal")!)?.click();
+    button("Close", document.querySelector(".dlg")!)?.click();
     void done;
   });
 
@@ -735,7 +735,7 @@ describe("schedule builder", () => {
     expect(inUse).toBeTruthy();
     expect(inUse!.disabled).toBe(true);
     expect(inUse!.textContent).toContain("(already in the table)");
-    button("Close", document.querySelector(".modal")!)?.click();
+    button("Close", document.querySelector(".dlg")!)?.click();
     void done;
   });
 
@@ -751,7 +751,7 @@ describe("schedule builder", () => {
     expect(region?.tabIndex).toBe(0);
     expect(region?.getAttribute("role")).toBe("region");
     expect(region?.getAttribute("aria-label")).toBe("Preview");
-    button("Close", document.querySelector(".modal")!)?.click();
+    button("Close", document.querySelector(".dlg")!)?.click();
     void done;
   });
 
@@ -776,7 +776,7 @@ describe("schedule builder", () => {
     // Showing it again restores it in the same position.
     eye.click();
     expect(heads()).toEqual(before);
-    button("Close", document.querySelector(".modal")!)?.click();
+    button("Close", document.querySelector(".dlg")!)?.click();
     void done;
   });
 
@@ -801,7 +801,7 @@ describe("schedule builder", () => {
         .querySelectorAll(".schedules-builder-column")[0]
         .querySelector(".schedules-builder-column-field")?.textContent,
     ).toContain("My heading");
-    button("Close", document.querySelector(".modal")!)?.click();
+    button("Close", document.querySelector(".dlg")!)?.click();
     void done;
   });
 
@@ -811,14 +811,14 @@ describe("schedule builder", () => {
     const done = openScheduleBuilder();
     const note = document.querySelector(".schedules-builder-rowmode-note");
     expect(note?.textContent).toContain("round-trips");
-    const grouped = [...document.querySelectorAll<HTMLButtonElement>(".segmented-btn")].find(
+    const grouped = [...document.querySelectorAll<HTMLButtonElement>(".d-seg-btn")].find(
       (entry) => entry.textContent?.trim() === "Grouped",
     )!;
     expect(grouped.getAttribute("aria-pressed")).toBe("false");
     grouped.click();
     expect(grouped.getAttribute("aria-pressed")).toBe("true");
     expect(note?.textContent).toContain("read-only for CSV");
-    button("Close", document.querySelector(".modal")!)?.click();
+    button("Close", document.querySelector(".dlg")!)?.click();
     void done;
   });
 
@@ -835,7 +835,7 @@ describe("schedule builder", () => {
     expect(chip?.textContent).toContain(firstCategory.name);
     document.querySelector<HTMLButtonElement>('[aria-label="Clear the Category filter"]')!.click();
     expect(document.querySelector(".schedules-builder-chip")).toBeNull();
-    button("Close", document.querySelector(".modal")!)?.click();
+    button("Close", document.querySelector(".dlg")!)?.click();
     void done;
   });
 
@@ -849,12 +849,12 @@ describe("schedule builder", () => {
     expect(strip).toBeTruthy();
     expect(strip?.textContent).toContain("name");
     // The strip is mounted under the header, outside the scrolling body.
-    expect(document.querySelector(".modal-body")?.contains(strip)).toBe(false);
+    expect(document.querySelector(".dlg-body")?.contains(strip)).toBe(false);
     const show = strip!.querySelector<HTMLButtonElement>(".schedules-builder-problem-show");
     expect(show).toBeTruthy();
     show!.click();
     expect(document.activeElement).toBe(name);
-    button("Close", document.querySelector(".modal")!)?.click();
+    button("Close", document.querySelector(".dlg")!)?.click();
     void done;
   });
 
@@ -879,7 +879,7 @@ describe("schedule builder", () => {
     const after = labels();
     expect(after[2]).toBe(before[0]);
     expect(after.slice(0, 2)).toEqual(before.slice(1, 3));
-    button("Close", document.querySelector(".modal")!)?.click();
+    button("Close", document.querySelector(".dlg")!)?.click();
     void done;
   });
 
@@ -893,8 +893,8 @@ describe("schedule builder", () => {
     expect(project.schedules).toHaveLength(2);
     expect(project.schedules[1].name).toContain("Walls");
     // Duplicating keeps the window open on the original draft.
-    expect(document.querySelector(".modal")).toBeTruthy();
-    button("Close", document.querySelector(".modal")!)!.click();
+    expect(document.querySelector(".dlg")).toBeTruthy();
+    button("Close", document.querySelector(".dlg")!)!.click();
     await duplicateDone;
 
     const deleteDone = openScheduleBuilder("sched_ui");
@@ -902,10 +902,10 @@ describe("schedule builder", () => {
     button("Delete")!.click();
     const confirm = document.querySelector<HTMLElement>(".inline-confirm");
     expect(confirm?.hidden).toBe(false);
-    confirm!.querySelector<HTMLButtonElement>(".btn-danger")!.click();
+    confirm!.querySelector<HTMLButtonElement>(".is-danger")!.click();
     expect(project.schedules).toHaveLength(1);
     // A delete closes the builder because the table is gone.
-    expect(document.querySelector(".modal")).toBeNull();
+    expect(document.querySelector(".dlg")).toBeNull();
     await deleteDone;
   });
 
@@ -930,7 +930,7 @@ describe("schedule builder", () => {
     // The total is still a valid definition and the computed number is shown.
     button("Save")!.click();
     expect(project.schedules).toHaveLength(1);
-    button("Close", document.querySelector(".modal")!)!.click();
+    button("Close", document.querySelector(".dlg")!)!.click();
     await done;
   });
 
@@ -943,7 +943,7 @@ describe("schedule builder", () => {
     }
     button("Save")!.click();
     expect(project.schedules).toHaveLength(0);
-    expect(document.querySelector(".form-warning")?.textContent).toContain(
+    expect(document.querySelector(".schedules-builder-problem")?.textContent).toContain(
       "Add at least one visible column",
     );
     closeActiveModal();

@@ -90,7 +90,7 @@ async function waitForModals(count = 1): Promise<HTMLElement> {
     const layers = [...document.querySelectorAll<HTMLElement>(".dialog-layer")];
     if (layers.length >= count) {
       const top = layers.find((layer) => layer.classList.contains("is-top")) ?? layers[0];
-      const modal = top.querySelector<HTMLElement>(".modal");
+      const modal = top.querySelector<HTMLElement>(".dlg, .modal");
       if (modal) return modal;
     }
     await new Promise((resolve) => setTimeout(resolve, 10));
@@ -246,7 +246,7 @@ describe("raw SVG fallback result dialog and confirmation", () => {
     expect(document.body.innerHTML).not.toContain("SECRET_SOURCE_MARKER");
     rawButton.click();
     await nextFrame();
-    expect(document.querySelectorAll(".dialog-layer .modal")).toHaveLength(1);
+    expect(document.querySelectorAll(".dialog-layer")).toHaveLength(1);
     modalButton(dialog, "Close").click();
     await nextFrame();
     await nextFrame();
@@ -286,11 +286,11 @@ describe("raw SVG fallback result dialog and confirmation", () => {
     expect(text).toContain("300 DPI");
     expect(text).toContain("browser fallback cannot display or export it");
     expect(text).toContain("Cancel stores nothing.");
-    expect(document.activeElement?.closest(".modal")).not.toBeNull();
+    expect(document.activeElement?.closest(".dlg, .modal")).not.toBeNull();
 
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
     await waitForModalCount(1);
-    expect(document.querySelectorAll(".dialog-layer .modal")).toHaveLength(1);
+    expect(document.querySelectorAll(".dialog-layer")).toHaveLength(1);
     expect(defaultRawSvgInspectClient.inspect).not.toHaveBeenCalled();
     expect(getProjectToolSets()[0].tools).toEqual([]);
     expect(Object.values(store.project!.assets)).toEqual([]);
@@ -326,7 +326,7 @@ describe("raw SVG fallback result dialog and confirmation", () => {
     expect(summary?.getAttribute("role")).toBe("status");
     expect(summary?.getAttribute("aria-live")).toBe("polite");
     expect(document.activeElement).not.toBe(document.body);
-    expect(document.activeElement?.closest(".modal")).not.toBeNull();
+    expect(document.activeElement?.closest(".dlg")).not.toBeNull();
     expect(dialog.querySelector(".toolchest-svg-result-text")?.textContent).toContain(
       "raw SVG fallback tool",
     );
@@ -404,7 +404,9 @@ describe("raw SVG fallback result dialog and confirmation", () => {
     expect(error.getAttribute("role")).toBe("alert");
     expect(error.textContent).toContain("too complex to render within the limits");
     expect(error.textContent).toContain("feTurbulence");
-    expect(document.querySelectorAll(".dialog-layer .modal")).toHaveLength(2);
+    expect(document.querySelectorAll(".dialog-layer")).toHaveLength(2);
+    expect(document.querySelectorAll(".dialog-layer .dlg")).toHaveLength(1);
+    expect(document.querySelectorAll(".dialog-layer .modal")).toHaveLength(1);
     expect(getProjectToolSets()[0].tools).toEqual([]);
     expect(Object.values(store.project!.assets)).toEqual([]);
     expect(store.canUndo).toBe(false);
@@ -484,7 +486,9 @@ describe("raw SVG fallback result dialog and confirmation", () => {
     const error = await waitFor(() => confirm.querySelector<HTMLElement>(".form-error"));
     expect(error.getAttribute("role")).toBe("alert");
     expect(error.textContent).toContain("Rendering the SVG took too long.");
-    expect(document.querySelectorAll(".dialog-layer .modal")).toHaveLength(2);
+    expect(document.querySelectorAll(".dialog-layer")).toHaveLength(2);
+    expect(document.querySelectorAll(".dialog-layer .dlg")).toHaveLength(1);
+    expect(document.querySelectorAll(".dialog-layer .modal")).toHaveLength(1);
     expect(getProjectToolSets()[0].tools).toEqual([]);
     expect(Object.values(store.project!.assets)).toEqual([]);
     expect(store.canUndo).toBe(false);

@@ -2,7 +2,7 @@ import { t, type MessageKey } from "../../../i18n";
 import type { ItemKind } from "../../../model/types";
 import { itemKindLabel } from "../../../model/measure";
 import { store } from "../../../state/store";
-import { showModal } from "../../../ui/dialogs";
+import { openDlg, v5ChoiceGroup, v5Notice } from "../../dialogHost";
 import { el } from "../../../ui/dom";
 import { toast } from "../../../ui/toast";
 import type { SelectionSnapshotProblem } from "../model/selectionTool";
@@ -49,17 +49,17 @@ export async function openSelectionToolSaveDialog(): Promise<boolean> {
   }
   const composition = analysis.composition;
   const projectWritable = !store.readOnly;
-  const body = el("div", "form-stack toolchest-save-dialog toolchest-selection-save-body");
-  const summaryRow = el("div", "toolchest-save-summary");
+  const body = el("div", "d-stack toolchest-save-dialog toolchest-selection-save-body");
+  const summaryRow = el("div", "d-card d-card-pad toolchest-save-summary");
   summaryRow.append(
     el(
       "span",
-      "toolchest-badge toolchest-badge-type toolchest-save-type",
+      "d-pill is-accent toolchest-badge toolchest-badge-type toolchest-save-type",
       t(TOOL_TYPE_META.selection.labelKey),
     ),
     el(
       "p",
-      "modal-message toolchest-selection-summary",
+      "d-lead toolchest-selection-summary",
       [
         t("toolChest.selection.itemCount", { count: composition.snapshot.items.length }),
         t(
@@ -74,23 +74,26 @@ export async function openSelectionToolSaveDialog(): Promise<boolean> {
     .sort(([left], [right]) => left.localeCompare(right))
     .map(([kind, count]) => `${count} × ${itemKindLabel(kind as ItemKind)}`)
     .join(" · ");
-  summaryRow.append(el("p", "settings-note toolchest-selection-kinds", kindLine));
-  summaryRow.append(el("p", "settings-note", t("toolChest.selection.saveSubtitle")));
+  summaryRow.append(
+    el("p", "d-hint toolchest-selection-kinds", kindLine),
+    el("p", "d-hint", t("toolChest.selection.saveSubtitle")),
+  );
   body.append(summaryRow);
 
-  const nameField = el("label", "field");
-  nameField.append(el("span", "field-label", t("toolChest.toolName")));
-  const nameInput = el("input", "input") as HTMLInputElement;
+  const nameField = el("label", "d-field");
+  nameField.append(el("span", "d-label", t("toolChest.toolName")));
+  const nameInput = el("input", "d-input") as HTMLInputElement;
   nameInput.type = "text";
   nameInput.maxLength = 120;
   nameInput.value = t("toolChest.selection.defaultName") as string;
   nameInput.dataset.selectionName = "";
+  nameInput.setAttribute("aria-label", t("toolChest.toolName"));
   nameField.append(nameInput);
   body.append(nameField);
 
-  const toolSetField = el("label", "field");
-  toolSetField.append(el("span", "field-label", t("toolChest.toolSetLabel")));
-  const setSelect = el("select", "select") as HTMLSelectElement;
+  const toolSetField = el("label", "d-field");
+  toolSetField.append(el("span", "d-label", t("toolChest.toolSetLabel")));
+  const setSelect = el("select", "d-select") as HTMLSelectElement;
   setSelect.dataset.selectionToolSet = "";
   setSelect.setAttribute("aria-label", t("toolChest.toolSetLabel"));
   const homes = { project: setsForHome("project"), local: setsForHome("local") };
@@ -117,45 +120,43 @@ export async function openSelectionToolSaveDialog(): Promise<boolean> {
   toolSetField.append(setSelect);
   body.append(toolSetField);
 
-  const newSetField = el("label", "field");
-  newSetField.append(el("span", "field-label", t("toolChest.newSetName")));
-  const newSetInput = el("input", "input") as HTMLInputElement;
+  const newSetField = el("label", "d-field");
+  newSetField.append(el("span", "d-label", t("toolChest.newSetName")));
+  const newSetInput = el("input", "d-input") as HTMLInputElement;
   newSetInput.type = "text";
   newSetInput.maxLength = 80;
   newSetInput.placeholder = t("toolChest.newSetName");
   newSetInput.dataset.selectionNewSetName = "";
+  newSetInput.setAttribute("aria-label", t("toolChest.newSetName"));
   newSetField.append(newSetInput);
   body.append(newSetField);
 
   let newHome: ToolChestSource = projectWritable ? "project" : "local";
-  const homeField = el("div", "field");
-  homeField.append(el("span", "field-label", t("toolChest.setHome")));
-  const homeRow = el("div", "toolchest-home-row");
-  for (const value of ["project", "local"] as const) {
-    const label = el("label", "check-row");
-    const radio = el("input") as HTMLInputElement;
-    radio.type = "radio";
-    radio.name = "toolchest-selection-save-home";
-    radio.value = value;
-    radio.checked = value === newHome;
-    radio.disabled = value === "project" && !projectWritable;
-    radio.addEventListener("change", () => {
+  const homeField = el("div", "d-field");
+  homeField.append(el("span", "d-label", t("toolChest.setHome")));
+  const homeGroup = v5ChoiceGroup<ToolChestSource>(
+    "toolchest-selection-save-home",
+    [
+      {
+        value: "project",
+        title: t("toolChest.setHomeProject"),
+        disabled: !projectWritable,
+      },
+      { value: "local", title: t("toolChest.setHomeLocal") },
+    ],
+    newHome,
+    (value) => {
       newHome = value;
-    });
-    label.append(
-      radio,
-      el(
-        "span",
-        "",
-        t(value === "project" ? "toolChest.setHomeProject" : "toolChest.setHomeLocal"),
-      ),
-    );
-    homeRow.append(label);
-  }
-  homeField.append(homeRow);
+    },
+    {
+      ariaLabel: t("toolChest.setHome"),
+      className: "d-choice-grid toolchest-home-row",
+    },
+  );
+  homeField.append(homeGroup.element);
   body.append(homeField);
 
-  const bothRow = el("label", "check-row");
+  const bothRow = el("label", "d-check toolchest-both-row");
   const bothCheck = el("input") as HTMLInputElement;
   bothCheck.type = "checkbox";
   bothCheck.disabled = !projectWritable;
@@ -172,14 +173,15 @@ export async function openSelectionToolSaveDialog(): Promise<boolean> {
   syncCreating();
 
   if (!projectWritable) {
-    body.append(el("p", "settings-note", t("toolChest.selection.viewOnlyLocalHint")));
+    body.append(v5Notice("info", t("toolChest.selection.viewOnlyLocalHint")));
   }
 
-  const result = await showModal({
+  const result = await openDlg({
     title: t("toolChest.selection.saveTitle"),
-    body,
-    wide: true,
+    icon: "copy",
+    archetype: "form",
     className: "toolchest-selection-save-dialog",
+    body,
     actions: [
       { label: t("common.cancel"), value: "__cancel__", ghost: true },
       { label: t("toolChest.selection.saveButton"), value: "save", primary: true },

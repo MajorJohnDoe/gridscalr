@@ -473,7 +473,7 @@ describe("template wizard", () => {
     store.setProject(project, null);
     void openSaveAsTemplateDialog();
     await nextFrame();
-    const modal = document.querySelector<HTMLElement>(".modal")!;
+    const modal = document.querySelector<HTMLElement>(".dlg")!;
     setDomValue(modal.querySelector<HTMLElement>("[data-save-template-name]")!, "Office set");
     const both = modal.querySelector<HTMLInputElement>(
       'input[name="takeoff-template-destination"][value="both"]',

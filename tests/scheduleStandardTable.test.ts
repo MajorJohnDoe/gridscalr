@@ -404,7 +404,7 @@ describe("create and place", () => {
     container
       .querySelector<HTMLButtonElement>('[data-summary-focus="preview-create-place"]')!
       .click();
-    const dialog = document.querySelector<HTMLElement>(".modal .schedules-placement");
+    const dialog = document.querySelector<HTMLElement>(".dlg .schedules-placement");
     expect(dialog).toBeTruthy();
     button("Cancel")!.click();
     await tick();

@@ -147,7 +147,7 @@ try {
     await page.locator(".toolchest-panel").waitFor();
   }
   const rawResults = await openRawSvgFallbackResultDialog(page);
-  await collect("raw-svg-fallback-results", ".dialog-layer.is-top .modal");
+  await collect("raw-svg-fallback-results", ".toolchest-svg-results-window");
   await page.keyboard.press("Escape");
   await rawResults.waitFor({ state: "detached" });
   if (!(await page.locator(".toolchest-panel").isVisible())) {
@@ -166,7 +166,7 @@ try {
   await page.locator(".toolchest-panel").waitFor({ state: "detached" });
 
   const selectionSave = await openSelectionToolSaveDialog(page);
-  await collect("selection-save-dialog", ".modal");
+  await collect("selection-save-dialog", ".toolchest-selection-save-dialog");
   await page.keyboard.press("Escape");
   await selectionSave.waitFor({ state: "detached" });
   await page.evaluate(() => window.__gridscalr.store.clearSelection());
@@ -199,13 +199,13 @@ try {
   await projectSettings.waitFor({ state: "detached" });
 
   const fieldsDialog = await openCustomFieldsDialog(page);
-  await collect("fields", ".modal");
+  await collect("fields", ".fields-dialog");
   await page.keyboard.press("Escape");
   await fieldsDialog.waitFor({ state: "detached" });
   await closeReopenedSettings(page);
 
   const spacesDialog = await openSpacesRegister(page);
-  await collect("spaces", ".modal");
+  await collect("spaces", ".spaces-window");
   await page.keyboard.press("Escape");
   await spacesDialog.waitFor({ state: "detached" });
 
@@ -215,15 +215,15 @@ try {
   await openSummaryTab(page);
   await collect("summary", ".schedules-panel");
   const placement = await openSchedulePlacementDialog(page);
-  await collect("schedule-placement", ".modal");
+  await collect("schedule-placement", ".schedules-placement-window");
   await page.keyboard.press("Escape");
   await placement.waitFor({ state: "detached" });
   const builder = await openScheduleBuilder(page);
-  await collect("schedule-builder", ".modal");
+  await collect("schedule-builder", ".schedules-builder-window");
   await page.keyboard.press("Escape");
   await builder.waitFor({ state: "detached" });
   const csv = await openScheduleCsvImport(page);
-  await collect("schedule-csv", ".modal");
+  await collect("schedule-csv", ".schedules-csv-modal");
   await page.keyboard.press("Escape");
   await csv.waitFor({ state: "detached" });
   await openPlacedTableInspector(page);

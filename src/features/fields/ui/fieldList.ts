@@ -11,6 +11,7 @@ import { deleteField, fieldValueCount, fieldsForScope, moveField } from "../mode
 
 export interface FieldListOptions {
   scope: FieldScope;
+  query?: string;
   onEdit: (field: FieldDefinition) => void;
   onChanged: () => void;
 }
@@ -20,7 +21,7 @@ function typeLabel(field: FieldDefinition): string {
 }
 
 export function fieldList(options: FieldListOptions): HTMLElement {
-  const wrap = el("div", "field-list");
+  const wrap = el("div", "d-card field-list");
   const confirm = el("div", "inline-confirm");
   confirm.hidden = true;
 
@@ -61,10 +62,10 @@ export function fieldList(options: FieldListOptions): HTMLElement {
       ),
     );
     const actions = el("div", "inline-confirm-actions");
-    const cancel = el("button", "btn btn-small btn-ghost", t("common.cancel"));
+    const cancel = el("button", "d-btn is-small is-ghost", t("common.cancel"));
     cancel.type = "button";
     cancel.addEventListener("click", hideConfirm);
-    const removeButton = el("button", "btn btn-small btn-danger", t("common.delete"));
+    const removeButton = el("button", "d-btn is-small is-danger", t("common.delete"));
     removeButton.type = "button";
     removeButton.addEventListener("click", () => {
       const problem = revalidateTargetNow({
@@ -92,24 +93,33 @@ export function fieldList(options: FieldListOptions): HTMLElement {
     hideConfirm();
     clear(wrap);
     const scopeFields = fieldsForScope(project, options.scope);
-    if (!scopeFields.length) {
-      wrap.append(el("p", "empty-note small", t("fields.empty")));
+    const needle = (options.query ?? "").trim().toLowerCase();
+    const visible = needle
+      ? scopeFields.filter(
+          (field) =>
+            field.label.toLowerCase().includes(needle) || field.key.toLowerCase().includes(needle),
+        )
+      : scopeFields;
+    if (!visible.length) {
+      const message = !scopeFields.length ? t("fields.empty") : t("fields.noMatches");
+      wrap.append(el("p", "d-empty-inline field-list-empty", message));
       return;
     }
-    scopeFields.forEach((field, index) => {
+    visible.forEach((field) => {
       const usage = fieldValueCount(project, field.id).total;
       const item = el("div", "category-item field-row-item");
-      const row = el("div", "category-row");
-      const main = el("div", "field-row-main");
+      const row = el("div", "d-row category-row");
+      const main = el("div", "d-row-text field-row-main");
       main.append(
-        el("span", "field-row-name", field.label),
+        el("span", "d-row-title field-row-name", field.label),
         el(
           "span",
-          "category-meta",
+          "d-row-help category-meta",
           `${field.key} · ${typeLabel(field)} · ${t("fields.usage", { count: usage })}`,
         ),
       );
-      const actions = el("div", "category-row-actions");
+      const actions = el("div", "d-row-actions category-row-actions");
+      const position = scopeFields.indexOf(field);
       const up = iconButton(
         icon("up", 13),
         t("fields.moveUpAria", { name: field.label }),
@@ -120,9 +130,9 @@ export function fieldList(options: FieldListOptions): HTMLElement {
           }, "change");
           if (moved) render();
         },
-        "icon-btn category-action",
+        "d-iconbtn sm category-action",
       );
-      up.disabled = index === 0;
+      up.disabled = position <= 0;
       const down = iconButton(
         icon("down", 13),
         t("fields.moveDownAria", { name: field.label }),
@@ -133,10 +143,10 @@ export function fieldList(options: FieldListOptions): HTMLElement {
           }, "change");
           if (moved) render();
         },
-        "icon-btn category-action",
+        "d-iconbtn sm category-action",
       );
-      down.disabled = index === scopeFields.length - 1;
-      const edit = el("button", "btn btn-small btn-ghost", t("fields.edit"));
+      down.disabled = position === scopeFields.length - 1;
+      const edit = el("button", "d-btn is-small is-ghost", t("fields.edit"));
       edit.type = "button";
       edit.setAttribute("aria-label", t("fields.editFieldAria", { name: field.label }));
       edit.addEventListener("click", () => options.onEdit(field));
@@ -144,7 +154,7 @@ export function fieldList(options: FieldListOptions): HTMLElement {
         icon("trash", 13),
         t("fields.deleteFieldAria", { name: field.label }),
         () => requestDelete(field),
-        "icon-btn category-action",
+        "d-iconbtn sm category-action",
       );
       actions.append(up, down, edit, remove);
       row.append(main, actions);

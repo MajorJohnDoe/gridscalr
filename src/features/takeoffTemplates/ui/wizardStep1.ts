@@ -32,19 +32,23 @@ export interface WizardStep1Args {
 
 export function renderWizardStep1(container: HTMLElement, args: WizardStep1Args): void {
   clear(container);
-  const heading = el("h3", "takeoff-wizard-step-title", t("takeoffTemplates.wizard.step1Title"));
+  const heading = el(
+    "h3",
+    "d-section-title takeoff-wizard-step-title",
+    t("takeoffTemplates.wizard.step1Title"),
+  );
   heading.tabIndex = -1;
   container.append(heading);
 
   container.append(
-    el("h4", "takeoff-wizard-subtitle", t("takeoffTemplates.wizard.factoryHeading")),
+    el("h4", "d-label takeoff-wizard-subtitle", t("takeoffTemplates.wizard.factoryHeading")),
   );
-  const cards = el("div", "takeoff-template-cards");
+  const cards = el("div", "d-choice-grid takeoff-template-cards");
   cards.setAttribute("role", "group");
   cards.setAttribute("aria-label", t("takeoffTemplates.wizard.factoryHeading"));
   for (const entry of args.factories) {
     const selected = args.selection?.kind === "factory" && args.selection.entry.id === entry.id;
-    const card = el("button", `takeoff-template-card${selected ? " is-selected" : ""}`);
+    const card = el("button", `d-choice takeoff-template-card${selected ? " is-selected" : ""}`);
     card.type = "button";
     card.dataset.templateKind = "factory";
     card.dataset.templateId = entry.id;
@@ -56,7 +60,7 @@ export function renderWizardStep1(container: HTMLElement, args: WizardStep1Args)
     card.addEventListener("click", () => args.onSelect({ kind: "factory", entry }));
     cards.append(card);
   }
-  const emptyCard = el("button", "takeoff-template-card takeoff-template-card-empty");
+  const emptyCard = el("button", "d-choice takeoff-template-card takeoff-template-card-empty");
   emptyCard.type = "button";
   emptyCard.dataset.action = "empty-start";
   emptyCard.append(
@@ -67,19 +71,23 @@ export function renderWizardStep1(container: HTMLElement, args: WizardStep1Args)
   cards.append(emptyCard);
   container.append(cards);
 
-  container.append(el("h4", "takeoff-wizard-subtitle", t("takeoffTemplates.wizard.myTemplates")));
-  const rows = el("div", "takeoff-template-rows");
+  container.append(
+    el("h4", "d-label takeoff-wizard-subtitle", t("takeoffTemplates.wizard.myTemplates")),
+  );
+  const rows = el("div", "d-mini-list takeoff-template-rows");
   if (!args.projectTemplates.length && !args.library.length) {
-    rows.append(el("p", "takeoff-template-empty", t("takeoffTemplates.wizard.noMyTemplates")));
+    rows.append(
+      el("p", "d-empty-inline takeoff-template-empty", t("takeoffTemplates.wizard.noMyTemplates")),
+    );
   }
   const addRow = (kind: "project" | "library", template: TakeoffTemplate): void => {
-    const row = el("div", "takeoff-template-row");
+    const row = el("div", "d-list-row takeoff-template-row");
     row.dataset.templateKind = kind;
     row.dataset.templateId = template.id;
     const selected = args.selection?.kind === kind && args.selection.template.id === template.id;
     const selectButton = el(
       "button",
-      `btn btn-small btn-ghost takeoff-template-row-select${selected ? " is-selected" : ""}`,
+      `d-btn is-small takeoff-template-row-select${selected ? " is-primary is-selected" : " is-ghost"}`,
       template.name,
     );
     selectButton.type = "button";
@@ -91,7 +99,7 @@ export function renderWizardStep1(container: HTMLElement, args: WizardStep1Args)
     row.append(
       el(
         "span",
-        "takeoff-template-home",
+        `d-pill takeoff-template-home ${kind === "project" ? "is-accent" : "is-local"}`,
         t(
           kind === "project"
             ? "takeoffTemplates.wizard.homeProject"
@@ -101,12 +109,16 @@ export function renderWizardStep1(container: HTMLElement, args: WizardStep1Args)
     );
     if (kind === "project" && args.brokenTemplateIds.has(template.id)) {
       row.append(
-        el("span", "takeoff-template-warning", t("takeoffTemplates.wizard.integrityWarning")),
+        el(
+          "span",
+          "d-pill is-warn takeoff-template-warning",
+          t("takeoffTemplates.wizard.integrityWarning"),
+        ),
       );
     }
     const exportButton = el(
       "button",
-      "btn btn-small btn-ghost",
+      "d-btn is-small is-ghost",
       t("takeoffTemplates.wizard.exportTemplate"),
     );
     exportButton.type = "button";
@@ -116,7 +128,7 @@ export function renderWizardStep1(container: HTMLElement, args: WizardStep1Args)
     if (kind === "project") {
       const deleteButton = el(
         "button",
-        "btn btn-small btn-ghost btn-danger",
+        "d-btn is-small is-danger",
         t("takeoffTemplates.wizard.deleteTemplate"),
       );
       deleteButton.type = "button";
@@ -132,7 +144,7 @@ export function renderWizardStep1(container: HTMLElement, args: WizardStep1Args)
 
   const importButton = el(
     "button",
-    "btn btn-small btn-ghost",
+    "d-btn is-small is-outline",
     t("takeoffTemplates.wizard.importTemplate"),
   );
   importButton.type = "button";
@@ -140,8 +152,8 @@ export function renderWizardStep1(container: HTMLElement, args: WizardStep1Args)
   importButton.addEventListener("click", () => args.onImport());
   container.append(importButton);
 
-  const actions = el("div", "takeoff-wizard-actions");
-  const next = el("button", "btn btn-primary", t("takeoffTemplates.wizard.next"));
+  const actions = el("div", "d-inline takeoff-wizard-actions");
+  const next = el("button", "d-btn is-primary", t("takeoffTemplates.wizard.next"));
   next.type = "button";
   next.dataset.action = "next";
   next.disabled = !args.selection;

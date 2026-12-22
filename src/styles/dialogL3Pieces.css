@@ -1,0 +1,159 @@
+/*
+ * V5 L3 dialog pieces (#649): icon pickers, sheet grids, progress and
+ * previews used by the migrated form, register and file-flow dialogs.
+ * Token-only; shared V5 component primitives live in dialog*.css.
+ */
+
+.d-icon-picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(36px, 1fr));
+  gap: 6px;
+}
+
+.d-icon-option {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--dialog-border);
+  border-radius: var(--radius-control);
+  background: var(--dialog-inset);
+  color: var(--dialog-text-2);
+}
+
+.d-icon-option.is-selected {
+  border-color: var(--dialog-accent);
+  background: var(--dialog-accent-soft);
+  color: var(--dialog-accent);
+}
+
+.d-swatch-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.d-swatch {
+  display: inline-block;
+  width: 18px;
+  height: 6px;
+  border-radius: var(--radius-small);
+}
+
+.d-sheet-grid {
+  display: grid;
+  grid-template-columns: auto repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  align-items: center;
+  padding: 10px 12px;
+}
+
+.d-sheet-table-scroll {
+  overflow-x: auto;
+  border-top: 1px solid var(--dialog-border);
+}
+
+.d-sheet-table-grid {
+  display: grid;
+  gap: 4px;
+  align-items: center;
+  min-width: 1320px;
+  padding: 10px 12px;
+}
+
+.d-tree-cell {
+  padding-left: calc(10px + var(--space-depth, 0) * 16px);
+}
+
+.d-thumb-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.d-thumb-missing {
+  padding: 6px;
+  color: var(--dialog-text-3);
+  font-size: 10px;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.d-seg-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.d-seg-form .d-input {
+  width: 86px;
+  height: 30px;
+}
+
+.d-progress {
+  width: 100%;
+  height: 10px;
+  overflow: hidden;
+  border: 1px solid var(--dialog-border);
+  border-radius: var(--radius-pill);
+  background: var(--dialog-inset);
+  accent-color: var(--dialog-accent);
+}
+
+.d-progress-file {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--dialog-text-3);
+  font-size: 10.5px;
+}
+
+.d-footer-note {
+  margin-right: auto;
+  color: var(--dialog-text-3);
+  font-size: 10.5px;
+}
+
+.d-preflight-row-detail {
+  display: block;
+  margin-top: 2px;
+  color: var(--dialog-text-3);
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+
+.d-preflight-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  justify-content: flex-end;
+}
+
+.d-preview-frame {
+  overflow: hidden;
+  border: 1px solid var(--dialog-border);
+  border-radius: var(--radius-control);
+  background: var(--dialog-inset);
+}
+
+.d-preview-frame .schedules-preview-table,
+.d-preview-frame table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+}
+
+.d-empty-inline {
+  margin: 0;
+  color: var(--dialog-text-3);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+@media (pointer: coarse) {
+  .d-icon-option {
+    width: 44px;
+    height: 44px;
+  }
+}

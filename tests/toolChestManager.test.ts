@@ -25,6 +25,7 @@ import { createProject, defaultDocument } from "../src/model/layers";
 import type { Project, ToolChestTool, ToolSet } from "../src/model/types";
 import { store } from "../src/state/store";
 import { closeAllDialogs } from "../src/ui/dialogs";
+import { expectL3Shell } from "./helpers/dialogL3";
 import { withTestPageIds } from "./helpers/pages";
 
 const NOW = "2026-01-01T00:00:00.000Z";
@@ -83,7 +84,7 @@ function buttonByText(root: ParentNode, text: string): HTMLButtonElement {
 }
 
 function topDialog(): HTMLElement {
-  return document.querySelector<HTMLElement>(".dialog-layer .modal")!;
+  return document.querySelector<HTMLElement>(".dialog-layer .dlg, .dialog-layer .modal")!;
 }
 
 function menuItem(label: string): HTMLElement {
@@ -444,7 +445,7 @@ describe("Hantera verktygslådan workspace dialog", () => {
     buttonByText(content, "New subgroup").click();
     await nextFrame();
     const dialog = topDialog();
-    expect(dialog.querySelector(".modal-titles h2")?.textContent).toBe("New subgroup");
+    expect(dialog.querySelector(".dlg-titles h2")?.textContent).toBe("New subgroup");
     const input = dialog.querySelector<HTMLInputElement>("input")!;
     input.value = "Safe condition";
     buttonByText(dialog, "Create subgroup").click();
@@ -876,7 +877,7 @@ describe("Tool Chest manager operations and dialogs", () => {
     );
     menuItem("New subgroup…").click();
     await nextFrame();
-    expect(topDialog().querySelector(".modal-titles h2")?.textContent).toBe("New subgroup");
+    expect(topDialog().querySelector(".dlg-titles h2")?.textContent).toBe("New subgroup");
     buttonByText(topDialog(), "Cancel").click();
     await nextFrame();
 
@@ -912,7 +913,7 @@ describe("Tool Chest manager operations and dialogs", () => {
     expect(buttonByText(quick, "New subgroup…")).toBeDefined();
     buttonByText(quick, "New subgroup…").click();
     await nextFrame();
-    expect(topDialog().querySelector(".modal-titles h2")?.textContent).toBe("New subgroup");
+    expect(topDialog().querySelector(".dlg-titles h2")?.textContent).toBe("New subgroup");
     buttonByText(topDialog(), "Cancel").click();
     await nextFrame();
   });
@@ -952,7 +953,12 @@ describe("Tool Chest manager operations and dialogs", () => {
     buttonByText(inspector, "+ Tag").click();
     await nextFrame();
     let dialog = topDialog();
-    expect(dialog.querySelector(".modal-titles h2")?.textContent).toBe("Add tag");
+    dialog = expectL3Shell(dialog, {
+      className: "toolchest-add-tag-window",
+      archetype: "a-form",
+      footer: 2,
+    });
+    expect(dialog.querySelector(".dlg-titles h2")?.textContent).toBe("Add tag");
     dialog.querySelector<HTMLInputElement>("input")!.value = "Evacuation";
     buttonByText(dialog, "Add tag").click();
     await nextFrame();
@@ -969,7 +975,12 @@ describe("Tool Chest manager operations and dialogs", () => {
     buttonByText(manager().querySelector(".mgr-inspector")!, "Rename…").click();
     await nextFrame();
     dialog = topDialog();
-    expect(dialog.querySelector(".modal-titles h2")?.textContent).toBe("Rename tool");
+    dialog = expectL3Shell(dialog, {
+      className: "toolchest-rename-tool-window",
+      archetype: "a-form",
+      footer: 2,
+    });
+    expect(dialog.querySelector(".dlg-titles h2")?.textContent).toBe("Rename tool");
     dialog.querySelector<HTMLInputElement>("input")!.value = "Exit left renamed";
     buttonByText(dialog, "Save name").click();
     await nextFrame();
@@ -982,7 +993,12 @@ describe("Tool Chest manager operations and dialogs", () => {
     menuItem("Export preview…").click();
     await nextFrame();
     dialog = topDialog();
-    expect(dialog.querySelector(".modal-titles h2")?.textContent).toBe("Export selection preview");
+    dialog = expectL3Shell(dialog, {
+      className: "toolchest-export-preview-window",
+      archetype: "a-std",
+      footer: 1,
+    });
+    expect(dialog.querySelector(".dlg-titles h2")?.textContent).toBe("Export selection preview");
     expect(dialog.textContent).toContain("Exit left renamed");
     expect(dialog.textContent).not.toContain("placed_item");
     buttonByText(dialog, "Close").click();
@@ -1021,8 +1037,12 @@ describe("Tool Chest manager operations and dialogs", () => {
     await nextFrame();
     buttonByText(modal.querySelector(".mgr-inspector")!, "Move to…").click();
     await nextFrame();
-    const dialog = topDialog();
-    expect(dialog.querySelector(".modal-titles h2")?.textContent).toBe("Move “Alpha”");
+    const dialog = expectL3Shell(topDialog(), {
+      className: "mgr-transfer-window",
+      archetype: "a-form",
+      footer: 2,
+    });
+    expect(dialog.querySelector(".dlg-titles h2")?.textContent).toBe("Move “Alpha”");
     expect(dialog.textContent).not.toContain("The original stays");
     expect(dialog.querySelectorAll(".mgr-target-group-label")).toHaveLength(2);
     const options = [...dialog.querySelectorAll<HTMLElement>(".mgr-target-option")];
@@ -1036,7 +1056,7 @@ describe("Tool Chest manager operations and dialogs", () => {
     )!;
     const radio = targetOption.querySelector<HTMLInputElement>("input")!;
     const submit = dialog.querySelector<HTMLButtonElement>(
-      '.modal-footer button[data-action="transfer"]',
+      '.dlg-foot button[data-action="transfer"]',
     )!;
     expect(submit.disabled).toBe(true);
     radio.checked = true;
@@ -1072,7 +1092,7 @@ describe("Tool Chest manager operations and dialogs", () => {
     buttonByText(modal.querySelector(".mgr-inspector")!, "Copy to…").click();
     await nextFrame();
     const dialog = topDialog();
-    expect(dialog.querySelector(".modal-titles h2")?.textContent).toBe("Copy “Alpha”");
+    expect(dialog.querySelector(".dlg-titles h2")?.textContent).toBe("Copy “Alpha”");
     expect(dialog.textContent).toContain("The original stays in “Source set” (Project)");
     const options = [...dialog.querySelectorAll<HTMLElement>(".mgr-target-option")];
     const localOption = options.find(
@@ -1085,14 +1105,18 @@ describe("Tool Chest manager operations and dialogs", () => {
       "A copy is created in Computer set (This computer). The original stays in Source set.",
     );
     const submit = dialog.querySelector<HTMLButtonElement>(
-      '.modal-footer button[data-action="transfer"]',
+      '.dlg-foot button[data-action="transfer"]',
     )!;
     expect(submit.textContent).toBe("Create copy");
     submit.click();
     await nextFrame();
     await nextFrame();
-    const conflict = topDialog();
-    expect(conflict.querySelector(".modal-titles h2")?.textContent).toBe(
+    const conflict = expectL3Shell(topDialog(), {
+      className: "mgr-transfer-conflict-window",
+      archetype: "a-form",
+      footer: 3,
+    });
+    expect(conflict.querySelector(".dlg-titles h2")?.textContent).toBe(
       "Name already exists in Computer set",
     );
     expect(conflict.textContent).toContain("Alpha");
@@ -1101,7 +1125,7 @@ describe("Tool Chest manager operations and dialogs", () => {
       "Copies are independent and are never synced automatically.",
     );
     expect(
-      [...conflict.querySelectorAll<HTMLButtonElement>(".modal-footer button")].map(
+      [...conflict.querySelectorAll<HTMLButtonElement>(".dlg-foot button")].map(
         (button) => button.textContent,
       ),
     ).toEqual(["Skip", "Replace", "Create copy"]);
@@ -1142,16 +1166,14 @@ describe("Tool Chest manager operations and dialogs", () => {
       const radio = localOption.querySelector<HTMLInputElement>("input")!;
       radio.checked = true;
       radio.dispatchEvent(new Event("change", { bubbles: true }));
-      dialog
-        .querySelector<HTMLButtonElement>('.modal-footer button[data-action="transfer"]')!
-        .click();
+      dialog.querySelector<HTMLButtonElement>('.dlg-foot button[data-action="transfer"]')!.click();
       await nextFrame();
       await nextFrame();
     };
 
     await selectAndOpenCopy();
     let conflict = topDialog();
-    expect(conflict.querySelector(".modal-titles h2")?.textContent).toBe(
+    expect(conflict.querySelector(".dlg-titles h2")?.textContent).toBe(
       "Name already exists in Computer set",
     );
     buttonByText(conflict, "Skip").click();
@@ -1200,19 +1222,17 @@ describe("Tool Chest manager operations and dialogs", () => {
     const radio = targetOption.querySelector<HTMLInputElement>("input")!;
     radio.checked = true;
     radio.dispatchEvent(new Event("change", { bubbles: true }));
-    dialog
-      .querySelector<HTMLButtonElement>('.modal-footer button[data-action="transfer"]')!
-      .click();
+    dialog.querySelector<HTMLButtonElement>('.dlg-foot button[data-action="transfer"]')!.click();
     await nextFrame();
     await nextFrame();
     const conflict = topDialog();
-    expect(conflict.querySelector(".modal-titles h2")?.textContent).toBe(
+    expect(conflict.querySelector(".dlg-titles h2")?.textContent).toBe(
       "Name already exists in Target set",
     );
     expect(conflict.textContent).toContain("The tool moves to Target set (Project).");
     expect(conflict.textContent).toContain("One undo step in Project.");
     expect(
-      [...conflict.querySelectorAll<HTMLButtonElement>(".modal-footer button")].map(
+      [...conflict.querySelectorAll<HTMLButtonElement>(".dlg-foot button")].map(
         (button) => button.textContent,
       ),
     ).toEqual(["Skip", "Replace", "Create copy"]);
@@ -1251,9 +1271,7 @@ describe("Tool Chest manager operations and dialogs", () => {
     const radio = targetOption.querySelector<HTMLInputElement>("input")!;
     radio.checked = true;
     radio.dispatchEvent(new Event("change", { bubbles: true }));
-    dialog
-      .querySelector<HTMLButtonElement>('.modal-footer button[data-action="transfer"]')!
-      .click();
+    dialog.querySelector<HTMLButtonElement>('.dlg-foot button[data-action="transfer"]')!.click();
     await nextFrame();
     await nextFrame();
     const conflict = topDialog();
@@ -1350,8 +1368,8 @@ describe("Tool Chest manager reorder alternatives", () => {
     moveBeforeItem.click();
     await nextFrame();
     const dialog = topDialog();
-    expect(dialog.querySelector(".modal-titles h2")?.textContent).toBe("Move before");
-    expect(dialog.querySelector(".modal-subtitle")?.textContent).toContain("ISO 7010");
+    expect(dialog.querySelector(".dlg-titles h2")?.textContent).toBe("Move before");
+    expect(dialog.querySelector(".dlg-sub")?.textContent).toContain("ISO 7010");
     expect(dialog.textContent).toContain("Choose the tool that Gamma should be placed before");
     const options = [...dialog.querySelectorAll<HTMLLabelElement>(".mgr-target-option")];
     expect(options.map((option) => option.textContent)).toEqual(
@@ -1365,7 +1383,7 @@ describe("Tool Chest manager reorder alternatives", () => {
     expect(dialog.querySelector(".mgr-target-list")?.textContent).toContain("Fire protection");
     expect(dialog.querySelector(".mgr-target-list")?.textContent).toContain("Without subgroup");
     const submit = dialog.querySelector<HTMLButtonElement>(
-      '.modal-footer button[data-action="move-before"]',
+      '.dlg-foot button[data-action="move-before"]',
     )!;
     expect(submit.textContent).toBe("Move before");
     expect(submit.disabled).toBe(true);
@@ -1427,7 +1445,7 @@ describe("Tool Chest manager reorder alternatives", () => {
     menuItem("Move before…").click();
     await nextFrame();
     let dialog = topDialog();
-    expect(dialog.querySelector(".modal-titles h2")?.textContent).toBe("Move 2 tools before");
+    expect(dialog.querySelector(".dlg-titles h2")?.textContent).toBe("Move 2 tools before");
     const menuTargets = [...dialog.querySelectorAll<HTMLInputElement>('input[type="radio"]')];
     expect(menuTargets.some((radio) => radio.value === "t_a" || radio.value === "t_d")).toBe(false);
     buttonByText(dialog, "Cancel").click();
@@ -1441,7 +1459,7 @@ describe("Tool Chest manager reorder alternatives", () => {
     moveBefore.click();
     await nextFrame();
     dialog = topDialog();
-    expect(dialog.querySelector(".modal-titles h2")?.textContent).toBe("Move 2 tools before");
+    expect(dialog.querySelector(".dlg-titles h2")?.textContent).toBe("Move 2 tools before");
     expect(dialog.textContent).toContain("the 2 selected tools should be placed before");
     const targetRadio = [...dialog.querySelectorAll<HTMLInputElement>('input[type="radio"]')].find(
       (radio) => radio.value === "t_c",
@@ -1451,9 +1469,7 @@ describe("Tool Chest manager reorder alternatives", () => {
     expect(dialog.querySelector(".mgr-transfer-note")?.textContent).toBe(
       "The 2 selected tools are placed before “Gamma” · subgroup: Fire protection",
     );
-    dialog
-      .querySelector<HTMLButtonElement>('.modal-footer button[data-action="move-before"]')!
-      .click();
+    dialog.querySelector<HTMLButtonElement>('.dlg-foot button[data-action="move-before"]')!.click();
     await nextFrame();
     await nextFrame();
     const saved = getProjectToolSets().find((entry) => entry.id === set.id)!;
@@ -1529,9 +1545,7 @@ describe("Tool Chest manager reorder alternatives", () => {
     )!;
     targetRadio.checked = true;
     targetRadio.dispatchEvent(new Event("change", { bubbles: true }));
-    dialog
-      .querySelector<HTMLButtonElement>('.modal-footer button[data-action="move-before"]')!
-      .click();
+    dialog.querySelector<HTMLButtonElement>('.dlg-foot button[data-action="move-before"]')!.click();
     await nextFrame();
     await nextFrame();
     const localSaved = getLocalToolSets().find((entry) => entry.id === localSet.id)!;
@@ -1713,7 +1727,7 @@ describe("Tool Chest manager drag and drop", () => {
     expect(added.groupId).toBe(emptyGroup.id);
     // Close the shared SVG result dialog.
     const resultDialog = topDialog();
-    if (resultDialog.querySelector(".modal-titles h2")?.textContent?.includes("results")) {
+    if (resultDialog.querySelector(".dlg-titles h2")?.textContent?.includes("results")) {
       buttonByText(resultDialog, "Close").click();
       await nextFrame();
     }

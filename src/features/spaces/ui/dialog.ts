@@ -2,8 +2,8 @@ import { t } from "../../../i18n";
 import type { PageId, Space } from "../../../model/types";
 import { store } from "../../../state/store";
 import { clear, el } from "../../../ui/dom";
-import { showModal } from "../../../ui/dialogs";
 import { toast } from "../../../ui/toast";
+import { openDlg, v5Pill, v5Search } from "../../dialogHost";
 import type { SpaceDraft, SpaceMeasurement, SpaceProblem, SpaceProblemCode } from "../model";
 import {
   createRoomsFromText,
@@ -45,25 +45,24 @@ export interface SpacesDialogOptions {
 
 export function openSpacesDialog(options: SpacesDialogOptions = {}): Promise<void> {
   if (!store.project) return Promise.resolve();
-  const body = el("div", "form-stack spaces-dialog");
+  const body = el("div", "d-stack spaces-dialog");
   let editing: SpaceDraft | null = null;
   let close: (() => void) | null = null;
   let unsubscribe: (() => void) | null = null;
   let searchQuery = "";
   let revealSpaceId = options.revealSpaceId;
 
-  body.append(el("p", "modal-message", t("spaces.intro")));
+  body.append(el("p", "d-lead spaces-intro", t("spaces.intro")));
 
-  const search = el("input", "input spaces-search");
-  search.type = "text";
-  search.placeholder = t("spaces.searchPlaceholder");
-  search.setAttribute("aria-label", t("spaces.searchAria"));
-  search.addEventListener("input", () => {
-    searchQuery = search.value;
+  const searchControl = v5Search(t("spaces.searchAria"), t("spaces.searchPlaceholder"), (value) => {
+    searchQuery = value;
     renderList();
   });
+  const search = searchControl.input;
+  search.classList.add("spaces-search");
+  searchControl.element.classList.add("spaces-search-wrap");
 
-  const addButton = el("button", "btn btn-small", t("spaces.newSpace"));
+  const addButton = el("button", "d-btn is-small is-primary spaces-add", t("spaces.newSpace"));
   addButton.type = "button";
   addButton.addEventListener("click", () => {
     if (editing) return;
@@ -73,7 +72,11 @@ export function openSpacesDialog(options: SpacesDialogOptions = {}): Promise<voi
     render();
   });
 
-  const fromText = el("button", "btn btn-small", t("spaces.roomTextAction"));
+  const fromText = el(
+    "button",
+    "d-btn is-small is-outline spaces-room-text",
+    t("spaces.roomTextAction"),
+  );
   fromText.type = "button";
   fromText.addEventListener("click", () => {
     if (editing) return;
@@ -106,16 +109,18 @@ export function openSpacesDialog(options: SpacesDialogOptions = {}): Promise<voi
     render();
   });
 
-  const toolbar = el("div", "input-row spaces-toolbar");
-  toolbar.append(search, addButton, fromText);
+  const toolbar = el("div", "d-toolbar spaces-toolbar");
+  toolbar.append(searchControl.element, addButton, fromText);
   body.append(toolbar);
 
-  const chips = el("div", "spaces-chips");
+  const chips = el("div", "d-inline spaces-chips");
   chips.hidden = true;
   body.append(chips);
 
   const listSection = el("div", "spaces-list-section");
-  listSection.append(el("h3", "field-form-title", t("spaces.registerTitle")));
+  const listHead = el("div", "d-head-row");
+  listHead.append(el("h3", "d-section-title field-form-title", t("spaces.registerTitle")));
+  listSection.append(listHead);
   const listSlot = el("div");
   listSection.append(listSlot);
   const formSlot = el("div");
@@ -141,22 +146,14 @@ export function openSpacesDialog(options: SpacesDialogOptions = {}): Promise<voi
       (space) => areas.get(space.id)?.source === "missing",
     ).length;
     if (missing > 0) {
-      chips.append(
-        el("span", "status-chip is-warning", t("spaces.chipMissingArea", { count: missing })),
-      );
+      chips.append(v5Pill(t("spaces.chipMissingArea", { count: missing }), "warn"));
     }
     const selection = linkableSelection(project, store.ui.selection);
     if (selection.length) {
-      chips.append(
-        el(
-          "span",
-          "status-chip is-calibrated",
-          t("spaces.chipSelected", { count: selection.length }),
-        ),
-      );
+      chips.append(v5Pill(t("spaces.chipSelected", { count: selection.length }), "accent"));
     }
     if (pending.length) {
-      chips.append(el("span", "status-chip", t("spaces.roomTextNote", { count: pending.length })));
+      chips.append(v5Pill(t("spaces.roomTextNote", { count: pending.length }), "neutral"));
     }
     chips.hidden = chips.children.length === 0;
   };
@@ -312,12 +309,14 @@ export function openSpacesDialog(options: SpacesDialogOptions = {}): Promise<voi
   }
 
   render();
-  return showModal({
+  return openDlg({
     title: t("spaces.dialogTitle"),
     subtitle: t("spaces.dialogSubtitle"),
+    icon: "shapes",
+    archetype: "standard",
+    className: "spaces-window",
     body,
-    wide: true,
-    actions: [{ label: t("common.close"), value: "close", primary: true }],
+    actions: [{ label: t("common.close"), value: "close" }],
     onMount: (_modal, closeModal) => {
       close = closeModal;
       // The window is non-modal, so a drawing selection can change while it is

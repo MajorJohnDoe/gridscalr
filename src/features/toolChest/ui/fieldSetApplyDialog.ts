@@ -6,7 +6,7 @@ import {
 } from "../../../model/fieldApplyTypes";
 import type { ToolChestTool, ToolFieldSetSnapshot } from "../../../model/types";
 import { store } from "../../../state/store";
-import { showModal } from "../../../ui/dialogs";
+import { openDlg } from "../../dialogHost";
 import { el } from "../../../ui/dom";
 import { toast } from "../../../ui/toast";
 import { applyFieldSetToolToProject } from "../fieldSetTools";
@@ -47,8 +47,8 @@ export function openFieldSetApplyDialog(
 
   const snapshot = tool.payload?.fieldSet;
   const snapshotName = snapshot?.name?.trim() || tool.name;
-  const body = el("div", "form-stack toolchest-fieldset-apply-dialog");
-  const summary = el("p", "modal-message", t("toolChest.fieldSet.applySubtitle"));
+  const body = el("div", "d-stack toolchest-fieldset-apply-dialog");
+  const summary = el("p", "d-lead", t("toolChest.fieldSet.applySubtitle"));
   const host = el("div", "toolchest-fieldset-apply-preview");
   body.append(summary, host);
   const choices: Record<string, FieldApplyConflictChoice> = {};
@@ -96,11 +96,12 @@ export function openFieldSetApplyDialog(
   };
 
   paint();
-  return showModal({
+  return openDlg({
     title: t("toolChest.fieldSet.applyTitle"),
-    body,
-    wide: true,
+    icon: "shapes",
+    archetype: "standard",
     className: "toolchest-fieldset-apply-modal",
+    body,
     actions: [
       { label: t("common.cancel"), value: "__cancel__", ghost: true },
       { label: t("toolChest.fieldSet.applyButton"), value: "apply", primary: true },

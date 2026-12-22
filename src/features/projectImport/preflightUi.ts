@@ -1,7 +1,6 @@
 import { t } from "../../i18n";
-import { showModal } from "../../ui/dialogs";
+import { openDlg, v5Check, v5Pill } from "../dialogHost";
 import { el } from "../../ui/dom";
-import { checkRow } from "../../ui/settingsControls";
 import { sourceNeedsConfirmation, summarizeImportPreflight } from "./relink";
 import type { ImportPreflightSnapshot, ImportSourceState } from "./relink";
 import { hasUnresolvedImport } from "./unresolved";
@@ -23,8 +22,8 @@ export interface ImportPreflightRelinkHost {
 }
 
 function countRow(label: string, count: number): HTMLElement {
-  const row = el("div", "settings-note");
-  row.append(el("strong", "", label), el("span", "", `: ${count}`));
+  const row = el("div", "d-hair-row preflight-count");
+  row.append(el("span", "d-hair-label", label), el("strong", "d-strong", `: ${count}`));
   return row;
 }
 
@@ -66,12 +65,12 @@ export async function projectImportPreflightDialog(
 
   const counts = el("div", "preflight-counts");
   const sources = el("div", "preflight-sources");
-  const notes = el("div", "preflight-notes");
-  const summary = el("div", "preflight-summary");
+  const notes = el("div", "preflight-notes d-stack");
+  const summary = el("div", "preflight-summary d-footer-note");
   summary.setAttribute("role", "status");
   summary.setAttribute("aria-live", "polite");
-  const body = el("div", "form-stack");
-  body.append(el("p", "modal-message", t("projectImport.preflight.intro")), counts, sources, notes);
+  const body = el("div", "d-stack");
+  body.append(el("p", "d-lead", t("projectImport.preflight.intro")), counts, sources, notes);
 
   const renderCounts = (): void => {
     counts.replaceChildren(
@@ -91,7 +90,7 @@ export async function projectImportPreflightDialog(
       notes.append(
         el(
           "p",
-          "settings-note",
+          "d-hint",
           t("projectImport.preflight.skippedPages", {
             pages: current.preflight.skippedPages.join(", "),
           }),
@@ -102,7 +101,7 @@ export async function projectImportPreflightDialog(
       notes.append(
         el(
           "p",
-          "settings-note",
+          "d-hint",
           t("projectImport.preflight.importWarnings", {
             count: current.preflight.warnings.length,
           }),
@@ -114,7 +113,7 @@ export async function projectImportPreflightDialog(
       notes.append(
         el(
           "p",
-          "settings-note preflight-unresolved",
+          "d-hint preflight-unresolved",
           t("projectImport.preflight.unresolvedSpaces", { count: unresolved.spaces }),
         ),
       );
@@ -123,7 +122,7 @@ export async function projectImportPreflightDialog(
       notes.append(
         el(
           "p",
-          "settings-note preflight-unresolved",
+          "d-hint preflight-unresolved",
           t("projectImport.preflight.unresolvedSchedules", { count: unresolved.schedules }),
         ),
       );
@@ -132,7 +131,7 @@ export async function projectImportPreflightDialog(
       notes.append(
         el(
           "p",
-          "settings-note preflight-unresolved",
+          "d-hint preflight-unresolved",
           t("projectImport.preflight.unresolvedCustomValues", {
             count: unresolved.customValues,
           }),
@@ -141,10 +140,10 @@ export async function projectImportPreflightDialog(
     }
     if (hasUnresolvedImport(unresolved)) {
       notes.append(
-        checkRow(t("projectImport.preflight.clearUnresolved"), clearUnresolved, (checked) => {
+        v5Check(t("projectImport.preflight.clearUnresolved"), clearUnresolved, (checked) => {
           clearUnresolved = checked;
-        }),
-        el("p", "settings-note", t("projectImport.preflight.clearUnresolvedNote")),
+        }).element,
+        el("p", "d-hint", t("projectImport.preflight.clearUnresolvedNote")),
       );
     }
   };
@@ -230,7 +229,7 @@ export async function projectImportPreflightDialog(
     kind: "relink" | "unrelink" | "confirm" | "skip",
     onClick: () => void,
   ): HTMLButtonElement => {
-    const button = el("button", "btn btn-small btn-ghost preflight-action", label);
+    const button = el("button", "d-btn is-small is-ghost preflight-action", label);
     button.type = "button";
     button.dataset.document = documentId;
     button.dataset.action = kind;
@@ -242,27 +241,25 @@ export async function projectImportPreflightDialog(
   const sourceRow = (state: ImportSourceState): HTMLElement => {
     const accepted = confirmed.has(state.documentId);
     const skipped = acceptedSkips.has(state.documentId);
-    const row = el("div", "preflight-document");
+    const row = el("div", "d-card d-card-pad preflight-document");
     row.dataset.document = state.documentId;
     row.classList.toggle("is-missing", state.missing);
     row.classList.toggle("is-changed", sourceNeedsConfirmation(state) && !accepted);
 
     const head = el("div", "preflight-document-head");
-    head.append(
-      el("strong", "", state.name || t("projectImport.unknownDocument")),
-      el(
-        "span",
-        `preflight-status${state.missing ? " is-missing" : ""}`,
-        statusLabel(state, accepted, skipped),
-      ),
-    );
+    const changed = sourceNeedsConfirmation(state) && !accepted;
+    const pillKind = state.missing || changed ? "warn" : accepted ? "success" : "neutral";
+    const status = v5Pill(statusLabel(state, accepted, skipped), pillKind);
+    status.classList.add("preflight-status");
+    if (state.missing) status.classList.add("is-missing");
+    head.append(el("strong", "", state.name || t("projectImport.unknownDocument")), status);
     row.append(head);
 
     if (state.pageCountChanged && state.actualPageCount !== null) {
       row.append(
         el(
           "p",
-          "settings-note",
+          "d-hint",
           t("projectImport.preflight.sourcePageCountChanged", {
             actual: state.actualPageCount,
             expected: state.expectedPageCount,
@@ -273,7 +270,7 @@ export async function projectImportPreflightDialog(
     row.append(
       el(
         "p",
-        "settings-note",
+        "d-hint",
         state.missing
           ? t("projectImport.preflight.sourcePagesMissing", { count: state.selectedPages })
           : t("projectImport.preflight.sourcePages", {
@@ -283,7 +280,7 @@ export async function projectImportPreflightDialog(
       ),
     );
 
-    const actions = el("div", "preflight-document-actions");
+    const actions = el("div", "d-inline preflight-document-actions");
     if (host && state.kind === "pdf") {
       if (state.missing || sourceNeedsConfirmation(state) || relinked.has(state.documentId)) {
         actions.append(
@@ -344,7 +341,7 @@ export async function projectImportPreflightDialog(
     sources.replaceChildren();
     if (!current.sources.length) return;
     sources.append(
-      el("p", "settings-note preflight-section-title", t("projectImport.preflight.sourcesTitle")),
+      el("p", "d-label preflight-section-title", t("projectImport.preflight.sourcesTitle")),
     );
     for (const state of current.sources) sources.append(sourceRow(state));
   };
@@ -353,11 +350,13 @@ export async function projectImportPreflightDialog(
   renderSources();
   renderNotes();
 
-  const value = await showModal({
+  const value = await openDlg({
     title: t("projectImport.preflight.title"),
     subtitle: current.preflight.sourceName,
+    icon: "pages",
+    archetype: "standard",
+    className: "project-import-preflight-window",
     body,
-    wide: true,
     actions: [
       { label: t("common.cancel"), value: "__cancel__", ghost: true },
       { label: t("projectImport.preflight.import"), value: "import", primary: true },
@@ -369,8 +368,8 @@ export async function projectImportPreflightDialog(
     },
     onMount: (mount) => {
       modal = mount;
-      primary = mount.querySelector<HTMLButtonElement>(".modal-footer .btn-primary");
-      const footer = mount.querySelector<HTMLElement>(".modal-footer");
+      primary = mount.querySelector<HTMLButtonElement>('.dlg-foot button[data-action="import"]');
+      const footer = mount.querySelector<HTMLElement>(".dlg-foot");
       footer?.insertBefore(summary, footer.firstChild);
       updateFooter();
     },

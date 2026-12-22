@@ -1,6 +1,6 @@
 import { t } from "../../i18n";
 import type { DocumentKind } from "../../model/types";
-import { showModal } from "../../ui/dialogs";
+import { openDlg } from "../dialogHost";
 import { el } from "../../ui/dom";
 
 export interface ProjectImportPageOption {
@@ -66,19 +66,20 @@ export async function projectImportDialog(
   const groups = new Map<string, GroupView>();
   let primary: HTMLButtonElement | null = null;
 
-  const body = el("div", "form-stack page-import project-import");
-  const head = el("div", "page-import-head");
-  const summary = el("p", "page-import-summary");
-  const quick = el("div", "page-import-actions");
-  const selectAll = el("button", "btn btn-small btn-ghost", t("importDialog.selectAll"));
+  const body = el("div", "d-stack page-import project-import");
+  const head = el("div", "d-head-row page-import-head");
+  const summary = el("p", "d-hint page-import-summary");
+  summary.setAttribute("role", "status");
+  const quick = el("div", "d-inline page-import-actions");
+  const selectAll = el("button", "d-btn is-small is-ghost", t("importDialog.selectAll"));
   selectAll.type = "button";
-  const clearAll = el("button", "btn btn-small btn-ghost", t("importDialog.clearAll"));
+  const clearAll = el("button", "d-btn is-small is-ghost", t("importDialog.clearAll"));
   clearAll.type = "button";
   quick.append(selectAll, clearAll);
   head.append(summary, quick);
   body.append(head);
 
-  const source = el("p", "project-import-source");
+  const source = el("p", "d-lead project-import-source");
   source.textContent = t("projectImport.source", {
     name: options.sourceName,
     file: options.fileName,
@@ -92,9 +93,10 @@ export async function projectImportDialog(
 
   const missingNote = el(
     "p",
-    "export-note project-import-missing-note",
+    "d-notice is-warn project-import-missing-note",
     t("projectImport.missingSelected"),
   );
+  missingNote.setAttribute("role", "status");
   missingNote.hidden = true;
 
   const sync = () => {
@@ -182,7 +184,7 @@ export async function projectImportDialog(
     if (group.canLocate && group.pages.some((page) => !page.available)) {
       const locate = el(
         "button",
-        "btn btn-small btn-ghost project-import-locate",
+        "d-btn is-small is-ghost project-import-locate",
         t("projectImport.locate"),
       );
       locate.type = "button";
@@ -205,7 +207,7 @@ export async function projectImportDialog(
     }
     section.append(groupHead);
 
-    const grid = el("div", "page-import-grid project-import-grid");
+    const grid = el("div", "d-thumb-grid page-import-grid project-import-grid");
     grid.setAttribute("role", "group");
     grid.setAttribute("aria-label", group.documentName);
     for (const page of group.pages) {
@@ -213,7 +215,7 @@ export async function projectImportDialog(
       // a document with no recovery path (a TIF without its embedded PDF) stays
       // disabled, because nothing could ever load it.
       const selectable = page.available || group.canLocate;
-      const classes = ["page-import-tile", "project-import-tile"];
+      const classes = ["d-thumb-card", "page-import-tile", "project-import-tile"];
       if (!page.available) classes.push("is-unavailable");
       if (!page.available && selectable) classes.push("is-missing-source");
       const tile = el("label", classes.join(" ")) as HTMLLabelElement;
@@ -227,22 +229,26 @@ export async function projectImportDialog(
           ? t("projectImport.pageAriaNamed", { name: page.name })
           : t("projectImport.pageAria", { page: page.page }),
       );
-      const thumb = el("div", "page-import-thumb");
-      const placeholder = el("span", "page-import-placeholder", t("projectImport.loading"));
+      const thumb = el("div", "d-thumb-preview page-import-thumb");
+      const placeholder = el(
+        "span",
+        "d-thumb-missing page-import-placeholder",
+        t("projectImport.loading"),
+      );
       if (!page.available) {
         placeholder.textContent = selectable
           ? t("projectImport.missingSource")
           : t("projectImport.previewMissing");
         thumb.classList.add("is-preview-missing");
       }
-      const image = el("img", "page-import-image");
+      const image = el("img", "d-thumb-img page-import-image");
       image.alt = "";
       image.draggable = false;
       image.decoding = "async";
       image.hidden = true;
       thumb.append(placeholder, image);
 
-      const caption = el("span", "project-import-caption");
+      const caption = el("span", "d-thumb-meta project-import-caption");
       const name = el(
         "span",
         "project-import-page-name",
@@ -295,7 +301,11 @@ export async function projectImportDialog(
     groups.set(group.documentId, view);
   }
 
-  const note = el("p", "export-note", t("projectImport.note", { page: options.destinationPage }));
+  const note = el(
+    "p",
+    "d-hint export-note",
+    t("projectImport.note", { page: options.destinationPage }),
+  );
   body.append(note, missingNote);
 
   selectAll.addEventListener("click", () => {
@@ -317,18 +327,20 @@ export async function projectImportDialog(
   });
 
   try {
-    const result = await showModal({
+    const result = await openDlg({
       title: t("projectImport.title"),
       subtitle: t("projectImport.subtitle", { name: options.sourceName }),
+      icon: "pages",
+      archetype: "standard",
+      className: "project-import-window",
       body,
-      wide: true,
       actions: [
         { label: t("common.cancel"), value: "__cancel__", ghost: true },
         { label: t("projectImport.importMany", { count: 0 }), value: "import", primary: true },
       ],
       onValidate: () => (selected.size === 0 ? t("projectImport.validation") : null),
       onMount: (modal) => {
-        primary = modal.querySelector<HTMLButtonElement>(".modal-footer .btn-primary");
+        primary = modal.querySelector<HTMLButtonElement>('.dlg-foot button[data-action="import"]');
         sync();
         observerRef.active = observeTiles(container, tiles, loadThumbnail);
       },

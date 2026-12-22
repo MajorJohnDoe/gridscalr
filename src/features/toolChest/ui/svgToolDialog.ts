@@ -1,7 +1,7 @@
 import { t } from "../../../i18n";
 import { pickSvgs } from "../../../io/platform";
 import { store } from "../../../state/store";
-import { showModal } from "../../../ui/dialogs";
+import { openDlg, v5Notice } from "../../dialogHost";
 import { el } from "../../../ui/dom";
 import { icon } from "../../../ui/icons";
 import { toast } from "../../../ui/toast";
@@ -37,10 +37,10 @@ export async function showSvgToolResults(
   let changed = results.some((entry) => entry.status !== "rejected");
   let added = results.filter((entry) => entry.status !== "rejected").length;
   let failed = results.length - added;
-  const body = el("div", "form-stack toolchest-svg-results");
+  const body = el("div", "d-stack toolchest-svg-results");
   const summary = el(
     "p",
-    "modal-message toolchest-svg-results-summary",
+    "d-lead toolchest-svg-results-summary",
     t("toolChest.svg.resultsSummary", { added, failed }),
   );
   summary.setAttribute("role", "status");
@@ -48,19 +48,19 @@ export async function showSvgToolResults(
   const hasRawCandidates = results.some((entry) => Boolean(entry.rawFallback));
   const rendererAvailable = hasRawCandidates ? rawSvgRendererAvailable() : true;
   const noteId = `toolchest-raw-disabled-${++rawFallbackNoteSeq}`;
-  const list = el("ul", "toolchest-svg-result-list");
+  const list = el("ul", "toolchest-svg-result-list d-result-list");
   for (const result of results) {
-    const item = el("li", `toolchest-svg-result is-${result.status}`);
+    const item = el("li", `toolchest-svg-result d-result-row is-${result.status}`);
     if (result.status === "rejected" && result.rawFallback) item.classList.add("is-raw-candidate");
     if (result.artwork) item.append(svgArtworkPreview(result.artwork));
     if (result.rawPreviewPng) {
       item.append(
         rawSvgPreviewElement(result.rawPreviewPng, {
-          className: "toolchest-raw-preview toolchest-svg-preview",
+          className: "toolchest-raw-preview toolchest-svg-preview d-result-preview",
         }),
       );
     }
-    const mark = el("span", "toolchest-svg-result-icon");
+    const mark = el("span", "toolchest-svg-result-icon d-result-icon");
     mark.innerHTML = icon(result.status === "rejected" ? "warning" : "check", 14);
     mark.setAttribute("aria-hidden", "true");
     item.append(mark, el("span", "toolchest-svg-result-text", result.message));
@@ -70,7 +70,7 @@ export async function showSvgToolResults(
       const candidate = result.rawFallback;
       const button = el(
         "button",
-        "btn btn-small toolchest-raw-fallback-btn",
+        "d-btn is-small is-outline toolchest-raw-fallback-btn",
         t("toolChest.rawSvg.useAction"),
       ) as HTMLButtonElement;
       button.type = "button";
@@ -99,16 +99,16 @@ export async function showSvgToolResults(
             summary.textContent = t("toolChest.svg.resultsSummary", { added, failed });
             const focusedInRow =
               document.activeElement instanceof Node && item.contains(document.activeElement);
-            item.className = "toolchest-svg-result is-added is-raw-added";
+            item.className = "toolchest-svg-result d-result-row is-added is-raw-added";
             item.replaceChildren();
             if (converted.rawPreviewPng) {
               item.append(
                 rawSvgPreviewElement(converted.rawPreviewPng, {
-                  className: "toolchest-raw-preview toolchest-svg-preview",
+                  className: "toolchest-raw-preview toolchest-svg-preview d-result-preview",
                 }),
               );
             }
-            const check = el("span", "toolchest-svg-result-icon");
+            const check = el("span", "toolchest-svg-result-icon d-result-icon");
             check.innerHTML = icon("check", 14);
             check.setAttribute("aria-hidden", "true");
             item.append(check, el("span", "toolchest-svg-result-text", converted.message));
@@ -128,18 +128,16 @@ export async function showSvgToolResults(
   }
   body.append(summary, list);
   if (hasRawCandidates && !rendererAvailable) {
-    const note = el(
-      "p",
-      "settings-note toolchest-raw-disabled-note",
-      t("toolChest.rawSvg.desktopOnly"),
-    );
+    const note = v5Notice("warn", t("toolChest.rawSvg.desktopOnly"), "toolchest-raw-disabled-note");
     note.id = noteId;
     body.append(note);
   }
-  await showModal({
+  await openDlg({
     title: t("toolChest.svg.resultsTitle"),
+    icon: "shapes",
+    archetype: "standard",
+    className: "toolchest-svg-results-window",
     body,
-    wide: true,
     actions: [{ label: t("common.close"), value: "close", primary: true }],
   });
   return changed;

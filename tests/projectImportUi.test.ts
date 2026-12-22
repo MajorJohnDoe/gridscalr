@@ -59,7 +59,7 @@ function options(overrides: Partial<ProjectImportDialogOptions> = {}): ProjectIm
 }
 
 function footerButton(labelPart: string): HTMLButtonElement | undefined {
-  return [...document.querySelectorAll<HTMLButtonElement>(".modal-footer button")].find((button) =>
+  return [...document.querySelectorAll<HTMLButtonElement>(".dlg-foot button")].find((button) =>
     button.textContent?.includes(labelPart),
   );
 }

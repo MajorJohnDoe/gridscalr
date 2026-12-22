@@ -1,6 +1,6 @@
-import { el } from "./dom";
-import { showModal } from "./dialogs";
 import { t } from "../i18n";
+import { openDlg } from "../features/dialogHost";
+import { el } from "./dom";
 
 export interface PageImportDialogOptions {
   fileName: string;
@@ -32,37 +32,42 @@ export async function pageImportDialog(options: PageImportDialogOptions): Promis
   const tiles = new Map<number, Tile>();
   let primary: HTMLButtonElement | null = null;
 
-  const body = el("div", "form-stack page-import");
-  const head = el("div", "page-import-head");
-  const summary = el("p", "page-import-summary");
-  const quick = el("div", "page-import-actions");
-  const selectAll = el("button", "btn btn-small btn-ghost", t("importDialog.selectAll"));
+  const body = el("div", "d-stack page-import");
+  const head = el("div", "d-head-row page-import-head");
+  const summary = el("p", "d-hint page-import-summary");
+  summary.setAttribute("role", "status");
+  const quick = el("div", "d-inline page-import-actions");
+  const selectAll = el("button", "d-btn is-small is-ghost", t("importDialog.selectAll"));
   selectAll.type = "button";
-  const selectNone = el("button", "btn btn-small btn-ghost", t("importDialog.clearAll"));
+  const selectNone = el("button", "d-btn is-small is-ghost", t("importDialog.clearAll"));
   selectNone.type = "button";
   quick.append(selectAll, selectNone);
   head.append(summary, quick);
 
-  const grid = el("div", "page-import-grid");
+  const grid = el("div", "d-thumb-grid compact page-import-grid");
   grid.setAttribute("role", "group");
   grid.setAttribute("aria-label", t("importDialog.pagesAria"));
 
   for (const page of allPages) {
-    const tile = el("label", "page-import-tile is-selected");
+    const tile = el("label", "d-thumb-card page-import-tile is-selected");
     tile.dataset.page = String(page);
     const check = el("input", "page-import-check") as HTMLInputElement;
     check.type = "checkbox";
     check.checked = true;
     check.setAttribute("aria-label", t("importDialog.pageAria", { page }));
-    const thumb = el("div", "page-import-thumb");
-    const placeholder = el("span", "page-import-placeholder", String(page));
-    const image = el("img", "page-import-image");
+    const thumb = el("div", "d-thumb-preview page-import-thumb");
+    const placeholder = el("span", "d-thumb-missing page-import-placeholder", String(page));
+    const image = el("img", "d-thumb-img page-import-image");
     image.alt = "";
     image.draggable = false;
     image.decoding = "async";
     image.hidden = true;
     thumb.append(placeholder, image);
-    const caption = el("span", "page-import-caption", t("importDialog.pageLabel", { page }));
+    const caption = el(
+      "span",
+      "d-thumb-meta page-import-caption",
+      t("importDialog.pageLabel", { page }),
+    );
     tile.append(check, thumb, caption);
     check.addEventListener("change", () => {
       if (check.checked) selected.add(page);
@@ -74,7 +79,7 @@ export async function pageImportDialog(options: PageImportDialogOptions): Promis
     tiles.set(page, { element: tile, image, placeholder });
   }
 
-  const note = el("p", "export-note", insertionNote(options));
+  const note = el("p", "d-hint export-note", insertionNote(options));
   body.append(head, grid, note);
 
   const sync = () => {
@@ -120,7 +125,7 @@ export async function pageImportDialog(options: PageImportDialogOptions): Promis
 
   const observers: { active: IntersectionObserver | null } = { active: null };
   try {
-    const result = await showModal({
+    const result = await openDlg({
       title: options.mode === "new" ? t("importDialog.choosePages") : t("importDialog.addPages"),
       subtitle:
         options.pageCount === 1
@@ -129,15 +134,17 @@ export async function pageImportDialog(options: PageImportDialogOptions): Promis
               name: options.fileName,
               count: options.pageCount,
             }),
+      icon: "pages",
+      archetype: "standard",
+      className: "page-import-window",
       body,
-      wide: true,
       actions: [
         { label: t("common.cancel"), value: "__cancel__", ghost: true },
         { label: t("importDialog.addPages"), value: "import", primary: true },
       ],
       onValidate: () => (selected.size === 0 ? t("importDialog.validation") : null),
       onMount: (modal) => {
-        primary = modal.querySelector<HTMLButtonElement>(".btn-primary");
+        primary = modal.querySelector<HTMLButtonElement>('.dlg-foot button[data-action="import"]');
         sync();
         observers.active = observeTiles(grid, tiles, options.requestThumbnail);
       },

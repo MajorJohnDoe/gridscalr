@@ -1,6 +1,6 @@
 import { t } from "../../../i18n";
 import { store } from "../../../state/store";
-import { showModal } from "../../../ui/dialogs";
+import { openDlg, v5ChoiceGroup, v5Check, v5Notice, v5Pill } from "../../dialogHost";
 import { el } from "../../../ui/dom";
 import { toast } from "../../../ui/toast";
 import { saveFieldSetTool } from "../fieldSetTools";
@@ -36,21 +36,17 @@ export async function openFieldSetToolSaveDialog(
   const fieldSets = project.fieldSets;
   const initialSet = fieldSets.find((entry) => entry.id === options.fieldSetId) ?? fieldSets[0];
 
-  const body = el("div", "form-stack toolchest-save-dialog toolchest-fieldset-save-body");
-  const summaryRow = el("div", "toolchest-save-summary");
+  const body = el("div", "d-stack toolchest-save-dialog toolchest-fieldset-save-body");
+  const summaryRow = el("div", "d-card d-card-pad toolchest-save-summary");
   summaryRow.append(
-    el(
-      "span",
-      "toolchest-badge toolchest-badge-type toolchest-save-type",
-      t("toolChest.type.fieldSet"),
-    ),
-    el("p", "modal-message", t("toolChest.fieldSet.saveSubtitle")),
+    v5Pill(t("toolChest.type.fieldSet"), "accent"),
+    el("p", "d-lead", t("toolChest.fieldSet.saveSubtitle")),
   );
   body.append(summaryRow);
 
-  const setField = el("label", "field");
-  setField.append(el("span", "field-label", t("toolChest.fieldSet.fieldSetLabel")));
-  const fieldSetSelect = el("select", "select") as HTMLSelectElement;
+  const setField = el("label", "d-field");
+  setField.append(el("span", "d-label", t("toolChest.fieldSet.fieldSetLabel")));
+  const fieldSetSelect = el("select", "d-select") as HTMLSelectElement;
   fieldSetSelect.dataset.fieldSetSelect = "";
   fieldSetSelect.setAttribute("aria-label", t("toolChest.fieldSet.fieldSetLabel"));
   for (const set of fieldSets) {
@@ -66,9 +62,9 @@ export async function openFieldSetToolSaveDialog(
   setField.append(fieldSetSelect);
   body.append(setField);
 
-  const nameField = el("label", "field");
-  nameField.append(el("span", "field-label", t("toolChest.toolName")));
-  const nameInput = el("input", "input") as HTMLInputElement;
+  const nameField = el("label", "d-field");
+  nameField.append(el("span", "d-label", t("toolChest.toolName")));
+  const nameInput = el("input", "d-input") as HTMLInputElement;
   nameInput.type = "text";
   nameInput.maxLength = 120;
   nameInput.value = initialSet.name.slice(0, 120);
@@ -90,9 +86,9 @@ export async function openFieldSetToolSaveDialog(
   nameField.append(nameInput);
   body.append(nameField);
 
-  const toolSetField = el("label", "field");
-  toolSetField.append(el("span", "field-label", t("toolChest.toolSetLabel")));
-  const setSelect = el("select", "select") as HTMLSelectElement;
+  const toolSetField = el("label", "d-field");
+  toolSetField.append(el("span", "d-label", t("toolChest.toolSetLabel")));
+  const setSelect = el("select", "d-select") as HTMLSelectElement;
   setSelect.dataset.fieldSetToolSet = "";
   setSelect.setAttribute("aria-label", t("toolChest.toolSetLabel"));
   const homes = { project: setsForHome("project"), local: setsForHome("local") };
@@ -132,68 +128,65 @@ export async function openFieldSetToolSaveDialog(
   toolSetField.append(setSelect);
   body.append(toolSetField);
 
-  const newSetField = el("label", "field");
-  const newSetInput = el("input", "input") as HTMLInputElement;
+  const newSetField = el("label", "d-field");
+  const newSetInput = el("input", "d-input") as HTMLInputElement;
   newSetInput.type = "text";
   newSetInput.maxLength = 80;
   newSetInput.placeholder = t("toolChest.newSetName");
   newSetInput.dataset.fieldSetNewSetName = "";
-  newSetField.append(el("span", "field-label", t("toolChest.newSetName")), newSetInput);
+  newSetField.append(el("span", "d-label", t("toolChest.newSetName")), newSetInput);
   body.append(newSetField);
 
   let newHome: ToolChestSource = projectWritable ? "project" : "local";
-  const homeField = el("div", "field");
-  homeField.append(el("span", "field-label", t("toolChest.setHome")));
-  const homeRow = el("div", "toolchest-home-row");
-  for (const value of ["project", "local"] as const) {
-    const label = el("label", "check-row");
-    const radio = el("input") as HTMLInputElement;
-    radio.type = "radio";
-    radio.name = "toolchest-fieldset-save-home";
-    radio.value = value;
-    radio.checked = value === newHome;
-    radio.disabled = value === "project" && !projectWritable;
-    radio.addEventListener("change", () => {
+  const homeField = el("div", "d-field");
+  homeField.append(el("span", "d-label", t("toolChest.setHome")));
+  const homeRow = v5ChoiceGroup<ToolChestSource>(
+    "toolchest-fieldset-save-home",
+    [
+      {
+        value: "project",
+        title: t("toolChest.setHomeProject"),
+        disabled: !projectWritable,
+      },
+      { value: "local", title: t("toolChest.setHomeLocal") },
+    ],
+    newHome,
+    (value) => {
       newHome = value;
-    });
-    label.append(
-      radio,
-      el(
-        "span",
-        "",
-        t(value === "project" ? "toolChest.setHomeProject" : "toolChest.setHomeLocal"),
-      ),
-    );
-    homeRow.append(label);
-  }
-  homeField.append(homeRow);
+    },
+    {
+      ariaLabel: t("toolChest.setHome"),
+      className: "d-choice-grid toolchest-home-row",
+    },
+  );
+  homeField.append(homeRow.element);
   body.append(homeField);
 
-  const bothRow = el("label", "check-row");
-  const bothCheck = el("input") as HTMLInputElement;
-  bothCheck.type = "checkbox";
-  bothCheck.disabled = !projectWritable;
-  bothRow.append(bothCheck, el("span", "", t("toolChest.bothHomes")));
-  body.append(bothRow);
+  const both = v5Check(t("toolChest.bothHomes"), false, () => undefined, {
+    className: "toolchest-both-row",
+    disabled: !projectWritable,
+  });
+  body.append(both.element);
 
   const syncCreating = () => {
     const creating = setSelect.value === "__new__";
     newSetField.hidden = !creating;
     homeField.hidden = !creating;
-    bothRow.hidden = !creating || !projectWritable;
+    both.element.hidden = !creating || !projectWritable;
   };
   setSelect.addEventListener("change", syncCreating);
   syncCreating();
 
   if (!projectWritable) {
-    body.append(el("p", "settings-note", t("toolChest.fieldSet.viewOnlyLocalHint")));
+    body.append(v5Notice("info", t("toolChest.fieldSet.viewOnlyLocalHint")));
   }
 
-  const result = await showModal({
+  const result = await openDlg({
     title: t("toolChest.fieldSet.saveTitle"),
-    body,
-    wide: true,
+    icon: "save",
+    archetype: "form",
     className: "toolchest-fieldset-save-dialog",
+    body,
     actions: [
       { label: t("common.cancel"), value: "__cancel__", ghost: true },
       { label: t("toolChest.fieldSet.saveButton"), value: "save", primary: true },
@@ -219,8 +212,8 @@ export async function openFieldSetToolSaveDialog(
     return false;
   }
   const setId = creating ? undefined : setSelect.value.split(":")[1];
-  const both = creating && bothCheck.checked && projectWritable;
-  const targetHomes = both ? (["project", "local"] as const) : [home];
+  const bothHomes = creating && both.input.checked && projectWritable;
+  const targetHomes = bothHomes ? (["project", "local"] as const) : [home];
   const setIds = creating ? {} : { [home]: setId };
   const saved = await saveFieldSetTool({
     fieldSetId: fieldSetSelect.value,

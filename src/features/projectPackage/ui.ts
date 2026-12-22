@@ -1,5 +1,5 @@
 import { formatBytes } from "../../io/platform";
-import { showModal } from "../../ui/dialogs";
+import { openDlg, v5Check, v5Notice } from "../dialogHost";
 import { el } from "../../ui/dom";
 import {
   DEFAULT_PACKAGE_OPTIONS,
@@ -19,15 +19,11 @@ function checkboxRow(
   checked: boolean,
   disabled = false,
 ): { row: HTMLElement; input: HTMLInputElement } {
-  const row = el("label", "check-row export-check");
-  const input = el("input");
-  input.type = "checkbox";
-  input.checked = checked;
-  input.disabled = disabled;
-  const text = el("span", "export-check-text");
-  text.append(el("strong", "", label), el("span", "export-check-note", note));
-  row.append(input, text);
-  return { row, input };
+  const check = v5Check(label, checked, () => undefined, {
+    help: note,
+    disabled,
+  });
+  return { row: check.element, input: check.input };
 }
 
 export interface PackageLocalToolSetOption {
@@ -47,8 +43,8 @@ export function packageOptionsDialog(
   estimateBytes?: (options: PackageOptions) => number,
   localToolSets: readonly PackageLocalToolSetOption[] = [],
 ): Promise<PackageOptions | null> {
-  const body = el("div", "form-stack");
-  body.append(el("p", "modal-message", t("package.optionsIntro", { count: documentCount })));
+  const body = el("div", "d-stack");
+  body.append(el("p", "d-lead", t("package.optionsIntro", { count: documentCount })));
 
   const quantity = checkboxRow(
     t("package.includeQuantity"),
@@ -71,7 +67,7 @@ export function packageOptionsDialog(
   const toolSetRows: Array<{ id: string; input: HTMLInputElement }> = [];
   let skippedNotice: HTMLElement | null = null;
   if (localToolSets.length) {
-    body.append(el("p", "modal-message", t("toolChest.manager.packageNote")));
+    body.append(el("p", "d-hint", t("toolChest.manager.packageNote")));
     for (const set of localToolSets) {
       const row = checkboxRow(
         t("toolChest.packageSetLine", {
@@ -85,7 +81,8 @@ export function packageOptionsDialog(
       toolSetRows.push({ id: set.id, input: row.input });
       body.append(row.row);
     }
-    skippedNotice = el("p", "modal-message package-tool-skipped");
+    skippedNotice = el("p", "d-notice is-warn package-tool-skipped");
+    skippedNotice.setAttribute("role", "status");
     skippedNotice.hidden = true;
     body.append(skippedNotice);
   }
@@ -117,7 +114,8 @@ export function packageOptionsDialog(
   // The expected uncompressed size is known before anything is written, so the
   // user sees it here instead of discovering an over-limit package later (F-044).
   let sizeLine: HTMLElement | null = null;
-  const warningLine = el("p", "modal-message toolchest-warning package-size-warning", "");
+  const warningLine = el("p", "d-notice is-warn package-size-warning", "");
+  warningLine.setAttribute("role", "status");
   warningLine.hidden = true;
   const updateSize = () => {
     if (!sizeLine || !estimateBytes) return;
@@ -142,7 +140,7 @@ export function packageOptionsDialog(
     warningLine.textContent = warnings.join(" ");
   };
   if (estimateBytes) {
-    sizeLine = el("p", "modal-message package-estimated-size", "");
+    sizeLine = el("p", "d-hint package-estimated-size", "");
     body.append(sizeLine, warningLine);
   }
   for (const input of [
@@ -160,24 +158,27 @@ export function packageOptionsDialog(
   updateSkippedNotice();
 
   if (!desktop) {
-    body.append(el("p", "form-error", desktopOnlyMessage()));
+    body.append(v5Notice("danger", desktopOnlyMessage()));
   }
 
-  return showModal({
+  return openDlg({
     title: t("package.optionsTitle"),
     subtitle: t("package.optionsSubtitle"),
+    icon: "package",
+    archetype: "form",
+    className: "package-options-window",
     body,
     actions: [
       { label: t("common.cancel"), value: "__cancel__", ghost: true },
       { label: t("package.createAction"), value: "create", primary: true },
     ],
-    wide: true,
     onValidate: () => (desktop ? null : desktopOnlyMessage()),
     onMount: (modal) => {
       if (desktop) return;
-      for (const button of modal.querySelectorAll<HTMLButtonElement>("button.btn-primary")) {
-        button.disabled = true;
-      }
+      const create = modal.querySelector<HTMLButtonElement>(
+        '.dlg-foot button[data-action="create"]',
+      );
+      if (create) create.disabled = true;
     },
   }).then((value) => (value === "create" ? selected() : null));
 }
@@ -190,22 +191,18 @@ export function packageDestinationDialog(
   exists: boolean,
   uncompressedBytes = 0,
 ): Promise<PackageDestinationChoice | null> {
-  const body = el("div", "form-stack");
+  const body = el("div", "d-stack");
   body.append(
-    el("p", "modal-message", t("package.destinationIntro", { name: projectName })),
-    el("p", "package-destination", destination),
+    el("p", "d-lead", t("package.destinationIntro", { name: projectName })),
+    el("p", "package-destination d-card d-card-pad", destination),
   );
   if (uncompressedBytes > 0) {
     body.append(
-      el(
-        "p",
-        "modal-message",
-        t("package.uncompressedSize", { size: formatBytes(uncompressedBytes) }),
-      ),
+      el("p", "d-hint", t("package.uncompressedSize", { size: formatBytes(uncompressedBytes) })),
     );
   }
   if (exists) {
-    body.append(el("p", "modal-message", t("package.destinationExists")));
+    body.append(v5Notice("warn", t("package.destinationExists")));
   }
 
   const actions: {
@@ -227,11 +224,13 @@ export function packageDestinationDialog(
     actions.push({ label: t("package.extractHere"), value: "extract", primary: true });
   }
 
-  return showModal({
+  return openDlg({
     title: t("package.openTitle"),
+    icon: "package",
+    archetype: "form",
+    className: "package-destination-window",
     body,
     actions,
-    wide: true,
   }).then((value) =>
     value === "extract" || value === "replace" || value === "reuse" || value === "choose"
       ? value
@@ -268,17 +267,13 @@ export function runPackageJob<T>(
       resolve(outcome);
     };
 
-    const body = el("div", "form-stack package-progress");
-    const status = el("p", "modal-message", t("package.starting"));
-    const bar = el("progress", "package-progress-bar");
+    const body = el("div", "d-stack package-progress");
+    const status = el("p", "d-lead", t("package.starting"));
+    const bar = el("progress", "d-progress package-progress-bar");
     bar.max = 100;
     bar.value = 0;
-    const file = el("p", "package-progress-file", "");
-    const cancelButton = el("button", "btn", t("common.cancel"));
-    cancelButton.type = "button";
-    const actions = el("div", "input-row");
-    actions.append(cancelButton);
-    body.append(status, bar, file, actions);
+    const file = el("p", "d-progress-file", "");
+    body.append(status, bar, file);
 
     const report: PackageJobReporter = {
       update(progress) {
@@ -307,14 +302,14 @@ export function runPackageJob<T>(
       },
     };
 
+    let cancelButton: HTMLButtonElement | null = null;
     const requestCancel = () => {
       if (cancelRequested) return;
       cancelRequested = true;
-      cancelButton.disabled = true;
+      if (cancelButton) cancelButton.disabled = true;
       status.textContent = t("package.cancelling");
       cancel();
     };
-    cancelButton.addEventListener("click", requestCancel);
 
     const run = async () => {
       try {
@@ -330,16 +325,28 @@ export function runPackageJob<T>(
       }
     };
 
-    void showModal({
+    void openDlg({
       title,
+      icon: "package",
+      archetype: "form",
+      className: "package-progress-window",
       body,
-      actions: [],
-      wide: true,
+      actions: [{ label: t("common.cancel"), value: "cancel", ghost: true }],
+      onAction: (value) => {
+        if (value === "cancel") {
+          requestCancel();
+          return false;
+        }
+        return undefined;
+      },
       onClose: () => {
         if (!done) requestCancel();
       },
-      onMount: (_modal, close) => {
+      onMount: (modal, close) => {
         closeModal = close;
+        cancelButton = modal.querySelector<HTMLButtonElement>(
+          '.dlg-foot button[data-action="cancel"]',
+        );
         void run();
       },
     });

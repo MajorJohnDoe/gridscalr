@@ -69,6 +69,8 @@ import "./styles/toolChestManagerPackage.css";
 import "./styles/toolChestManagerForms.css";
 import "./styles/toolChestManagerHelp.css";
 import "./styles/toolChestManagerStorage.css";
+import "./styles/dialogL3.css";
+import "./styles/dialogL3Pieces.css";
 import "./styles/themes/chrome.css";
 import "./styles/status.css";
 import "./styles/perfMonitor.css";

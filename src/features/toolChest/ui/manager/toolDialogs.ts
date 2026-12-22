@@ -1,8 +1,9 @@
 import { t } from "../../../../i18n";
 import type { ToolChestTool, ToolSet } from "../../../../model/types";
-import { confirmDialog, showModal } from "../../../../ui/dialogs";
+import { confirmDialog } from "../../../../ui/dialogs";
 import { el } from "../../../../ui/dom";
 import { toast } from "../../../../ui/toast";
+import { openDlg, v5Notice } from "../../../dialogHost";
 import { addToolTagForHome, deleteToolsForHome, renameToolForHome } from "../../managerActions";
 import type { ToolChestSource } from "../../model/sourceFilter";
 import { setsForHome } from "../../state";
@@ -30,22 +31,26 @@ export async function openRenameToolDialog(
 ): Promise<boolean> {
   const set = freshSet(home, setId);
   if (!set) return false;
-  const body = el("div", "form-stack");
-  const field = el("label", "field");
-  field.append(el("span", "field-label", t("toolChest.mgr.dialog.nameLabel")));
-  const input = el("input", "input") as HTMLInputElement;
+  const body = el("div", "d-stack");
+  const field = el("label", "d-field");
+  field.append(el("span", "d-label", t("toolChest.mgr.dialog.nameLabel")));
+  const input = el("input", "d-input") as HTMLInputElement;
   input.type = "text";
   input.maxLength = 120;
   input.value = tool.name;
   input.dataset.dialogAutofocus = "";
+  input.setAttribute("aria-label", t("toolChest.mgr.dialog.nameLabel"));
   field.append(input);
   body.append(field);
-  const result = await showModal({
+  const result = await openDlg({
     title: t("toolChest.mgr.dialog.renameToolTitle"),
     subtitle: t("toolChest.mgr.dialog.toolSubtitle", {
       set: set.name,
       home: homeLabel(home),
     }),
+    icon: "pen",
+    archetype: "form",
+    className: "toolchest-rename-tool-window",
     body,
     actions: [
       { label: t("common.cancel"), value: "__cancel__", ghost: true },
@@ -71,28 +76,28 @@ export async function openAddTagDialog(
 ): Promise<boolean> {
   const set = freshSet(home, setId);
   if (!set) return false;
-  const body = el("div", "form-stack");
-  const field = el("label", "field");
-  field.append(el("span", "field-label", t("toolChest.mgr.dialog.tagLabel")));
-  const input = el("input", "input") as HTMLInputElement;
+  const body = el("div", "d-stack");
+  const field = el("label", "d-field");
+  field.append(el("span", "d-label", t("toolChest.mgr.dialog.tagLabel")));
+  const input = el("input", "d-input") as HTMLInputElement;
   input.type = "text";
   input.maxLength = 32;
   input.placeholder = t("toolChest.mgr.dialog.tagPlaceholder");
   input.dataset.dialogAutofocus = "";
+  input.setAttribute("aria-label", t("toolChest.mgr.dialog.tagLabel"));
   field.append(input);
   body.append(field);
   if (tool.tags.length) {
     body.append(
-      el(
-        "p",
-        "settings-note",
-        t("toolChest.mgr.dialog.existingTags", { tags: tool.tags.join(", ") }),
-      ),
+      v5Notice("info", t("toolChest.mgr.dialog.existingTags", { tags: tool.tags.join(", ") })),
     );
   }
-  const result = await showModal({
+  const result = await openDlg({
     title: t("toolChest.mgr.dialog.addTagTitle"),
     subtitle: t("toolChest.mgr.dialog.addTagSubtitle", { name: tool.name }),
+    icon: "tag",
+    archetype: "form",
+    className: "toolchest-add-tag-window",
     body,
     actions: [
       { label: t("common.cancel"), value: "__cancel__", ghost: true },
@@ -179,12 +184,12 @@ export async function openExportPreviewDialog(
   home: ToolChestSource,
   tools: readonly ToolChestTool[],
 ): Promise<void> {
-  const body = el("div", "form-stack mgr-export-preview");
-  body.append(el("p", "modal-message", t("toolChest.mgr.exportPreview.intro")));
+  const body = el("div", "d-stack mgr-export-preview");
   body.append(
-    el("p", "settings-note", t("toolChest.mgr.exportPreview.count", { count: tools.length })),
+    el("p", "d-lead", t("toolChest.mgr.exportPreview.intro")),
+    el("p", "d-hint", t("toolChest.mgr.exportPreview.count", { count: tools.length })),
   );
-  const table = el("table", "mgr-table mgr-table-simple") as HTMLTableElement;
+  const table = el("table", "d-table mgr-table mgr-table-simple") as HTMLTableElement;
   const head = el("thead");
   const headRow = el("tr");
   for (const key of [
@@ -193,7 +198,9 @@ export async function openExportPreviewDialog(
     "toolChest.mgr.col.mode",
     "toolChest.mgr.col.changed",
   ] as const) {
-    headRow.append(el("th", "", t(key)));
+    const th = el("th", "", t(key));
+    th.scope = "col";
+    headRow.append(th);
   }
   head.append(headRow);
   const tbody = el("tbody");
@@ -208,14 +215,16 @@ export async function openExportPreviewDialog(
     tbody.append(row);
   }
   table.append(head, tbody);
-  const wrap = el("div", "table-wrap");
+  const wrap = el("div", "d-table-wrap");
   wrap.append(table);
-  body.append(wrap, el("p", "settings-note", t("toolChest.mgr.exportPreview.note")));
-  await showModal({
+  body.append(wrap, el("p", "d-hint", t("toolChest.mgr.exportPreview.note")));
+  await openDlg({
     title: t("toolChest.mgr.exportPreview.title"),
     subtitle: `${set.name} · ${homeLabel(home)}`,
+    icon: "pages",
+    archetype: "standard",
+    className: "toolchest-export-preview-window",
     body,
-    wide: true,
-    actions: [{ label: t("common.close"), value: "close", primary: true }],
+    actions: [{ label: t("common.close"), value: "close" }],
   });
 }

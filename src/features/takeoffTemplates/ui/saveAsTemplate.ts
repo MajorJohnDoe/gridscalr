@@ -16,7 +16,7 @@ import {
 import { store } from "../../../state/store";
 import { el } from "../../../ui/dom";
 import { toast } from "../../../ui/toast";
-import { confirmDialog, openDialog } from "../../dialogHost";
+import { confirmDialog, openDlg, v5ChoiceGroup, v5Stack } from "../../dialogHost";
 import {
   createTakeoffTemplate,
   planSaveAsTemplate,
@@ -71,48 +71,55 @@ export async function openSaveAsTemplateDialog(): Promise<void> {
     return;
   }
 
-  const body = el("div", "form-stack takeoff-save-template");
-  const nameField = el("label", "field");
-  const nameInput = el("input", "input");
+  const body = v5Stack("takeoff-save-template");
+  const nameField = el("div", "d-field");
+  const nameInput = el("input", "d-input");
   nameInput.type = "text";
   nameInput.dataset.saveTemplateName = "";
   nameInput.maxLength = 120;
   nameInput.placeholder = t("takeoffTemplates.saveAs.name");
-  nameField.append(el("span", "field-label", t("takeoffTemplates.saveAs.name")), nameInput);
+  nameInput.setAttribute("aria-label", t("takeoffTemplates.saveAs.name"));
+  nameField.append(el("span", "d-label", t("takeoffTemplates.saveAs.name")), nameInput);
 
-  const destinations = el("fieldset", "takeoff-save-template-destinations");
-  destinations.append(el("legend", "", t("takeoffTemplates.saveAs.destination")));
   // Default target is the project (the shared home); the computer library
   // and both remain one click away in the same dialog (ADR 0018 decision 5).
   let destination: TakeoffTemplateDestination = "project";
   const toolSection = createSaveAsToolChestSection();
-  for (const value of ["project", "library", "both"] as const) {
-    const radio = el("input");
-    radio.type = "radio";
-    radio.name = "takeoff-template-destination";
-    radio.value = value;
-    radio.checked = value === destination;
-    radio.dataset.saveTemplateDestination = value;
-    radio.addEventListener("change", () => {
+  const destinationGroup = v5ChoiceGroup<TakeoffTemplateDestination>(
+    "takeoff-template-destination",
+    (["project", "library", "both"] as const).map((value) => ({
+      value,
+      title: t(
+        value === "project"
+          ? "takeoffTemplates.saveAs.destProject"
+          : value === "library"
+            ? "takeoffTemplates.saveAs.destLibrary"
+            : "takeoffTemplates.saveAs.destBoth",
+      ),
+    })),
+    destination,
+    (value) => {
       destination = value;
       toolSection.updateDestination(value);
-    });
-    const labelText = t(
-      value === "project"
-        ? "takeoffTemplates.saveAs.destProject"
-        : value === "library"
-          ? "takeoffTemplates.saveAs.destLibrary"
-          : "takeoffTemplates.saveAs.destBoth",
-    );
-    const optionLabel = el("label", "takeoff-wizard-conflict-option");
-    optionLabel.append(radio, el("span", "", labelText));
-    destinations.append(optionLabel);
+    },
+    {
+      ariaLabel: t("takeoffTemplates.saveAs.destination"),
+      className: "d-choice-grid three takeoff-save-template-destinations",
+    },
+  );
+  for (const [value, input] of destinationGroup.inputs) {
+    input.dataset.saveTemplateDestination = value;
   }
+  const destinations = el("div", "d-field");
+  destinations.append(
+    el("span", "d-label", t("takeoffTemplates.saveAs.destination")),
+    destinationGroup.element,
+  );
   toolSection.updateDestination(destination);
 
   const exportButton = el(
     "button",
-    "btn btn-small btn-ghost",
+    "d-btn is-small is-outline takeoff-save-template-export",
     t("takeoffTemplates.saveAs.exportJson"),
   );
   exportButton.type = "button";
@@ -137,16 +144,14 @@ export async function openSaveAsTemplateDialog(): Promise<void> {
     }
   }
 
-  body.append(
-    el("p", "modal-message", t("takeoffTemplates.saveAs.subtitle")),
-    nameField,
-    destinations,
-    toolSection.element,
-    exportButton,
-  );
+  body.append(nameField, destinations, toolSection.element, exportButton);
 
-  const result = await openDialog({
+  const result = await openDlg({
     title: t("takeoffTemplates.saveAs.title"),
+    subtitle: t("takeoffTemplates.saveAs.subtitle"),
+    icon: "save",
+    archetype: "form",
+    className: "takeoff-save-template-window",
     body,
     actions: [
       { label: t("common.cancel"), value: "__cancel__", ghost: true },

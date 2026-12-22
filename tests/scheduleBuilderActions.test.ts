@@ -40,14 +40,14 @@ function schedule(
 }
 
 function modal(): HTMLElement {
-  const node = document.querySelector<HTMLElement>(".modal");
+  const node = document.querySelector<HTMLElement>(".dlg");
   if (!node) throw new Error("no dialog is open");
   return node;
 }
 
 function headerAction(label: string): HTMLButtonElement {
   const node = modal().querySelector<HTMLButtonElement>(
-    `.modal-header-actions [aria-label="${label}"]`,
+    `.dlg-head-actions [aria-label="${label}"]`,
   );
   if (!node) throw new Error(`missing header action ${label}`);
   return node;
@@ -112,17 +112,17 @@ describe("takeoff table editor header actions", () => {
     store.setProject(project, null);
     void openScheduleBuilder("sched_ui");
 
-    const header = modal().querySelector<HTMLElement>(".modal-header")!;
+    const header = modal().querySelector<HTMLElement>(".dlg-head")!;
     const labels = [...header.querySelectorAll<HTMLButtonElement>("button")].map((entry) =>
       entry.getAttribute("aria-label"),
     );
     expect(labels).toEqual(["Save", "More actions", "Close"]);
 
-    const actions = header.querySelector<HTMLElement>(".modal-header-actions")!;
+    const actions = header.querySelector<HTMLElement>(".dlg-head-actions")!;
     expect(actions.children).toHaveLength(2);
     expect((actions.children[0] as HTMLElement).getAttribute("aria-label")).toBe("Save");
     expect((actions.children[1] as HTMLElement).getAttribute("aria-label")).toBe("More actions");
-    expect(header.lastElementChild?.classList.contains("modal-close")).toBe(true);
+    expect(header.lastElementChild?.classList.contains("dlg-close")).toBe(true);
     // Delete and Duplicate are not header buttons any more.
     expect(header.querySelector('[aria-label="Delete"]')).toBeNull();
     expect(header.querySelector('[aria-label="Duplicate"]')).toBeNull();
@@ -145,14 +145,14 @@ describe("takeoff table editor header actions", () => {
     void openScheduleBuilder("sched_ui");
 
     expect(document.querySelector(".schedules-builder-actions")).toBeNull();
-    const body = modal().querySelector<HTMLElement>(".modal-body")!;
+    const body = modal().querySelector<HTMLElement>(".dlg-body")!;
     for (const label of ["Save", "Duplicate", "Delete"]) {
       expect(body.querySelector(`[aria-label="${label}"]`)).toBeNull();
     }
     expect(
       [...body.querySelectorAll("button")].map((entry) => entry.textContent?.trim()),
     ).not.toContain("Save");
-    const footer = modal().querySelector<HTMLElement>(".modal-footer")!;
+    const footer = modal().querySelector<HTMLElement>(".dlg-foot")!;
     expect(
       [...footer.querySelectorAll("button")].map((entry) => entry.textContent?.trim()),
     ).toEqual(["Close"]);
@@ -172,7 +172,7 @@ describe("takeoff table editor header actions", () => {
     }
     expect(document.activeElement).toBe(nameInput());
     // The actions precede the body fields, so Tab reaches them first.
-    const firstField = modal().querySelector<HTMLElement>(".modal-body input")!;
+    const firstField = modal().querySelector<HTMLElement>(".dlg-body input")!;
     expect(
       headerAction("Save").compareDocumentPosition(firstField) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
@@ -191,7 +191,7 @@ describe("takeoff table editor header actions", () => {
     expect(store.project!.schedules[0].name).toBe("Walls and doors");
     // The window stays open on the same draft: the drawing behind it is the
     // reason the builder is non-modal.
-    expect(document.querySelector(".modal")).toBeTruthy();
+    expect(document.querySelector(".dlg")).toBeTruthy();
     expect(nameInput().value).toBe("Walls and doors");
     expect(toastText()).toContain("Walls and doors");
     store.undo();
@@ -212,9 +212,9 @@ describe("takeoff table editor header actions", () => {
     headerAction("Save").click();
 
     expect(store.project!.schedules.map((entry) => entry.name)).toEqual(["First table"]);
-    expect(document.querySelector(".modal")).toBeTruthy();
+    expect(document.querySelector(".dlg")).toBeTruthy();
     // The header now names the saved window and Delete has an identity.
-    expect(modal().querySelector(".modal-titles h2")?.textContent).toBe("Edit takeoff table");
+    expect(modal().querySelector(".dlg-titles h2")?.textContent).toBe("Edit takeoff table");
     openMoreMenu();
     expect(menuItem("Delete").disabled).toBe(false);
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
@@ -226,7 +226,7 @@ describe("takeoff table editor header actions", () => {
     // A second save updates the same table instead of creating a second one.
     expect(store.project!.schedules).toHaveLength(1);
     expect(store.project!.schedules[0].name).toBe("Second name");
-    expect(document.querySelector(".modal")).toBeTruthy();
+    expect(document.querySelector(".dlg")).toBeTruthy();
 
     store.undo();
     expect(store.project!.schedules[0].name).toBe("First table");
@@ -263,7 +263,7 @@ describe("takeoff table editor header actions", () => {
     headerAction("Save").click();
 
     expect(store.project!.schedules).toHaveLength(0);
-    expect(document.querySelector(".modal")).toBeTruthy();
+    expect(document.querySelector(".dlg")).toBeTruthy();
     expect(document.querySelector(".schedules-builder-problems")?.textContent).toBe(
       t("schedules.problem.unknownSchedule"),
     );
@@ -281,9 +281,9 @@ describe("takeoff table editor header actions", () => {
 
     expect(store.project!.schedules[0].name).toBe("Walls");
     expect(store.canUndo).toBe(false);
-    expect(document.querySelector(".modal")).toBeTruthy();
+    expect(document.querySelector(".dlg")).toBeTruthy();
     expect(nameInput().value).toBe("");
-    expect(document.querySelector(".form-warning")?.textContent).toBe(
+    expect(document.querySelector(".schedules-builder-problem")?.textContent).toBe(
       t("schedules.problem.missingName"),
     );
     expect(document.activeElement).toBe(nameInput());
@@ -301,7 +301,7 @@ describe("takeoff table editor header actions", () => {
     expect(store.project!.schedules.map((entry) => entry.name)).toEqual(["Walls", "Walls copy"]);
     // The editor keeps editing the original, so one undo removes exactly the
     // copy and never leaves the open draft pointing at a deleted table.
-    expect(document.querySelector(".modal")).toBeTruthy();
+    expect(document.querySelector(".dlg")).toBeTruthy();
     expect(nameInput().value).toBe("Walls");
 
     openMoreMenu();
@@ -313,7 +313,7 @@ describe("takeoff table editor header actions", () => {
     ]);
     store.undo();
     expect(store.project!.schedules.map((entry) => entry.name)).toEqual(["Walls", "Walls copy"]);
-    expect(document.querySelector(".modal")).toBeTruthy();
+    expect(document.querySelector(".dlg")).toBeTruthy();
     store.undo();
     expect(store.project!.schedules).toHaveLength(1);
   });
@@ -329,16 +329,16 @@ describe("takeoff table editor header actions", () => {
     const confirm = modal().querySelector<HTMLElement>(".inline-confirm")!;
     expect(confirm.hidden).toBe(false);
     // The confirmation must not scroll away with the body.
-    expect(modal().querySelector(".modal-body")!.contains(confirm)).toBe(false);
+    expect(modal().querySelector(".dlg-body")!.contains(confirm)).toBe(false);
     // The problems strip sits between the header and the confirmation strip.
     expect(confirm.previousElementSibling?.classList.contains("schedules-builder-problems")).toBe(
       true,
     );
     expect(confirm.textContent).toContain("Walls");
 
-    confirm.querySelector<HTMLButtonElement>(".btn-danger")!.click();
+    confirm.querySelector<HTMLButtonElement>(".is-danger")!.click();
     expect(store.project!.schedules).toHaveLength(0);
-    expect(document.querySelector(".modal")).toBeNull();
+    expect(document.querySelector(".dlg")).toBeNull();
     store.undo();
     expect(store.project!.schedules).toHaveLength(1);
   });
@@ -356,7 +356,7 @@ describe("takeoff table editor header actions", () => {
     headerAction("Save").click();
     expect(store.project!.schedules).toHaveLength(1);
     expect(store.canUndo).toBe(false);
-    expect(document.querySelector(".modal")).toBeTruthy();
+    expect(document.querySelector(".dlg")).toBeTruthy();
   });
 
   it("disables Delete in the overflow menu while a new table has no identity yet", () => {
@@ -389,7 +389,7 @@ describe("takeoff table editor header actions", () => {
     headerAction("Save").click();
     expect(saveStatePill().dataset.state).toBe("saved");
     // The window stays open on the saved draft.
-    expect(document.querySelector(".modal")).toBeTruthy();
+    expect(document.querySelector(".dlg")).toBeTruthy();
   });
 
   it("shows unsaved state at first for a new table and saved after its first save", () => {
@@ -404,7 +404,7 @@ describe("takeoff table editor header actions", () => {
     headerAction("Save").click();
 
     expect(saveStatePill().dataset.state).toBe("saved");
-    expect(document.querySelector(".modal")).toBeTruthy();
+    expect(document.querySelector(".dlg")).toBeTruthy();
   });
 
   it("refuses the delete when the table is removed behind the confirmation", () => {
@@ -420,7 +420,7 @@ describe("takeoff table editor header actions", () => {
       current.schedules = current.schedules.filter((entry) => entry.id !== "sched_ui");
     }, "change");
     const confirm = modal().querySelector<HTMLElement>(".inline-confirm")!;
-    confirm.querySelector<HTMLButtonElement>(".btn-danger")!.click();
+    confirm.querySelector<HTMLButtonElement>(".is-danger")!.click();
 
     expect(store.project!.schedules.map((entry) => entry.id)).toEqual(["sched_other"]);
     expect(confirm.hidden).toBe(true);

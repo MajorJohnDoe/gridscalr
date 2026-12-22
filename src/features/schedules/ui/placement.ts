@@ -3,7 +3,6 @@ import { pageDisplayName, pageNumber } from "../../../model/pages";
 import type { PageId, PageSize, ScheduleDefinition } from "../../../model/types";
 import { findItem } from "../../../model/layers";
 import { store } from "../../../state/store";
-import { showModal } from "../../../ui/dialogs";
 import { el, option } from "../../../ui/dom";
 import { toast } from "../../../ui/toast";
 import { TEXT_FONT_STACK } from "../../../model/text";
@@ -17,6 +16,8 @@ import {
   type PlacementResult,
 } from "../placement";
 import { setSummarySelectedScheduleId } from "./state";
+import { openDlg, v5Check, v5Field, v5Notice, v5Stack } from "../../dialogHost";
+import { placementNumberInput as numberInput } from "./placementInputs";
 
 /**
  * Placement dialogs: **Place on drawing…** from the Takeoff tab and the
@@ -60,35 +61,6 @@ export function placementMeasure(): MeasureText {
   return cachedMeasure;
 }
 
-function field(labelText: string, control: HTMLElement): HTMLLabelElement {
-  const wrap = el("label", "field");
-  wrap.append(el("span", "field-label", labelText), control);
-  return wrap;
-}
-
-function numberInput(value: string, min: number, max: number, label: string): HTMLInputElement {
-  const input = el("input", "input");
-  input.type = "number";
-  input.min = String(min);
-  input.max = String(max);
-  input.step = "1";
-  input.value = value;
-  input.setAttribute("aria-label", label);
-  return input;
-}
-
-function checkRow(
-  labelText: string,
-  checked: boolean,
-): { row: HTMLLabelElement; input: HTMLInputElement } {
-  const row = el("label", "check-row");
-  const input = el("input");
-  input.type = "checkbox";
-  input.checked = checked;
-  row.append(input, el("span", "", labelText));
-  return { row, input };
-}
-
 /**
  * Collects the placement answers for a named table without writing anything.
  * The schedule does not need to exist yet, so create-and-place can reuse it.
@@ -107,8 +79,9 @@ function placementOptions(
   const currentPageId =
     project.pages[Math.min(project.pages.length - 1, Math.max(0, store.ui.page - 1))]?.id ??
     project.pages[0].id;
-  const body = el("div", "form-stack schedules-placement");
-  const pageSelect = el("select", "select");
+  const body = v5Stack("schedules-placement");
+  body.append(el("p", "d-lead", t("schedules.placement.intro", { name: scheduleName })));
+  const pageSelect = el("select", "d-select schedules-placement-page");
   pageSelect.setAttribute("aria-label", t("schedules.placement.page"));
   for (const page of project.pages) {
     pageSelect.append(
@@ -131,47 +104,67 @@ function placementOptions(
     30,
     Math.max(30, pageWidthMm - 20),
     t("schedules.placement.width"),
+    "schedules-placement-width",
   );
-  const widthField = el("label", "field");
-  widthField.append(el("span", "field-label", t("schedules.placement.width")), widthInput);
-  widthField.append(el("span", "field-hint", t("schedules.placement.widthHint")));
+  const widthField = v5Field(t("schedules.placement.width"), widthInput, {
+    hint: t("schedules.placement.widthHint"),
+  });
 
-  const allRows = checkRow(t("schedules.placement.allRows"), true);
-  const startInput = numberInput("1", 1, 100000, t("schedules.placement.rowStart"));
-  const limitInput = numberInput("20", 1, 10000, t("schedules.placement.rowLimit"));
+  const allRows = v5Check(t("schedules.placement.allRows"), true, () => undefined, {
+    className: "schedules-placement-all-rows",
+  });
+  const startInput = numberInput(
+    "1",
+    1,
+    100000,
+    t("schedules.placement.rowStart"),
+    "schedules-placement-row-start",
+  );
+  const limitInput = numberInput(
+    "20",
+    1,
+    10000,
+    t("schedules.placement.rowLimit"),
+    "schedules-placement-row-limit",
+  );
   startInput.disabled = true;
   limitInput.disabled = true;
   allRows.input.addEventListener("change", () => {
     startInput.disabled = allRows.input.checked;
     limitInput.disabled = allRows.input.checked;
   });
-  const rangeRow = el("div", "field-row");
+  const rangeRow = el("div", "d-grid-2 schedules-placement-range");
   rangeRow.append(
-    field(t("schedules.placement.rowStart"), startInput),
-    field(t("schedules.placement.rowLimit"), limitInput),
+    v5Field(t("schedules.placement.rowStart"), startInput),
+    v5Field(t("schedules.placement.rowLimit"), limitInput),
   );
 
-  const header = checkRow(t("schedules.placement.showHeader"), true);
-  const totals = checkRow(t("schedules.placement.showTotals"), false);
-
+  const header = v5Check(t("schedules.placement.showHeader"), true, () => undefined, {
+    className: "schedules-placement-header",
+  });
+  const totals = v5Check(t("schedules.placement.showTotals"), false, () => undefined, {
+    className: "schedules-placement-totals",
+  });
+  const checks = el("div", "d-card d-card-pad schedules-placement-options");
+  const checksStack = el("div", "d-stack");
+  checksStack.append(allRows.element, rangeRow, header.element, totals.element);
+  checks.append(checksStack);
   body.append(
-    el("p", "settings-note", t("schedules.placement.intro", { name: scheduleName })),
-    field(t("schedules.placement.page"), pageSelect),
+    v5Field(t("schedules.placement.page"), pageSelect),
     widthField,
-    allRows.row,
-    rangeRow,
-    header.row,
-    totals.row,
-    el("p", "empty-note small", t("schedules.placement.hint")),
+    checks,
+    el("p", "d-hint schedules-placement-hint", t("schedules.placement.hint")),
   );
 
-  return showModal({
+  return openDlg({
     title: t("schedules.placement.title"),
     subtitle: scheduleName,
+    icon: "schedule",
+    archetype: "form",
+    className: "schedules-placement-window",
     body,
-    wide: false,
     actions: [
-      { label: t("common.cancel"), value: "cancel", ghost: true },
+      { label: t("common.cancel"), value: "__cancel__", ghost: true },
       { label: t("schedules.placement.place"), value: "save", primary: true },
     ],
     onValidate: () => {
@@ -307,19 +300,31 @@ export function openRowRangeDialog(itemId: string, host: PlacementHost = {}): Pr
   if (!found || found.item.kind !== "schedule") return Promise.resolve();
   const schedule = findSchedule(project, found.item.scheduleId);
   const item = found.item;
-  const body = el("div", "form-stack schedules-placement");
-  const allRows = checkRow(t("schedules.placement.allRows"), item.rowLimit === undefined);
+  const body = v5Stack("schedules-placement schedules-placement-range");
+  if (schedule)
+    body.append(el("p", "d-lead", t("schedules.placement.intro", { name: schedule.name })));
+  else body.append(v5Notice("warn", t("schedules.placement.missing")));
+  const allRows = v5Check(
+    t("schedules.placement.allRows"),
+    item.rowLimit === undefined,
+    () => undefined,
+    {
+      className: "schedules-placement-all-rows",
+    },
+  );
   const startInput = numberInput(
     String((item.rowStart ?? 0) + 1),
     1,
     100000,
     t("schedules.placement.rowStart"),
+    "schedules-placement-row-start",
   );
   const limitInput = numberInput(
     item.rowLimit ? String(item.rowLimit) : "20",
     1,
     10000,
     t("schedules.placement.rowLimit"),
+    "schedules-placement-row-limit",
   );
   startInput.disabled = allRows.input.checked;
   limitInput.disabled = allRows.input.checked;
@@ -327,28 +332,36 @@ export function openRowRangeDialog(itemId: string, host: PlacementHost = {}): Pr
     startInput.disabled = allRows.input.checked;
     limitInput.disabled = allRows.input.checked;
   });
-  const rangeRow = el("div", "field-row");
+  const rangeRow = el("div", "d-grid-2 schedules-placement-range");
   rangeRow.append(
-    field(t("schedules.placement.rowStart"), startInput),
-    field(t("schedules.placement.rowLimit"), limitInput),
+    v5Field(t("schedules.placement.rowStart"), startInput),
+    v5Field(t("schedules.placement.rowLimit"), limitInput),
   );
-  const header = checkRow(t("schedules.placement.showHeader"), item.showHeader !== false);
-  const totals = checkRow(t("schedules.placement.showTotals"), item.showTotals === true);
-  body.append(
-    schedule
-      ? el("p", "settings-note", t("schedules.placement.intro", { name: schedule.name }))
-      : el("p", "form-warning", t("schedules.placement.missing")),
-    allRows.row,
-    rangeRow,
-    header.row,
-    totals.row,
+  const header = v5Check(
+    t("schedules.placement.showHeader"),
+    item.showHeader !== false,
+    () => undefined,
+    { className: "schedules-placement-header" },
   );
+  const totals = v5Check(
+    t("schedules.placement.showTotals"),
+    item.showTotals === true,
+    () => undefined,
+    { className: "schedules-placement-totals" },
+  );
+  const card = el("div", "d-card d-card-pad d-stack schedules-placement-options");
+  card.append(allRows.element, rangeRow, header.element, totals.element);
+  body.append(card);
 
-  return showModal({
+  return openDlg({
     title: t("schedules.placement.rangeTitle"),
+    subtitle: schedule?.name,
+    icon: "schedule",
+    archetype: "form",
+    className: "schedules-placement-window",
     body,
     actions: [
-      { label: t("common.cancel"), value: "cancel", ghost: true },
+      { label: t("common.cancel"), value: "__cancel__", ghost: true },
       { label: t("common.save"), value: "save", primary: true },
     ],
     onValidate: () => {

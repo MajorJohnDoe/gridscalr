@@ -174,15 +174,13 @@ describe("takeoff settings hub", () => {
     button("Manage fields…").click();
     await nextFrame();
     expect(modal().querySelector(".takeoff-fields")).toBeTruthy();
-    // The nested field editor keeps the legacy shell until L3; the hub is a
-    // V5 `.dlg` window, so only one `.modal` exists.
-    expect(document.querySelectorAll(".modal")).toHaveLength(1);
-
-    // The newest dialog is first in the document, so this is the editor.
-    const [editor] = [...document.querySelectorAll<HTMLElement>(".modal")];
-    editor.querySelector<HTMLButtonElement>(".modal-close")!.click();
+    // The nested field editor is a V5 `.dlg` too, stacked over the hub.
+    expect(document.querySelectorAll(".dlg")).toHaveLength(2);
+    const editor = document.querySelector<HTMLElement>(".fields-dialog")!;
+    expect(editor.classList.contains("dlg")).toBe(true);
+    editor.querySelector<HTMLButtonElement>(".dlg-close")!.click();
     await nextFrame();
-    expect(document.querySelectorAll(".modal")).toHaveLength(0);
+    expect(document.querySelectorAll(".dlg")).toHaveLength(1);
     expect(document.querySelectorAll(".takeoff-settings-window")).toHaveLength(1);
     expect(modal().querySelector(".takeoff-fields")).not.toBe(before);
   });

@@ -1,8 +1,15 @@
 import { el, option } from "../../../ui/dom";
-import { setDialogTitle, showModal } from "../../../ui/dialogs";
-import { segmentedControl } from "../../../ui/settingsControls";
 import { t } from "../../../i18n";
 import { store } from "../../../state/store";
+import {
+  openDlg,
+  setDialogTitle,
+  v5Field,
+  v5Input,
+  v5Notice,
+  v5Segmented,
+  v5Stack,
+} from "../../dialogHost";
 import {
   emptyScheduleDraft,
   findSchedule,
@@ -25,9 +32,9 @@ import { scheduleProblemText } from "./messages";
  * schedules can be edited, duplicated and deleted; a delete that a placement
  * still references is refused with an explicit message.
  *
- * The window is a movable, non-modal dialog (ADR 0017), so a save repaints the
- * builder in place instead of closing it: the drawing behind the window is what
- * the user saves to inspect, and the draft stays editable.
+ * The window is a movable, non-modal V5 dialog (ADR 0017), so a save repaints
+ * the builder in place instead of closing it: the drawing behind the window is
+ * what the user saves to inspect, and the draft stays editable.
  *
  * The body is a split layout: the controls scroll on the left and the live
  * preview is a sticky rail on the right, visible while any control changes.
@@ -36,12 +43,6 @@ import { scheduleProblemText } from "./messages";
  * the offending section, and the title area carries a saved/unsaved pill so
  * the draft state is visible while the window stays open after a save.
  */
-
-function field(labelText: string, control: HTMLElement): HTMLLabelElement {
-  const wrap = el("label", "field");
-  wrap.append(el("span", "field-label", labelText), control);
-  return wrap;
-}
 
 export function openScheduleBuilder(scheduleId?: string): Promise<void> {
   const project = store.project;
@@ -57,10 +58,10 @@ export function openScheduleBuilder(scheduleId?: string): Promise<void> {
   // to the snapshot when the project is closed.
   const liveProject = (): Project => store.project ?? openedWith;
 
-  const body = el("div", "form-stack schedules-builder");
-  const split = el("div", "schedules-builder-split");
-  const controls = el("div", "schedules-builder-controls");
-  const rail = el("aside", "schedules-builder-rail");
+  const body = v5Stack("schedules-builder");
+  const split = el("div", "d-builder-split schedules-builder-split");
+  const controls = el("div", "d-builder-controls schedules-builder-controls");
+  const rail = el("aside", "d-builder-rail schedules-builder-rail");
   const top = el("div", "schedules-builder-top");
   const sections = el("div", "schedules-builder-sections");
   const problems = el("div", "schedules-builder-problems");
@@ -70,7 +71,7 @@ export function openScheduleBuilder(scheduleId?: string): Promise<void> {
   // last saved; any later edit (through refresh/rebuild, which every section
   // calls after mutating the draft) makes the pill show the unsaved state.
   let savedSnapshot: string | null = existing ? JSON.stringify(draft) : null;
-  const saveState = el("span", "schedules-builder-save-state");
+  const saveState = el("span", "d-pill schedules-builder-save-state");
   saveState.setAttribute("role", "status");
   saveState.setAttribute("aria-live", "polite");
   function updateSaveState(): void {
@@ -83,10 +84,8 @@ export function openScheduleBuilder(scheduleId?: string): Promise<void> {
       : t("schedules.builder.saveStateUnsaved");
   }
 
-  const name = el("input", "input schedules-builder-name");
-  name.type = "text";
-  name.value = draft.name;
-  name.setAttribute("aria-label", t("schedules.builder.name"));
+  const name = v5Input("text", draft.name, { ariaLabel: t("schedules.builder.name") });
+  name.classList.add("schedules-builder-name");
   name.addEventListener("input", () => {
     draft.name = name.value;
     updateProblems();
@@ -94,7 +93,7 @@ export function openScheduleBuilder(scheduleId?: string): Promise<void> {
     updateSaveState();
   });
 
-  const source = el("select", "select schedules-builder-source");
+  const source = el("select", "d-select schedules-builder-source");
   source.setAttribute("aria-label", t("schedules.builder.source"));
   source.append(
     option(
@@ -119,14 +118,16 @@ export function openScheduleBuilder(scheduleId?: string): Promise<void> {
     rebuild();
   });
 
+  const rowModeNoteText = (mode: ScheduleRowMode): string =>
+    mode === "grouped"
+      ? t("schedules.builder.rowModeNoteGrouped")
+      : t("schedules.builder.rowModeNoteItems");
   const rowModeNote = el(
     "p",
-    "settings-note schedules-builder-rowmode-note",
-    draft.rowMode === "grouped"
-      ? t("schedules.builder.rowModeNoteGrouped")
-      : t("schedules.builder.rowModeNoteItems"),
+    "d-hint schedules-builder-rowmode-note",
+    rowModeNoteText(draft.rowMode),
   );
-  const rowMode = segmentedControl<ScheduleRowMode>(
+  const rowMode = v5Segmented<ScheduleRowMode>(
     t("schedules.builder.rowMode"),
     [
       { value: "items", label: t("schedules.builder.rowMode.items") },
@@ -135,19 +136,15 @@ export function openScheduleBuilder(scheduleId?: string): Promise<void> {
     draft.rowMode,
     (value) => {
       draft.rowMode = value;
-      rowModeNote.textContent =
-        value === "grouped"
-          ? t("schedules.builder.rowModeNoteGrouped")
-          : t("schedules.builder.rowModeNoteItems");
+      rowModeNote.textContent = rowModeNoteText(value);
       rebuild();
     },
   );
-  const rowModeField = el("div", "field");
-  rowModeField.append(el("span", "field-label", t("schedules.builder.rowMode")), rowMode.element);
+  const rowModeField = v5Field(t("schedules.builder.rowMode"), rowMode.element);
 
   top.append(
-    field(t("schedules.builder.name"), name),
-    field(t("schedules.builder.source"), source),
+    v5Field(t("schedules.builder.name"), name),
+    v5Field(t("schedules.builder.source"), source),
     rowModeField,
   );
   controls.append(top, rowModeNote, sections);
@@ -216,11 +213,17 @@ export function openScheduleBuilder(scheduleId?: string): Promise<void> {
         ? draft.columns.find((column) => column.field === problem.ref)?.label
         : undefined;
       const row = el("div", "schedules-builder-problem-row");
-      row.append(el("p", "form-warning", scheduleProblemText(problem, { field: fieldLabel })));
+      row.append(
+        v5Notice(
+          "warn",
+          scheduleProblemText(problem, { field: fieldLabel }),
+          "schedules-builder-problem",
+        ),
+      );
       if (problemSection(problem)) {
         const show = el(
           "button",
-          "btn btn-small btn-ghost schedules-builder-problem-show",
+          "d-btn is-small is-ghost schedules-builder-problem-show",
           t("schedules.builder.problemSection"),
         );
         show.type = "button";
@@ -282,22 +285,26 @@ export function openScheduleBuilder(scheduleId?: string): Promise<void> {
   updateSaveState();
   rebuild();
 
-  return showModal({
+  return openDlg({
     title: existing ? t("schedules.builder.titleEdit") : t("schedules.builder.titleNew"),
     subtitle: t("schedules.builder.subtitle"),
+    icon: "schedule",
+    archetype: "standard",
+    className: "schedules-builder-window",
     body,
-    extraWide: true,
     actions: [{ label: t("common.close"), value: "close", ghost: true }],
     headerActions: builderActions.actions,
     onMount: (modal, close) => {
       closeModal = close;
       modalElement = modal;
-      scrollBody = modal.querySelector<HTMLElement>(".modal-body");
-      modal.querySelector(".modal-titles")?.append(saveState);
+      scrollBody = modal.querySelector<HTMLElement>(".dlg-body");
+      modal.querySelector(".dlg-titles")?.append(saveState);
       // Problems strip first, then the delete confirmation, both between the
       // header and the scrolling body.
-      modal.insertBefore(problems, scrollBody);
-      modal.insertBefore(builderActions.confirm, scrollBody);
+      if (scrollBody) {
+        modal.insertBefore(problems, scrollBody);
+        modal.insertBefore(builderActions.confirm, scrollBody);
+      }
     },
   }).then(() => undefined);
 }

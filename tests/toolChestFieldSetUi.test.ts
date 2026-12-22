@@ -23,6 +23,7 @@ import type { MarkupItem, Project, ToolFieldSetSnapshot } from "../src/model/typ
 import { store } from "../src/state/store";
 import { setLanguagePreference } from "../src/i18n";
 import { closeAllDialogs } from "../src/ui/dialogs";
+import { expectNoLegacyDom } from "./helpers/dialogL3";
 import { pageIdFor, withTestPageIds } from "./helpers/pages";
 
 const NOW = "2026-01-01T00:00:00.000Z";
@@ -112,8 +113,12 @@ async function waitFor<T>(read: () => T | null | undefined): Promise<T> {
   throw new Error("timed out waiting for UI");
 }
 
-async function waitForModal(selector = ".modal"): Promise<HTMLElement> {
-  return waitFor(() => document.querySelector<HTMLElement>(selector));
+async function waitForModal(selector = ".dlg"): Promise<HTMLElement> {
+  return waitFor(() => {
+    const node = document.querySelector<HTMLElement>(selector);
+    if (node) expectNoLegacyDom(node);
+    return node;
+  });
 }
 
 function buttonByText(root: ParentNode, text: string): HTMLButtonElement {
@@ -239,7 +244,7 @@ describe("field-set tiles and save entry points", () => {
     const newSetInput = dialog.querySelector<HTMLInputElement>("[data-field-set-new-set-name]")!;
     newSetInput.value = "Field tools";
     newSetInput.dispatchEvent(new Event("input", { bubbles: true }));
-    expect(document.activeElement?.closest(".modal")).not.toBeNull();
+    expect(document.activeElement?.closest(".dlg")).not.toBeNull();
     buttonByText(dialog, "Save field-set tool").click();
     const set = await waitFor(() =>
       getProjectToolSets().find((entry) => entry.name === "Field tools"),

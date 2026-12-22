@@ -26,6 +26,7 @@ import type { MarkupItem, Project, ToolChestTool } from "../src/model/types";
 import { store } from "../src/state/store";
 import { closeAllDialogs } from "../src/ui/dialogs";
 import { showSelectionMenuAt } from "../src/ui/selectionMenu";
+import { expectL3Shell } from "./helpers/dialogL3";
 import { pageIdFor, withTestPageIds } from "./helpers/pages";
 
 const NOW = "2026-01-01T00:00:00.000Z";
@@ -280,6 +281,12 @@ describe("tool chest panel", () => {
     plus.click();
     await nextFrame();
     const modal = document.querySelector<HTMLElement>(".dialog-layer")!;
+    const setDialog = expectL3Shell(modal.querySelector(".dlg"), {
+      className: "toolchest-set-editor-window",
+      archetype: "a-form",
+      footer: 2,
+    });
+    expect(setDialog.querySelectorAll(".toolchest-home-row .d-choice")).toHaveLength(2);
     const projectRadio = modal.querySelector<HTMLInputElement>(
       'input[name="toolchest-set-home"][value="project"]',
     )!;

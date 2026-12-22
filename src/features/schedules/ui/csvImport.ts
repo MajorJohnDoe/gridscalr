@@ -2,7 +2,8 @@ import { t } from "../../../i18n";
 import { describeError } from "../../../io/platformError";
 import { pickCsv, type PickedCsv } from "../../../io/platform";
 import { store } from "../../../state/store";
-import { messageDialog, showModal } from "../../../ui/dialogs";
+import { openDlg, v5Notice } from "../../dialogHost";
+import { messageDialog } from "../../../ui/dialogs";
 import { el } from "../../../ui/dom";
 import { toast } from "../../../ui/toast";
 import { applyScheduleCsvImport, buildScheduleCsvImport } from "../csv";
@@ -20,9 +21,11 @@ export interface ScheduleCsvHost {
 }
 
 function blockedBody(plan: ScheduleCsvImportPlan): HTMLElement {
-  const body = el("div", "form-stack schedules-csv-blocked");
-  body.append(el("p", "form-warning", blockedMessage(plan)));
-  body.append(el("p", "empty-note small", t("schedulesCsv.updatesOnly")));
+  const body = el("div", "d-stack schedules-csv-blocked");
+  body.append(
+    v5Notice("warn", blockedMessage(plan)),
+    el("p", "d-hint", t("schedulesCsv.updatesOnly")),
+  );
   return body;
 }
 
@@ -36,29 +39,33 @@ export function openScheduleCsvImport(
 ): Promise<void> {
   const subtitle = plan.fileName || plan.scheduleName;
   if (plan.blocked) {
-    return showModal({
+    return openDlg({
       title: t("schedulesCsv.title"),
       subtitle: subtitle || undefined,
+      icon: "warning",
+      archetype: "prompt",
       body: blockedBody(plan),
-      wide: false,
       className: "schedules-csv-modal",
       actions: [{ label: t("common.close"), value: "close", primary: true }],
     }).then(() => undefined);
   }
   const body = csvImportReport(plan);
   const revision = store.revision;
-  return showModal({
+  return openDlg({
     title: t("schedulesCsv.title"),
     subtitle: subtitle || undefined,
+    icon: "csv",
+    archetype: "standard",
     body,
-    wide: true,
     className: "schedules-csv-modal",
     actions: [
       { label: t("common.cancel"), value: "cancel", ghost: true },
       { label: applyLabel(plan.changed.length), value: "apply", primary: true },
     ],
     onMount: (modal) => {
-      const primary = modal.querySelector<HTMLButtonElement>(".modal-footer .btn-primary");
+      const primary = modal.querySelector<HTMLButtonElement>(
+        '.dlg-foot button[data-action="apply"]',
+      );
       if (primary) primary.disabled = plan.changed.length === 0;
     },
   }).then((value) => {

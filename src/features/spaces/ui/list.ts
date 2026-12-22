@@ -77,7 +77,7 @@ function visibleNodes(project: Project, query: string) {
 
 export function spaceList(options: SpaceListOptions): HTMLElement {
   const { project, areas, duplicates } = options;
-  const wrap = el("div", "space-list");
+  const wrap = el("div", "d-card space-list");
   const confirm = el("div", "inline-confirm");
   confirm.hidden = true;
   const hideConfirm = () => {
@@ -112,9 +112,9 @@ export function spaceList(options: SpaceListOptions): HTMLElement {
     if (childCount > 0) {
       confirm.append(
         el("p", "inline-confirm-text", t("spaces.deleteHasChildren")),
-        el("p", "settings-note", t("spaces.childCount", { count: childCount })),
+        el("p", "d-hint", t("spaces.childCount", { count: childCount })),
       );
-      const close = el("button", "btn btn-small btn-ghost", t("common.close"));
+      const close = el("button", "d-btn is-small is-ghost", t("common.close"));
       close.type = "button";
       close.addEventListener("click", hideConfirm);
       const actions = el("div", "inline-confirm-actions");
@@ -131,10 +131,10 @@ export function spaceList(options: SpaceListOptions): HTMLElement {
       ),
     );
     const actions = el("div", "inline-confirm-actions");
-    const cancel = el("button", "btn btn-small btn-ghost", t("common.cancel"));
+    const cancel = el("button", "d-btn is-small is-ghost", t("common.cancel"));
     cancel.type = "button";
     cancel.addEventListener("click", hideConfirm);
-    const removeButton = el("button", "btn btn-small btn-danger", t("common.delete"));
+    const removeButton = el("button", "d-btn is-small is-danger", t("common.delete"));
     removeButton.type = "button";
     removeButton.addEventListener("click", () => {
       const problem = revalidateTargetNow({
@@ -167,7 +167,7 @@ export function spaceList(options: SpaceListOptions): HTMLElement {
   const nodes = visibleNodes(project, options.query);
   if (!nodes.length) {
     const message = project.spaces.length ? t("spaces.searchEmpty") : t("spaces.empty");
-    wrap.append(el("p", "empty-note small", message));
+    wrap.append(el("p", "d-empty-inline empty-note small", message));
     return wrap;
   }
 
@@ -186,7 +186,7 @@ export function spaceList(options: SpaceListOptions): HTMLElement {
     const source = area?.source ?? "missing";
     const badge = el(
       "span",
-      `space-area-badge is-${source}`,
+      `d-pill space-area-badge is-${source}${source === "missing" ? " is-warn" : source === "measured" ? " is-accent" : ""}`,
       t(`spaces.area.${source}` as MessageKey),
     );
     const measure = el("span", "space-area-value", areaText(area));
@@ -217,7 +217,7 @@ export function spaceList(options: SpaceListOptions): HTMLElement {
 
     const link = el(
       "button",
-      `btn btn-small space-link-action${options.selectedAreaCount ? " is-prominent" : ""}`,
+      `d-btn is-small space-link-action${options.selectedAreaCount ? " is-prominent is-primary" : " is-ghost"}`,
       t("spaces.linkSelected"),
     );
     link.type = "button";
@@ -235,7 +235,7 @@ export function spaceList(options: SpaceListOptions): HTMLElement {
     if (hasLinks) {
       const unlink = el(
         "button",
-        "btn btn-small btn-ghost space-unlink-action",
+        "d-btn is-small is-ghost space-unlink-action",
         t("spaces.unlinkSelected"),
       );
       unlink.type = "button";
@@ -251,7 +251,7 @@ export function spaceList(options: SpaceListOptions): HTMLElement {
       actions.append(unlink);
     }
 
-    const edit = el("button", "btn btn-small btn-ghost space-edit-btn", t("spaces.edit"));
+    const edit = el("button", "d-btn is-small is-ghost space-edit-btn", t("spaces.edit"));
     edit.type = "button";
     edit.setAttribute("aria-label", t("spaces.editAria", { name: space.name }));
     edit.addEventListener("click", () => options.onEdit(space));
@@ -296,7 +296,7 @@ export function spaceList(options: SpaceListOptions): HTMLElement {
           },
         ]);
       },
-      "icon-btn space-more-btn",
+      "d-iconbtn sm space-more-btn",
     );
     actions.append(more);
     row.append(actions);

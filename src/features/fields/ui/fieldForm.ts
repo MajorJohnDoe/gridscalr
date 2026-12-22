@@ -42,12 +42,20 @@ const TYPE_KEYS: Record<FieldType, Parameters<typeof t>[0]> = {
 export function fieldForm(options: FieldFormOptions): HTMLElement {
   const { project, draft } = options;
   const editing = draft.id !== undefined;
-  const wrap = el("div", "form-stack field-form");
+  const wrap = el("div", "d-card field-form");
+  const form = el("div", "d-card-pad d-stack field-form-pad");
+  wrap.append(form);
   const slots = new Map<string, Slot>();
   const summary = el("div", "form-problems");
   summary.setAttribute("role", "alert");
   summary.hidden = true;
-  wrap.append(el("h4", "field-form-title", editing ? t("fields.editField") : t("fields.newField")));
+  form.append(
+    el(
+      "h4",
+      "d-section-title field-form-title",
+      editing ? t("fields.editField") : t("fields.newField"),
+    ),
+  );
 
   const addSlot = (property: string, error: HTMLElement, focus: HTMLElement) => {
     slots.set(property, { error, focus });
@@ -60,9 +68,9 @@ export function fieldForm(options: FieldFormOptions): HTMLElement {
     property: string,
     attrs: { placeholder?: string; maxLength?: number; disabled?: boolean; hint?: string } = {},
   ) => {
-    const row = el("div", "field");
-    row.append(el("span", "field-label", label));
-    const input = el("input", "input");
+    const row = el("div", "d-field");
+    row.append(el("span", "d-label", label));
+    const input = el("input", "d-input");
     input.type = "text";
     input.value = value;
     input.setAttribute("aria-label", label);
@@ -70,11 +78,11 @@ export function fieldForm(options: FieldFormOptions): HTMLElement {
     if (attrs.maxLength) input.maxLength = attrs.maxLength;
     if (attrs.disabled) input.disabled = true;
     input.addEventListener("change", () => onChange(input.value));
-    const error = el("p", "form-error");
+    const error = el("p", "d-error");
     error.hidden = true;
     row.append(input, error);
-    if (attrs.hint) row.append(el("p", "settings-note", attrs.hint));
-    wrap.append(row);
+    if (attrs.hint) row.append(el("p", "d-hint", attrs.hint));
+    form.append(row);
     addSlot(property, error, input);
     return input;
   };
@@ -85,14 +93,14 @@ export function fieldForm(options: FieldFormOptions): HTMLElement {
     property: string,
     hint?: string,
   ) => {
-    const row = el("div", "field");
-    row.append(el("span", "field-label", label));
+    const row = el("div", "d-field");
+    row.append(el("span", "d-label", label));
     control.setAttribute("aria-label", label);
-    const error = el("p", "form-error");
+    const error = el("p", "d-error");
     error.hidden = true;
     row.append(control, error);
-    if (hint) row.append(el("p", "settings-note", hint));
-    wrap.append(row);
+    if (hint) row.append(el("p", "d-hint", hint));
+    form.append(row);
     addSlot(property, error, control);
     return row;
   };
@@ -121,7 +129,7 @@ export function fieldForm(options: FieldFormOptions): HTMLElement {
     },
   );
 
-  const scopeSelect = el("select", "select");
+  const scopeSelect = el("select", "d-select");
   scopeSelect.disabled = editing;
   for (const scope of ["measurement", "space"] as FieldScope[]) {
     scopeSelect.append(
@@ -144,7 +152,7 @@ export function fieldForm(options: FieldFormOptions): HTMLElement {
     editing ? t("fields.scopeLockedNote") : t("fields.scopeNote"),
   );
 
-  const typeSelect = el("select", "select");
+  const typeSelect = el("select", "d-select");
   for (const type of Object.keys(TYPE_KEYS) as FieldType[]) {
     typeSelect.append(option(type, t(TYPE_KEYS[type]), type === draft.type));
   }
@@ -176,8 +184,8 @@ export function fieldForm(options: FieldFormOptions): HTMLElement {
   });
   selectRow(t("fields.type"), typeSelect, "type", editing ? t("fields.typeNote") : undefined);
 
-  const dynamic = el("div", "form-stack");
-  wrap.append(dynamic);
+  const dynamic = el("div", "d-stack");
+  form.append(dynamic);
 
   const renderDynamic = () => {
     dynamic.replaceChildren();
@@ -185,9 +193,9 @@ export function fieldForm(options: FieldFormOptions): HTMLElement {
       slots.delete(property);
     }
     if (draft.type === "unitNumber") {
-      const row = el("div", "field");
-      row.append(el("span", "field-label", t("fields.unit")));
-      const input = el("input", "input");
+      const row = el("div", "d-field");
+      row.append(el("span", "d-label", t("fields.unit")));
+      const input = el("input", "d-input");
       input.type = "text";
       input.maxLength = 40;
       input.value = draft.unit;
@@ -195,7 +203,7 @@ export function fieldForm(options: FieldFormOptions): HTMLElement {
       input.addEventListener("change", () => {
         draft.unit = input.value;
       });
-      const error = el("p", "form-error");
+      const error = el("p", "d-error");
       error.hidden = true;
       row.append(input, error);
       dynamic.append(row);
@@ -206,9 +214,9 @@ export function fieldForm(options: FieldFormOptions): HTMLElement {
         ["min", t("fields.min")],
         ["max", t("fields.max")],
       ] as const) {
-        const row = el("div", "field");
-        row.append(el("span", "field-label", label));
-        const input = el("input", "input");
+        const row = el("div", "d-field");
+        row.append(el("span", "d-label", label));
+        const input = el("input", "d-input");
         input.type = "number";
         input.step = "any";
         input.value = draft[key];
@@ -216,7 +224,7 @@ export function fieldForm(options: FieldFormOptions): HTMLElement {
         input.addEventListener("change", () => {
           draft[key] = input.value;
         });
-        const error = el("p", "form-error");
+        const error = el("p", "d-error");
         error.hidden = true;
         row.append(input, error);
         dynamic.append(row);
@@ -224,9 +232,9 @@ export function fieldForm(options: FieldFormOptions): HTMLElement {
       }
     }
     if (draft.type === "text") {
-      const row = el("div", "field");
-      row.append(el("span", "field-label", t("fields.maxLength")));
-      const input = el("input", "input");
+      const row = el("div", "d-field");
+      row.append(el("span", "d-label", t("fields.maxLength")));
+      const input = el("input", "d-input");
       input.type = "number";
       input.min = "1";
       input.max = "2000";
@@ -236,7 +244,7 @@ export function fieldForm(options: FieldFormOptions): HTMLElement {
       input.addEventListener("change", () => {
         draft.maxLength = input.value;
       });
-      const error = el("p", "form-error");
+      const error = el("p", "d-error");
       error.hidden = true;
       row.append(input, error);
       dynamic.append(row);
@@ -249,8 +257,8 @@ export function fieldForm(options: FieldFormOptions): HTMLElement {
   };
 
   const defaultRow = (): HTMLElement => {
-    const row = el("div", "field");
-    row.append(el("span", "field-label", t("fields.defaultValue")));
+    const row = el("div", "d-field");
+    row.append(el("span", "d-label", t("fields.defaultValue")));
     const validation = {
       ...(draft.type === "number" || draft.type === "unitNumber"
         ? {
@@ -291,20 +299,21 @@ export function fieldForm(options: FieldFormOptions): HTMLElement {
       onChange: (value) => {
         draft.defaultRaw = value;
       },
+      v5: true,
     });
     row.append(control);
     return row;
   };
 
-  const appliesTo = el("div", "form-stack");
-  wrap.append(appliesTo);
+  const appliesTo = el("div", "d-stack");
+  form.append(appliesTo);
 
   const renderAppliesTo = () => {
     appliesTo.replaceChildren();
     appliesTo.append(fieldAppliesToEditor(project, draft));
   };
 
-  const requiredRow = el("label", "check-row");
+  const requiredRow = el("label", "d-check");
   const requiredInput = el("input");
   requiredInput.type = "checkbox";
   requiredInput.checked = draft.required;
@@ -312,7 +321,7 @@ export function fieldForm(options: FieldFormOptions): HTMLElement {
     draft.required = requiredInput.checked;
   });
   requiredRow.append(requiredInput, el("span", "", t("fields.required")));
-  wrap.append(requiredRow);
+  form.append(requiredRow);
 
   textRow(
     t("fields.description"),
@@ -327,11 +336,11 @@ export function fieldForm(options: FieldFormOptions): HTMLElement {
   renderDynamic();
   renderAppliesTo();
 
-  const buttons = el("div", "field-form-actions");
-  const cancel = el("button", "btn btn-small btn-ghost", t("common.cancel"));
+  const buttons = el("div", "d-inline field-form-actions");
+  const cancel = el("button", "d-btn is-small is-ghost", t("common.cancel"));
   cancel.type = "button";
   cancel.addEventListener("click", options.onCancel);
-  const save = el("button", "btn btn-small btn-primary", t("fields.saveField"));
+  const save = el("button", "d-btn is-small is-primary", t("fields.saveField"));
   save.type = "button";
   save.addEventListener("click", () => {
     for (const slot of slots.values()) {
@@ -359,11 +368,11 @@ export function fieldForm(options: FieldFormOptions): HTMLElement {
     }
     if (general.length) {
       summary.hidden = false;
-      for (const message of general) summary.append(el("p", "form-error", message));
+      for (const message of general) summary.append(el("p", "d-error", message));
     }
     focus?.focus();
   });
   buttons.append(cancel, save);
-  wrap.append(summary, buttons);
+  form.append(summary, buttons);
   return wrap;
 }

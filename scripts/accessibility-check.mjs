@@ -251,13 +251,13 @@ try {
     }
     const rawResults = await openRawSvgFallbackResultDialog(page);
     const rawResultsCheck = checkFor(theme, "raw-svg-fallback-results");
-    await expectFocusInside(page, ".dialog-layer.is-top .modal", rawResultsCheck);
+    await expectFocusInside(page, ".toolchest-svg-results-window", rawResultsCheck);
     assert.equal(
       await rawResults.locator(".toolchest-raw-fallback-btn").isDisabled(),
       true,
       `${theme.label} ${rawResultsCheck.surfaceLabel}: the browser fallback raw action should be disabled`,
     );
-    await analyze(page, rawResultsCheck, ".dialog-layer.is-top .modal");
+    await analyze(page, rawResultsCheck, ".toolchest-svg-results-window");
     await page.keyboard.press("Escape");
     await rawResults.waitFor({ state: "detached" });
     if (!(await page.locator(".toolchest-panel").isVisible())) {
@@ -270,8 +270,8 @@ try {
     // Selection composition save dialog with a real two-item drawing selection.
     const selectionSave = await openSelectionToolSaveDialog(page, captureLabels("en"));
     const selectionSaveCheck = checkFor(theme, "selection-save-dialog");
-    await expectFocusInside(page, ".modal", selectionSaveCheck);
-    await analyze(page, selectionSaveCheck, ".modal");
+    await expectFocusInside(page, ".toolchest-selection-save-dialog", selectionSaveCheck);
+    await analyze(page, selectionSaveCheck, ".toolchest-selection-save-dialog");
     await page.keyboard.press("Escape");
     await selectionSave.waitFor({ state: "detached" });
     await page.evaluate(() => window.__gridscalr.store.clearSelection());
@@ -313,8 +313,8 @@ try {
     const drawingExport = page.getByRole("dialog");
     await drawingExport.waitFor();
     const drawingExportCheck = checkFor(theme, "drawing-export");
-    await expectFocusInside(page, ".modal", drawingExportCheck);
-    await analyze(page, drawingExportCheck, ".modal");
+    await expectFocusInside(page, ".drawing-export-window", drawingExportCheck);
+    await analyze(page, drawingExportCheck, ".drawing-export-window");
     await page.keyboard.press("Escape");
     await drawingExport.waitFor({ state: "detached" });
 
@@ -329,16 +329,16 @@ try {
     // Space register, reached through the View menu.
     const spaces = await openSpacesRegister(page);
     const spacesCheck = checkFor(theme, "spaces");
-    await expectFocusInside(page, ".modal", spacesCheck);
-    await analyze(page, spacesCheck, ".modal");
+    await expectFocusInside(page, ".spaces-window", spacesCheck);
+    await analyze(page, spacesCheck, ".spaces-window");
     await page.keyboard.press("Escape");
     await spaces.waitFor({ state: "detached" });
 
     // Custom fields editor, reached through Project settings → Fields.
     const fields = await openCustomFieldsDialog(page);
     const fieldsCheck = checkFor(theme, "fields");
-    await expectFocusInside(page, ".modal", fieldsCheck);
-    await analyze(page, fieldsCheck, ".modal");
+    await expectFocusInside(page, ".fields-dialog", fieldsCheck);
+    await analyze(page, fieldsCheck, ".fields-dialog");
     await page.keyboard.press("Escape");
     await fields.waitFor({ state: "detached" });
     await closeReopenedSettings(page);
@@ -361,34 +361,34 @@ try {
     // Place-on-drawing dialog, then the placed-table inspector section.
     const placement = await openSchedulePlacementDialog(page);
     const placementCheck = checkFor(theme, "schedule-placement");
-    await expectFocusInside(page, ".modal", placementCheck);
-    await analyze(page, placementCheck, ".modal");
+    await expectFocusInside(page, ".schedules-placement-window", placementCheck);
+    await analyze(page, placementCheck, ".schedules-placement-window");
     await page.keyboard.press("Escape");
     await placement.waitFor({ state: "detached" });
 
     const builder = await openScheduleBuilder(page);
     const builderCheck = checkFor(theme, "schedule-builder");
-    await expectFocusInside(page, ".modal", builderCheck);
-    await analyze(page, builderCheck, ".modal");
+    await expectFocusInside(page, ".schedules-builder-window", builderCheck);
+    await analyze(page, builderCheck, ".schedules-builder-window");
     await page.keyboard.press("Escape");
     await builder.waitFor({ state: "detached" });
 
     const csv = await openScheduleCsvImport(page);
     const csvCheck = checkFor(theme, "schedule-csv");
-    await expectFocusInside(page, ".modal", csvCheck);
-    await analyze(page, csvCheck, ".modal");
+    await expectFocusInside(page, ".schedules-csv-modal", csvCheck);
+    await analyze(page, csvCheck, ".schedules-csv-modal");
     await page.keyboard.press("Escape");
     await csv.waitFor({ state: "detached" });
 
     const wizard = await openTakeoffTemplateWizard(page);
     const wizardCheck = checkFor(theme, "takeoff-wizard");
-    await expectFocusInside(page, ".modal", wizardCheck);
-    await analyze(page, wizardCheck, ".modal");
+    await expectFocusInside(page, ".takeoff-template-wizard-modal", wizardCheck);
+    await analyze(page, wizardCheck, ".takeoff-template-wizard-modal");
     await wizard.locator('[data-template-id="factory_doors_floor"]').click();
     await wizard.getByRole("button", { name: "Continue" }).click();
     const wizardCustomCheck = checkFor(theme, "takeoff-wizard-custom");
-    await expectFocusInside(page, ".modal", wizardCustomCheck);
-    await analyze(page, wizardCustomCheck, ".modal");
+    await expectFocusInside(page, ".takeoff-template-wizard-modal", wizardCustomCheck);
+    await analyze(page, wizardCustomCheck, ".takeoff-template-wizard-modal");
     await page.keyboard.press("Escape");
     await wizard.waitFor({ state: "detached" });
 

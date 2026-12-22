@@ -1,7 +1,7 @@
 import { t } from "../../../../i18n";
 import { TOOL_SET_MAX_GROUPS } from "../../../../model/toolChest";
 import type { ToolChestTool, ToolSet } from "../../../../model/types";
-import { showModal } from "../../../../ui/dialogs";
+import { openDlg } from "../../../dialogHost";
 import { el } from "../../../../ui/dom";
 import { toast } from "../../../../ui/toast";
 import { assignToolsToGroupForHome, assignToolsToNewGroupForHome } from "../../groupActions";
@@ -32,26 +32,26 @@ export async function openGroupPickerDialog(
   const groups = set.groups ?? [];
   const currentValues = new Set(tools.map((tool) => tool.groupId ?? ""));
   const preselected = currentValues.size === 1 ? [...currentValues][0] : null;
-  const body = el("div", "form-stack");
+  const body = el("div", "d-stack mgr-group-picker-body");
   body.append(
     el(
       "p",
-      "modal-message",
+      "d-lead",
       single
         ? t("toolChest.mgr.dialog.changeGroupBody", { name: tools[0].name })
         : t("toolChest.mgr.dialog.changeGroupBodyMany", { count: tools.length }),
     ),
   );
   const radioName = `mgr-group-pick-${Date.now()}`;
-  const list = el("div", "mgr-group-radio-list");
+  const list = el("div", "d-stack mgr-group-radio-list");
   const addRadio = (value: string, label: string, hint: string, checked: boolean) => {
-    const row = el("label", "mgr-group-radio");
+    const row = el("label", "d-radio-row mgr-group-radio");
     const radio = el("input") as HTMLInputElement;
     radio.type = "radio";
     radio.name = radioName;
     radio.value = value;
     radio.checked = checked;
-    row.append(radio, el("span", "", label), el("span", "mgr-muted", hint));
+    row.append(radio, el("span", "d-grow", label), el("span", "d-hint mgr-muted", hint));
     list.append(row);
   };
   addRadio(
@@ -71,16 +71,17 @@ export async function openGroupPickerDialog(
     );
   }
   body.append(list);
-  const newField = el("label", "field");
-  newField.append(el("span", "field-label", t("toolChest.mgr.dialog.orNewGroup")));
-  const newInput = el("input", "input") as HTMLInputElement;
+  const newField = el("label", "d-field");
+  newField.append(el("span", "d-label", t("toolChest.mgr.dialog.orNewGroup")));
+  const newInput = el("input", "d-input") as HTMLInputElement;
   newInput.type = "text";
   newInput.maxLength = 80;
   newInput.placeholder = t("toolChest.mgr.dialog.newGroupPlaceholder");
-  newField.append(newInput, el("span", "field-help", t("toolChest.mgr.dialog.newGroupHelp")));
+  newInput.setAttribute("aria-label", t("toolChest.mgr.dialog.orNewGroup"));
+  newField.append(newInput, el("span", "d-hint", t("toolChest.mgr.dialog.newGroupHelp")));
   body.append(newField);
 
-  const result = await showModal({
+  const result = await openDlg({
     title: single
       ? t("toolChest.mgr.dialog.changeGroupTitle")
       : t("toolChest.mgr.dialog.changeGroupTitleMany", { count: tools.length }),
@@ -88,6 +89,9 @@ export async function openGroupPickerDialog(
       name: set.name,
       home: homeLabel(home),
     }),
+    icon: "layers",
+    archetype: "form",
+    className: "mgr-group-picker-window",
     body,
     actions: [
       { label: t("common.cancel"), value: "__cancel__", ghost: true },

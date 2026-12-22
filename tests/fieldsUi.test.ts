@@ -99,7 +99,7 @@ describe("custom field editor", () => {
     });
     expect(document.body.textContent).toContain("Fire class");
     // The dialog is still open after a save.
-    expect(document.querySelector(".modal")).not.toBeNull();
+    expect(document.querySelector(".dlg")).not.toBeNull();
     button("Close")?.click();
     await done;
   });
@@ -138,9 +138,7 @@ describe("custom field editor", () => {
     button("Save field")?.click();
 
     expect(project.fieldDefinitions).toEqual([]);
-    expect(document.querySelector(".form-error:not([hidden])")?.textContent).toContain(
-      "Enter a key",
-    );
+    expect(document.querySelector(".d-error:not([hidden])")?.textContent).toContain("Enter a key");
     button("Close")?.click();
     await done;
   });
@@ -159,7 +157,7 @@ describe("custom field editor", () => {
     // The change is refused at the control, before anything is saved.
     expect(type.value).toBe("text");
     expect(project.fieldDefinitions[0].type).toBe("text");
-    expect(document.querySelector(".form-error:not([hidden])")?.textContent).toContain(
+    expect(document.querySelector(".d-error:not([hidden])")?.textContent).toContain(
       "1 stored values",
     );
     button("Cancel")?.click();
@@ -183,7 +181,7 @@ describe("custom field editor", () => {
     expect(document.querySelector(".inline-confirm-text")?.textContent).toContain(
       "1 stored values",
     );
-    const confirm = document.querySelector<HTMLButtonElement>(".inline-confirm .btn-danger");
+    const confirm = document.querySelector<HTMLButtonElement>(".inline-confirm .is-danger");
     confirm?.click();
 
     expect(project.fieldDefinitions).toEqual([]);
