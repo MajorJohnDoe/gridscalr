@@ -10,6 +10,7 @@ import type { Category } from "../../../model/types";
 import { store } from "../../../state/store";
 import { clear, el, option } from "../../../ui/dom";
 import { segmentedControl } from "../../../ui/settingsControls";
+import { dialogSearch } from "../../../ui/settingsLayout";
 import { toast } from "../../../ui/toast";
 import { revalidateTargetNow } from "../../../ui/dialogs";
 import { t } from "../../../i18n";
@@ -34,12 +35,11 @@ import {
  */
 
 export function objectsSection(focusId?: string): HTMLElement {
-  const root = el("section", "settings-section takeoff-objects");
-  root.append(el("h3", "", t("takeoffSettings.objects.title")));
-  root.append(el("p", "settings-note", t("takeoffSettings.objects.intro")));
-
+  const root = el("section", "settings-section d-settings-section takeoff-objects");
+  root.append(el("h3", "d-section-title", t("takeoffSettings.objects.title")));
+  root.append(el("p", "settings-note d-settings-desc", t("takeoffSettings.objects.intro")));
   // Built once and never rebuilt, so search typing keeps focus and caret.
-  const sticky = el("div", "takeoff-object-sticky");
+  const sticky = el("div", "takeoff-object-sticky d-card");
   const toolbar = el("div", "takeoff-object-toolbar");
   const defaults = el("div", "takeoff-object-defaults-slot");
 
@@ -47,10 +47,12 @@ export function objectsSection(focusId?: string): HTMLElement {
   let searchQuery = "";
   const matchesSearch = (name: string) => objectNameMatches(name, searchQuery);
 
-  const search = el("input", "input takeoff-object-search");
-  search.type = "text";
-  search.placeholder = t("takeoffSettings.objects.searchPlaceholder");
-  search.setAttribute("aria-label", t("takeoffSettings.objects.searchAria"));
+  const searchControl = dialogSearch(
+    t("takeoffSettings.objects.searchAria"),
+    t("takeoffSettings.objects.searchPlaceholder"),
+  );
+  const search = searchControl.input;
+  search.classList.add("takeoff-object-search");
   search.addEventListener("input", () => {
     searchQuery = search.value;
     renderList();
@@ -69,7 +71,7 @@ export function objectsSection(focusId?: string): HTMLElement {
       renderList();
     },
   );
-  segment.element.classList.add("takeoff-object-segment");
+  segment.element.classList.add("takeoff-object-segment", "d-seg");
   const updateSegmentCounts = (project: NonNullable<typeof store.project>) => {
     const counts = objectKindCounts(project);
     for (const button of segment.element.querySelectorAll<HTMLButtonElement>("button")) {
@@ -83,9 +85,9 @@ export function objectsSection(focusId?: string): HTMLElement {
             : t("takeoffSettings.objects.filterCounted", { count: counts.counted });
     }
   };
-  toolbar.append(search, segment.element);
-  const tableWrap = el("div", "takeoff-object-table-wrap");
-  const table = el("table", "takeoff-object-table");
+  toolbar.append(searchControl.element, segment.element);
+  const tableWrap = el("div", "takeoff-object-table-wrap d-table-wrap");
+  const table = el("table", "takeoff-object-table d-table");
   const head = el("thead");
   const headRow = el("tr");
   for (const key of ["nameColumn", "detailsColumn", "appliesColumn", "actionsColumn"] as const) {
@@ -98,7 +100,6 @@ export function objectsSection(focusId?: string): HTMLElement {
   const body = el("tbody");
   table.append(head, body);
   tableWrap.append(table);
-
   const confirm = el("div", "inline-confirm");
   confirm.hidden = true;
   const hideConfirm = () => {
@@ -205,15 +206,15 @@ export function objectsSection(focusId?: string): HTMLElement {
     const others = project.categories.filter((entry) => entry.id !== category.id);
     const preferred =
       others.find((entry) => entry.id === project.settings.quantity.defaultCategoryId) ?? others[0];
-    const targetRow = el("label", "field");
-    targetRow.append(el("span", "field-label", t("category.moveTo")));
-    const targetSelect = el("select", "select");
+    const targetRow = el("label", "d-field");
+    targetRow.append(el("span", "d-label", t("category.moveTo")));
+    const targetSelect = el("select", "d-select");
     for (const entry of others) {
       targetSelect.append(option(entry.id, entry.name, entry.id === preferred.id));
     }
     targetRow.append(targetSelect);
 
-    const remove = el("button", "btn btn-small btn-danger", t("category.deleteCategory"));
+    const remove = el("button", "d-btn is-small is-danger", t("category.deleteCategory"));
     remove.type = "button";
     remove.addEventListener("click", () => {
       const problem = revalidateTargetNow({
@@ -279,7 +280,7 @@ export function objectsSection(focusId?: string): HTMLElement {
       return;
     }
 
-    const remove = el("button", "btn btn-small btn-danger", t("countTypeUi.deleteTitle"));
+    const remove = el("button", "d-btn is-small is-danger", t("countTypeUi.deleteTitle"));
     remove.type = "button";
     remove.addEventListener("click", () => {
       const problem = revalidateTargetNow({
@@ -308,7 +309,7 @@ export function objectsSection(focusId?: string): HTMLElement {
     confirm.hidden = false;
     confirm.append(el("p", "inline-confirm-text", message), ...extra);
     const actions = el("div", "inline-confirm-actions");
-    const cancel = el("button", "btn btn-small btn-ghost", t("common.cancel"));
+    const cancel = el("button", "d-btn is-small is-ghost", t("common.cancel"));
     cancel.type = "button";
     cancel.addEventListener("click", hideConfirm);
     actions.append(cancel, action);
@@ -316,20 +317,19 @@ export function objectsSection(focusId?: string): HTMLElement {
     confirm.hidden = false;
     focus.focus();
   };
-
   const add = el("div", "takeoff-object-add");
   const addRow = el("div", "input-row");
-  const addName = el("input", "input");
+  const addName = el("input", "d-input");
   addName.type = "text";
   addName.placeholder = t("takeoffSettings.objects.newName");
   addName.setAttribute("aria-label", t("takeoffSettings.objects.newName"));
-  const addKind = el("select", "select");
+  const addKind = el("select", "d-select");
   addKind.setAttribute("aria-label", t("takeoffSettings.objects.kind"));
   addKind.append(
     option("measure", t("takeoffSettings.objects.measured"), true),
     option("count", t("takeoffSettings.objects.counted")),
   );
-  const addButton = el("button", "btn btn-primary", t("takeoffSettings.objects.add"));
+  const addButton = el("button", "d-btn is-small is-primary", t("takeoffSettings.objects.add"));
   addButton.type = "button";
   const submitAdd = () => {
     const project = store.project;
@@ -377,12 +377,10 @@ export function objectsSection(focusId?: string): HTMLElement {
   });
   addRow.append(addName, addKind, addButton);
   add.append(addRow);
-
   toolbar.append(add);
   sticky.append(toolbar, defaults);
   root.append(sticky, tableWrap, confirm);
   render();
-
   // A deep link from the inspector lands on the matching row.
   if (focusId) {
     requestAnimationFrame(() => requestAnimationFrame(() => focusRow(focusId)));
@@ -392,9 +390,8 @@ export function objectsSection(focusId?: string): HTMLElement {
 
 function emptyRow(message: string): HTMLTableRowElement {
   const row = el("tr", "takeoff-object-empty");
-  const cell = el("td");
+  const cell = el("td", "", message);
   cell.colSpan = 4;
-  cell.textContent = message;
   row.append(cell);
   return row;
 }

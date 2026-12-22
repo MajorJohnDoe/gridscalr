@@ -273,7 +273,7 @@ describe("help tips in the Mängd dialog", () => {
     const project = makeProject();
     store.setProject(project, null);
     void openTakeoffSettingsDialog();
-    const modal = document.querySelector<HTMLElement>(".modal");
+    const modal = document.querySelector<HTMLElement>(".takeoff-settings-window");
     if (!modal) throw new Error("hub did not open");
 
     triggerIn(modal, "Help: Default category");
@@ -286,9 +286,7 @@ describe("help tips in the Mängd dialog", () => {
     expect(openPopup().textContent).toContain("Adds a percentage to the net quantity");
     closeHelpTip();
 
-    const cardsTab = [...modal.querySelectorAll<HTMLButtonElement>(".dialog-nav button")].find(
-      (entry) => entry.textContent?.trim() === "Key figures",
-    )!;
+    const cardsTab = modal.querySelector<HTMLButtonElement>('.dlg-tab[data-section="cards"]')!;
     cardsTab.click();
     triggerIn(modal, "Help: Show key figure");
     triggerIn(modal, "Help: Fed by");
@@ -303,15 +301,13 @@ describe("help tips in the Mängd dialog", () => {
     seedLength(project);
     store.setProject(project, null);
     void openTakeoffDialog();
-    const modal = document.querySelector<HTMLElement>(".takeoff-dialog-modal");
+    const modal = document.querySelector<HTMLElement>(".takeoff-dialog-window");
     if (!modal) throw new Error("takeoff dialog did not open");
 
     triggerIn(modal, "Help: Order numbers");
     triggerIn(modal, "Help: Waste and rounding by object");
 
-    const orderTab = [...modal.querySelectorAll<HTMLButtonElement>(".takeoff-dialog-tab")].find(
-      (entry) => entry.textContent?.trim() === "Order",
-    )!;
+    const orderTab = modal.querySelector<HTMLButtonElement>('.dlg-tab[data-section="order"]')!;
     orderTab.click();
     for (const topic of ["Gross", "Deduct", "Waste", "Order"]) {
       triggerIn(modal, `Help: ${topic}`);
@@ -322,7 +318,7 @@ describe("help tips in the Mängd dialog", () => {
     const project = makeProject();
     store.setProject(project, null);
     void openTakeoffDialog({ lens: "objects" });
-    const modal = document.querySelector<HTMLElement>(".takeoff-dialog-modal");
+    const modal = document.querySelector<HTMLElement>(".takeoff-dialog-window");
     if (!modal) throw new Error("takeoff dialog did not open");
     const trigger = triggerIn(modal, "Help: Waste (%)");
 
@@ -333,7 +329,7 @@ describe("help tips in the Mängd dialog", () => {
     trigger.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     expect(isHelpTipOpen()).toBe(false);
     // The transient registry took the Escape for the tip; the dialog stays.
-    expect(document.querySelector(".takeoff-dialog-modal")).toBeTruthy();
+    expect(document.querySelector(".takeoff-dialog-window")).toBeTruthy();
     expect(document.activeElement).not.toBe(trigger);
   });
 
@@ -342,7 +338,7 @@ describe("help tips in the Mängd dialog", () => {
     store.setProject(project, null);
     store.setReadOnly(true);
     void openTakeoffDialog({ lens: "objects" });
-    const modal = document.querySelector<HTMLElement>(".takeoff-dialog-modal");
+    const modal = document.querySelector<HTMLElement>(".takeoff-dialog-window");
     if (!modal) throw new Error("takeoff dialog did not open");
     const trigger = triggerIn(modal, "Help: Waste (%)");
     expect(trigger.disabled).toBe(false);

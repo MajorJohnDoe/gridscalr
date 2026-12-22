@@ -6,7 +6,15 @@ import { updateProjectMetadata, updateReportLogo } from "../../model/commands/se
 import type { ProjectMetadata } from "../../model/types";
 import { store } from "../../state/store";
 import { el } from "../dom";
-import { field, section } from "../settingsControls";
+import { settingRow } from "../settingsControls";
+import {
+  dialogActions,
+  dialogButton,
+  dialogCard,
+  dialogCardPad,
+  dialogField,
+  dialogSection,
+} from "../settingsLayout";
 import { toast } from "../toast";
 
 function metadataPatch(key: keyof ProjectMetadata, value: string): Partial<ProjectMetadata> {
@@ -15,7 +23,8 @@ function metadataPatch(key: keyof ProjectMetadata, value: string): Partial<Proje
 
 export function metadataSection(onRefresh: () => void): HTMLElement {
   const project = store.project!;
-  const wrap = section(t("settings.metadataTitle"), t("settings.metadataNote"));
+  const wrap = dialogSection(t("settings.metadataTitle"), t("settings.metadataNote"));
+  const fieldsCard = dialogCard();
   const fields: Array<[keyof typeof project.metadata, string]> = [
     ["reportTitle", t("report.meta.reportTitle")],
     ["facility", t("report.meta.property")],
@@ -26,7 +35,7 @@ export function metadataSection(onRefresh: () => void): HTMLElement {
     ["reportDate", t("report.meta.date")],
   ];
   for (const [key, label] of fields) {
-    const input = el("input", "input");
+    const input = el("input", "d-input");
     input.type = "text";
     input.value = project.metadata[key];
     input.maxLength = key === "notes" ? 2000 : 120;
@@ -36,9 +45,9 @@ export function metadataSection(onRefresh: () => void): HTMLElement {
         updateProjectMetadata(next, metadataPatch(key, input.value));
       }, "change");
     });
-    wrap.append(field(label, input));
+    fieldsCard.append(settingRow(label, "", input));
   }
-  const notes = el("textarea", "input textarea");
+  const notes = el("textarea", "d-textarea");
   notes.value = project.metadata.notes;
   notes.setAttribute("aria-label", t("report.meta.notes"));
   notes.addEventListener("change", () => {
@@ -46,9 +55,12 @@ export function metadataSection(onRefresh: () => void): HTMLElement {
       updateProjectMetadata(next, { notes: notes.value });
     }, "change");
   });
-  wrap.append(field(t("report.meta.notes"), notes));
-
-  const logoRow = el("div", "field-row");
+  const notesCard = dialogCard();
+  const notesPad = dialogCardPad();
+  notesPad.append(dialogField(t("report.meta.notes"), notes));
+  notesCard.append(notesPad);
+  const logoCard = dialogCard();
+  const logoPad = dialogCardPad();
   const currentLogo = project.reportLogoAssetId
     ? project.assets[project.reportLogoAssetId]
     : undefined;
@@ -56,11 +68,10 @@ export function metadataSection(onRefresh: () => void): HTMLElement {
     const preview = el("img", "settings-logo-preview") as HTMLImageElement;
     preview.src = currentLogo.data;
     preview.alt = t("settings.reportLogo");
-    logoRow.append(preview);
+    logoPad.append(preview);
   }
-  const logoActions = el("div", "settings-actions");
-  const chooseLogo = el("button", "btn btn-small", t("settings.chooseLogo"));
-  chooseLogo.type = "button";
+  const logoActions = dialogActions();
+  const chooseLogo = dialogButton(t("settings.chooseLogo"), "is-small");
   chooseLogo.addEventListener("click", () => {
     void (async () => {
       const file = await pickImage();
@@ -78,8 +89,7 @@ export function metadataSection(onRefresh: () => void): HTMLElement {
   });
   logoActions.append(chooseLogo);
   if (currentLogo) {
-    const removeLogo = el("button", "btn btn-small", t("settings.removeLogo"));
-    removeLogo.type = "button";
+    const removeLogo = dialogButton(t("settings.removeLogo"), "is-small is-outline");
     removeLogo.addEventListener("click", () => {
       store.mutate((next) => {
         updateReportLogo(next, null);
@@ -88,7 +98,8 @@ export function metadataSection(onRefresh: () => void): HTMLElement {
     });
     logoActions.append(removeLogo);
   }
-  logoRow.append(logoActions);
-  wrap.append(el("p", "settings-note", t("settings.logoNote")), logoRow);
+  logoPad.append(el("p", "d-row-help settings-note", t("settings.logoNote")), logoActions);
+  logoCard.append(logoPad);
+  wrap.append(fieldsCard, notesCard, logoCard);
   return wrap;
 }

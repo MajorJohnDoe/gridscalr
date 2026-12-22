@@ -354,9 +354,7 @@ export async function captureDocumentation(page, { outputDir, base, locale = "en
   await page.getByRole("menuitem", { name: labels.preferencesMenuItem, exact: true }).click();
   const preferencesDialog = page.getByRole("dialog", { name: labels.preferencesDialog });
   await preferencesDialog.waitFor();
-  await preferencesDialog
-    .getByRole("button", { name: labels.preferencesData, exact: true })
-    .click();
+  await preferencesDialog.getByRole("tab", { name: labels.preferencesData, exact: true }).click();
   await page.waitForTimeout(250);
   await capture("preferences-data.png");
   await preferencesDialog.getByRole("button", { name: labels.openRecoveryCenter }).click();

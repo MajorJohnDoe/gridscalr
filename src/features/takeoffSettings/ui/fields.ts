@@ -17,21 +17,21 @@ const SCOPES: readonly FieldScope[] = ["measurement", "space"];
 
 export function fieldsSection(onReturn: () => void): HTMLElement {
   const project = store.project;
-  const root = el("section", "settings-section takeoff-fields");
-  root.append(el("h3", "", t("takeoffSettings.fields.title")));
-  root.append(el("p", "settings-note", t("takeoffSettings.fields.intro")));
+  const root = el("section", "settings-section d-settings-section takeoff-fields");
+  root.append(el("h3", "d-section-title", t("takeoffSettings.fields.title")));
+  root.append(el("p", "settings-note d-settings-desc", t("takeoffSettings.fields.intro")));
   if (!project) return root;
 
   for (const scope of SCOPES) {
     const fields = fieldsForScope(project, scope);
     const block = el("section", "takeoff-field-scope");
     block.dataset.scope = scope;
-    block.append(el("h4", "", t(`fields.scope.${scope}` as MessageKey)));
+    block.append(el("h4", "d-section-title", t(`fields.scope.${scope}` as MessageKey)));
     block.append(el("p", "settings-note", t("fields.listNote", { count: fields.length })));
     if (!fields.length) {
       block.append(el("p", "takeoff-field-empty", t("fields.empty")));
     } else {
-      const list = el("ul", "takeoff-field-list");
+      const list = el("ul", "takeoff-field-list d-card");
       for (const field of fields) list.append(fieldRow(project, field));
       block.append(list);
     }
@@ -42,22 +42,26 @@ export function fieldsSection(onReturn: () => void): HTMLElement {
     fieldSetsForScope(project, "space"),
   );
   const setsBlock = el("section", "takeoff-field-scope takeoff-field-sets");
-  setsBlock.append(el("h4", "", t("fields.setsTitle")));
+  setsBlock.append(el("h4", "d-section-title", t("fields.setsTitle")));
   setsBlock.append(el("p", "settings-note", t("takeoffSettings.fields.setsNote")));
   if (!sets.length) {
     setsBlock.append(el("p", "takeoff-field-empty", t("takeoffSettings.fields.setsEmpty")));
   } else {
-    const list = el("ul", "takeoff-field-list");
+    const list = el("ul", "takeoff-field-list d-card");
     for (const set of sets) {
-      const item = el("li", "takeoff-field-row");
+      const item = el("li", "takeoff-field-row d-row");
       item.append(
-        el("span", "takeoff-field-name", set.name),
-        el("span", "takeoff-field-meta", t(`fields.scope.${set.scope}` as MessageKey)),
-        el("span", "takeoff-field-meta", t("fields.setFieldCount", { count: set.fieldIds.length })),
+        el("span", "takeoff-field-name d-row-title", set.name),
+        el("span", "takeoff-field-meta d-row-help", t(`fields.scope.${set.scope}` as MessageKey)),
+        el(
+          "span",
+          "takeoff-field-meta d-row-help",
+          t("fields.setFieldCount", { count: set.fieldIds.length }),
+        ),
       );
       const saveTool = el(
         "button",
-        "btn btn-small btn-ghost field-set-save-tool-btn",
+        "d-btn is-small is-ghost field-set-save-tool-btn",
         t("fields.saveAsTool"),
       ) as HTMLButtonElement;
       saveTool.type = "button";
@@ -72,7 +76,7 @@ export function fieldsSection(onReturn: () => void): HTMLElement {
   }
   root.append(setsBlock);
 
-  const manage = el("button", "btn", t("fields.manage"));
+  const manage = el("button", "d-btn is-primary is-small", t("fields.manage"));
   manage.type = "button";
   manage.addEventListener("click", () => {
     void openFieldsDialog().then(onReturn);
@@ -85,14 +89,16 @@ function fieldRow(
   project: NonNullable<typeof store.project>,
   field: FieldDefinition,
 ): HTMLLIElement {
-  const item = el("li", "takeoff-field-row");
-  item.append(el("span", "takeoff-field-name", field.label));
-  item.append(el("span", "takeoff-field-meta", t(`fields.type.${field.type}` as MessageKey)));
+  const item = el("li", "takeoff-field-row d-row");
+  item.append(el("span", "takeoff-field-name d-row-title", field.label));
+  item.append(
+    el("span", "takeoff-field-meta d-row-help", t(`fields.type.${field.type}` as MessageKey)),
+  );
   const labels = appliesToLabels(project, field);
   item.append(
     el(
       "span",
-      "takeoff-field-meta takeoff-field-applies",
+      "takeoff-field-meta takeoff-field-applies d-row-help",
       labels.length
         ? t("takeoffSettings.fields.appliesTo", { names: labels.join(", ") })
         : t("takeoffSettings.objects.appliesAll"),

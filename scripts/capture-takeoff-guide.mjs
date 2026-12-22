@@ -256,7 +256,7 @@ async function main() {
   // 4) The unified Mängd dialog: overview, lenses, trace.
   const summary2 = await openSummaryTab(page);
   await summary2.locator(".schedules-takeoff-workspace").click();
-  const dialog = page.locator(".takeoff-dialog-modal");
+  const dialog = page.locator(".takeoff-dialog-window");
   await dialog.waitFor();
   await page.waitForTimeout(400);
   logStep("mangd overview", await textOf(dialog));
@@ -267,7 +267,7 @@ async function main() {
     ["tables", "10-mangd-tables.png"],
     ["cards", "18-mangd-cards-custom.png"],
   ]) {
-    await dialog.locator(`.takeoff-dialog-tab[data-lens="${lens}"]`).click();
+    await dialog.locator(`.dlg-tab[data-section="${lens}"]`).click();
     await page.waitForTimeout(350);
     if (lens === "cards") {
       await dialog.locator(".takeoff-custom-card-name").fill("Fönster test");
@@ -278,11 +278,11 @@ async function main() {
     logStep(`mangd ${lens}`, await textOf(dialog));
     await shot(file, dialog);
   }
-  await dialog.locator('.takeoff-dialog-tab[data-lens="overview"]').click();
+  await dialog.locator('.dlg-tab[data-section="overview"]').click();
   await page.waitForTimeout(400);
   logStep("mangd overview with custom card", await textOf(dialog));
   await shot("19-mangd-overview-custom.png", dialog);
-  await dialog.locator('.takeoff-dialog-tab[data-lens="order"]').click();
+  await dialog.locator('.dlg-tab[data-section="order"]').click();
   await page.waitForTimeout(400);
   logStep("mangd order", await textOf(dialog));
   await shot("11-mangd-order.png", dialog);
@@ -396,17 +396,17 @@ async function main() {
   //     Översikt cards, still in the default Steel theme.
   const summarySteelAfter = await openSummaryTab(page);
   await summarySteelAfter.locator(".schedules-takeoff-workspace").click();
-  const steelAfterDialog = page.locator(".takeoff-dialog-modal");
+  const steelAfterDialog = page.locator(".takeoff-dialog-window");
   await steelAfterDialog.waitFor();
-  await steelAfterDialog.locator('.takeoff-dialog-tab[data-lens="objects"]').click();
+  await steelAfterDialog.locator('.dlg-tab[data-section="objects"]').click();
   await page.waitForTimeout(400);
   logStep("mangd objects (steel, after)", await textOf(steelAfterDialog));
   await shot("25-mangd-objects-after-steel.png", steelAfterDialog);
-  await steelAfterDialog.locator('.takeoff-dialog-tab[data-lens="order"]').click();
+  await steelAfterDialog.locator('.dlg-tab[data-section="order"]').click();
   await page.waitForTimeout(400);
   logStep("mangd order (steel, after)", await textOf(steelAfterDialog));
   await shot("26-mangd-order-after-steel.png", steelAfterDialog);
-  await steelAfterDialog.locator('.takeoff-dialog-tab[data-lens="overview"]').click();
+  await steelAfterDialog.locator('.dlg-tab[data-section="overview"]').click();
   await page.waitForTimeout(400);
   logStep("mangd overview (steel, after)", await textOf(steelAfterDialog));
   await shot("27-mangd-overview-after-steel.png", steelAfterDialog);
@@ -426,12 +426,12 @@ async function main() {
   await preferences.waitFor({ state: "detached" }).catch(() => undefined);
   const summaryLight = await openSummaryTab(page);
   await summaryLight.locator(".schedules-takeoff-workspace").click();
-  const lightDialog = page.locator(".takeoff-dialog-modal");
+  const lightDialog = page.locator(".takeoff-dialog-window");
   await lightDialog.waitFor();
   await page.waitForTimeout(400);
   logStep("mangd overview (light-green)", await textOf(lightDialog));
   await shot("20-mangd-overview-light.png", lightDialog);
-  await lightDialog.locator('.takeoff-dialog-tab[data-lens="order"]').click();
+  await lightDialog.locator('.dlg-tab[data-section="order"]').click();
   await page.waitForTimeout(400);
   logStep("mangd order (light-green)", await textOf(lightDialog));
   await shot("21-mangd-order-light.png", lightDialog);
@@ -452,12 +452,12 @@ async function main() {
   await navyPreferences.waitFor({ state: "detached" }).catch(() => undefined);
   const summaryNavy = await openSummaryTab(page);
   await summaryNavy.locator(".schedules-takeoff-workspace").click();
-  const navyDialog = page.locator(".takeoff-dialog-modal");
+  const navyDialog = page.locator(".takeoff-dialog-window");
   await navyDialog.waitFor();
   await page.waitForTimeout(400);
   logStep("mangd overview (navy)", await textOf(navyDialog));
   await shot("22-mangd-overview-navy.png", navyDialog);
-  await navyDialog.locator('.takeoff-dialog-tab[data-lens="order"]').click();
+  await navyDialog.locator('.dlg-tab[data-section="order"]').click();
   await page.waitForTimeout(400);
   logStep("mangd order (navy)", await textOf(navyDialog));
   await shot("23-mangd-order-navy.png", navyDialog);
@@ -475,17 +475,17 @@ async function main() {
   //    in Slate, where the card/box border lines were barely visible.
   const summaryNavyAfter = await openSummaryTab(page);
   await summaryNavyAfter.locator(".schedules-takeoff-workspace").click();
-  const navyAfterDialog = page.locator(".takeoff-dialog-modal");
+  const navyAfterDialog = page.locator(".takeoff-dialog-window");
   await navyAfterDialog.waitFor();
-  await navyAfterDialog.locator('.takeoff-dialog-tab[data-lens="objects"]').click();
+  await navyAfterDialog.locator('.dlg-tab[data-section="objects"]').click();
   await page.waitForTimeout(400);
   logStep("mangd objects (navy, after)", await textOf(navyAfterDialog));
   await shot("28-mangd-objects-after-navy.png", navyAfterDialog);
-  await navyAfterDialog.locator('.takeoff-dialog-tab[data-lens="order"]').click();
+  await navyAfterDialog.locator('.dlg-tab[data-section="order"]').click();
   await page.waitForTimeout(400);
   logStep("mangd order (navy, after)", await textOf(navyAfterDialog));
   await shot("29-mangd-order-after-navy.png", navyAfterDialog);
-  await navyAfterDialog.locator('.takeoff-dialog-tab[data-lens="overview"]').click();
+  await navyAfterDialog.locator('.dlg-tab[data-section="overview"]').click();
   await page.waitForTimeout(400);
   logStep("mangd overview (navy, after)", await textOf(navyAfterDialog));
   await shot("30-mangd-overview-after-navy.png", navyAfterDialog);
@@ -503,17 +503,17 @@ async function main() {
   await slatePreferences.waitFor({ state: "detached" }).catch(() => undefined);
   const summarySlate = await openSummaryTab(page);
   await summarySlate.locator(".schedules-takeoff-workspace").click();
-  const slateDialog = page.locator(".takeoff-dialog-modal");
+  const slateDialog = page.locator(".takeoff-dialog-window");
   await slateDialog.waitFor();
-  await slateDialog.locator('.takeoff-dialog-tab[data-lens="objects"]').click();
+  await slateDialog.locator('.dlg-tab[data-section="objects"]').click();
   await page.waitForTimeout(400);
   logStep("mangd objects (slate, after)", await textOf(slateDialog));
   await shot("31-mangd-objects-after-slate.png", slateDialog);
-  await slateDialog.locator('.takeoff-dialog-tab[data-lens="order"]').click();
+  await slateDialog.locator('.dlg-tab[data-section="order"]').click();
   await page.waitForTimeout(400);
   logStep("mangd order (slate, after)", await textOf(slateDialog));
   await shot("32-mangd-order-after-slate.png", slateDialog);
-  await slateDialog.locator('.takeoff-dialog-tab[data-lens="overview"]').click();
+  await slateDialog.locator('.dlg-tab[data-section="overview"]').click();
   await page.waitForTimeout(400);
   logStep("mangd overview (slate, after)", await textOf(slateDialog));
   await shot("33-mangd-overview-after-slate.png", slateDialog);

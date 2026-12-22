@@ -51,8 +51,8 @@ function metaFor(project: Project, card: CustomSummaryCard): string {
 
 export function customCardsSection(): HTMLElement {
   const root = el("div", "takeoff-custom-cards");
-  root.append(el("h4", "", t("takeoffSettings.customCards.title")));
-  root.append(el("p", "settings-note", t("takeoffSettings.customCards.intro")));
+  root.append(el("h4", "d-section-title", t("takeoffSettings.customCards.title")));
+  root.append(el("p", "settings-note d-settings-desc", t("takeoffSettings.customCards.intro")));
 
   const confirm = el("div", "inline-confirm");
   confirm.hidden = true;
@@ -75,16 +75,16 @@ export function customCardsSection(): HTMLElement {
   };
 
   function cardRow(project: Project, card: CustomSummaryCard): HTMLLIElement {
-    const row = el("li", "takeoff-card takeoff-custom-card");
+    const row = el("li", "takeoff-card takeoff-custom-card d-card");
     row.dataset.customCardId = card.id;
     row.tabIndex = -1;
     const headingId = `takeoff-custom-card-${card.id.replace(/[^A-Za-z0-9_-]+/g, "-")}`;
     row.setAttribute("aria-labelledby", headingId);
 
-    const head = el("div", "takeoff-card-head");
+    const head = el("div", "takeoff-card-head d-card-head");
     const title = el("h5", "", card.name);
     title.id = headingId;
-    const toggle = el("label", "check-row takeoff-card-toggle");
+    const toggle = el("label", "takeoff-card-toggle d-check");
     const input = el("input");
     input.type = "checkbox";
     input.checked = card.visible !== false;
@@ -99,9 +99,9 @@ export function customCardsSection(): HTMLElement {
     toggle.append(input, el("span", "", t("takeoffSettings.cards.visible")));
     head.append(title, toggle);
     row.append(head);
-    row.append(el("p", "takeoff-card-feed-note", metaFor(project, card)));
+    row.append(el("p", "takeoff-card-feed-note d-row-help", metaFor(project, card)));
 
-    const remove = el("button", "btn btn-small btn-ghost takeoff-custom-card-delete");
+    const remove = el("button", "d-btn is-small is-danger takeoff-custom-card-delete");
     remove.type = "button";
     remove.disabled = store.readOnly;
     remove.textContent = t("common.delete");
@@ -116,7 +116,7 @@ export function customCardsSection(): HTMLElement {
 
   const requestDelete = (card: CustomSummaryCard) => {
     if (store.readOnly) return;
-    const confirmRemove = el("button", "btn btn-small btn-danger");
+    const confirmRemove = el("button", "d-btn is-small is-danger");
     confirmRemove.type = "button";
     confirmRemove.textContent = t("common.delete");
     confirmRemove.addEventListener("click", () => {
@@ -127,7 +127,7 @@ export function customCardsSection(): HTMLElement {
       if (removed) renderList();
       else hideConfirm();
     });
-    const cancel = el("button", "btn btn-small btn-ghost", t("common.cancel"));
+    const cancel = el("button", "d-btn is-small is-ghost", t("common.cancel"));
     cancel.type = "button";
     cancel.addEventListener("click", hideConfirm);
     const actions = el("div", "inline-confirm-actions");
@@ -151,14 +151,14 @@ export function customCardsSection(): HTMLElement {
   const form = el("form", "takeoff-custom-card-form");
   form.addEventListener("submit", (event) => event.preventDefault());
 
-  const nameInput = el("input", "input takeoff-custom-card-name");
+  const nameInput = el("input", "d-input takeoff-custom-card-name");
   nameInput.type = "text";
   nameInput.disabled = store.readOnly;
   nameInput.setAttribute("aria-label", t("takeoffSettings.customCards.nameLabel"));
-  const nameField = el("label", "takeoff-custom-card-field");
+  const nameField = el("label", "takeoff-custom-card-field d-field");
   const nameLabel = el(
     "span",
-    "takeoff-custom-card-field-label",
+    "takeoff-custom-card-field-label d-label",
     t("takeoffSettings.customCards.nameLabel"),
   );
   nameLabel.append(
@@ -166,16 +166,16 @@ export function customCardsSection(): HTMLElement {
   );
   nameField.append(nameLabel, nameInput);
 
-  const kindSelect = el("select", "select takeoff-custom-card-kind");
+  const kindSelect = el("select", "d-select takeoff-custom-card-kind");
   kindSelect.disabled = store.readOnly;
   kindSelect.setAttribute("aria-label", t("takeoffSettings.customCards.kindLabel"));
   for (const kind of KIND_IDS)
     kindSelect.append(option(kind, kindLabel(kind), kind === "countType"));
   kindSelect.value = "countType";
-  const kindField = el("label", "takeoff-custom-card-field");
+  const kindField = el("label", "takeoff-custom-card-field d-field");
   const kindLabelEl = el(
     "span",
-    "takeoff-custom-card-field-label",
+    "takeoff-custom-card-field-label d-label",
     t("takeoffSettings.customCards.kindLabel"),
   );
   kindLabelEl.append(
@@ -183,13 +183,13 @@ export function customCardsSection(): HTMLElement {
   );
   kindField.append(kindLabelEl, kindSelect);
 
-  const sourceSelect = el("select", "select takeoff-custom-card-source");
+  const sourceSelect = el("select", "d-select takeoff-custom-card-source");
   sourceSelect.disabled = store.readOnly;
   sourceSelect.setAttribute("aria-label", t("takeoffSettings.customCards.sourceLabel"));
-  const sourceField = el("label", "takeoff-custom-card-field");
+  const sourceField = el("label", "takeoff-custom-card-field d-field");
   const sourceLabelEl = el(
     "span",
-    "takeoff-custom-card-field-label",
+    "takeoff-custom-card-field-label d-label",
     t("takeoffSettings.customCards.sourceLabel"),
   );
   sourceLabelEl.append(
@@ -222,7 +222,7 @@ export function customCardsSection(): HTMLElement {
   visibleInput.checked = true;
   visibleInput.disabled = store.readOnly;
   visibleInput.setAttribute("aria-label", t("takeoffSettings.customCards.visibleLabel"));
-  const visibleField = el("label", "check-row takeoff-custom-card-field");
+  const visibleField = el("label", "d-check takeoff-custom-card-field");
   visibleField.append(
     visibleInput,
     el("span", "", t("takeoffSettings.cards.visible")),
@@ -233,7 +233,7 @@ export function customCardsSection(): HTMLElement {
   error.setAttribute("role", "alert");
   error.hidden = true;
 
-  const add = el("button", "btn btn-primary takeoff-custom-card-add");
+  const add = el("button", "d-btn is-primary is-small takeoff-custom-card-add");
   add.type = "button";
   add.disabled = store.readOnly;
   add.textContent = t("takeoffSettings.customCards.add");

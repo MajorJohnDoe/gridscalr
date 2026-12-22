@@ -122,6 +122,12 @@
   gap: 10px;
 }
 
+.dlg .inline-confirm {
+  border-color: var(--dialog-border);
+  border-radius: var(--radius-card);
+  background: var(--dialog-panel);
+}
+
 .d-table.d-health-table td {
   white-space: normal;
 }

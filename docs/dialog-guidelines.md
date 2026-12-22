@@ -1,7 +1,8 @@
 # Dialog design guidelines
 
 **Status:** V5 shared standard · 2026-12-22 · shared layer landed in L1 (#649),
-dialog migrations continue in L2–L4.
+L2 migrated the Mängd workspace, Takeoff settings hub, Preferences and Project
+settings; remaining dialogs migrate in L3–L4.
 
 This document is the visual and interaction language for every dialog in
 GridScalr. It follows the approved V5 Före/Efter mockup and the shared

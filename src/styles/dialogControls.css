@@ -107,9 +107,33 @@
   font-size: 12px;
 }
 
-.d-search span {
-  flex: 1;
+.d-search-icon {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
   color: var(--dialog-text-3);
+}
+
+.d-search input {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--dialog-text);
+  font: inherit;
+  outline: none;
+}
+
+.d-search input::placeholder {
+  color: var(--dialog-text-3);
+  opacity: 1;
+}
+
+.d-search:focus-within {
+  border-color: var(--dialog-accent);
+  box-shadow: 0 0 0 2px var(--dialog-accent-soft);
 }
 
 .d-search .d-kbd {

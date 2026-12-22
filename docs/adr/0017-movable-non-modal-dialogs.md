@@ -119,7 +119,7 @@ name every call site uses (re-exported from `src/ui/dialogs.ts`) and now means
   the window underneath. This is the reason `showModal` no longer closes the
   active dialog. The Takeoff settings hub therefore stays open under the custom
   field editor or the takeoff table builder, and returning repaints the current
-  tab in place (`categoryLayout().refresh()`).
+  tab in place through the hub's section callback.
 - A window that rebuilds **itself** after a change (Preferences, after a
   workspace, stamp, recovery or recent-file change) repaints its body in place
   through `refreshPreferencesDialog()` instead of opening a second copy.

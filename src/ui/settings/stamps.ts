@@ -3,12 +3,20 @@ import { loadGlobalStampPresets } from "../../io/stampDefaults";
 import { updateStampPresets } from "../../model/commands/settings";
 import { store } from "../../state/store";
 import { el } from "../dom";
-import { presetEditor, section } from "../settingsControls";
+import { presetEditor } from "../settingsControls";
+import {
+  dialogActions,
+  dialogButton,
+  dialogCard,
+  dialogCardPad,
+  dialogSection,
+} from "../settingsLayout";
 import { toast } from "../toast";
 
 export function stampsSection(onRefresh: () => void): HTMLElement {
   const project = store.project!;
-  const wrap = section(t("settings.stampsTitle"), t("settings.stampsNote"));
+  const wrap = dialogSection(t("settings.stampsTitle"), t("settings.stampsNote"));
+  const card = dialogCard();
 
   const editor = presetEditor(
     project.settings.stampPresets,
@@ -20,8 +28,7 @@ export function stampsSection(onRefresh: () => void): HTMLElement {
     t("settings.newPreset"),
   );
 
-  const loadDefaults = el("button", "btn btn-small", t("settings.loadDefaults"));
-  loadDefaults.type = "button";
+  const loadDefaults = dialogButton(t("settings.loadDefaults"), "is-small is-outline");
   loadDefaults.addEventListener("click", () => {
     const next = loadGlobalStampPresets();
     store.mutate((current) => {
@@ -31,8 +38,12 @@ export function stampsSection(onRefresh: () => void): HTMLElement {
     onRefresh();
   });
 
-  const actions = el("div", "settings-actions");
-  actions.append(loadDefaults);
-  wrap.append(el("div", "settings-subhead", t("settings.projectPresets")), editor, actions);
+  const editorPad = dialogCardPad();
+  editorPad.append(el("span", "d-label", t("settings.projectPresets")), editor);
+  const actionPad = dialogCardPad();
+  actionPad.classList.add("settings-card-actions");
+  actionPad.append(dialogActions(loadDefaults));
+  card.append(editorPad, actionPad);
+  wrap.append(card);
   return wrap;
 }

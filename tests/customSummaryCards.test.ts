@@ -370,7 +370,8 @@ describe("custom summary card editor and surfaces", () => {
     document.body.append(summary);
 
     void openTakeoffSettingsDialog({ tab: "cards" });
-    const modal = document.querySelector<HTMLElement>(".modal")!;
+    const modal = document.querySelector<HTMLElement>(".takeoff-settings-window")!;
+    expect(modal).toBeTruthy();
     const name = modal.querySelector<HTMLInputElement>(".takeoff-custom-card-name")!;
     const kind = modal.querySelector<HTMLSelectElement>(".takeoff-custom-card-kind")!;
     const source = modal.querySelector<HTMLSelectElement>(".takeoff-custom-card-source")!;
@@ -419,7 +420,9 @@ describe("custom summary card editor and surfaces", () => {
       '[aria-label="Delete the key figure Windows total"]',
     )!;
     remove.click();
-    const confirmDelete = modal.querySelector<HTMLButtonElement>(".inline-confirm .btn-danger")!;
+    const confirmDelete = modal.querySelector<HTMLButtonElement>(
+      ".inline-confirm .d-btn.is-danger",
+    )!;
     expect(confirmDelete).toBeTruthy();
     confirmDelete.click();
     expect(store.project!.customSummaryCards).toHaveLength(0);
@@ -441,7 +444,8 @@ describe("custom summary card editor and surfaces", () => {
     store.setProject(project, null);
 
     void openTakeoffDialog();
-    const modal = document.querySelector<HTMLElement>(".takeoff-dialog-modal")!;
+    const modal = document.querySelector<HTMLElement>(".takeoff-dialog-window")!;
+    expect(modal).toBeTruthy();
     const card = modal.querySelector(`[data-custom-card-id="customcard_win"]`)!;
     expect(card.textContent).toContain("Windows total");
     const traceButton = card.querySelector<HTMLButtonElement>(".schedules-card-trace")!;
@@ -453,9 +457,7 @@ describe("custom summary card editor and surfaces", () => {
     expect(region.textContent).toContain("Outside takeoff");
     expect(store.ui.selection.map((ref) => ref.itemId)).toEqual([counted.id]);
 
-    const cardsTab = [...modal.querySelectorAll<HTMLButtonElement>(".takeoff-dialog-tab")].find(
-      (entry) => entry.textContent?.trim() === "Key figures",
-    )!;
+    const cardsTab = modal.querySelector<HTMLButtonElement>('.dlg-tab[data-section="cards"]')!;
     cardsTab.click();
     expect(modal.querySelector('[data-custom-card-id="customcard_win"]')).toBeTruthy();
   });

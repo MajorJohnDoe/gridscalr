@@ -9,7 +9,7 @@ import { formatNumber, formatScale } from "../../model/units";
 import { store } from "../../state/store";
 import { pageIdAt } from "../../model/pages";
 import { el } from "../dom";
-import { section } from "../settingsControls";
+import { dialogCard, dialogCardPad, dialogSection } from "../settingsLayout";
 
 export function scaleSection(): HTMLElement {
   const project = store.project!;
@@ -17,7 +17,9 @@ export function scaleSection(): HTMLElement {
   const pageId = pageIdAt(project, page) ?? "";
   const calibration = pageCalibration(project, pageId);
   const locked = pageScaleLocked(project, pageId);
-  const wrap = section(t("settings.scaleTitle"), t("settings.scaleNote"));
+  const wrap = dialogSection(t("settings.scaleTitle"), t("settings.scaleNote"));
+  const card = dialogCard();
+  const pad = dialogCardPad();
   const value = el("p", "settings-scale-value");
   if (!calibration) {
     value.textContent = t("settings.scaleNone", { page });
@@ -35,7 +37,9 @@ export function scaleSection(): HTMLElement {
       locked: locked ? t("settings.scaleLockedSuffix") : "",
     });
   }
-  const hint = el("p", "settings-note", t("settings.scaleHint"));
-  wrap.append(value, hint);
+  const hint = el("p", "d-row-help settings-note", t("settings.scaleHint"));
+  pad.append(value, hint);
+  card.append(pad);
+  wrap.append(card);
   return wrap;
 }

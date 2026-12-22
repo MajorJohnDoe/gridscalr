@@ -126,7 +126,7 @@ export function showTrace(
         row.append(el("span", "takeoff-trace-group-examples", group.sampleNames.join(", ")));
       }
       if (group.reason === "excluded" && callbacks.onShowExcludedInMarkups) {
-        const show = el("button", "btn btn-small btn-ghost takeoff-trace-action");
+        const show = el("button", "d-btn is-small is-ghost takeoff-trace-action");
         show.type = "button";
         show.textContent = t("takeoffDialog.trace.showInMarkups");
         show.setAttribute(
@@ -138,7 +138,7 @@ export function showTrace(
         row.append(show);
       }
       if (group.reason === "excluded" && group.refs.length > 0) {
-        const restore = el("button", "btn btn-small takeoff-trace-action");
+        const restore = el("button", "d-btn is-small takeoff-trace-action");
         restore.type = "button";
         restore.textContent = t("takeoffDialog.trace.restore");
         restore.setAttribute(
@@ -152,7 +152,7 @@ export function showTrace(
         row.append(restore);
       }
       if (group.reason === "filtered" && callbacks.onClearFilters) {
-        const clear = el("button", "btn btn-small btn-ghost takeoff-trace-action");
+        const clear = el("button", "d-btn is-small is-ghost takeoff-trace-action");
         clear.type = "button";
         clear.textContent = t("takeoffDialog.trace.clearFilters");
         clear.setAttribute("aria-label", t("takeoffDialog.trace.clearFiltersAria"));

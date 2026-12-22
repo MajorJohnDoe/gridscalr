@@ -21,9 +21,9 @@ import { t } from "../../../i18n";
  */
 
 export function tablesSection(onReturn: () => void): HTMLElement {
-  const root = el("section", "settings-section takeoff-tables");
-  root.append(el("h3", "", t("takeoffSettings.tables.title")));
-  root.append(el("p", "settings-note", t("takeoffSettings.tables.intro")));
+  const root = el("section", "settings-section d-settings-section takeoff-tables");
+  root.append(el("h3", "d-section-title", t("takeoffSettings.tables.title")));
+  root.append(el("p", "settings-note d-settings-desc", t("takeoffSettings.tables.intro")));
 
   const confirm = el("div", "inline-confirm");
   confirm.hidden = true;
@@ -32,7 +32,7 @@ export function tablesSection(onReturn: () => void): HTMLElement {
     clear(confirm);
   };
 
-  const list = el("ul", "takeoff-table-list");
+  const list = el("ul", "takeoff-table-list d-card");
   const empty = el("p", "takeoff-table-empty", t("takeoffSettings.tables.empty"));
 
   const render = () => {
@@ -48,7 +48,7 @@ export function tablesSection(onReturn: () => void): HTMLElement {
     const project = store.project;
     if (!project || store.readOnly) return;
     const placements = placementCount(project, schedule.id);
-    const remove = el("button", "btn btn-small btn-danger", t("schedules.builder.delete"));
+    const remove = el("button", "d-btn is-small is-danger", t("schedules.builder.delete"));
     remove.type = "button";
     remove.addEventListener("click", () => {
       const problem = revalidateTargetNow({
@@ -97,7 +97,7 @@ export function tablesSection(onReturn: () => void): HTMLElement {
       ),
     );
     const actions = el("div", "inline-confirm-actions");
-    const cancel = el("button", "btn btn-small btn-ghost", t("common.cancel"));
+    const cancel = el("button", "d-btn is-small is-ghost", t("common.cancel"));
     cancel.type = "button";
     cancel.addEventListener("click", hideConfirm);
     actions.append(cancel, remove);
@@ -106,14 +106,14 @@ export function tablesSection(onReturn: () => void): HTMLElement {
   };
 
   const tableRow = (schedule: ScheduleDefinition): HTMLLIElement => {
-    const item = el("li", "takeoff-table-row");
+    const item = el("li", "takeoff-table-row d-row");
     item.dataset.scheduleId = schedule.id;
-    const text = el("span", "takeoff-table-text");
-    text.append(el("span", "takeoff-table-name", schedule.name));
+    const text = el("span", "takeoff-table-text d-row-text");
+    text.append(el("span", "takeoff-table-name d-row-title", schedule.name));
     text.append(
       el(
         "span",
-        "takeoff-table-meta",
+        "takeoff-table-meta d-row-help",
         schedule.source === "spaces"
           ? t("schedules.builder.source.spaces")
           : t("schedules.builder.source.measurements"),
@@ -121,10 +121,10 @@ export function tablesSection(onReturn: () => void): HTMLElement {
     );
     item.append(text);
 
-    const actions = el("div", "takeoff-table-actions");
+    const actions = el("div", "takeoff-table-actions d-row-actions");
     // One-click place: the existing placement dialog, prefilled with the
     // stored table width; confirming is the existing create+place, one undo.
-    const place = el("button", "btn btn-small btn-primary", t("schedules.placement.action"));
+    const place = el("button", "d-btn is-small is-primary", t("schedules.placement.action"));
     place.type = "button";
     place.disabled = store.readOnly;
     place.title = t("schedules.placement.actionHint");
@@ -132,13 +132,13 @@ export function tablesSection(onReturn: () => void): HTMLElement {
       void openPlacementDialog(schedule.id).then(onReturn);
     });
     actions.append(place);
-    const edit = el("button", "btn btn-small", t("schedules.editSchedule"));
+    const edit = el("button", "d-btn is-small", t("schedules.editSchedule"));
     edit.type = "button";
     edit.disabled = store.readOnly;
     edit.addEventListener("click", () => {
       void openScheduleBuilder(schedule.id).then(onReturn);
     });
-    const duplicate = el("button", "btn btn-small btn-ghost", t("schedules.builder.duplicate"));
+    const duplicate = el("button", "d-btn is-small is-ghost", t("schedules.builder.duplicate"));
     duplicate.type = "button";
     duplicate.disabled = store.readOnly;
     duplicate.addEventListener("click", () => {
@@ -151,7 +151,7 @@ export function tablesSection(onReturn: () => void): HTMLElement {
         render();
       }
     });
-    const remove = el("button", "btn btn-small btn-ghost", t("schedules.builder.delete"));
+    const remove = el("button", "d-btn is-small is-danger", t("schedules.builder.delete"));
     remove.type = "button";
     remove.disabled = store.readOnly;
     remove.addEventListener("click", () => requestDelete(schedule));
@@ -160,14 +160,18 @@ export function tablesSection(onReturn: () => void): HTMLElement {
     return item;
   };
 
-  const create = el("button", "btn btn-primary", t("schedules.newSchedule"));
+  const create = el("button", "d-btn is-primary is-small", t("schedules.newSchedule"));
   create.type = "button";
   create.disabled = store.readOnly;
   create.addEventListener("click", () => {
     void openScheduleBuilder().then(onReturn);
   });
 
-  const saveAsTemplate = el("button", "btn", t("takeoffTemplates.saveAs.action"));
+  const saveAsTemplate = el(
+    "button",
+    "d-btn is-small is-outline",
+    t("takeoffTemplates.saveAs.action"),
+  );
   saveAsTemplate.type = "button";
   saveAsTemplate.dataset.action = "save-as-template";
   saveAsTemplate.disabled = store.readOnly;

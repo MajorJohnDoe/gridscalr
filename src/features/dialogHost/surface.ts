@@ -44,6 +44,8 @@ export interface DialogOptions {
   navLabel?: string;
   /** Initially active V5 section id; defaults to the first section. */
   activeSection?: string;
+  /** Called whenever the active V5 section changes, including initial render. */
+  onSectionSelect?: (id: string) => void;
 }
 
 export type DlgOptions = Omit<DialogOptions, "body" | "design"> & { body?: HTMLElement };
@@ -131,6 +133,7 @@ function openWindow(options: WindowOptions, variant: "modal" | "dlg"): Promise<s
         label: options.navLabel ?? options.title,
         sections: options.sections,
         initialId: options.activeSection,
+        onSelect: options.onSectionSelect,
       });
       if (mode !== "tabs") body.classList.add("flush");
       body.append(navigation.content);

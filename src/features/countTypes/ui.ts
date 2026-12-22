@@ -38,7 +38,7 @@ function glyphSelect(
   label: string,
   onChange: (glyph: CountGlyph) => void,
 ): HTMLSelectElement {
-  const select = el("select", "select count-type-glyph");
+  const select = el("select", "d-select count-type-glyph");
   select.setAttribute("aria-label", label);
   for (const glyph of COUNT_GLYPHS) {
     select.append(option(glyph, countGlyphLabel(glyph), glyph === value));
@@ -87,7 +87,7 @@ export function countTypeObjectRows(options: CountTypeRowOptions): HTMLTableRowE
 
     const nameCell = el("th", "takeoff-object-name");
     nameCell.scope = "row";
-    const name = el("input", "input category-name");
+    const name = el("input", "d-input category-name");
     name.type = "text";
     name.value = label;
     name.readOnly = builtIn;
@@ -136,7 +136,7 @@ export function countTypeObjectRows(options: CountTypeRowOptions): HTMLTableRowE
       : t("takeoffSettings.objects.appliesAll");
 
     const actions = el("td", "takeoff-object-actions");
-    const remove = el("button", "icon-btn category-action");
+    const remove = el("button", "d-iconbtn sm category-action");
     remove.type = "button";
     remove.title = builtIn
       ? t("countTypeUi.builtInCannotDelete")

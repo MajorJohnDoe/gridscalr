@@ -18,9 +18,9 @@ import { customCardsSection } from "./customCards";
  */
 
 export function cardsSection(focusId?: string): HTMLElement {
-  const root = el("section", "settings-section takeoff-cards");
-  root.append(el("h3", "", t("takeoffSettings.cards.title")));
-  root.append(el("p", "settings-note", t("takeoffSettings.cards.intro")));
+  const root = el("section", "settings-section d-settings-section takeoff-cards");
+  root.append(el("h3", "d-section-title", t("takeoffSettings.cards.title")));
+  root.append(el("p", "settings-note d-settings-desc", t("takeoffSettings.cards.intro")));
   const list = el("div", "takeoff-card-list");
   root.append(list);
 
@@ -47,17 +47,17 @@ export function cardsSection(focusId?: string): HTMLElement {
 
 function cardBlock(id: SummaryCardId, onChanged: () => void): HTMLElement {
   const project = store.project!;
-  const card = el("article", "takeoff-card");
+  const card = el("article", "takeoff-card d-card");
   card.dataset.cardId = id;
   card.tabIndex = -1;
   const headingId = `takeoff-card-${id}`;
   card.setAttribute("aria-labelledby", headingId);
 
-  const head = el("div", "takeoff-card-head");
+  const head = el("div", "takeoff-card-head d-card-head");
   const cardLabel = t(`schedules.card.${id}` as MessageKey);
   const title = el("h4", "", cardLabel);
   title.id = headingId;
-  const toggle = el("label", "check-row takeoff-card-toggle");
+  const toggle = el("label", "takeoff-card-toggle d-check");
   const input = el("input");
   input.type = "checkbox";
   input.checked =
@@ -78,7 +78,13 @@ function cardBlock(id: SummaryCardId, onChanged: () => void): HTMLElement {
   head.append(title, toggleWrap);
   card.append(head);
 
-  card.append(el("p", "settings-note", t(`takeoffSettings.cards.${id}Note` as MessageKey)));
+  card.append(
+    el(
+      "p",
+      "settings-note d-row-help takeoff-card-note",
+      t(`takeoffSettings.cards.${id}Note` as MessageKey),
+    ),
+  );
 
   if (!cardHasObjectFeed(id)) {
     card.append(el("p", "takeoff-card-feed-note", t("takeoffSettings.cards.spaceNote")));

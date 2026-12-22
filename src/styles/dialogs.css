@@ -57,9 +57,8 @@
 
 /*
  * The extra-wide size, used by a surface whose table needs its columns (the
- * Takeoff settings hub). It is a size, not a rule: the viewport clamp, the drag
- * margin and the header layout are unchanged. It wins over `.modal-settings`
- * through specificity, so a hub can be both a settings surface and wide.
+ * Takeoff table editor and remaining editors). It is a size, not a rule: the
+ * viewport clamp, the drag margin and the header layout are unchanged.
  */
 .modal.modal-extra-wide {
   width: min(1080px, calc(100vw - 16px));
@@ -1415,73 +1414,6 @@
   font-size: 11px;
 }
 
-/* ---------- Settings and Preferences dialogs ---------- */
-
-.modal-settings,
-.modal-preferences {
-  width: min(1080px, calc(100vw - 16px)); /* v8 extra-wide (#562) */
-}
-
-.dialog-columns {
-  display: grid;
-  grid-template-columns: 170px minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr);
-  gap: 18px;
-  min-height: min(48vh, 420px);
-  max-height: min(68vh, 640px);
-  overflow: hidden;
-}
-
-.dialog-nav {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding-right: 12px;
-  border-right: 1px solid var(--border-soft);
-}
-
-.dialog-tab {
-  padding: 7px 9px;
-  border: 1px solid transparent;
-  border-radius: 5px;
-  background: transparent;
-  color: var(--muted);
-  font-size: 12px;
-  text-align: left;
-}
-
-.dialog-tab:hover {
-  background: var(--panel-hover);
-  color: var(--text);
-}
-
-.dialog-tab.is-active {
-  background: var(--dialog-head);
-  border-color: var(--border);
-  color: var(--text-strong);
-}
-
-/* Sections keep their natural height; the pane scrolls instead of squeezing them. */
-
-/* Always-visible scrollbar, drawn by the app so it does not depend on the
-   platform's overlay scrollbars. A long category never looks finished. */
-
-@media (max-width: 700px) {
-  .dialog-columns {
-    grid-template-columns: minmax(0, 1fr);
-    min-height: 0;
-  }
-
-  .dialog-nav {
-    flex-direction: row;
-    gap: 4px;
-    padding: 0 0 8px;
-    border-right: 0;
-    border-bottom: 1px solid var(--border-soft);
-    overflow-x: auto;
-  }
-}
-
 /* ---------- Diagnostics ---------- */
 
 .modal-diagnostics {
@@ -1663,7 +1595,7 @@
   gap: 5px;
 }
 
-.stamp-preset-row .input {
+.stamp-preset-row .d-input {
   flex: 1;
   min-width: 0;
 }

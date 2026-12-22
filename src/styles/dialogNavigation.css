@@ -85,6 +85,10 @@
   overflow: hidden;
 }
 
+.d-cat .dlg-count {
+  margin-left: auto;
+}
+
 .d-pane {
   flex: 1;
   min-width: 0;

@@ -8,7 +8,7 @@ import { helpTip } from "../../helpTip";
  * Split out of `objects.ts` so that file stays inside its line budget.
  */
 export function objectGroupRow(label: string, helpKey: MessageKey): HTMLTableRowElement {
-  const row = el("tr", "takeoff-object-group");
+  const row = el("tr", "takeoff-object-group d-group-row");
   const cell = el("td", "takeoff-object-group-cell");
   cell.colSpan = 4;
   cell.textContent = label;

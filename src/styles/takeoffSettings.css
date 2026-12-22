@@ -1,15 +1,6 @@
 /* ---------- Takeoff settings hub ---------- */
 
 /*
- * The hub's dialog chrome is the shared window chrome (#523); this class is
- * only the locator hook the dialog is opened with. Its scroll layout below
- * stays hub-specific.
- */
-.takeoff-settings-modal .dialog-scroll {
-  max-height: min(72vh, 760px);
-}
-
-/*
  * The shared settings section clips with overflow:hidden, which would make
  * it a scroll box and defeat the sticky Objects toolbar below. This
  * section opts out; its sticky strip needs the pane to be the scrollport.
@@ -33,12 +24,12 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin: 6px 0 6px;
+  margin: 6px 0;
   padding: 16px;
   border: 1px solid var(--dialog-border-strong);
-  border-radius: 10px;
+  border-radius: var(--radius-card);
   background: var(--dialog-panel);
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+  box-shadow: var(--dialog-shadow);
 }
 
 .takeoff-object-toolbar {
@@ -68,17 +59,17 @@
   align-items: center;
 }
 
-.takeoff-object-add .input-row .input {
+.takeoff-object-add .input-row .d-input {
   flex: 1 1 110px;
   min-width: 96px;
 }
 
-.takeoff-object-add .input-row .select {
+.takeoff-object-add .input-row .d-select {
   flex: 0 1 140px;
   min-width: 108px;
 }
 
-.takeoff-object-add .input-row .btn {
+.takeoff-object-add .input-row .d-btn {
   flex: 0 0 auto;
 }
 
@@ -92,15 +83,20 @@
   padding: 2px 2px 0;
 }
 
-.takeoff-object-defaults .field {
+.takeoff-object-defaults .d-field {
   flex-direction: row;
   align-items: center;
   gap: 6px;
   margin: 0;
 }
 
-.takeoff-object-defaults .field-label {
+.takeoff-object-defaults .d-label {
   white-space: nowrap;
+  color: var(--dialog-text-2);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
 }
 
 .takeoff-object-default-category {
@@ -119,15 +115,14 @@
 }
 
 /*
- * The Objects table (v8, #562): no outer box, no vertical lines and no
- * zebra — horizontal row separators only, on the dialog ground itself. It
- * fills the pane while four columns fit; a window that is genuinely too
- * narrow scrolls the table horizontally instead of clipping a column
- * (tabbing to a row control scrolls its actions into view).
+ * The Objects table (v9/V5): a bordered V5 table card with horizontal row
+ * separators on the shared inset foot; the four-column table fills the pane
+ * while it fits and a narrow window scrolls it horizontally instead of
+ * clipping a column (tabbing to a row control scrolls its actions into view).
  */
 .takeoff-object-table-wrap {
   overflow-x: auto;
-  padding-bottom: 2px;
+  overflow-y: hidden;
 }
 
 .takeoff-object-table {
@@ -171,9 +166,8 @@
 
 /*
  * Editable name inputs wear the same inset surface as every other dialog
- * input (#554 hierarchy: .modal .input is --dialog-inset at rest), in
- * rest, hover and focus alike — only the border signals hover or focus,
- * so a measured-object name never reads lighter than the search and
+ * input in rest, hover and focus alike — only the border signals hover or
+ * focus, so a measured-object name never reads lighter than the search and
  * add-object fields above it. A read-only built-in name stays calm
  * transparent text: no inset surface and no hover or focus chrome that
  * would make it look editable (the shared :focus-visible outline still
@@ -347,7 +341,7 @@
   flex-wrap: wrap;
   align-items: baseline;
   gap: 4px 14px;
-  padding: 10px 4px;
+  padding: 9px 13px;
   border-bottom: 1px solid var(--dialog-border);
 }
 
@@ -387,7 +381,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 14px;
-  padding: 10px 4px;
+  padding: 9px 13px;
   border-bottom: 1px solid var(--dialog-border);
 }
 
@@ -430,7 +424,7 @@
   gap: 4px;
 }
 
-.takeoff-table-actions .btn {
+.takeoff-table-actions .d-btn {
   flex: 0 0 auto;
   white-space: nowrap;
 }
@@ -455,9 +449,6 @@
 
 .takeoff-card {
   padding: 4px 16px;
-  border: 0;
-  border-radius: 10px;
-  background: var(--dialog-panel);
 }
 
 .takeoff-card:focus-visible {
@@ -523,6 +514,7 @@
 
 .takeoff-card-toggle {
   flex: 0 0 auto;
+  align-items: center;
   padding: 0;
 }
 
@@ -558,7 +550,7 @@
   display: inline-block;
   padding: 4px 12px;
   border: 1px solid var(--dialog-border);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: transparent;
   color: var(--text);
   font-size: 12.5px;
@@ -660,8 +652,8 @@
   margin: 0;
 }
 
-.takeoff-custom-card-field .input,
-.takeoff-custom-card-field .select {
+.takeoff-custom-card-field .d-input,
+.takeoff-custom-card-field .d-select {
   width: 100%;
   min-width: 0;
 }
@@ -692,4 +684,17 @@
   margin: 0;
   color: var(--warning);
   font-size: 12px;
+}
+
+@media (pointer: coarse) {
+  .takeoff-field-list .d-row,
+  .takeoff-table-list .d-row {
+    min-height: 44px;
+  }
+
+  .chip-toggle span {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
 }

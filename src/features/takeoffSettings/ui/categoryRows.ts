@@ -26,7 +26,7 @@ export interface CategoryRowOptions {
 }
 
 function iconButton(markup: string, label: string, onClick: () => void): HTMLButtonElement {
-  const node = el("button", "icon-btn category-action");
+  const node = el("button", "d-iconbtn sm category-action");
   node.type = "button";
   node.title = label;
   node.setAttribute("aria-label", label);
@@ -72,7 +72,7 @@ function numericOverride(
 ): HTMLElement {
   const wrap = el("label", "category-override");
   wrap.append(el("span", "", options.label));
-  const input = el("input", "input category-override-input");
+  const input = el("input", "d-input category-override-input");
   input.type = "number";
   input.min = String(options.min);
   if (options.max !== undefined) input.max = String(options.max);
@@ -114,7 +114,7 @@ export function categoryObjectRows(options: CategoryRowOptions): HTMLTableRowEle
 
     const nameCell = el("th", "takeoff-object-name");
     nameCell.scope = "row";
-    const name = el("input", "input category-name");
+    const name = el("input", "d-input category-name");
     name.type = "text";
     name.value = category.name;
     name.setAttribute("aria-label", t("category.nameAria", { name: category.name }));

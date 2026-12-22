@@ -21,6 +21,8 @@ export interface DlgNavigationOptions {
   label: string;
   sections: readonly DlgSection[];
   initialId?: string;
+  /** Called whenever a section becomes active, including the initial one. */
+  onSelect?: (id: string) => void;
 }
 
 export interface DlgNavigation {
@@ -113,6 +115,7 @@ export function createDlgNavigation(options: DlgNavigationOptions): DlgNavigatio
       entry.button.tabIndex = active ? 0 : -1;
       entry.panel.hidden = !active;
     }
+    options.onSelect?.(item.id);
     if (moveFocus) item.button.focus();
   };
 

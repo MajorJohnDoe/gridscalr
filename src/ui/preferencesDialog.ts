@@ -28,18 +28,20 @@ import { currentThemePreference, setThemePreference, THEME_OPTIONS } from "../th
 import type { ThemePreference } from "../io/appPreferences";
 import { colorInputValue, setColorInput } from "./colorInput";
 import { colorWithEyedropper } from "./colorPicker";
-import { confirmDialog, showModal } from "./dialogs";
-import { el } from "./dom";
+import { confirmDialog } from "./dialogs";
+import { clear, el } from "./dom";
+import { icon } from "./icons";
+import { openDlg, type DlgSection } from "../features/dialogHost";
 import { loadPanelPreferences } from "./preferences";
 import { resetPanelLayout, setInspectorCollapsed, setSidebarCollapsed } from "./sidebar";
+import { filterSettingRows, markSearchable, presetEditor, settingRow } from "./settingsControls";
 import {
-  categoryLayout,
-  field,
-  filterSettingRows,
-  markSearchable,
-  presetEditor,
-  section,
-} from "./settingsControls";
+  dialogActions,
+  dialogButton,
+  dialogCard,
+  dialogCardPad,
+  dialogSection,
+} from "./settingsLayout";
 import { loadDisplayName, localizedTokenName, saveDisplayName } from "../features/toolChest";
 import { autosaveSection } from "./settings/autosave";
 import { backupSection } from "./settings/backups";
@@ -50,8 +52,9 @@ let activePreferencesClose: (() => void) | null = null;
 let activePreferencesRefresh: (() => void) | null = null;
 
 function generalSection(): HTMLElement {
-  const wrap = section(t("preferences.general"), t("language.note"));
-  const select = el("select", "select");
+  const wrap = dialogSection(t("preferences.general"), t("language.note"));
+  const card = dialogCard();
+  const select = el("select", "d-select");
   select.setAttribute("aria-label", t("language.label"));
   for (const option of languageOptions()) {
     const element = el("option", "", option.label);
@@ -66,7 +69,7 @@ function generalSection(): HTMLElement {
     });
   });
 
-  const csvSelect = el("select", "select");
+  const csvSelect = el("select", "d-select");
   csvSelect.setAttribute("aria-label", t("preferences.csv.format"));
   const csvOptions: Array<[CsvFormat, string]> = [
     ["locale", t("preferences.csv.locale")],
@@ -82,7 +85,7 @@ function generalSection(): HTMLElement {
     saveAppPreferences({ csvFormat: csvSelect.value as CsvFormat });
   });
 
-  const themeSelect = el("select", "select");
+  const themeSelect = el("select", "d-select");
   themeSelect.setAttribute("aria-label", t("preferences.theme"));
   for (const option of THEME_OPTIONS) {
     const element = el("option", "", t(option.labelKey));
@@ -94,7 +97,7 @@ function generalSection(): HTMLElement {
     setThemePreference(themeSelect.value as ThemePreference);
   });
 
-  const displayNameInput = el("input", "input");
+  const displayNameInput = el("input", "d-input");
   displayNameInput.type = "text";
   displayNameInput.value = loadDisplayName();
   displayNameInput.maxLength = 80;
@@ -104,25 +107,31 @@ function generalSection(): HTMLElement {
     saveDisplayName(displayNameInput.value);
   });
 
-  wrap.append(
-    field(t("language.label"), select),
-    field(t("preferences.theme"), themeSelect),
-    el("p", "settings-note", t("preferences.theme.note")),
-    field(t("preferences.csv.format"), csvSelect),
-    el("p", "settings-note", t("preferences.csv.note")),
-    field(t("preferences.toolChest.label"), displayNameInput),
-    el("p", "settings-note", t("preferences.toolChest.note", { user: localizedTokenName("user") })),
+  card.append(
+    settingRow(t("language.label"), "", select),
+    settingRow(t("preferences.theme"), t("preferences.theme.note"), themeSelect),
+    settingRow(t("preferences.csv.format"), t("preferences.csv.note"), csvSelect),
+    settingRow(
+      t("preferences.toolChest.label"),
+      t("preferences.toolChest.note", { user: localizedTokenName("user") }),
+      displayNameInput,
+    ),
   );
+  wrap.append(card);
   return wrap;
 }
 
 function workspaceSection(): HTMLElement {
-  const wrap = section(t("preferences.workspace"), t("preferences.workspace.note"));
+  const wrap = dialogSection(t("preferences.workspace"), t("preferences.workspace.note"));
   const prefs = loadPanelPreferences();
-  wrap.append(
+  const card = dialogCard();
+  const summary = el("div", "d-row");
+  const text = el("span", "d-row-text");
+  text.append(
+    el("span", "d-row-title", t("preferences.workspace")),
     el(
-      "p",
-      "settings-note",
+      "span",
+      "d-row-help",
       t("preferences.workspace.summary", {
         left: prefs.leftWidth,
         right: prefs.rightWidth,
@@ -131,40 +140,42 @@ function workspaceSection(): HTMLElement {
       }),
     ),
   );
+  summary.append(text);
 
-  const actions = el("div", "settings-actions");
-  const expand = el("button", "btn btn-small", t("preferences.workspace.expand"));
-  expand.type = "button";
+  const expand = dialogButton(t("preferences.workspace.expand"), "is-small");
   expand.addEventListener("click", () => {
     setSidebarCollapsed(false);
     setInspectorCollapsed(false);
     refreshPreferencesDialog();
     toast(t("preferences.workspace.expanded"), "success");
   });
-  const reset = el("button", "btn btn-small", t("preferences.workspace.reset"));
-  reset.type = "button";
+  const reset = dialogButton(t("preferences.workspace.reset"), "is-small is-outline");
   reset.addEventListener("click", () => {
     resetPanelLayout();
     refreshPreferencesDialog();
     toast(t("preferences.workspace.resetDone"), "success");
   });
-  actions.append(expand, reset);
-  wrap.append(actions);
+  const pad = dialogCardPad();
+  pad.classList.add("settings-card-actions");
+  pad.append(dialogActions(expand, reset));
+  card.append(summary, pad);
+  wrap.append(card);
   return wrap;
 }
 
 function layersSection(): HTMLElement {
-  const wrap = section(t("preferences.layers.title"), t("preferences.layers.note"));
+  const wrap = dialogSection(t("preferences.layers.title"), t("preferences.layers.note"));
   let colors = currentLayerColorDefaults();
-  const row = el("div", "field-row");
+  const card = dialogCard();
+  const row = el("div", "d-color-row");
 
   const colorField = (label: string, value: string) => {
-    const fieldWrap = el("label", "field settings-field");
+    const fieldWrap = el("label", "d-color-field settings-field");
     const input = el("input", "color-swatch");
     input.type = "color";
     setColorInput(input, value, "#f2a93b");
     input.setAttribute("aria-label", label);
-    fieldWrap.append(el("span", "field-label", label), colorWithEyedropper(input, label));
+    fieldWrap.append(el("span", "d-label", label), colorWithEyedropper(input, label));
     return { fieldWrap, input };
   };
 
@@ -181,30 +192,31 @@ function layersSection(): HTMLElement {
   measure.input.addEventListener("change", save);
   draw.input.addEventListener("change", save);
 
-  const actions = el("div", "settings-actions");
-  const signalRed = el("button", "btn btn-small", t("preferences.layers.signalRed"));
-  signalRed.type = "button";
+  const signalRed = dialogButton(t("preferences.layers.signalRed"), "is-small");
   signalRed.addEventListener("click", () => {
     setColorInput(measure.input, "#f70808", "#f70808");
     setColorInput(draw.input, "#f70808", "#f70808");
     save();
     toast(t("preferences.layers.signalRedDone"), "success");
   });
-  const reset = el("button", "btn btn-small", t("preferences.layers.reset"));
-  reset.type = "button";
+  const reset = dialogButton(t("preferences.layers.reset"), "is-small is-outline");
   reset.addEventListener("click", () => {
     colors = resetLayerColorDefaults();
     setColorInput(measure.input, colors.measure, colors.measure);
     setColorInput(draw.input, colors.draw, colors.draw);
     toast(t("preferences.layers.resetDone"), "success");
   });
-  actions.append(signalRed, reset);
-  wrap.append(row, actions);
+  const pad = dialogCardPad();
+  pad.classList.add("settings-card-actions");
+  pad.append(dialogActions(signalRed, reset));
+  card.append(row, pad);
+  wrap.append(card);
   return wrap;
 }
 
 function stampsSection(): HTMLElement {
-  const wrap = section(t("preferences.stamps.title"), t("preferences.stamps.note"));
+  const wrap = dialogSection(t("preferences.stamps.title"), t("preferences.stamps.note"));
+  const card = dialogCard();
 
   const editor = presetEditor(
     loadGlobalStampPresets(),
@@ -214,9 +226,7 @@ function stampsSection(): HTMLElement {
     t("preferences.stamps.add"),
   );
 
-  const actions = el("div", "settings-actions");
-  const fromProject = el("button", "btn btn-small", t("preferences.stamps.fromProject"));
-  fromProject.type = "button";
+  const fromProject = dialogButton(t("preferences.stamps.fromProject"), "is-small");
   fromProject.disabled = !store.project;
   fromProject.title = store.project
     ? t("preferences.stamps.fromProjectTitle")
@@ -228,21 +238,25 @@ function stampsSection(): HTMLElement {
     refreshPreferencesDialog();
     toast(t("preferences.stamps.updated"), "success");
   });
-  const reset = el("button", "btn btn-small", t("preferences.stamps.reset"));
-  reset.type = "button";
+  const reset = dialogButton(t("preferences.stamps.reset"), "is-small is-outline");
   reset.addEventListener("click", () => {
     resetGlobalStampPresets();
     refreshPreferencesDialog();
     toast(t("preferences.stamps.resetDone"), "success");
   });
-  actions.append(fromProject, reset);
-  wrap.append(editor, actions);
+  const editorPad = dialogCardPad();
+  editorPad.append(editor);
+  const actionPad = dialogCardPad();
+  actionPad.classList.add("settings-card-actions");
+  actionPad.append(dialogActions(fromProject, reset));
+  card.append(editorPad, actionPad);
+  wrap.append(card);
   return wrap;
 }
 
 function recoveryCard(): HTMLElement {
   const wrap = markSearchable(
-    section(t("preferences.data.recoveryTitle")),
+    dialogSection(t("preferences.data.recoveryTitle")),
     [
       t("preferences.data.recoveryTitle"),
       t("preferences.data.reviewRecovery"),
@@ -250,30 +264,33 @@ function recoveryCard(): HTMLElement {
       t("recoveryCenter.title"),
     ].join(" "),
   );
+  const card = dialogCard();
   const summary = getRecoverySummary();
   const hasRecovery = summary.count + summary.checkpoints > 0;
   if (hasRecovery) {
-    const status = el("div", "settings-status");
+    const row = el("div", "d-row");
+    const text = el("span", "d-row-text");
+    const status = el("span", "d-inline settings-status");
     if (summary.count) {
       status.append(
-        el("span", "settings-badge", t("preferences.data.unsavedCount", { count: summary.count })),
+        el(
+          "span",
+          "d-pill is-accent",
+          t("preferences.data.unsavedCount", { count: summary.count }),
+        ),
       );
     }
     if (summary.checkpoints) {
       status.append(
-        el(
-          "span",
-          "settings-badge",
-          t("preferences.data.checkpointCount", { count: summary.checkpoints }),
-        ),
+        el("span", "d-pill", t("preferences.data.checkpointCount", { count: summary.checkpoints })),
       );
     }
-    wrap.append(status);
+    text.append(status);
     if (summary.latest) {
-      wrap.append(
+      text.append(
         el(
-          "p",
-          "settings-note",
+          "span",
+          "d-row-help",
           t("preferences.data.latest", {
             name: summary.latest.projectName,
             time: new Date(summary.latest.savedAt).toLocaleString(),
@@ -281,12 +298,15 @@ function recoveryCard(): HTMLElement {
         ),
       );
     }
+    row.append(text);
+    card.append(row);
   } else {
-    wrap.append(el("p", "settings-note", t("preferences.data.recoveryNone")));
+    const pad = dialogCardPad();
+    pad.append(el("p", "settings-note", t("preferences.data.recoveryNone")));
+    card.append(pad);
   }
 
-  const reviewRecovery = el("button", "btn btn-small", t("preferences.data.reviewRecovery"));
-  reviewRecovery.type = "button";
+  const reviewRecovery = dialogButton(t("preferences.data.reviewRecovery"), "is-small");
   reviewRecovery.addEventListener("click", () => {
     void (async () => {
       await openRecoveryCenter({ fromPreferences: true });
@@ -294,12 +314,7 @@ function recoveryCard(): HTMLElement {
       refreshPreferencesDialog();
     })();
   });
-  const clearRecovery = el(
-    "button",
-    "btn btn-small btn-danger",
-    t("preferences.data.clearRecovery"),
-  );
-  clearRecovery.type = "button";
+  const clearRecovery = dialogButton(t("preferences.data.clearRecovery"), "is-small is-danger");
   clearRecovery.disabled = !hasRecovery;
   clearRecovery.addEventListener("click", () => {
     void (async () => {
@@ -316,52 +331,53 @@ function recoveryCard(): HTMLElement {
       toast(t("preferences.data.recoveryCleared"), "success");
     })();
   });
-  const actions = el("div", "settings-actions");
-  actions.append(reviewRecovery, clearRecovery);
-  wrap.append(actions);
+  const pad = dialogCardPad();
+  pad.classList.add("settings-card-actions");
+  pad.append(dialogActions(reviewRecovery, clearRecovery));
+  card.append(pad);
+  wrap.append(card);
   return wrap;
 }
 
 function recentCard(): HTMLElement {
   const wrap = markSearchable(
-    section(t("preferences.data.recentTitle")),
+    dialogSection(t("preferences.data.recentTitle")),
     [t("preferences.data.recentTitle"), t("preferences.data.clearRecent")].join(" "),
   );
+  const card = dialogCard();
   const recent = getRecent();
   if (!recent.length) {
-    wrap.append(el("p", "settings-note", t("preferences.data.recentEmpty")));
+    const pad = dialogCardPad();
+    pad.append(el("p", "settings-note", t("preferences.data.recentEmpty")));
+    card.append(pad);
   } else {
-    const list = el("div", "settings-list");
     for (const entry of recent) {
-      const row = el("div", "settings-list-row");
-      const name = el("span", "settings-list-name", entry.name);
+      const row = el("div", "d-row settings-list-row");
+      const name = el("span", "d-row-text d-row-title settings-list-name", entry.name);
       name.title = entry.name;
-      const missing = el("span", "settings-badge is-warning", "");
+      const missing = el("span", "d-pill is-warn", "");
       const kind = el(
         "span",
-        "settings-list-kind",
+        "d-pill settings-list-kind",
         entry.kind === "pdf"
           ? t("preferences.data.kindDrawing")
           : t("preferences.data.kindProject"),
       );
-      const remove = el("button", "btn btn-small", t("preferences.data.remove"));
-      remove.type = "button";
+      const remove = dialogButton(t("preferences.data.remove"), "is-small is-ghost");
       remove.addEventListener("click", () => {
         removeRecent(entry.path, entry.kind);
         refreshPreferencesDialog();
       });
       row.append(name, missing, kind, remove);
-      list.append(row);
+      card.append(row);
       if (isTauri) {
         void pathExists(entry.path).then((exists) => {
           if (!exists && missing.isConnected) missing.textContent = t("preferences.data.missing");
         });
       }
     }
-    wrap.append(list);
   }
-  const clearRecents = el("button", "btn btn-small", t("preferences.data.clearRecent"));
-  clearRecents.type = "button";
+  const clearRecents = dialogButton(t("preferences.data.clearRecent"), "is-small is-outline");
   clearRecents.disabled = recent.length === 0;
   clearRecents.addEventListener("click", () => {
     void (async () => {
@@ -377,17 +393,20 @@ function recentCard(): HTMLElement {
       toast(t("preferences.data.recentCleared"), "success");
     })();
   });
-  const actions = el("div", "settings-actions");
-  actions.append(clearRecents);
-  wrap.append(actions);
+  const pad = dialogCardPad();
+  pad.classList.add("settings-card-actions");
+  pad.append(dialogActions(clearRecents));
+  card.append(pad);
+  wrap.append(card);
   return wrap;
 }
 
 function dataSection(): HTMLElement[] {
+  const head = el("div", "d-head-row");
   const intro = el("div", "settings-intro");
   intro.append(
-    el("h3", "", t("preferences.data.title")),
-    el("p", "settings-note", t("preferences.data.note")),
+    el("h3", "d-section-title", t("preferences.data.title")),
+    el("p", "d-lead", t("preferences.data.note")),
   );
 
   const cards = el("div", "settings-data-cards");
@@ -395,13 +414,19 @@ function dataSection(): HTMLElement[] {
 
   const noMatches = el("p", "settings-no-matches");
   noMatches.hidden = true;
-  const clearSearch = el("button", "btn btn-small btn-ghost", t("preferences.data.clearSearch"));
-  clearSearch.type = "button";
+  const clearSearch = dialogButton(t("preferences.data.clearSearch"), "is-small is-ghost");
+  clearSearch.setAttribute("aria-label", t("preferences.data.clearSearch"));
 
-  const searchInput = el("input", "input");
+  const searchInput = el("input");
   searchInput.type = "search";
   searchInput.placeholder = t("preferences.data.searchPlaceholder");
   searchInput.setAttribute("aria-label", t("preferences.data.searchLabel"));
+  const searchWrap = el("div", "d-search settings-data-search");
+  const searchIcon = el("span", "d-search-icon");
+  searchIcon.innerHTML = icon("search", 14);
+  searchIcon.setAttribute("aria-hidden", "true");
+  searchWrap.append(searchIcon, searchInput);
+
   const applySearch = () => {
     const visible = filterSettingRows(cards, searchInput.value);
     const showNone = searchInput.value.trim().length > 0 && visible === 0;
@@ -419,42 +444,98 @@ function dataSection(): HTMLElement[] {
     applySearch();
     searchInput.focus();
   });
-  const searchField = field(t("preferences.data.searchLabel"), searchInput);
-  searchField.classList.add("settings-data-search");
+  head.append(intro, searchWrap);
 
-  const footer = el("p", "settings-data-footer", t("preferences.data.footer"));
-  return [intro, searchField, cards, noMatches, footer];
+  const footer = el("p", "d-lead settings-data-footer", t("preferences.data.footer"));
+  return [head, cards, noMatches, footer];
 }
 
 export function openPreferencesDialog(): void {
   void (async () => {
     await refreshRecoverySummary();
-    const host = el("div", "preferences-host");
-    let layout = buildPreferencesLayout();
-    host.append(layout.body);
     // A preference change repaints this window in place. Reopening it would
     // stack a second Preferences dialog now that dialogs are non-modal.
-    const refresh = () => {
-      layout = buildPreferencesLayout(layout.current());
-      host.replaceChildren(layout.body);
-    };
-    activePreferencesRefresh = refresh;
-
     activePreferencesClose?.();
     activePreferencesClose = null;
-    void showModal({
+    activePreferencesRefresh = null;
+
+    const definitions: Array<{
+      id: string;
+      label: string;
+      icon: string;
+      render: () => HTMLElement[];
+    }> = [
+      {
+        id: "general",
+        label: t("preferences.general"),
+        icon: "sliders",
+        render: () => [generalSection()],
+      },
+      {
+        id: "workspace",
+        label: t("preferences.workspace"),
+        icon: "layout",
+        render: () => [workspaceSection()],
+      },
+      {
+        id: "layers",
+        label: t("preferences.layers"),
+        icon: "layers",
+        render: () => [layersSection()],
+      },
+      {
+        id: "stamps",
+        label: t("preferences.stamps"),
+        icon: "stamp",
+        render: () => [stampsSection()],
+      },
+      { id: "data", label: t("preferences.data"), icon: "database", render: dataSection },
+      {
+        id: "diagnostics",
+        label: t("preferences.diagnostics.title"),
+        icon: "activity",
+        render: () => [diagnosticsSection()],
+      },
+    ];
+    const panels = new Map<string, HTMLElement>();
+    const sections: DlgSection[] = definitions.map((entry) => {
+      const panel = el("section", "preferences-panel");
+      panel.dataset.settingsPanel = entry.id;
+      panels.set(entry.id, panel);
+      return { id: entry.id, label: entry.label, panel, icon: entry.icon };
+    });
+    let currentId = definitions[0].id;
+    const renderSection = (id: string) => {
+      const entry = definitions.find((candidate) => candidate.id === id) ?? definitions[0];
+      const panel = panels.get(entry.id);
+      if (!panel) return;
+      currentId = entry.id;
+      clear(panel);
+      panel.append(...entry.render());
+    };
+    const refresh = () => renderSection(currentId);
+    void openDlg({
       title: t("preferences.title"),
       subtitle: t("preferences.subtitle"),
-      body: host,
-      wide: true,
-      className: "modal-preferences",
+      icon: "settings",
+      archetype: "settings",
+      height: "settings",
+      className: "preferences-window",
+      sections,
+      navMode: "side",
+      navLabel: t("preferences.categories"),
+      activeSection: currentId,
+      onSectionSelect: (id) => renderSection(id),
       actions: [{ label: t("common.close"), value: "close" }],
-      onMount: (_modal, close) => {
-        activePreferencesClose = close;
+      onMount: (_modal, closeDialog) => {
+        activePreferencesClose = closeDialog;
+        activePreferencesRefresh = refresh;
       },
       onClose: () => {
-        activePreferencesClose = null;
-        activePreferencesRefresh = null;
+        if (activePreferencesRefresh === refresh) {
+          activePreferencesClose = null;
+          activePreferencesRefresh = null;
+        }
       },
     });
   })();
@@ -463,23 +544,4 @@ export function openPreferencesDialog(): void {
 /** Repaints the open Preferences window after a change in the Data section. */
 export function refreshPreferencesDialog(): void {
   activePreferencesRefresh?.();
-}
-
-function buildPreferencesLayout(initialId?: string) {
-  return categoryLayout(
-    t("preferences.categories"),
-    [
-      { id: "general", label: t("preferences.general"), render: generalSection },
-      { id: "workspace", label: t("preferences.workspace"), render: workspaceSection },
-      { id: "layers", label: t("preferences.layers"), render: layersSection },
-      { id: "stamps", label: t("preferences.stamps"), render: stampsSection },
-      { id: "data", label: t("preferences.data"), render: dataSection },
-      {
-        id: "diagnostics",
-        label: t("preferences.diagnostics.title"),
-        render: () => [diagnosticsSection()],
-      },
-    ],
-    initialId,
-  );
 }

@@ -852,7 +852,7 @@ export async function openTakeoffDialog(page) {
     await summary.waitFor({ state: "visible" });
   }
   await summary.getByRole("button", { name: /Open takeoff workspace/ }).click();
-  const dialog = page.locator(".takeoff-dialog-modal");
+  const dialog = page.locator(".takeoff-dialog-window");
   await dialog.waitFor();
   return dialog;
 }
@@ -874,7 +874,7 @@ export async function openSummaryTab(page) {
  * it. Tolerates no dialog, so it is safe after a direct close.
  */
 export async function closeReopenedTakeoffSettings(page) {
-  const hub = page.locator(".takeoff-settings-modal");
+  const hub = page.locator(".takeoff-settings-window");
   try {
     await hub.waitFor({ state: "visible", timeout: 3000 });
   } catch {
@@ -897,10 +897,10 @@ export async function openTakeoffSettings(page, tabIndex = 0) {
   const summary = await openSummaryTab(page);
   await summary.locator(".schedules-more").click();
   await page.locator(".schedules-settings").click();
-  const dialog = page.locator(".takeoff-settings-modal");
+  const dialog = page.locator(".takeoff-settings-window");
   await dialog.waitFor();
   if (tabIndex > 0) {
-    await dialog.locator(".dialog-nav button").nth(tabIndex).click();
+    await dialog.locator('.dlg-tab[role="tab"]').nth(tabIndex).click();
   }
   return dialog;
 }
@@ -915,9 +915,9 @@ export async function setLanguage(page, language) {
 export async function openCustomFieldsDialog(page, labels = captureLabels("en")) {
   await page.getByRole("menuitem", { name: labels.viewMenu }).click();
   await page.getByRole("menuitem", { name: labels.takeoffSettingsMenuItem }).click();
-  const hub = page.locator(".takeoff-settings-modal");
+  const hub = page.locator(".takeoff-settings-window");
   await hub.waitFor();
-  await hub.locator(".dialog-nav button").nth(1).click();
+  await hub.locator('.dlg-tab[role="tab"]').nth(1).click();
   await hub.getByRole("button", { name: labels.manageFieldsPattern }).click();
   const dialog = page.getByRole("dialog", { name: labels.customFieldsDialog });
   await dialog.waitFor();

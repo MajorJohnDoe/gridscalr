@@ -194,7 +194,7 @@ try {
   await page.keyboard.press("Control+,");
   const projectSettings = page.getByRole("dialog", { name: "Project settings" });
   await projectSettings.waitFor();
-  await collect("project-settings", ".modal");
+  await collect("project-settings", ".project-settings-window");
   await page.keyboard.press("Escape");
   await projectSettings.waitFor({ state: "detached" });
 
@@ -232,14 +232,14 @@ try {
   const HUB_TABS = ["takeoff-objects", "takeoff-fields", "takeoff-tables", "takeoff-cards"];
   for (const [index, surface] of HUB_TABS.entries()) {
     const hub = await openTakeoffSettings(page, index);
-    await collect(surface, ".modal");
+    await collect(surface, ".takeoff-settings-window");
     await page.keyboard.press("Escape");
     await hub.waitFor({ state: "detached" });
   }
   await setLanguage(page, "sv");
   for (const [index, surface] of HUB_TABS.entries()) {
     const hub = await openTakeoffSettings(page, index);
-    await collect(`${surface}-sv`, ".modal");
+    await collect(`${surface}-sv`, ".takeoff-settings-window");
     await page.keyboard.press("Escape");
     await hub.waitFor({ state: "detached" });
   }
@@ -249,7 +249,7 @@ try {
   await page.getByRole("menuitem", { name: "Preferences…" }).click();
   const preferences = page.getByRole("dialog", { name: "Preferences" });
   await preferences.waitFor();
-  await collect("preferences", ".modal");
+  await collect("preferences", ".preferences-window");
   await page.keyboard.press("Escape");
   await preferences.waitFor({ state: "detached" });
 

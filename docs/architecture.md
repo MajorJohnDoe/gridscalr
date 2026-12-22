@@ -301,8 +301,9 @@ src/
   features/derivedPdfCache/ rebuildable TIF derived-PDF cache: build, reuse, rebuild, missing-scan path and budget
   features/statusOverview/ project status summary model and popover for save, backup, autosave, validation and recovery
   app/sourceStorageHost.ts source-storage controller wiring and renderer replacement
-  ui/preferencesDialog.ts local workspace, layer-colour and app stamp preferences
+  ui/preferencesDialog.ts local workspace preferences and V5 Preferences side-rail window
   ui/settingsControls.ts shared section, field, checkbox and preset-editor building blocks
+  ui/settingsLayout.ts V5 settings cards, notices, fields and search helpers shared by migrated settings dialogs
   ui/diagnosticsDialog.ts copy diagnostics and the report-a-problem support dialog
   model/pages.ts         PageId, PageRecord and every page resolver
   model/openTarget.ts    PDF/TIF/project classification shared by window and Pages-panel drops
