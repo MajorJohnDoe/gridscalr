@@ -8,15 +8,15 @@ import type { FieldDraft } from "../model";
 /** Enum and multi-enum option rows inside the field editor. */
 
 export function fieldOptionsEditor(draft: FieldDraft, onChanged: () => void): HTMLElement {
-  const section = el("div", "field");
-  section.append(el("span", "field-label", t("fields.options")));
+  const section = el("div", "d-field");
+  section.append(el("span", "d-label", t("fields.options")));
   const list = el("div", "field-option-list");
 
   const rebuild = () => {
     list.replaceChildren();
     for (const entry of draft.options) {
-      const row = el("div", "input-row field-option-row");
-      const input = el("input", "input");
+      const row = el("div", "d-input-row field-option-row");
+      const input = el("input", "d-input");
       input.type = "text";
       input.maxLength = 120;
       input.value = entry.label;
@@ -33,14 +33,14 @@ export function fieldOptionsEditor(draft: FieldDraft, onChanged: () => void): HT
           rebuild();
           onChanged();
         },
-        "icon-btn category-action",
+        "d-iconbtn sm",
       );
       row.append(input, remove);
       list.append(row);
     }
   };
 
-  const add = el("button", "btn btn-small", t("fields.addOption"));
+  const add = el("button", "d-btn is-small is-outline", t("fields.addOption"));
   add.type = "button";
   add.addEventListener("click", () => {
     const entry: FieldOption = { id: makeId("opt"), label: "" };

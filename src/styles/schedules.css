@@ -459,18 +459,6 @@
 }
 
 /* Narrow window: the rail stacks above the controls and keeps its own scroll. */
-@media (max-width: 900px) {
-  .schedules-builder-split {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .schedules-builder-rail {
-    position: static;
-    order: -1;
-    max-height: 320px;
-  }
-}
-
 @media (max-width: 1100px) {
   .schedules-builder-top {
     grid-template-columns: minmax(0, 1fr);
@@ -503,39 +491,11 @@
 
 /* ---------- Schedule CSV import ---------- */
 
-.schedules-csv-report {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-width: 0;
-}
-
-.schedules-csv-summary {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.schedules-csv-sections {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
 .schedules-csv-section {
   display: flex;
   flex-direction: column;
   gap: 4px;
   min-width: 0;
-}
-
-.schedules-csv-section h3 {
-  margin: 0;
-  font-size: 11px;
-  font-weight: 650;
-  letter-spacing: 0.4px;
-  text-transform: uppercase;
-  color: var(--muted);
 }
 
 .schedules-csv-list {
@@ -548,38 +508,6 @@
   line-height: 1.4;
   color: var(--text);
   overflow-wrap: anywhere;
-}
-
-.schedules-csv-table-wrap {
-  max-height: 32vh;
-  overflow: auto;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--dialog-inset);
-}
-
-.schedules-csv-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 11px;
-  table-layout: fixed;
-}
-
-.schedules-csv-table th,
-.schedules-csv-table td {
-  padding: 4px 6px;
-  border-bottom: 1px solid var(--border-soft);
-  text-align: left;
-  vertical-align: top;
-  overflow-wrap: anywhere;
-}
-
-.schedules-csv-table th {
-  position: sticky;
-  top: 0;
-  background: var(--dialog-head);
-  font-weight: 600;
-  color: var(--text);
 }
 
 .schedules-csv-table tbody tr:nth-child(even) {

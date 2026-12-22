@@ -46,17 +46,23 @@ function fieldLabel(field: FieldDefinition): string {
 export function spaceForm(options: SpaceFormOptions): HTMLElement {
   const { project, draft } = options;
   const editing = draft.id !== undefined;
-  const wrap = el("div", "form-stack spaces-form");
+  const wrap = el("div", "d-card d-card-pad d-stack spaces-form");
   const errors = new Map<string, { node: HTMLElement; focus: HTMLElement }>();
   const summary = el("div", "form-problems");
   summary.setAttribute("role", "alert");
   summary.hidden = true;
-  wrap.append(el("h4", "field-form-title", editing ? t("spaces.editSpace") : t("spaces.newSpace")));
+  wrap.append(
+    el(
+      "h4",
+      "d-section-title field-form-title",
+      editing ? t("spaces.editSpace") : t("spaces.newSpace"),
+    ),
+  );
 
   const addRow = (label: string, control: HTMLElement, property: string): HTMLElement => {
-    const row = el("div", "field");
-    row.append(el("span", "field-label", label));
-    const error = el("p", "form-error");
+    const row = el("div", "d-field");
+    row.append(el("span", "d-label", label));
+    const error = el("p", "d-error");
     error.hidden = true;
     row.append(control, error);
     wrap.append(row);
@@ -69,7 +75,7 @@ export function spaceForm(options: SpaceFormOptions): HTMLElement {
     property: "name" | "number" | "floor" | "usage" | "status",
     maxLength: number,
   ): HTMLInputElement => {
-    const input = el("input", "input");
+    const input = el("input", "d-input");
     input.type = "text";
     input.value = draft[property];
     input.maxLength = maxLength;
@@ -83,8 +89,8 @@ export function spaceForm(options: SpaceFormOptions): HTMLElement {
 
   textInput(t("spaces.name"), "name", 120);
 
-  const kindRow = el("div", "input-row");
-  const kind = el("select", "select");
+  const kindRow = el("div", "d-input-row");
+  const kind = el("select", "d-select");
   kind.setAttribute("aria-label", t("spaces.kind"));
   for (const value of SPACE_KINDS) {
     kind.append(option(value, t(KIND_LABELS[value]), value === draft.kind));
@@ -96,8 +102,8 @@ export function spaceForm(options: SpaceFormOptions): HTMLElement {
   kindRow.append(kind);
   addRow(t("spaces.kind"), kindRow, "kind");
 
-  const parentRow = el("div", "input-row");
-  const parent = el("select", "select");
+  const parentRow = el("div", "d-input-row");
+  const parent = el("select", "d-select");
   parent.setAttribute("aria-label", t("spaces.parent"));
   parent.append(option("", t("spaces.parentNone"), draft.parentId === ""));
   for (const node of parentCandidates(project.spaces, draft.id)) {
@@ -115,18 +121,18 @@ export function spaceForm(options: SpaceFormOptions): HTMLElement {
   parentRow.append(parent);
   addRow(t("spaces.parent"), parentRow, "parentId");
 
-  const details = el("div", "input-row");
+  const details = el("div", "d-grid-2");
   details.append(textInput(t("spaces.number"), "number", 40));
   details.append(textInput(t("spaces.floor"), "floor", 80));
   wrap.append(details);
 
-  const usageRow = el("div", "input-row");
+  const usageRow = el("div", "d-grid-2");
   usageRow.append(textInput(t("spaces.usage"), "usage", 80));
   usageRow.append(textInput(t("spaces.status"), "status", 80));
   wrap.append(usageRow);
 
-  const areaModeRow = el("div", "input-row");
-  const areaMode = el("select", "select");
+  const areaModeRow = el("div", "d-input-row");
+  const areaMode = el("select", "d-select");
   areaMode.setAttribute("aria-label", t("spaces.areaMode"));
   for (const value of ["measured", "manual"] as SpaceAreaMode[]) {
     areaMode.append(option(value, t(AREA_MODE_LABELS[value]), value === draft.areaMode));
@@ -134,9 +140,9 @@ export function spaceForm(options: SpaceFormOptions): HTMLElement {
   areaModeRow.append(areaMode);
   addRow(t("spaces.areaMode"), areaModeRow, "areaMode");
 
-  const manualRow = el("div", "field");
-  manualRow.append(el("span", "field-label", t("spaces.manualArea")));
-  const manual = el("input", "input");
+  const manualRow = el("div", "d-field");
+  manualRow.append(el("span", "d-label", t("spaces.manualArea")));
+  const manual = el("input", "d-input");
   manual.type = "number";
   manual.step = "any";
   manual.min = "0";
@@ -145,14 +151,14 @@ export function spaceForm(options: SpaceFormOptions): HTMLElement {
   manual.addEventListener("change", () => {
     draft.areaM2 = manual.value;
   });
-  const manualError = el("p", "form-error");
+  const manualError = el("p", "d-error");
   manualError.hidden = true;
-  manualRow.append(manual, manualError, el("p", "settings-note", t("spaces.manualAreaNote")));
+  manualRow.append(manual, manualError, el("p", "d-hint", t("spaces.manualAreaNote")));
   errors.set("areaM2", { node: manualError, focus: manual });
   wrap.append(manualRow);
 
-  const pageRow = el("div", "input-row");
-  const page = el("select", "select");
+  const pageRow = el("div", "d-input-row");
+  const page = el("select", "d-select");
   page.setAttribute("aria-label", t("spaces.page"));
   page.append(option("", t("spaces.pageNone"), draft.pageId === ""));
   for (const record of project.pages) {
@@ -173,7 +179,7 @@ export function spaceForm(options: SpaceFormOptions): HTMLElement {
   pageRow.append(page);
   addRow(t("spaces.page"), pageRow, "pageId");
 
-  const custom = el("section", "settings-section spaces-fields");
+  const custom = el("section", "spaces-fields d-stack");
   wrap.append(custom);
 
   const syncAreaMode = () => {
@@ -186,15 +192,15 @@ export function spaceForm(options: SpaceFormOptions): HTMLElement {
 
   const renderCustom = () => {
     custom.replaceChildren();
-    custom.append(el("h3", "", t("fields.inspectorTitle")));
+    custom.append(el("h4", "d-section-title", t("fields.inspectorTitle")));
     const fields = applicableSpaceFields(project, { kind: draft.kind });
     if (!fields.length) {
-      custom.append(el("p", "empty-note small", t("spaces.fieldsEmpty")));
+      custom.append(el("p", "d-empty-inline", t("spaces.fieldsEmpty")));
       return;
     }
     for (const field of fields) {
-      const row = el("div", "field field-custom");
-      const label = el("span", "field-label", fieldLabel(field));
+      const row = el("div", "d-field field-custom");
+      const label = el("span", "d-label", fieldLabel(field));
       if (field.required) {
         const required = el("span", "field-required", "*");
         required.title = t("fields.inspectorRequired");
@@ -202,15 +208,16 @@ export function spaceForm(options: SpaceFormOptions): HTMLElement {
         label.append(" ", required);
       }
       row.append(label);
-      if (field.description) row.append(el("p", "settings-note", field.description));
+      if (field.description) row.append(el("p", "d-hint", field.description));
       if (storedValueProblem(field, draft.custom[field.id])) {
-        row.append(el("p", "form-error", t("fields.inspectorInvalid")));
+        row.append(el("p", "d-error", t("fields.inspectorInvalid")));
       }
       row.append(
         valueControl({
           field,
           value: draft.custom[field.id],
           label: fieldLabel(field),
+          v5: true,
           onChange: (next) => {
             if (next === undefined) delete draft.custom[field.id];
             else draft.custom[field.id] = next;
@@ -224,11 +231,11 @@ export function spaceForm(options: SpaceFormOptions): HTMLElement {
   syncAreaMode();
   renderCustom();
 
-  const buttons = el("div", "field-form-actions");
-  const cancel = el("button", "btn btn-small btn-ghost", t("common.cancel"));
+  const buttons = el("div", "d-inline field-form-actions");
+  const cancel = el("button", "d-btn is-small is-ghost", t("common.cancel"));
   cancel.type = "button";
   cancel.addEventListener("click", options.onCancel);
-  const save = el("button", "btn btn-small btn-primary", t("spaces.saveSpace"));
+  const save = el("button", "d-btn is-small is-primary", t("spaces.saveSpace"));
   save.type = "button";
   save.addEventListener("click", () => {
     for (const slot of errors.values()) {
@@ -256,7 +263,7 @@ export function spaceForm(options: SpaceFormOptions): HTMLElement {
     }
     if (general.length) {
       summary.hidden = false;
-      for (const message of general) summary.append(el("p", "form-error", message));
+      for (const message of general) summary.append(el("p", "d-error", message));
     }
     focus?.focus();
   });

@@ -1,10 +1,10 @@
 import { t } from "../../../../i18n";
 import type { ToolChestTool } from "../../../../model/types";
-import { showModal } from "../../../../ui/dialogs";
 import { el } from "../../../../ui/dom";
 import { icon } from "../../../../ui/icons";
 import { toast } from "../../../../ui/toast";
 import { store } from "../../../../state/store";
+import { openDlg, v5Notice } from "../../../dialogHost";
 import { copyToolsForHome, transferToolsForHome } from "../../managerActions";
 import type { CopyConflictChoice } from "../../model/copyPlan";
 import type { ToolChestSource } from "../../model/sourceFilter";
@@ -13,7 +13,7 @@ import { setsForHome } from "../../state";
 import { homeBadge, homeLabel } from "./dom";
 
 /**
- * Modal move/copy dialog for one or more tools. Targets are grouped by home
+ * V5 move/copy dialog for one or more tools. Targets are grouped by home
  * with the current set disabled. Inside one home the action is a move (one
  * project undo step); across homes, and for explicit copy, it always creates
  * an independent copy with new ids, conflict suffixes and a note that the
@@ -34,28 +34,32 @@ function groupTargets(
   sourceSetId: string,
   radioName: string,
 ): HTMLElement {
-  const list = el("div", "mgr-target-list");
+  const list = el("div", "d-stack mgr-target-list");
   const sets = setsForHome(home);
   if (!sets.length) {
     list.append(
-      el("p", "mgr-muted", t("toolChest.mgr.transfer.noSets", { home: homeLabel(home) })),
+      el(
+        "p",
+        "d-empty-inline mgr-muted",
+        t("toolChest.mgr.transfer.noSets", { home: homeLabel(home) }),
+      ),
     );
     return list;
   }
   for (const set of sets) {
     const current = home === sourceHome && set.id === sourceSetId;
-    const label = el("label", `mgr-target-option${current ? " is-disabled" : ""}`);
-    const radio = el("input") as HTMLInputElement;
+    const label = el("label", `d-choice mgr-target-option${current ? " is-disabled" : ""}`);
+    const radio = el("input", "d-sr") as HTMLInputElement;
     radio.type = "radio";
     radio.name = radioName;
     radio.value = `${home}:${set.id}`;
     radio.disabled = current || (home === "project" && (!store.project || store.readOnly));
     label.append(radio);
-    const tile = el("span", "mgr-set-icon") as HTMLElement;
+    const tile = el("span", "d-choice-icon mgr-set-icon") as HTMLElement;
     tile.style.setProperty("--set-color", set.color ?? "var(--accent)");
     tile.innerHTML = icon(set.icon, 16);
     label.append(tile);
-    const text = el("span", "mgr-target-text");
+    const text = el("span", "d-grow mgr-target-text");
     text.append(el("strong", "", set.name));
     const parts = [t("toolChest.toolCount", { count: set.tools.length })];
     if ((set.groups ?? []).length) {
@@ -65,7 +69,9 @@ function groupTargets(
     text.append(el("span", "", parts.join(" · ")));
     label.append(text);
     if (current) {
-      label.append(el("span", "mgr-target-mark", t("toolChest.mgr.transfer.currentBadge")));
+      label.append(
+        el("span", "d-pill is-neutral mgr-target-mark", t("toolChest.mgr.transfer.currentBadge")),
+      );
     }
     label.title = set.name;
     list.append(label);
@@ -95,16 +101,19 @@ export async function openTransferDialog(options: TransferRequestOptions): Promi
         })
       : t("toolChest.mgr.transfer.subtitleMove");
 
-  const body = el("div", "form-stack mgr-transfer-body");
+  const body = el("div", "d-stack mgr-transfer-body");
   const radioName = `mgr-transfer-target-${Date.now()}`;
   for (const home of ["project", "local"] as const) {
-    const heading = el("div", "mgr-target-group-label");
+    const heading = el("div", "d-label mgr-target-group-label");
     heading.append(homeBadge(home));
     body.append(heading);
     body.append(groupTargets(home, sourceHome, sourceSetId, radioName));
   }
-  const note = el("p", "modal-message mgr-transfer-note", t("toolChest.mgr.transfer.chooseTarget"));
-  body.append(note, el("p", "settings-note", t("toolChest.mgr.transfer.conflictNote")));
+  const note = el("p", "d-notice mgr-transfer-note", t("toolChest.mgr.transfer.chooseTarget"));
+  body.append(
+    note,
+    el("p", "d-hint mgr-transfer-conflict-note", t("toolChest.mgr.transfer.conflictNote")),
+  );
 
   const actionLabelFor = (targetHome: ToolChestSource): string => {
     if (mode === "copy") return t("toolChest.mgr.transfer.copy");
@@ -117,10 +126,20 @@ export async function openTransferDialog(options: TransferRequestOptions): Promi
   let selectedTarget: { home: ToolChestSource; setId: string } | null = null;
   const updateNote = (): void => {
     const checked = body.querySelector<HTMLInputElement>(`input[name="${radioName}"]:checked`);
+    for (const option of body.querySelectorAll<HTMLElement>(".mgr-target-option")) {
+      option.classList.toggle(
+        "is-selected",
+        option.querySelector<HTMLInputElement>("input")?.checked === true,
+      );
+    }
     if (!checked) {
       selectedTarget = null;
       note.textContent = t("toolChest.mgr.transfer.chooseTarget");
-      if (submit) submit.disabled = true;
+      if (submit) {
+        submit.disabled = true;
+        submit.textContent =
+          mode === "copy" ? t("toolChest.mgr.transfer.copy") : t("toolChest.mgr.transfer.move");
+      }
       return;
     }
     const [homeValue, setId] = checked.value.split(":");
@@ -157,11 +176,13 @@ export async function openTransferDialog(options: TransferRequestOptions): Promi
     }
   };
 
-  const result = await showModal({
+  const result = await openDlg({
     title,
     subtitle,
+    icon: mode === "copy" ? "copy" : "move",
+    archetype: "form",
+    className: "mgr-transfer-window",
     body,
-    wide: true,
     actions: [
       { label: t("common.cancel"), value: "__cancel__", ghost: true },
       {
@@ -172,9 +193,7 @@ export async function openTransferDialog(options: TransferRequestOptions): Promi
       },
     ],
     onMount: (modal) => {
-      submit = modal.querySelector<HTMLButtonElement>(
-        '.modal-footer button[data-action="transfer"]',
-      );
+      submit = modal.querySelector<HTMLButtonElement>('.dlg-foot button[data-action="transfer"]');
       if (submit) submit.disabled = true;
       modal.addEventListener("change", (event) => {
         if (event.target instanceof HTMLInputElement && event.target.name === radioName) {
@@ -203,11 +222,10 @@ export async function openTransferDialog(options: TransferRequestOptions): Promi
   const conflictNames = conflictingToolNames(sourcesForConflict, targetSet.tools);
   let conflictChoice: CopyConflictChoice = "copy";
   if (conflictNames.length) {
-    const conflictBody = el("div", "form-stack");
+    const conflictBody = el("div", "d-stack");
     conflictBody.append(
-      el(
-        "p",
-        "modal-message",
+      v5Notice(
+        "warn",
         t("toolChest.mgr.transfer.conflictMessage", {
           target: targetSet.name,
           names: conflictNames.join(", "),
@@ -218,13 +236,13 @@ export async function openTransferDialog(options: TransferRequestOptions): Promi
       conflictBody.append(
         el(
           "p",
-          "modal-message",
+          "d-lead",
           t("toolChest.mgr.transfer.subtitleCopy", {
             set: sourceSet.name,
             home: homeLabel(sourceHome),
           }),
         ),
-        el("p", "modal-message", t("toolChest.copyIndependent")),
+        el("p", "d-hint", t("toolChest.copyIndependent")),
       );
     } else {
       const vars = {
@@ -235,7 +253,7 @@ export async function openTransferDialog(options: TransferRequestOptions): Promi
       conflictBody.append(
         el(
           "p",
-          "modal-message",
+          "d-lead",
           t(
             single
               ? "toolChest.mgr.transfer.noteMoveSingle"
@@ -245,11 +263,14 @@ export async function openTransferDialog(options: TransferRequestOptions): Promi
         ),
       );
       if (target.home === "project") {
-        conflictBody.append(el("p", "settings-note", t("toolChest.mgr.transfer.undoProject")));
+        conflictBody.append(el("p", "d-hint", t("toolChest.mgr.transfer.undoProject")));
       }
     }
-    const choice = await showModal({
+    const choice = await openDlg({
       title: t("toolChest.conflictTitle", { target: targetSet.name }),
+      icon: "warning",
+      archetype: "form",
+      className: "mgr-transfer-conflict-window",
       body: conflictBody,
       actions: [
         { label: t("toolChest.conflictSkip"), value: "skip", ghost: true },

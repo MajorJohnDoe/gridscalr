@@ -69,6 +69,37 @@ describe("Tool Chest manager review feedback styles", () => {
     expect(css).toContain("grid-template-columns: 1fr;");
   });
 
+  it("keeps the manager set icon geometry and storage size override in the compat layer", () => {
+    const css = readCss("src/styles/dialogL3Pieces.css");
+    const tile = block(css, ".mgr-set-icon");
+    for (const property of [
+      "display: inline-grid;",
+      "place-items: center;",
+      "flex: none;",
+      "width: 28px;",
+      "height: 28px;",
+      "border: 1px solid",
+      "border-radius: var(--radius-control);",
+      "color: var(--dialog-text);",
+    ]) {
+      expect(tile, property).toContain(property);
+    }
+    const storage = readCss("src/styles/toolChestManagerStorage.css");
+    expect(block(storage, ".mgr-storage-table .mgr-set-icon")).toContain("width: 25px;");
+    expect(block(storage, ".mgr-storage-table .mgr-set-icon")).toContain("height: 25px;");
+    for (const file of ["sidebar.ts", "packageTab.ts", "exchangeTab.ts", "storageTabTable.ts"]) {
+      expect(
+        readFileSync(resolve(root, "src/features/toolChest/ui/manager", file), "utf8"),
+        file,
+      ).toContain("mgr-set-icon");
+    }
+    const transfer = readFileSync(
+      resolve(root, "src/features/toolChest/ui/manager/transferDialog.ts"),
+      "utf8",
+    );
+    expect(transfer).toContain('"d-choice-icon mgr-set-icon"');
+  });
+
   it("uses only semantic theme tokens across manager stylesheets", () => {
     const dir = resolve(root, "src", "styles");
     const files = readdirSync(dir).filter(

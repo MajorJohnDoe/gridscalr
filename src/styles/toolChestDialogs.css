@@ -1,43 +1,5 @@
 /* Verktygslådan dialogs, editor, manager and armed-chip styles (ADR 0018). */
 
-.toolchest-icon-picker {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.toolchest-icon-option {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border: 1px solid var(--border-soft, var(--border));
-  border-radius: var(--radius);
-  background: var(--dialog-inset, var(--surface-sunken));
-  color: var(--text-primary);
-  cursor: pointer;
-}
-
-.toolchest-icon-option.is-selected {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-}
-
-.toolchest-home-row,
-.toolchest-mode-row,
-.toolchest-token-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  align-items: center;
-}
-
-.toolchest-mode-row .is-selected {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-}
-
 .toolchest-manager-tabs {
   display: flex;
   flex-wrap: wrap;
@@ -108,8 +70,7 @@
 }
 
 @media (pointer: coarse) {
-  .toolchest-setrail-btn,
-  .toolchest-icon-option {
+  .toolchest-setrail-btn {
     width: 44px;
     height: 44px;
   }
@@ -117,19 +78,6 @@
   .toolchest-source-pill {
     min-height: 44px;
   }
-}
-
-.toolchest-save-summary {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-}
-
-.toolchest-save-type {
-  position: static;
-  align-self: flex-start;
-  padding: 2px 8px;
 }
 
 .toolchest-override-marker {

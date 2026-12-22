@@ -198,7 +198,7 @@ describe("schedule CSV import dialog", () => {
     expect(plan.changed).toHaveLength(1);
     let refreshed = 0;
     const done = openScheduleCsvImport(plan, { refresh: () => (refreshed += 1) });
-    const dialog = document.querySelector(".modal");
+    const dialog = document.querySelector(".dlg");
     expect(dialog).not.toBeNull();
     expect(dialog?.querySelector(".schedules-csv-summary")?.textContent).toContain("1 changed");
     const rows = [...dialog!.querySelectorAll(".schedules-csv-table tbody tr")];
@@ -227,9 +227,9 @@ describe("schedule CSV import dialog", () => {
     const plan = planFor(project);
     expect(plan.changed).toHaveLength(0);
     const done = openScheduleCsvImport(plan);
-    const dialog = document.querySelector(".modal")!;
+    const dialog = document.querySelector(".dlg")!;
     expect(dialog.textContent).toContain("No changed rows");
-    const primary = dialog.querySelector<HTMLButtonElement>(".modal-footer .btn-primary")!;
+    const primary = dialog.querySelector<HTMLButtonElement>(".dlg-foot .is-primary")!;
     expect(primary.disabled).toBe(true);
     button("Cancel", dialog)?.click();
     await done;
@@ -247,7 +247,7 @@ describe("schedule CSV import dialog", () => {
     ].join("\r\n");
     const plan = buildScheduleCsvImport(csvBytes(text), { project, scheduleId: "sched_csv" });
     const done = openScheduleCsvImport(plan);
-    const dialog = document.querySelector(".modal")!;
+    const dialog = document.querySelector(".dlg")!;
     expect(dialog.textContent).toContain("Unknown fields");
     expect(dialog.textContent).toContain("Read-only columns");
     expect(dialog.textContent).toContain("Unknown IDs");
@@ -262,7 +262,7 @@ describe("schedule CSV import dialog", () => {
     store.setProject(project, null);
     const plan = planFor(project, (csv) => csv.replace(",Wall A,", ",Wall A edited,"));
     const done = openScheduleCsvImport(plan);
-    const dialog = document.querySelector(".modal")!;
+    const dialog = document.querySelector(".dlg")!;
     store.mutate((target) => {
       target.name = "Changed elsewhere";
     });
@@ -281,7 +281,7 @@ describe("schedule CSV import dialog", () => {
     const plan = planFor(project, (csv) => csv.replace(",North wall", `,${malicious}`));
     expect(plan.changed).toHaveLength(1);
     const done = openScheduleCsvImport(plan);
-    const dialog = document.querySelector(".modal")!;
+    const dialog = document.querySelector(".dlg")!;
     expect(dialog.querySelector(".schedules-csv-table img")).toBeNull();
     expect(dialog.querySelector(".schedules-csv-table")?.textContent).toContain(malicious);
     button("Cancel", dialog)?.click();
@@ -294,9 +294,9 @@ describe("schedule CSV import dialog", () => {
     const plan = planFor(project);
     const blocked: ScheduleCsvImportPlan = { ...plan, blocked: "tooManyRows", totalRows: 20_001 };
     const done = openScheduleCsvImport(blocked);
-    const dialog = document.querySelector(".modal")!;
+    const dialog = document.querySelector(".dlg")!;
     expect(dialog.textContent).toContain("limit");
-    expect(dialog.querySelector(".modal-footer .btn-primary")?.textContent).toBe("Close");
+    expect(dialog.querySelector(".dlg-foot .is-primary")?.textContent).toBe("Close");
     button("Close", dialog)?.click();
     await done;
   });

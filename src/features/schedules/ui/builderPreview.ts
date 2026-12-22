@@ -44,12 +44,15 @@ export interface BuilderPreview {
 }
 
 export function createPreview(getProject: () => Project): BuilderPreview {
-  const element = el("section", "schedules-builder-section schedules-builder-preview");
-  const title = el("h3", "schedules-builder-title", t("schedules.builder.preview"));
-  const count = el("span", "schedules-builder-count", "");
-  const head = el("div", "schedules-builder-section-head");
+  const element = el(
+    "section",
+    "d-card d-builder-rail-card schedules-builder-section schedules-builder-preview",
+  );
+  const title = el("h3", "d-section-title schedules-builder-title", t("schedules.builder.preview"));
+  const count = el("span", "d-pill schedules-builder-count", "");
+  const head = el("div", "d-builder-section-head schedules-builder-section-head");
   head.append(title, count);
-  const body = el("div", "schedules-preview-body");
+  const body = el("div", "d-builder-preview-body schedules-preview-body");
   body.tabIndex = 0;
   body.setAttribute("role", "region");
   body.setAttribute("aria-label", t("schedules.builder.preview"));
@@ -63,7 +66,7 @@ export function createPreview(getProject: () => Project): BuilderPreview {
       total: result.rowCount,
     });
     body.replaceChildren();
-    const table = el("table", "schedules-table schedules-preview-table");
+    const table = el("table", "d-table schedules-preview-table");
     table.style.minWidth = `${Math.max(320, result.columns.length * 84)}px`;
     table.append(scheduleCaption(t("schedules.builder.previewCaption", { name: draft.name })));
     const thead = el("thead");
@@ -90,7 +93,8 @@ export function createPreview(getProject: () => Project): BuilderPreview {
     }
     body.append(table);
     if (result.invalidFields.length) {
-      body.append(el("p", "form-warning", t("schedules.invalidWarning")));
+      const warning = el("p", "d-notice is-warn", t("schedules.invalidWarning"));
+      body.append(warning);
     }
   };
 

@@ -1,0 +1,266 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { t } from "../src/i18n";
+import { openFieldsDialog } from "../src/features/fields";
+import { openSpacesDialog, createSpace, emptySpaceDraft } from "../src/features/spaces";
+import {
+  openPlacementDialog,
+  openScheduleBuilder,
+  placementCount,
+} from "../src/features/schedules";
+import {
+  openSaveAsTemplateDialog,
+  openTakeoffTemplateWizard,
+} from "../src/features/takeoffTemplates";
+import { openLineTypeDialog } from "../src/features/schematics";
+import { addItem, createProject, defaultDocument, layersForKind } from "../src/model/layers";
+import type { MarkupItem, Project, ScheduleDefinition } from "../src/model/types";
+import { store } from "../src/state/store";
+import {
+  button,
+  cleanupL3,
+  control,
+  expectL3Shell,
+  nextFrame,
+  pressEscape,
+} from "./helpers/dialogL3";
+import { pageIdFor, withTestPageIds } from "./helpers/pages";
+
+const NOW = "2026-01-01T00:00:00.000Z";
+const SCALE = { pointsPerMeter: 100, sourceUnit: "m" as const };
+
+function makeProject(pages = 1): Project {
+  return withTestPageIds(createProject(defaultDocument("Plan.pdf", pages)));
+}
+
+function addLength(project: Project): MarkupItem {
+  const item: MarkupItem = {
+    id: "item_wall",
+    pageId: pageIdFor(1),
+    kind: "length",
+    points: [
+      { x: 0, y: 0 },
+      { x: 100, y: 0 },
+    ],
+    color: "#e30613",
+    strokeWidth: 2,
+    scale: { ...SCALE },
+    label: "Wall A",
+    createdAt: NOW,
+    updatedAt: NOW,
+  };
+  addItem(project, layersForKind(project, "measure")[0].id, item);
+  return item;
+}
+
+function addSchedule(project: Project): ScheduleDefinition {
+  const schedule: ScheduleDefinition = {
+    id: "sched_ui",
+    name: "Walls",
+    source: "measurements",
+    rowMode: "items",
+    columns: [
+      { id: "c1", field: "label", visible: true },
+      { id: "c2", field: "value", visible: true, format: "unit" },
+    ],
+    filters: {},
+    createdAt: NOW,
+    updatedAt: NOW,
+  };
+  project.schedules.push(schedule);
+  return schedule;
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  store.setProject(makeProject(), null);
+});
+
+afterEach(() => {
+  cleanupL3();
+  localStorage.clear();
+  store.closeProject();
+});
+
+describe("L3 form/editor V5 parity (#649)", () => {
+  it("opens the custom fields editor as a tabbed V5 window with wired search", async () => {
+    const project = makeProject();
+    store.setProject(project, null);
+    const done = openFieldsDialog();
+    const root = expectL3Shell(document.querySelector(".fields-dialog"), {
+      className: "fields-dialog",
+      archetype: "a-std",
+      footer: 1,
+    });
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>('.dlg-tab[role="tab"]')];
+    expect(tabs).toHaveLength(2);
+    expect(tabs[0].getAttribute("aria-selected")).toBe("true");
+    expect(root.querySelector<HTMLElement>('[role="tabpanel"]')?.hidden).not.toBe(true);
+    const search = root.querySelector<HTMLInputElement>(".fields-search input");
+    expect(search).not.toBeNull();
+    expect(search?.getAttribute("aria-label")).toBe(t("fields.searchAria"));
+    tabs[1].click();
+    expect(tabs[1].getAttribute("aria-selected")).toBe("true");
+    expect(root.querySelector<HTMLElement>(".fields-sets-panel")?.hidden).toBe(false);
+    pressEscape();
+    await done;
+    expect(document.querySelector(".fields-dialog")).toBeNull();
+  });
+
+  it("opens the space register as a V5 window with a wrapped search input", async () => {
+    const project = makeProject();
+    createSpace(project, {
+      ...emptySpaceDraft(project.spaces),
+      name: "Ground floor",
+      kind: "floor",
+    });
+    store.setProject(project, null);
+    const done = openSpacesDialog();
+    const root = expectL3Shell(document.querySelector(".spaces-window"), {
+      className: "spaces-window",
+      archetype: "a-std",
+      footer: 1,
+    });
+    const search = root.querySelector<HTMLInputElement>(".spaces-search");
+    expect(search).not.toBeNull();
+    expect(search?.closest(".d-search")).not.toBeNull();
+    expect(search?.closest(".spaces-search-wrap")).not.toBeNull();
+    expect(search?.getAttribute("aria-label")).toBe(t("spaces.searchAria"));
+    expect(root.querySelectorAll(".spaces-add.d-btn.is-primary")).toHaveLength(1);
+    pressEscape();
+    await done;
+    expect(document.querySelector(".spaces-window")).toBeNull();
+  });
+
+  it("opens the takeoff builder with header actions and the placement variant in its form state", async () => {
+    const project = makeProject(2);
+    addLength(project);
+    addSchedule(project);
+    store.setProject(project, null);
+    const builderDone = openScheduleBuilder("sched_ui");
+    await nextFrame();
+    const builder = expectL3Shell(document.querySelector(".schedules-builder-window"), {
+      className: "schedules-builder-window",
+      archetype: "a-std",
+      footer: 1,
+    });
+    expect(
+      builder.querySelector(".dlg-head .schedules-builder-save")?.classList.contains("is-primary"),
+    ).toBe(true);
+    expect(builder.querySelector(".dlg-head .schedules-builder-more.d-iconbtn")).not.toBeNull();
+    expect(
+      builder.querySelector(".dlg-titles .schedules-builder-save-state.d-pill"),
+    ).not.toBeNull();
+    builder.querySelector<HTMLButtonElement>(".dlg-close")!.click();
+    await builderDone;
+    expect(document.querySelector(".schedules-builder-window")).toBeNull();
+
+    const placementDone = openPlacementDialog("sched_ui");
+    const placement = expectL3Shell(document.querySelector(".schedules-placement-window"), {
+      className: "schedules-placement-window",
+      archetype: "a-form",
+      footer: 2,
+    });
+    const allRows = placement.querySelector<HTMLInputElement>(
+      ".schedules-placement-all-rows input",
+    )!;
+    const start = control<HTMLInputElement>(placement, t("schedules.placement.rowStart"))!;
+    expect(allRows.checked).toBe(true);
+    expect(start.disabled).toBe(true);
+    allRows.click();
+    expect(start.disabled).toBe(false);
+    const width = control<HTMLInputElement>(placement, t("schedules.placement.width"))!;
+    width.value = "10";
+    button(placement, t("schedules.placement.place"))!.click();
+    await nextFrame();
+    expect(document.querySelector(".schedules-placement-window")).toBe(placement);
+    expect(placement.querySelector(".d-error:not([hidden])")?.textContent).toContain(
+      t("schedules.placement.invalidWidth"),
+    );
+    expect(placementCount(store.project!, "sched_ui")).toBe(0);
+    button(placement, t("common.cancel"))!.click();
+    await placementDone;
+    expect(document.querySelector(".schedules-placement-window")).toBeNull();
+  });
+
+  it("opens the template wizard and save-as-template form with V5 choice cards", async () => {
+    const wizardDone = openTakeoffTemplateWizard();
+    await nextFrame();
+    const wizard = expectL3Shell(document.querySelector(".takeoff-template-wizard-modal"), {
+      className: "takeoff-template-wizard-modal",
+      archetype: "a-std",
+      footer: 1,
+    });
+    expect(wizard.querySelectorAll(".takeoff-template-card.d-choice").length).toBeGreaterThan(0);
+    expect(wizard.querySelector(".takeoff-wizard-step-title")?.getAttribute("tabindex")).toBe("-1");
+    pressEscape();
+    await wizardDone;
+    expect(document.querySelector(".takeoff-template-wizard-modal")).toBeNull();
+
+    const saveDone = openSaveAsTemplateDialog();
+    const save = expectL3Shell(document.querySelector(".takeoff-save-template-window"), {
+      className: "takeoff-save-template-window",
+      archetype: "a-form",
+      footer: 2,
+    });
+    expect(
+      save.querySelectorAll('.takeoff-save-template-destinations .d-choice input[type="radio"]'),
+    ).toHaveLength(3);
+    expect(save.querySelector(".takeoff-save-template-toolchest .d-check")).not.toBeNull();
+    pressEscape();
+    await saveDone;
+  });
+
+  it("filters line types with the V5 search, validates empty names and applies one undo step", async () => {
+    const project = makeProject();
+    project.lineTypes = [
+      { id: "line_a", name: "Cable tray", color: "#4cc9f0", widthPt: 2, style: "solid" },
+      { id: "line_b", name: "Pipe", color: "#ff0000", widthPt: 1.5, style: "dashed" },
+    ];
+    store.setProject(project, null);
+    store.clearHistory();
+    const done = openLineTypeDialog();
+    const root = expectL3Shell(document.querySelector(".line-type-dialog-window"), {
+      className: "line-type-dialog-window",
+      archetype: "a-std",
+      footer: 2,
+    });
+    const search = root.querySelector<HTMLInputElement>(".line-type-search input")!;
+    search.value = "Pipe";
+    search.dispatchEvent(new Event("input"));
+    expect(root.querySelectorAll(".line-type-row")).toHaveLength(1);
+    expect(root.querySelector<HTMLInputElement>(".line-type-name")?.value).toBe("Pipe");
+    search.value = "nothing";
+    search.dispatchEvent(new Event("input"));
+    expect(root.querySelector(".line-type-empty")?.textContent).toBe(
+      t("lineType.dialog.noMatches"),
+    );
+    search.value = "";
+    search.dispatchEvent(new Event("input"));
+
+    root.querySelector<HTMLButtonElement>(".line-type-add")!.click();
+    expect(root.querySelectorAll(".line-type-row")).toHaveLength(3);
+    const firstName = root.querySelector<HTMLInputElement>(".line-type-name")!;
+    firstName.value = "";
+    firstName.dispatchEvent(new Event("input"));
+    root.querySelector<HTMLButtonElement>('.dlg-foot button[data-action="apply"]')!.click();
+    await nextFrame();
+    expect(document.querySelector(".line-type-dialog-window")).toBe(root);
+    expect(root.querySelector(".d-error:not([hidden])")?.textContent).toContain(
+      t("lineType.dialog.emptyName"),
+    );
+    expect(store.project!.lineTypes).toHaveLength(2);
+
+    firstName.value = "Tray";
+    firstName.dispatchEvent(new Event("input"));
+    root.querySelector<HTMLButtonElement>('.dlg-foot button[data-action="apply"]')!.click();
+    await done;
+    expect(document.querySelector(".line-type-dialog-window")).toBeNull();
+    expect(store.project!.lineTypes[0].name).toBe("Tray");
+    expect(store.project!.lineTypes).toHaveLength(3);
+    expect(store.canUndo).toBe(true);
+    store.undo();
+    expect(store.project!.lineTypes).toHaveLength(2);
+    expect(store.project!.lineTypes[0].name).toBe("Cable tray");
+  });
+});

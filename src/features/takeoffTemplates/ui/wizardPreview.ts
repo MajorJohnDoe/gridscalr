@@ -128,32 +128,34 @@ export function renderWizardPreview(
   const { project, template, plan } = args;
   clear(preview);
   clear(conflictsBox);
-  preview.append(el("h3", "takeoff-wizard-subtitle", t("takeoffTemplates.wizard.previewTitle")));
+  preview.append(
+    el("h3", "d-label takeoff-wizard-subtitle", t("takeoffTemplates.wizard.previewTitle")),
+  );
   const lines = previewLines(project, plan, template);
   if (lines.length) {
-    const list = el("ul", "takeoff-wizard-preview-lines");
+    const list = el("ul", "d-mini-list takeoff-wizard-preview-lines");
     for (const line of lines) list.append(el("li", "", line));
     preview.append(list);
   } else {
-    preview.append(el("p", "", t("takeoffTemplates.wizard.previewNothing")));
+    preview.append(el("p", "d-empty-inline", t("takeoffTemplates.wizard.previewNothing")));
   }
 
   if (plan.conflicts.length) {
     conflictsBox.append(
-      el("h3", "takeoff-wizard-subtitle", t("takeoffTemplates.wizard.conflictsTitle")),
+      el("h3", "d-label takeoff-wizard-subtitle", t("takeoffTemplates.wizard.conflictsTitle")),
     );
     for (const conflict of plan.conflicts) {
       const key = takeoffTemplateConflictKey(conflict.kind, conflict.snapshotId);
       const label =
         conflict.label ?? snapshotEntityName(template, conflict.kind, conflict.snapshotId);
-      const row = el("fieldset", "takeoff-wizard-conflict");
+      const row = el("fieldset", "d-card takeoff-wizard-conflict");
       row.dataset.conflictKind = conflict.kind;
       row.dataset.conflictSnapshotId = conflict.snapshotId;
       row.append(el("legend", "", label));
       row.append(
         el(
           "p",
-          "takeoff-wizard-conflict-reason",
+          "d-hint takeoff-wizard-conflict-reason",
           t(`takeoffTemplates.conflict.${conflict.reason}`),
         ),
       );
@@ -161,7 +163,7 @@ export function renderWizardPreview(
         row.append(
           el(
             "p",
-            "takeoff-wizard-conflict-existing",
+            "d-hint takeoff-wizard-conflict-existing",
             t("takeoffTemplates.wizard.conflictExistingName", {
               name: projectEntityName(project, conflict.kind, conflict.projectId),
             }),
@@ -177,7 +179,7 @@ export function renderWizardPreview(
           radio.checked = args.choices[key] === choice;
           radio.dataset.conflictChoice = choice;
           radio.addEventListener("change", () => args.onChoice(key, choice));
-          const labelNode = el("label", "takeoff-wizard-conflict-option");
+          const labelNode = el("label", "d-radio-row takeoff-wizard-conflict-option");
           labelNode.append(
             radio,
             el(
@@ -198,7 +200,11 @@ export function renderWizardPreview(
   }
   if (plan.conflicts.some((conflict) => conflict.reason === "unresolved-reference")) {
     conflictsBox.append(
-      el("p", "takeoff-wizard-blocked", t("takeoffTemplates.wizard.unresolvedBlocked")),
+      el(
+        "p",
+        "d-notice is-warn takeoff-wizard-blocked",
+        t("takeoffTemplates.wizard.unresolvedBlocked"),
+      ),
     );
   }
 }

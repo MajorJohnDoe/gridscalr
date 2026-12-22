@@ -1,35 +1,5 @@
 /* ---------- Spaces (room register) ---------- */
 
-.spaces-dialog {
-  gap: 12px;
-}
-
-.spaces-toolbar {
-  flex-wrap: wrap;
-  align-items: center;
-}
-
-.spaces-search {
-  flex: 1 1 160px;
-  min-width: 0;
-}
-
-.spaces-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.spaces-chips[hidden] {
-  display: none;
-}
-
-.space-list {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
 .space-row {
   display: flex;
   flex-direction: column;
@@ -84,32 +54,6 @@
   white-space: nowrap;
 }
 
-.space-area-badge {
-  flex: 0 0 auto;
-  padding: 1px 6px;
-  border: 1px solid var(--border-soft);
-  border-radius: 3px;
-  color: var(--muted-2);
-  font-size: 10px;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-}
-
-.space-area-badge.is-measured {
-  border-color: color-mix(in srgb, var(--jade) 55%, transparent);
-  color: var(--jade);
-}
-
-.space-area-badge.is-manual {
-  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
-  color: var(--accent);
-}
-
-.space-area-badge.is-missing {
-  border-color: color-mix(in srgb, var(--warning) 55%, transparent);
-  color: var(--warning);
-}
-
 .space-area-value {
   flex: 0 0 auto;
   color: var(--text);
@@ -137,19 +81,6 @@
   gap: 2px;
   align-items: center;
   align-self: flex-end;
-}
-
-/* The link action is prominent while an area measurement is selected: a
-   jade tint with accent text, never a solid fill. */
-.space-link-action.is-prominent {
-  border-color: color-mix(in srgb, var(--jade) 45%, transparent);
-  background: color-mix(in srgb, var(--jade) 14%, transparent);
-  color: var(--jade-bright);
-}
-
-.space-link-action.is-prominent:hover:not(:disabled) {
-  border-color: color-mix(in srgb, var(--jade) 65%, transparent);
-  background: color-mix(in srgb, var(--jade) 22%, transparent);
 }
 
 .spaces-form .field-value {

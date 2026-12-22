@@ -16,6 +16,7 @@ import { createTemplateDocument } from "../src/features/schematics/model/sheetDo
 import { createProject, defaultDocument } from "../src/model/layers";
 import type { Project } from "../src/model/types";
 import { withTestPageIds } from "./helpers/pages";
+import { expectL3Shell } from "./helpers/dialogL3";
 
 const NOW = "2026-01-01T00:00:00.000Z";
 
@@ -107,7 +108,7 @@ function warningsFor(mismatches: readonly ImportSourceMismatch[]): PreflightSour
 }
 
 function footerButton(labelPart: string): HTMLButtonElement | undefined {
-  return [...document.querySelectorAll<HTMLButtonElement>(".modal-footer button")].find((button) =>
+  return [...document.querySelectorAll<HTMLButtonElement>(".dlg-foot button")].find((button) =>
     button.textContent?.includes(labelPart),
   );
 }
@@ -293,7 +294,7 @@ describe("import preflight relink dialog", () => {
     await nextFrame();
 
     expect(document.body.textContent).toContain("room link that does not exist");
-    const row = [...document.querySelectorAll<HTMLLabelElement>("label.check-row")].find((label) =>
+    const row = [...document.querySelectorAll<HTMLLabelElement>("label.d-check")].find((label) =>
       label.textContent?.includes("Clear unresolved links"),
     );
     const input = row?.querySelector<HTMLInputElement>('input[type="checkbox"]');
@@ -371,6 +372,29 @@ describe("import preflight relink dialog", () => {
     expect(document.body.textContent).toContain("The file has 2 pages; the project recorded 3.");
     expect(footerButton("Import")?.disabled).toBe(true);
 
+    footerButton("Cancel")?.click();
+    await expect(result).resolves.toEqual({ confirmed: false, clearUnresolved: false });
+  });
+
+  it("uses the V5 dlg shell with the live summary in its action footer", async () => {
+    const destination = destinationProject();
+    const source = sourceProject();
+    const documentId = source.documents[0].id;
+    const ready = snapshot(destination, source, {
+      importPages: [1, 2, 3],
+      skipped: [],
+      pageCounts: new Map([[documentId, 3]]),
+      mismatches: [],
+    });
+    const result = projectImportPreflightDialog(ready);
+    await nextFrame();
+    const root = expectL3Shell(document.querySelector(".project-import-preflight-window"), {
+      className: "project-import-preflight-window",
+      archetype: "a-std",
+      footer: 2,
+    });
+    expect(root.querySelector(".dlg-foot > .preflight-summary")).not.toBeNull();
+    expect(summary()).toContain("3 pages ready to import");
     footerButton("Cancel")?.click();
     await expect(result).resolves.toEqual({ confirmed: false, clearUnresolved: false });
   });

@@ -2,6 +2,7 @@ import { t, type MessageKey } from "../../../i18n";
 import type { FieldApplyConflict, FieldApplyConflictChoice } from "../../../model/fieldApplyTypes";
 import type { Project, ToolFieldSetSnapshot } from "../../../model/types";
 import { el } from "../../../ui/dom";
+import { v5Notice } from "../../dialogHost";
 import type { FieldSetSnapshotProblem } from "../model/fieldSetSnapshot";
 import { visibleFieldSetToolConflicts, type FieldSetToolApplyPreview } from "../model/fieldSetTool";
 
@@ -60,6 +61,14 @@ function snapshotEntityName(
   );
 }
 
+function blockerNotice(lines: readonly string[]): HTMLElement {
+  const content = el("div", "d-stack");
+  for (const line of lines) content.append(el("p", "d-error", line));
+  const notice = v5Notice("warn", content, "toolchest-fieldset-blockers");
+  notice.setAttribute("role", "alert");
+  return notice;
+}
+
 function renderCounts(preview: FieldSetToolApplyPreview): HTMLElement | null {
   const plan = preview.plan;
   if (!plan) return null;
@@ -71,47 +80,33 @@ function renderCounts(preview: FieldSetToolApplyPreview): HTMLElement | null {
     t("toolChest.fieldSet.countCreateSets", { count: plan.createdFieldSets.length }),
     t("toolChest.fieldSet.countReuseSets", { count: reuseSets }),
   ];
-  return el("p", "settings-note toolchest-fieldset-counts", parts.join(" · "));
+  return el("p", "d-hint toolchest-fieldset-counts", parts.join(" · "));
 }
 
 function renderBlockers(container: HTMLElement, preview: FieldSetToolApplyPreview): void {
   if (preview.problems.length) {
-    const box = el("div", "form-problems toolchest-fieldset-blockers");
-    box.setAttribute("role", "alert");
-    for (const code of preview.problems) {
-      box.append(el("p", "form-error", t(PROBLEM_KEYS[code])));
-    }
-    container.append(box);
+    const lines = preview.problems.map((code) => t(PROBLEM_KEYS[code]));
+    container.append(blockerNotice(lines));
   }
   if (preview.fieldLimit) {
-    const box = el("div", "form-problems toolchest-fieldset-blockers");
-    box.setAttribute("role", "alert");
-    box.append(
-      el(
-        "p",
-        "form-error",
+    container.append(
+      blockerNotice([
         t("toolChest.fieldSet.fieldLimit", {
           current: preview.fieldLimit.current,
           create: preview.fieldLimit.create,
           limit: preview.fieldLimit.limit,
         }),
-      ),
+      ]),
     );
-    container.append(box);
   }
   const conflicts = visibleFieldSetToolConflicts(preview);
   const hasUnresolved = conflicts.some((entry) => entry.reason === "unresolved-reference");
   const hasUnanswered = conflicts.some((entry) => entry.reason !== "unresolved-reference");
   if (hasUnresolved || hasUnanswered) {
-    const box = el("div", "form-problems toolchest-fieldset-blockers");
-    box.setAttribute("role", "alert");
-    if (hasUnresolved) {
-      box.append(el("p", "form-error", t("toolChest.fieldSet.unresolvedBlocked")));
-    }
-    if (hasUnanswered) {
-      box.append(el("p", "form-error", t("toolChest.fieldSet.answerAllConflicts")));
-    }
-    container.append(box);
+    const lines: string[] = [];
+    if (hasUnresolved) lines.push(t("toolChest.fieldSet.unresolvedBlocked"));
+    if (hasUnanswered) lines.push(t("toolChest.fieldSet.answerAllConflicts"));
+    container.append(blockerNotice(lines));
   }
 }
 
@@ -119,7 +114,9 @@ function renderPlanLines(container: HTMLElement, args: FieldSetApplyPreviewArgs)
   const { project, preview, snapshot } = args;
   const plan = preview.plan;
   const section = el("section", "toolchest-fieldset-preview");
-  section.append(el("h3", "toolchest-fieldset-subtitle", t("toolChest.fieldSet.previewTitle")));
+  section.append(
+    el("h3", "d-section-title toolchest-fieldset-subtitle", t("toolChest.fieldSet.previewTitle")),
+  );
   if (!plan) return;
   const list = el("ul", "toolchest-fieldset-preview-lines");
   for (const entry of plan.reuse) {
@@ -153,7 +150,7 @@ function renderPlanLines(container: HTMLElement, args: FieldSetApplyPreviewArgs)
   }
   if (list.childElementCount) section.append(list);
   if (plan.createdFieldDefinitions.length === 0 && plan.createdFieldSets.length === 0) {
-    section.append(el("p", "settings-note", t("toolChest.fieldSet.previewNothing")));
+    section.append(el("p", "d-hint", t("toolChest.fieldSet.previewNothing")));
   }
   container.append(section);
 }
@@ -161,7 +158,9 @@ function renderPlanLines(container: HTMLElement, args: FieldSetApplyPreviewArgs)
 function renderConflicts(container: HTMLElement, args: FieldSetApplyPreviewArgs): void {
   if (!args.conflicts.length) return;
   const section = el("section", "toolchest-fieldset-conflicts");
-  section.append(el("h3", "toolchest-fieldset-subtitle", t("toolChest.fieldSet.conflictsTitle")));
+  section.append(
+    el("h3", "d-section-title toolchest-fieldset-subtitle", t("toolChest.fieldSet.conflictsTitle")),
+  );
   for (const row of args.conflicts) {
     const conflict = row.conflict;
     const fieldset = el("fieldset", "toolchest-fieldset-conflict");
@@ -200,14 +199,14 @@ function renderConflicts(container: HTMLElement, args: FieldSetApplyPreviewArgs)
       fieldset.append(
         el(
           "p",
-          "settings-note toolchest-fieldset-conflict-existing",
+          "d-hint toolchest-fieldset-conflict-existing",
           t("toolChest.fieldSet.conflictExistingName", { name: existingName }),
         ),
       );
     }
     if (conflict.reason !== "unresolved-reference") {
       for (const choice of ["existing", "create"] as const) {
-        const optionLabel = el("label", "check-row toolchest-fieldset-conflict-option");
+        const optionLabel = el("label", "d-check toolchest-fieldset-conflict-option");
         const radio = el("input") as HTMLInputElement;
         radio.type = "radio";
         radio.name = `toolchest-fieldset-conflict-${row.key}`;
@@ -235,7 +234,7 @@ function renderConflicts(container: HTMLElement, args: FieldSetApplyPreviewArgs)
     }
     section.append(fieldset);
   }
-  section.append(el("p", "settings-note", t("toolChest.fieldSet.keepExistingHint")));
+  section.append(el("p", "d-hint", t("toolChest.fieldSet.keepExistingHint")));
   container.append(section);
 }
 
@@ -270,7 +269,7 @@ export function renderFieldSetApplyPreview(
   container.append(
     el(
       "p",
-      "modal-message toolchest-fieldset-snapshot",
+      "d-lead toolchest-fieldset-snapshot",
       t("toolChest.fieldSet.snapshotSummary", {
         name: args.snapshotName,
         count: t("toolChest.fieldSet.fieldCount", { count: fieldCount }),
@@ -283,10 +282,6 @@ export function renderFieldSetApplyPreview(
   renderPlanLines(container, { ...args, snapshot });
   renderConflicts(container, { ...args, snapshot });
   container.append(
-    el(
-      "p",
-      "settings-note toolchest-fieldset-no-overwrite",
-      t("toolChest.fieldSet.noOverwriteNote"),
-    ),
+    el("p", "d-hint toolchest-fieldset-no-overwrite", t("toolChest.fieldSet.noOverwriteNote")),
   );
 }

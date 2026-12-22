@@ -525,7 +525,7 @@ try {
   await page.getByRole("menuitem", { name: "New project…" }).click();
   const newProject = page.getByRole("dialog", { name: "New project" });
   await newProject.waitFor();
-  await newProject.getByRole("radio", { name: /Blank project/ }).check();
+  await newProject.getByText("Blank project", { exact: true }).click();
   await newProject.getByRole("button", { name: "Create project" }).click();
   await newProject.waitFor({ state: "detached" });
   await waitForToastsGone(page);
@@ -1424,7 +1424,7 @@ try {
   assert.equal(builderFeedback.held, 1, "the dragged builder column should be visibly held");
   await page.mouse.up();
   await page.waitForTimeout(250);
-  await builderDialog.locator(".modal-footer").getByRole("button", { name: "Close" }).click();
+  await builderDialog.locator(".dlg-foot").getByRole("button", { name: "Close" }).click();
   await builderDialog.waitFor({ state: "detached" });
   // A dialog opened from a dialog must paint above the window that opened it
   // (F-143 / #338). The hub is the parent and the builder is the child, and the
@@ -2557,13 +2557,13 @@ try {
   await sourceDialog.getByText("Operation card sheet", { exact: true }).click();
   assert.equal(await sourceDialog.locator(".source-fields").isVisible(), true);
   assert.equal(
-    await sourceDialog.locator(".field", { hasText: "Template" }).isVisible(),
+    await sourceDialog.locator(".d-field", { hasText: "Template" }).isVisible(),
     true,
     "sheet templates should be selectable for operation card sheets",
   );
   await sourceDialog.getByText("Blank page", { exact: true }).click();
   assert.equal(
-    await sourceDialog.locator(".field", { hasText: "Template" }).isHidden(),
+    await sourceDialog.locator(".d-field", { hasText: "Template" }).isHidden(),
     true,
     "blank pages should not offer a template",
   );
@@ -2572,7 +2572,7 @@ try {
   const documentCount = await page.evaluate(
     () => window.__gridscalr.store.project.documents.length,
   );
-  await sourceDialog.locator(".modal-footer .btn-primary").click();
+  await sourceDialog.locator(".dlg-foot .is-primary").click();
   await page.waitForFunction(
     (count) => window.__gridscalr.store.project.documents.length === count,
     documentCount + 1,

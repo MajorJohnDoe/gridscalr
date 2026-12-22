@@ -1,6 +1,6 @@
 import { t } from "../../../../i18n";
 import type { ToolChestTool, ToolSet } from "../../../../model/types";
-import { showModal } from "../../../../ui/dialogs";
+import { openDlg } from "../../../dialogHost";
 import { el } from "../../../../ui/dom";
 import { toast } from "../../../../ui/toast";
 import { reorderToolsForHome } from "../../managerActions";
@@ -71,29 +71,29 @@ export async function openMoveBeforeDialog(
   if (!buckets.length) return false;
 
   const radioName = `mgr-reorder-target-${Date.now()}`;
-  const body = el("div", "form-stack mgr-transfer-body");
+  const body = el("div", "d-stack mgr-transfer-body");
   body.append(
     el(
       "p",
-      "modal-message",
+      "d-lead",
       single
         ? t("toolChest.mgr.dialog.moveBeforeIntro", { name: tools[0].name })
         : t("toolChest.mgr.dialog.moveBeforeIntroMany", { count: tools.length }),
     ),
   );
-  const list = el("div", "mgr-target-list");
+  const list = el("div", "d-stack mgr-target-list");
   for (const bucket of buckets) {
     if (bucket.label) {
-      list.append(el("div", "mgr-target-group-label", bucket.label));
+      list.append(el("div", "d-label mgr-target-group-label", bucket.label));
     }
     for (const target of bucket.tools) {
-      const label = el("label", "mgr-target-option");
-      const radio = el("input") as HTMLInputElement;
+      const label = el("label", "d-choice mgr-target-option");
+      const radio = el("input", "d-sr") as HTMLInputElement;
       radio.type = "radio";
       radio.name = radioName;
       radio.value = target.id;
       label.append(radio);
-      const text = el("span", "mgr-target-text");
+      const text = el("span", "d-grow mgr-target-text");
       text.append(
         el("strong", "", target.name),
         el("span", "", `${toolTypeLabel(target)} · ${modeLabel(target.mode)}`),
@@ -104,11 +104,7 @@ export async function openMoveBeforeDialog(
     }
   }
   body.append(list);
-  const note = el(
-    "p",
-    "modal-message mgr-transfer-note",
-    t("toolChest.mgr.dialog.moveBeforeChoose"),
-  );
+  const note = el("p", "d-notice mgr-transfer-note", t("toolChest.mgr.dialog.moveBeforeChoose"));
   body.append(note);
 
   let selectedTargetId: string | null = null;
@@ -132,7 +128,7 @@ export async function openMoveBeforeDialog(
         });
   };
 
-  const result = await showModal({
+  const result = await openDlg({
     title: single
       ? t("toolChest.mgr.dialog.moveBeforeTitle")
       : t("toolChest.mgr.dialog.moveBeforeTitleMany", { count: tools.length }),
@@ -140,20 +136,28 @@ export async function openMoveBeforeDialog(
       name: set.name,
       home: homeLabel(home),
     }),
+    icon: "move",
+    archetype: "form",
+    className: "mgr-reorder-window",
     body,
-    wide: true,
     actions: [
       { label: t("common.cancel"), value: "__cancel__", ghost: true },
       { label: t("toolChest.mgr.dialog.moveBeforeConfirm"), value: "move-before", primary: true },
     ],
     onMount: (modal) => {
       const submit = modal.querySelector<HTMLButtonElement>(
-        '.modal-footer button[data-action="move-before"]',
+        '.dlg-foot button[data-action="move-before"]',
       );
       if (submit) submit.disabled = true;
       modal.addEventListener("change", (event) => {
         if (!(event.target instanceof HTMLInputElement) || event.target.name !== radioName) return;
         selectedTargetId = event.target.value;
+        for (const option of list.querySelectorAll<HTMLElement>(".mgr-target-option")) {
+          option.classList.toggle(
+            "is-selected",
+            option.querySelector<HTMLInputElement>("input")?.checked === true,
+          );
+        }
         updateNote();
         if (submit) submit.disabled = !selectedTargetId;
       });

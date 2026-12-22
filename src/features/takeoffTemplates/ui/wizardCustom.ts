@@ -48,13 +48,13 @@ export function emptyWizardCustomState(): WizardCustomState {
 }
 
 function labeledField(labelText: string, control: HTMLElement): HTMLLabelElement {
-  const field = el("label", "field takeoff-wizard-field");
-  field.append(el("span", "field-label", labelText), control);
+  const field = el("label", "d-field takeoff-wizard-field");
+  field.append(el("span", "d-label", labelText), control);
   return field;
 }
 
 function textInput(value: string, onInput: (value: string) => void): HTMLInputElement {
-  const input = el("input", "input");
+  const input = el("input", "d-input");
   input.type = "text";
   input.value = value;
   input.addEventListener("input", () => onInput(input.value));
@@ -63,7 +63,7 @@ function textInput(value: string, onInput: (value: string) => void): HTMLInputEl
 
 /** One collapsed-by-default quick-create section: a details box whose summary is its title. */
 function customSection(title: string): HTMLDetailsElement {
-  const section = el("details", "takeoff-wizard-fieldset");
+  const section = el("details", "d-card takeoff-wizard-fieldset");
   section.append(el("summary", "", title));
   return section;
 }
@@ -71,7 +71,9 @@ function customSection(title: string): HTMLDetailsElement {
 /** Builds the three optional quick-create sections bound to `state`. */
 export function buildCustomAdditionsForm(project: Project, state: WizardCustomState): HTMLElement {
   const root = el("div", "takeoff-wizard-custom");
-  root.append(el("h3", "takeoff-wizard-subtitle", t("takeoffTemplates.custom.title")));
+  root.append(
+    el("h3", "d-section-title takeoff-wizard-subtitle", t("takeoffTemplates.custom.title")),
+  );
 
   // Own field. The three quick-create sections start collapsed: they are
   // optional, and three empty forms pushed the quantity inputs and Starta
@@ -79,7 +81,7 @@ export function buildCustomAdditionsForm(project: Project, state: WizardCustomSt
   const fieldSet = customSection(t("takeoffTemplates.custom.fieldTitle"));
   const nameInput = textInput(state.fieldName, (value) => (state.fieldName = value));
   nameInput.dataset.customFieldName = "";
-  const typeSelect = el("select", "select");
+  const typeSelect = el("select", "d-select");
   typeSelect.dataset.customFieldType = "";
   for (const type of FIELD_TYPES) {
     typeSelect.append(option(type, t(`fields.type.${type}`), type === state.fieldType));
@@ -88,7 +90,7 @@ export function buildCustomAdditionsForm(project: Project, state: WizardCustomSt
   const choicesInput = textInput(state.fieldChoices, (value) => (state.fieldChoices = value));
   choicesInput.dataset.customFieldChoices = "";
   const choicesField = labeledField(t("takeoffTemplates.custom.fieldChoices"), choicesInput);
-  const appliesModeSelect = el("select", "select");
+  const appliesModeSelect = el("select", "d-select");
   appliesModeSelect.dataset.customAppliesMode = "";
   appliesModeSelect.append(
     option("none", t("takeoffTemplates.custom.appliesToNone"), state.appliesMode === "none"),
@@ -104,7 +106,7 @@ export function buildCustomAdditionsForm(project: Project, state: WizardCustomSt
     ),
   );
   appliesModeSelect.value = state.appliesMode;
-  const appliesSelect = el("select", "select");
+  const appliesSelect = el("select", "d-select");
   appliesSelect.dataset.customAppliesId = "";
   const syncAppliesOptions = (): void => {
     appliesSelect.replaceChildren();
@@ -167,7 +169,7 @@ export function buildCustomAdditionsForm(project: Project, state: WizardCustomSt
   const countNameInput = textInput(state.countTypeName, (value) => (state.countTypeName = value));
   countNameInput.dataset.customCountTypeName = "";
   countNameInput.maxLength = 60;
-  const glyphSelect = el("select", "select");
+  const glyphSelect = el("select", "d-select");
   glyphSelect.dataset.customGlyph = "";
   for (const glyph of COUNT_GLYPHS) {
     glyphSelect.append(option(glyph, t(`countType.${glyph}`), glyph === state.glyph));
@@ -257,14 +259,14 @@ export function parseQuantityInput(
 /** Builds the main-category waste/rounding/width inputs bound to `state`. */
 export function buildQuantityForm(title: string, state: WizardQuantityState): HTMLElement {
   const root = el("div", "takeoff-wizard-quantity");
-  root.append(el("h3", "takeoff-wizard-subtitle", title));
+  root.append(el("h3", "d-section-title takeoff-wizard-subtitle", title));
   const make = (
     labelText: string,
     dataset: string,
     value: string,
     onInput: (value: string) => void,
   ): HTMLLabelElement => {
-    const input = el("input", "input");
+    const input = el("input", "d-input");
     input.type = "number";
     input.step = "any";
     input.value = value;

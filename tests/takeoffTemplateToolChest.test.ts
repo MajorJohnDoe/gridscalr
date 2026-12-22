@@ -34,7 +34,7 @@ function nextFrame(): Promise<void> {
 }
 
 function modal(): HTMLElement {
-  const node = document.querySelector<HTMLElement>(".modal");
+  const node = document.querySelector<HTMLElement>(".dlg");
   if (!node) throw new Error("save-as-template modal did not open");
   return node;
 }
@@ -113,6 +113,15 @@ describe("save-as-template → Tool Chest tool reference", () => {
     store.clearHistory();
     const pending = openSaveAsTemplateDialog();
     await nextFrame();
+    const destinations = [
+      ...document.querySelectorAll<HTMLElement>(".takeoff-save-template-destinations .d-choice"),
+    ];
+    expect(destinations).toHaveLength(3);
+    expect(
+      destinations.every((choice) =>
+        choice.querySelector('.d-choice-icon svg[aria-hidden="true"]'),
+      ),
+    ).toBe(true);
     setNameField("Office set");
     expect(toolChestCheckbox().disabled).toBe(false);
     const select = toolSetSelect();

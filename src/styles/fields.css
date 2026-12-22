@@ -1,45 +1,4 @@
-/* ---------- Custom fields ---------- */
-
-.field-list,
-.field-set-list {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.field-row-main {
-  display: flex;
-  flex: 1 1 auto;
-  min-width: 0;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.field-row-name {
-  overflow: hidden;
-  color: var(--text);
-  font-size: 12px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.field-form {
-  padding-top: 8px;
-  border-top: 1px dashed var(--border-soft);
-}
-
-.field-form-title {
-  margin: 2px 0 0;
-  color: var(--text);
-  font-size: 12px;
-  font-weight: 650;
-}
-
-.field-form-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-}
+/* ---------- Custom field inspector controls (legacy) ---------- */
 
 .field-value-row {
   display: flex;
@@ -70,27 +29,6 @@
   gap: 2px;
 }
 
-.form-problems {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.form-problems[hidden] {
-  display: none;
-}
-
-.field-option-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.field-option-row .input {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
 .field-required {
   color: var(--danger);
   font-weight: 700;
@@ -99,8 +37,4 @@
 .field-set-apply {
   padding-top: 8px;
   border-top: 1px dashed var(--border-soft);
-}
-
-.field-sets .field-form {
-  margin-top: 4px;
 }

@@ -176,7 +176,7 @@ describe("space register", () => {
     button("Save space")?.click();
 
     expect(project.spaces).toEqual([]);
-    expect(document.querySelector(".form-error:not([hidden])")?.textContent).toContain(
+    expect(document.querySelector(".d-error:not([hidden])")?.textContent).toContain(
       "A name is required",
     );
     button("Cancel")?.click();
@@ -306,7 +306,7 @@ describe("space register", () => {
     expect(document.querySelector(".inline-confirm-text")?.textContent).toContain(
       "1 linked measurement is unlinked",
     );
-    document.querySelector<HTMLButtonElement>(".inline-confirm .btn-danger")?.click();
+    document.querySelector<HTMLButtonElement>(".inline-confirm .is-danger")?.click();
 
     expect(project.spaces).toEqual([]);
     const items = project.layers.flatMap((layer) => layer.items);
@@ -338,8 +338,8 @@ describe("space register", () => {
     button("More actions for House")?.click();
     button("Delete")?.click();
     expect(document.querySelector(".inline-confirm-text")?.textContent).toContain("child spaces");
-    expect(document.querySelector(".inline-confirm .btn-danger")).toBeNull();
-    document.querySelector<HTMLButtonElement>(".inline-confirm .btn-ghost")?.click();
+    expect(document.querySelector(".inline-confirm .is-danger")).toBeNull();
+    document.querySelector<HTMLButtonElement>(".inline-confirm .is-ghost")?.click();
     expect(project.spaces).toHaveLength(2);
     button("Close")?.click();
     await done;

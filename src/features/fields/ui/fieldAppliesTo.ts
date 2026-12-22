@@ -46,16 +46,16 @@ function selectedIds(draft: FieldDraft): Set<string> {
 
 export function fieldAppliesToEditor(project: Project, draft: FieldDraft): HTMLElement {
   const selected = selectedIds(draft);
-  const section = el("div", "field");
+  const section = el("div", "d-field");
   const title =
     draft.scope === "measurement" ? t("fields.appliesToMeasurement") : t("fields.appliesToSpace");
-  section.append(el("span", "field-label", title));
+  section.append(el("span", "d-label", title));
 
-  const group = el("div", "check-group");
+  const group = el("div", "d-check-row-stack");
   group.setAttribute("role", "group");
   group.setAttribute("aria-label", title);
   for (const entry of entriesFor(project, draft)) {
-    const row = el("label", "check-row");
+    const row = el("label", "d-check");
     const input = el("input");
     input.type = "checkbox";
     input.value = entry.id;
@@ -85,6 +85,6 @@ export function fieldAppliesToEditor(project: Project, draft: FieldDraft): HTMLE
     row.append(input, el("span", "", entry.label));
     group.append(row);
   }
-  section.append(group, el("p", "settings-note", t("fields.appliesToNote")));
+  section.append(group, el("p", "d-hint", t("fields.appliesToNote")));
   return section;
 }

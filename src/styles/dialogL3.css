@@ -1,0 +1,298 @@
+/*
+ * V5 L3 dialog layouts (#649): forms, registers, editors and file flows.
+ * Token-only; shared V5 component primitives live in dialog*.css and
+ * smaller L3 pieces in dialogL3Pieces.css.
+ */
+
+.d-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.d-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.d-error {
+  margin: 0;
+  color: var(--dialog-danger);
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+
+.d-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.d-split-side {
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.d-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.d-toolbar .d-grow {
+  flex: 1 1 180px;
+}
+
+.dlg [hidden] {
+  display: none !important;
+}
+
+.d-split.fields-split {
+  grid-template-columns: 250px minmax(0, 1fr);
+  align-items: start;
+}
+
+.fields-list-col,
+.fields-editor-host {
+  min-width: 0;
+}
+
+.fields-list-host .field-row-item.is-selected {
+  box-shadow: inset 2px 0 0 var(--dialog-accent);
+}
+
+.field-row-name {
+  overflow: hidden;
+  color: var(--dialog-text);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.field-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.form-problems {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.field-option-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.d-builder-chips:empty {
+  display: none;
+}
+
+.d-builder-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(280px, 0.95fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.d-builder-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.d-builder-rail {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(min(780px, 100vh - 140px) - 40px);
+  overflow: hidden;
+  border: 1px solid var(--dialog-border);
+  border-radius: var(--radius-card);
+  background: var(--dialog-panel);
+}
+
+.d-builder-rail .d-builder-preview-body {
+  flex: 1;
+  min-height: 140px;
+  overflow: auto;
+  border-top: 1px solid var(--dialog-border);
+}
+
+.d-builder-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.d-builder-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.d-builder-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 6px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+}
+
+.d-builder-row:hover,
+.d-builder-row:focus-within {
+  border-color: var(--dialog-border);
+  background: var(--dialog-hover);
+}
+
+.d-builder-row.is-drop-target {
+  border-color: var(--dialog-accent);
+  background: var(--dialog-accent-soft);
+}
+
+.d-builder-row.is-hidden-row .d-builder-row-name {
+  color: var(--dialog-text-3);
+}
+
+.d-builder-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  opacity: 0;
+}
+
+.d-builder-row:hover .d-builder-row-actions,
+.d-builder-row:focus-within .d-builder-row-actions {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .d-builder-row-actions {
+    opacity: 1;
+  }
+}
+
+.d-builder-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.d-builder-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 4px 2px 9px;
+  border: 1px solid var(--dialog-border);
+  border-radius: var(--radius-pill);
+  background: var(--dialog-inset);
+  color: var(--dialog-text-2);
+  font-size: 11px;
+}
+
+.d-builder-chip .d-iconbtn {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+
+.d-template-card,
+.d-source-card,
+.d-import-card {
+  min-width: 0;
+}
+
+.d-template-rows,
+.d-result-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.d-result-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 9px 10px;
+  border: 1px solid var(--dialog-border);
+  border-radius: var(--radius-card);
+  background: var(--dialog-panel);
+  color: var(--dialog-text-2);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.d-result-row.is-rejected {
+  border-color: var(--dialog-danger-line);
+  background: var(--dialog-danger-soft);
+}
+
+.d-result-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  margin-top: 1px;
+  color: var(--dialog-success);
+}
+
+.d-result-row.is-rejected .d-result-icon {
+  color: var(--dialog-danger);
+}
+
+.d-result-preview {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  overflow: hidden;
+  border: 1px solid var(--dialog-border);
+  border-radius: var(--radius-control);
+  background: var(--dialog-inset);
+}
+
+.d-result-preview img,
+.d-result-preview svg {
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.d-choice.is-disabled,
+.d-radio-row.is-disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+@media (max-width: 760px) {
+  .d-split-side,
+  .d-split.fields-split,
+  .d-builder-split,
+  .d-grid-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .d-builder-rail {
+    position: static;
+    max-height: none;
+  }
+}

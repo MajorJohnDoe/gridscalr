@@ -43,6 +43,9 @@ const V5_CSS = [
   "dialogDetails.css",
   "dialogWorkspacePatterns.css",
   "dialogWorkspaceGallery.css",
+  "dialogL3.css",
+  "dialogL3Pieces.css",
+  "dialogL3Compat.css",
 ] as const;
 
 describe("V5 dialog tokens and shape contract (#649)", () => {
@@ -228,6 +231,116 @@ describe("V5 dialog tokens and shape contract (#649)", () => {
     expect(choices).toContain("width: 44px;");
     expect(choices).toContain("@media (prefers-reduced-motion: reduce)");
     expect(choices).toContain("animation: none !important;");
+  });
+
+  it("keeps legacy stylesheets from overriding V5 L3 primitives after the shared CSP order", () => {
+    const main = read("src/main.ts");
+    const styleImports = [...main.matchAll(/import "\.\/styles\/([^"]+)";/g)].map(
+      (match) => match[1],
+    );
+    const compatIndex = styleImports.indexOf("dialogL3Compat.css");
+    expect(compatIndex).toBe(styleImports.indexOf("dialogL3Pieces.css") + 1);
+    for (const legacy of [
+      "fields.css",
+      "spaces.css",
+      "schedules.css",
+      "scheduleBuilder.css",
+      "takeoffTemplates.css",
+      "projectImport.css",
+      "pageModel.css",
+      "toolChestDialogs.css",
+      "toolChestFieldSets.css",
+      "toolChestManagerCards.css",
+      "toolChestManagerForms.css",
+      "toolChestRawSvg.css",
+    ]) {
+      expect(compatIndex, legacy).toBeGreaterThan(styleImports.indexOf(legacy));
+    }
+    const l3 = read("src/styles/dialogL3.css");
+    expect(block(l3, ".d-split.fields-split")).toContain(
+      "grid-template-columns: 250px minmax(0, 1fr);",
+    );
+    expect(l3).toContain(".d-split.fields-split,");
+    const legacyOverrides: [string, RegExp][] = [
+      ["fields.css", /\.(field-list|field-form|form-problems|field-option-list|field-row-name)\b/],
+      ["spaces.css", /\.(spaces-search|space-area-badge|spaces-toolbar|spaces-chips)\b/],
+      [
+        "schedules.css",
+        /\.(schedules-builder-split|schedules-builder-rail|schedules-builder-controls|schedules-builder-preview)\b/,
+      ],
+      [
+        "scheduleBuilder.css",
+        /\.(schedules-builder-handle|schedules-builder-subtitle|schedules-builder-section-head|schedules-builder-rowmode-note)\b/,
+      ],
+      [
+        "takeoffTemplates.css",
+        /\.(takeoff-template-card|takeoff-template-cards|takeoff-wizard-step-title|takeoff-wizard-blocked)\b/,
+      ],
+      [
+        "toolChestDialogs.css",
+        /\.(toolchest-icon-option|toolchest-icon-picker|toolchest-save-summary)\b/,
+      ],
+      [
+        "toolChestFieldSets.css",
+        /\.(toolchest-fieldset-conflict|toolchest-fieldset-blockers|toolchest-fieldset-subtitle)\b/,
+      ],
+      [
+        "toolChestManagerForms.css",
+        /\.(mgr-target-list|mgr-group-radio|mgr-target-mark|mgr-target-option)\b/,
+      ],
+      ["toolChestRawSvg.css", /\.toolchest-raw-disabled-note\b/],
+    ];
+    for (const [file, pattern] of legacyOverrides) {
+      expect(read(`src/styles/${file}`), file).not.toMatch(pattern);
+    }
+    const managerCards = read("src/styles/toolChestManagerCards.css");
+    expect(managerCards).toContain(".mgr-table:not(.d-table)");
+    const compat = read("src/styles/dialogL3Compat.css");
+    expect(compat).toContain(".toolchest-fieldset-conflict {");
+    expect(block(compat, ".toolchest-fieldset-conflict")).toContain(
+      "border-radius: var(--radius-card);",
+    );
+  });
+
+  it("asserts removed legacy base geometry is restored by V5 companions or compat", () => {
+    const managerTile = block(read("src/styles/dialogL3Pieces.css"), ".mgr-set-icon");
+    for (const property of [
+      "display: inline-grid;",
+      "place-items: center;",
+      "flex: none;",
+      "width: 28px;",
+      "height: 28px;",
+      "border: 1px solid",
+      "border-radius: var(--radius-control);",
+    ]) {
+      expect(managerTile, property).toContain(property);
+    }
+    expect(
+      block(read("src/styles/toolChestManagerStorage.css"), ".mgr-storage-table .mgr-set-icon"),
+    ).toContain("width: 25px;");
+    expect(read("src/features/toolChest/ui/svgPreview.ts")).toContain(
+      '"toolchest-svg-preview d-result-preview"',
+    );
+    expect(read("src/features/toolChest/ui/rawSvgPreview.ts")).toContain(
+      '"toolchest-raw-preview d-result-preview"',
+    );
+    const frame = block(read("src/styles/dialogL3.css"), ".d-result-preview");
+    for (const property of [
+      "display: grid;",
+      "place-items: center;",
+      "flex: none;",
+      "width: 48px;",
+      "height: 48px;",
+      "overflow: hidden;",
+    ]) {
+      expect(frame, property).toContain(property);
+    }
+    expect(
+      block(read("src/styles/toolChestSvg.css"), ".d-result-preview .toolchest-svg-preview-img"),
+    ).toContain("max-width: 36px;");
+    expect(
+      block(read("src/styles/toolChestRawSvg.css"), ".d-result-preview .toolchest-raw-preview-img"),
+    ).toContain("max-width: 36px;");
   });
 });
 

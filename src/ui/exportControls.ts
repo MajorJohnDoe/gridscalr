@@ -8,7 +8,7 @@ export function exportRadio(
   row: HTMLElement;
   input: HTMLInputElement;
 } {
-  const row = el("label", "check-row export-radio");
+  const row = el("label", "d-check export-radio");
   const input = el("input");
   input.type = "radio";
   input.name = name;
@@ -25,7 +25,7 @@ export function exportCheckbox(
   row: HTMLElement;
   input: HTMLInputElement;
 } {
-  const row = el("label", "check-row export-check");
+  const row = el("label", "d-check export-check");
   const input = el("input");
   input.type = "checkbox";
   input.checked = checked;

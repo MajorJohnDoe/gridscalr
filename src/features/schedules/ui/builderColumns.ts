@@ -21,7 +21,7 @@ import type { BuilderContext } from "./builderContext";
  */
 
 function iconButton(markup: string, label: string, onClick: () => void): HTMLButtonElement {
-  const button = el("button", "icon-btn schedules-builder-action");
+  const button = el("button", "d-iconbtn sm schedules-builder-action");
   button.type = "button";
   button.title = label;
   button.setAttribute("aria-label", label);
@@ -39,13 +39,16 @@ function moveColumn(draft: ScheduleDraft, from: number, to: number): boolean {
 
 export function columnsSection(ctx: BuilderContext): HTMLElement {
   const { project, draft } = ctx;
-  const section = el("section", "schedules-builder-section schedules-builder-columns-section");
+  const section = el(
+    "section",
+    "d-card d-card-pad schedules-builder-section schedules-builder-columns-section",
+  );
   section.dataset.section = "columns";
   const head = el("div", "schedules-builder-section-head");
-  head.append(el("h3", "schedules-builder-title", t("schedules.builder.columns")));
+  head.append(el("h3", "d-section-title schedules-builder-title", t("schedules.builder.columns")));
   const visibleCount = el(
     "span",
-    "schedules-builder-visible-count",
+    "d-pill schedules-builder-visible-count",
     t("schedules.builder.columnsVisibleCount", {
       visible: draft.columns.filter((column) => column.visible !== false).length,
       total: draft.columns.length,
@@ -56,7 +59,7 @@ export function columnsSection(ctx: BuilderContext): HTMLElement {
   const fields = scheduleFieldsForSource(project, draft.source);
   const add = el(
     "button",
-    "btn btn-small btn-ghost schedules-builder-add-column",
+    "d-btn is-small is-outline schedules-builder-add-column",
     t("schedules.builder.addColumn"),
   );
   add.type = "button";
@@ -90,7 +93,7 @@ export function columnsSection(ctx: BuilderContext): HTMLElement {
   head.append(addRow);
   section.append(head);
 
-  const list = el("div", "schedules-builder-columns");
+  const list = el("div", "d-builder-list schedules-builder-columns");
   list.setAttribute("role", "list");
   let dragIndex: number | null = null;
   let dropIndex: number | null = null;
@@ -152,13 +155,13 @@ export function columnsSection(ctx: BuilderContext): HTMLElement {
   draft.columns.forEach((column, index) => {
     const info = scheduleFieldInfo(project, draft.source, column.field);
     const visible = column.visible !== false;
-    const row = el("div", "schedules-builder-column");
+    const row = el("div", "d-builder-row schedules-builder-column");
     row.setAttribute("role", "listitem");
     row.dataset.index = String(index);
     row.dataset.field = column.field;
     if (!visible) row.classList.add("is-hidden-column");
 
-    const handle = el("button", "icon-btn schedules-builder-handle");
+    const handle = el("button", "d-iconbtn sm schedules-builder-handle");
     handle.type = "button";
     handle.title = t("schedules.builder.dragColumn");
     handle.setAttribute("aria-label", t("schedules.builder.dragColumnAria", { field: info.label }));
@@ -169,7 +172,7 @@ export function columnsSection(ctx: BuilderContext): HTMLElement {
     // suffix so the row still says which field it is.
     let nameArea: HTMLElement;
     if (ctx.editingColumn === index) {
-      const input = el("input", "input schedules-builder-column-label");
+      const input = el("input", "d-input schedules-builder-column-label");
       input.type = "text";
       input.value = column.label ?? "";
       input.placeholder = info.label;
@@ -219,7 +222,7 @@ export function columnsSection(ctx: BuilderContext): HTMLElement {
       nameArea = name;
     }
 
-    const eye = el("button", "icon-btn schedules-builder-visible schedules-builder-eye");
+    const eye = el("button", "d-iconbtn sm schedules-builder-visible schedules-builder-eye");
     eye.type = "button";
     const paintEye = (shown: boolean) => {
       eye.innerHTML = icon(shown ? "eye" : "eyeOff", 14);
@@ -243,7 +246,7 @@ export function columnsSection(ctx: BuilderContext): HTMLElement {
       ctx.refresh();
     });
 
-    const actions = el("div", "schedules-builder-row-actions");
+    const actions = el("div", "d-builder-row-actions schedules-builder-row-actions");
     const edit = iconButton(
       icon("pen", 14),
       t("schedules.builder.editHeadingAria", { field: info.label }),
@@ -288,7 +291,9 @@ export function columnsSection(ctx: BuilderContext): HTMLElement {
 
   drag.bind(list);
   if (!draft.columns.length) {
-    list.append(el("p", "schedules-builder-empty", t("schedules.builder.noColumns")));
+    list.append(
+      el("p", "d-empty-inline schedules-builder-empty", t("schedules.builder.noColumns")),
+    );
   }
   section.append(list);
   return section;

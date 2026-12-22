@@ -29,6 +29,7 @@ import {
 } from "../src/features/toolChest";
 import { TOOL_LIBRARY_DB_NAME } from "../src/features/toolChest/io/toolLibraryDb";
 import { base64ToBytes } from "../src/io/base64";
+import { expectNoLegacyDom } from "./helpers/dialogL3";
 import { pageIdFor, withTestPageIds } from "./helpers/pages";
 
 const NOW = "2026-01-01T00:00:00.000Z";
@@ -126,7 +127,9 @@ async function waitFor<T>(read: () => T | null | undefined): Promise<T> {
 }
 
 function modal(): HTMLElement | null {
-  return document.querySelector<HTMLElement>(".dialog-layer .modal");
+  const dialog = document.querySelector<HTMLElement>(".dialog-layer .dlg");
+  if (dialog) expectNoLegacyDom(dialog);
+  return dialog;
 }
 
 function buttonByText(root: ParentNode, text: string): HTMLButtonElement {
@@ -334,6 +337,11 @@ describe("multi-selection save entry points and dialog", () => {
     const setSelect = dialog.querySelector<HTMLSelectElement>("[data-selection-tool-set]")!;
     setSelect.value = "__new__";
     setSelect.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(
+      dialog.querySelectorAll(
+        '.toolchest-home-row .d-choice .d-choice-icon svg[aria-hidden="true"]',
+      ),
+    ).toHaveLength(2);
     setInput(
       dialog.querySelector<HTMLInputElement>("[data-selection-new-set-name]")!,
       "Legacy dialog sets",

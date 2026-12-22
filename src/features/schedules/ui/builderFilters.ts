@@ -1,13 +1,14 @@
 import { el, option } from "../../../ui/dom";
 import { icon } from "../../../ui/icons";
 import { t, type MessageKey } from "../../../i18n";
+import { v5Notice } from "../../dialogHost";
 import { MEASUREMENT_ITEM_KINDS } from "../../../model/layers";
 import { pageDisplayName, pageNumber } from "../../../model/pages";
 import { countTypeLabel } from "../../../model/countTypes";
-import type { ScheduleCustomFilterOp, ScheduleFilter } from "../../../model/types";
-import { valueControl } from "../../fields";
-import { scheduleDraftProblems, scheduleFieldsForSource } from "../model";
+import type { ScheduleFilter } from "../../../model/types";
+import { scheduleDraftProblems } from "../model";
 import type { BuilderContext } from "./builderContext";
+import { customFilters } from "./builderCustomFilters";
 import { scheduleProblemText } from "./messages";
 
 /**
@@ -18,27 +19,15 @@ import { scheduleProblemText } from "./messages";
  * inapplicable rather than silently dropped.
  */
 
-const FILTER_OPS: readonly ScheduleCustomFilterOp[] = ["eq", "contains", "empty", "notEmpty"];
-
-function removeButton(label: string, onClick: () => void): HTMLButtonElement {
-  const button = el("button", "icon-btn schedules-builder-action");
-  button.type = "button";
-  button.title = label;
-  button.setAttribute("aria-label", label);
-  button.innerHTML = icon("trash", 14);
-  button.addEventListener("click", onClick);
-  return button;
-}
-
 function multiSelect(
   label: string,
   options: { value: string; label: string }[],
   selected: readonly string[],
   onChange: (values: string[]) => void,
 ): HTMLLabelElement {
-  const field = el("label", "field schedules-builder-multifield");
-  field.append(el("span", "field-label", label));
-  const select = el("select", "select schedules-builder-multiselect");
+  const field = el("label", "d-field schedules-builder-multifield");
+  field.append(el("span", "d-label", label));
+  const select = el("select", "d-select schedules-builder-multiselect");
   select.multiple = true;
   select.size = Math.min(4, Math.max(2, options.length));
   select.setAttribute("aria-label", label);
@@ -175,13 +164,13 @@ function activeFilterChips(ctx: BuilderContext): FilterChip[] {
  * multi-select) still updates the chips immediately.
  */
 function filterChips(ctx: BuilderContext, section: HTMLElement): () => void {
-  const row = el("div", "schedules-builder-chips");
+  const row = el("div", "d-builder-chips schedules-builder-chips");
   section.append(row);
   const sync = (): void => {
     row.replaceChildren();
     for (const chip of activeFilterChips(ctx)) {
-      const element = el("span", "schedules-builder-chip");
-      const remove = el("button", "icon-btn schedules-builder-chip-remove");
+      const element = el("span", "d-builder-chip schedules-builder-chip");
+      const remove = el("button", "d-iconbtn sm schedules-builder-chip-remove");
       remove.type = "button";
       const label = t("schedules.builder.removeFilterChip", { filter: chip.name });
       remove.setAttribute("aria-label", label);
@@ -270,111 +259,14 @@ function standardFilters(ctx: BuilderContext, section: HTMLElement, syncChips: (
   );
 }
 
-function customFilters(ctx: BuilderContext, section: HTMLElement, syncChips: () => void): void {
-  const { project, draft } = ctx;
-  const fields = scheduleFieldsForSource(project, draft.source).filter((field) => field.fieldId);
-  const title = el("h4", "schedules-builder-subtitle", t("schedules.builder.customFilters"));
-  section.append(title);
-  if (!fields.length) {
-    section.append(el("p", "settings-note", t("schedules.builder.noCustomFields")));
-    return;
-  }
-  const filters = draft.filters.custom ?? [];
-  filters.forEach((filter) => {
-    const fieldInfo = fields.find((field) => field.fieldId === filter.fieldId);
-    const field = fieldInfo
-      ? project.fieldDefinitions.find((entry) => entry.id === filter.fieldId)
-      : undefined;
-    const row = el("div", "schedules-builder-custom-filter");
-    const fieldSelect = el("select", "select schedules-builder-field");
-    fieldSelect.setAttribute("aria-label", t("schedules.builder.customField"));
-    if (!fieldInfo) {
-      fieldSelect.append(
-        option(filter.fieldId, t("schedules.invalidField", { field: filter.fieldId }), true),
-      );
-    }
-    for (const entry of fields) {
-      fieldSelect.append(
-        option(entry.fieldId ?? "", entry.label, entry.fieldId === filter.fieldId),
-      );
-    }
-    fieldSelect.value = filter.fieldId;
-    fieldSelect.addEventListener("change", () => {
-      filter.fieldId = fieldSelect.value;
-      delete filter.value;
-      ctx.rebuild();
-    });
-
-    const op = el("select", "select schedules-builder-op");
-    op.setAttribute("aria-label", t("schedules.builder.customOp"));
-    for (const entry of FILTER_OPS) {
-      op.append(option(entry, t(`schedules.customOp.${entry}` as MessageKey), entry === filter.op));
-    }
-    op.value = filter.op;
-    op.addEventListener("change", () => {
-      filter.op = op.value as ScheduleCustomFilterOp;
-      if (filter.op === "empty" || filter.op === "notEmpty") delete filter.value;
-      ctx.rebuild();
-    });
-    row.append(fieldSelect, op);
-
-    if (field && filter.op === "eq") {
-      row.append(
-        valueControl({
-          field,
-          value: filter.value,
-          label: t("schedules.builder.customValue", { field: field.label }),
-          onChange: (value) => {
-            if (value === undefined) delete filter.value;
-            else filter.value = value;
-            ctx.refresh();
-            syncChips();
-          },
-        }),
-      );
-    } else if (filter.op === "contains") {
-      const input = el("input", "input schedules-builder-contains");
-      input.type = "text";
-      input.value = typeof filter.value === "string" ? filter.value : "";
-      input.setAttribute(
-        "aria-label",
-        t("schedules.builder.customValue", { field: field?.label ?? "" }),
-      );
-      input.addEventListener("input", () => {
-        if (input.value) filter.value = input.value;
-        else delete filter.value;
-        ctx.refresh();
-        syncChips();
-      });
-      row.append(input);
-    }
-    row.append(
-      removeButton(t("schedules.builder.removeFilter"), () => {
-        draft.filters.custom = filters.filter((entry) => entry !== filter);
-        if (!draft.filters.custom.length) delete draft.filters.custom;
-        ctx.rebuild();
-      }),
-    );
-    section.append(row);
-  });
-  const add = el("button", "btn btn-small btn-ghost", t("schedules.builder.addFilter"));
-  add.type = "button";
-  add.addEventListener("click", () => {
-    const first = fields[0];
-    draft.filters.custom = [
-      ...(draft.filters.custom ?? []),
-      { fieldId: first.fieldId ?? "", op: "eq" },
-    ];
-    ctx.rebuild();
-  });
-  section.append(add);
-}
-
 export function filtersSection(ctx: BuilderContext): HTMLElement {
-  const section = el("section", "schedules-builder-section schedules-builder-filters");
+  const section = el(
+    "section",
+    "d-card d-card-pad schedules-builder-section schedules-builder-filters",
+  );
   section.dataset.section = "filters";
-  const head = el("div", "schedules-builder-section-head");
-  head.append(el("h3", "schedules-builder-title", t("schedules.builder.filters")));
+  const head = el("div", "d-head-row schedules-builder-section-head");
+  head.append(el("h3", "d-section-title schedules-builder-title", t("schedules.builder.filters")));
   section.append(head);
   const syncChips = filterChips(ctx, section);
   standardFilters(ctx, section, syncChips);
@@ -390,7 +282,11 @@ export function filtersSection(ctx: BuilderContext): HTMLElement {
       ? ctx.project.fieldDefinitions.find((entry) => entry.id === problem.fieldId)?.label
       : undefined;
     section.append(
-      el("p", "form-warning", scheduleProblemText(problem, { filter: problem.ref, field })),
+      v5Notice(
+        "warn",
+        scheduleProblemText(problem, { filter: problem.ref, field }),
+        "schedules-builder-filter-problem",
+      ),
     );
   }
   return section;

@@ -26,6 +26,7 @@ import type { MarkupItem, Project, ToolChestTool } from "../src/model/types";
 import { store } from "../src/state/store";
 import { closeAllDialogs } from "../src/ui/dialogs";
 import { showSelectionMenuAt } from "../src/ui/selectionMenu";
+import { expectL3Shell } from "./helpers/dialogL3";
 import { pageIdFor, withTestPageIds } from "./helpers/pages";
 
 const NOW = "2026-01-01T00:00:00.000Z";
@@ -280,6 +281,18 @@ describe("tool chest panel", () => {
     plus.click();
     await nextFrame();
     const modal = document.querySelector<HTMLElement>(".dialog-layer")!;
+    const setDialog = expectL3Shell(modal.querySelector(".dlg"), {
+      className: "toolchest-set-editor-window",
+      archetype: "a-form",
+      footer: 2,
+    });
+    const homeChoices = [
+      ...setDialog.querySelectorAll<HTMLElement>(".toolchest-home-row .d-choice"),
+    ];
+    expect(homeChoices).toHaveLength(2);
+    expect(
+      homeChoices.every((choice) => choice.querySelector('.d-choice-icon svg[aria-hidden="true"]')),
+    ).toBe(true);
     const projectRadio = modal.querySelector<HTMLInputElement>(
       'input[name="toolchest-set-home"][value="project"]',
     )!;
@@ -356,6 +369,11 @@ describe("save tool and dynamic value dialogs", () => {
     const newSetInput = textInputs.find((input) => input.placeholder === "New set name")!;
     expect(newSetInput.closest("label")?.hidden).toBe(false);
     expect(modal.textContent).toContain("Home");
+    expect(
+      modal.querySelectorAll(
+        '.toolchest-home-row .d-choice .d-choice-icon svg[aria-hidden="true"]',
+      ),
+    ).toHaveLength(2);
     expect(modal.querySelector<HTMLInputElement>("input[type=checkbox]")?.checked).toBe(false);
     setInput(nameInput, "Wall preset");
     setInput(newSetInput, "Presets");

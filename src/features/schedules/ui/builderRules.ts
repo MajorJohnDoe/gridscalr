@@ -19,7 +19,7 @@ function fieldSelect(
   label: string,
   onChange: (value: string) => void,
 ): HTMLSelectElement {
-  const select = el("select", "select schedules-builder-field");
+  const select = el("select", "d-select schedules-builder-field");
   select.setAttribute("aria-label", label);
   const fields = scheduleFieldsForSource(ctx.project, ctx.draft.source);
   if (value && !fields.some((field) => field.ref === value)) {
@@ -34,7 +34,7 @@ function fieldSelect(
 }
 
 function removeButton(label: string, onClick: () => void): HTMLButtonElement {
-  const button = el("button", "icon-btn schedules-builder-action");
+  const button = el("button", "d-iconbtn sm schedules-builder-action");
   button.type = "button";
   button.title = label;
   button.setAttribute("aria-label", label);
@@ -45,8 +45,8 @@ function removeButton(label: string, onClick: () => void): HTMLButtonElement {
 
 function groupBySection(ctx: BuilderContext, wrap: HTMLElement): void {
   const { draft } = ctx;
-  const field = el("label", "field");
-  field.append(el("span", "field-label", t("schedules.builder.groupBy")));
+  const field = el("label", "d-field");
+  field.append(el("span", "d-label", t("schedules.builder.groupBy")));
   const select = fieldSelect(ctx, draft.groupBy ?? "", t("schedules.builder.groupBy"), (value) => {
     if (value) draft.groupBy = value;
     else delete draft.groupBy;
@@ -59,7 +59,7 @@ function groupBySection(ctx: BuilderContext, wrap: HTMLElement): void {
 
 function sortSection(ctx: BuilderContext, wrap: HTMLElement): void {
   const { draft } = ctx;
-  const title = el("h4", "schedules-builder-subtitle", t("schedules.builder.sort"));
+  const title = el("h4", "d-label schedules-builder-subtitle", t("schedules.builder.sort"));
   wrap.append(title);
   draft.sort.forEach((sort, index) => {
     const row = el("div", "schedules-builder-rule");
@@ -69,7 +69,7 @@ function sortSection(ctx: BuilderContext, wrap: HTMLElement): void {
         ctx.refresh();
       }),
     );
-    const direction = el("select", "select schedules-builder-direction");
+    const direction = el("select", "d-select schedules-builder-direction");
     direction.setAttribute("aria-label", t("schedules.builder.sortDirection"));
     direction.append(
       option("asc", t("schedules.builder.asc"), sort.direction === "asc"),
@@ -88,7 +88,7 @@ function sortSection(ctx: BuilderContext, wrap: HTMLElement): void {
     );
     wrap.append(row);
   });
-  const add = el("button", "btn btn-small btn-ghost", t("schedules.builder.addSort"));
+  const add = el("button", "d-btn is-small is-outline", t("schedules.builder.addSort"));
   add.type = "button";
   add.addEventListener("click", () => {
     const first = scheduleFieldsForSource(ctx.project, draft.source)[0];
@@ -104,7 +104,7 @@ function totalOpLabel(op: ScheduleTotalOp): string {
 
 function totalsSection(ctx: BuilderContext, wrap: HTMLElement): void {
   const { draft } = ctx;
-  const title = el("h4", "schedules-builder-subtitle", t("schedules.builder.totals"));
+  const title = el("h4", "d-label schedules-builder-subtitle", t("schedules.builder.totals"));
   wrap.append(title);
   draft.totals.forEach((total, index) => {
     const row = el("div", "schedules-builder-rule");
@@ -114,7 +114,7 @@ function totalsSection(ctx: BuilderContext, wrap: HTMLElement): void {
         ctx.refresh();
       }),
     );
-    const op = el("select", "select schedules-builder-op");
+    const op = el("select", "d-select schedules-builder-op");
     op.setAttribute("aria-label", t("schedules.builder.totalOp"));
     for (const entry of TOTAL_OPS) {
       op.append(option(entry, totalOpLabel(entry), entry === total.op));
@@ -133,7 +133,7 @@ function totalsSection(ctx: BuilderContext, wrap: HTMLElement): void {
     );
     wrap.append(row);
   });
-  const add = el("button", "btn btn-small btn-ghost", t("schedules.builder.addTotal"));
+  const add = el("button", "d-btn is-small is-outline", t("schedules.builder.addTotal"));
   add.type = "button";
   add.addEventListener("click", () => {
     const fields = scheduleFieldsForSource(ctx.project, draft.source);
@@ -145,10 +145,13 @@ function totalsSection(ctx: BuilderContext, wrap: HTMLElement): void {
 }
 
 export function rulesSection(ctx: BuilderContext): HTMLElement {
-  const section = el("section", "schedules-builder-section schedules-builder-rules-section");
+  const section = el(
+    "section",
+    "d-card d-card-pad schedules-builder-section schedules-builder-rules-section",
+  );
   section.dataset.section = "rules";
-  const head = el("div", "schedules-builder-section-head");
-  head.append(el("h3", "schedules-builder-title", t("schedules.builder.rules")));
+  const head = el("div", "d-head-row schedules-builder-section-head");
+  head.append(el("h3", "d-section-title schedules-builder-title", t("schedules.builder.rules")));
   section.append(head);
   groupBySection(ctx, section);
   sortSection(ctx, section);

@@ -68,47 +68,6 @@
   min-height: 24px;
 }
 
-.toolchest-image-results {
-  gap: 8px;
-}
-
-.toolchest-image-result-list {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  max-height: 320px;
-  overflow-y: auto;
-}
-
-.toolchest-image-result {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-  padding: 6px 8px;
-  border: 1px solid var(--border-soft, var(--border));
-  border-radius: var(--radius);
-  background: var(--dialog-panel, var(--surface-raised));
-  color: var(--text-primary);
-  font-size: 12px;
-}
-
-.toolchest-image-result.is-rejected {
-  border-color: var(--status-warning);
-}
-
-.toolchest-image-result-icon {
-  display: inline-flex;
-  flex: 0 0 auto;
-  color: var(--accent);
-}
-
-.toolchest-image-result.is-rejected .toolchest-image-result-icon {
-  color: var(--status-warning);
-}
-
 .toolchest-image-result-text {
   min-width: 0;
   overflow-wrap: anywhere;

@@ -31,6 +31,7 @@ import {
 } from "../src/features/toolChest";
 import { TOOL_LIBRARY_DB_NAME } from "../src/features/toolChest/io/toolLibraryDb";
 import { pageIdFor, withTestPageIds } from "./helpers/pages";
+import { expectNoLegacyDom } from "./helpers/dialogL3";
 
 const platformMock = vi.hoisted(() => ({ picked: [] as File[] }));
 vi.mock("../src/io/platform", async (importOriginal) => {
@@ -76,8 +77,11 @@ async function waitFor<T>(read: () => T | null): Promise<T> {
 
 async function waitForModal(): Promise<HTMLElement> {
   for (let attempt = 0; attempt < 60; attempt += 1) {
-    const node = document.querySelector<HTMLElement>(".dialog-layer .modal");
-    if (node) return node;
+    const node = document.querySelector<HTMLElement>(".dialog-layer .dlg");
+    if (node) {
+      expectNoLegacyDom(node);
+      return node;
+    }
     await new Promise((resolve) => setTimeout(resolve, 10));
   }
   throw new Error("missing dialog");
@@ -203,10 +207,13 @@ describe("SVG tool tiles and entry points", () => {
     expect(dialog.textContent).toContain("SVG text elements are not supported yet.");
     expect(dialog.querySelectorAll(".toolchest-svg-result")).toHaveLength(2);
     expect(dialog.querySelectorAll(".toolchest-svg-preview-img")).toHaveLength(1);
+    expect(
+      dialog.querySelector(".toolchest-svg-preview.d-result-preview .toolchest-svg-preview-img"),
+    ).not.toBeNull();
     expect(dialog.querySelector<HTMLImageElement>(".toolchest-svg-preview-img")?.src).toContain(
       "data:image/",
     );
-    expect(document.activeElement?.closest(".modal")).not.toBeNull();
+    expect(document.activeElement?.closest(".dlg")).not.toBeNull();
     [...dialog.querySelectorAll<HTMLButtonElement>("button")]
       .find((button) => button.textContent?.includes("Close"))!
       .click();
@@ -245,7 +252,7 @@ describe("SVG tool tiles and entry points", () => {
     const dialog = await waitForModal();
     expect(dialog.textContent).toContain("Dropped.svg — added as an SVG tool.");
     expect(dialog.querySelectorAll(".toolchest-svg-result")).toHaveLength(1);
-    dialog.querySelector<HTMLButtonElement>("button.btn-primary")?.click();
+    dialog.querySelector<HTMLButtonElement>("button.is-primary")?.click();
     await nextFrame();
     await nextFrame();
     expect(await file.text()).toBe(before);

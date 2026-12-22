@@ -12,7 +12,7 @@ import {
 import { store } from "../../../state/store";
 import { clear, el } from "../../../ui/dom";
 import { toast } from "../../../ui/toast";
-import { confirmDialog, openDialog } from "../../dialogHost";
+import { confirmDialog, openDlg } from "../../dialogHost";
 import { factoryTakeoffTemplates, type FactoryTakeoffTemplate } from "../factory";
 import {
   applyPlan,
@@ -239,7 +239,11 @@ export function openTakeoffTemplateWizard(initial?: TakeoffTemplateWizardInitial
     step1.hidden = true;
     step2.hidden = false;
     clear(step2);
-    const heading = el("h3", "takeoff-wizard-step-title", t("takeoffTemplates.wizard.step2Title"));
+    const heading = el(
+      "h3",
+      "d-section-title takeoff-wizard-step-title",
+      t("takeoffTemplates.wizard.step2Title"),
+    );
     heading.tabIndex = -1;
     step2.append(heading);
 
@@ -261,17 +265,17 @@ export function openTakeoffTemplateWizard(initial?: TakeoffTemplateWizardInitial
       );
     }
 
-    errorLine = el("p", "form-error");
+    errorLine = el("p", "d-error");
     errorLine.setAttribute("role", "alert");
     errorLine.hidden = true;
     step2.append(errorLine);
 
-    const actions = el("div", "takeoff-wizard-actions");
-    const back = el("button", "btn btn-ghost", t("takeoffTemplates.wizard.back"));
+    const actions = el("div", "d-inline takeoff-wizard-actions");
+    const back = el("button", "d-btn is-small is-ghost", t("takeoffTemplates.wizard.back"));
     back.type = "button";
     back.dataset.action = "back";
     back.addEventListener("click", renderStep1);
-    startButton = el("button", "btn btn-primary", t("takeoffTemplates.wizard.start"));
+    startButton = el("button", "d-btn is-primary", t("takeoffTemplates.wizard.start"));
     startButton.type = "button";
     startButton.dataset.action = "start";
     startButton.addEventListener("click", start);
@@ -348,11 +352,12 @@ export function openTakeoffTemplateWizard(initial?: TakeoffTemplateWizardInitial
     closeDialog();
   }
 
-  return openDialog({
+  return openDlg({
     title: t("takeoffTemplates.wizard.title"),
     subtitle: t("takeoffTemplates.wizard.subtitle"),
+    icon: "sparkle",
+    archetype: "standard",
     body,
-    wide: true,
     className: "takeoff-template-wizard-modal",
     actions: [{ label: t("common.cancel"), value: "__cancel__", ghost: true }],
     onMount: (_modal, close) => {

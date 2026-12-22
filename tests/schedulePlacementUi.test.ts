@@ -210,7 +210,7 @@ describe("placement actions", () => {
     const place = button("Place on drawing…", container);
     expect(place).toBeTruthy();
     place!.click();
-    expect(document.querySelector(".modal .schedules-placement")).toBeTruthy();
+    expect(document.querySelector(".dlg .schedules-placement")).toBeTruthy();
   });
 
   it("places a schedule from the dialog as one undo step", async () => {
@@ -232,7 +232,7 @@ describe("placement actions", () => {
     picker.value = "sched_ui";
     picker.dispatchEvent(new Event("change", { bubbles: true }));
     button("Place on drawing…", container)!.click();
-    const dialog = document.querySelector<HTMLElement>(".modal")!;
+    const dialog = document.querySelector<HTMLElement>(".dlg")!;
     button("Place", dialog)!.click();
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(placementCount(store.project!, "sched_ui")).toBe(1);
@@ -268,11 +268,11 @@ describe("placement actions", () => {
     store.setProject(project, null);
     const done = openScheduleBuilder("sched_ui");
     // Delete now lives behind the header overflow menu.
-    button("More actions", document.querySelector(".modal")!)!.click();
+    button("More actions", document.querySelector(".dlg")!)!.click();
     button("Delete")!.click();
     const confirm = document.querySelector<HTMLElement>(".inline-confirm")!;
     expect(confirm.textContent).toContain("1 placed table");
-    confirm.querySelector<HTMLButtonElement>(".btn-danger")!.click();
+    confirm.querySelector<HTMLButtonElement>(".is-danger")!.click();
     expect(store.project!.schedules).toHaveLength(0);
     expect(placementCount(store.project!, "sched_ui")).toBe(0);
     store.undo();

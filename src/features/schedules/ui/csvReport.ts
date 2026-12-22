@@ -39,7 +39,7 @@ function columnRef(label: string | undefined, field: string | undefined): string
 function section(title: string, items: readonly string[]): HTMLElement | null {
   if (!items.length) return null;
   const block = el("section", "schedules-csv-section");
-  block.append(el("h3", "", title));
+  block.append(el("h3", "d-section-title", title));
   const list = el("ul", "schedules-csv-list");
   for (const item of items) list.append(el("li", "", item));
   block.append(list);
@@ -115,11 +115,11 @@ export function blockedMessage(plan: ScheduleCsvImportPlan): string {
 }
 
 function summary(plan: ScheduleCsvImportPlan): HTMLElement {
-  const block = el("div", "schedules-csv-summary");
+  const block = el("div", "d-stack schedules-csv-summary");
   block.append(
     el(
       "p",
-      "settings-note",
+      "d-lead",
       t("schedulesCsv.summary", {
         rows: formatNumber(plan.totalRows, 0),
         changed: formatNumber(plan.changed.length, 0),
@@ -128,14 +128,13 @@ function summary(plan: ScheduleCsvImportPlan): HTMLElement {
       }),
     ),
   );
-  block.append(el("p", "empty-note small", t("schedulesCsv.updatesOnly")));
-  if (!plan.changed.length)
-    block.append(el("p", "empty-note small", t("schedulesCsv.nothingToApply")));
+  block.append(el("p", "d-hint", t("schedulesCsv.updatesOnly")));
+  if (!plan.changed.length) block.append(el("p", "d-hint", t("schedulesCsv.nothingToApply")));
   if (plan.missingRowCount) {
     block.append(
       el(
         "p",
-        "empty-note small",
+        "d-hint",
         t("schedulesCsv.missingRows", { count: formatNumber(plan.missingRowCount, 0) }),
       ),
     );
@@ -157,7 +156,7 @@ function fileIssues(plan: ScheduleCsvImportPlan): HTMLElement | null {
     section(t("schedulesCsv.readOnlyColumns"), readOnly),
   ].filter((entry): entry is HTMLElement => Boolean(entry));
   if (!sections.length) return null;
-  const block = el("div", "schedules-csv-sections");
+  const block = el("div", "d-stack schedules-csv-sections");
   block.append(...sections);
   return block;
 }
@@ -167,9 +166,9 @@ function changedPreview(plan: ScheduleCsvImportPlan): HTMLElement | null {
   if (!updates.length) return null;
   const shown = updates.slice(0, PREVIEW_LIMIT);
   const block = el("section", "schedules-csv-section");
-  block.append(el("h3", "", t("schedulesCsv.preview")));
-  const wrap = el("div", "schedules-csv-table-wrap");
-  const table = el("table", "schedules-csv-table");
+  block.append(el("h3", "d-section-title", t("schedulesCsv.preview")));
+  const wrap = el("div", "schedules-csv-table-wrap d-table-wrap");
+  const table = el("table", "schedules-csv-table d-table");
   table.append(el("caption", "schedules-visually-hidden", t("schedulesCsv.previewCaption")));
   const head = el("thead");
   const headRow = el("tr");
@@ -198,7 +197,7 @@ function changedPreview(plan: ScheduleCsvImportPlan): HTMLElement | null {
     block.append(
       el(
         "p",
-        "empty-note small",
+        "d-hint",
         t("schedulesCsv.previewLimited", {
           shown: formatNumber(shown.length, 0),
           total: formatNumber(updates.length, 0),
@@ -231,13 +230,13 @@ function rejectedSections(plan: ScheduleCsvImportPlan): HTMLElement | null {
     ),
   ].filter((entry): entry is HTMLElement => Boolean(entry));
   if (!sections.length) return null;
-  const block = el("div", "schedules-csv-sections");
+  const block = el("div", "d-stack schedules-csv-sections");
   block.append(...sections);
   return block;
 }
 
 export function csvImportReport(plan: ScheduleCsvImportPlan): HTMLElement {
-  const root = el("div", "schedules-csv-report");
+  const root = el("div", "d-stack schedules-csv-report");
   root.append(summary(plan));
   const file = fileIssues(plan);
   if (file) root.append(file);

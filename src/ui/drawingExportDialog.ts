@@ -1,4 +1,5 @@
 import { t } from "../i18n";
+import { openDlg } from "../features/dialogHost";
 import {
   cropAreaPercent,
   formatPageList,
@@ -8,7 +9,7 @@ import {
 } from "../model/export";
 import type { LayerKind } from "../model/types";
 import { formatNumber } from "../model/units";
-import { closeActiveModal, showModal } from "./dialogs";
+import { closeActiveModal } from "./dialogs";
 import { el } from "./dom";
 import { exportCheckbox, exportRadio } from "./exportControls";
 
@@ -68,16 +69,16 @@ export function drawingExportDialog(
   let includeLegend = initial.includeLegend;
   let primary: HTMLButtonElement | null = null;
 
-  const body = el("div", "form-stack export-form");
-  const layout = el("div", "export-layout");
+  const body = el("div", "d-stack export-form");
+  const layout = el("div", "export-layout d-export-layout");
   const main = el("div", "export-main");
-  const summaryAside = el("aside", "export-summary");
+  const summaryAside = el("aside", "export-summary d-export-summary");
   summaryAside.setAttribute("aria-label", t("dialogs.export.summary"));
   layout.append(main, summaryAside);
   body.append(layout);
 
-  const areaSection = el("section", "export-section");
-  areaSection.append(el("h3", "export-section-title", t("dialogs.export.area")));
+  const areaSection = el("section", "export-section d-card d-card-pad");
+  areaSection.append(el("h3", "export-section-title d-section-title", t("dialogs.export.area")));
   const areaRadios = el("div", "export-radio-group");
   const radioName = `drawing-export-area-${Date.now()}`;
   const wholeRadio = exportRadio(radioName, t("dialogs.export.whole"), areaMode === "whole");
@@ -85,19 +86,19 @@ export function drawingExportDialog(
   areaRadios.append(wholeRadio.row, cropRadio.row);
   areaSection.append(areaRadios);
 
-  const cropDetail = el("p", "export-note");
-  const cropButtons = el("div", "field-row export-actions-row");
-  const drawAreaButton = el("button", "btn btn-small", t("dialogs.export.drawArea"));
+  const cropDetail = el("p", "d-hint export-note");
+  const cropButtons = el("div", "d-inline export-actions-row");
+  const drawAreaButton = el("button", "d-btn is-small", t("dialogs.export.drawArea"));
   drawAreaButton.type = "button";
   drawAreaButton.dataset.exportCrop = "true";
-  const clearAreaButton = el("button", "btn btn-small btn-ghost", t("common.clear"));
+  const clearAreaButton = el("button", "d-btn is-small is-ghost", t("common.clear"));
   clearAreaButton.type = "button";
   cropButtons.append(drawAreaButton, clearAreaButton);
   areaSection.append(cropDetail, cropButtons);
   main.append(areaSection);
 
-  const pagesSection = el("section", "export-section");
-  pagesSection.append(el("h3", "export-section-title", t("dialogs.export.pages")));
+  const pagesSection = el("section", "export-section d-card d-card-pad");
+  pagesSection.append(el("h3", "export-section-title d-section-title", t("dialogs.export.pages")));
   const pageRadios = el("div", "export-radio-group");
   const currentRadio = exportRadio(
     radioName + "-pages",
@@ -117,25 +118,27 @@ export function drawingExportDialog(
   pageRadios.append(currentRadio.row, allRadio.row, rangeRadio.row);
   pagesSection.append(pageRadios);
 
-  const rangeField = el("label", "field export-range-field");
-  rangeField.append(el("span", "field-label", t("dialogs.export.pageRange")));
-  const rangeInput = el("input", "input");
+  const rangeField = el("label", "d-field export-range-field");
+  rangeField.append(el("span", "d-label", t("dialogs.export.pageRange")));
+  const rangeInput = el("input", "d-input");
   rangeInput.type = "text";
   rangeInput.placeholder = t("dialogs.export.rangePlaceholder");
   rangeInput.value = rangeText;
   rangeField.append(rangeInput);
-  const rangeError = el("p", "form-error");
+  const rangeError = el("p", "d-error");
+  rangeError.setAttribute("role", "alert");
+  rangeError.hidden = true;
   rangeField.append(rangeError);
   pagesSection.append(rangeField);
   main.append(pagesSection);
 
-  const layerSection = el("section", "export-section");
+  const layerSection = el("section", "export-section d-card d-card-pad");
   const layerHead = el("div", "export-section-head");
-  layerHead.append(el("h3", "export-section-title", t("dialogs.export.layers")));
-  const layerActions = el("div", "field-row export-actions-row");
-  const selectAll = el("button", "btn btn-small btn-ghost", t("dialogs.export.selectAll"));
+  layerHead.append(el("h3", "export-section-title d-section-title", t("dialogs.export.layers")));
+  const layerActions = el("div", "d-inline export-actions-row");
+  const selectAll = el("button", "d-btn is-small is-ghost", t("dialogs.export.selectAll"));
   selectAll.type = "button";
-  const clearAll = el("button", "btn btn-small btn-ghost", t("common.clear"));
+  const clearAll = el("button", "d-btn is-small is-ghost", t("common.clear"));
   clearAll.type = "button";
   layerActions.append(selectAll, clearAll);
   layerHead.append(layerActions);
@@ -143,7 +146,7 @@ export function drawingExportDialog(
   const layerList = el("div", "export-layer-list");
   const layerInputs = new Map<string, HTMLInputElement>();
   for (const layer of layers) {
-    const row = el("label", `export-layer-row${layer.visible ? "" : " is-disabled"}`);
+    const row = el("label", `d-check export-layer-row${layer.visible ? "" : " is-disabled"}`);
     const input = el("input");
     input.type = "checkbox";
     input.checked = layer.visible && selectedLayers.has(layer.id);
@@ -154,14 +157,16 @@ export function drawingExportDialog(
       update();
     });
     layerInputs.set(layer.id, input);
-    const swatch = el("span", "export-layer-swatch");
+    const swatch = el("span", "d-swatch export-layer-swatch");
     swatch.style.background = layer.color;
-    row.append(input, swatch, el("span", "export-layer-name", layer.name));
-    if (!layer.visible) row.append(el("span", "export-hidden-tag", t("common.hidden")));
+    row.append(input, swatch, el("span", "d-grow export-layer-name", layer.name));
+    if (!layer.visible) {
+      row.append(el("span", "d-pill is-neutral export-hidden-tag", t("common.hidden")));
+    }
     layerList.append(row);
   }
   layerSection.append(layerList);
-  layerSection.append(el("p", "export-note", t("dialogs.export.layersNote")));
+  layerSection.append(el("p", "d-hint export-note", t("dialogs.export.layersNote")));
   let includeOcg = initial.includeOcg === true;
   const ocgCheck = exportCheckbox(t("dialogs.export.ocg"), t("dialogs.export.ocgNote"), includeOcg);
   ocgCheck.input.addEventListener("change", () => {
@@ -170,8 +175,10 @@ export function drawingExportDialog(
   });
   main.append(layerSection);
 
-  const optionsSection = el("section", "export-section");
-  optionsSection.append(el("h3", "export-section-title", t("dialogs.export.content")));
+  const optionsSection = el("section", "export-section d-card d-card-pad");
+  optionsSection.append(
+    el("h3", "export-section-title d-section-title", t("dialogs.export.content")),
+  );
   const labelsCheck = exportCheckbox(
     t("dialogs.export.labels"),
     t("dialogs.export.labelsNote"),
@@ -212,9 +219,9 @@ export function drawingExportDialog(
   optionsSection.append(labelsCheck.row, calibrationCheck.row, legendCheck.row);
   main.append(optionsSection);
 
-  const advanced = el("details", "export-advanced");
+  const advanced = el("details", "export-advanced d-card");
   advanced.append(
-    el("summary", "export-advanced-summary", t("dialogs.export.advanced")),
+    el("summary", "export-advanced-summary d-label", t("dialogs.export.advanced")),
     ocgCheck.row,
     annotationsCheck.row,
   );
@@ -222,18 +229,18 @@ export function drawingExportDialog(
 
   const summaryRows = new Map<string, HTMLElement>();
   const summaryRow = (keyName: string, label: string): HTMLElement => {
-    const row = el("div", "export-summary-row");
+    const row = el("div", "export-summary-row d-export-summary-row");
     const value = el("b", "export-summary-value");
     row.append(el("span", "", label), value);
     summaryRows.set(keyName, value);
     return row;
   };
   const summaryFile = el("div", "export-summary-file");
-  const summaryWarning = el("p", "export-summary-warning");
+  const summaryWarning = el("p", "export-summary-warning d-notice is-warn");
   summaryWarning.setAttribute("role", "status");
   const visibleLayerCount = layers.filter((layer) => layer.visible).length;
   summaryAside.append(
-    el("h3", "export-summary-title", t("dialogs.export.summary")),
+    el("h3", "export-summary-title d-section-title", t("dialogs.export.summary")),
     summaryRow("pages", t("dialogs.export.summaryPages")),
     summaryRow("layers", t("dialogs.export.summaryLayers")),
     summaryRow("labels", t("dialogs.export.labels")),
@@ -243,7 +250,9 @@ export function drawingExportDialog(
     summaryRow("annotations", t("dialogs.export.annotations")),
   );
   if (options.fileName) {
-    summaryAside.append(el("span", "export-summary-file-label", t("dialogs.export.fileName")));
+    summaryAside.append(
+      el("span", "export-summary-file-label d-label", t("dialogs.export.fileName")),
+    );
     summaryFile.title = options.fileName;
     summaryAside.append(summaryFile);
   }
@@ -415,17 +424,19 @@ export function drawingExportDialog(
     };
   });
 
-  void showModal({
+  void openDlg({
     title: t("dialogs.export.title"),
     subtitle: t("dialogs.export.subtitle"),
+    icon: "download",
+    archetype: "standard",
+    className: "drawing-export-window",
     body,
-    wide: true,
     actions: [
       { label: t("common.cancel"), value: "__cancel__", ghost: true },
       { label: t("common.export"), value: "export", primary: true },
     ],
     onMount: (modal) => {
-      primary = modal.querySelector<HTMLButtonElement>(".modal-footer .btn-primary");
+      primary = modal.querySelector<HTMLButtonElement>('.dlg-foot button[data-action="export"]');
       update();
     },
   }).then((value) => {

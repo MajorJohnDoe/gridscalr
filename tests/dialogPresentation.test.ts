@@ -307,9 +307,9 @@ describe("drawing export summary presentation", () => {
         ),
     ).toBe(true);
 
-    const exportButton = [
-      ...document.querySelectorAll<HTMLButtonElement>(".modal-footer .btn"),
-    ].find((button) => button.textContent === t("common.export"));
+    const exportButton = [...document.querySelectorAll<HTMLButtonElement>(".dlg-foot .d-btn")].find(
+      (button) => button.textContent === t("common.export"),
+    );
     expect(exportButton?.disabled).toBe(false);
 
     const layerInput = document.querySelector<HTMLInputElement>(
@@ -329,7 +329,7 @@ describe("drawing export summary presentation", () => {
     layerInput?.click();
     await nextFrame();
     expect(exportButton?.disabled).toBe(false);
-    document.querySelector<HTMLButtonElement>(".modal-close")?.click();
+    document.querySelector<HTMLButtonElement>(".dlg-close")?.click();
     await expect(result).resolves.toBeNull();
   });
 });

@@ -792,3 +792,146 @@ behavior changed.
   screenshot recapture for these dialogs remain deferred to L4
   (`Docs impact: deferred — user-guide prose and screenshots owned by L4`), and
   `npm run test:visual` passes without changing baselines.
+
+## Stage 2 post-implementation matrix — L3 (#649)
+
+**Status:** L3 implementation recorded 2026-12-22 · branch
+`feat/dialog-design-l3` · base `origin/main` `ce3538db` (L1+L2 merged). Shared
+additive delta used by L3: `v5Controls.ts` (stack/card/button/icon button/input/
+textarea/select/field/error slot/check) and `v5Choices.ts` (choice and radio
+cards, segmented control, wired search, notice, pill, tag, empty state) exported
+from `src/features/dialogHost/index.ts`; `surface.ts` renders `.d-error` for V5
+validation while `.form-error` remains legacy-only; `dialogL3.css`,
+`dialogL3Pieces.css` and the final `dialogL3Compat.css` compatibility layer are
+imported after all dialog and legacy feature stylesheets in `src/main.ts` (only
+`themes/chrome.css`, `status.css`, `perfMonitor.css` and `responsive.css` load
+later); new localized keys (en/sv) cover fields/line-type search, duplicate
+page, the derived sheet scale row and source-replacement aria labels. `v5Field`
+keeps controls that already carry an `aria-label` on a single naming mechanism
+(visible `.d-label` text is not a second `<label for>`), keeping axe
+`form-field-multiple-labels` clean.
+Review fixes restore the fields split list/editor with live count pill and tab
+badge refresh, the duplicate-page note/name/options-card/info-note order and
+bulk copy-name checkbox, folder/monitor/file/clipboard/layout icons on home and
+source choices (and the wizard home pill), `role="alert"` on field-set blocker
+notices, localized Bladfält revision/table aria labels, and remove legacy
+stylesheet overrides of V5 primitives (`fields.css`, `spaces.css`, `schedules.css`,
+`scheduleBuilder.css`, `takeoffTemplates.css`, `projectImport.css`,
+`pageModel.css`, `toolChest*.css`) while keeping needed compatibility layout
+tokenized in `dialogL3.css`/`dialogL3Pieces.css`/`dialogL3Compat.css`. The
+delta-review audit of removed selectors restored `.mgr-set-icon` base geometry
+(inline grid, centered, 28×28, tokenized border/radius/background; storage table
+25px override retained), gives accepted SVG/raw previews the V5
+`.d-result-preview` frame with the 36px image cap, and restores emitted legacy
+spacing/geometry hooks for the spaces search wrapper, field card heading,
+builder save-state pill and selection-save summary; focused CSS/DOM contract
+tests guard both regressions. No schema (34 frozen), save, page, source or undo
+model behavior changed. **Docs impact: deferred — user-guide prose and
+screenshots for migrated dialogs are owned by L4.**
+
+| Pair | V5 surface | Preserved baseline and intentional transformation | Evidence |
+| --- | --- | --- | --- |
+| 3.1 Nytt mängdschema | `.schedules-builder-window` = `.dlg.a-std` 720, split controls + sticky preview rail, header Save primary/overflow menu and save-state pill | Source switch resetting columns/filters/group/sort/totals, `Välj kolumner…` columns popover with disabled/already-added entries, drag + accessible up/down, eye visibility, inline heading rename, Rule/Filter editors, custom filter typed values and inline validation, live preview first 20 rows with scroll, problem strip focus, duplicate/delete confirmations, one undo on Save and View-only refusal preserved; no `.modal` DOM. | `schedulesUi.test.ts`, `scheduleBuilderActions.test.ts`, `scheduleStandardTable.test.ts`, `takeoffSettingsUi.test.ts`, `dialogL3FormsParity.test.ts`; browser smoke/a11y/touch/ui-scale/verify |
+| 3.2 Placera mängdschema | `.schedules-placement-window` = `.dlg.a-form` 540 for create and row-range variants; `.schedules-placement-all-rows`/header/totals check rows | Page select, width mm field with hint/clamp 30..pageWidth-20, all-rows default on disabling start/limit, range ≥ 1, show header/totals, page/range validation, no write on cancel, one mutation + select/reveal toast, row-range update one undo. Cancel uses the `__cancel__` bypass so it always closes without invoking validation. | `schedulePlacementUi.test.ts`, `schedulePlacement.test.ts`, `dialogL3FormsParity.test.ts`; browser smoke/a11y/touch/ui-scale/verify |
+| 3.3 Anpassade fält | `.fields-dialog` = `.dlg.a-std` 720 with two top tabs (`Fields`/`Field sets`), ARIA tablist/tabpanel, a wired `.fields-search`, and a `.d-split.fields-split` list column beside the editor card | Scope selector, usage counts, up/down order, edit, confirmed delete naming value count with target revalidation, add field, all type/unit/options/applies-to/default/required/description rules and inline error focus, field-set save/cancel/usage/save-as-tool/delete, read-only and empty states preserved. New V5 top tabs reorganize the stacked form; the split keeps the V5 list visible while editing, shows a type pill in the form card head, and refreshes both the count pill and tab badges on delete (stale editors close). Search filters labels/keys and shows a localized no-match note. | `fieldsUi.test.ts`, `dialogL3FormsParity.test.ts`, `dialogL3ReviewFixes.test.ts`, `dialogDesignLanguage.test.ts`; browser smoke/a11y/touch/ui-scale/verify |
+| 3.4 Utrymmen | `.spaces-window` = `.dlg.a-std` 720 with toolbar Add primary and wrapped `.d-search` search, summary `.d-pill` chips | Search across name/number/kind keeping ancestors, create room from room text guards/toasts, tree rows with derived area/badges/warnings/actions, deep-link reveal, delete confirmation with child block and link clearing, space form parent cycle guard/fields/validation, read-only mutations disabled preserved. | `spacesUi.test.ts`, `dialogL3FormsParity.test.ts`; browser smoke/a11y/touch/verify |
+| 3.5 Nytt mängdjobb | `.takeoff-template-wizard-modal` = `.dlg.a-std` 720, `.takeoff-template-card.d-choice` cards, `.takeoff-template-home` pills with folder/monitor icons, and focusable step title | Step 1 template groups/broken markers/selection, empty-start close, confirmed project template delete, JSON export/import with error/issues; Step 2 preview of apply plan/conflicts, per-conflict choices, custom field/category/count-type quick-create forms and validation, main-category fields, single Starta mutation (one undo), read-only stop preserved. | `takeoffTemplateWizard.test.ts`, `takeoffTemplateToolChest.test.ts`, `dialogL3FormsParity.test.ts`; browser a11y/touch/verify |
+| 3.6 Spara som mall | `.takeoff-save-template-window` = `.dlg.a-form` 540, three `.d-choice` destination cards with folder/monitor/copy icons and tool-chest `.d-check` section | Name validation/max/placeholder, destination radios Project/computer/both with default, optional add-as-tool with set select/required validation, JSON export file + toasts, separate project/library replacement confirmations, one undo for project template/set ref, errors preserved. No phantom description field was added; V5 placeholder note maps to the existing name input. | `takeoffTemplateToolChest.test.ts`, `takeoffTemplateWizard.test.ts`, `dialogL3FormsParity.test.ts`; browser a11y/touch/verify |
+| 3.7 Duplicera sida | `.duplicate-page-window` = `.dlg.a-form` 540, plus `.duplicate-page-window-bulk`; `.d-field` name and `.d-check` options | Single body keeps note → name field → options card (copy-name/scale/markups) → info note; bulk keeps note → options card (including the restored copy-name checkbox) → info note. Note with old/new page, default name focus/select, copy-name disabling name, copy-scale disabled with named tooltip when uncalibrated, copy-markup default off, validation/options/null on cancel, bulk count/first-last note and no name field preserved. No invented scale value is shown. | `dialogL3EditorsParity.test.ts`, `dialogL3ReviewFixes.test.ts`, `dialogPresentation.test.ts`; browser smoke/a11y/touch/verify |
+| 3.8 Linjetyper + I/O-skena | `.line-type-dialog-window` and `.rail-dialog-window` = `.dlg.a-std` 720 with `.line-type-search` wired `.d-search` and `.line-type-toolbar` | V5 restores wired search + `Färgkod` colour text/eyedropper; inline names/colour/width 0.3–20/style, add defaults, remove disabled for last row, non-empty validation and one mutation preserving/selecting active line type retained. Rail presets, row labels/legends, up/down, remove-last, add row, badges/legend checks, empty-label validation and one undo preserved. Media-class tags/selected-row model were not invented (no model support). | `dialogL3EditorsParity.test.ts`, `dialogL3FormsParity.test.ts`, `takeoffSettingsUi.test.ts`, `dialogPresentation.test.ts`; browser smoke/a11y/touch/verify |
+| 3.9 Bladfält | `.sheet-fields-dialog-window` = `.dlg.a-std` 720 with card sections, revisions 4×4 grid and horizontally scrolling 1320 px table grid; revision/table aria labels resolve localized labels | Paper select callback, project/logo/details, title block, revisions grid, dynamic table grid, 500-char limits, Apply single mutation, missing-template warning and Cancel no-write preserved. **Intentional V5 transformation:** read-only Skala is now a derived `.sheet-fields-scale-row` showing the page calibration ratio or `unit.notCalibrated` with lock icon and `scaleDerived` pill, replacing the mockup's static field. Revision field labels name localized Bet./Rev./Datum/Sign labels and table field labels name the localized column (en/sv), never raw keys or bare column numbers. | `sheetDocument.test.ts`, `sheetTemplate.test.ts`, `dialogL3EditorsParity.test.ts`; browser a11y/touch/verify |
+| 3.10 Verktygsset | `.toolchest-set-editor-window` = `.dlg.a-form` 540, `.d-icon-option` radiogrid, `.d-swatch-row`, `.d-choice` home cards with folder/monitor icons | Required name/max, icon radio group labels/selected state, colour presets/custom, trimmed deduped tags max 12, description max 500, home choice cards replacing Hem select for the same Project/computer options (project disabled with hint when unavailable), edit mode hides home and uses Save verb, focus name, delete confirm naming owner/count/images preserved. | `toolChestManager.test.ts`, `toolChestManagerDrop.test.ts`, `toolChestUi.test.ts`, `dialogL3FormsParity.test.ts`; browser a11y/touch/verify |
+| 3.11 Verktygsnamn, tagg och underkategori | `.toolchest-rename-tool-window`, `.toolchest-add-tag-window`, `.toolchest-new-group-window`, `.toolchest-rename-group-window` = `.dlg.a-form` 540 | Single/two-field forms with focused name, max lengths, placeholders, tag hyphenation/rejection of empty/existing/limit, existing-tags `d-notice`, fresh target revalidation, localized validation and outcome toasts preserved. | `toolChestManager.test.ts`, `toolChestUi.test.ts`, `dialogPresentation.test.ts`; browser a11y/touch/verify |
+| 3.12 Kopiera/flytta verktyg | `.mgr-transfer-window` + `.mgr-transfer-conflict-window`, `.mgr-group-picker-window`, `.mgr-reorder-window`, `.toolchest-set-copy-window` + `.toolchest-set-copy-conflict-window` = `.dlg.a-form` 540 | Grouped homes, `.d-choice` target rows with current-set disabled badge, live copy/move note with undo semantics, target validation, conflict choice dialog, group picker/reorder, set-copy conflict, cross-home copy vs same-home move, project one-undo and toasts preserved. No inline new-set/new-group field was invented beyond the real target options. | `toolChestManager.test.ts`, `toolChestManagerDrop.test.ts`, `toolChestUi.test.ts`, `dialogPresentation.test.ts`; browser a11y/touch/verify |
+| 3.13 Spara som verktyg + varianter | `.toolchest-selection-save-dialog`, `.toolchest-save-dialog-window`, `.toolchest-update-tool-window`, `.toolchest-add-to-set-window`, `.toolchest-fieldset-save-dialog`, `.toolchest-fieldset-apply-modal`, `.toolchest-image-results-window`, `.toolchest-svg-results-window` = `.dlg.a-form`/`.dlg.a-std` | Unsupported/mixed/hidden selection guards before form, type badge/summary, set select/new-set home choice cards with folder/monitor icons/both-homes check/token row/mode radios/copy hints, update-from-selection and add-to-set variants, field-set save/apply/conflict (blocker notices keep `role="alert"`), image/SVG per-file result statuses, read-only/local write rules and one undo preserved. Raw SVG fallback confirmation stays legacy `.modal` (pair 5.9, later layer); its result dialog is `.dlg.a-std`. | `toolChestSelectionUi.test.ts`, `toolChestImageUi.test.ts`, `toolChestSvgUi.test.ts`, `toolChestFieldSetUi.test.ts`, `toolChestRawSvgUi.test.ts`, `toolChestManager.test.ts`; browser a11y/touch/verify |
+| 3.14 Importera mängdschema-CSV | `.schedules-csv-modal` = `.dlg.a-prompt` 440 for blocked states and `.dlg.a-std` 720 for the dry-run report | File caps/parse errors/blocked states, summary counts, missing-row/unknown/duplicate/read-only issues, bounded 100-row changed preview table, rejected reason sections, Apply disabled when no change, revision guard toast, single mutation accepted updates only, refresh/result toast preserved. No mapping-radio phantom was added. | `schedulesCsvUi.test.ts`, `schedulesCsv.test.ts`; browser a11y/touch/verify |
+| 4.1 Exportera ritning som PDF | `.drawing-export-window` = `.dlg.a-std` 720 with `.d-export-layout` and `.d-export-summary` | Area/crop redraw/clear disabled states, pages current/all/range with inline validation, layers swatches/visibility disabled+hidden tag, V5 restored `Välj alla`/`Rensa` (and crop `Rensa`), OCG/annotations advanced details, content checkboxes, summary rows/filename/zero-layer warning, primary disabled reason and shared email/print callers preserved. | `dialogL3FilesParity.test.ts`, `exportFlows.test.ts`, `pdfExport.test.ts`; browser smoke/a11y/touch/verify |
+| 4.2 Paketera projekt | `.package-options-window`, `.package-destination-window`, `.package-progress-window` = `.dlg.a-form` 540 | Options quantity/drawing/scans disabled+note without TIFs, local sets and skipped-refs notice, estimated size/total/large-set warnings, desktop-only blocked primary; destination path/exists notice/four choices incl. danger replace; progress bar/file/cancel disables and close abort/discard outcome preserved. | `projectPackageUi.test.ts`, `projectPackage.test.ts`, `dialogL3FilesParity.test.ts`; browser a11y/touch/verify |
+| 4.3 Öppna projektpaket | Open-package flow uses the shared V5 `.package-destination-window` and `.package-progress-window` from 4.2; inspection/checksum/invalid/desktop-only results stay on existing dialogHost prompts and toasts | Checksum mismatch/use-current confirmation, invalid/damaged/desktop-only messages, missing-source handling, cancelled job cleanup, extract vs replace vs open-existing destination loop, tool-set recipient follow-up, confirmation before discard/extract and no overwrite before confirmation preserved. No manifest file table exists in the baseline source, so none was invented; the later Group 5 message dialogs keep their legacy roots. | `projectPackage.test.ts`, `projectPackageUi.test.ts`, `dialogL3FilesParity.test.ts`; browser a11y/touch/verify |
+| 4.4 Nytt projekt / Lägg till sida | `.sheet-source-window` = `.dlg.a-form` 540, `.source-options` choice cards with file/clipboard/layout/folder icons and `.source-fields` conditional section | New project has four source choices and add-page three; conditional template/paper/name fields, localized default name, primary label per mode/file/blank/sheet, required-name validation, read-only/closed guards and no source write preserved. Project-creation fields remain in their existing callers. | `dialogL3ImportParity.test.ts`, `schedulesUi.test.ts`, `sheetDocument.test.ts`; browser smoke/a11y/touch/ui-scale/verify |
+| 4.5 Välj sidor / Lägg till sidor | `.page-import-window` = `.dlg.a-std` 720 with `.d-thumb-grid`, `.d-thumb-card` checkbox tiles, summary and `Välj alla`/`Rensa` | All-selected initial state, new/add/after/drop insertion notes, lazy thumbnail observer/placeholders/missing preview, selected/total summary, disabled clear/primary states, new-project vs add/one/count primary labels, validation no pages, cancel null and no source modification preserved. No phantom range input was added. | `dialogL3ImportParity.test.ts`, `droppedDrawingImport.test.ts`, `pageFileDrop.test.ts`; browser a11y/touch/verify |
+| 4.6 Importera sidor från projekt | `.project-import-window` = `.dlg.a-std` 720, `.d-thumb-grid` page tiles and grouped document sections | Source name/file summary, per-document kind/count groups, page tiles name/location/itemCount, missing-source tiles and Lokalisera/relink busy behavior, lazy thumbnails, select-all/clear sync, destination/missing notes, validation, import count label and cancel preserved. No segmented document tabs/content checkboxes were invented; preflight holds the plan choices. | `dialogL3ImportParity.test.ts`, `projectImportUi.test.ts`, `projectImport.test.ts`; browser a11y/touch/verify |
+| 4.7 Förhandsgranskning av import | `.project-import-preflight-window` = `.dlg.a-std` 720 with `.d-pill` states, `.preflight-document` cards/actions and footer summary `.d-footer-note` | Counts rows, source states/missing/checksum/page-count, relink/unrelink with busy disabling and focus restoration, skip/unskip missing pages, clear-unresolved confirmation checkbox/note, warnings/counts, live footer status/blocked primary and cancel false preserved. | `projectImportPreflightUi.test.ts`, `projectImportHistory.test.ts`, `projectImportRelink.test.ts`; browser a11y/touch/verify |
+| 4.8 Byt källritning | `.replace-source-window` = `.dlg.a-form` 540 with `.replace-row` mapping rows, `.d-pill` calibrated/locked badges and lazy previews | Per-old-page select keep-superseded or map 1..new count, default mappings, calibrated/scale-locked/page-count/page-size warnings, lazy preview and aria labels, cancel null no change, apply returning mappings only and never touching sources/stable page ids preserved. | `dialogL3ImportParity.test.ts`, `pageReplacement.test.ts`, `tiffReplaceSource.test.ts`, `robustness/sourceStorage.test.ts`; browser a11y/touch/verify |
+
+### L3 verification evidence
+
+- New focused suites: `tests/dialogL3FormsParity.test.ts` (fields, spaces,
+  line types, builder, placement, wizard, save-as-template),
+  `tests/dialogL3EditorsParity.test.ts` (rail, Bladfält derived scale row and
+  en/sv aria labels, single/bulk duplicate page), `tests/dialogL3FilesParity.test.ts`
+  (drawing export, package options/destination/progress),
+  `tests/dialogL3ImportParity.test.ts` (source choices with icons, page import,
+  project import, source replacement), `tests/dialogL3ReviewFixes.test.ts`
+  (fields split editor/count refresh, duplicate page notes/card order/bulk
+  copy-name) and `tests/dialogL3CompatAudit.test.ts` (manager set tile geometry,
+  storage 25px override, SVG/raw preview frame and removed legacy base geometry)
+  share `tests/helpers/dialogL3.ts` (`expectL3Shell`/`expectNoLegacyDom`, button/
+  control lookup and cleanup helpers); the parity tests assert focus, footer
+  counts and primary states. Existing UI suites were updated for V5 selectors,
+  icons, alert blockers, preview frames and shell checks across tool chest,
+  import/preflight, schedules, fields, spaces, templates, settings, presentation
+  and raw-SVG results; `dialogDesignLanguage.test.ts` includes
+  `dialogL3.css`/`dialogL3Pieces.css`/`dialogL3Compat.css` in the source map,
+  line-budget/token contract, legacy CSS override and restored base-geometry
+  assertions. Full unit suite: 337 files / 3992 tests pass; robustness: 6 files /
+  120 tests pass; Rust: 226 tests pass.
+- Functional invariants unchanged: schema 34/model/save/page/source code paths
+  were not changed; hidden/locked/layer rules, stable `PageId`, zero pages,
+  one bulk action = one undo, conditional saves/conflicts and all strings via
+  `t()` (en/sv, regenerated `types.generated.ts`) remain covered by their
+  existing suites. The placement Cancel value fix ensures validation never
+  blocks closing the dialog.
+- Browser and visual gates: `npm run test:ui` (smoke, including New project
+  choice cards and add-page source fields), `npm run test:a11y` (7 palettes ×
+  31 surfaces + 5 Swedish checks, no serious/critical violations),
+  `npm run test:touch-targets` (958 controls across 31 surfaces ≥ 24×24 px),
+  `npm run test:ui-scale` (100/150/200 %, all dialogs inside viewport, no
+  overflow), `npm run test:visual` (7 screens within tolerance, baselines
+  unchanged), `npm run test:docs-capture` (42-screenshot dry run) pass; re-run
+  unchanged after the review fixes in the candidate commit.
+- L3 browser verify: `node scripts/verify-dialog-l3.mjs` exercised 14 L3
+  surfaces (builder, placement, custom fields tabs, spaces, template wizard,
+  CSV, selection save, drawing export, package options, sheet source, page
+  import, project import, preflight, source replacement) in Steel dark and
+  Light Green at 100/150/200 % viewports. Logged widths matched the V5 targets
+  (720/540/440), every root was `.dlg` with compact header/close/footer, no
+  legacy `.modal`/`.field`/`.btn` DOM, viewport fit/no body overflow, one active
+  tab/panel, focus inside, and accent-tinted primary (`color(srgb …)` tint with
+  accent border) over Steel `rgb(43, 47, 54)` and Light Green `rgb(244, 246,
+  248)` roots; re-run with the same results after the review fixes.
+- Gates: `npm run check:local` 18/18 passed (guards, docs, site, format, lint,
+  i18n, themes, 3992 unit tests, 120 robustness tests and build);
+  `npm run check:affected` 16/16 passed (conservative fallback selected every
+  focused suite: robustness, smoke, open-pages tabs, project import, canvas,
+  count, touch, CSP, accessibility, touch targets, UI scale, visual, docs
+  capture dry run, Rust fmt/check/tests); `npm run check:full` 34/34 passed
+  (coverage 337 files/3992 tests, dependency audit 4 accepted/0 unaccepted,
+  browser/a11y/touch/ui-scale/visual, performance budget PASS, Rust 226 tests).
+  `node scripts/reliability-checklist.mjs --base origin/main` reports four
+  triggered rows (`svg-toolchest-rendering`, `page-layer-scope`,
+  `ui-dialog-theme`, `agent-workflow-gates`), each covered by the gates above.
+- Machine-readable evidence lines (also in the head commit message):
+  `- command: node scripts/verify-dialog-l3.mjs | exit: 0 | artifact: none`,
+  `- command: npx vitest run tests/dialogDesignLanguage.test.ts tests/dialogL3CompatAudit.test.ts tests/dialogL3ReviewFixes.test.ts tests/dialogL3FormsParity.test.ts tests/toolChestSvgUi.test.ts tests/toolChestRawSvgUi.test.ts tests/toolChestManagerFeedback.test.ts tests/spacesUi.test.ts tests/fieldsUi.test.ts tests/toolChestManager.test.ts tests/toolChestSelectionUi.test.ts tests/toolChestFieldSetUi.test.ts | exit: 0 | artifact: none`,
+  `- command: npm run check:local | exit: 0 | artifact: none`,
+  `- command: npm run check:affected | exit: 0 | artifact: none`,
+  `- command: npm run check:full | exit: 0 | artifact: none`,
+  `- command: npm test -- --run | exit: 0 | artifact: none`,
+  `- command: npm run test:robustness | exit: 0 | artifact: none`,
+  `- command: npm run test:ui | exit: 0 | artifact: none`,
+  `- command: npm run test:tabs | exit: 0 | artifact: none`,
+  `- command: npm run test:import | exit: 0 | artifact: none`,
+  `- command: npm run test:canvas | exit: 0 | artifact: none`,
+  `- command: npm run test:count | exit: 0 | artifact: none`,
+  `- command: npm run test:touch | exit: 0 | artifact: none`,
+  `- command: npm run test:csp | exit: 0 | artifact: none`,
+  `- command: npm run test:a11y | exit: 0 | artifact: none`,
+  `- command: npm run test:touch-targets | exit: 0 | artifact: none`,
+  `- command: npm run test:ui-scale | exit: 0 | artifact: none`,
+  `- command: npm run test:visual | exit: 0 | artifact: none`,
+  `- command: npm run test:docs-capture | exit: 0 | artifact: none`,
+  `- command: node scripts/reliability-checklist.mjs --base origin/main | exit: 0 | artifact: none`.
+- Deferred documentation: `Docs impact: deferred — user-guide prose and
+  screenshots for migrated dialogs are owned by L4`; no user-guide claims were
+  updated for L3 screens in this phase, and `npm run check:docs` passes.

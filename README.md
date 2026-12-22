@@ -562,7 +562,7 @@ manager, transfer and drag rules live in `model/groups.ts`,
 actions one undo step and local writes immediate. The shared dialog shell lives
 in `features/dialogHost/`: legacy `.modal` construction (`shell.ts`, `surface.ts`)
 and the additive V5 `.dlg` shell, tabs/rails, archetype sizes and `.d-*`
-primitives (`v5Model.ts`, `v5Navigation.ts`, `src/styles/dialogPrimitives.css`
+primitives (`v5Model.ts`, `v5Navigation.ts`, `v5Controls.ts`, `v5Choices.ts`, `src/styles/dialogPrimitives.css`
 and the other `dialog*.css` files), with semantic `--dialog-*` theme roles in
 `src/styles/tokens.css` and the themes. The workspace pilot keeps
 `src/styles/dialogWorkspace.css` until its migration layer. Schema 34 adds additive `ToolSet.groups` and `ToolChestTool.groupId`;

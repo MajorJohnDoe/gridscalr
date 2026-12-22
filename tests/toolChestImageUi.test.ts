@@ -27,6 +27,7 @@ import {
 } from "../src/features/toolChest";
 import { TOOL_LIBRARY_DB_NAME } from "../src/features/toolChest/io/toolLibraryDb";
 import { pageIdFor, withTestPageIds } from "./helpers/pages";
+import { expectNoLegacyDom } from "./helpers/dialogL3";
 
 const platformMock = vi.hoisted(() => ({ picked: [] as File[] }));
 vi.mock("../src/io/platform", async (importOriginal) => {
@@ -75,8 +76,11 @@ async function waitFor<T>(read: () => T | null): Promise<T> {
 
 async function waitForModal(): Promise<HTMLElement> {
   for (let attempt = 0; attempt < 50; attempt += 1) {
-    const node = document.querySelector<HTMLElement>(".dialog-layer .modal");
-    if (node) return node;
+    const node = document.querySelector<HTMLElement>(".dialog-layer .dlg");
+    if (node) {
+      expectNoLegacyDom(node);
+      return node;
+    }
     await new Promise((resolve) => setTimeout(resolve, 10));
   }
   throw new Error("missing dialog");
@@ -202,7 +206,7 @@ describe("image tool tiles and entry points", () => {
     expect(dialog.textContent).toContain("Logo.png — added as an image tool.");
     expect(dialog.textContent).toContain("Not a PNG or JPEG image.");
     expect(dialog.querySelectorAll(".toolchest-image-result")).toHaveLength(2);
-    expect(document.activeElement?.closest(".modal")).not.toBeNull();
+    expect(document.activeElement?.closest(".dlg")).not.toBeNull();
     const close = [...dialog.querySelectorAll<HTMLButtonElement>("button")].find((button) =>
       button.textContent?.includes("Close"),
     )!;
@@ -243,7 +247,7 @@ describe("image tool tiles and entry points", () => {
     expect(drop.defaultPrevented).toBe(true);
     const dialog = await waitForModal();
     expect(dialog.textContent).toContain("Dropped.png — added as an image tool.");
-    dialog.querySelector<HTMLButtonElement>("button.btn-primary")?.click();
+    dialog.querySelector<HTMLButtonElement>("button.is-primary")?.click();
     await nextFrame();
     await nextFrame();
     expect(JSON.stringify([...PNG_BYTES])).toBe(before);

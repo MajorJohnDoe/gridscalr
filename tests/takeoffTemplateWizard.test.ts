@@ -330,6 +330,11 @@ describe("template wizard", () => {
     const project = makeProject();
     const template = createTakeoffTemplate(project, "Project recipe");
     project.takeoffTemplates = [template];
+    upsertTakeoffTemplateLibrary({
+      ...template,
+      id: "takeoffTemplate_local",
+      name: "Local recipe",
+    });
     store.setProject(project, null);
     const factory = doorsFactory().template;
     void openTakeoffTemplateWizard({ template: factory, owner: "factory" });
@@ -347,6 +352,13 @@ describe("template wizard", () => {
       `button[data-template-kind="project"][data-template-id="${template.id}"]`,
     )!;
     expect(row.getAttribute("aria-pressed")).toBe("true");
+    const homePills = [
+      ...wizardModal().querySelectorAll<HTMLElement>(
+        ".takeoff-template-row .takeoff-template-home",
+      ),
+    ];
+    expect(homePills).toHaveLength(2);
+    expect(homePills.every((pill) => pill.querySelector('.icon[aria-hidden="true"]'))).toBe(true);
     expect(wizardButton("next").disabled).toBe(false);
   });
 
@@ -473,7 +485,7 @@ describe("template wizard", () => {
     store.setProject(project, null);
     void openSaveAsTemplateDialog();
     await nextFrame();
-    const modal = document.querySelector<HTMLElement>(".modal")!;
+    const modal = document.querySelector<HTMLElement>(".dlg")!;
     setDomValue(modal.querySelector<HTMLElement>("[data-save-template-name]")!, "Office set");
     const both = modal.querySelector<HTMLInputElement>(
       'input[name="takeoff-template-destination"][value="both"]',

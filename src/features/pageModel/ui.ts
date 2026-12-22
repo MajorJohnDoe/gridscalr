@@ -1,6 +1,6 @@
 import { t } from "../../i18n";
 import { el } from "../../ui/dom";
-import { showModal } from "../../ui/dialogs";
+import { openDlg, v5Notice, v5Pill } from "../dialogHost";
 import type { PageId } from "../../model/types";
 import { replacementWarnings, type PageRemap, type ReplacementWarningCode } from "./replacement";
 
@@ -56,12 +56,12 @@ function warningText(code: ReplacementWarningCode, input: ReplacementDialogInput
 export async function sourceReplacementDialog(
   input: ReplacementDialogInput,
 ): Promise<ReplacementDialogResult | null> {
-  const body = el("div", "form-stack replace-source");
-  body.append(el("p", "modal-message", t("replace.note", { document: input.documentName })));
+  const body = el("div", "d-stack replace-source");
+  body.append(el("p", "d-lead", t("replace.note", { document: input.documentName })));
   const head = el("div", "replace-head");
   head.append(
-    el("span", "field-label", t("replace.oldPage")),
-    el("span", "field-label", t("replace.newPage")),
+    el("span", "d-label", t("replace.oldPage")),
+    el("span", "d-label", t("replace.newPage")),
   );
   body.append(head);
 
@@ -74,21 +74,30 @@ export async function sourceReplacementDialog(
 
   const list = el("div", "replace-list");
   for (const row of input.rows) {
-    const line = el("div", "replace-row");
+    const line = el("div", "d-card d-card-pad replace-row");
     const label = el("div", "replace-old");
     const title = row.name ?? t("page.titleFallback", { page: row.page });
     label.append(
       el("strong", "", title),
       el(
         "span",
-        "replace-old-meta",
+        "replace-old-meta d-hint",
         t("replace.oldPageMeta", { page: row.page, localPage: row.localPage }),
       ),
     );
-    if (row.calibrated) label.append(el("span", "page-badge", t("page.calibrated")));
-    if (row.scaleLocked) label.append(el("span", "page-badge", t("page.scaleLocked")));
+    if (row.calibrated) {
+      const badge = v5Pill(t("page.calibrated"), "accent");
+      badge.classList.add("page-badge");
+      label.append(badge);
+    }
+    if (row.scaleLocked) {
+      const badge = v5Pill(t("page.scaleLocked"), "neutral");
+      badge.classList.add("page-badge", "is-scale-locked");
+      label.append(badge);
+    }
 
-    const select = el("select", "select");
+    const select = el("select", "d-select");
+    select.setAttribute("aria-label", t("replace.newPageAria", { name: title }));
     const keep = el("option");
     keep.value = "keep";
     keep.textContent = t("replace.keepSuperseded");
@@ -142,19 +151,21 @@ export async function sourceReplacementDialog(
       scaleLockedPages: input.rows.filter((row) => row.scaleLocked).length,
     });
   for (const warning of warnings) {
-    body.append(el("p", "export-note replace-warning", warningText(warning, input)));
+    body.append(v5Notice("warn", warningText(warning, input), "replace-warning"));
   }
-  body.append(el("p", "export-note", t("replace.warning")));
+  body.append(el("p", "d-hint", t("replace.warning")));
 
-  const result = await showModal({
+  const result = await openDlg({
     title: t("replace.title"),
     subtitle: t("replace.subtitle", {
       document: input.documentName,
       file: input.newFileName,
       pages: input.newPageCount,
     }),
+    icon: "pages",
+    archetype: "form",
+    className: "replace-source-window",
     body,
-    wide: true,
     actions: [
       { label: t("common.cancel"), value: "__cancel__", ghost: true },
       { label: t("replace.apply"), value: "replace", primary: true },
