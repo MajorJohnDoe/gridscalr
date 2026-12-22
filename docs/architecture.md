@@ -252,7 +252,7 @@ src/
   styles/dialogWorkspaceGallery.css V5 workspace main column, gallery cards and inspector
   styles/dialogL3.css    V5 L3 form, register, editor and file-flow layouts
   styles/dialogL3Pieces.css V5 L3 icon pickers, sheet grids, progress and previews
-  styles/dialogL3Compat.css V5 L3 legacy-class compatibility overrides loaded last
+  styles/dialogL3Compat.css V5 L3 legacy-class compatibility overrides after all dialog/feature styles (chrome/status/perf/responsive follow)
   styles/projectImport.css project page import picker and source-document groups
   styles/markups.css     Markups panel, revision compare and text search
   styles/help.css        help dialog, search, TOC and image lightbox

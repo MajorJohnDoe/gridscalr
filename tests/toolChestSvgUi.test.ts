@@ -207,6 +207,9 @@ describe("SVG tool tiles and entry points", () => {
     expect(dialog.textContent).toContain("SVG text elements are not supported yet.");
     expect(dialog.querySelectorAll(".toolchest-svg-result")).toHaveLength(2);
     expect(dialog.querySelectorAll(".toolchest-svg-preview-img")).toHaveLength(1);
+    expect(
+      dialog.querySelector(".toolchest-svg-preview.d-result-preview .toolchest-svg-preview-img"),
+    ).not.toBeNull();
     expect(dialog.querySelector<HTMLImageElement>(".toolchest-svg-preview-img")?.src).toContain(
       "data:image/",
     );

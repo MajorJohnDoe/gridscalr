@@ -9,7 +9,7 @@ import { el } from "../../../ui/dom";
 
 export function svgArtworkPreview(
   artwork: SvgArtwork | null | undefined,
-  className = "toolchest-svg-preview",
+  className = "toolchest-svg-preview d-result-preview",
 ): HTMLElement {
   const wrap = el("span", className);
   const dataUrl = svgArtworkToDataUrl(artwork);

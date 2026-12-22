@@ -220,11 +220,13 @@
 }
 
 .mgr-set-icon {
-  border-color: color-mix(
-    in srgb,
-    var(--set-color, var(--dialog-accent)) 42%,
-    var(--dialog-border)
-  );
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 1px solid
+    color-mix(in srgb, var(--set-color, var(--dialog-accent)) 42%, var(--dialog-border));
   border-radius: var(--radius-control);
   background: color-mix(in srgb, var(--set-color, var(--dialog-accent)) 17%, var(--dialog-inset));
   color: var(--dialog-text);

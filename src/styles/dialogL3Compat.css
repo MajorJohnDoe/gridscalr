@@ -16,6 +16,26 @@
   overflow: auto;
 }
 
+.spaces-search-wrap {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+.spaces-search {
+  min-width: 0;
+}
+
+.d-card-head .field-form-title {
+  margin: 0;
+  color: var(--dialog-text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.schedules-builder-save-state {
+  margin-top: 4px;
+}
+
 .schedules-csv-table {
   table-layout: fixed;
 }
@@ -190,6 +210,11 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 4px;
+}
+
+.toolchest-selection-summary,
+.toolchest-selection-kinds {
+  margin: 0;
 }
 
 .toolchest-save-type {

@@ -19,7 +19,7 @@ export function rawSvgPreviewElement(
   png: Uint8Array | null | undefined,
   options: RawSvgPreviewOptions = {},
 ): HTMLElement {
-  const wrap = el("span", options.className ?? "toolchest-raw-preview");
+  const wrap = el("span", options.className ?? "toolchest-raw-preview d-result-preview");
   if (!(png instanceof Uint8Array) || png.byteLength < 24 || png[0] !== 0x89 || png[1] !== 0x50) {
     wrap.dataset.rawPreview = "failed";
     return wrap;

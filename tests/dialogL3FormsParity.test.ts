@@ -124,6 +124,7 @@ describe("L3 form/editor V5 parity (#649)", () => {
     const search = root.querySelector<HTMLInputElement>(".spaces-search");
     expect(search).not.toBeNull();
     expect(search?.closest(".d-search")).not.toBeNull();
+    expect(search?.closest(".spaces-search-wrap")).not.toBeNull();
     expect(search?.getAttribute("aria-label")).toBe(t("spaces.searchAria"));
     expect(root.querySelectorAll(".spaces-add.d-btn.is-primary")).toHaveLength(1);
     pressEscape();

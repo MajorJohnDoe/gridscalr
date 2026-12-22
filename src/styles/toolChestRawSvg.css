@@ -48,6 +48,11 @@
   object-fit: contain;
 }
 
+.d-result-preview .toolchest-raw-preview-img {
+  max-width: 36px;
+  max-height: 36px;
+}
+
 .toolchest-raw-preview-placeholder {
   display: inline-flex;
   align-items: center;

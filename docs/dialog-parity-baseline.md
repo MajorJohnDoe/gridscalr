@@ -803,11 +803,13 @@ cards, segmented control, wired search, notice, pill, tag, empty state) exported
 from `src/features/dialogHost/index.ts`; `surface.ts` renders `.d-error` for V5
 validation while `.form-error` remains legacy-only; `dialogL3.css`,
 `dialogL3Pieces.css` and the final `dialogL3Compat.css` compatibility layer are
-imported after every legacy stylesheet in `src/main.ts`; new localized keys
-(en/sv) cover fields/line-type search, duplicate page, the derived sheet scale
-row and source-replacement aria labels. `v5Field` keeps controls that already
-carry an `aria-label` on a single naming mechanism (visible `.d-label` text is
-not a second `<label for>`), keeping axe `form-field-multiple-labels` clean.
+imported after all dialog and legacy feature stylesheets in `src/main.ts` (only
+`themes/chrome.css`, `status.css`, `perfMonitor.css` and `responsive.css` load
+later); new localized keys (en/sv) cover fields/line-type search, duplicate
+page, the derived sheet scale row and source-replacement aria labels. `v5Field`
+keeps controls that already carry an `aria-label` on a single naming mechanism
+(visible `.d-label` text is not a second `<label for>`), keeping axe
+`form-field-multiple-labels` clean.
 Review fixes restore the fields split list/editor with live count pill and tab
 badge refresh, the duplicate-page note/name/options-card/info-note order and
 bulk copy-name checkbox, folder/monitor/file/clipboard/layout icons on home and
@@ -816,10 +818,16 @@ notices, localized Bladfält revision/table aria labels, and remove legacy
 stylesheet overrides of V5 primitives (`fields.css`, `spaces.css`, `schedules.css`,
 `scheduleBuilder.css`, `takeoffTemplates.css`, `projectImport.css`,
 `pageModel.css`, `toolChest*.css`) while keeping needed compatibility layout
-tokenized in `dialogL3.css`/`dialogL3Pieces.css`/`dialogL3Compat.css`. No
-schema (34 frozen), save, page, source or undo model behavior changed. **Docs
-impact: deferred — user-guide prose and screenshots for migrated dialogs are
-owned by L4.**
+tokenized in `dialogL3.css`/`dialogL3Pieces.css`/`dialogL3Compat.css`. The
+delta-review audit of removed selectors restored `.mgr-set-icon` base geometry
+(inline grid, centered, 28×28, tokenized border/radius/background; storage table
+25px override retained), gives accepted SVG/raw previews the V5
+`.d-result-preview` frame with the 36px image cap, and restores emitted legacy
+spacing/geometry hooks for the spaces search wrapper, field card heading,
+builder save-state pill and selection-save summary; focused CSS/DOM contract
+tests guard both regressions. No schema (34 frozen), save, page, source or undo
+model behavior changed. **Docs impact: deferred — user-guide prose and
+screenshots for migrated dialogs are owned by L4.**
 
 | Pair | V5 surface | Preserved baseline and intentional transformation | Evidence |
 | --- | --- | --- | --- |
@@ -854,18 +862,20 @@ owned by L4.**
   en/sv aria labels, single/bulk duplicate page), `tests/dialogL3FilesParity.test.ts`
   (drawing export, package options/destination/progress),
   `tests/dialogL3ImportParity.test.ts` (source choices with icons, page import,
-  project import, source replacement) and `tests/dialogL3ReviewFixes.test.ts`
+  project import, source replacement), `tests/dialogL3ReviewFixes.test.ts`
   (fields split editor/count refresh, duplicate page notes/card order/bulk
-  copy-name) share `tests/helpers/dialogL3.ts` (`expectL3Shell`/
-  `expectNoLegacyDom`, button/control lookup and cleanup helpers); the parity
-  tests assert focus, footer counts and primary states. Existing UI suites were
-  updated for V5 selectors, icons, alert blockers and shell checks across tool
-  chest, import/preflight, schedules, fields, spaces, templates, settings,
-  presentation and raw-SVG results; `dialogDesignLanguage.test.ts` includes
+  copy-name) and `tests/dialogL3CompatAudit.test.ts` (manager set tile geometry,
+  storage 25px override, SVG/raw preview frame and removed legacy base geometry)
+  share `tests/helpers/dialogL3.ts` (`expectL3Shell`/`expectNoLegacyDom`, button/
+  control lookup and cleanup helpers); the parity tests assert focus, footer
+  counts and primary states. Existing UI suites were updated for V5 selectors,
+  icons, alert blockers, preview frames and shell checks across tool chest,
+  import/preflight, schedules, fields, spaces, templates, settings, presentation
+  and raw-SVG results; `dialogDesignLanguage.test.ts` includes
   `dialogL3.css`/`dialogL3Pieces.css`/`dialogL3Compat.css` in the source map,
-  line-budget/token contract and legacy CSS override regression assertions.
-  Full unit suite: 336 files / 3988 tests pass; robustness: 6 files / 120 tests
-  pass; Rust: 226 tests pass.
+  line-budget/token contract, legacy CSS override and restored base-geometry
+  assertions. Full unit suite: 337 files / 3992 tests pass; robustness: 6 files /
+  120 tests pass; Rust: 226 tests pass.
 - Functional invariants unchanged: schema 34/model/save/page/source code paths
   were not changed; hidden/locked/layer rules, stable `PageId`, zero pages,
   one bulk action = one undo, conditional saves/conflicts and all strings via
@@ -891,19 +901,19 @@ owned by L4.**
   accent border) over Steel `rgb(43, 47, 54)` and Light Green `rgb(244, 246,
   248)` roots; re-run with the same results after the review fixes.
 - Gates: `npm run check:local` 18/18 passed (guards, docs, site, format, lint,
-  i18n, themes, 3988 unit tests, 120 robustness tests and build);
+  i18n, themes, 3992 unit tests, 120 robustness tests and build);
   `npm run check:affected` 16/16 passed (conservative fallback selected every
   focused suite: robustness, smoke, open-pages tabs, project import, canvas,
   count, touch, CSP, accessibility, touch targets, UI scale, visual, docs
   capture dry run, Rust fmt/check/tests); `npm run check:full` 34/34 passed
-  (coverage 336 files/3988 tests, dependency audit 4 accepted/0 unaccepted,
+  (coverage 337 files/3992 tests, dependency audit 4 accepted/0 unaccepted,
   browser/a11y/touch/ui-scale/visual, performance budget PASS, Rust 226 tests).
   `node scripts/reliability-checklist.mjs --base origin/main` reports four
   triggered rows (`svg-toolchest-rendering`, `page-layer-scope`,
   `ui-dialog-theme`, `agent-workflow-gates`), each covered by the gates above.
 - Machine-readable evidence lines (also in the head commit message):
   `- command: node scripts/verify-dialog-l3.mjs | exit: 0 | artifact: none`,
-  `- command: npx vitest run tests/dialogL3ReviewFixes.test.ts tests/dialogDesignLanguage.test.ts tests/dialogL3FormsParity.test.ts tests/dialogL3EditorsParity.test.ts tests/dialogL3FilesParity.test.ts tests/dialogL3ImportParity.test.ts tests/toolChestUi.test.ts tests/toolChestSelectionUi.test.ts tests/toolChestFieldSetUi.test.ts tests/takeoffTemplateWizard.test.ts tests/takeoffTemplateToolChest.test.ts | exit: 0 | artifact: none`,
+  `- command: npx vitest run tests/dialogDesignLanguage.test.ts tests/dialogL3CompatAudit.test.ts tests/dialogL3ReviewFixes.test.ts tests/dialogL3FormsParity.test.ts tests/toolChestSvgUi.test.ts tests/toolChestRawSvgUi.test.ts tests/toolChestManagerFeedback.test.ts tests/spacesUi.test.ts tests/fieldsUi.test.ts tests/toolChestManager.test.ts tests/toolChestSelectionUi.test.ts tests/toolChestFieldSetUi.test.ts | exit: 0 | artifact: none`,
   `- command: npm run check:local | exit: 0 | artifact: none`,
   `- command: npm run check:affected | exit: 0 | artifact: none`,
   `- command: npm run check:full | exit: 0 | artifact: none`,
@@ -911,11 +921,17 @@ owned by L4.**
   `- command: npm run test:robustness | exit: 0 | artifact: none`,
   `- command: npm run test:ui | exit: 0 | artifact: none`,
   `- command: npm run test:tabs | exit: 0 | artifact: none`,
+  `- command: npm run test:import | exit: 0 | artifact: none`,
+  `- command: npm run test:canvas | exit: 0 | artifact: none`,
+  `- command: npm run test:count | exit: 0 | artifact: none`,
+  `- command: npm run test:touch | exit: 0 | artifact: none`,
+  `- command: npm run test:csp | exit: 0 | artifact: none`,
   `- command: npm run test:a11y | exit: 0 | artifact: none`,
   `- command: npm run test:touch-targets | exit: 0 | artifact: none`,
   `- command: npm run test:ui-scale | exit: 0 | artifact: none`,
   `- command: npm run test:visual | exit: 0 | artifact: none`,
-  `- command: npm run test:docs-capture | exit: 0 | artifact: none`.
+  `- command: npm run test:docs-capture | exit: 0 | artifact: none`,
+  `- command: node scripts/reliability-checklist.mjs --base origin/main | exit: 0 | artifact: none`.
 - Deferred documentation: `Docs impact: deferred — user-guide prose and
   screenshots for migrated dialogs are owned by L4`; no user-guide claims were
   updated for L3 screens in this phase, and `npm run check:docs` passes.

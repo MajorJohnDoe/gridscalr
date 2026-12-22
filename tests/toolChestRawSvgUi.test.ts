@@ -335,6 +335,7 @@ describe("raw SVG fallback result dialog and confirmation", () => {
     expect(dataArg).toBe(`${RAW_SVG_DATA_URL_PREFIX}${btoa(String.fromCharCode(...BAD_BYTES))}`);
     expect(hashArg).toBe(BAD_HASH);
     const preview = dialog.querySelector<HTMLImageElement>(".toolchest-raw-preview-img")!;
+    expect(preview.closest(".toolchest-raw-preview.d-result-preview")).not.toBeNull();
     expect(preview.src).toBe(`data:image/png;base64,${REAL_PNG_1X1_BASE64}`);
     expect(preview.src).not.toContain("image/svg+xml");
     expect(document.body.innerHTML).not.toContain("SECRET_SOURCE_MARKER");

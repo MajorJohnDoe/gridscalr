@@ -301,6 +301,47 @@ describe("V5 dialog tokens and shape contract (#649)", () => {
       "border-radius: var(--radius-card);",
     );
   });
+
+  it("asserts removed legacy base geometry is restored by V5 companions or compat", () => {
+    const managerTile = block(read("src/styles/dialogL3Pieces.css"), ".mgr-set-icon");
+    for (const property of [
+      "display: inline-grid;",
+      "place-items: center;",
+      "flex: none;",
+      "width: 28px;",
+      "height: 28px;",
+      "border: 1px solid",
+      "border-radius: var(--radius-control);",
+    ]) {
+      expect(managerTile, property).toContain(property);
+    }
+    expect(
+      block(read("src/styles/toolChestManagerStorage.css"), ".mgr-storage-table .mgr-set-icon"),
+    ).toContain("width: 25px;");
+    expect(read("src/features/toolChest/ui/svgPreview.ts")).toContain(
+      '"toolchest-svg-preview d-result-preview"',
+    );
+    expect(read("src/features/toolChest/ui/rawSvgPreview.ts")).toContain(
+      '"toolchest-raw-preview d-result-preview"',
+    );
+    const frame = block(read("src/styles/dialogL3.css"), ".d-result-preview");
+    for (const property of [
+      "display: grid;",
+      "place-items: center;",
+      "flex: none;",
+      "width: 48px;",
+      "height: 48px;",
+      "overflow: hidden;",
+    ]) {
+      expect(frame, property).toContain(property);
+    }
+    expect(
+      block(read("src/styles/toolChestSvg.css"), ".d-result-preview .toolchest-svg-preview-img"),
+    ).toContain("max-width: 36px;");
+    expect(
+      block(read("src/styles/toolChestRawSvg.css"), ".d-result-preview .toolchest-raw-preview-img"),
+    ).toContain("max-width: 36px;");
+  });
 });
 
 describe("V5 dialog documentation and baseline record (#649)", () => {
