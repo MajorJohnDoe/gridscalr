@@ -193,14 +193,14 @@ try {
     await preferences.getByLabel("Theme").selectOption(theme.id);
     await page.waitForFunction((id) => document.documentElement.dataset.theme === id, theme.id);
     const preferencesCheck = checkFor(theme, "preferences");
-    await expectFocusInside(page, ".modal", preferencesCheck);
-    await analyze(page, preferencesCheck, ".modal");
+    await expectFocusInside(page, ".preferences-window", preferencesCheck);
+    await analyze(page, preferencesCheck, ".preferences-window");
 
     // A danger confirmation the browser fallback can reach: the Preferences
     // Data section's clear-recent action opens a dialog whose confirm button is
     // .btn-danger. Escape cancels it, so the seeded recents stay for the next
     // palette.
-    await preferences.getByRole("button", { name: "Data" }).click();
+    await preferences.getByRole("tab", { name: "Data" }).click();
     await preferences.getByRole("button", { name: "Clear recent files" }).click();
     const dangerConfirm = page.getByRole("dialog", { name: "Clear recent files?" });
     await dangerConfirm.waitFor();
@@ -293,8 +293,8 @@ try {
     const projectSettings = page.getByRole("dialog", { name: "Project settings" });
     await projectSettings.waitFor();
     const projectSettingsCheck = checkFor(theme, "project-settings");
-    await expectFocusInside(page, ".modal", projectSettingsCheck);
-    await analyze(page, projectSettingsCheck, ".modal");
+    await expectFocusInside(page, ".project-settings-window", projectSettingsCheck);
+    await analyze(page, projectSettingsCheck, ".project-settings-window");
     await page.keyboard.press("Escape");
     await projectSettings.waitFor({ state: "detached" });
 
@@ -398,8 +398,8 @@ try {
     await takeoffDialog.locator(".schedules-card-doors .schedules-card-trace").click();
     await takeoffDialog.locator(".takeoff-trace-region").waitFor({ state: "visible" });
     const takeoffDialogCheck = checkFor(theme, "takeoff-dialog");
-    await expectFocusInside(page, ".modal", takeoffDialogCheck);
-    await analyze(page, takeoffDialogCheck, ".takeoff-dialog-modal");
+    await expectFocusInside(page, ".takeoff-dialog-window", takeoffDialogCheck);
+    await analyze(page, takeoffDialogCheck, ".takeoff-dialog-window");
     await page.keyboard.press("Escape");
     await takeoffDialog.waitFor({ state: "detached" });
 
@@ -410,8 +410,8 @@ try {
     for (const entry of HUB_TABS) {
       const hub = await openTakeoffSettings(page, entry.index);
       const check = checkFor(theme, entry.id);
-      await expectFocusInside(page, ".modal", check);
-      await analyze(page, check, ".modal");
+      await expectFocusInside(page, ".takeoff-settings-window", check);
+      await analyze(page, check, ".takeoff-settings-window");
       await page.keyboard.press("Escape");
       await hub.waitFor({ state: "detached" });
     }
@@ -437,8 +437,8 @@ try {
     }
     const entry = HUB_TABS.find((tab) => tab.id === check.surface);
     const hub = await openTakeoffSettings(page, entry.index);
-    await expectFocusInside(page, ".modal", check);
-    await analyze(page, check, ".modal");
+    await expectFocusInside(page, ".takeoff-settings-window", check);
+    await analyze(page, check, ".takeoff-settings-window");
     await page.keyboard.press("Escape");
     await hub.waitFor({ state: "detached" });
   }

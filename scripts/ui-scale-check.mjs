@@ -132,6 +132,8 @@ async function assertMenusFit(page, label) {
 }
 
 async function assertObjectsActionsReachable(page, label) {
+  // Let the dialog entry animation settle before measuring target sizes.
+  await settlePage(page);
   const report = await page.evaluate(() => {
     const wrap = document.querySelector(".takeoff-object-table-wrap");
     const head = document.querySelector(".takeoff-object-table thead th:last-child");

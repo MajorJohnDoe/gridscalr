@@ -3,7 +3,7 @@ import { totalPageCount } from "../../model/documents";
 import { sourceStatus, type SourceFileState } from "../../source/sourceStatus";
 import { store } from "../../state/store";
 import { el } from "../dom";
-import { section } from "../settingsControls";
+import { dialogCard, dialogCardPad, dialogSection } from "../settingsLayout";
 import { t } from "../../i18n";
 
 function bytes(value: string): number {
@@ -19,7 +19,9 @@ function sourceStateLabel(state: SourceFileState): string {
 function buildSection(): HTMLElement {
   const project = store.project;
   if (!project) return el("div");
-  const wrap = section(t("settings.storageTitle"), t("settings.storageNote"));
+  const wrap = dialogSection(t("settings.storageTitle"), t("settings.storageNote"));
+  const card = dialogCard();
+  const pad = dialogCardPad();
   const assets = Object.values(project.assets ?? {});
   const imageBytes = assets.reduce((sum, asset) => sum + bytes(asset.data ?? ""), 0);
   const ocrBytes = Object.values(project.pages).reduce(
@@ -27,33 +29,33 @@ function buildSection(): HTMLElement {
     0,
   );
   const items = project.layers.reduce((sum, layer) => sum + layer.items.length, 0);
-  wrap.append(
+  pad.append(
     el(
       "p",
-      "settings-note",
+      "d-row-help settings-note",
       t("settings.storageSize", { size: formatBytes(bytes(JSON.stringify(project))) }),
     ),
     el(
       "p",
-      "settings-note",
+      "d-row-help settings-note",
       t("settings.storageImages", { size: formatBytes(imageBytes), count: assets.length }),
     ),
-    el("p", "settings-note", t("settings.storageOcr", { size: formatBytes(ocrBytes) })),
+    el("p", "d-row-help settings-note", t("settings.storageOcr", { size: formatBytes(ocrBytes) })),
     el(
       "p",
-      "settings-note",
+      "d-row-help settings-note",
       t("settings.storageItems", { items, pages: totalPageCount(project.documents) }),
     ),
   );
 
   const summary = sourceStatus.summary;
   if (!isTauri) {
-    wrap.append(el("p", "settings-note", t("settings.sourceDesktopOnly")));
+    pad.append(el("p", "d-row-help settings-note", t("settings.sourceDesktopOnly")));
   } else if (!summary.checked || !summary.statuses.length) {
-    wrap.append(el("p", "settings-note", t("settings.sourceChecking")));
+    pad.append(el("p", "d-row-help settings-note", t("settings.sourceChecking")));
   } else {
     for (const status of summary.statuses) {
-      const line = el("p", "settings-note");
+      const line = el("p", "d-row-help settings-note");
       line.textContent = t("settings.sourceMode", {
         name: status.name,
         mode:
@@ -63,9 +65,11 @@ function buildSection(): HTMLElement {
         state: sourceStateLabel(status.state),
       });
       if (status.state !== "ok") line.classList.add("is-warning-text");
-      wrap.append(line);
+      pad.append(line);
     }
   }
+  card.append(pad);
+  wrap.append(card);
   return wrap;
 }
 

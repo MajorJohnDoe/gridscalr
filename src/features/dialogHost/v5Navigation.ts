@@ -19,8 +19,12 @@ export interface DlgSection {
 export interface DlgNavigationOptions {
   mode: DlgNavMode;
   label: string;
+  /** Optional uppercase group label above a side category rail. */
+  sideLabel?: string;
   sections: readonly DlgSection[];
   initialId?: string;
+  /** Called whenever a section becomes active, including the initial one. */
+  onSelect?: (id: string) => void;
 }
 
 export interface DlgNavigation {
@@ -30,6 +34,8 @@ export interface DlgNavigation {
   content: HTMLElement;
   select: (id: string) => void;
   current: () => string;
+  /** Updates one section's count pill from live project data. */
+  setCount: (id: string, count: string) => void;
 }
 
 interface NavItem {
@@ -113,6 +119,7 @@ export function createDlgNavigation(options: DlgNavigationOptions): DlgNavigatio
       entry.button.tabIndex = active ? 0 : -1;
       entry.panel.hidden = !active;
     }
+    options.onSelect?.(item.id);
     if (moveFocus) item.button.focus();
   };
 
@@ -143,9 +150,25 @@ export function createDlgNavigation(options: DlgNavigationOptions): DlgNavigatio
 
   const content =
     mode === "tabs" ? panels : el("div", mode === "side" ? "d-cat-layout" : "d-help-layout");
-  if (mode !== "tabs") {
+  if (mode === "side") {
+    const rail = el("div", "d-side-rail");
+    if (options.sideLabel) rail.append(el("div", "d-side-label", options.sideLabel));
+    rail.append(navigation);
+    content.append(rail, panels);
+  } else if (mode !== "tabs") {
     content.append(navigation, panels);
   }
+
+  const setCount = (id: string, count: string): void => {
+    const item = items.find((entry) => entry.id === id);
+    if (!item) return;
+    let badge = item.button.querySelector<HTMLElement>(".dlg-count");
+    if (!badge) {
+      badge = el("span", "dlg-count");
+      item.button.append(badge);
+    }
+    badge.textContent = count;
+  };
 
   return {
     tabs: mode === "tabs" ? navigation : null,
@@ -157,5 +180,6 @@ export function createDlgNavigation(options: DlgNavigationOptions): DlgNavigatio
       ),
     current: () =>
       items.find((entry) => entry.button.getAttribute("aria-selected") === "true")?.id ?? "",
+    setCount,
   };
 }

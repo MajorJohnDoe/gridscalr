@@ -8,14 +8,22 @@ import { openBackupManagerDialog } from "../../features/saveIntegrity";
 import { t } from "../../i18n";
 import { store } from "../../state/store";
 import { el } from "../dom";
-import { section, settingRow } from "../settingsControls";
+import { settingRow } from "../settingsControls";
+import {
+  dialogActions,
+  dialogButton,
+  dialogCard,
+  dialogCardPad,
+  dialogSection,
+} from "../settingsLayout";
 import { toast } from "../toast";
 
 /** Preferences → Data controls for rolling backups and their retention. */
 export function backupSection(): HTMLElement {
-  const wrap = section(t("preferences.data.backupTitle"));
+  const wrap = dialogSection(t("preferences.data.backupTitle"), t("preferences.data.backupNote"));
+  const card = dialogCard();
 
-  const select = el("select", "select");
+  const select = el("select", "d-select");
   select.setAttribute("aria-label", t("preferences.data.backupRetention"));
   for (let retention = BACKUP_RETENTION_MIN; retention <= BACKUP_RETENTION_MAX; retention += 1) {
     const option = el(
@@ -32,7 +40,7 @@ export function backupSection(): HTMLElement {
     saveAppPreferences({ backups: { retention } });
     toast(t("preferences.data.backupRetentionSaved", { count: retention }), "success");
   });
-  wrap.append(
+  card.append(
     settingRow(
       t("preferences.data.backupRetention"),
       t("preferences.data.backupRetentionNote"),
@@ -40,9 +48,7 @@ export function backupSection(): HTMLElement {
     ),
   );
 
-  const actions = el("div", "settings-actions");
-  const manage = el("button", "btn btn-small", t("preferences.data.openBackups"));
-  manage.type = "button";
+  const manage = dialogButton(t("preferences.data.openBackups"), "is-small");
   manage.disabled = !store.project;
   manage.title = store.project
     ? t("preferences.data.openBackupsTitle")
@@ -50,7 +56,10 @@ export function backupSection(): HTMLElement {
   manage.addEventListener("click", () => {
     void openBackupManagerDialog();
   });
-  actions.append(manage);
-  wrap.append(actions);
+  const pad = dialogCardPad();
+  pad.classList.add("settings-card-actions");
+  pad.append(dialogActions(manage));
+  card.append(pad);
+  wrap.append(card);
   return wrap;
 }

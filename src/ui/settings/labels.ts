@@ -4,15 +4,22 @@ import { LABEL_MAX_SIZE, LABEL_MIN_SIZE, clampLabelSize } from "../../model/labe
 import { formatNumber } from "../../model/units";
 import { store } from "../../state/store";
 import { el } from "../dom";
-import { checkRow, field, section } from "../settingsControls";
+import {
+  dialogCard,
+  dialogCardPad,
+  dialogCheckRow,
+  dialogField,
+  dialogSection,
+} from "../settingsLayout";
 
 export function labelsSection(): HTMLElement {
   const project = store.project!;
-  const wrap = section(t("settings.labelsTitle"), t("settings.labelsNote"));
+  const wrap = dialogSection(t("settings.labelsTitle"), t("settings.labelsNote"));
+  const card = dialogCard();
 
-  const sizeField = field(t("settings.labelSize"), el("div", "settings-range"));
+  const sizeField = dialogField(t("settings.labelSize"), el("div", "settings-range"));
   const range = sizeField.querySelector<HTMLElement>(".settings-range")!;
-  const input = el("input", "input");
+  const input = el("input", "d-input");
   input.type = "range";
   input.min = String(LABEL_MIN_SIZE);
   input.max = String(LABEL_MAX_SIZE);
@@ -32,14 +39,21 @@ export function labelsSection(): HTMLElement {
     }, "change");
   });
   range.append(input, readout);
-  wrap.append(
-    sizeField,
-    checkRow(t("settings.compactArea"), project.settings.compactAreaLabels, (checked) => {
-      store.mutate((project) => {
-        updateProjectSettings(project, { compactAreaLabels: checked });
-      }, "change");
-    }),
+  const pad = dialogCardPad();
+  pad.append(sizeField);
+  card.append(
+    pad,
+    dialogCheckRow(
+      t("settings.compactArea"),
+      project.settings.compactAreaLabels,
+      (checked) => {
+        store.mutate((project) => {
+          updateProjectSettings(project, { compactAreaLabels: checked });
+        }, "change");
+      },
+      { help: t("settings.compactAreaNote") },
+    ),
   );
-  wrap.append(el("p", "settings-note", t("settings.compactAreaNote")));
+  wrap.append(card);
   return wrap;
 }

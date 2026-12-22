@@ -15,7 +15,7 @@ import { helpTip } from "../../helpTip";
 export function objectDefaultsStrip(project: Project): HTMLElement {
   const strip = el("div", "takeoff-object-defaults");
 
-  const defaultCategory = el("select", "select takeoff-object-default-category");
+  const defaultCategory = el("select", "d-select takeoff-object-default-category");
   defaultCategory.setAttribute("aria-label", t("settings.defaultCategoryLabel"));
   for (const category of project.categories) {
     defaultCategory.append(
@@ -30,7 +30,7 @@ export function objectDefaultsStrip(project: Project): HTMLElement {
     store.setDefaultCategory(defaultCategory.value);
   });
 
-  const waste = el("input", "input takeoff-object-default-number");
+  const waste = el("input", "d-input takeoff-object-default-number");
   waste.type = "number";
   waste.min = "0";
   waste.max = "100";
@@ -47,7 +47,7 @@ export function objectDefaultsStrip(project: Project): HTMLElement {
     store.setQuantityDefaults({ wastePercent: value });
   });
 
-  const rounding = el("input", "input takeoff-object-default-number");
+  const rounding = el("input", "d-input takeoff-object-default-number");
   rounding.type = "number";
   rounding.min = "0";
   rounding.step = "0.01";
@@ -74,8 +74,8 @@ export function objectDefaultsStrip(project: Project): HTMLElement {
   // Each control keeps its aria-label, so the label row is a plain div: the
   // (?) trigger sits between the visible label and the control inside it.
   const fieldWithHelp = (label: string, control: HTMLElement, helpKey: MessageKey) => {
-    const wrap = el("div", "field settings-field");
-    wrap.append(el("span", "field-label", label), helpTip(label, t(helpKey)), control);
+    const wrap = el("div", "settings-field d-field");
+    wrap.append(el("span", "d-label", label), helpTip(label, t(helpKey)), control);
     return wrap;
   };
   strip.append(

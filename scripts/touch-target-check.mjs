@@ -194,7 +194,7 @@ try {
   await page.keyboard.press("Control+,");
   const projectSettings = page.getByRole("dialog", { name: "Project settings" });
   await projectSettings.waitFor();
-  await collect("project-settings", ".modal");
+  await collect("project-settings", ".project-settings-window");
   await page.keyboard.press("Escape");
   await projectSettings.waitFor({ state: "detached" });
 
@@ -232,14 +232,14 @@ try {
   const HUB_TABS = ["takeoff-objects", "takeoff-fields", "takeoff-tables", "takeoff-cards"];
   for (const [index, surface] of HUB_TABS.entries()) {
     const hub = await openTakeoffSettings(page, index);
-    await collect(surface, ".modal");
+    await collect(surface, ".takeoff-settings-window");
     await page.keyboard.press("Escape");
     await hub.waitFor({ state: "detached" });
   }
   await setLanguage(page, "sv");
   for (const [index, surface] of HUB_TABS.entries()) {
     const hub = await openTakeoffSettings(page, index);
-    await collect(`${surface}-sv`, ".modal");
+    await collect(`${surface}-sv`, ".takeoff-settings-window");
     await page.keyboard.press("Escape");
     await hub.waitFor({ state: "detached" });
   }
@@ -249,7 +249,38 @@ try {
   await page.getByRole("menuitem", { name: "Preferences…" }).click();
   const preferences = page.getByRole("dialog", { name: "Preferences" });
   await preferences.waitFor();
-  await collect("preferences", ".modal");
+  await collect("preferences", ".preferences-window");
+  // Data owns the autosave switches and interval segmented control; the
+  // default General category alone never measured those coarse targets.
+  await preferences.locator('.d-cat[data-section="data"]').click();
+  await preferences.locator('[data-settings-panel="data"]').waitFor({ state: "visible" });
+  await collect("preferences-data", ".preferences-window");
+  const dataTargets = await page.evaluate(() =>
+    [
+      ...document.querySelectorAll(
+        '.preferences-window button[role="switch"], .preferences-window .segmented-btn',
+      ),
+    ].map((node) => {
+      const box = node.getBoundingClientRect();
+      return {
+        className: node.className,
+        width: Math.round(box.width * 10) / 10,
+        height: Math.round(box.height * 10) / 10,
+      };
+    }),
+  );
+  assert.equal(
+    dataTargets.length,
+    5,
+    "Preferences Data should expose two switches and three interval buttons",
+  );
+  for (const target of dataTargets) {
+    assert.ok(
+      target.width >= 44 && target.height >= 44,
+      `Preferences Data ${target.className} is ${target.width}×${target.height} px; ` +
+        "V5 coarse targets require 44×44",
+    );
+  }
   await page.keyboard.press("Escape");
   await preferences.waitFor({ state: "detached" });
 

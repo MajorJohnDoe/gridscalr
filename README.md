@@ -494,8 +494,9 @@ Escape routing and destructive-target revalidation
 ([ADR 0017](docs/adr/0017-movable-non-modal-dialogs.md)); its additive V5 layer
 adds the compact `.dlg` shell, top-tab/side-rail/Help navigation, archetype sizes
 and shared `.d-*` primitives in `src/styles/dialogPrimitives.css` and the other
-`dialog*.css` files. Existing `.modal` dialogs keep their legacy shell until the
-V5 migration layers move them.
+`dialog*.css` files. The Mängd workspace, Takeoff settings hub, Preferences and
+Project settings use that V5 layer (L2); existing `.modal` dialogs keep their
+legacy shell until the remaining migration layers move them.
 `src/features/transientOverlay/` owns the monotonic registry that stacks tool
 flyouts, top menus and popovers above the dialog band and routes Escape to the
 topmost surface, so no host is identified by a CSS class name.

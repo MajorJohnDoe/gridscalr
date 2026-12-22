@@ -2,7 +2,14 @@ import { t } from "../../i18n";
 import { updateProjectSettings } from "../../model/commands/settings";
 import { store } from "../../state/store";
 import { el } from "../dom";
-import { checkRow, field, section } from "../settingsControls";
+import {
+  dialogButton,
+  dialogCard,
+  dialogCardPad,
+  dialogCheckRow,
+  dialogField,
+  dialogSection,
+} from "../settingsLayout";
 
 /**
  * Display and snapping. The KPI cards moved to the Takeoff settings hub in
@@ -11,28 +18,29 @@ import { checkRow, field, section } from "../settingsControls";
  */
 export function displaySection(onOpenTakeoffSettings: () => void): HTMLElement[] {
   const project = store.project!;
-  const wrap = section(t("settings.displayTitle"));
-  wrap.append(
-    checkRow(t("settings.showGrid"), project.settings.showGrid, (checked) => {
+  const card = dialogCard();
+  const wrap = dialogSection(t("settings.displayTitle"));
+  card.append(
+    dialogCheckRow(t("settings.showGrid"), project.settings.showGrid, (checked) => {
       store.mutate((project) => {
         updateProjectSettings(project, { showGrid: checked });
       }, "change");
     }),
-    checkRow(t("settings.showScale"), project.settings.showCalibration, (checked) => {
+    dialogCheckRow(t("settings.showScale"), project.settings.showCalibration, (checked) => {
       store.mutate((project) => {
         updateProjectSettings(project, { showCalibration: checked });
       }, "change");
     }),
-    checkRow(t("settings.snap"), project.settings.snapToGeometry, (checked) => {
+    dialogCheckRow(t("settings.snap"), project.settings.snapToGeometry, (checked) => {
       store.mutate((project) => {
         updateProjectSettings(project, { snapToGeometry: checked });
       }, "change");
     }),
   );
 
-  const snapField = field(t("settings.snapDistance"), el("div", "settings-range"));
+  const snapField = dialogField(t("settings.snapDistance"), el("div", "settings-range"));
   const range = snapField.querySelector<HTMLElement>(".settings-range")!;
-  const input = el("input", "input");
+  const input = el("input", "d-input");
   input.type = "range";
   input.min = "2";
   input.max = "24";
@@ -50,14 +58,18 @@ export function displaySection(onOpenTakeoffSettings: () => void): HTMLElement[]
     }, "change");
   });
   range.append(input, readout);
-  wrap.append(snapField);
+  const pad = dialogCardPad();
+  pad.append(snapField);
+  card.append(pad);
+  wrap.append(card);
 
-  const takeoff = section(t("takeoffSettings.link.title"), t("takeoffSettings.link.note"));
-  const open = el("button", "btn btn-small", t("takeoffSettings.link.action"));
-  open.type = "button";
+  const takeoff = dialogSection(t("takeoffSettings.link.title"), t("takeoffSettings.link.note"));
+  const takeoffCard = dialogCard();
+  const open = dialogButton(t("takeoffSettings.link.action"), "is-small");
   open.addEventListener("click", onOpenTakeoffSettings);
-  takeoff.append(open);
-  // Two sibling sections on the unboxed pane (v8, #565), not a boxed
-  // section nested inside the display section.
+  const takeoffPad = dialogCardPad();
+  takeoffPad.append(open);
+  takeoffCard.append(takeoffPad);
+  takeoff.append(takeoffCard);
   return [wrap, takeoff];
 }

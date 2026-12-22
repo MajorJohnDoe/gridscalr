@@ -276,7 +276,8 @@ describe("trace click in the takeoff dialog", () => {
         shownExcluded.called += 1;
       },
     });
-    const modal = document.querySelector<HTMLElement>(".takeoff-dialog-modal")!;
+    const modal = document.querySelector<HTMLElement>(".takeoff-dialog-window")!;
+    expect(modal).toBeTruthy();
     expect(modal).toBeTruthy();
     const revision = store.revision;
     const button = [...modal.querySelectorAll<HTMLButtonElement>("button")].find(

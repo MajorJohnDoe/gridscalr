@@ -79,7 +79,7 @@ export function overviewOrderSummary(): QuantitySummary | null {
 }
 
 function configureButton(label: string, aria: string, onClick: () => void): HTMLButtonElement {
-  const button = el("button", "btn btn-small btn-ghost takeoff-dialog-link", label);
+  const button = el("button", "d-link small takeoff-dialog-link", label);
   button.type = "button";
   button.setAttribute("aria-label", aria);
   button.addEventListener("click", onClick);
@@ -88,12 +88,12 @@ function configureButton(label: string, aria: string, onClick: () => void): HTML
 
 export function overviewSection(callbacks: OverviewCallbacks): HTMLElement {
   const project = store.project!;
-  const root = el("section", "settings-section takeoff-dialog-overview");
-  const heading = el("h3", "", t("takeoffDialog.lens.overview"));
+  const root = el("section", "settings-section d-settings-section takeoff-dialog-overview");
+  const heading = el("h3", "d-section-title", t("takeoffDialog.lens.overview"));
   heading.tabIndex = -1;
   heading.dataset.lensHeading = "overview";
   root.append(heading);
-  root.append(el("p", "settings-note", t("takeoffDialog.overview.intro")));
+  root.append(el("p", "d-lead settings-note", t("takeoffDialog.overview.intro")));
 
   const summary = cachedSummary(store.revision, project);
   const traceRegion = traceRegionElement();
@@ -140,7 +140,7 @@ export function overviewSection(callbacks: OverviewCallbacks): HTMLElement {
 
   const order = overviewOrderSummary();
   if (order) {
-    const orderHeading = el("h4", "", t("takeoffDialog.overview.orderTitle"));
+    const orderHeading = el("h4", "d-section-title", t("takeoffDialog.overview.orderTitle"));
     orderHeading.append(
       helpTip(t("takeoffDialog.overview.orderTitle"), t("takeoffDialog.help.orderNumbers")),
     );
@@ -164,7 +164,7 @@ export function overviewSection(callbacks: OverviewCallbacks): HTMLElement {
 
     const excludedCount = takeoffExcludedNoticeCount(order);
     if (excludedCount > 0) {
-      const notice = el("div", "quantity-notice takeoff-dialog-excluded");
+      const notice = el("div", "quantity-notice takeoff-dialog-excluded d-notice is-warn");
       notice.setAttribute("role", "status");
       notice.innerHTML = icon("info", 12);
       notice.append(el("span", "", t("quantity.takeoffExcluded", { count: excludedCount })));
@@ -180,18 +180,18 @@ export function overviewSection(callbacks: OverviewCallbacks): HTMLElement {
       root.append(notice);
     }
 
-    root.append(el("h4", "", t("takeoffDialog.overview.totalsTitle")));
+    root.append(el("h4", "d-section-title", t("takeoffDialog.overview.totalsTitle")));
     if (!order.totals.length) {
       root.append(el("p", "empty-note", t("quantity.empty")));
     } else {
-      const list = el("ul", "takeoff-dialog-order-rows");
+      const list = el("ul", "takeoff-dialog-order-rows d-hair");
       for (const total of order.totals) {
         const typeLabel = t(`quantity.type.${total.type}` as MessageKey);
-        const row = el("li", "takeoff-dialog-order-row");
+        const row = el("li", "takeoff-dialog-order-row d-hair-row");
         const valueText = `${formatNumber(total.orderQuantity, 2)} ${total.unit}`;
         const traceButton = el(
           "button",
-          "btn btn-small btn-ghost takeoff-dialog-order-value takeoff-trace-value",
+          "d-link small takeoff-dialog-order-value takeoff-trace-value",
           valueText,
         ) as HTMLButtonElement;
         traceButton.type = "button";
@@ -216,7 +216,7 @@ export function overviewSection(callbacks: OverviewCallbacks): HTMLElement {
         row.append(
           el(
             "span",
-            "takeoff-dialog-order-label",
+            "takeoff-dialog-order-label d-hair-label",
             t("takeoffDialog.overview.totalOrder", { type: typeLabel }),
           ),
           traceButton,
@@ -233,18 +233,18 @@ export function overviewSection(callbacks: OverviewCallbacks): HTMLElement {
 
     const wasteEntries = wasteEntriesForRows(order.rows);
     if (wasteEntries.length) {
-      const wasteHeading = el("h4", "", t("takeoffDialog.overview.wasteTitle"));
+      const wasteHeading = el("h4", "d-section-title", t("takeoffDialog.overview.wasteTitle"));
       wasteHeading.append(
         helpTip(t("takeoffDialog.overview.wasteTitle"), t("takeoffDialog.help.wasteByObject")),
       );
       root.append(wasteHeading);
-      const list = el("ul", "takeoff-dialog-order-rows");
+      const list = el("ul", "takeoff-dialog-order-rows d-hair");
       for (const entry of wasteEntries) {
-        const row = el("li", "takeoff-dialog-order-row");
+        const row = el("li", "takeoff-dialog-order-row d-hair-row");
         row.append(
           el(
             "span",
-            "takeoff-dialog-order-label",
+            "takeoff-dialog-order-label d-hair-label",
             t("takeoffDialog.overview.wasteLine", {
               name: entry.categoryName,
               waste: formatNumber(entry.wastePercent, 2),

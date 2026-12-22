@@ -76,7 +76,7 @@ export function applyViewOnlyToLens(root: HTMLElement, reasonId: string): void {
     elControl.setAttribute("aria-describedby", reasonId);
   }
   for (const viewControl of root.querySelectorAll<HTMLElement>(
-    ".takeoff-object-search, .takeoff-object-segment button, .help-tip-trigger",
+    ".takeoff-object-search input, .takeoff-object-segment button, .help-tip-trigger",
   )) {
     (viewControl as HTMLInputElement).disabled = false;
     viewControl.removeAttribute("aria-describedby");

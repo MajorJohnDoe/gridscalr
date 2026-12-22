@@ -3,12 +3,14 @@ import { updateProjectName } from "../../model/commands/settings";
 import { PROJECT_NAME_MAX_LENGTH, normalizeProjectName } from "../../model/projectName";
 import { store } from "../../state/store";
 import { el } from "../dom";
-import { field, section } from "../settingsControls";
+import { settingRow } from "../settingsControls";
+import { dialogCard, dialogSection } from "../settingsLayout";
 
 export function projectSection(): HTMLElement {
   const project = store.project!;
-  const wrap = section(t("settings.projectTitle"), t("settings.projectNote"));
-  const input = el("input", "input");
+  const wrap = dialogSection(t("settings.projectTitle"), t("settings.projectNote"));
+  const card = dialogCard();
+  const input = el("input", "d-input");
   input.type = "text";
   input.value = project.name;
   input.maxLength = PROJECT_NAME_MAX_LENGTH;
@@ -29,9 +31,7 @@ export function projectSection(): HTMLElement {
       updateProjectName(next, name);
     }, "change");
   });
-  wrap.append(
-    field(t("settings.projectName"), input),
-    el("p", "settings-note", t("settings.fileNameNote")),
-  );
+  card.append(settingRow(t("settings.projectName"), t("settings.fileNameNote"), input));
+  wrap.append(card);
   return wrap;
 }

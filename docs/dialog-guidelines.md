@@ -1,7 +1,8 @@
 # Dialog design guidelines
 
 **Status:** V5 shared standard · 2026-12-22 · shared layer landed in L1 (#649),
-dialog migrations continue in L2–L4.
+L2 migrated the Mängd workspace, Takeoff settings hub, Preferences and Project
+settings; remaining dialogs migrate in L3–L4.
 
 This document is the visual and interaction language for every dialog in
 GridScalr. It follows the approved V5 Före/Efter mockup and the shared
@@ -176,8 +177,9 @@ values shown are the fixed dark reference.
   sections; side categories are for 5+ categories (the Tool Chest reference and
   Mängd workspace keep their approved top-tab modes).
 - **Side categories:** for settings-like surfaces with **5+ categories**, use a
-  216 px scrollable category rail (`.d-cat-layout` / `.d-side-nav`) on
-  `--dialog-side` with a 1 px right border. Category buttons are left-aligned
+  216 px scrollable category rail (`.d-cat-layout` / `.d-side-rail` /
+  `.d-side-nav`) on `--dialog-side` with a 1 px right border and an optional
+  uppercase `.d-side-label` group label. Category buttons are left-aligned
   12.5 px rows with an optional icon, quiet hover, and an active accent wash +
   1 px accent-line border + 2 px left accent rail. Help uses its 196 px chapter
   rail (`.d-help-layout` / `.d-help-toc`).

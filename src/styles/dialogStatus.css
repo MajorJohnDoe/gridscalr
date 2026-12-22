@@ -22,6 +22,10 @@
   line-height: 1.45;
 }
 
+.d-pill:empty {
+  display: none;
+}
+
 .d-pill.is-accent {
   border-color: var(--dialog-accent-line);
   background: var(--dialog-accent-soft);

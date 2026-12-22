@@ -1,7 +1,6 @@
 import { performanceEnabled, setPerformanceEnabled } from "../../features/perfMonitor";
 import { t } from "../../i18n";
-import { el } from "../dom";
-import { checkRow, section } from "../settingsControls";
+import { dialogCard, dialogCheckRow, dialogSection } from "../settingsLayout";
 
 /**
  * Preferences → Diagnostics: the opt-in performance panel. The setting is per
@@ -9,13 +8,18 @@ import { checkRow, section } from "../settingsControls";
  * Project settings.
  */
 export function diagnosticsSection(): HTMLElement {
-  const wrap = section(t("preferences.diagnostics.title"));
-  wrap.append(el("p", "settings-note", t("preferences.diagnostics.note")));
-  wrap.append(
-    checkRow(t("preferences.diagnostics.performance"), performanceEnabled(), (checked) => {
-      setPerformanceEnabled(checked);
-    }),
+  const wrap = dialogSection(t("preferences.diagnostics.title"), t("preferences.diagnostics.note"));
+  const card = dialogCard();
+  card.append(
+    dialogCheckRow(
+      t("preferences.diagnostics.performance"),
+      performanceEnabled(),
+      (checked) => {
+        setPerformanceEnabled(checked);
+      },
+      { help: t("preferences.diagnostics.performanceNote") },
+    ),
   );
-  wrap.append(el("p", "settings-note", t("preferences.diagnostics.performanceNote")));
+  wrap.append(card);
   return wrap;
 }

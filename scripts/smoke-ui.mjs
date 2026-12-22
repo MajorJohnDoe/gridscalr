@@ -1201,7 +1201,7 @@ try {
       await schedulesPanel.waitFor({ state: "visible" });
     }
     await schedulesPanel.getByRole("button", { name: /Open takeoff workspace/ }).click();
-    const workspace = page.locator(".takeoff-dialog-modal");
+    const workspace = page.locator(".takeoff-dialog-window");
     await workspace.waitFor();
     const doorsTrace = workspace.getByRole("button", { name: /Order area .*trace sources/ });
     await doorsTrace.waitFor();
@@ -1434,17 +1434,17 @@ try {
   await page.getByRole("menuitem", { name: "Takeoff settings…" }).click();
   const hub = page.getByRole("dialog", { name: "Takeoff settings" });
   await hub.waitFor();
-  await hub.getByText("Tables", { exact: true }).click();
+  await hub.locator('.dlg-tab[data-section="tables"]').click();
   await hub.getByRole("button", { name: "Edit takeoff table…" }).click();
   const nestedBuilder = page.getByRole("dialog", { name: "Edit takeoff table" });
   await nestedBuilder.waitFor();
   await page.waitForTimeout(250);
   const nesting = await page.evaluate(() => {
     const info = [...document.querySelectorAll(".dialog-layer")].map((layer) => {
-      const modal = layer.querySelector(".modal");
-      const rect = modal?.getBoundingClientRect();
+      const dialog = layer.querySelector(".modal, .dlg");
+      const rect = dialog?.getBoundingClientRect();
       return {
-        title: modal?.querySelector(".modal-titles h2")?.textContent ?? null,
+        title: dialog?.querySelector(".modal-titles h2, .dlg-titles h2")?.textContent ?? null,
         z: Number(getComputedStyle(layer).zIndex),
         level: Number(layer.dataset.dialogLevel),
         rect: rect ? { left: rect.left, top: rect.top } : null,
@@ -1456,7 +1456,9 @@ try {
       childZ: child?.z ?? 0,
       parentZ: info.find((entry) => entry.title === "Takeoff settings")?.z ?? 0,
       levelMatches: info.every((entry) => entry.z === entry.level),
-      hitTitle: hit?.closest(".modal")?.querySelector(".modal-titles h2")?.textContent ?? null,
+      hitTitle:
+        hit?.closest(".modal, .dlg")?.querySelector(".modal-titles h2, .dlg-titles h2")
+          ?.textContent ?? null,
     };
   });
   assert.ok(
@@ -1471,7 +1473,7 @@ try {
   );
   await page.keyboard.press("Escape");
   await nestedBuilder.waitFor({ state: "detached" });
-  await hub.locator(".modal-footer").getByRole("button", { name: "Close" }).click();
+  await hub.locator(".dlg-foot").getByRole("button", { name: "Close" }).click();
   await hub.waitFor({ state: "detached" });
 
   await page.getByRole("button", { name: "Properties", exact: true }).click();
@@ -1696,7 +1698,7 @@ try {
   await page.getByRole("button", { name: "Project settings", exact: true }).click();
   const headerSettings = page.getByRole("dialog");
   await headerSettings.waitFor();
-  await headerSettings.getByRole("button", { name: "Measurements", exact: true }).click();
+  await headerSettings.getByRole("tab", { name: "Measurements", exact: true }).click();
   const lengthUnit = headerSettings.getByLabel("Project length unit");
   await lengthUnit.selectOption("m");
   assert.equal(
@@ -1715,7 +1717,7 @@ try {
     (await settingsDialog.innerText()).includes("Project data:"),
     "project settings should show the project size",
   );
-  await settingsDialog.getByRole("button", { name: "Measurements", exact: true }).click();
+  await settingsDialog.getByRole("tab", { name: "Measurements", exact: true }).click();
   assert.ok(
     await settingsDialog.getByText("Smart length labels", { exact: true }).count(),
     "project settings should expose smart length labels",
@@ -1815,8 +1817,8 @@ try {
 
   await themeSelect.selectOption("medium-grey");
   await preferencesDialog
-    .getByRole("navigation", { name: "Preference categories" })
-    .getByRole("button", { name: "Layers" })
+    .getByRole("tablist", { name: "Preference categories" })
+    .getByRole("tab", { name: "Layers" })
     .click();
   assert.equal(
     await preferencesDialog.getByLabel("Measurement layer colour").inputValue(),
@@ -1829,8 +1831,8 @@ try {
     "new drawing layers should keep the orange default",
   );
   await preferencesDialog
-    .getByRole("navigation", { name: "Preference categories" })
-    .getByRole("button", { name: "Data" })
+    .getByRole("tablist", { name: "Preference categories" })
+    .getByRole("tab", { name: "Data" })
     .click();
   assert.ok(
     await preferencesDialog.locator(".settings-section h3", { hasText: "Recovery data" }).count(),
@@ -1852,7 +1854,7 @@ try {
   assert.match(await pseudoDialog.innerText(), /⟦⟦/, "the pseudo-locale should be active");
   const clippedLabels = await page.evaluate(() => {
     const found = [];
-    for (const element of document.querySelectorAll(".modal *")) {
+    for (const element of document.querySelectorAll(".dlg *")) {
       if (element.children.length > 0) continue;
       if (!(element.textContent ?? "").includes("⟦")) continue;
       const style = getComputedStyle(element);

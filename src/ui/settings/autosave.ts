@@ -6,7 +6,8 @@ import {
   setAutosavePausedForSession,
 } from "../../features/sessionRecovery";
 import { t } from "../../i18n";
-import { section, segmentedControl, settingRow, switchButton } from "../settingsControls";
+import { segmentedControl, settingRow, switchButton } from "../settingsControls";
+import { dialogCard, dialogSection } from "../settingsLayout";
 
 /**
  * Preferences → Data controls for app-level recovery autosave. Every setter
@@ -14,21 +15,18 @@ import { section, segmentedControl, settingRow, switchButton } from "../settings
  * in the same moment, so no Save button is involved.
  */
 export function autosaveSection(): HTMLElement {
-  const wrap = section(t("preferences.data.autosaveTitle"));
+  const wrap = dialogSection(t("preferences.data.autosaveTitle"));
+  const card = dialogCard();
   const state = autosaveState();
 
-  const enabledSwitch = switchButton(
-    t("preferences.data.autosaveEnabled"),
-    state.enabled,
-    (checked) => {
-      setAutosaveEnabled(checked);
-      sync();
-    },
-  );
+  const toggle = switchButton(t("preferences.data.autosaveEnabled"), state.enabled, (checked) => {
+    setAutosaveEnabled(checked);
+    sync();
+  });
   const enabledRow = settingRow(
     t("preferences.data.autosaveEnabled"),
     t("preferences.data.autosaveEnabledHelp"),
-    enabledSwitch.element,
+    toggle.element,
   );
 
   const interval = segmentedControl(
@@ -62,7 +60,7 @@ export function autosaveSection(): HTMLElement {
 
   const sync = () => {
     const current = autosaveState();
-    enabledSwitch.setChecked(current.enabled);
+    toggle.setChecked(current.enabled);
     interval.setSelected(String(current.intervalSeconds));
     interval.setDisabled(!current.enabled);
     pauseSwitch.setChecked(current.pausedForSession);
@@ -79,6 +77,7 @@ export function autosaveSection(): HTMLElement {
     }
   };
   sync();
-  wrap.append(enabledRow, intervalRow, pauseRow);
+  card.append(enabledRow, intervalRow, pauseRow);
+  wrap.append(card);
   return wrap;
 }

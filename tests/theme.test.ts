@@ -604,13 +604,16 @@ describe("shared dialog chrome (#523)", () => {
     );
   });
 
-  it("keeps the takeoff hub look through the shared rules, not a scoped copy (#523)", () => {
+  it("keeps the takeoff hub look through the shared V5 rules, not a scoped copy (#523/#649)", () => {
     const takeoff = readCss("src/styles/takeoffSettings.css");
-    expect(takeoff).not.toContain(".takeoff-settings-modal .modal-header");
-    expect(takeoff).not.toContain(".takeoff-settings-modal .modal-close");
-    expect(takeoff).not.toMatch(/\.takeoff-settings-modal\s*\{[^}]*border-radius: 3px/);
-    // The hub keeps its scroll layout rule; only the chrome pilot is gone.
-    expect(takeoff).toContain(".takeoff-settings-modal .dialog-scroll");
+    expect(takeoff).not.toContain(".takeoff-settings-modal");
+    expect(takeoff).not.toMatch(/\.modal\b/);
+    expect(takeoff).not.toMatch(/border-radius:\s*(?:3|5|6|7|10)px/);
+    // The shared V5 shell owns the hub's title and close chrome.
+    const shell = readCss("src/styles/dialogPrimitives.css");
+    expect(declarationBlock(shell, ".dlg-titles h2")).toContain("font-size: 15px;");
+    expect(declarationBlock(shell, ".dlg-close")).toContain("width: 28px;");
+    expect(shell).toContain("border-radius: var(--radius-shell);");
   });
 
   it("aligns the help lightbox and the perf panel with the shared chrome (#523)", () => {

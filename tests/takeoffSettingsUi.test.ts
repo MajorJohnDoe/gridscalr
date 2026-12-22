@@ -102,14 +102,20 @@ function schedule(project: Project, overrides: Partial<ScheduleDefinition> = {})
 }
 
 function modal(): HTMLElement {
-  const node = document.querySelector<HTMLElement>(".modal");
-  if (!node) throw new Error("the Takeoff settings modal did not open");
+  const node = document.querySelector<HTMLElement>(".takeoff-settings-window");
+  if (!node) throw new Error("the Takeoff settings dialog did not open");
   return node;
 }
 
+function tabLabel(entry: HTMLElement): string {
+  const clone = entry.cloneNode(true) as HTMLElement;
+  clone.querySelectorAll(".dlg-count").forEach((node) => node.remove());
+  return clone.textContent?.trim() ?? "";
+}
+
 function tab(label: string): HTMLButtonElement {
-  const node = [...modal().querySelectorAll<HTMLButtonElement>(".dialog-nav button")].find(
-    (entry) => entry.textContent?.trim() === label,
+  const node = [...modal().querySelectorAll<HTMLButtonElement>('.dlg-tab[role="tab"]')].find(
+    (entry) => tabLabel(entry) === label,
   );
   if (!node) throw new Error(`missing ${label} tab`);
   return node;
@@ -162,16 +168,22 @@ describe("takeoff settings hub", () => {
     await nextFrame();
     const before = modal().querySelector(".takeoff-fields");
     expect(before).toBeTruthy();
+    expect(modal().classList.contains("dlg")).toBe(true);
+    expect(document.querySelectorAll(".modal")).toHaveLength(0);
 
     button("Manage fields…").click();
     await nextFrame();
-    expect(document.querySelectorAll(".modal")).toHaveLength(2);
+    expect(modal().querySelector(".takeoff-fields")).toBeTruthy();
+    // The nested field editor keeps the legacy shell until L3; the hub is a
+    // V5 `.dlg` window, so only one `.modal` exists.
+    expect(document.querySelectorAll(".modal")).toHaveLength(1);
 
     // The newest dialog is first in the document, so this is the editor.
     const [editor] = [...document.querySelectorAll<HTMLElement>(".modal")];
     editor.querySelector<HTMLButtonElement>(".modal-close")!.click();
     await nextFrame();
-    expect(document.querySelectorAll(".modal")).toHaveLength(1);
+    expect(document.querySelectorAll(".modal")).toHaveLength(0);
+    expect(document.querySelectorAll(".takeoff-settings-window")).toHaveLength(1);
     expect(modal().querySelector(".takeoff-fields")).not.toBe(before);
   });
 
@@ -181,9 +193,19 @@ describe("takeoff settings hub", () => {
     void openTakeoffSettingsDialog();
 
     expect(TAKEOFF_SETTINGS_TABS).toEqual(["objects", "fields", "tables", "cards"]);
-    expect(modal().classList.contains("modal-extra-wide")).toBe(true);
-    expect(modal().classList.contains("modal-wide")).toBe(false);
-    expect(modal().querySelector(".dialog-nav")?.textContent).toContain("Objects");
+    expect(modal().classList.contains("dlg")).toBe(true);
+    expect(modal().classList.contains("a-settings")).toBe(true);
+    expect(modal().classList.contains("h-settings")).toBe(true);
+    expect(modal().classList.contains("h-workspace")).toBe(false);
+    expect(document.querySelector(".modal")).toBeNull();
+    const tablist = modal().querySelector(".dlg-tabs");
+    expect(tablist?.getAttribute("role")).toBe("tablist");
+    expect(tablist?.getAttribute("aria-label")).toBeTruthy();
+    expect(modal().querySelector(".d-side-nav")).toBeNull();
+    expect(tablist?.textContent).toContain("Objects");
+    expect(tab("Objects").getAttribute("aria-selected")).toBe("true");
+    expect(tab("Objects").getAttribute("aria-controls")).toBeTruthy();
+    expect(modal().querySelectorAll('[role="tabpanel"]')).toHaveLength(4);
     expect(modal().querySelector(".takeoff-objects")).toBeTruthy();
     expect(modal().textContent).toContain("Measured objects group lengths and areas");
     expect(modal().querySelectorAll(".takeoff-object-row").length).toBe(
@@ -213,6 +235,8 @@ describe("takeoff settings hub", () => {
     ]);
     // Applies-to is plain text: the field label itself, with no chip child.
     const wall = project.categories.find((entry) => entry.name === "Wall")!;
+    expect(modal().querySelector(".takeoff-object-table.d-table")).toBeTruthy();
+    expect(modal().querySelector(".takeoff-object-table-wrap.d-table-wrap")).toBeTruthy();
     const wallRow = modal().querySelector<HTMLElement>(`tr[data-object-id="${wall.id}"]`)!;
     const applies = wallRow.querySelector(".takeoff-object-applies")!;
     expect(applies.textContent).toBe("Fire class");
@@ -502,11 +526,22 @@ describe("takeoff settings Objects layout", () => {
     }
   });
 
-  it("sizes the hub extra-wide with a sticky toolbar and calm table (v8)", () => {
-    const dialogs = readCss("src/styles/dialogs.css");
-    expect(declarationBlock(dialogs, ".modal.modal-extra-wide")).toContain(
-      "width: min(1080px, calc(100vw - 16px))",
+  it("uses the V5 settings window with a sticky toolbar and V5 table (v8/#649)", () => {
+    // The hub is a 1000 × 640 V5 settings window; the takeoff width token is
+    // 1080 px, and the table wrapper/table use the shared bordered V5 table.
+    const primitives = readCss("src/styles/dialogPrimitives.css");
+    expect(declarationBlock(primitives, ".dlg.a-settings")).toContain(
+      "var(--dialog-width-settings)",
     );
+    expect(declarationBlock(primitives, ".dlg.h-settings")).toContain(
+      "var(--dialog-height-settings)",
+    );
+    const cards = readCss("src/styles/dialogCards.css");
+    expect(declarationBlock(cards, ".d-table-wrap")).toContain(
+      "border: 1px solid var(--dialog-border)",
+    );
+    expect(declarationBlock(cards, ".d-table-wrap")).toContain("border-radius: var(--radius-card)");
+    expect(declarationBlock(cards, ".d-table th")).toContain("background: var(--dialog-head)");
     const hub = readCss("src/styles/takeoffSettings.css");
     // v8: no pinned Actions column and no per-cell box — the four-column
     // table scrolls horizontally in a narrow window and the actions are
@@ -697,13 +732,15 @@ describe("takeoff settings cards", () => {
     expect(
       modal()
         .querySelector<HTMLInputElement>(".takeoff-custom-card-name")
-        ?.classList.contains("input"),
+        ?.classList.contains("d-input"),
     ).toBe(true);
     const actions = modal().querySelector(".takeoff-custom-card-actions");
     expect(actions?.querySelector(".takeoff-custom-card-visible")).toBeTruthy();
     const add = modal().querySelector<HTMLButtonElement>(".takeoff-custom-card-add");
-    expect(add?.classList.contains("btn-primary")).toBe(true);
-    expect(add?.classList.contains("btn-small")).toBe(false);
+    expect(add?.classList.contains("d-btn")).toBe(true);
+    expect(add?.classList.contains("is-primary")).toBe(true);
+    expect(add?.classList.contains("is-small")).toBe(true);
+    expect(add?.classList.contains("btn-primary")).toBe(false);
   });
 
   it("keeps a stored source that no card uses out of the interface", () => {
@@ -743,7 +780,7 @@ describe("takeoff settings deep links", () => {
     store.setProject(project, null);
     void openTakeoffSettingsDialog({ tab: "cards", focusId: "doors" });
     await nextFrame();
-    expect(tab("Key figures").getAttribute("aria-current")).toBe("true");
+    expect(tab("Key figures").getAttribute("aria-selected")).toBe("true");
     expect(document.activeElement?.getAttribute("data-card-id")).toBe("doors");
   });
 
@@ -794,7 +831,7 @@ describe("takeoff settings deep links", () => {
     )!;
     edit.click();
     await nextFrame();
-    expect(tab("Objects").getAttribute("aria-current")).toBe("true");
+    expect(tab("Objects").getAttribute("aria-selected")).toBe("true");
     expect(document.activeElement?.getAttribute("aria-label")).toBe("Category name: Wall");
   });
 });
@@ -826,7 +863,8 @@ describe("takeoff settings read-only", () => {
       const countTypes = store.project!.countTypes.length;
 
       await openTakeoffSettingsDialog();
-      expect(document.querySelector(".takeoff-settings-modal")).toBeNull();
+      expect(document.querySelector(".takeoff-settings-window")).toBeNull();
+      expect(document.querySelector(".modal")).toBeNull();
       expect(document.body.textContent).toContain("Editing disabled (view-only)");
 
       // An empty card's Configure goes through the same guard.
@@ -845,7 +883,8 @@ describe("takeoff settings read-only", () => {
       container
         .querySelector<HTMLButtonElement>(".schedules-card-wallLength .schedules-card-configure")!
         .click();
-      expect(document.querySelector(".takeoff-settings-modal")).toBeNull();
+      expect(document.querySelector(".takeoff-settings-window")).toBeNull();
+      expect(document.querySelector(".modal")).toBeNull();
 
       // The inspector action is disabled with the localized reason.
       const section = document.createElement("section");

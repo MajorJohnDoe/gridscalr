@@ -4,14 +4,15 @@ import type { AreaUnit, LengthUnit } from "../../model/types";
 import { AREA_UNITS, LENGTH_UNITS, lengthUnitLabel } from "../../model/units";
 import { store } from "../../state/store";
 import { el, option } from "../dom";
-import { checkRow, field, section } from "../settingsControls";
+import { settingRow } from "../settingsControls";
+import { dialogCard, dialogCheckRow, dialogSection } from "../settingsLayout";
 
 export function unitsSection(): HTMLElement {
   const project = store.project!;
-  const wrap = section(t("settings.unitsTitle"), t("settings.unitsNote"));
-  const row = el("div", "field-row");
+  const wrap = dialogSection(t("settings.unitsTitle"), t("settings.unitsNote"));
+  const card = dialogCard();
 
-  const length = el("select", "select");
+  const length = el("select", "d-select");
   length.setAttribute("aria-label", t("settings.lengthUnitAria"));
   for (const unit of LENGTH_UNITS) {
     length.append(
@@ -24,7 +25,7 @@ export function unitsSection(): HTMLElement {
     }, "change");
   });
 
-  const area = el("select", "select");
+  const area = el("select", "d-select");
   area.setAttribute("aria-label", t("settings.areaUnitAria"));
   for (const unit of AREA_UNITS) {
     area.append(option(unit.id, unit.label, unit.id === project.settings.areaUnit));
@@ -35,15 +36,20 @@ export function unitsSection(): HTMLElement {
     }, "change");
   });
 
-  row.append(field(t("settings.length"), length), field(t("settings.area"), area));
-  wrap.append(row);
-  wrap.append(
-    checkRow(t("settings.smartLength"), project.settings.smartLengthUnits, (checked) => {
-      store.mutate((project) => {
-        updateProjectSettings(project, { smartLengthUnits: checked });
-      }, "change");
-    }),
+  card.append(
+    settingRow(t("settings.length"), "", length),
+    settingRow(t("settings.area"), "", area),
+    dialogCheckRow(
+      t("settings.smartLength"),
+      project.settings.smartLengthUnits,
+      (checked) => {
+        store.mutate((project) => {
+          updateProjectSettings(project, { smartLengthUnits: checked });
+        }, "change");
+      },
+      { help: t("settings.smartLengthNote") },
+    ),
   );
-  wrap.append(el("p", "settings-note", t("settings.smartLengthNote")));
+  wrap.append(card);
   return wrap;
 }

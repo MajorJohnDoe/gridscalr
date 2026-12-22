@@ -64,13 +64,13 @@ function seededProject(): Project {
 }
 
 function modal(): HTMLElement {
-  const node = document.querySelector<HTMLElement>(".takeoff-dialog-modal");
+  const node = document.querySelector<HTMLElement>(".takeoff-dialog-window");
   if (!node) throw new Error("the takeoff dialog did not open");
   return node;
 }
 
 function lensButton(label: string): HTMLButtonElement {
-  const node = [...modal().querySelectorAll<HTMLButtonElement>(".takeoff-dialog-tab")].find(
+  const node = [...modal().querySelectorAll<HTMLButtonElement>('.dlg-tab[role="tab"]')].find(
     (entry) => entry.textContent?.trim() === label,
   );
   if (!node) throw new Error(`missing ${label} lens`);
@@ -106,16 +106,30 @@ describe("takeoff dialog lenses", () => {
     void openTakeoffDialog();
 
     expect(modal().getAttribute("aria-labelledby")).toBeTruthy();
-    expect(modal().querySelector(".modal-titles h2")?.textContent).toBe("Takeoff");
+    expect(modal().getAttribute("role")).toBe("dialog");
+    expect(modal().getAttribute("aria-modal")).toBe("false");
+    expect(modal().classList.contains("dlg")).toBe(true);
+    expect(modal().classList.contains("a-workspace")).toBe(true);
+    expect(modal().classList.contains("a-1080")).toBe(true);
+    expect(modal().classList.contains("h-workspace")).toBe(true);
+    expect(document.querySelector(".modal")).toBeNull();
+    expect(modal().querySelector(".dlg-titles h2")?.textContent).toBe("Takeoff");
+    const tablist = modal().querySelector(".dlg-tabs");
+    expect(tablist?.getAttribute("role")).toBe("tablist");
+    expect(tablist?.getAttribute("aria-label")).toBeTruthy();
     expect(
-      [...modal().querySelectorAll(".takeoff-dialog-tab")].map((node) => node.textContent?.trim()),
+      [...modal().querySelectorAll('.dlg-tab[role="tab"]')].map((node) => node.textContent?.trim()),
     ).toEqual(["Overview", "Objects", "Fields", "Tables", "Key figures", "Order"]);
-    expect(lensButton("Overview").getAttribute("aria-current")).toBe("true");
+    expect(lensButton("Overview").getAttribute("aria-selected")).toBe("true");
     expect(lensButton("Overview").classList.contains("is-active")).toBe(true);
-    // The footer Close is the prototype's plain raised button (v8, #565).
-    const close = modal().querySelector<HTMLButtonElement>(".modal-footer .btn");
+    const panels = [...modal().querySelectorAll<HTMLElement>('[role="tabpanel"]')];
+    expect(panels).toHaveLength(6);
+    expect(panels.map((panel) => panel.hidden)).toEqual([false, true, true, true, true, true]);
+    // The footer Close is the prototype's plain secondary button (v8, #565).
+    const close = modal().querySelector<HTMLButtonElement>(".dlg-foot .d-btn");
     expect(close?.textContent?.trim()).toBe("Close");
-    expect(close?.classList.contains("btn-primary")).toBe(false);
+    expect(close?.classList.contains("is-primary")).toBe(false);
+    expect(modal().querySelector(".btn-primary")).toBeNull();
     expect(modal().querySelector(".takeoff-dialog-overview")).toBeTruthy();
     // The shared KPI cards and the order headline numbers are live views.
     expect(modal().querySelectorAll(".schedules-card").length).toBeGreaterThan(0);
@@ -174,14 +188,14 @@ describe("takeoff dialog lenses", () => {
       ".schedules-card-doors .schedules-card-configure",
     )!;
     doorsConfigure.click();
-    expect(lensButton("Objects").getAttribute("aria-current")).toBe("true");
+    expect(lensButton("Objects").getAttribute("aria-selected")).toBe("true");
     expect(document.activeElement?.getAttribute("aria-label")).toBe("Count type name: Door");
 
     lensButton("Overview").click();
     const wall = store.project!.categories.find((entry) => entry.name === "Wall")!;
     const pen = buttonByAria("Configure waste and rounding for Wall in the Objects view");
     pen.click();
-    expect(lensButton("Objects").getAttribute("aria-current")).toBe("true");
+    expect(lensButton("Objects").getAttribute("aria-selected")).toBe("true");
     expect(document.activeElement?.getAttribute("aria-label")).toBe(
       "Waste percentage override for Wall",
     );
@@ -196,7 +210,7 @@ describe("takeoff dialog lenses", () => {
 
     void openTakeoffDialog();
     buttonByAria("Configure: open the order view for Length").click();
-    expect(lensButton("Order").getAttribute("aria-current")).toBe("true");
+    expect(lensButton("Order").getAttribute("aria-selected")).toBe("true");
     expect(document.activeElement?.classList.contains("quantity-table-wrap")).toBe(true);
   });
 
@@ -220,7 +234,7 @@ describe("takeoff dialog lenses", () => {
     expect(modal().textContent).toContain("1 measurement outside takeoff");
     buttonByAria("Show the 1 measurement outside takeoff").click();
     expect(shown).toHaveBeenCalledTimes(1);
-    expect(document.querySelector(".takeoff-dialog-modal")).toBeNull();
+    expect(document.querySelector(".takeoff-dialog-window")).toBeNull();
   });
 
   it("keeps the overview numbers live behind the non-modal window", () => {
@@ -277,7 +291,9 @@ describe("takeoff dialog view-only", () => {
     )!;
     expect(name.disabled).toBe(true);
     // Search only narrows the read-only list, so it stays usable.
-    expect(modal().querySelector<HTMLInputElement>(".takeoff-object-search")!.disabled).toBe(false);
+    expect(modal().querySelector<HTMLInputElement>(".takeoff-object-search input")!.disabled).toBe(
+      false,
+    );
 
     lensButton("Fields").click();
     const manage = [...modal().querySelectorAll<HTMLButtonElement>("button")].find(

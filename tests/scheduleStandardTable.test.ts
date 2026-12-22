@@ -482,7 +482,8 @@ describe("standard table lifecycle", () => {
     closeActiveModal();
 
     void openTakeoffSettingsDialog({ tab: "tables" });
-    const modal = document.querySelector<HTMLElement>(".modal")!;
+    const modal = document.querySelector<HTMLElement>(".takeoff-settings-window")!;
+    expect(modal).toBeTruthy();
     expect(modal.querySelectorAll(".takeoff-table-row")).toHaveLength(1);
     expect(modal.textContent).toContain("Standard");
   });

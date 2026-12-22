@@ -339,7 +339,6 @@
  * footers and totals take the strong role.
  */
 .modal .settings-section,
-.modal .takeoff-dialog-nav,
 .modal .takeoff-dialog-order-row,
 .modal .schedules-builder-section,
 .modal .schedules-builder-rail,
@@ -402,41 +401,6 @@
 .modal .schedules-group-row td {
   background: var(--dialog-head);
   border-bottom-color: var(--dialog-border-strong);
-}
-
-/*
- * The Objekt table's group rows (v8, #562): the raised panel step spans
- * the whole table and carries the grouping (Mätobjekt / Räknade objekt);
- * there is no pinned Actions column and no per-cell box in a dialog.
- */
-.modal .takeoff-object-table td.takeoff-object-group-cell,
-.modal .takeoff-object-table tbody tr:nth-child(even) td.takeoff-object-group-cell {
-  background: var(--dialog-panel);
-  border-bottom-color: var(--dialog-border-strong);
-}
-
-/*
- * Fält and Schema lens lists (v8, #565): hairline rows on the dialog ground
- * — no zebra bands. Hover takes the raised step, as in the prototype list.
- */
-.modal .takeoff-field-row,
-.modal .takeoff-table-row {
-  padding-inline: 6px;
-  background: transparent;
-  border-bottom-color: var(--dialog-border);
-}
-
-.modal .takeoff-field-row:hover,
-.modal .takeoff-table-row:hover {
-  background: var(--dialog-head);
-}
-
-.modal .takeoff-table-row:focus-within {
-  background: color-mix(
-    in srgb,
-    var(--jade) 14%,
-    color-mix(in srgb, var(--dialog-head) 68%, var(--dialog-inset))
-  );
 }
 
 /* Schedule-builder column rows: zebra step, row tint on hover and focus. */

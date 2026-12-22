@@ -1,0 +1,222 @@
+import assert from "node:assert/strict";
+import {
+  launchBrowser,
+  openDemoProject,
+  openTakeoffDialog,
+  openTakeoffSettings,
+  settlePage,
+  startVite,
+} from "./ui-harness.mjs";
+
+/**
+ * L2 verify pass (#649): exercises Preferences, Project settings, Takeoff
+ * settings and the Mängd workspace in dark and Light Green at 100/150/200 %
+ * scale. Uses the real browser fallback; output is the observable evidence.
+ */
+const port = Number(process.env.GRIDSCALR_VERIFY_PORT ?? 1441);
+const themes = ["steel", "light-green"];
+const scales = [1, 1.5, 2];
+let browser;
+let vite;
+
+async function assertDialogWithinViewport(page, selector, label) {
+  await settlePage(page);
+  const report = await page.evaluate((rootSelector) => {
+    const root = document.querySelector(rootSelector);
+    if (!root) return { error: "missing root" };
+    if (root.querySelector(".modal")) return { error: "legacy .modal DOM inside migrated dlg" };
+    const rect = root.getBoundingClientRect();
+    const body = root.querySelector(".dlg-body");
+    return {
+      left: Math.round(rect.left),
+      top: Math.round(rect.top),
+      right: Math.round(rect.right),
+      bottom: Math.round(rect.bottom),
+      bodyOverflow: body ? body.scrollWidth - body.clientWidth : 0,
+      tabs: root.querySelectorAll('[role="tab"]').length,
+      selected: root.querySelectorAll('[role="tab"][aria-selected="true"]').length,
+      visiblePanels: root.querySelectorAll('[role="tabpanel"]:not([hidden])').length,
+    };
+  }, selector);
+  assert.ok(!report.error, `${label}: ${report.error}`);
+  const viewport = page.viewportSize();
+  assert.ok(
+    report.left >= 0 &&
+      report.top >= 0 &&
+      report.right <= viewport.width &&
+      report.bottom <= viewport.height,
+    `${label}: outside viewport (${report.left},${report.top} → ${report.right},${report.bottom})`,
+  );
+  assert.ok(report.bodyOverflow <= 1, `${label}: body overflows ${report.bodyOverflow}px`);
+  assert.equal(report.selected, 1, `${label}: one active tab`);
+  assert.equal(report.visiblePanels, 1, `${label}: one visible tabpanel`);
+  return report;
+}
+
+async function openPreferences(page) {
+  await page.getByRole("menuitem", { name: "Settings" }).click();
+  await page.getByRole("menuitem", { name: "Preferences…" }).click();
+  const dialog = page.locator(".preferences-window");
+  await dialog.waitFor();
+  return dialog;
+}
+
+async function closeDialog(page, selector) {
+  await page.keyboard.press("Escape");
+  await page.locator(selector).waitFor({ state: "detached" });
+}
+
+try {
+  vite = await startVite({ port });
+  browser = await launchBrowser();
+  for (const theme of themes) {
+    for (const scale of scales) {
+      const viewport = {
+        width: Math.round(1920 / scale),
+        height: Math.round(1080 / scale),
+      };
+      const context = await browser.newContext({
+        viewport,
+        deviceScaleFactor: 1,
+        colorScheme: theme === "light-green" ? "light" : "dark",
+      });
+      const page = await context.newPage();
+      const pageErrors = [];
+      page.on("pageerror", (error) => pageErrors.push(error.message));
+      await openDemoProject(page, { base: vite.base });
+
+      const preferences = await openPreferences(page);
+      await preferences.getByLabel("Theme").selectOption(theme);
+      await page.waitForFunction((id) => document.documentElement.dataset.theme === id, theme);
+      const prefsReport = await assertDialogWithinViewport(
+        page,
+        ".preferences-window",
+        `${theme} ${scale}x Preferences`,
+      );
+      assert.equal(prefsReport.tabs, 6);
+      await preferences.locator('.d-cat[data-section="data"]').click();
+      await preferences.locator('[data-settings-panel="data"]').waitFor({ state: "visible" });
+      const data = await page.evaluate(() => {
+        const root = document.querySelector(".preferences-window");
+        const switches = [...root.querySelectorAll('button[role="switch"]')];
+        const segmented = [...root.querySelectorAll(".segmented-btn")];
+        return {
+          switches: switches.length,
+          segmented: segmented.length,
+          switchSizes: switches.map((node) => {
+            const box = node.getBoundingClientRect();
+            return `${Math.round(box.width)}x${Math.round(box.height)}`;
+          }),
+          segmentedSizes: segmented.map((node) => {
+            const box = node.getBoundingClientRect();
+            return `${Math.round(box.width)}x${Math.round(box.height)}`;
+          }),
+        };
+      });
+      assert.equal(data.switches, 2, `${theme} ${scale}x Data switches`);
+      assert.equal(data.segmented, 3, `${theme} ${scale}x Data segmented buttons`);
+      const dataReport = await assertDialogWithinViewport(
+        page,
+        ".preferences-window",
+        `${theme} ${scale}x Preferences Data`,
+      );
+      assert.equal(dataReport.tabs, 6);
+      await closeDialog(page, ".preferences-window");
+
+      await page.keyboard.press("Control+,");
+      const projectSettings = page.locator(".project-settings-window");
+      await projectSettings.waitFor();
+      const settingsReport = await assertDialogWithinViewport(
+        page,
+        ".project-settings-window",
+        `${theme} ${scale}x Project settings`,
+      );
+      assert.equal(settingsReport.tabs, 5);
+      await projectSettings.locator('.d-cat[data-section="measurements"]').click();
+      await projectSettings.locator('[data-settings-panel="measurements"]').waitFor({
+        state: "visible",
+      });
+      const checkboxes = await page.evaluate(() => {
+        const rows = [...document.querySelectorAll(".project-settings-window .settings-check-row")];
+        return rows.map((row) => {
+          const input = row.querySelector('input[type="checkbox"]');
+          if (!input) return null;
+          const box = input.getBoundingClientRect();
+          return {
+            check: row.classList.contains("d-check"),
+            width: Math.round(box.width * 10) / 10,
+            height: Math.round(box.height * 10) / 10,
+            accent: getComputedStyle(input).accentColor,
+          };
+        });
+      });
+      assert.ok(checkboxes.length >= 2, `${theme} ${scale}x measurement check rows`);
+      for (const entry of checkboxes) {
+        assert.ok(entry?.check, `${theme} ${scale}x check row should carry d-check`);
+        assert.ok(entry.width >= 15 && entry.width <= 20, `${entry.width}px checkbox`);
+        assert.ok(entry.height >= 15 && entry.height <= 20, `${entry.height}px checkbox`);
+      }
+      await closeDialog(page, ".project-settings-window");
+
+      await openTakeoffSettings(page, 0);
+      const hubReport = await assertDialogWithinViewport(
+        page,
+        ".takeoff-settings-window",
+        `${theme} ${scale}x Takeoff settings`,
+      );
+      assert.equal(hubReport.tabs, 4);
+      const counts = await page.evaluate(() =>
+        [...document.querySelectorAll(".takeoff-settings-window .dlg-tab .dlg-count")].map(
+          (node) => node.textContent,
+        ),
+      );
+      assert.equal(counts.length, 4);
+      for (const value of counts) assert.match(value ?? "", /^\d+$/);
+      for (const section of ["fields", "tables", "cards", "objects"]) {
+        await page.locator(`.takeoff-settings-window [data-section="${section}"]`).click();
+        await page.locator(`.takeoff-settings-window [data-tab-panel="${section}"]`).waitFor({
+          state: "visible",
+        });
+      }
+      await closeDialog(page, ".takeoff-settings-window");
+
+      await openTakeoffDialog(page);
+      const takeoff = await assertDialogWithinViewport(
+        page,
+        ".takeoff-dialog-window",
+        `${theme} ${scale}x Mängd`,
+      );
+      assert.equal(takeoff.tabs, 6);
+      await page.locator('.takeoff-dialog-window [data-section="order"]').click();
+      await page.locator('.takeoff-dialog-window [data-lens-panel="order"]').waitFor({
+        state: "visible",
+      });
+      await page.locator('.takeoff-dialog-window [data-section="overview"]').click();
+      await page.locator('.takeoff-dialog-window [data-lens-panel="overview"]').waitFor({
+        state: "visible",
+      });
+      await assertDialogWithinViewport(
+        page,
+        ".takeoff-dialog-window",
+        `${theme} ${scale}x Mängd after lens switch`,
+      );
+      await closeDialog(page, ".takeoff-dialog-window");
+
+      assert.deepEqual(pageErrors, [], `${theme} ${scale}x page errors`);
+      console.log(
+        `verify-l2: theme=${theme} scale=${Math.round(scale * 100)}% viewport=${viewport.width}x${viewport.height} ` +
+          `surfaces=4 prefsTabs=${prefsReport.tabs} projectTabs=${settingsReport.tabs} hubTabs=${hubReport.tabs} ` +
+          `takeoffTabs=${takeoff.tabs} dataSwitches=${data.switchSizes.join(",")} ` +
+          `dataSegmented=${data.segmentedSizes.join(",")} checkbox=${checkboxes[0].width}x${checkboxes[0].height} ` +
+          `accent=${checkboxes[0].accent} counts=${counts.join(",")}`,
+      );
+      await context.close();
+    }
+  }
+} catch (error) {
+  console.error(error instanceof Error ? error.message : error);
+  process.exitCode = 1;
+} finally {
+  if (browser) await browser.close();
+  if (vite) await vite.stop();
+}

@@ -42,8 +42,12 @@ export interface DialogOptions {
   navMode?: DlgNavMode;
   /** Accessible label for the V5 tablist/rail. */
   navLabel?: string;
+  /** Optional uppercase group label above a side category rail. */
+  sideLabel?: string;
   /** Initially active V5 section id; defaults to the first section. */
   activeSection?: string;
+  /** Called whenever the active V5 section changes, including initial render. */
+  onSectionSelect?: (id: string) => void;
 }
 
 export type DlgOptions = Omit<DialogOptions, "body" | "design"> & { body?: HTMLElement };
@@ -129,8 +133,10 @@ function openWindow(options: WindowOptions, variant: "modal" | "dlg"): Promise<s
       navigation = createDlgNavigation({
         mode,
         label: options.navLabel ?? options.title,
+        sideLabel: options.sideLabel,
         sections: options.sections,
         initialId: options.activeSection,
+        onSelect: options.onSectionSelect,
       });
       if (mode !== "tabs") body.classList.add("flush");
       body.append(navigation.content);

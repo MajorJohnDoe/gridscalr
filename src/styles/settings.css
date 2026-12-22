@@ -1,74 +1,15 @@
 /*
- * Settings and preferences dialogs: the category pane, its always-visible
- * scrollbar, section cards and the shared badges and list rows.
+ * Settings-family building blocks shared by Preferences, Project settings and
+ * the takeoff hub. The V5 shell, cards and rows live in the shared dialog
+ * stylesheets; this file keeps the section/control helpers and the legacy
+ * classes still read by dialogs waiting for migration.
  */
-
-.dialog-scroll {
-  position: relative;
-  display: flex;
-  min-height: 0;
-}
-
-.dialog-pane {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-height: 0;
-  overflow-y: auto;
-  padding-right: 16px;
-  scrollbar-width: none;
-}
-
-.dialog-pane::-webkit-scrollbar {
-  display: none;
-}
-
-.dialog-pane > * {
-  flex: 0 0 auto;
-}
-
-.dialog-scrollbar {
-  position: absolute;
-  top: 0;
-  right: 2px;
-  bottom: 0;
-  width: 9px;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.06);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.12s;
-}
-
-.dialog-scroll.is-scrollable .dialog-scrollbar {
-  opacity: 1;
-  pointer-events: auto;
-}
-
-.dialog-scrollbar-thumb {
-  position: absolute;
-  top: 0;
-  left: 1px;
-  right: 1px;
-  min-height: 28px;
-  border-radius: 5px;
-  background: var(--scrollbar-hover, #5e666d);
-  cursor: grab;
-}
-
-.dialog-scrollbar-thumb:hover {
-  background: var(--muted-2);
-}
-
-.dialog-scrollbar-thumb:active {
-  cursor: grabbing;
-}
 
 .settings-intro {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
+  min-width: 0;
 }
 
 .settings-intro h3 {
@@ -85,9 +26,7 @@
 /*
  * Unboxed sections (v8, #565): a sentence-case heading and a muted note sit
  * directly on the dialog surface; raised cards and hairline lists inside the
- * section carry the grouping instead of an outer panel. One language for the
- * Mängd lenses, the takeoff hub, Preferences and Project settings, which all
- * build their sections here.
+ * section carry the grouping instead of an outer panel.
  */
 .settings-section {
   display: flex;
@@ -116,7 +55,7 @@
   margin-top: -4px;
 }
 
-.settings-section > .btn {
+.settings-section > .d-btn {
   align-self: flex-start;
 }
 
@@ -128,6 +67,7 @@
   max-width: 72ch;
 }
 
+/* Legacy sub-heading kept for the Tool Chest storage panel and diagnostics. */
 .settings-subtitle {
   margin: 12px 0 2px;
   color: var(--muted-2);
@@ -180,6 +120,13 @@
   gap: 6px;
 }
 
+.settings-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
 .settings-status {
   display: flex;
   flex-wrap: wrap;
@@ -205,79 +152,20 @@
   display: none;
 }
 
-.settings-list {
-  display: flex;
-  flex-direction: column;
-  border-top: 1px solid var(--border-soft);
-}
-
-.settings-list-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--border-soft);
-}
-
-.settings-list-row:last-child {
-  border-bottom: 0;
-  padding-bottom: 0;
-}
-
-.settings-list-name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--text);
-  font-size: 12px;
-}
-
-.settings-list-kind {
-  flex: 0 0 auto;
-  color: var(--muted-2);
-  font-size: 11px;
-}
-
 /* Searchable setting rows with a switch or segmented control (#499). */
-
-.settings-row {
-  display: flex;
-  align-items: center;
-  gap: 6px 16px;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--border-soft);
-}
-
-.settings-row-text {
-  flex: 1;
-  min-width: 0;
-}
-
-.settings-row-title {
-  display: block;
-  color: var(--text);
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.settings-row-help {
-  display: block;
-  color: var(--muted-2);
-  font-size: 11px;
-  line-height: 1.4;
-  margin-top: 2px;
-}
 
 .settings-row-help:empty {
   display: none;
 }
 
-.settings-row-control {
-  flex: 0 0 auto;
-  display: inline-flex;
+.settings-list-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
+
+/* Switches and segmented controls (also used by legacy dialogs). */
 
 .switch {
   width: 40px;
@@ -361,8 +249,61 @@
   cursor: default;
 }
 
+/* V5 controls inside a migrated `.dlg` settings surface. */
+.dlg .color-swatch {
+  border-color: var(--dialog-border);
+  border-radius: var(--radius-control);
+  background: var(--dialog-inset);
+}
+
+.dlg .color-swatch::-webkit-color-swatch {
+  border-radius: var(--radius-small);
+}
+
+.dlg .color-pick {
+  border-color: var(--dialog-border);
+  border-radius: var(--radius-control);
+  background: var(--dialog-inset);
+  color: var(--dialog-text-3);
+}
+
+.dlg .switch {
+  border-radius: var(--radius-pill);
+}
+
+.dlg .segmented {
+  gap: 2px;
+  padding: 2px;
+  border-color: var(--dialog-border);
+  border-radius: var(--radius-control);
+  background: var(--dialog-inset);
+}
+
+.dlg .segmented-btn {
+  min-height: 24px;
+  padding: 3px 9px;
+  border: 0;
+  border-radius: var(--radius-small);
+  background: transparent;
+  color: var(--dialog-text-3);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.dlg .segmented-btn[aria-pressed="true"] {
+  background: var(--dialog-accent);
+  color: var(--dialog-accent-ink);
+}
+
+/* Preferences → Data search, results and footer note. */
+
+.settings-data-cards {
+  margin-top: 12px;
+}
+
 .settings-data-search {
-  max-width: 340px;
+  width: min(340px, 100%);
+  flex: none;
 }
 
 .settings-data-footer {
@@ -380,112 +321,52 @@
   font-size: 12px;
 }
 
-/*
- * Dialog-family chrome (v8, #565): the Mängd workspace, the takeoff hub,
- * Preferences and Project settings share one flat dialog surface — a flat
- * header with a sentence-case subtitle, a 20 px body, a flat footer band and
- * sentence-case field labels. Other dialogs keep their banded chrome.
- */
-.takeoff-dialog-modal .modal-header,
-.takeoff-settings-modal .modal-header,
-.modal-preferences .modal-header,
-.modal-settings .modal-header {
-  align-items: flex-start;
-  padding: 16px 20px 0;
-  border-bottom-color: transparent;
-  background: var(--dialog-shell);
+.settings-logo-preview {
+  max-width: 180px;
+  max-height: 72px;
+  object-fit: contain;
 }
 
-.takeoff-dialog-modal .modal-header h2,
-.takeoff-settings-modal .modal-header h2,
-.modal-preferences .modal-header h2,
-.modal-settings .modal-header h2 {
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 1.3;
-}
+@media (pointer: coarse) {
+  .dlg .color-swatch,
+  .dlg .color-pick {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
 
-.takeoff-dialog-modal .modal-subtitle,
-.takeoff-settings-modal .modal-subtitle,
-.modal-preferences .modal-subtitle,
-.modal-settings .modal-subtitle {
-  margin-top: 2px;
-  color: var(--muted-2);
-  font-size: 12.5px;
-  letter-spacing: normal;
-  text-transform: none;
-}
+  /*
+   * Data-section switches keep their 40 × 24 visual track centred in a
+   * 44 × 44 hit target; the segmented buttons grow to the same square.
+   */
+  .dlg .switch {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: transparent;
+  }
 
-.takeoff-dialog-modal .modal-body,
-.takeoff-settings-modal .modal-body,
-.modal-preferences .modal-body,
-.modal-settings .modal-body {
-  padding: 20px;
-}
+  .dlg .switch .switch-track {
+    box-sizing: border-box;
+    width: 40px;
+    height: 24px;
+    margin: 10px auto;
+    border: 1px solid var(--dialog-border);
+    border-radius: var(--radius-pill);
+    background: var(--dialog-inset);
+  }
 
-.takeoff-dialog-modal .modal-footer,
-.takeoff-settings-modal .modal-footer,
-.modal-preferences .modal-footer,
-.modal-settings .modal-footer {
-  padding: 12px 20px;
-  border-top-color: var(--dialog-border);
-  background: var(--dialog-shell);
-}
+  .dlg .switch[aria-checked="true"] .switch-track {
+    border-color: color-mix(in srgb, var(--dialog-accent) 45%, var(--dialog-border));
+    background: var(--dialog-accent-soft);
+  }
 
-.takeoff-dialog-modal .field-label,
-.takeoff-settings-modal .field-label,
-.modal-preferences .field-label,
-.modal-settings .field-label {
-  color: var(--text);
-  font-size: 12.5px;
-  font-weight: 600;
-  letter-spacing: normal;
-  text-transform: none;
-}
-
-.takeoff-dialog-modal .check-row,
-.takeoff-settings-modal .check-row,
-.modal-preferences .check-row,
-.modal-settings .check-row {
-  padding: 5px 0;
-  margin-top: 0;
-}
-
-/* Section rhythm inside a scrolling category pane: the pane gap plus this
-   margin give the 28 px between unboxed sections; the data cards stack in a
-   plain block, so they carry the full margin. */
-.dialog-pane > .settings-section {
-  margin-bottom: 16px;
-}
-
-.dialog-pane > .settings-section:last-child,
-.settings-data-cards > .settings-section:last-child {
-  margin-bottom: 0;
-}
-
-.settings-data-cards > .settings-section {
-  margin-bottom: 28px;
-}
-
-/* Left navigation (Preferences / Project settings / takeoff hub): the v8
-   side menu keeps its column, with the content starting after a 26 px gap. */
-.modal-preferences .dialog-columns,
-.modal-settings .dialog-columns {
-  grid-template-columns: 204px minmax(0, 1fr);
-  gap: 26px;
-}
-
-.modal-preferences .dialog-nav .dialog-tab,
-.modal-settings .dialog-nav .dialog-tab {
-  padding: 8px 12px;
-  font-size: 13px;
-  line-height: 1.4;
-}
-
-@media (max-width: 700px) {
-  .modal-preferences .dialog-columns,
-  .modal-settings .dialog-columns {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
+  .dlg .segmented-btn {
+    min-width: 44px;
+    min-height: 44px;
   }
 }
