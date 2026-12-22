@@ -4,6 +4,14 @@
  */
 :root {
   --radius: 7px;
+  /* V5 dialog shape scale (docs/dialog-guidelines.md): compact corners.
+     Pills and status chips stay fully rounded. */
+  --radius-shell: 6px;
+  --radius-lg: 5px;
+  --radius-card: 5px;
+  --radius-control: 4px;
+  --radius-small: 3px;
+  --radius-pill: 999px;
   --topbar-h: 40px;
   --status-h: 28px;
   --rail-w: 52px;
@@ -15,8 +23,21 @@
     system-ui,
     -apple-system,
     sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", Consolas, "Liberation Mono", monospace;
   font-size: 13px;
   line-height: 1.4;
+  /* V5 dialog width/height archetypes. Components clamp these to the viewport. */
+  --dialog-width-prompt: 440px;
+  --dialog-width-form: 540px;
+  --dialog-width-standard: 720px;
+  --dialog-width-wide: 780px;
+  --dialog-width-settings: 1000px;
+  --dialog-width-workspace: 1320px;
+  --dialog-width-takeoff: 1080px;
+  --dialog-height-workspace: 700px;
+  --dialog-height-settings: 640px;
+  --dialog-height-help: 600px;
+  --dialog-max-height: 780px;
 
   /* Semantic theme contract. Theme files override these roles or the base values. */
   --surface-app: var(--bg);
@@ -45,14 +66,42 @@
   --dialog-panel: var(--panel-raised);
   --dialog-inset: var(--bg-deep);
   --dialog-head: var(--panel-hover);
+  --dialog-head-grad: linear-gradient(180deg, var(--dialog-head), var(--dialog-panel));
   --dialog-side: var(--panel);
   --dialog-local: var(--warning);
   --dialog-local-soft: color-mix(in srgb, var(--dialog-local) 13%, transparent);
+  --dialog-local-line: color-mix(in srgb, var(--dialog-local) 30%, transparent);
   /* Dialog borders (#557): every palette defines tuned values (steel/light
      in themes/*, the shared dark group below); these defaults only keep an
      unlisted palette sane, at the palette's own border strength. */
   --dialog-border: var(--border);
   --dialog-border-strong: var(--border-hover, var(--border));
+  /* V5 dialog text and semantic roles. All dark palettes get the fixed ramp
+     below; Light Green and Light Grey define tuned values in themes/*. */
+  --dialog-text: var(--text-strong);
+  --dialog-text-2: var(--text);
+  --dialog-text-3: var(--muted);
+  --dialog-accent: var(--jade);
+  --dialog-accent-hover: var(--jade-bright);
+  --dialog-accent-ink: var(--on-accent);
+  --dialog-accent-soft: var(--jade-dim);
+  --dialog-accent-line: color-mix(in srgb, var(--dialog-accent) 34%, transparent);
+  --dialog-danger: var(--danger);
+  --dialog-danger-soft: color-mix(in srgb, var(--dialog-danger) 12%, transparent);
+  --dialog-danger-line: color-mix(in srgb, var(--dialog-danger) 34%, transparent);
+  --dialog-danger-ink: var(--on-accent);
+  --dialog-warn: var(--warning);
+  --dialog-warn-soft: color-mix(in srgb, var(--dialog-warn) 12%, transparent);
+  --dialog-warn-line: color-mix(in srgb, var(--dialog-warn) 30%, transparent);
+  --dialog-success: var(--jade);
+  --dialog-success-soft: color-mix(in srgb, var(--dialog-success) 12%, transparent);
+  --dialog-success-line: color-mix(in srgb, var(--dialog-success) 30%, transparent);
+  --dialog-hover: var(--hover-soft);
+  --dialog-hover-strong: var(--hover-strong);
+  --dialog-shadow: var(--shadow-pop);
+  --dialog-pop: var(--panel-raised);
+  --dialog-scroll: var(--scrollbar);
+  --dialog-scroll-hover: var(--scrollbar-hover);
   --text-primary: var(--text);
   --text-muted: var(--muted);
   --text-subtle: var(--muted-2);
@@ -126,17 +175,41 @@
 :root[data-theme="dark-grey"],
 :root[data-theme="graphite"],
 :root[data-theme="jade"] {
+  /* V5 fixed dark dialog ramp: every dark palette reads as one neutral
+     dialog surface set. Light themes define tuned values in themes/*. */
   --dialog-shell: #2b2f36;
   --dialog-panel: #313740;
   --dialog-inset: #1e2126;
   --dialog-head: #383e48;
-  /* Workspace side rail and warm computer-home marker (v8 mockup). */
+  --dialog-head-grad: linear-gradient(180deg, #3a404a, #343a42);
   --dialog-side: #262a30;
   --dialog-local: #e3c892;
   --dialog-local-soft: rgba(227, 200, 146, 0.13);
-  /* Border roles on the same fixed ramp (border #444B56: 1.36–1.83:1,
-     strong #5A6371: 1.97–2.66:1 against panel/shell/inset; the gate minima
-     in theme-token-rules.mjs follow these shipped v8 values). */
+  --dialog-local-line: rgba(227, 200, 146, 0.3);
   --dialog-border: #444b56;
   --dialog-border-strong: #5a6371;
+  --dialog-text: #f0f2f5;
+  --dialog-text-2: #dadee3;
+  --dialog-text-3: #afb4bf;
+  --dialog-accent: #b8d4f1;
+  --dialog-accent-hover: #d7e8f8;
+  --dialog-accent-ink: #122536;
+  --dialog-accent-soft: rgba(184, 212, 241, 0.13);
+  --dialog-accent-line: rgba(184, 212, 241, 0.34);
+  --dialog-danger: #f8cdcd;
+  --dialog-danger-soft: rgba(248, 205, 205, 0.12);
+  --dialog-danger-line: rgba(248, 205, 205, 0.34);
+  --dialog-danger-ink: #2a1111;
+  --dialog-warn: #f0cc8a;
+  --dialog-warn-soft: rgba(240, 204, 138, 0.12);
+  --dialog-warn-line: rgba(240, 204, 138, 0.3);
+  --dialog-success: #b9e3b0;
+  --dialog-success-soft: rgba(185, 227, 176, 0.12);
+  --dialog-success-line: rgba(185, 227, 176, 0.3);
+  --dialog-hover: rgba(255, 255, 255, 0.06);
+  --dialog-hover-strong: rgba(255, 255, 255, 0.1);
+  --dialog-shadow: 0 26px 70px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --dialog-pop: #30353d;
+  --dialog-scroll: #4b525d;
+  --dialog-scroll-hover: #5a6371;
 }

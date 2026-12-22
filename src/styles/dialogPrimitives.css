@@ -1,0 +1,276 @@
+/*
+ * V5 shared dialog shell (docs/dialog-guidelines.md, issue #649).
+ * Additive to the legacy `.modal` styles: L2–L4 migrate dialogs onto `.dlg`.
+ * Tokens only — no palette literals; radii use the V5 radius tokens
+ * (shell 6 / large-card 5 / control 4 / small 3 / pill 999).
+ * ADR 0017 behaviour (non-modal movable window, header drag, focus return,
+ * Escape routing) is unchanged and owned by `features/dialogHost`.
+ */
+
+.dlg {
+  /* Local semantic aliases keep shared/legacy children on the V5 dialog ramp. */
+  --text: var(--dialog-text-2);
+  --text-strong: var(--dialog-text);
+  --text-primary: var(--dialog-text);
+  --text-muted: var(--dialog-text-2);
+  --text-subtle: var(--dialog-text-3);
+  --muted: var(--dialog-text-3);
+  --muted-2: var(--dialog-text-3);
+  --panel: var(--dialog-panel);
+  --panel-raised: var(--dialog-panel);
+  --panel-hover: var(--dialog-head);
+  --border: var(--dialog-border);
+  --border-soft: var(--dialog-border);
+  --border-hover: var(--dialog-border-strong);
+  --border-default: var(--dialog-border);
+  --bg-deep: var(--dialog-inset);
+  --input-sunken: var(--dialog-inset);
+  --jade: var(--dialog-accent);
+  --jade-bright: var(--dialog-accent-hover);
+  --jade-dim: var(--dialog-accent-soft);
+  --on-accent: var(--dialog-accent-ink);
+  --text-on-accent: var(--dialog-accent-ink);
+  --accent: var(--dialog-accent);
+  --accent-strong: var(--dialog-accent-hover);
+  --accent-soft: var(--dialog-accent-soft);
+  --danger: var(--dialog-danger);
+  --warning: var(--dialog-warn);
+  --status-danger: var(--dialog-danger);
+  --status-warning: var(--dialog-warn);
+  --status-success: var(--dialog-success);
+  --focus-ring: var(--dialog-accent);
+  --hover-soft: var(--dialog-hover);
+  --hover-strong: var(--dialog-hover-strong);
+  --shadow-pop: var(--dialog-shadow);
+  --scrollbar: var(--dialog-scroll);
+  --scrollbar-hover: var(--dialog-scroll-hover);
+
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  width: min(var(--dialog-width-standard), calc(100vw - 16px));
+  max-width: calc(100vw - 16px);
+  max-height: min(var(--dialog-max-height), calc(100vh - 32px));
+  overflow: hidden;
+  border: 1px solid var(--dialog-border-strong);
+  border-radius: var(--radius-shell);
+  background: var(--dialog-shell);
+  color: var(--dialog-text);
+  box-shadow: var(--dialog-shadow);
+  font-size: 13px;
+  line-height: 1.45;
+  animation: modal-in 0.14s ease-out;
+}
+
+.dlg.is-positioned {
+  translate: none;
+}
+
+.dlg.is-dragging {
+  user-select: none;
+}
+
+.dlg.a-prompt {
+  width: min(var(--dialog-width-prompt), calc(100vw - 16px));
+}
+
+.dlg.a-form {
+  width: min(var(--dialog-width-form), calc(100vw - 16px));
+}
+
+.dlg.a-std-wide {
+  width: min(var(--dialog-width-wide), calc(100vw - 16px));
+}
+
+.dlg.a-settings {
+  width: min(var(--dialog-width-settings), calc(100vw - 16px));
+}
+
+.dlg.a-workspace {
+  width: min(var(--dialog-width-workspace), calc(100vw - 16px));
+}
+
+.dlg.a-workspace.a-1080 {
+  width: min(var(--dialog-width-takeoff), calc(100vw - 16px));
+}
+
+.dlg.h-workspace {
+  height: min(var(--dialog-height-workspace), calc(100vh - 32px));
+  min-height: min(620px, calc(100vh - 32px));
+}
+
+.dlg.h-settings {
+  height: min(var(--dialog-height-settings), calc(100vh - 32px));
+}
+
+.dlg.h-help {
+  height: min(var(--dialog-height-help), calc(100vh - 32px));
+}
+
+/* Compact header band: 30 px tile, 15 px title, 10.5 px subtitle, 28 px close. */
+.dlg-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+  padding: 7px 14px;
+  border-bottom: 1px solid var(--dialog-border);
+  background: var(--dialog-head-grad);
+  cursor: move;
+  touch-action: none;
+}
+
+.dlg-head button {
+  cursor: pointer;
+}
+
+.dlg-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--dialog-accent-line);
+  border-radius: var(--radius-card);
+  background: var(--dialog-accent-soft);
+  color: var(--dialog-accent);
+}
+
+.dlg-icon :is(.ic, .icon) {
+  width: 18px;
+  height: 18px;
+}
+
+.dlg-titles {
+  flex: 1;
+  min-width: 0;
+}
+
+.dlg-titles h2 {
+  margin: 0;
+  color: var(--dialog-text);
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.dlg-sub {
+  margin: 1px 0 0;
+  color: var(--dialog-text-3);
+  font-size: 10.5px;
+  font-weight: 400;
+  line-height: 1.3;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.dlg-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+}
+
+.dlg-close {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--dialog-text-3);
+}
+
+.dlg-close:hover {
+  background: var(--dialog-hover-strong);
+  color: var(--dialog-text);
+}
+
+.dlg-tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  flex: none;
+  padding: 0 12px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--dialog-border);
+  background: var(--dialog-shell);
+}
+
+.dlg-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--dialog-text-3);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.dlg-tab:hover {
+  background: var(--dialog-hover);
+  color: var(--dialog-text);
+}
+
+.dlg-tab.is-active {
+  border-bottom-color: var(--dialog-accent);
+  color: var(--dialog-text);
+}
+
+.dlg-count {
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  background: var(--dialog-panel);
+  color: var(--dialog-text-2);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.dlg-body {
+  flex: 1;
+  min-height: 0;
+  padding: 16px 18px 18px;
+  overflow: auto;
+}
+
+.dlg-body.flush {
+  display: flex;
+  padding: 0;
+  overflow: hidden;
+}
+
+.dlg-body.tight {
+  padding-top: 12px;
+}
+
+.dlg-panel[hidden],
+[data-panel][hidden] {
+  display: none !important;
+}
+
+.dlg-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex: none;
+  padding: 9px 14px;
+  border-top: 1px solid var(--dialog-border);
+  background: var(--dialog-side);
+}
+
+.dlg .spacer {
+  flex: 1;
+}

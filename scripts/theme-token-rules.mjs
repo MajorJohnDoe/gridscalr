@@ -33,11 +33,37 @@ export const DIALOG_TOKENS = [
   "--dialog-panel",
   "--dialog-inset",
   "--dialog-head",
+  "--dialog-head-grad",
   "--dialog-side",
-  "--dialog-local",
-  "--dialog-local-soft",
   "--dialog-border",
   "--dialog-border-strong",
+  "--dialog-text",
+  "--dialog-text-2",
+  "--dialog-text-3",
+  "--dialog-accent",
+  "--dialog-accent-hover",
+  "--dialog-accent-ink",
+  "--dialog-accent-soft",
+  "--dialog-accent-line",
+  "--dialog-danger",
+  "--dialog-danger-soft",
+  "--dialog-danger-line",
+  "--dialog-danger-ink",
+  "--dialog-warn",
+  "--dialog-warn-soft",
+  "--dialog-warn-line",
+  "--dialog-success",
+  "--dialog-success-soft",
+  "--dialog-success-line",
+  "--dialog-local",
+  "--dialog-local-soft",
+  "--dialog-local-line",
+  "--dialog-hover",
+  "--dialog-hover-strong",
+  "--dialog-shadow",
+  "--dialog-pop",
+  "--dialog-scroll",
+  "--dialog-scroll-hover",
 ];
 
 /**
@@ -92,18 +118,11 @@ export const REQUIRED = [
   "--toolchest-panel",
   "--toolchest-header",
   "--toolchest-rail",
-  /* Dialog surface hierarchy (#554/#556): Steel, Medium Grey and the light
-     palettes define their own steps; the shared dark palettes get theirs
-     from the fixed ramp block in tokens.css (merged by checkThemeTokens). */
-  "--dialog-shell",
-  "--dialog-panel",
-  "--dialog-inset",
-  "--dialog-head",
-  "--dialog-side",
-  "--dialog-local",
-  "--dialog-local-soft",
-  "--dialog-border",
-  "--dialog-border-strong",
+  /* Dialog surface hierarchy (#554/#556) and the V5 semantic roles (#649):
+     Steel, Medium Grey and the light palettes define their own steps; the
+     shared dark palettes get theirs from the fixed ramp block in tokens.css
+     (merged by checkThemeTokens). */
+  ...DIALOG_TOKENS,
   "--chrome-topbar",
   "--chrome-rail",
   /* The canvas and welcome glows read this token without a literal fallback. */
@@ -190,8 +209,45 @@ const PAIRS = [
   ["--dialog-local", "--dialog-panel", 4.5],
   ["--dialog-local", "--dialog-inset", 4.5],
   ["--dialog-local", "--dialog-side", 4.5],
+  ["--dialog-local", "--dialog-pop", 4.5],
   ["--text-strong", "--dialog-panel", 4.5],
   ["--text-strong", "--dialog-head", 4.5],
+  /* V5 dialog text and semantic roles (#649): all dark palettes share the
+     fixed ramp; Light Green and Light Grey tune their own values. Transparent
+     line/wash roles are not solid hex pairs, so they are checked by component
+     tests, while every solid text/status/ink pair is pinned here. */
+  ["--dialog-text", "--dialog-shell", 4.5],
+  ["--dialog-text", "--dialog-panel", 4.5],
+  ["--dialog-text", "--dialog-inset", 4.5],
+  ["--dialog-text", "--dialog-head", 4.5],
+  ["--dialog-text", "--dialog-side", 4.5],
+  ["--dialog-text", "--dialog-pop", 4.5],
+  ["--dialog-text-2", "--dialog-shell", 4.5],
+  ["--dialog-text-2", "--dialog-panel", 4.5],
+  ["--dialog-text-2", "--dialog-inset", 4.5],
+  ["--dialog-text-2", "--dialog-head", 4.5],
+  ["--dialog-text-2", "--dialog-side", 4.5],
+  ["--dialog-text-2", "--dialog-pop", 4.5],
+  ["--dialog-text-3", "--dialog-shell", 4.5],
+  ["--dialog-text-3", "--dialog-panel", 4.5],
+  ["--dialog-text-3", "--dialog-inset", 4.5],
+  ["--dialog-text-3", "--dialog-head", 4.5],
+  ["--dialog-text-3", "--dialog-side", 4.5],
+  ["--dialog-text-3", "--dialog-pop", 4.5],
+  ["--dialog-accent", "--dialog-shell", 4.5],
+  ["--dialog-accent", "--dialog-panel", 4.5],
+  ["--dialog-accent", "--dialog-pop", 4.5],
+  ["--dialog-accent-ink", "--dialog-accent", 4.5],
+  ["--dialog-danger", "--dialog-shell", 4.5],
+  ["--dialog-danger", "--dialog-panel", 4.5],
+  ["--dialog-danger", "--dialog-pop", 4.5],
+  ["--dialog-danger-ink", "--dialog-danger", 4.5],
+  ["--dialog-warn", "--dialog-shell", 4.5],
+  ["--dialog-warn", "--dialog-panel", 4.5],
+  ["--dialog-warn", "--dialog-pop", 4.5],
+  ["--dialog-success", "--dialog-shell", 4.5],
+  ["--dialog-success", "--dialog-panel", 4.5],
+  ["--dialog-success", "--dialog-pop", 4.5],
   /* Dialog borders (#557, v8 ramp #562): a border is drawn between two
      neighbouring surfaces, so each role must stay visible against shell,
      panel and inset alike — never only against the surface it happens to
@@ -451,6 +507,29 @@ export function checkThemeTokens(theme, css, sharedDialogTokens) {
       issues.push(
         `${theme}: --scrollbar-active on ${surface} is ${activeRatio.toFixed(2)}:1, not stronger than --scrollbar-hover at ${hoverRatio.toFixed(2)}:1`,
       );
+    }
+  }
+
+  // The V5 dialog header gradient carries the dialog title and tertiary
+  // metadata on every stop in every palette.
+  const headGrad = tokens.get("--dialog-head-grad");
+  if (headGrad) {
+    const stops = colorsIn(headGrad);
+    if (!stops.length) {
+      issues.push(`${theme}: --dialog-head-grad is not a gradient or colour`);
+    } else {
+      for (const token of ["--dialog-text", "--dialog-text-3"]) {
+        const foreground = parseColor(tokens.get(token));
+        if (!foreground) continue;
+        for (const [index, stop] of stops.entries()) {
+          const ratio = contrastOf(foreground, stop);
+          if (ratio + 0.005 < 4.5) {
+            issues.push(
+              `${theme}: ${token} on --dialog-head-grad stop ${index + 1} is ${ratio.toFixed(2)}:1 (needs 4.5:1)`,
+            );
+          }
+        }
+      }
     }
   }
 

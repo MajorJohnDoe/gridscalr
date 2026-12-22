@@ -781,7 +781,11 @@ safe-initial-focus contract. `tests/takeoffSettingsUi.test.ts` proves a nested
 field editor stacks on the hub and repaints it on return. The accessibility,
 touch-target and UI-scale gates then run against the real non-modal dialogs, and
 `npm run test:docs-capture` opens every captured dialog through its documented
-locator.
+locator. `tests/dialogV5Shell.test.ts` covers the additive V5 `.dlg` shell,
+action hierarchy, destructive focus guard and tab/side/Help navigation with
+keyboard ARIA state; `tests/dialogDesignLanguage.test.ts` pins the V5 token
+contract, radius/size tokens, token-only primitive CSS, docs reconciliation and
+the L1 parity baseline inventory.
 
 ## Accessibility, touch-target, UI-scale and performance gates
 

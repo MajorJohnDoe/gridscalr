@@ -1,0 +1,244 @@
+/*
+ * V5 shared dialog patterns: code blocks, thumbnail grids, export summaries,
+ * layer rows, compare rows and compact two-column forms (issue #649).
+ * Tokens only; radii use the V5 radius tokens.
+ */
+
+.dlg .two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.d-codeblock {
+  margin: 0;
+  padding: 11px 13px;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--dialog-border);
+  border-radius: var(--radius-card);
+  background: var(--dialog-inset);
+  color: var(--dialog-text-2);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+}
+
+.d-thumb-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.d-thumb-grid.compact {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.d-thumb-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+  padding: 7px;
+  border: 1px solid var(--dialog-border);
+  border-radius: var(--radius-card);
+  background: var(--dialog-panel);
+  color: var(--dialog-text-2);
+  cursor: pointer;
+}
+
+.d-thumb-card:hover {
+  border-color: var(--dialog-border-strong);
+}
+
+.d-thumb-card.is-selected {
+  border-color: var(--dialog-accent);
+  box-shadow: 0 0 0 1px var(--dialog-accent);
+}
+
+.d-thumb-check {
+  position: absolute;
+  left: 13px;
+  top: 13px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 19px;
+  height: 19px;
+  border: 1px solid var(--dialog-border-strong);
+  border-radius: var(--radius-small);
+  background: var(--dialog-inset);
+  color: var(--dialog-accent-ink);
+}
+
+.d-thumb-card.is-selected .d-thumb-check {
+  border-color: var(--dialog-accent);
+  background: var(--dialog-accent);
+}
+
+.d-thumb-preview {
+  display: grid;
+  place-items: center;
+  height: 104px;
+  overflow: hidden;
+  border: 1px solid var(--dialog-border);
+  border-radius: var(--radius-control);
+  background-color: var(--dialog-inset);
+  background-image: radial-gradient(var(--dialog-border) 1px, transparent 1px);
+  background-size: 10px 10px;
+}
+
+.d-thumb-grid.compact .d-thumb-preview {
+  height: 68px;
+}
+
+.d-plan-sheet {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: 82%;
+  height: 82%;
+  border: 1px solid var(--dialog-border-strong);
+  border-radius: var(--radius-small);
+  background: var(--dialog-shell);
+  box-shadow: inset 0 0 0 4px var(--dialog-panel);
+  color: var(--dialog-text-2);
+  font-size: 9.5px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.d-plan-sheet small {
+  color: var(--dialog-text-3);
+  font-size: 8px;
+  font-weight: 400;
+}
+
+.d-thumb-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  padding: 0 1px 1px;
+}
+
+.d-thumb-meta strong {
+  color: var(--dialog-text);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.d-thumb-meta small {
+  overflow: hidden;
+  color: var(--dialog-text-3);
+  font-size: 10px;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.d-export-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 224px;
+  gap: 16px;
+}
+
+.d-export-summary {
+  align-self: start;
+  padding: 12px 13px;
+  border: 1px solid var(--dialog-border);
+  border-radius: var(--radius-card);
+  background: var(--dialog-panel);
+}
+
+.d-export-summary h4 {
+  margin: 0 0 8px;
+  color: var(--dialog-text);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.d-export-summary-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px dashed var(--dialog-border);
+  color: var(--dialog-text-3);
+  font-size: 10.5px;
+}
+
+.d-export-summary-row:last-child {
+  border-bottom: 0;
+}
+
+.d-export-summary-row b {
+  color: var(--dialog-text);
+  font-weight: 600;
+  text-align: right;
+}
+
+.d-layer-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 29px;
+  padding: 3px 2px;
+  border-bottom: 1px solid var(--dialog-border);
+  font-size: 12px;
+}
+
+.d-layer-row:last-child {
+  border-bottom: 0;
+}
+
+.d-layer-row .d-grow {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--dialog-text-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.d-layer-row small {
+  color: var(--dialog-text-3);
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+
+.d-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 14px;
+}
+
+.d-diff-add {
+  color: var(--dialog-success);
+}
+
+.d-diff-del {
+  color: var(--dialog-danger);
+}
+
+.d-diff-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 4px;
+  border-bottom: 1px solid var(--dialog-border);
+  font-size: 11.5px;
+}
+
+.d-diff-row:last-child {
+  border-bottom: 0;
+}
+
+.d-diff-row b {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}

@@ -1,0 +1,223 @@
+/*
+ * V5 shared dialog pills, tags, notices, empty states and KPI cards (issue #649).
+ * Tokens only; semantic washes/lines and text roles carry every state.
+ */
+
+.d-pill,
+.d-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid var(--dialog-border);
+  border-radius: var(--radius-pill);
+  background: var(--dialog-panel);
+  color: var(--dialog-text-2);
+  white-space: nowrap;
+}
+
+.d-pill {
+  padding: 2px 7px;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.d-pill.is-accent {
+  border-color: var(--dialog-accent-line);
+  background: var(--dialog-accent-soft);
+  color: var(--dialog-accent);
+}
+
+.d-pill.is-warn {
+  border-color: var(--dialog-warn-line);
+  background: var(--dialog-warn-soft);
+  color: var(--dialog-warn);
+}
+
+.d-pill.is-danger {
+  border-color: var(--dialog-danger-line);
+  background: var(--dialog-danger-soft);
+  color: var(--dialog-danger);
+}
+
+.d-pill.is-success {
+  border-color: var(--dialog-success-line);
+  background: var(--dialog-success-soft);
+  color: var(--dialog-success);
+}
+
+.d-pill.is-local {
+  border-color: var(--dialog-local-line);
+  background: var(--dialog-local-soft);
+  color: var(--dialog-local);
+}
+
+.d-pill.is-neutral {
+  color: var(--dialog-text-3);
+}
+
+.d-tag {
+  padding: 2px 7px;
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+
+.d-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 10px 11px;
+  border: 1px solid var(--dialog-accent-line);
+  border-radius: var(--radius-card);
+  background: var(--dialog-accent-soft);
+  color: var(--dialog-text-2);
+  font-size: 11.5px;
+  line-height: 1.48;
+}
+
+.d-notice > :is(.ic, .icon) {
+  flex: none;
+  margin-top: 2px;
+  color: var(--dialog-accent);
+}
+
+.d-notice strong {
+  color: var(--dialog-text);
+  font-weight: 600;
+}
+
+.d-notice.is-warn {
+  border-color: var(--dialog-warn-line);
+  background: var(--dialog-warn-soft);
+}
+
+.d-notice.is-warn > :is(.ic, .icon) {
+  color: var(--dialog-warn);
+}
+
+.d-notice.is-danger {
+  border-color: var(--dialog-danger-line);
+  background: var(--dialog-danger-soft);
+}
+
+.d-notice.is-danger > :is(.ic, .icon) {
+  color: var(--dialog-danger);
+}
+
+.d-notice.is-success {
+  border-color: var(--dialog-success-line);
+  background: var(--dialog-success-soft);
+}
+
+.d-notice.is-success > :is(.ic, .icon) {
+  color: var(--dialog-success);
+}
+
+.d-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 24px 16px;
+  border: 1px dashed var(--dialog-border-strong);
+  border-radius: var(--radius-card);
+  background: var(--dialog-inset);
+  color: var(--dialog-text-3);
+  font-size: 11.5px;
+  text-align: center;
+}
+
+.d-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  margin-bottom: 2px;
+  border: 1px solid var(--dialog-border);
+  border-radius: var(--radius-card);
+  background: var(--dialog-panel);
+  color: var(--dialog-text-3);
+}
+
+.d-empty strong {
+  color: var(--dialog-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.d-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 11px;
+}
+
+.d-kpi {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  min-width: 0;
+  padding: 13px 14px;
+  border: 1px solid var(--dialog-border);
+  border-radius: var(--radius-lg);
+  background: var(--dialog-panel);
+}
+
+.d-kpi-label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--dialog-text-3);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.d-kpi-value {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  margin-top: 2px;
+  color: var(--dialog-text);
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  line-height: 1.2;
+}
+
+.d-kpi-value small {
+  color: var(--dialog-text-3);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.d-kpi-note {
+  color: var(--dialog-text-3);
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+
+.d-kpi-note.is-warn {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  color: var(--dialog-warn);
+}
+
+.d-kpi-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 5px;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: var(--dialog-accent);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.d-kpi-link:hover {
+  color: var(--dialog-accent-hover);
+  text-decoration: underline;
+}

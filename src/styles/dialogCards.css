@@ -1,0 +1,265 @@
+/*
+ * V5 shared dialog cards, rows and tables (issue #649).
+ * Tokens only; radii follow the V5 radius scale (card 5 / small 3).
+ */
+
+.d-card {
+  overflow: hidden;
+  border: 1px solid var(--dialog-border);
+  border-radius: var(--radius-card);
+  background: var(--dialog-panel);
+}
+
+.d-card-pad {
+  padding: 12px 13px;
+}
+
+.d-card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 13px;
+  border-bottom: 1px solid var(--dialog-border);
+  color: var(--dialog-text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.d-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  min-height: 46px;
+  padding: 9px 13px;
+  border-bottom: 1px solid var(--dialog-border);
+}
+
+.d-row:last-child {
+  border-bottom: 0;
+}
+
+.d-row.is-inset {
+  background: var(--dialog-inset);
+}
+
+.d-row-text {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.d-row-title {
+  display: block;
+  color: var(--dialog-text);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.d-row-help {
+  display: block;
+  max-width: 74ch;
+  margin-top: 2px;
+  color: var(--dialog-text-3);
+  font-size: 10.5px;
+  line-height: 1.45;
+}
+
+.d-row-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.d-row-control .d-input,
+.d-row-control .d-select {
+  width: 230px;
+  max-width: 100%;
+  height: 30px;
+}
+
+.d-row-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.d-hair {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.d-hair-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  min-height: 36px;
+  padding: 8px 4px;
+  border-bottom: 1px solid var(--dialog-border);
+}
+
+.d-hair-row:last-child {
+  border-bottom: 0;
+}
+
+.d-hair-label {
+  flex: 1 1 190px;
+  min-width: 0;
+  color: var(--dialog-text-2);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.d-hair-row .d-strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.d-table-wrap {
+  overflow: hidden;
+  border: 1px solid var(--dialog-border);
+  border-radius: var(--radius-card);
+  background: var(--dialog-inset);
+}
+
+.d-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11.5px;
+}
+
+.d-table th {
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--dialog-border);
+  background: var(--dialog-head);
+  color: var(--dialog-text-3);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.d-table td {
+  padding: 7px 10px;
+  border-bottom: 1px solid color-mix(in srgb, var(--dialog-border) 62%, transparent);
+  color: var(--dialog-text-2);
+  vertical-align: middle;
+}
+
+.d-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.d-table tr.is-selected td {
+  background: var(--dialog-accent-soft);
+}
+
+.d-table tr.is-selected td:first-child {
+  box-shadow: inset 2px 0 0 var(--dialog-accent);
+}
+
+.d-table td.num,
+.d-table th.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.d-table td.actions {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.d-table .cell-main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.d-table tfoot td {
+  padding: 7px 10px;
+  border-top: 1px solid var(--dialog-border);
+  background: var(--dialog-head);
+  color: var(--dialog-text);
+  font-weight: 600;
+}
+
+.d-table .d-group-row td {
+  background: var(--dialog-head);
+  color: var(--dialog-text-3);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.d-table .d-group-row .dlg-count {
+  float: right;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.d-thumb {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 34px;
+  border: 1px solid var(--dialog-border);
+  border-radius: var(--radius-small);
+  background: var(--dialog-panel);
+  color: var(--dialog-text-3);
+}
+
+.d-thumb.tall {
+  width: 34px;
+  height: 44px;
+}
+
+.d-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.d-list-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  padding: 9px 11px;
+  border: 1px solid var(--dialog-border);
+  border-radius: var(--radius-card);
+  background: var(--dialog-panel);
+  font-size: 12px;
+}
+
+.d-list-row.is-inset {
+  background: var(--dialog-inset);
+}
+
+.d-list-row .d-grow strong {
+  display: block;
+  color: var(--dialog-text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.d-list-row .d-grow small {
+  display: block;
+  margin-top: 1px;
+  color: var(--dialog-text-3);
+  font-size: 10.5px;
+  line-height: 1.4;
+}

@@ -1,0 +1,300 @@
+/*
+ * V5 shared dialog actions and typographic utilities (issue #649):
+ * button hierarchy, links, headings, spacing and help/key caps.
+ * Tokens only; primary is accent-tinted with an accent border, never solid.
+ */
+
+.d-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 5px 11px;
+  border: 1px solid var(--dialog-border);
+  border-radius: var(--radius-control);
+  background: var(--dialog-panel);
+  color: var(--dialog-text);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.d-btn:hover {
+  border-color: var(--dialog-border-strong);
+  background: var(--dialog-head);
+}
+
+/* V5 primary: accent-tinted surface + accent border + light text (never solid). */
+.d-btn.is-primary {
+  border-color: color-mix(in srgb, var(--dialog-accent) 88%, var(--dialog-border));
+  background: color-mix(in srgb, var(--dialog-accent) 14%, var(--dialog-panel));
+  color: var(--dialog-text);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dialog-accent) 10%, transparent);
+}
+
+.d-btn.is-primary:hover {
+  border-color: var(--dialog-accent-hover);
+  background: color-mix(in srgb, var(--dialog-accent) 22%, var(--dialog-panel));
+  color: var(--dialog-text);
+}
+
+.d-btn.is-primary:active {
+  border-color: var(--dialog-accent);
+  background: color-mix(in srgb, var(--dialog-accent) 28%, var(--dialog-panel));
+}
+
+.d-btn.is-ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--dialog-text-2);
+}
+
+.d-btn.is-ghost:hover {
+  background: var(--dialog-hover);
+  color: var(--dialog-text);
+}
+
+.d-btn.is-outline {
+  border-color: var(--dialog-border);
+  background: transparent;
+  color: var(--dialog-text);
+}
+
+.d-btn.is-outline:hover {
+  border-color: var(--dialog-border-strong);
+  background: var(--dialog-hover);
+}
+
+.d-btn.is-danger {
+  border-color: var(--dialog-danger-line);
+  background: var(--dialog-danger-soft);
+  color: var(--dialog-danger);
+}
+
+.d-btn.is-danger:hover {
+  border-color: var(--dialog-danger);
+  background: color-mix(in srgb, var(--dialog-danger) 20%, transparent);
+}
+
+.d-btn.is-solid-danger {
+  border-color: var(--dialog-danger);
+  background: var(--dialog-danger);
+  color: var(--dialog-danger-ink);
+}
+
+.d-btn.is-small {
+  min-height: 25px;
+  padding: 3px 8px;
+  border-radius: var(--radius-small);
+  font-size: 11.5px;
+}
+
+.d-btn.is-icon {
+  width: 28px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0;
+}
+
+.d-btn.is-icon.is-small {
+  width: 24px;
+  height: 24px;
+  min-height: 24px;
+}
+
+.d-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+  pointer-events: none;
+}
+
+.d-iconbtn {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--dialog-text-3);
+}
+
+.d-iconbtn:hover {
+  background: var(--dialog-hover-strong);
+  color: var(--dialog-text);
+}
+
+.d-iconbtn.sm {
+  width: 24px;
+  height: 24px;
+}
+
+.d-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 3px;
+  border: 0;
+  border-radius: var(--radius-small);
+  background: transparent;
+  color: var(--dialog-accent);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.d-link:hover {
+  background: var(--dialog-accent-soft);
+  color: var(--dialog-accent-hover);
+}
+
+.d-link.small {
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.d-section-title {
+  margin: 0;
+  color: var(--dialog-text);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.d-lead {
+  max-width: 92ch;
+  margin: 4px 0 0;
+  color: var(--dialog-text-3);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.d-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.d-head-row h4 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--dialog-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.d-block + .d-block {
+  margin-top: 18px;
+}
+
+.d-inline {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.d-muted {
+  color: var(--dialog-text-3);
+}
+
+.d-small {
+  font-size: 11.5px;
+}
+
+.d-tiny {
+  font-size: 10.5px;
+}
+
+.d-strong {
+  color: var(--dialog-text);
+  font-weight: 600;
+}
+
+.d-grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.d-nowrap {
+  white-space: nowrap;
+}
+
+.d-mt4 {
+  margin-top: 4px;
+}
+.d-mt6 {
+  margin-top: 6px;
+}
+.d-mt8 {
+  margin-top: 8px;
+}
+.d-mt10 {
+  margin-top: 10px;
+}
+.d-mt12 {
+  margin-top: 12px;
+}
+.d-mt16 {
+  margin-top: 16px;
+}
+.d-mb6 {
+  margin-bottom: 6px;
+}
+.d-mb8 {
+  margin-bottom: 8px;
+}
+.d-mb10 {
+  margin-bottom: 10px;
+}
+.d-mb12 {
+  margin-bottom: 12px;
+}
+.d-mb16 {
+  margin-bottom: 16px;
+}
+
+.d-help {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid var(--dialog-border);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--dialog-text-3);
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.d-help:hover {
+  border-color: var(--dialog-accent);
+  background: var(--dialog-accent-soft);
+  color: var(--dialog-text);
+}
+
+.d-kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border: 1px solid var(--dialog-border);
+  border-radius: var(--radius-control);
+  background: var(--dialog-inset);
+  color: var(--dialog-text-3);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+}

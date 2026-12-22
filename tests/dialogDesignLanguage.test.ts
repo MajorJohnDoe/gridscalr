@@ -1,0 +1,284 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+import {
+  DIALOG_TOKENS,
+  THEMES,
+  checkThemeTokens,
+  parseSharedDarkDialogTokens,
+  parseTokens,
+} from "../scripts/theme-token-rules.mjs";
+
+const root = resolve(__dirname, "..");
+
+function read(relativePath: string): string {
+  return readFileSync(resolve(root, relativePath), "utf8");
+}
+
+function stripComments(css: string): string {
+  return css.replace(/\/\*[\s\S]*?\*\//g, "");
+}
+
+function block(css: string, selector: string): string {
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const match = new RegExp(`(?:^|\\n)${escaped}\\s*\\{([^}]*)\\}`).exec(css);
+  if (!match) throw new Error(`Missing CSS rule for ${selector}`);
+  return match[1];
+}
+
+function lineCount(css: string): number {
+  const trimmed = css.endsWith("\n") ? css.slice(0, -1) : css;
+  return trimmed.split("\n").length;
+}
+
+const V5_CSS = [
+  "dialogPrimitives.css",
+  "dialogActions.css",
+  "dialogControls.css",
+  "dialogChoices.css",
+  "dialogCards.css",
+  "dialogStatus.css",
+  "dialogNavigation.css",
+  "dialogPatterns.css",
+  "dialogDetails.css",
+  "dialogWorkspacePatterns.css",
+  "dialogWorkspaceGallery.css",
+] as const;
+
+describe("V5 dialog tokens and shape contract (#649)", () => {
+  it("defines the compact radius scale and target archetypes as tokens", () => {
+    const tokens = parseTokens(read("src/styles/tokens.css"));
+    expect(
+      Object.fromEntries(
+        [
+          "--radius-shell",
+          "--radius-lg",
+          "--radius-card",
+          "--radius-control",
+          "--radius-small",
+          "--radius-pill",
+        ].map((token) => [token, tokens.get(token)]),
+      ),
+    ).toEqual({
+      "--radius-shell": "6px",
+      "--radius-lg": "5px",
+      "--radius-card": "5px",
+      "--radius-control": "4px",
+      "--radius-small": "3px",
+      "--radius-pill": "999px",
+    });
+    expect(tokens.get("--font-mono")).toContain("ui-monospace");
+    const sizes = Object.fromEntries(
+      [
+        "--dialog-width-prompt",
+        "--dialog-width-form",
+        "--dialog-width-standard",
+        "--dialog-width-wide",
+        "--dialog-width-settings",
+        "--dialog-width-workspace",
+        "--dialog-width-takeoff",
+        "--dialog-height-workspace",
+        "--dialog-height-settings",
+        "--dialog-height-help",
+        "--dialog-max-height",
+      ].map((token) => [token, tokens.get(token)]),
+    );
+    expect(sizes).toEqual({
+      "--dialog-width-prompt": "440px",
+      "--dialog-width-form": "540px",
+      "--dialog-width-standard": "720px",
+      "--dialog-width-wide": "780px",
+      "--dialog-width-settings": "1000px",
+      "--dialog-width-workspace": "1320px",
+      "--dialog-width-takeoff": "1080px",
+      "--dialog-height-workspace": "700px",
+      "--dialog-height-settings": "640px",
+      "--dialog-height-help": "600px",
+      "--dialog-max-height": "780px",
+    });
+  });
+
+  it("defines every V5 dialog role in the shared dark ramp and tuned light themes", () => {
+    const shared = parseSharedDarkDialogTokens(read("src/styles/tokens.css"));
+    for (const token of DIALOG_TOKENS) expect(shared.has(token), token).toBe(true);
+    const lightGreen = parseTokens(read("src/styles/themes/light-green.css"));
+    const lightGrey = parseTokens(read("src/styles/themes/light-grey.css"));
+    for (const token of DIALOG_TOKENS) {
+      expect(lightGreen.has(token), `light-green: ${token}`).toBe(true);
+      expect(lightGrey.has(token), `light-grey: ${token}`).toBe(true);
+    }
+    // Fixed dark V5 ramp values and Light Green's approved light steps.
+    expect(shared.get("--dialog-accent")).toBe("#b8d4f1");
+    expect(shared.get("--dialog-danger")).toBe("#f8cdcd");
+    expect(shared.get("--dialog-warn")).toBe("#f0cc8a");
+    expect(shared.get("--dialog-success")).toBe("#b9e3b0");
+    expect(lightGreen.get("--dialog-accent")).toBe("#087c61");
+    expect(lightGreen.get("--dialog-head-grad")).toBe("linear-gradient(180deg, #eef3f9, #e9eff7)");
+    expect(lightGreen.get("--dialog-accent-soft")).toBe("rgba(8, 124, 97, 0.1)");
+    for (const theme of THEMES) {
+      expect(
+        checkThemeTokens(theme, read(`src/styles/themes/${theme}.css`), shared),
+        theme,
+      ).toEqual([]);
+    }
+  });
+
+  it("keeps every V5 stylesheet small, token-only and free of stray radii", () => {
+    const defined = new Set([
+      ...DIALOG_TOKENS,
+      ...[...parseTokens(read("src/styles/tokens.css")).keys()].filter((token) =>
+        token.startsWith("--dialog-"),
+      ),
+    ]);
+    const allowedRadius = /^(?:var\(--radius-[a-z-]+\)|50%|0|inherit)$/;
+    for (const file of V5_CSS) {
+      const css = read(`src/styles/${file}`);
+      expect(lineCount(css), `${file} line budget`).toBeLessThanOrEqual(300);
+      const code = stripComments(css);
+      expect(code, `${file} palette literal`).not.toMatch(
+        /#[0-9a-f]{3,8}\b|\brgba?\s*\(|\bhsla?\s*\(/i,
+      );
+      expect(code, `${file} legacy modal scope`).not.toContain(".modal");
+      expect(code, `${file} marker`).not.toMatch(/flyttbar/i);
+      for (const match of code.matchAll(/border-radius:\s*([^;}]+)/g)) {
+        expect(match[1].trim(), `${file} radius`).toMatch(allowedRadius);
+      }
+      for (const match of code.matchAll(/var\((--dialog-[a-z0-9-]+)\)/g)) {
+        expect(defined.has(match[1]), `${file}: ${match[1]}`).toBe(true);
+      }
+    }
+  });
+
+  it("mounts the compact V5 shell and accent-tinted primary button", () => {
+    const shell = read("src/styles/dialogPrimitives.css");
+    const dlg = block(shell, ".dlg");
+    expect(dlg).toContain("border-radius: var(--radius-shell);");
+    expect(dlg).toContain("background: var(--dialog-shell);");
+    expect(dlg).toContain("box-shadow: var(--dialog-shadow);");
+    expect(dlg).toContain("border: 1px solid var(--dialog-border-strong);");
+    expect(block(shell, ".dlg.a-prompt")).toContain(
+      "width: min(var(--dialog-width-prompt), calc(100vw - 16px));",
+    );
+    expect(block(shell, ".dlg.a-form")).toContain("var(--dialog-width-form)");
+    expect(block(shell, ".dlg.a-std-wide")).toContain("var(--dialog-width-wide)");
+    expect(block(shell, ".dlg.a-settings")).toContain("var(--dialog-width-settings)");
+    expect(block(shell, ".dlg.a-workspace")).toContain("var(--dialog-width-workspace)");
+    expect(block(shell, ".dlg.a-workspace.a-1080")).toContain("var(--dialog-width-takeoff)");
+    expect(block(shell, ".dlg.h-workspace")).toContain("var(--dialog-height-workspace)");
+    expect(block(shell, ".dlg.h-settings")).toContain("var(--dialog-height-settings)");
+    expect(block(shell, ".dlg.h-help")).toContain("var(--dialog-height-help)");
+
+    const head = block(shell, ".dlg-head");
+    expect(head).toContain("padding: 7px 14px;");
+    expect(head).toContain("background: var(--dialog-head-grad);");
+    expect(head).toContain("border-bottom: 1px solid var(--dialog-border);");
+    const iconTile = block(shell, ".dlg-icon");
+    expect(iconTile).toContain("width: 30px;");
+    expect(iconTile).toContain("height: 30px;");
+    expect(iconTile).toContain("border-radius: var(--radius-card);");
+    expect(iconTile).toContain("background: var(--dialog-accent-soft);");
+    expect(block(shell, ".dlg-icon :is(.ic, .icon)")).toContain("width: 18px;");
+    expect(block(shell, ".dlg-titles h2")).toContain("font-size: 15px;");
+    const sub = block(shell, ".dlg-sub");
+    expect(sub).toContain("font-size: 10.5px;");
+    expect(sub).toContain("text-transform: none;");
+    const close = block(shell, ".dlg-close");
+    expect(close).toContain("width: 28px;");
+    expect(close).toContain("height: 28px;");
+    const foot = block(shell, ".dlg-foot");
+    expect(foot).toContain("justify-content: flex-end;");
+    expect(foot).toContain("padding: 9px 14px;");
+    expect(foot).toContain("background: var(--dialog-side);");
+    expect(block(shell, ".dlg-tabs")).toContain("overflow-x: auto;");
+    expect(block(shell, ".dlg-tab.is-active")).toContain(
+      "border-bottom-color: var(--dialog-accent);",
+    );
+
+    const actions = read("src/styles/dialogActions.css");
+    const primary = block(actions, ".d-btn.is-primary");
+    expect(primary).toContain(
+      "background: color-mix(in srgb, var(--dialog-accent) 14%, var(--dialog-panel));",
+    );
+    expect(primary).toContain(
+      "border-color: color-mix(in srgb, var(--dialog-accent) 88%, var(--dialog-border));",
+    );
+    expect(primary).toContain("color: var(--dialog-text);");
+    expect(primary).not.toMatch(/background:\s*var\(--dialog-accent\);/);
+    expect(block(actions, ".d-btn.is-primary:hover")).toContain(
+      "background: color-mix(in srgb, var(--dialog-accent) 22%, var(--dialog-panel));",
+    );
+    expect(block(actions, ".d-btn.is-solid-danger")).toContain("background: var(--dialog-danger);");
+
+    const nav = read("src/styles/dialogNavigation.css");
+    expect(block(nav, ".d-cat-layout")).toContain("grid-template-columns: 216px minmax(0, 1fr);");
+    expect(block(nav, ".d-help-layout")).toContain("grid-template-columns: 196px minmax(0, 1fr);");
+
+    const choices = read("src/styles/dialogChoices.css");
+    expect(block(choices, ".dlg :focus-visible")).toContain(
+      "outline: 2px solid var(--dialog-accent);",
+    );
+    expect(block(choices, ".dlg :focus-visible")).toContain("outline-offset: 1px;");
+    expect(choices).toContain("@media (pointer: coarse)");
+    expect(choices).toContain("min-height: 44px;");
+    expect(choices).toContain("width: 44px;");
+    expect(choices).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(choices).toContain("animation: none !important;");
+  });
+});
+
+describe("V5 dialog documentation and baseline record (#649)", () => {
+  it("records every baseline pair and variant before implementation", () => {
+    const baseline = read("docs/dialog-parity-baseline.md");
+    expect(baseline).toContain("pre-implementation parity baseline");
+    expect(baseline).toContain("**1.0 Hantera verktygslådan");
+    const ids = [
+      "1.1",
+      ...Array.from({ length: 3 }, (_, index) => `2.${index + 1}`),
+      ...Array.from({ length: 14 }, (_, index) => `3.${index + 1}`),
+      ...Array.from({ length: 8 }, (_, index) => `4.${index + 1}`),
+      ...Array.from({ length: 10 }, (_, index) => `5.${index + 1}`),
+      ...Array.from({ length: 4 }, (_, index) => `6.${index + 1}`),
+    ];
+    expect(ids).toHaveLength(40);
+    for (const id of ids) expect(baseline, id).toContain(`**${id} `);
+    expect(baseline).toContain("Variants and shared templates checklist");
+    expect(baseline).toContain("Shared layer gaps (L1 scope)");
+    expect(baseline).toContain("Stage 2 evidence checklist");
+  });
+
+  it("reconciles the published dialog guidelines with the V5 rules", () => {
+    const guidelines = read("docs/dialog-guidelines.md");
+    for (const value of [
+      "6px",
+      "5px",
+      "4px",
+      "3px",
+      "999px",
+      "30 × 30 px",
+      "7px 14px",
+      "15 px",
+      "10.5 px",
+      "440 px",
+      "540 px",
+      "720 px",
+      "780 px",
+      "1000 × 640 px",
+      "1320 × 700 px",
+      "1080 × 700 px",
+      'visible "flyttbar dialog" marker',
+      "tinted",
+    ]) {
+      expect(guidelines, value).toContain(value);
+    }
+    expect(guidelines).not.toContain("38 × 38");
+    expect(guidelines).not.toContain("(proposed)");
+    expect(guidelines).not.toContain("16 px` for workspace");
+    expect(guidelines).not.toContain("Accent fill `--accent`");
+    expect(guidelines.toLowerCase()).toContain("never a solid accent fill");
+  });
+
+  it("lists the V5 primitives in the architecture source map", () => {
+    const architecture = read("docs/architecture.md");
+    for (const file of V5_CSS) expect(architecture, file).toContain(`styles/${file}`);
+  });
+});

@@ -238,6 +238,18 @@ src/
   styles/listDrag.css    shared row-drag insertion line and held-row state
   styles/dialogs.css     dialogs, menus, forms, quantities and preferences
   styles/dialogSurfaces.css drawing export summary and Order quantity surfaces split out of dialogs.css
+  styles/dialogWorkspace.css workspace dialog pilot (legacy 16 px shell, migration debt)
+  styles/dialogPrimitives.css V5 shared .dlg shell, header, tabs, body and footer
+  styles/dialogActions.css V5 .d-btn hierarchy, links, typography and utility helpers
+  styles/dialogControls.css V5 fields, inputs, search, checks and choices
+  styles/dialogChoices.css V5 choice cards, radio rows, segmented controls, focus and input modes
+  styles/dialogCards.css V5 cards, rows, hairline lists and tables
+  styles/dialogStatus.css V5 pills, tags, notices, empty states and KPI cards
+  styles/dialogNavigation.css V5 side category rail, Help chapter TOC, settings sections and prose
+  styles/dialogPatterns.css V5 thumbnail grids, export summaries, diff rows and code blocks
+  styles/dialogDetails.css V5 list/key rows, colour fields and preview details
+  styles/dialogWorkspacePatterns.css V5 workspace rail, filter tree and set rows
+  styles/dialogWorkspaceGallery.css V5 workspace main column, gallery cards and inspector
   styles/projectImport.css project page import picker and source-document groups
   styles/markups.css     Markups panel, revision compare and text search
   styles/help.css        help dialog, search, TOC and image lightbox
@@ -478,7 +490,11 @@ src/
   features/dialogHost/index.ts public surface of the movable, non-modal dialog window host
   features/dialogHost/model.ts pure stacking order, viewport clamping and destructive-target revalidation
   features/dialogHost/controller.ts dialog stack, header drag, focus return and Escape routing
-  features/dialogHost/ui.ts dialog shell construction and the shared confirm, message, text, depth, password and unsaved prompts
+  features/dialogHost/shell.ts legacy .modal and V5 .dlg shell DOM construction
+  features/dialogHost/surface.ts shared dialog window orchestration, validation and legacy/V5 actions
+  features/dialogHost/ui.ts shared confirm, message, text, depth, password and unsaved prompts
+  features/dialogHost/v5Model.ts pure V5 archetype classes, tab/rail rule and roving tab order
+  features/dialogHost/v5Navigation.ts V5 top tabs, side-category and Help chapter navigation
   features/transientOverlay/index.ts public surface of the flyout, menu and popover registry
   features/transientOverlay/model.ts pure monotonic transient order above the dialog band
   features/transientOverlay/controller.ts one Escape route and z-index assignment for every transient surface
