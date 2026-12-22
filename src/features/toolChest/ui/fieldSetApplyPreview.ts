@@ -64,7 +64,9 @@ function snapshotEntityName(
 function blockerNotice(lines: readonly string[]): HTMLElement {
   const content = el("div", "d-stack");
   for (const line of lines) content.append(el("p", "d-error", line));
-  return v5Notice("warn", content, "toolchest-fieldset-blockers");
+  const notice = v5Notice("warn", content, "toolchest-fieldset-blockers");
+  notice.setAttribute("role", "alert");
+  return notice;
 }
 
 function renderCounts(preview: FieldSetToolApplyPreview): HTMLElement | null {

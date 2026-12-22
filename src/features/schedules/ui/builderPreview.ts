@@ -66,7 +66,7 @@ export function createPreview(getProject: () => Project): BuilderPreview {
       total: result.rowCount,
     });
     body.replaceChildren();
-    const table = el("table", "d-table schedules-table schedules-preview-table");
+    const table = el("table", "d-table schedules-preview-table");
     table.style.minWidth = `${Math.max(320, result.columns.length * 84)}px`;
     table.append(scheduleCaption(t("schedules.builder.previewCaption", { name: draft.name })));
     const thead = el("thead");

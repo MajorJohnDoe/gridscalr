@@ -12,6 +12,7 @@ import { deleteField, fieldValueCount, fieldsForScope, moveField } from "../mode
 export interface FieldListOptions {
   scope: FieldScope;
   query?: string;
+  selectedId?: string;
   onEdit: (field: FieldDefinition) => void;
   onChanged: () => void;
 }
@@ -107,18 +108,18 @@ export function fieldList(options: FieldListOptions): HTMLElement {
     }
     visible.forEach((field) => {
       const usage = fieldValueCount(project, field.id).total;
-      const item = el("div", "category-item field-row-item");
-      const row = el("div", "d-row category-row");
+      const row = el("div", "d-row field-row-item");
+      if (options.selectedId === field.id) row.classList.add("is-inset", "is-selected");
       const main = el("div", "d-row-text field-row-main");
       main.append(
         el("span", "d-row-title field-row-name", field.label),
         el(
           "span",
-          "d-row-help category-meta",
+          "d-row-help",
           `${field.key} · ${typeLabel(field)} · ${t("fields.usage", { count: usage })}`,
         ),
       );
-      const actions = el("div", "d-row-actions category-row-actions");
+      const actions = el("div", "d-row-actions");
       const position = scopeFields.indexOf(field);
       const up = iconButton(
         icon("up", 13),
@@ -130,7 +131,7 @@ export function fieldList(options: FieldListOptions): HTMLElement {
           }, "change");
           if (moved) render();
         },
-        "d-iconbtn sm category-action",
+        "d-iconbtn sm",
       );
       up.disabled = position <= 0;
       const down = iconButton(
@@ -143,7 +144,7 @@ export function fieldList(options: FieldListOptions): HTMLElement {
           }, "change");
           if (moved) render();
         },
-        "d-iconbtn sm category-action",
+        "d-iconbtn sm",
       );
       down.disabled = position === scopeFields.length - 1;
       const edit = el("button", "d-btn is-small is-ghost", t("fields.edit"));
@@ -154,12 +155,11 @@ export function fieldList(options: FieldListOptions): HTMLElement {
         icon("trash", 13),
         t("fields.deleteFieldAria", { name: field.label }),
         () => requestDelete(field),
-        "d-iconbtn sm category-action",
+        "d-iconbtn sm",
       );
       actions.append(up, down, edit, remove);
       row.append(main, actions);
-      item.append(row);
-      wrap.append(item);
+      wrap.append(row);
     });
     wrap.append(confirm);
   };

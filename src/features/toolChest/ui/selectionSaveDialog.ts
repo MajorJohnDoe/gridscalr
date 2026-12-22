@@ -140,9 +140,10 @@ export async function openSelectionToolSaveDialog(): Promise<boolean> {
       {
         value: "project",
         title: t("toolChest.setHomeProject"),
+        icon: "folder",
         disabled: !projectWritable,
       },
-      { value: "local", title: t("toolChest.setHomeLocal") },
+      { value: "local", title: t("toolChest.setHomeLocal"), icon: "monitor" },
     ],
     newHome,
     (value) => {

@@ -158,9 +158,10 @@ export async function openSaveToolDialog(): Promise<boolean> {
       {
         value: "project",
         title: t("toolChest.setHomeProject"),
+        icon: "folder",
         disabled: !store.project || store.readOnly,
       },
-      { value: "local", title: t("toolChest.setHomeLocal") },
+      { value: "local", title: t("toolChest.setHomeLocal"), icon: "monitor" },
     ],
     newHome,
     (value) => {

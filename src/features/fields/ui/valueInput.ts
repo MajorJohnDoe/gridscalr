@@ -55,7 +55,7 @@ export function valueControl(options: ValueControlOptions): HTMLElement {
   const checkRowClass = v5 ? "d-check" : "check-row";
   const groupClass = v5 ? "d-check-row-stack" : "check-group";
   const wrap = el("div", "field-value");
-  const row = el("div", `field-value-row${v5 ? " d-input-row" : ""}`);
+  const row = el("div", v5 ? "d-input-row" : "field-value-row");
   const error = el("p", errorClass);
   error.setAttribute("role", "alert");
   error.hidden = true;

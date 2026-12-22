@@ -3,113 +3,6 @@
  * floating drag hint. Theme tokens only.
  */
 
-.mgr-group-radio-list {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.mgr-group-radio {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  padding: 6px 8px;
-  border: 1px solid var(--dialog-border);
-  border-radius: 8px;
-  background: var(--dialog-panel);
-  color: var(--text-primary);
-  font-size: 11.5px;
-  cursor: pointer;
-}
-
-.mgr-group-radio:hover {
-  border-color: var(--dialog-border-strong);
-}
-
-.mgr-group-radio input {
-  accent-color: var(--accent);
-}
-
-.mgr-group-radio span.mgr-muted {
-  margin-left: auto;
-  font-size: 10px;
-}
-
-.mgr-transfer-body .mgr-target-group-label {
-  margin-top: 4px;
-  color: var(--text-subtle);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-}
-
-.mgr-target-list {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  max-height: 180px;
-  overflow-y: auto;
-  padding: 6px;
-  border: 1px solid var(--dialog-border);
-  border-radius: 9px;
-  background: var(--dialog-inset);
-}
-
-.mgr-target-option {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  padding: 5px 6px;
-  border: 1px solid transparent;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--text-primary);
-  cursor: pointer;
-}
-
-.mgr-target-option:hover:not(.is-disabled) {
-  border-color: var(--dialog-border);
-  background: var(--dialog-panel);
-}
-
-.mgr-target-option.is-disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-
-.mgr-target-option input {
-  accent-color: var(--accent);
-}
-
-.mgr-target-text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  flex: 1;
-}
-
-.mgr-target-text strong {
-  font-size: 11.5px;
-  color: var(--text-primary);
-}
-
-.mgr-target-text span {
-  font-size: 10px;
-  color: var(--text-subtle);
-}
-
-.mgr-target-mark {
-  padding: 1px 6px;
-  border: 1px solid var(--dialog-border);
-  border-radius: 999px;
-  color: var(--text-subtle);
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-
 .mgr-drag-hint {
   position: fixed;
   z-index: 3000;
@@ -139,12 +32,6 @@
 
 .mgr-drag-hint[data-kind="files"] {
   border-color: color-mix(in srgb, var(--dialog-border-strong) 75%, var(--accent));
-}
-
-.mgr-group-radio input:focus-visible,
-.mgr-target-option input:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 1px;
 }
 
 @media (max-width: 900px) {

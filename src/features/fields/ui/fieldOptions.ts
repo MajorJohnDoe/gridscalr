@@ -33,7 +33,7 @@ export function fieldOptionsEditor(draft: FieldDraft, onChanged: () => void): HT
           rebuild();
           onChanged();
         },
-        "d-iconbtn sm category-action",
+        "d-iconbtn sm",
       );
       row.append(input, remove);
       list.append(row);

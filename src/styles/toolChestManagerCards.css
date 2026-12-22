@@ -125,7 +125,7 @@
 }
 
 .mgr-tool-table,
-.mgr-table {
+.mgr-table:not(.d-table) {
   width: 100%;
   border-collapse: separate;
   border-spacing: 0;

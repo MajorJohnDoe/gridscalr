@@ -115,7 +115,7 @@ export function fieldSetsPanel(options: FieldSetsPanelOptions): HTMLElement {
     summary.setAttribute("role", "alert");
     summary.hidden = true;
 
-    const actions = el("div", "d-inline field-form-actions");
+    const actions = el("div", "d-card-pad d-inline field-form-actions");
     const cancel = el("button", "d-btn is-small is-ghost", t("common.cancel"));
     cancel.type = "button";
     cancel.addEventListener("click", () => {

@@ -26,7 +26,11 @@ export function customFilters(
 ): void {
   const { project, draft } = ctx;
   const fields = scheduleFieldsForSource(project, draft.source).filter((field) => field.fieldId);
-  const title = el("h4", "schedules-builder-subtitle", t("schedules.builder.customFilters"));
+  const title = el(
+    "h4",
+    "d-label schedules-builder-subtitle",
+    t("schedules.builder.customFilters"),
+  );
   section.append(title);
   if (!fields.length) {
     section.append(el("p", "d-hint schedules-builder-note", t("schedules.builder.noCustomFields")));

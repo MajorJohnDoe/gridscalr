@@ -1,28 +1,15 @@
 /* Verktygslådan raw SVG fallback: explicit action, confirmation warning list,
    native raster preview and raw/raster badge. Theme tokens only. */
 
-.toolchest-svg-result.is-raw-added,
-.toolchest-svg-result.is-raw-candidate {
-  flex-wrap: wrap;
-}
-
-.toolchest-raw-fallback-btn {
+.toolchest-raw-fallback-btn:not(.d-btn) {
   flex: 0 0 auto;
   margin-left: auto;
   min-height: 24px;
 }
 
-.toolchest-raw-fallback-btn:disabled {
+.toolchest-raw-fallback-btn:not(.d-btn):disabled {
   opacity: 0.6;
   cursor: default;
-}
-
-.toolchest-raw-disabled-note {
-  margin: 0;
-  padding: 6px 8px;
-  border-left: 2px solid var(--status-warning);
-  background: var(--surface-sunken);
-  color: var(--text-primary);
 }
 
 .toolchest-raw-dialog {
@@ -54,18 +41,6 @@
   color: var(--text-primary);
 }
 
-.toolchest-raw-preview {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: var(--radius);
-  background: var(--surface-sunken);
-  overflow: hidden;
-}
-
 .toolchest-raw-preview-img {
   display: block;
   max-width: 36px;
@@ -86,7 +61,7 @@
 }
 
 @media (pointer: coarse) {
-  .toolchest-raw-fallback-btn {
+  .toolchest-raw-fallback-btn:not(.d-btn) {
     min-width: 44px;
     min-height: 44px;
   }

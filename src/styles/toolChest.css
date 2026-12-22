@@ -52,7 +52,7 @@
 .toolchest-source-pill:focus-visible,
 .toolchest-setrail-btn:focus-visible,
 .toolchest-tile:focus-visible,
-.toolchest-icon-option:focus-visible {
+.toolchest-icon-option:not(.d-icon-option):focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 1px;
 }
@@ -330,7 +330,7 @@
   margin-top: auto;
 }
 
-.toolchest-badge {
+.toolchest-badge:not(.d-pill) {
   display: inline-flex;
   align-items: center;
   gap: 3px;
@@ -342,7 +342,7 @@
   font-weight: 600;
 }
 
-.toolchest-badge-type {
+.toolchest-badge-type:not(.d-pill) {
   position: absolute;
   top: 4px;
   right: 4px;

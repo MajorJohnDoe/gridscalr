@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { t } from "../src/i18n";
+import { setLanguagePreference, t } from "../src/i18n";
 import {
   createTemplateDocument,
   openRailDialog,
@@ -13,7 +13,14 @@ import { addItem, createProject, defaultDocument, layersForKind } from "../src/m
 import type { MarkupItem, Project } from "../src/model/types";
 import { store } from "../src/state/store";
 import { bulkDuplicatePageDialog, duplicatePageDialog } from "../src/ui/duplicatePageDialog";
-import { button, cleanupL3, control, expectL3Shell, nextFrame } from "./helpers/dialogL3";
+import {
+  button,
+  cleanupL3,
+  control,
+  expectL3Shell,
+  nextFrame,
+  pressEscape,
+} from "./helpers/dialogL3";
 import { pageIdFor, withTestPageIds } from "./helpers/pages";
 
 const NOW = "2026-01-01T00:00:00.000Z";
@@ -145,6 +152,47 @@ describe("L3 editor and page V5 parity (#649)", () => {
         SHEET_FIELD.projectName
       ],
     ).toBe("North wing");
+  });
+
+  it("localizes Bladfält revision and table aria labels in English and Swedish", async () => {
+    const project = makeProject();
+    const sheet = createTemplateDocument("gridscalr.operation-card.data", "A3", "Sheet 1");
+    prefillSheetFields(project, sheet, 1);
+    project.documents.push(sheet);
+    project.pages.push({
+      id: "page_2",
+      documentId: sheet.id,
+      localPage: 1,
+      state: { calibration: createManualCalibration(100) },
+    });
+    store.setProject(project, null);
+    const expectLabels = async () => {
+      const done = openSheetFieldsDialog(2);
+      const root = expectL3Shell(document.querySelector(".sheet-fields-dialog-window"), {
+        className: "sheet-fields-dialog-window",
+        archetype: "a-std",
+        footer: 2,
+      });
+      const revision = root.querySelector<HTMLInputElement>(".sheet-fields-revisions input")!;
+      expect(revision.getAttribute("aria-label")).toBe(
+        `${t("sheet.field.revision", { row: 1 })} · ${t("sheet.label.bet")}`,
+      );
+      const table = root.querySelector<HTMLInputElement>(".sheet-fields-table-card input")!;
+      expect(table.getAttribute("aria-label")).toBe(
+        `${t("sheet.dialog.table")} 1 · ${t("sheet.table.object")}`,
+      );
+      expect(table.getAttribute("aria-label")).not.toContain(":1");
+      pressEscape();
+      await done;
+    };
+    try {
+      await setLanguagePreference("en");
+      await expectLabels();
+      await setLanguagePreference("sv");
+      await expectLabels();
+    } finally {
+      await setLanguagePreference("en");
+    }
   });
 
   it("handles single and bulk Duplicera sida forms, focus, disabled no-scale and results", async () => {

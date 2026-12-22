@@ -32,27 +32,8 @@
   font-size: 10px;
 }
 
-.toolchest-selection-save-dialog {
-  gap: 10px;
-}
-
-.toolchest-selection-summary,
-.toolchest-selection-kinds {
-  margin: 0;
-}
-
-.toolchest-selection-kinds {
-  color: var(--text-muted);
-}
-
 .inspector-action-save-selection {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-}
-
-@media (pointer: coarse) {
-  .toolchest-selection-save-dialog .check-row {
-    min-height: 44px;
-  }
 }

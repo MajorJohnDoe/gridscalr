@@ -1,64 +1,11 @@
 /* Verktygslådan sanitized SVG tools: picker/drop result preview list and
    SVG toolbar button. Theme tokens only. */
 
-.toolchest-svg-results {
-  gap: 8px;
-}
-
-.toolchest-svg-result-list {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  max-height: 320px;
-  overflow-y: auto;
-}
-
-.toolchest-svg-result {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 8px;
-  border: 1px solid var(--border-soft, var(--border));
-  border-radius: var(--radius);
-  background: var(--dialog-panel, var(--surface-raised));
-  color: var(--text-primary);
-  font-size: 12px;
-}
-
-.toolchest-svg-result.is-rejected {
-  border-color: var(--status-warning);
-}
-
-.toolchest-svg-preview {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: var(--radius);
-  background: var(--surface-sunken);
-  overflow: hidden;
-}
-
 .toolchest-svg-preview-img {
   display: block;
   max-width: 36px;
   max-height: 36px;
   object-fit: contain;
-}
-
-.toolchest-svg-result-icon {
-  display: inline-flex;
-  flex: 0 0 auto;
-  color: var(--accent);
-}
-
-.toolchest-svg-result.is-rejected .toolchest-svg-result-icon {
-  color: var(--status-warning);
 }
 
 .toolchest-svg-result-text {

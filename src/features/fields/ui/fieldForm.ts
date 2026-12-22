@@ -1,6 +1,7 @@
 import { t } from "../../../i18n";
 import type { FieldScope, FieldType, Project } from "../../../model/types";
 import { el, option } from "../../../ui/dom";
+import { v5Pill } from "../../dialogHost";
 import type { FieldDraft } from "../model";
 import type { FieldProblem } from "../model";
 import { validateFieldDraft } from "../model";
@@ -43,19 +44,21 @@ export function fieldForm(options: FieldFormOptions): HTMLElement {
   const { project, draft } = options;
   const editing = draft.id !== undefined;
   const wrap = el("div", "d-card field-form");
+  const head = el("div", "d-card-head field-form-head");
+  const title = el(
+    "h4",
+    "d-grow field-form-title",
+    editing ? t("fields.editField") : t("fields.newField"),
+  );
+  const typePill = v5Pill(t(TYPE_KEYS[draft.type]), "accent");
+  typePill.classList.add("field-form-type");
+  head.append(title, typePill);
   const form = el("div", "d-card-pad d-stack field-form-pad");
-  wrap.append(form);
+  wrap.append(head, form);
   const slots = new Map<string, Slot>();
   const summary = el("div", "form-problems");
   summary.setAttribute("role", "alert");
   summary.hidden = true;
-  form.append(
-    el(
-      "h4",
-      "d-section-title field-form-title",
-      editing ? t("fields.editField") : t("fields.newField"),
-    ),
-  );
 
   const addSlot = (property: string, error: HTMLElement, focus: HTMLElement) => {
     slots.set(property, { error, focus });
@@ -189,6 +192,7 @@ export function fieldForm(options: FieldFormOptions): HTMLElement {
 
   const renderDynamic = () => {
     dynamic.replaceChildren();
+    typePill.textContent = t(TYPE_KEYS[draft.type]);
     for (const property of ["unit", "min", "max", "maxLength", "defaultRaw"]) {
       slots.delete(property);
     }

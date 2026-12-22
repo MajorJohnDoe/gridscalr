@@ -286,7 +286,13 @@ describe("tool chest panel", () => {
       archetype: "a-form",
       footer: 2,
     });
-    expect(setDialog.querySelectorAll(".toolchest-home-row .d-choice")).toHaveLength(2);
+    const homeChoices = [
+      ...setDialog.querySelectorAll<HTMLElement>(".toolchest-home-row .d-choice"),
+    ];
+    expect(homeChoices).toHaveLength(2);
+    expect(
+      homeChoices.every((choice) => choice.querySelector('.d-choice-icon svg[aria-hidden="true"]')),
+    ).toBe(true);
     const projectRadio = modal.querySelector<HTMLInputElement>(
       'input[name="toolchest-set-home"][value="project"]',
     )!;
@@ -363,6 +369,11 @@ describe("save tool and dynamic value dialogs", () => {
     const newSetInput = textInputs.find((input) => input.placeholder === "New set name")!;
     expect(newSetInput.closest("label")?.hidden).toBe(false);
     expect(modal.textContent).toContain("Home");
+    expect(
+      modal.querySelectorAll(
+        '.toolchest-home-row .d-choice .d-choice-icon svg[aria-hidden="true"]',
+      ),
+    ).toHaveLength(2);
     expect(modal.querySelector<HTMLInputElement>("input[type=checkbox]")?.checked).toBe(false);
     setInput(nameInput, "Wall preset");
     setInput(newSetInput, "Presets");

@@ -52,6 +52,54 @@
   flex: 1 1 180px;
 }
 
+.dlg [hidden] {
+  display: none !important;
+}
+
+.d-split.fields-split {
+  grid-template-columns: 250px minmax(0, 1fr);
+  align-items: start;
+}
+
+.fields-list-col,
+.fields-editor-host {
+  min-width: 0;
+}
+
+.fields-list-host .field-row-item.is-selected {
+  box-shadow: inset 2px 0 0 var(--dialog-accent);
+}
+
+.field-row-name {
+  overflow: hidden;
+  color: var(--dialog-text);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.field-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.form-problems {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.field-option-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.d-builder-chips:empty {
+  display: none;
+}
+
 .d-builder-split {
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(280px, 0.95fr);
@@ -160,6 +208,7 @@
 }
 
 .d-builder-chip .d-iconbtn {
+  flex: none;
   width: 20px;
   height: 20px;
 }
@@ -236,6 +285,7 @@
 
 @media (max-width: 760px) {
   .d-split-side,
+  .d-split.fields-split,
   .d-builder-split,
   .d-grid-2 {
     grid-template-columns: minmax(0, 1fr);

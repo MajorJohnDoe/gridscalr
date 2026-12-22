@@ -62,6 +62,13 @@ describe("L3 import and source V5 parity (#649)", () => {
       footer: 2,
     });
     expect(root.querySelectorAll('.source-options input[name="sheet-source"]')).toHaveLength(4);
+    const sourceChoices = [...root.querySelectorAll<HTMLElement>(".source-options .d-choice")];
+    expect(sourceChoices).toHaveLength(4);
+    expect(
+      sourceChoices.every((choice) =>
+        choice.querySelector('.d-choice-icon svg[aria-hidden="true"]'),
+      ),
+    ).toBe(true);
     const fields = root.querySelector<HTMLElement>(".source-fields")!;
     expect(fields.hidden).toBe(true);
     const primary = root.querySelector<HTMLButtonElement>(
@@ -98,6 +105,11 @@ describe("L3 import and source V5 parity (#649)", () => {
       footer: 2,
     });
     expect(addRoot.querySelectorAll('.source-options input[name="sheet-source"]')).toHaveLength(3);
+    const addChoices = [...addRoot.querySelectorAll<HTMLElement>(".source-options .d-choice")];
+    expect(addChoices).toHaveLength(3);
+    expect(
+      addChoices.every((choice) => choice.querySelector('.d-choice-icon svg[aria-hidden="true"]')),
+    ).toBe(true);
     chooseRadio(addRoot, "sheet-source", "blank");
     expect(control(addRoot, t("sheet.source.pageName"))?.value).toBe(t("sheet.untitled"));
     addRoot.querySelector<HTMLButtonElement>('.dlg-foot button[data-action="continue"]')!.click();

@@ -30,16 +30,27 @@ export async function chooseProjectSource(
 
   const sourceSection = el("div", "d-stack");
   sourceSection.append(el("span", "d-label", t("sheet.source.kind")));
-  const options: { value: SourceKind; title: string; note: string }[] = [
-    { value: "pdf", title: t("sheet.source.pdf"), note: t("sheet.source.pdfNote") },
-    { value: "sheet", title: t("sheet.source.sheet"), note: t("sheet.source.sheetNote") },
-    { value: "blank", title: t("sheet.source.blank"), note: t("sheet.source.blankNote") },
+  const options: { value: SourceKind; title: string; note: string; icon: string }[] = [
+    { value: "pdf", title: t("sheet.source.pdf"), note: t("sheet.source.pdfNote"), icon: "file" },
+    {
+      value: "sheet",
+      title: t("sheet.source.sheet"),
+      note: t("sheet.source.sheetNote"),
+      icon: "clipboard",
+    },
+    {
+      value: "blank",
+      title: t("sheet.source.blank"),
+      note: t("sheet.source.blankNote"),
+      icon: "layout",
+    },
   ];
   if (mode === "new") {
     options.push({
       value: "empty",
       title: t("sheet.source.emptyProject"),
       note: t("sheet.source.emptyProjectNote"),
+      icon: "folder",
     });
   }
   const sourceList = v5ChoiceGroup<SourceKind>(

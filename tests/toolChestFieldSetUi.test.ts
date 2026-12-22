@@ -327,6 +327,11 @@ describe("field-set tiles and save entry points", () => {
     await nextFrame();
     const toolSetSelect = dialog.querySelector<HTMLSelectElement>("[data-field-set-tool-set]")!;
     setSelect(toolSetSelect, "__new__");
+    expect(
+      dialog.querySelectorAll(
+        '.toolchest-home-row .d-choice .d-choice-icon svg[aria-hidden="true"]',
+      ),
+    ).toHaveLength(2);
     const newSetInput = dialog.querySelector<HTMLInputElement>("[data-field-set-new-set-name]")!;
     newSetInput.value = "Shared";
     newSetInput.dispatchEvent(new Event("input", { bubbles: true }));
@@ -354,6 +359,11 @@ describe("field-set tiles and save entry points", () => {
       "[data-field-set-tool-set]",
     )!;
     setSelect(readOnlySetSelect, "__new__");
+    expect(
+      readOnlyDialog.querySelectorAll(
+        '.toolchest-home-row .d-choice .d-choice-icon svg[aria-hidden="true"]',
+      ),
+    ).toHaveLength(2);
     const radios = [
       ...readOnlyDialog.querySelectorAll<HTMLInputElement>(
         'input[name="toolchest-fieldset-save-home"]',
@@ -419,6 +429,10 @@ describe("field-set apply conflict preview dialog", () => {
     expect(dialog.textContent).toContain(
       "Preview only. Nothing in the project changes until you apply.",
     );
+    const blockers = dialog.querySelector<HTMLElement>(".toolchest-fieldset-blockers");
+    expect(blockers?.getAttribute("role")).toBe("alert");
+    expect(blockers?.classList.contains("d-notice")).toBe(true);
+    expect(blockers?.textContent).toContain("Answer every conflict before applying.");
     expect(dialog.textContent).toContain("Stored snapshot: Fire — 2 fields");
     expect(dialog.textContent).toContain("1 field to create");
     expect(store.project!.fieldDefinitions).toEqual(beforeFields);

@@ -27,6 +27,7 @@ export function openFieldsDialog(): Promise<void> {
   let editing: FieldDraft | null = null;
   let searchQuery = "";
   let navigation: DlgNavigation | undefined;
+  let countPill: HTMLElement | null = null;
   const fieldsPanel = el("section", "d-stack fields-panel");
   const setsPanel = el("section", "d-stack fields-sets-panel");
   const sections: DlgSection[] = [
@@ -36,8 +37,13 @@ export function openFieldsDialog(): Promise<void> {
 
   const updateCounts = () => {
     const project = store.project;
-    if (!project || !navigation) return;
-    navigation.setCount("fields", String(fieldsForScope(project, scope).length));
+    if (!project) return;
+    const fieldCount = fieldsForScope(project, scope).length;
+    if (countPill) {
+      countPill.textContent = t("fields.listNote", { count: fieldCount });
+    }
+    if (!navigation) return;
+    navigation.setCount("fields", String(fieldCount));
     navigation.setCount("sets", String(fieldSetsForScope(project, scope).length));
   };
 
@@ -80,50 +86,61 @@ export function openFieldsDialog(): Promise<void> {
     return applied;
   };
 
+  const listHost = el("div", "fields-list-host");
+  const editorHost = el("div", "fields-editor-host");
+
   const renderList = (): void => {
     const project = store.project;
     if (!project) return;
     clear(listHost);
-    if (editing) {
-      listHost.append(
-        fieldForm({
-          project,
-          draft: editing,
-          onSave,
-          onCancel: () => {
-            editing = null;
-            renderFields();
-          },
-          onSaved: () => {
-            const label = editing?.label.trim() ?? "";
-            const created = editing?.id === undefined;
-            editing = null;
-            toast(
-              created ? t("fields.created", { name: label }) : t("fields.updated", { name: label }),
-            );
-            renderAll();
-          },
-        }),
-      );
-      return;
-    }
     listHost.append(
       fieldList({
         scope,
         query: searchQuery,
+        selectedId: editing?.id,
         onEdit: (field: FieldDefinition) => {
           editing = fieldDraftFor(field);
           renderFields();
         },
         onChanged: () => {
           renderList();
+          renderEditor();
           updateCounts();
         },
       }),
     );
   };
 
-  const listHost = el("div", "fields-list-host");
+  const renderEditor = (): void => {
+    const project = store.project;
+    if (!project) return;
+    if (editing?.id && !project.fieldDefinitions.some((entry) => entry.id === editing?.id)) {
+      editing = null;
+    }
+    clear(editorHost);
+    editorHost.hidden = !editing;
+    if (!editing) return;
+    editorHost.append(
+      fieldForm({
+        project,
+        draft: editing,
+        onSave,
+        onCancel: () => {
+          editing = null;
+          renderFields();
+        },
+        onSaved: () => {
+          const label = editing?.label.trim() ?? "";
+          const created = editing?.id === undefined;
+          editing = null;
+          toast(
+            created ? t("fields.created", { name: label }) : t("fields.updated", { name: label }),
+          );
+          renderAll();
+        },
+      }),
+    );
+  };
 
   const renderFields = (): void => {
     const project = store.project;
@@ -146,6 +163,16 @@ export function openFieldsDialog(): Promise<void> {
 
     const toolbar = el("div", "d-toolbar fields-toolbar");
     toolbar.append(scopeSelect(changeScope));
+    countPill = el(
+      "span",
+      "d-pill fields-count",
+      t("fields.listNote", { count: fieldsForScope(project, scope).length }),
+    );
+    toolbar.append(countPill);
+    fieldsPanel.append(toolbar);
+
+    const split = el("div", "d-split fields-split");
+    const listCol = el("div", "d-stack fields-list-col");
     const search = v5Search(
       t("fields.searchAria"),
       t("fields.searchPlaceholder"),
@@ -156,16 +183,11 @@ export function openFieldsDialog(): Promise<void> {
       searchQuery,
     );
     search.element.classList.add("fields-search");
-    toolbar.append(search.element);
-    const count = el(
-      "span",
-      "d-pill fields-count",
-      t("fields.listNote", { count: fieldsForScope(project, scope).length }),
-    );
-    toolbar.append(count);
-    fieldsPanel.append(toolbar);
-    fieldsPanel.append(listHost);
+    listCol.append(search.element, listHost);
+    split.append(listCol, editorHost);
+    fieldsPanel.append(split);
     renderList();
+    renderEditor();
   };
 
   const renderSets = (): void => {

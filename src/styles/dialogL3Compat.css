@@ -1,0 +1,259 @@
+/*
+ * V5 L3 compatibility overrides (#649): legacy class names still carried by
+ * L3 markup (or non-migrated helpers) that load after the shared V5
+ * primitives. Imported last so these token values win where legacy rules
+ * remain for non-dialog surfaces. Token-only.
+ */
+
+.space-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.schedules-csv-table-wrap {
+  max-height: 32vh;
+  overflow: auto;
+}
+
+.schedules-csv-table {
+  table-layout: fixed;
+}
+
+.schedules-csv-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.schedules-csv-table td {
+  overflow-wrap: anywhere;
+}
+
+.schedules-builder-save-state.is-unsaved {
+  border-color: var(--dialog-warn-line);
+  background: var(--dialog-warn-soft);
+  color: var(--dialog-warn);
+}
+
+.schedules-builder-save-state.is-saved {
+  border-color: var(--dialog-success-line);
+  background: var(--dialog-success-soft);
+  color: var(--dialog-success);
+}
+
+.schedules-builder-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.schedules-builder-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.schedules-builder-subtitle {
+  margin: 4px 0 0;
+}
+
+.schedules-builder-rowmode-note {
+  margin: 0;
+}
+
+.schedules-builder-handle {
+  cursor: grab;
+}
+
+.schedules-builder-filters {
+  gap: 10px;
+}
+
+.schedules-builder-count {
+  margin-left: auto;
+}
+
+.schedules-builder-column-label {
+  height: 24px;
+  min-width: 0;
+  font-size: 11px;
+}
+
+.schedules-builder-eye[aria-pressed="false"] {
+  color: var(--dialog-text-3);
+}
+
+.schedules-builder-multiselect {
+  height: auto;
+  min-height: 56px;
+  font-size: 11px;
+}
+
+.schedules-builder-custom-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.d-builder-rail .schedules-builder-preview {
+  flex: 1;
+  min-height: 0;
+  border: 0;
+  background: transparent;
+}
+
+.takeoff-wizard-step-title {
+  margin: 0 0 10px;
+}
+
+.takeoff-wizard-subtitle {
+  margin: 14px 0 6px;
+}
+
+.takeoff-template-cards {
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 8px;
+}
+
+.takeoff-template-card {
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.takeoff-template-card-title {
+  color: var(--dialog-text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.takeoff-template-card-blurb {
+  color: var(--dialog-text-3);
+  font-size: 10.5px;
+  line-height: 1.45;
+}
+
+.takeoff-template-rows {
+  gap: 6px;
+}
+
+.takeoff-template-row {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.takeoff-wizard-actions {
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+
+.takeoff-wizard-conflict {
+  margin: 8px 0;
+  padding: 8px 10px;
+}
+
+.takeoff-wizard-conflict-option {
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0;
+}
+
+.takeoff-wizard-fieldset {
+  padding: 8px 10px;
+}
+
+.takeoff-wizard-field {
+  margin: 6px 0;
+}
+
+.preflight-section-title {
+  margin: 6px 0 0;
+}
+
+.preflight-document {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.preflight-document.is-missing,
+.preflight-document.is-changed {
+  border-color: var(--dialog-warn-line);
+}
+
+.toolchest-save-summary {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.toolchest-save-type {
+  align-self: flex-start;
+}
+
+.toolchest-icon-option {
+  cursor: pointer;
+}
+
+.toolchest-image-result-list,
+.toolchest-svg-result-list {
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.toolchest-raw-fallback-btn {
+  flex: none;
+  margin-left: auto;
+}
+
+.toolchest-raw-disabled-note {
+  margin: 0;
+}
+
+.toolchest-svg-result.is-raw-added,
+.toolchest-svg-result.is-raw-candidate {
+  flex-wrap: wrap;
+}
+
+.toolchest-fieldset-subtitle {
+  margin: 0 0 4px;
+}
+
+.toolchest-fieldset-conflict {
+  margin: 0 0 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--dialog-border-strong);
+  border-radius: var(--radius-card);
+  background: var(--dialog-inset);
+  color: var(--dialog-text);
+}
+
+.toolchest-fieldset-conflict-kind {
+  color: var(--dialog-text-3);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.toolchest-fieldset-conflict-label {
+  font-weight: 650;
+}
+
+.toolchest-fieldset-conflict-reason {
+  margin: 4px 0;
+  font-size: 12px;
+}
+
+.toolchest-fieldset-conflict-existing {
+  margin: 4px 0 0;
+}
+
+.toolchest-fieldset-conflict-option {
+  align-items: center;
+  margin-top: 2px;
+}

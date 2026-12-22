@@ -89,6 +89,7 @@ export async function openSaveAsTemplateDialog(): Promise<void> {
     "takeoff-template-destination",
     (["project", "library", "both"] as const).map((value) => ({
       value,
+      icon: value === "project" ? "folder" : value === "library" ? "monitor" : "copy",
       title: t(
         value === "project"
           ? "takeoffTemplates.saveAs.destProject"

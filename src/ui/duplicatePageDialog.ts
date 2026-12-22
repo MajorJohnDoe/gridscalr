@@ -25,7 +25,6 @@ function optionChecks(options: {
   onCopyName: (checked: boolean) => void;
   onCopyScale: (checked: boolean) => void;
   onCopyMarkups: (checked: boolean) => void;
-  includeName: boolean;
 }): HTMLElement {
   const card = v5Card();
   const head = document.createElement("div");
@@ -36,14 +35,12 @@ function optionChecks(options: {
   head.append(title);
   const pad = document.createElement("div");
   pad.className = "d-card-pad d-stack";
-  if (options.includeName) {
-    pad.append(
-      v5Check(t("duplicate.copyName"), options.copyName, options.onCopyName, {
-        help: t("duplicate.copyNameNote"),
-        className: "duplicate-copy-name",
-      }).element,
-    );
-  }
+  pad.append(
+    v5Check(t("duplicate.copyName"), options.copyName, options.onCopyName, {
+      help: t("duplicate.copyNameNote"),
+      className: "duplicate-copy-name",
+    }).element,
+  );
   const scale = v5Check(t("duplicate.copyScale"), options.hasScale, options.onCopyScale, {
     help: t("duplicate.copyScaleNote"),
     disabled: !options.hasScale,
@@ -85,7 +82,6 @@ export function duplicatePageDialog(
     copyName: true,
     copyScale: input.hasScale,
     copyMarkups: false,
-    includeName: true,
     onCopyName: (checked) => {
       copyName = checked;
       nameInput.disabled = !checked;
@@ -98,9 +94,7 @@ export function duplicatePageDialog(
       copyMarkups = checked;
     },
   });
-  // The combined option card holds all three copy choices.
-  checks.querySelector(".d-card-pad")?.prepend(nameField);
-  body.append(note, checks);
+  body.append(note, nameField, checks, v5Notice("info", t("duplicate.note")));
 
   return openDlg({
     title: t("duplicate.title"),
@@ -160,7 +154,6 @@ export function bulkDuplicatePageDialog(
       copyName: true,
       copyScale: input.hasScale,
       copyMarkups: false,
-      includeName: false,
       onCopyName: (checked) => {
         copyName = checked;
       },

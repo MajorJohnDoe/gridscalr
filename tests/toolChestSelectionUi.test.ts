@@ -337,6 +337,11 @@ describe("multi-selection save entry points and dialog", () => {
     const setSelect = dialog.querySelector<HTMLSelectElement>("[data-selection-tool-set]")!;
     setSelect.value = "__new__";
     setSelect.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(
+      dialog.querySelectorAll(
+        '.toolchest-home-row .d-choice .d-choice-icon svg[aria-hidden="true"]',
+      ),
+    ).toHaveLength(2);
     setInput(
       dialog.querySelector<HTMLInputElement>("[data-selection-new-set-name]")!,
       "Legacy dialog sets",

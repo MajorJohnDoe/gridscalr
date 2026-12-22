@@ -1,8 +1,4 @@
 /* Replace source page mapping */
-.replace-source {
-  gap: 10px;
-}
-
 .replace-head,
 .replace-row {
   display: grid;
@@ -25,13 +21,6 @@
   padding-right: 4px;
 }
 
-.replace-row {
-  padding: 8px;
-  border: 1px solid var(--border-soft);
-  border-radius: 8px;
-  background: var(--surface-2);
-}
-
 .replace-old {
   display: flex;
   flex-direction: column;
@@ -45,20 +34,15 @@
   white-space: nowrap;
 }
 
-.replace-old-meta {
-  color: var(--text-muted);
-  font-size: 12px;
-}
-
 .replace-preview {
   width: 72px;
   height: 56px;
   object-fit: contain;
-  border-radius: 4px;
-  background: var(--surface-1);
+  border-radius: var(--radius-control);
+  background: var(--dialog-panel);
 }
 
-.page-badge.is-superseded {
+.page-badge.is-superseded:not(.d-pill) {
   background: color-mix(in srgb, var(--status-warning) 22%, transparent);
   color: var(--text-primary);
 }
@@ -70,18 +54,18 @@
   flex-wrap: nowrap;
 }
 
-.page-badge.is-source-changed,
-.page-badge.is-ocr-stale {
+.page-badge.is-source-changed:not(.d-pill),
+.page-badge.is-ocr-stale:not(.d-pill) {
   background: color-mix(in srgb, var(--status-warning) 22%, transparent);
   color: var(--text-primary);
 }
 
-.page-badge.is-ocr-missing {
+.page-badge.is-ocr-missing:not(.d-pill) {
   background: color-mix(in srgb, var(--status-warning) 13%, transparent);
   color: var(--text-primary);
 }
 
-.page-badge.is-scale-locked {
+.page-badge.is-scale-locked:not(.d-pill) {
   background: color-mix(in srgb, var(--jade-bright) 18%, transparent);
   color: var(--text-primary);
 }

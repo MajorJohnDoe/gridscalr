@@ -81,6 +81,12 @@ function revisionGrid(
   }
 
   const columns: RevisionColumn[] = ["bet", "rev", "date", "sign"];
+  const columnLabels: Record<RevisionColumn, string> = {
+    bet: sheetLabels.bet,
+    rev: sheetLabels.rev,
+    date: sheetLabels.date,
+    sign: sheetLabels.sign,
+  };
   for (let row = 1; row <= 4; row += 1) {
     grid.append(el("span", "d-label", String(row)));
     for (const column of columns) {
@@ -90,7 +96,10 @@ function revisionGrid(
       input.maxLength = 500;
       input.value = values[id] ?? "";
       input.dataset.fieldId = id;
-      input.setAttribute("aria-label", t("sheet.field.revision", { row }) + ` · ${column}`);
+      input.setAttribute(
+        "aria-label",
+        `${t("sheet.field.revision", { row })} · ${columnLabels[column]}`,
+      );
       inputs.set(id, input);
       grid.append(input);
     }
@@ -137,7 +146,11 @@ function tableGrid(
       input.maxLength = 500;
       input.value = values[id] ?? "";
       input.dataset.fieldId = id;
-      input.setAttribute("aria-label", `${t("sheet.dialog.table")} ${row}:${column}`);
+      const columnLabel = sheetLabels.table?.[TABLE_COLUMNS[column - 1].key] ?? "";
+      input.setAttribute(
+        "aria-label",
+        `${t("sheet.dialog.table")} ${row}${columnLabel ? ` · ${columnLabel}` : ""}`,
+      );
       inputs.set(id, input);
       grid.append(input);
     }

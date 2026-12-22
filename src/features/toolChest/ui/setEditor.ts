@@ -134,9 +134,10 @@ export async function openSetEditorDialog(
         {
           value: "project",
           title: t("toolChest.setHomeProject"),
+          icon: "folder",
           disabled: !projectAvailable,
         },
-        { value: "local", title: t("toolChest.setHomeLocal") },
+        { value: "local", title: t("toolChest.setHomeLocal"), icon: "monitor" },
       ],
       home,
       (value) => {

@@ -1,6 +1,7 @@
 import { t } from "../../../i18n";
 import type { TakeoffTemplate } from "../../../model/types";
 import { clear, el } from "../../../ui/dom";
+import { icon } from "../../../ui/icons";
 import type { FactoryTakeoffTemplate } from "../factory";
 
 /**
@@ -96,17 +97,19 @@ export function renderWizardStep1(container: HTMLElement, args: WizardStep1Args)
     selectButton.setAttribute("aria-pressed", String(selected));
     selectButton.addEventListener("click", () => args.onSelect({ kind, template }));
     row.append(selectButton);
-    row.append(
-      el(
-        "span",
-        `d-pill takeoff-template-home ${kind === "project" ? "is-accent" : "is-local"}`,
-        t(
-          kind === "project"
-            ? "takeoffTemplates.wizard.homeProject"
-            : "takeoffTemplates.wizard.homeLibrary",
-        ),
+    const homePill = el(
+      "span",
+      `d-pill takeoff-template-home ${kind === "project" ? "is-accent" : "is-local"}`,
+    );
+    homePill.innerHTML = icon(kind === "project" ? "folder" : "monitor", 12);
+    homePill.append(
+      t(
+        kind === "project"
+          ? "takeoffTemplates.wizard.homeProject"
+          : "takeoffTemplates.wizard.homeLibrary",
       ),
     );
+    row.append(homePill);
     if (kind === "project" && args.brokenTemplateIds.has(template.id)) {
       row.append(
         el(
