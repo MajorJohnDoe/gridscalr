@@ -279,6 +279,7 @@ src/
   ui/selectionMenuTakeoff.ts takeoff submenu state and builder for the shared item context menu
   ui/itemIcon.ts         icon lookup shared by Layers and Markups
   ui/symbolColor.ts      shared schematic symbol colour: row icon colour and the Properties colour field
+  ui/colorSwatches.ts    shared dialog colour swatch radio group, picker field and normalized hex readout
   ui/shortcuts.json      single source for tool and application shortcuts
   ui/shortcuts.ts        typed shortcut maps and platform formatting
   ui/toolDefs.ts         tool metadata, shared rail families and last-used family member

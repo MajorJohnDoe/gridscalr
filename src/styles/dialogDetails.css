@@ -57,6 +57,7 @@
 .d-color-field {
   display: inline-flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 7px;
   padding: 6px 9px;
   border: 1px solid var(--dialog-border);
@@ -72,6 +73,125 @@
   height: 16px;
   border: 1px solid var(--dialog-border-strong);
   border-radius: var(--radius-small);
+}
+
+.d-color-hex {
+  color: var(--dialog-text-2);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Shared accessible colour swatch group: radio semantics, visible check mark. */
+.d-color-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.d-color-swatches.has-labels {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 6px;
+}
+
+.d-color-choice {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 2px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  color: var(--dialog-text-2);
+  font-size: 11.5px;
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+.d-color-swatches.has-labels .d-color-choice {
+  justify-content: flex-start;
+  padding: 5px 8px;
+  border-color: var(--dialog-border);
+  background: var(--dialog-panel);
+}
+
+.d-color-choice:hover {
+  border-color: var(--dialog-border-strong);
+}
+
+.d-color-swatches.has-labels .d-color-choice:has(input:checked) {
+  border-color: var(--dialog-accent);
+  background: var(--dialog-accent-soft);
+  box-shadow: inset 2px 0 0 var(--dialog-accent);
+}
+
+.d-color-choice-input {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+}
+
+.d-color-choice .d-color-swatch {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--dialog-border-strong);
+  border-radius: var(--radius-small);
+  background: var(--swatch, var(--dialog-inset));
+}
+
+.d-color-choice.is-none .d-color-swatch {
+  background: linear-gradient(
+    135deg,
+    transparent 45%,
+    var(--dialog-text-3) 45%,
+    var(--dialog-text-3) 55%,
+    transparent 55%
+  );
+}
+
+.d-color-choice:has(input:checked) .d-color-swatch {
+  border-color: var(--dialog-accent);
+  box-shadow: 0 0 0 2px var(--dialog-accent-soft);
+}
+
+.d-color-choice:has(input:focus-visible) .d-color-swatch {
+  outline: 2px solid var(--dialog-accent);
+  outline-offset: 2px;
+}
+
+.d-color-check {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  display: none;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--dialog-accent);
+  border-radius: 50%;
+  background: var(--dialog-shell);
+  color: var(--dialog-accent);
+}
+
+.d-color-choice:has(input:checked) .d-color-check {
+  display: inline-grid;
+}
+
+.d-color-choice-name {
+  min-width: 0;
+  color: var(--dialog-text-2);
+  font-size: 11.5px;
+  font-weight: 600;
 }
 
 .d-ws-preview {

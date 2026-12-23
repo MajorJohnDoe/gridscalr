@@ -33,6 +33,45 @@ describe("V5 dialog CSS contracts (#649)", () => {
     expect(thumb).toContain("outline-offset: 1px;");
   });
 
+  it("suppresses the focus-visible outline only on V5 fields so their accent ring is not doubled", () => {
+    const choices = read("src/styles/dialogChoices.css");
+    const globalAt = choices.indexOf(".dlg :focus-visible {");
+    expect(globalAt).toBeGreaterThanOrEqual(0);
+    const fieldRule =
+      /\.dlg :is\(\.d-input, \.d-select, \.d-textarea\):focus-visible,\s*\.dlg \.d-input-wrap input:focus-visible,\s*\.dlg \.d-search input:focus-visible\s*\{([^}]*)\}/.exec(
+        choices,
+      );
+    expect(fieldRule).toBeTruthy();
+    expect(fieldRule![1]).toContain("outline: none;");
+    expect(choices.indexOf(fieldRule![0])).toBeGreaterThan(globalAt);
+    expect(fieldRule![0]).not.toMatch(/button|d-choice|d-iconbtn/);
+    const controls = read("src/styles/dialogControls.css");
+    for (const selector of [".d-input:focus", ".d-select:focus", ".d-textarea:focus"]) {
+      expect(controls).toContain(selector);
+    }
+    expect(controls).toContain("border-color: var(--dialog-accent);");
+    expect(controls).toContain("box-shadow: 0 0 0 2px var(--dialog-accent-soft);");
+    expect(block(choices, ".dlg :focus-visible")).toContain(
+      "outline: 2px solid var(--dialog-accent);",
+    );
+  });
+
+  it("keeps the shared dialog colour swatches accessible and token-only", () => {
+    const details = read("src/styles/dialogDetails.css");
+    const choice = block(details, ".d-color-choice");
+    expect(choice).toContain("min-width: 24px;");
+    expect(choice).toContain("min-height: 24px;");
+    expect(details).toContain(".d-color-choice:has(input:checked) .d-color-check");
+    expect(details).toContain(".d-color-choice:has(input:focus-visible) .d-color-swatch");
+    expect(details).toContain("background: var(--swatch, var(--dialog-inset));");
+    expect(details).toContain(".d-color-swatches.has-labels .d-color-choice:has(input:checked)");
+    const settings = read("src/styles/settings.css");
+    const coarse = settings.slice(settings.indexOf("@media (pointer: coarse)"));
+    expect(coarse).toContain(".dlg .d-color-choice {");
+    expect(coarse).toContain(".dlg .d-color-choice .d-color-swatch {");
+    expect(coarse).toContain(".dlg .d-color-field {");
+  });
+
   it("matches the V5 code block and footer note rules", () => {
     const patterns = read("src/styles/dialogPatterns.css");
     const codeblock = block(patterns, ".d-codeblock");

@@ -26,8 +26,8 @@ import {
 } from "../features/sessionRecovery";
 import { currentThemePreference, setThemePreference, THEME_OPTIONS } from "../theme/theme";
 import type { ThemePreference } from "../io/appPreferences";
-import { colorInputValue, setColorInput } from "./colorInput";
-import { colorWithEyedropper } from "./colorPicker";
+import { colorInputValue } from "./colorInput";
+import { colorInputControl } from "./colorSwatches";
 import { confirmDialog } from "./dialogs";
 import { clear, el } from "./dom";
 import { icon } from "./icons";
@@ -169,41 +169,40 @@ function layersSection(): HTMLElement {
   const card = dialogCard();
   const row = el("div", "d-color-row");
 
-  const colorField = (label: string, value: string) => {
-    const fieldWrap = el("label", "d-color-field settings-field");
-    const input = el("input", "color-swatch");
-    input.type = "color";
-    setColorInput(input, value, "#f2a93b");
-    input.setAttribute("aria-label", label);
-    fieldWrap.append(el("span", "d-label", label), colorWithEyedropper(input, label));
-    return { fieldWrap, input };
-  };
+  const colorField = (id: string, label: string, value: string) =>
+    colorInputControl({
+      id: `preferences-layer-${id}`,
+      label,
+      value,
+      fallback: "#f2a93b",
+      showLabel: true,
+      className: "d-color-field settings-field",
+      onChange: () => save(),
+    });
 
-  const measure = colorField(t("preferences.layers.measure"), colors.measure);
-  const draw = colorField(t("preferences.layers.draw"), colors.draw);
-  row.append(measure.fieldWrap, draw.fieldWrap);
+  const measure = colorField("measure", t("preferences.layers.measure"), colors.measure);
+  const draw = colorField("draw", t("preferences.layers.draw"), colors.draw);
+  row.append(measure.element, draw.element);
 
-  const save = () => {
+  function save(): void {
     colors = saveLayerColorDefaults({
       measure: colorInputValue(measure.input, colors.measure),
       draw: colorInputValue(draw.input, colors.draw),
     });
-  };
-  measure.input.addEventListener("change", save);
-  draw.input.addEventListener("change", save);
+  }
 
   const signalRed = dialogButton(t("preferences.layers.signalRed"), "is-small");
   signalRed.addEventListener("click", () => {
-    setColorInput(measure.input, "#f70808", "#f70808");
-    setColorInput(draw.input, "#f70808", "#f70808");
+    measure.setValue("#f70808");
+    draw.setValue("#f70808");
     save();
     toast(t("preferences.layers.signalRedDone"), "success");
   });
   const reset = dialogButton(t("preferences.layers.reset"), "is-small is-outline");
   reset.addEventListener("click", () => {
     colors = resetLayerColorDefaults();
-    setColorInput(measure.input, colors.measure, colors.measure);
-    setColorInput(draw.input, colors.draw, colors.draw);
+    measure.setValue(colors.measure);
+    draw.setValue(colors.draw);
     toast(t("preferences.layers.resetDone"), "success");
   });
   const pad = dialogCardPad();
