@@ -112,6 +112,13 @@ lane on the exact head SHA. Never auto-merge a Meta phase: post the exact PR and
 head SHA in the chat and wait for the user's explicit approval of that SHA. When
 the user asked for a test build or a batch to test, hold the PR and wait for the
 user's explicit "merge" for that exact head SHA after the test build is ready.
+Only on that explicit owner request may the conductor dispatch
+`gh workflow run release.yml --ref main` (optional
+`--repo MajorJohnDoe/gridscalr`) after the relevant merge and green `main` CI,
+then download only `gridscalr-windows` with
+`gh run download <numeric-run-id> --name gridscalr-windows --dir exports` (or
+`exports/<label>`); tags, releases/publication and GitHub settings stay
+human-only and every other workflow/ref/flag/artifact/directory stays blocked.
 Stop only for a real blocker, a P0 finding, a failing or unsafe migration, a
 missing product decision, three review rounds without convergence, missing Meta
 approval, or an explicit user stop.

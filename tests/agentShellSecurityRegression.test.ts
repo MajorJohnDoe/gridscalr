@@ -548,3 +548,105 @@ describe("conductor main-sync fast-forward guard exception", () => {
     }
   });
 });
+
+describe("conductor owner-requested Release build dispatch exception", () => {
+  const ALLOWED = [
+    "gh workflow run release.yml --ref main",
+    "gh workflow run release.yml --ref main --repo MajorJohnDoe/gridscalr",
+    "gh run download 123456789 --name gridscalr-windows --dir exports/test-build",
+  ];
+  const ATTACKS = [
+    "gh workflow run release.yml",
+    "gh workflow run release.yml --ref dev",
+    "gh workflow run ci.yml --ref main",
+    "gh workflow run release.yml --ref main --field x=y",
+    "gh workflow run release.yml --ref main --repo other/repo",
+    "gh workflow run release.yml -r main",
+    "gh workflow view release.yml",
+    "gh workflow disable release.yml",
+    "gh run download 123 --name gridscalr-macos --dir exports",
+    "gh run download abc --name gridscalr-windows --dir exports",
+    "gh run download 123 --name gridscalr-windows --dir /tmp/evil",
+    "gh run download 123 --name gridscalr-windows --dir exports/../docs",
+    "gh run download 123 --name gridscalr-windows --dir exports/.env",
+    "gh run download 123 --name gridscalr-windows --dir docs",
+    "gh run download 123 --name gridscalr-windows --dir exports --repo other/repo",
+    "gh run download 123 --name gridscalr-windows --dir exports && git push origin main",
+  ];
+
+  it("allows only the conductor through the plugin hooks and blocks attacks", async () => {
+    const { hooks } = await loadPluginHooks();
+    for (const command of ALLOWED) {
+      expect(
+        () =>
+          hooks["tool:execute.before"]({
+            tool: "shell",
+            agent: "conductor",
+            input: { command },
+          }),
+        `conductor: ${command}`,
+      ).not.toThrow();
+      for (const role of ["worker", "reviewer"] as const) {
+        expect(
+          () =>
+            hooks["tool:execute.before"]({
+              tool: "shell",
+              agent: role,
+              input: { command },
+            }),
+          `${role}: ${command}`,
+        ).toThrow(/GridScalr agent guard/);
+      }
+    }
+    for (const command of ATTACKS) {
+      for (const role of ["worker", "conductor", "reviewer"] as const) {
+        expect(
+          () =>
+            hooks["tool:execute.before"]({
+              tool: "shell",
+              agent: role,
+              input: { command },
+            }),
+          `${role}: ${command}`,
+        ).toThrow(/GridScalr agent guard/);
+      }
+    }
+  });
+
+  it("enforces the narrow exception in merged OpenCode permissions, policies and guard", () => {
+    const config = JSON.parse(readFileSync(resolve(ROOT, ".opencode/opencode.json"), "utf8")) as {
+      permissions: { action: string; resource: string; effect: string }[];
+      policies: { action: string; resource: string; effect: string }[];
+    };
+    for (const command of ALLOWED) {
+      expect(
+        mergedAgentPermission(config, "conductor", command)?.effect,
+        `conductor: ${command}`,
+      ).toBe("allow");
+      for (const role of ["worker", "reviewer"] as const) {
+        expect(mergedAgentPermission(config, role, command)?.effect, `${role}: ${command}`).toBe(
+          "deny",
+        );
+      }
+    }
+    for (const command of ATTACKS) {
+      for (const role of ["worker", "conductor", "reviewer"] as const) {
+        expect(
+          evaluateShellCommand(command, { agent: role, root: WORKTREE }).allowed,
+          `${role}: ${command}`,
+        ).toBe(false);
+      }
+    }
+    expect(policyDenies(config.policies, ALLOWED[0])).toBe(false);
+    for (const command of [
+      "gh workflow run ci.yml --ref main",
+      "gh workflow run msix.yml --ref main",
+      "gh workflow view release.yml",
+      "gh workflow list",
+      "gh workflow disable release.yml",
+      "gh workflow enable release.yml",
+    ]) {
+      expect(policyDenies(config.policies, command), `policy: ${command}`).toBe(true);
+    }
+  });
+});

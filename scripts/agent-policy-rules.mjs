@@ -165,7 +165,10 @@ export function agentPolicyProblems({
       "shell:git merge *--continue*",
       "shell:git merge *--abort*",
       "shell:gh api*",
-      "shell:gh workflow*",
+      "shell:gh workflow view*",
+      "shell:gh workflow list*",
+      "shell:gh workflow disable*",
+      "shell:gh workflow enable*",
       "shell:gh release*",
       "edit:.git/*",
       "read:*/.ssh/*",
@@ -179,6 +182,13 @@ export function agentPolicyProblems({
       if (policyResources.includes(resource)) {
         issues.push(
           `${configPath}: generic merge hard-deny ${resource} would block the conductor fast-forward.`,
+        );
+      }
+    }
+    for (const resource of ["shell:gh workflow*", "shell:gh workflow run*"]) {
+      if (policyResources.includes(resource)) {
+        issues.push(
+          `${configPath}: generic workflow hard-deny ${resource} would block the conductor Release build dispatch.`,
         );
       }
     }
@@ -237,6 +247,30 @@ export function agentPolicyProblems({
     if (mergeDeny !== -1 && mergeAllow !== -1 && mergeAllow < mergeDeny) {
       issues.push("conductor: exact merge allow must follow the generic git merge * deny.");
     }
+    if (!hasRule(rules, "shell", "gh workflow *", "deny")) {
+      issues.push("conductor: gh workflow * must stay denied.");
+    }
+    if (!hasRule(rules, "shell", "gh workflow run release.yml*", "allow")) {
+      issues.push("conductor: narrow Release build dispatch allow is missing.");
+    }
+    if (!hasRule(rules, "shell", "gh run download *", "allow")) {
+      issues.push("conductor: narrow Release artifact download allow is missing.");
+    }
+    const workflowDeny = rules.findIndex(
+      (rule) =>
+        rule.action === "shell" && rule.resource === "gh workflow *" && rule.effect === "deny",
+    );
+    const workflowAllow = rules.findIndex(
+      (rule) =>
+        rule.action === "shell" &&
+        rule.resource === "gh workflow run release.yml*" &&
+        rule.effect === "allow",
+    );
+    if (workflowDeny !== -1 && workflowAllow !== -1 && workflowAllow < workflowDeny) {
+      issues.push(
+        "conductor: narrow Release build dispatch allow must follow the gh workflow * deny.",
+      );
+    }
   }
 
   const worker = agents.get(".opencode/agents/worker.md");
@@ -255,6 +289,7 @@ export function agentPolicyProblems({
       "gh pr merge *",
       "gh pr comment *",
       "gh workflow *",
+      "gh run download *",
       "gh release *",
       "gh api *",
       "git tag *",
@@ -314,6 +349,11 @@ export function agentPolicyProblems({
       )
     ) {
       issues.push("reviewer: must not be allowed to run git merge.");
+    }
+    for (const resource of ["gh workflow *", "gh run download *"]) {
+      if (!hasRule(rules, "shell", resource, "deny")) {
+        issues.push(`reviewer: missing shell deny ${resource}.`);
+      }
     }
   }
   return issues;

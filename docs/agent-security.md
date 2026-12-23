@@ -53,8 +53,8 @@ unknown agent role or thrown exception returns a deny; the tool hook throws
 
 | Role | Purpose | Edit | Shell | Subagents | Merge |
 | --- | --- | --- | --- | --- | --- |
-| `conductor` | plans phases, runs review, verifies CI, merges after human gate | only `docs/*`, `README.md`, `AGENTS.md` | worktree lifecycle, `gh pr merge`/comment, issue comment/edit, exact clean-main fast-forward, common allowlist | only `worker`, `reviewer`, `explore` | only role intended to merge, never auto-merge Meta; exact `git merge --ff-only origin/main` cleanup only |
-| `worker` | implements one issue on one branch, commits, pushes branch, opens ready PR | yes, including Meta paths (human gate decides merge) | branch work and branch push only, common allowlist | denied | denied |
+| `conductor` | plans phases, runs review, verifies CI, merges after human gate | only `docs/*`, `README.md`, `AGENTS.md` | worktree lifecycle, `gh pr merge`/comment, issue comment/edit, exact clean-main fast-forward, exact owner-requested `release.yml` dispatch on `main` and `gridscalr-windows` download into `exports/`, common allowlist | only `worker`, `reviewer`, `explore` | only role intended to merge, never auto-merge Meta; exact `git merge --ff-only origin/main` cleanup only |
+| `worker` | implements one issue on one branch, commits, pushes branch, opens ready PR | yes, including Meta paths (human gate decides merge) | branch work and branch push only, common allowlist; no workflow dispatch or artifact download | denied | denied |
 | `reviewer` | read-only two-axis review of an exact commit | denied | read-only Git/gh views and `pwd`/`cd` only; no write, comment, push or merge | denied | denied |
 
 The explicit model pin is `opencode-go/deepseek-v4.1-flash` in all three files.
@@ -75,12 +75,14 @@ exception, not the default.
 
 `.opencode/opencode.json` denies all shell commands by default and allows only
 the narrow command families needed for local verification, Git branch work,
-`gh` read/PR creation, Cargo/Rust commands, `cd`, `mkdir -p` and the documented
+`gh` read/PR creation/verification, Cargo/Rust commands, `cd`, `mkdir -p` and the documented
 `export PATH=…`/`PATH=…` environment prefixes. The common allowlist is refined by
 each agent's frontmatter: conductor-only merge/comment/worktree/branch cleanup
-rules plus the single exact clean-main fast-forward allow are added there,
-worker shell denies cover merge, comment, main/tag, release, dispatch, config and
-worktree removal, and the reviewer's shell is read-only.
+rules, the single exact clean-main fast-forward allow and the narrow
+owner-requested Release build dispatch/download allows are added there,
+worker shell denies cover merge, comment, main/tag, release, workflow dispatch,
+artifact download, config and worktree removal, and the reviewer's shell is
+read-only.
 
 `scripts/agent-shell-parse.mjs` parses the command before it runs. It handles
 quoting, chains (`;`, `&&`, `||`, `|`), subshells and brace groups, redirections,
@@ -100,8 +102,9 @@ Blocked categories include:
 - tag creation/push, local `git merge` except the conductor-only exact
   `git merge --ff-only origin/main` fast-forward below, rebase/reset/clean and
   branch switching;
-- `gh api`, workflow dispatch, release/publish, `gh pr review`, `gh auth
-  token`, `gh auth status --show-token`/`-t` and GitHub settings commands;
+- `gh api`, workflow dispatch other than the conductor's exact `release.yml`
+  exception below, release/publish, `gh pr review`, `gh auth token`,
+  `gh auth status --show-token`/`-t` and GitHub settings commands;
 - `.git` writes and explicit `.git` access, Git config/hooks/fsmonitor/filter
   changes including `-c` overrides and dangerous `GIT_*` environment prefixes;
 - force worktree/branch removal and worker/reviewer worktree mutation;
@@ -135,6 +138,20 @@ after its `git merge *` deny; worker and reviewer cannot run it. The conductor
 still verifies the primary checkout is clean, on `main`, only behind and
 fast-forwardable (`main` is an ancestor of `origin/main`) before syncing and
 stops otherwise.
+
+The single Release build exception is narrow and conductor-only, on an explicit
+owner request for a Release/test build. Only `gh workflow run release.yml --ref
+main` (optionally with `--repo MajorJohnDoe/gridscalr`) is allowed, on `main`
+after the relevant change is merged and `main` CI is green; every other
+workflow, `--ref`, flag, extra argument or repo stays blocked, and `gh workflow
+view`, `list`, `disable` and `enable` remain hard-denied. Only the conductor may
+then run `gh run download <numeric-run-id> --name gridscalr-windows --dir exports`
+or `--dir exports/<safe-label>` (optionally with `--repo
+MajorJohnDoe/gridscalr`) to land the Windows artifact inside the workspace
+`exports/` directory; other artifact names, run ids, flags, absolute or escaping
+paths, `.env`/secret paths, globs and directories outside `exports/` stay
+blocked. Worker and reviewer cannot dispatch or download the artifact, tags and
+releases/publishing remain human-only, and GitHub settings/API stay blocked.
 
 `policies` adds hard-deny rules that cannot be lifted by saved approvals:
 prohibited shell command families, `edit`/`read` on `.git` internals and common
@@ -288,7 +305,10 @@ repository.
    a separate short-lived fine-grained token) with **Metadata: Read-only**,
    **Contents: Read and write** (required to merge), **Pull requests: Read and
    write**, **Issues: Read and write** (verdict comments/epic updates),
-   **Actions: Read-only**, **Checks: Read-only**. No Administration, Secrets,
+   **Actions: Read and write** (required for the guarded, owner-requested
+   `release.yml` dispatch and `gridscalr-windows` artifact download; keep it
+   short-lived because the GitHub permission does not inspect the workflow name),
+   **Checks: Read-only**. No Administration, Secrets,
    Variables, Environments or Workflows write; no branch bypass. Only the
    conductor should hold merge capability.
 3. **Reviewer identity** — no write token. Prefer no token at all; the conductor

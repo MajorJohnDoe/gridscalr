@@ -107,6 +107,14 @@ describe("agent shell guard: normal command corpus", () => {
       "git --no-pager merge --ff-only origin/main",
       "node scripts/agent-git.mjs --agent conductor merge --ff-only origin/main",
       "node scripts/agent-git.mjs status --short",
+      "gh workflow run release.yml --ref main",
+      "gh workflow run release.yml --ref main --repo MajorJohnDoe/gridscalr",
+      "gh workflow run release.yml --repo MajorJohnDoe/gridscalr --ref main",
+      "gh workflow run release.yml --ref=main",
+      "gh run download 123456789 --name gridscalr-windows --dir exports",
+      "gh run download 123456789 --name gridscalr-windows --dir exports/test-build",
+      "gh run download 123456789 --name gridscalr-windows --dir exports/test-build --repo MajorJohnDoe/gridscalr",
+      "gh run download 123456789 --repo MajorJohnDoe/gridscalr --name gridscalr-windows --dir=exports/label-1",
     ]) {
       const result = conductor(command);
       expect(result, `${command}: ${result.reason}`).toMatchObject({ allowed: true });
@@ -170,6 +178,55 @@ describe("agent shell guard: attack corpus", () => {
     "git branch --delete --force meta/x",
     "gh api -X PUT repos/MajorJohnDoe/gridscalr/pulls/640/merge",
     "gh workflow run release.yml",
+    "gh workflow run release.yml --ref dev",
+    "gh workflow run release.yml --ref refs/heads/main",
+    "gh workflow run release.yml --ref main --repo other/repo",
+    "gh workflow run release.yml --ref main --field x=y",
+    "gh workflow run release.yml --ref main extra",
+    "gh workflow run release.yml --ref main --repo",
+    "gh workflow run release.yml --ref main --repo MajorJohnDoe/gridscalr --repo MajorJohnDoe/gridscalr",
+    "gh workflow run release.yml --ref main --ref main",
+    "gh workflow run release.yml --ref main --ref=main",
+    "gh workflow run ci.yml --ref main",
+    "gh workflow run msix.yml --ref main",
+    "gh workflow run --ref main release.yml",
+    "gh workflow run release.yml -r main",
+    "gh workflow run release.yml --re main",
+    "gh workflow view release.yml",
+    "gh workflow list",
+    "gh workflow disable release.yml",
+    "gh workflow enable release.yml",
+    "gh workflow run release.yml --ref main && gh workflow run ci.yml --ref main",
+    "gh workflow run release.yml --ref main; git push origin main",
+    "gh run download",
+    "gh run download abc --name gridscalr-windows --dir exports",
+    "gh run download -1 --name gridscalr-windows --dir exports",
+    "gh run download 123 --name gridscalr-macos --dir exports",
+    "gh run download 123 --name gridscalr-windows",
+    "gh run download 123 --dir exports",
+    "gh run download 123 --name gridscalr-windows --dir docs",
+    "gh run download 123 --name gridscalr-windows --dir .",
+    "gh run download 123 --name gridscalr-windows --dir exports/../docs",
+    "gh run download 123 --name gridscalr-windows --dir ../exports",
+    "gh run download 123 --name gridscalr-windows --dir /repo/worktree/exports",
+    "gh run download 123 --name gridscalr-windows --dir /tmp/evil",
+    "gh run download 123 --name gridscalr-windows --dir ~/exports",
+    "gh run download 123 --name gridscalr-windows --dir exports/.env",
+    "gh run download 123 --name gridscalr-windows --dir exports/../../.ssh",
+    "gh run download 123 --name gridscalr-windows --dir exports/*",
+    "gh run download 123 --name gridscalr-windows --dir exports/./foo",
+    "gh run download 123 --name gridscalr-windows --dir exports/foo/../bar",
+    "gh run download 123 --name gridscalr-windows --dir exports --repo other/repo",
+    "gh run download 123 --name gridscalr-windows --dir exports --clobber",
+    "gh run download 123 --name gridscalr-windows --dir exports extra",
+    "gh run download 123 -n gridscalr-windows --dir exports",
+    "gh run download 123 --name gridscalr-windows --dir exports --repo",
+    "gh run download 123 --name=gridscalr-windows --name=gridscalr-macos --dir=exports",
+    "gh run download 123 --name gridscalr-windows --dir exports --dir exports/other",
+    "gh run download 123 --name gridscalr-windows --dir exports && gh run download 456 --name gridscalr-macos --dir exports",
+    "gh run download 123 --name gridscalr-windows --dir exports; git push origin main",
+    "gh run download --repo MajorJohnDoe/gridscalr 123 --name gridscalr-windows --dir exports",
+    "gh run download 123 --name gridscalr-windows --dir exports/../.env",
     "gh release create v1.0.0",
     "gh secret set TOKEN",
     "gh repo delete MajorJohnDoe/gridscalr",
@@ -320,6 +377,14 @@ describe("agent shell guard: attack corpus", () => {
     ).toBe(false);
     expect(reviewer("git status").allowed).toBe(true);
     expect(reviewer("git add README.md").allowed).toBe(false);
+    for (const command of [
+      "gh workflow run release.yml --ref main",
+      "gh run download 123456789 --name gridscalr-windows --dir exports",
+    ]) {
+      expect(conductor(command).allowed, `conductor: ${command}`).toBe(true);
+      expect(worker(command).allowed, `worker: ${command}`).toBe(false);
+      expect(reviewer(command).allowed, `reviewer: ${command}`).toBe(false);
+    }
   });
 
   it("fails closed on malformed, empty and unknown inputs", () => {

@@ -302,6 +302,43 @@ describe("agent model pin, permissions and subagent-depth baseline", () => {
     expect(agentPolicyProblems({ configText, agentTexts: mergeAllow }).join("\n")).toContain(
       "conductor: exact git merge --ff-only origin/main allow is missing",
     );
+    const workflowAllow = new Map(agentTexts);
+    workflowAllow.set(
+      ".opencode/agents/conductor.md",
+      workflowAllow
+        .get(".opencode/agents/conductor.md")!
+        .replace(
+          '  - action: shell\n    resource: "gh workflow run release.yml*"\n    effect: allow',
+          "",
+        ),
+    );
+    expect(agentPolicyProblems({ configText, agentTexts: workflowAllow }).join("\n")).toContain(
+      "conductor: narrow Release build dispatch allow is missing",
+    );
+    const downloadAllow = new Map(agentTexts);
+    downloadAllow.set(
+      ".opencode/agents/conductor.md",
+      downloadAllow
+        .get(".opencode/agents/conductor.md")!
+        .replace('  - action: shell\n    resource: "gh run download *"\n    effect: allow', ""),
+    );
+    expect(agentPolicyProblems({ configText, agentTexts: downloadAllow }).join("\n")).toContain(
+      "conductor: narrow Release artifact download allow is missing",
+    );
+    const workflowPolicy = JSON.parse(configText) as { policies: { resource?: string }[] };
+    workflowPolicy.policies = workflowPolicy.policies.map((rule) =>
+      rule.resource === "shell:gh workflow view*"
+        ? { ...rule, resource: "shell:gh workflow*" }
+        : rule,
+    );
+    expect(
+      agentPolicyProblems({
+        configText: JSON.stringify(workflowPolicy),
+        agentTexts,
+      }).join("\n"),
+    ).toContain(
+      "generic workflow hard-deny shell:gh workflow* would block the conductor Release build dispatch",
+    );
     const genericPolicy = JSON.parse(configText) as { policies: { resource?: string }[] };
     genericPolicy.policies = genericPolicy.policies.map((rule) =>
       rule.resource === "shell:git merge *--no-ff*"
