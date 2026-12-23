@@ -309,7 +309,7 @@ src/
   app/sourceStorageHost.ts source-storage controller wiring and renderer replacement
   ui/preferencesDialog.ts local workspace preferences and V5 Preferences side-rail window
   ui/settingsControls.ts shared section, field, checkbox and preset-editor building blocks
-  ui/settingsLayout.ts V5 settings cards, notices, fields and search helpers shared by migrated settings dialogs
+  ui/settingsLayout.ts V5 settings sections (with optional note), cards, card padding, action rows, buttons, fields, check rows and search helpers shared by migrated settings dialogs
   ui/diagnosticsDialog.ts copy diagnostics and the report-a-problem support dialog
   model/pages.ts         PageId, PageRecord and every page resolver
   model/openTarget.ts    PDF/TIF/project classification shared by window and Pages-panel drops

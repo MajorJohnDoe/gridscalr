@@ -1068,7 +1068,7 @@ parity record are updated in the same L4 change; no deferred docs remain.
   `- command: npm run test:docs-capture | exit: 0 | artifact: none`,
   `- command: npm run test:docs-capture:sv | exit: 0 | artifact: none`,
   `- command: npm run docs:capture | exit: 0 | artifact: docs/screenshots/manifest.json`,
-  `- command: npm run docs:capture:sv | exit: 0 | artifact: docs/screenshots/sv/workflows-help.png`,
+  `- command: npm run docs:capture:sv | exit: 0 | artifact: docs/screenshots/sv/recovery-center.png`,
   `- command: npm run check:local | exit: 0 | artifact: none`,
   `- command: npm run check:affected | exit: 0 | artifact: none`,
   `- command: npm run check:full | exit: 0 | artifact: none`,
