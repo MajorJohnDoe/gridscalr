@@ -110,6 +110,7 @@ describe("L4 shared prompt and small-form parity (#649)", () => {
       archetype: "a-form",
       footer: 2,
     });
+    expect(depthRoot.querySelector(".dlg-sub")?.textContent).toBe(t("dialogs.depth.subtitle"));
     const depthInput = depthRoot.querySelector<HTMLInputElement>(
       `[aria-label="${t("dialogs.depth.aria")}"]`,
     )!;
@@ -128,6 +129,9 @@ describe("L4 shared prompt and small-form parity (#649)", () => {
       archetype: "a-form",
       footer: 2,
     });
+    expect(passwordRoot.querySelector(".dlg-sub")?.textContent).toBe(
+      t("dialogs.password.subtitle", { filename: "Plan.pdf" }),
+    );
     const password = passwordRoot.querySelector<HTMLInputElement>('input[type="password"]')!;
     expect(passwordRoot.textContent).toContain("Plan.pdf");
     button(passwordRoot, t("common.unlock"))!.click();

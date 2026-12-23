@@ -193,6 +193,7 @@ export function depthDialog(unit: LengthUnit, initial = 1): Promise<number | nul
   body.append(field);
   return openDlg({
     title: t("dialogs.depth.title"),
+    subtitle: t("dialogs.depth.subtitle"),
     archetype: "form",
     body,
     actions: [
@@ -215,6 +216,7 @@ export function passwordDialog(filename: string): Promise<string | null> {
   body.append(v5Field(t("dialogs.password.label"), input));
   return openDlg({
     title: t("dialogs.password.title"),
+    subtitle: t("dialogs.password.subtitle", { filename }),
     archetype: "form",
     body,
     actions: [

@@ -788,12 +788,14 @@ contract, radius/size tokens, token-only primitive CSS, docs reconciliation and
 the L1 parity baseline inventory. The L4 parity suites —
 `tests/dialogL4Parity.test.ts`, `tests/dialogL4RawSvgParity.test.ts`,
 `tests/dialogL4ConflictParity.test.ts`, `tests/dialogL4RecoveryParity.test.ts`,
-`tests/dialogL4ReadingParity.test.ts` and
-`tests/dialogL4DoctorParity.test.ts` — cover the shared prompts and small
+`tests/dialogL4ReadingParity.test.ts`, `tests/dialogL4DoctorParity.test.ts`,
+`tests/dialogL4MarkupsParity.test.ts` and `tests/dialogL4SessionParity.test.ts`
+— cover the shared prompts and small
 forms, conflict/compare paths, recovery center, backups, restore links,
 conflicted copies, raw-SVG consent and rejection, Help topics/search/About and
-lightbox, report-a-problem refresh/copy/link, and the Project doctor tabs with
-read-only and non-mutating guards. `node scripts/verify-dialog-l2.mjs`,
+lightbox, report-a-problem refresh/copy/link, the Project doctor tabs with
+read-only and non-mutating guards, Markups discard-view confirmation and session
+unsaved-changes subtitle wiring. `node scripts/verify-dialog-l2.mjs`,
 `node scripts/verify-dialog-l3.mjs` and `node scripts/verify-dialog-l4.mjs`
 exercise the migrated shells in Steel dark and Light Green at 100 %, 150 % and
 200 % viewports and print the observable geometry/theme evidence. The L4
