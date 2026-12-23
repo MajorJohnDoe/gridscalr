@@ -2954,7 +2954,7 @@
   "settings.reportTitleNote": "Rubrik högst upp i mängdrapporten.",
   "settings.propertyNote": "Fastighets- eller anläggningsnamn som visas i rapporten.",
   "settings.clientNote": "Kund eller beställare som skrivs ut i rapportens huvud.",
-  "settings.projectNumberNote": "Valfri referens i rapporter; förifylls i nya ritningsrubriker.",
+  "settings.projectNumberNote": "Valfri referens i rapporter; förifylls i nya blads titelblock.",
   "settings.revisionNote": "Revidering som visas i rapporten tillsammans med datumet.",
   "settings.preparedByNote": "Namn eller signatur som skrivs ut i rapporten.",
   "settings.reportDateNote": "Datum som skrivs ut i rapportens huvud.",
