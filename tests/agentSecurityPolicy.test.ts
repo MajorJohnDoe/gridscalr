@@ -414,6 +414,9 @@ describe("agent role configuration and protected intent", () => {
       expect(agents, `AGENTS.md Meta path ${path}`).toContain(path);
       expect(prompt, `conductor prompt Meta path ${path}`).toContain(path);
     }
+    expect(codeowners.replace(/^#\s?/gm, "").replace(/\s+/g, " ")).toContain(
+      "exact head SHA by default, or a covering owner-scoped batch approval",
+    );
     expect(agents).toContain("explicit human approval");
     expect(agents).toContain("Protected paths stay");
     expect(prompt).toContain("explicit human approval");

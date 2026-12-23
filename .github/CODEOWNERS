@@ -2,7 +2,8 @@
 * @MajorJohnDoe
 
 # Meta surfaces: changes govern agents, CI, tests, security and releases and
-# require the Meta risk tier plus explicit human approval of the exact head SHA.
+# require the Meta risk tier plus explicit human approval of the exact head SHA
+# by default, or a covering owner-scoped batch approval (review and CI still apply).
 /.github/ @MajorJohnDoe
 /.opencode/ @MajorJohnDoe
 /AGENTS.md @MajorJohnDoe
