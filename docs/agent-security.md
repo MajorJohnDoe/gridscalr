@@ -148,7 +148,8 @@ view`, `list`, `disable` and `enable` remain hard-denied. Only the conductor may
 then run `gh run download <numeric-run-id> --name gridscalr-windows --dir exports`
 or `--dir exports/<safe-label>` (optionally with `--repo
 MajorJohnDoe/gridscalr`) to land the Windows artifact inside the workspace
-`exports/` directory; other artifact names, run ids, flags, absolute or escaping
+`exports/` directory; other artifact names, run ids, flags, plain forward-slash
+path requirements, absolute or escaping paths, backslash/Windows-ambiguous
 paths, `.env`/secret paths, globs and directories outside `exports/` stay
 blocked. Worker and reviewer cannot dispatch or download the artifact, tags and
 releases/publishing remain human-only, and GitHub settings/API stay blocked.

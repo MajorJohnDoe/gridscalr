@@ -7,7 +7,6 @@
 import {
   fail,
   isSecretToken,
-  normalizePath,
   parseLongOption,
   pass,
   pathTokenSafe,
@@ -117,14 +116,27 @@ function parseAllowedGhFlags(tokens, allowed) {
 function checkExportDir(value, root) {
   const problem = pathTokenSafe(value, root);
   if (problem) return fail("path", problem);
-  const normalized = normalizePath(value);
-  if (normalized.startsWith("/") || /^[A-Za-z]:\//.test(normalized)) {
-    return fail("path", `gh run download --dir ${value} must stay inside exports/`);
+  const hasControlCharacter = [...value].some((character) => {
+    const code = character.codePointAt(0) ?? 0;
+    return code < 0x20 || code === 0x7f;
+  });
+  if (/[\\:<>"|]/.test(value) || hasControlCharacter) {
+    return fail("path", `gh run download --dir ${value} must be a plain exports/ path`);
   }
-  const segments = normalized.split("/");
+  const segments = value.split("/");
   if (
     segments[0] !== "exports" ||
-    segments.some((segment) => !segment || segment === "." || segment === "..")
+    segments.some(
+      (segment) =>
+        !segment ||
+        segment === "." ||
+        segment === ".." ||
+        segment.endsWith(".") ||
+        segment !== segment.trim(),
+    ) ||
+    segments
+      .slice(1)
+      .some((segment) => /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(segment))
   ) {
     return fail("path", `gh run download --dir ${value} must stay inside exports/`);
   }

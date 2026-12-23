@@ -554,6 +554,7 @@ describe("conductor owner-requested Release build dispatch exception", () => {
     "gh workflow run release.yml --ref main",
     "gh workflow run release.yml --ref main --repo MajorJohnDoe/gridscalr",
     "gh run download 123456789 --name gridscalr-windows --dir exports/test-build",
+    "gh run download 123456789 --name gridscalr-windows --dir exports/gridscalr-1.1.0-89bf0cf",
   ];
   const ATTACKS = [
     "gh workflow run release.yml",
@@ -569,6 +570,10 @@ describe("conductor owner-requested Release build dispatch exception", () => {
     "gh run download 123 --name gridscalr-windows --dir /tmp/evil",
     "gh run download 123 --name gridscalr-windows --dir exports/../docs",
     "gh run download 123 --name gridscalr-windows --dir exports/.env",
+    "gh run download 123 --name gridscalr-windows --dir 'exports\\evil'",
+    "gh run download 123 --name gridscalr-windows --dir 'exports\\..\\outside'",
+    "gh run download 123 --name gridscalr-windows --dir exports/label.",
+    "gh run download 123 --name gridscalr-windows --dir exports/C:evil",
     "gh run download 123 --name gridscalr-windows --dir docs",
     "gh run download 123 --name gridscalr-windows --dir exports --repo other/repo",
     "gh run download 123 --name gridscalr-windows --dir exports && git push origin main",
