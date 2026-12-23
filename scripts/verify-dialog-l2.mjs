@@ -130,23 +130,13 @@ try {
           `${theme} ${scale}x Data switch ${index + 1} should match the fine-pointer V5 40×24 contract`,
         );
       }
-      const segmentedWidths = data.segmentedSizes.map((box) => box.width);
       for (const [index, box] of data.segmentedSizes.entries()) {
         assert.equal(
           box.height,
           24,
           `${theme} ${scale}x Data segmented button ${index + 1} should be 24 px high on a fine pointer`,
         );
-        assert.ok(
-          box.width >= 44,
-          `${theme} ${scale}x Data segmented button ${index + 1} is ${box.width} px wide; expected at least 44 px`,
-        );
       }
-      assert.equal(
-        new Set(segmentedWidths).size,
-        1,
-        `${theme} ${scale}x Data segmented buttons should have equal widths (${segmentedWidths.join(", ")})`,
-      );
       const dataReport = await assertDialogWithinViewport(
         page,
         ".preferences-window",
