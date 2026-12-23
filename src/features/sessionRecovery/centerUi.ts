@@ -3,7 +3,7 @@ import { formatDate, formatNumber } from "../../i18n/format";
 import { el } from "../../ui/dom";
 import { nextDlgNavIndex, openDlg, v5Empty, v5Notice, v5Stack, v5TableHead } from "../dialogHost";
 import type { RecoverableEntry } from "./recovery";
-import type { RecoveryKind } from "./record";
+import type { RecoveryKind, RecoveryRecord } from "./record";
 import { RECOVERY_BUDGET, recoveryBudgetBar, serializedBytes } from "./budget";
 import {
   baseVersionLabelKey,
@@ -31,6 +31,18 @@ function entryTitle(entry: RecoverableEntry): string {
     return entry.record.label || t("sessionRecovery.checkpointFallback");
   }
   return t("recoveryCenter.autosaveLabel");
+}
+
+/** Header subtitle for delete/older-restore confirmations in the recovery center. */
+export function recoveryConfirmSubtitle(record: RecoveryRecord): string {
+  return t("dialogs.confirmSubtitle", {
+    name: record.projectName,
+    context: t(
+      record.kind === "checkpoint"
+        ? "recoveryCenter.checkpointLabel"
+        : "recoveryCenter.autosaveLabel",
+    ),
+  });
 }
 
 function instanceLabel(entry: RecoverableEntry): string {

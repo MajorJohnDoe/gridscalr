@@ -108,6 +108,9 @@ describe("L4 project doctor parity (#649)", () => {
     });
     expect(root.classList.contains("a-settings")).toBe(true);
     expect(root.classList.contains("h-settings")).toBe(true);
+    expect(root.querySelector(".dlg-sub")?.textContent).toBe(
+      t("projectIntegrity.doctor.subtitle", { name: project.name }),
+    );
     const tabs = [...root.querySelectorAll<HTMLButtonElement>('.dlg-tab[role="tab"]')];
     expect(tabs.map((tab) => tab.textContent)).toEqual([
       t("projectIntegrity.doctor.tabProject") + "3",

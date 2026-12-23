@@ -257,6 +257,12 @@ export async function packageProjectFlow(host: PackageHost): Promise<void> {
         t("package.checksumTitle"),
         checksumMessage(outcome.error.files),
         t("package.useCurrent"),
+        {
+          subtitle: t("dialogs.confirmSubtitle", {
+            name: t("dialogs.multipleItems", { count: outcome.error.files.length }),
+            context: t("dialogs.projectContext"),
+          }),
+        },
       );
       if (!useCurrent) {
         toast(t("package.cancelledRelink"), "info");

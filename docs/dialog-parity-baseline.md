@@ -938,53 +938,69 @@ screenshots for migrated dialogs are owned by L4.**
 
 ## Stage 2 post-implementation matrix — L4 (#649)
 
-**Status:** L4 implementation and final 40-pair completion recorded 2026-12-22 ·
-branch `feat/dialog-design-l4` · base `origin/main` `61901761` (L1+L2+L3
-merged). Shared additive delta used by L4: `openDlg` gained the optional
-`iconTone` warn/danger header-tile tone used by conflict, recovery and raw-SVG
-shells; `v5Controls.ts` `v5Field` now uses `options.id || control.id || generated`
-so visible labels are associated (`for`/`id`) with their control; the shared
+**Status:** L4 implementation and final 40-pair completion recorded 2026-12-22;
+independent review fixes recorded 2026-12-23 · branch `feat/dialog-design-l4` ·
+base `origin/main` `61901761` (L1+L2+L3 merged). Shared additive delta used by L4:
+`openDlg` gained the optional `iconTone` warn/danger header-tile tone used by
+conflict, recovery and raw-SVG shells; `ConfirmOptions.subtitle`/`unsavedChangesDialog`
+project subtitle and `ConflictComparisonInfo.targetPath` feed localized header
+subtitles (confirm subtitles audited across all L4-era callers; intentional
+omissions recorded in rows 5.1/5.8/5.9/5.10); `v5Controls.ts` `v5Field` now uses
+`options.id || control.id || generated` so visible labels are associated
+(`for`/`id`) with their control; the diagnostics issue-row label is a visible
+`span.d-label` paired with the input's `aria-label` (no invalid `label[for]` on
+a row container); the shared
 `messageDialog`/`largeAttachmentDialog`/`showOutcomeDialog`,
 `leaseConflictDialog`, `confirmDialog`, `unsavedChangesDialog`, `textDialog`,
 `depthDialog` and `passwordDialog` prompts moved to V5 shells; new token-only
 `dialogL4.css`/`dialogL4Pieces.css` load after `dialogL3Compat.css`;
 `helpAbout.ts` extracts the Help About pane and lightbox builder; `doctor.css` is
 emptied/removed from the import graph, `help.css` keeps only the lightbox
-contract and `status.css` drops legacy recovery styles; en/sv catalog keys and
-`types.generated.ts` cover the L4 table columns, consent, issue-link,
-Help-topic and doctor strings. No schema (34 frozen), save, page, source or undo
+contract and `status.css` drops legacy recovery styles; en/sv catalog keys
+(5007 keys after removing dead `managerRowMeta`/`rowMeta`/`entryMeta`/
+`dialogs.recovery.message` strings) and `types.generated.ts` cover the L4 table
+columns, consent, issue-link, Help-topic, header-subtitle and doctor strings. No schema (34 frozen), save, page, source or undo
 model behavior changed. **Docs impact:** user-guide/workflow prose, dialog
 guidelines, architecture/README source maps, testing doc, screenshots and this
 parity record are updated in the same L4 change; no deferred docs remain.
 
 | Pair | V5 surface | Preserved baseline and intentional transformation | Evidence |
 | --- | --- | --- | --- |
-| 5.1 Bekräfta borttagning | `.dlg.a-prompt` 440 (`confirmDialog`) with compact header, warning/danger icon tone, copy in the body and ghost Cancel + final solid-danger confirm | Layer/group/item delete confirmations, object/owner consequence copy, escape/cancel false, target revalidation before mutation and the final destructive action still require this explicit confirmation; nothing is deleted on cancel. Solid danger remains reserved for the final confirm. | `dialogL4Parity.test.ts`, `dialogHost.test.ts`, `dialogDesignLanguage.test.ts`; verify prompts below |
-| 5.2 Osparade ändringar | `.dlg.a-prompt` 440 with warn notice, discard (danger outline), Save primary and ghost Cancel in the footer | Save/discard/cancel and Escape all return the same choice and never write; the recovery note is preserved as body copy, not footer text. | `dialogL4Parity.test.ts`, `dialogHost.test.ts`; verify unsaved prompt below |
-| 5.3 Projektet har ändrats på disken | `.dlg.a-std` 720 (`.conflict-dialog`), subtitle = target path, warn icon tile, side-by-side version cards and five footer actions | All five baseline paths preserved: Cancel ghost, Compare, Reload, Overwrite (danger outline, not solid), Save as conflicted copy (primary default). Missing/unknown disk version falls back to summary/copy. **Intentional transformation recorded in the baseline:** Avbryt is in the footer and both versions are side-by-side V5 cards; no silent overwrite, merge or source write. | `dialogL4Parity.test.ts`, `backupManager.test.ts`, `saveIntegrity` suites; verify conflict below |
-| 5.4 Återställ arbete | `.dlg.a-prompt` 440 with project card, autosaved date/time, note and ghost Discard + primary Restore | Local snapshot restore remains explicit; no project file is written and the same autosave time/name facts stay visible. | `dialogL4Parity.test.ts` |
-| 5.5 Återställningscenter | `.dlg.a-std` 720, intro, budget progress bar, collapsible how-it-works, Autosaves/Checkpoints horizontal ARIA tablist with roving arrows, project cards and inset record tables | Grouping by project and app instance, budget bytes/limits, each record title/type/saved time/size/base-version state, radio selection, disabled restore/delete until selection, older-version warning before restore, empty state, restore/delete returning only a choice, and Preferences-opened footer without a duplicate Close are preserved. **Intentional V5 transformation (baseline gap):** autosaves and checkpoints are switchable tabs; switching clears selection and lists records in a table instead of stacked rows. Nothing is restored/deleted without confirmation in the caller. | `dialogL4RecoveryParity.test.ts`, `recoveryCenter.test.ts`; browser `test:a11y`/`test:touch-targets`/`verify-dialog-l4.mjs` |
-| 5.6 Säkerhetskopior | `.dlg.a-std` 720, table Created/Size/Origin, radio row selection, origin warning notice and footer restore/replace/delete/delete-all actions | Newest preselected; Restore as copy primary, Delete selected and Delete all danger outlines, Replace open project only when the project has a path with its confirmation, retention limit/empty state and cancel preserved. **Intentional V5 transformation (baseline gap):** row buttons become radio selection + footer actions in a V5 table with origin warning; no project/drawing file is touched without the caller's confirmation. | `dialogL4RecoveryParity.test.ts`, `backupManager.test.ts` |
-| 5.7 Några ritningar kunde inte hittas | `.dlg.a-form` 540 (`.restore-links-dialog`), warn icon, reason/path rows and footer Locate drawings… primary + ghost Cancel | Stale absolute, missing and no-link reasons, candidate paths, single relink/cancel decision, Escape cancel and no load/relink write before the choice are preserved; the report is not reparented into data. | `dialogL4Parity.test.ts`, restore-link suites; verify restore links below |
-| 5.8 Meddelande och varning + prompts/forms | `.dlg.a-prompt` 440 prompts (`messageDialog` info/warning, lease conflict, large attachment, outcome, recovery) and `.dlg.a-form` 540 forms (text, depth, password, calibration, manual scale) with `.d-field`/`.d-check`/unit/ratio controls | Sanitized copy-details action and absolute-path visibility, lease read-only default/take-over/cancel, large-attachment Continue/Export/Cancel, no-client outcome Show file, text/depth/password validation and return values, calibration unit/apply-all/update-measurements presets, manual-scale ratio preview/presets and Escape-cancel are preserved. **Intentional V5 transformation:** shared V5 shell/controls only; `v5Field` label associations now set `for`/`id` on all migrated forms. | `dialogL4Parity.test.ts`, `dialogHost.test.ts`, `dialogV5Shell.test.ts`; verify calibration/prompt forms below |
-| 5.9 Använd rå SVG-fallback? | `.dlg.a-std` 720 (`.raw-svg-fallback-dialog`), warn icon, file/size/raw-pill table, four fact rows in a card and consent checkbox | Early browser/unavailable-renderer rejection still opens no dialog; native rejection keeps the dialog open with `role=alert`, consent is unchecked by default and gates the Convert button (disabled plus validation key until ticked), Cancel/Escape during pending aborts with no project write, and confirmed conversion adds the raw asset/tool through the same single write. No raw markup enters the DOM. | `dialogL4Parity.test.ts`, `toolChestRawSvgUi.test.ts`, `rawSvgTrustBoundary.test.ts` |
-| 5.10 Konfliktkopior | `.dlg.a-std` 720 (`.conflicted-copies-dialog`), subtitle = project file, file/modified/size table, radio rows, footer Open primary + Delete danger + Close | Empty state, discovery/list ordering, selecting a copy, Open as project, Compare with open project, confirmed single-file delete and protected open-project/last-copy rules are preserved; the original project file is untouched. **Intentional V5 transformation (baseline gap):** row actions become radio selection + footer actions in a V5 table. | `dialogL4RecoveryParity.test.ts`, `conflictedCopies.test.ts`; verify conflicted copies below |
-| 6.1 Hjälp | `.dlg.a-std-wide.h-help` 780×600, compact header, `.d-help-layout` with 196 px chapter rail (contents label + five vertical topic tabs + dynamic TOC) and reading pane; Help topic tabs use ARIA tablist/tabpanel with roving arrows/Home/End | Quick start, Workflows, User guide, Keyboard shortcuts and About content, English fallback notice, Markdown rendering, image lightbox contract, bundled/no-network content, Help search (wired `.d-search`, capped 12, no-match note) and table-of-contents scrolling are preserved. **Intentional V5 transformation (baseline gap):** six legacy chapters become five topics + current-topic Markdown TOC; About is a topic pane that hides search/TOC; language changes relabel/rerender the open dialog and remove the listener on close. | `dialogL4ReadingParity.test.ts`, `helpContent.test.ts`, `dialogDesignLanguage.test.ts`; browser `test:a11y` Help About + `verify-dialog-l4.mjs`, docs capture en/sv |
-| 6.2 Rapportera ett problem | `.dlg.a-std` 720 (`.report-problem-dialog`), diagnostics code card with Refresh + Copy diagnostics, read-only issue URL field with Copy issue link, explicit Attach diagnostics checkbox and Close-only footer | Diagnostics text/read-only code block, Refresh re-reads current diagnostics with toast, Copy diagnostics copies the current text, Copy issue link copies URL + diagnostics when attached (default on) or URL only when unticked, clipboard failure toast and Close preserved; no anchor/network call is rendered and no fake issue creation was added. **Intentional V5 restoration (baseline gap):** `Uppdatera` and the explicit attach checkbox sit alongside the real copy/link actions. | `dialogL4ReadingParity.test.ts`; browser `test:a11y` (incl. Swedish), `test:touch-targets`, `verify-dialog-l4.mjs` |
-| 6.3 Projektdiagnostik | `.dlg.a-settings.h-settings` 1000×640 (`.project-doctor-dialog`) with four top tabs Project/Sources/Loading/Repairs, count pills and ARIA tablist/tabpanel | Issue/repair counts, applied-repair notice, project summary, issues when no explicit repair, source status/copy/relink/unused-copy cleanup, load-report dropped/repaired/empty lines, repair filters/select-all-shown/rows/before-after preview/apply, read-only/open/save/export/cancel footer actions and zero mutation before an explicit request are preserved. **Intentional V5 transformation (baseline gap):** stacked sections become four top tabs with live count pills; filters constrain shown repairs only, and source actions remain disabled after an in-memory repair until a saved copy exists. | `dialogL4ReadingParity.test.ts`, `projectDoctor*` suites; browser `test:a11y` all four tabs, `test:touch-targets`, `test:ui-scale`, `verify-dialog-l4.mjs` |
-| 6.4 Jämför med versionen på disk | `.dlg.a-std` 720 (`.compare-dialog`) with version cards, single Close action and read-only diff card | Local/disk metadata cards, added/removed/changed/unchanged summary, warnings, bounded 30-row/5-change preview, no-difference note, invalid-disk `role="alert"` with no diff and Close/Escape are preserved; comparison never merges or writes. | `dialogL4Parity.test.ts`; verify conflict/compare suite below |
+| 5.1 Bekräfta borttagning | `.dlg.a-prompt` 440 (`confirmDialog`) with compact header, optional localized header subtitle (`ConfirmOptions.subtitle`, `dialogs.confirmSubtitle`/`confirmTarget`), warning/danger icon tone, copy in the body and ghost Cancel + final solid-danger confirm | Layer/group/item delete confirmations, object/owner consequence copy, escape/cancel false, target revalidation before mutation and the final destructive action still require this explicit confirmation; nothing is deleted on cancel. Solid danger remains reserved for the final confirm. **Subtitle audit:** tool-set delete (5.1 exemplar, target name + owner), tool/subgroup/layer/bulk-layer deletes, conflicted-copy delete, backup delete/delete-all/replace, unused-managed-copy and unused-resource/thumbnail cleanup, source detach/accept/relink/consolidate, superseded-page cleanup, page deletes, checksum confirmations, recovery-record delete/older-base restore, Preferences clears and takeoff-template deletes pass available object/home/page/project context; **intentional omissions recorded:** discard-view-changes (`markups/panel.ts`) and save-with-warnings (`confirmProjectValidationWarnings`) keep title/body only because those call sites have no truthful object/home subtitle data (their bodies name the view/warnings). | `dialogL4Parity.test.ts`, `dialogHost.test.ts`, `toolChestUi.test.ts`, `dialogDesignLanguage.test.ts`; verify confirm subtitle |
+| 5.2 Osparade ändringar | `.dlg.a-prompt` 440 with warn notice, quoted project-name subtitle (`store.project.name` via `unsavedChangesDialog(message, subtitle)`), discard (danger outline), Save primary and ghost Cancel in the footer | Save/discard/cancel and Escape all return the same choice and never write; the recovery note is preserved as body copy, not footer text. | `dialogL4Parity.test.ts`, `dialogHost.test.ts`; verify unsaved prompt below |
+| 5.3 Projektet har ändrats på disken | `.dlg.a-std` 720 (`.conflict-dialog`), subtitle = basename(targetPath) · localized “saved by someone else after you opened the project” sentence (`saveIntegrity.conflictSubtitle`), warn icon tile, side-by-side version cards and five footer actions | All five baseline paths preserved: Cancel ghost, Compare, Reload, Overwrite (danger outline, not solid), Save as conflicted copy (primary default). Missing/unknown disk version falls back to summary/copy. **Intentional transformation recorded in the baseline:** Avbryt is in the footer and both versions are side-by-side V5 cards; no silent overwrite, merge or source write. | `dialogL4Parity.test.ts`, `backupManager.test.ts`, `saveIntegrity` suites; verify conflict below |
+| 5.4 Återställ arbete | `.dlg.a-prompt` 440 with localized `dialogs.recovery.subtitle` (“Local autosave from this computer”), project card, autosaved date/time, note and ghost Discard + primary Restore | Local snapshot restore remains explicit; no project file is written and the same autosave time/name facts stay visible. | `dialogL4Parity.test.ts`; browser `verify-dialog-l4.mjs` recovery prompt |
+| 5.5 Återställningscenter | `.dlg.a-std` 720, localized `recoveryCenter.subtitle` (“Local autosaves and checkpoints on this computer”), intro, budget progress bar, collapsible how-it-works, Autosaves/Checkpoints horizontal ARIA tablist with roving arrows, project cards and inset record tables | Grouping by project and app instance, budget bytes/limits, each record title/type/saved time/size/base-version state, radio selection, disabled restore/delete until selection, older-version warning before restore, empty state, restore/delete returning only a choice, and Preferences-opened footer without a duplicate Close are preserved. **Intentional V5 transformation (baseline gap):** autosaves and checkpoints are switchable tabs; switching clears selection and lists records in a table instead of stacked rows. Nothing is restored/deleted without confirmation in the caller. | `dialogL4RecoveryParity.test.ts`, `recoveryCenter.test.ts`; browser `test:a11y`/`test:touch-targets`/`verify-dialog-l4.mjs` |
+| 5.6 Säkerhetskopior | `.dlg.a-std` 720, localized subtitle naming the project file (`saveIntegrity.managerSubtitleNamed` from `currentProjectPath` or entry `projectPath` basename; `managerSubtitle` fallback when unknown, list and empty consistent), table Created/Size/Origin, radio row selection, origin warning notice and footer restore/replace/delete/delete-all actions | Newest preselected; Restore as copy primary, Delete selected and Delete all danger outlines, Replace open project only when the project has a path with its confirmation, retention limit/empty state and cancel preserved. **Intentional V5 transformation (baseline gap):** row buttons become radio selection + footer actions in a V5 table with origin warning; no project/drawing file is touched without the caller's confirmation. | `dialogL4RecoveryParity.test.ts`, `backupManager.test.ts`; verify backup subtitle |
+| 5.7 Några ritningar kunde inte hittas | `.dlg.a-form` 540 (`.restore-links-dialog`), warn icon, localized count subtitle (“Backup opened · 2 of 4 drawings missing beside the copy” from `plan.entries.length` / missing entries), reason/path rows and footer Locate drawings… primary + ghost Cancel | Stale absolute, missing and no-link reasons, candidate paths, single relink/cancel decision, Escape cancel and no load/relink write before the choice are preserved; the report is not reparented into data. | `dialogL4Parity.test.ts`, restore-link suites; verify restore links below |
+| 5.8 Meddelande och varning + prompts/forms | `.dlg.a-prompt` 440 prompts (`messageDialog` info/warning, lease conflict, large attachment, outcome, recovery) and `.dlg.a-form` 540 forms (text, depth, password, calibration, manual scale) with `.d-field`/`.d-check`/unit/ratio controls | Sanitized copy-details action and absolute-path visibility, lease read-only default/take-over/cancel, large-attachment Continue/Export/Cancel, no-client outcome Show file, text/depth/password validation and return values, calibration unit/apply-all/update-measurements presets, manual-scale ratio preview/presets and Escape-cancel are preserved. **Subtitle audit:** large attachment carries the mockup subtitle (`shareByEmail.largeSubtitle`), no-client/failed outcome prompts carry truthful saved-locally subtitles, lease conflict names the project, and text/depth/password/calibration/manual forms keep localized subtitles; generic `messageDialog` info/warning callers intentionally omit a header subtitle because they pass no truthful object/home context (recorded deviation; title, body and copy action carry the context). **Intentional V5 transformation:** shared V5 shell/controls only; `v5Field` label associations now set `for`/`id` on all migrated forms. | `dialogL4Parity.test.ts`, `dialogHost.test.ts`, `dialogV5Shell.test.ts`; verify calibration/prompt forms below |
+| 5.9 Använd rå SVG-fallback? | `.dlg.a-std` 720 (`.raw-svg-fallback-dialog`), warn icon, localized single-file subtitle (“{name} could not be normalized · it can instead be rasterized with the built-in renderer”), file/size/raw-pill table, four fact rows in a card and consent checkbox | Early browser/unavailable-renderer rejection still opens no dialog; native rejection keeps the dialog open with `role=alert`, consent is unchecked by default and gates the Convert button (disabled plus validation key until ticked), Cancel/Escape during pending aborts with no project write, and confirmed conversion adds the raw asset/tool through the same single write. No raw markup enters the DOM. **Intentional V5 transformation/deviation (baseline gap):** the real flow opens one confirmation per rejected candidate (single file row), whereas the mockup shows a 2-of-3 multi-file list; the subtitle, table and facts name the single candidate while all facts, consent gate, abort and write semantics are preserved. | `dialogL4Parity.test.ts`, `toolChestRawSvgUi.test.ts`, `rawSvgTrustBoundary.test.ts`; browser `verify-dialog-l4.mjs` raw-SVG confirmation |
+| 5.10 Konfliktkopior | `.dlg.a-std` 720 (`.conflicted-copies-dialog`), subtitle = project file (`conflictedCopies.subtitle`), file/modified/size table, radio rows, footer Open primary + Delete danger + Close | Empty state, discovery/list ordering, selecting a copy, Open as project, Compare with open project, confirmed single-file delete and protected open-project/last-copy rules are preserved; the original project file is untouched. **Intentional V5 transformation (baseline gap):** row actions become radio selection + footer actions in a V5 table; the subtitle names the project file, while the intro/table carry copy count, folder and time (the mockup includes count and folder in the subtitle). | `dialogL4RecoveryParity.test.ts`, `conflictedCopies.test.ts`; verify conflicted copies below |
+| 6.1 Hjälp | `.dlg.a-std-wide.h-help` 780×600, compact header with `help.subtitle` (“GridScalr on this computer”), `.d-help-layout` with 196 px chapter rail (contents label + five vertical topic tabs + dynamic TOC) and reading pane; Help topic tabs use ARIA tablist/tabpanel with roving arrows/Home/End | Quick start, Workflows, User guide, Keyboard shortcuts and About content, English fallback notice, Markdown rendering, image lightbox contract, bundled/no-network content, Help search (wired `.d-search`, capped 12, no-match note) and table-of-contents scrolling are preserved. **Intentional V5 transformation (baseline gap):** the mockup has six chapter buttons, while the real app has five topics (Quick start, Workflows, User guide, Keyboard shortcuts, About) + current-topic Markdown TOC; the final completion tally is **37 real tabs across 8 tab groups, not the issue AC mockup count of 38**, because Help has 5 real topics instead of the mockup 6th chapter; About is a topic pane that hides search/TOC; language changes relabel/rerender the open dialog and remove the listener on close. | `dialogL4ReadingParity.test.ts`, `helpContent.test.ts`, `dialogDesignLanguage.test.ts`; browser `test:a11y` Help About + `verify-dialog-l4.mjs`, docs capture en/sv |
+| 6.2 Rapportera ett problem | `.dlg.a-std` 720 (`.report-problem-dialog`), localized subtitle matching the mockup (“Attach the diagnostics to a new GitHub issue · nothing is sent until you open the issue”), diagnostics code card with Refresh + Copy diagnostics, read-only issue URL field with Copy issue link and a visible span label plus input `aria-label` (no invalid `label[for]` on the row container), explicit Attach diagnostics checkbox and Close-only footer | Diagnostics text/read-only code block, Refresh re-reads current diagnostics with toast, Copy diagnostics copies the current text, Copy issue link copies URL + diagnostics when attached (default on) or URL only when unticked, clipboard failure toast and Close preserved; no anchor/network call is rendered and no fake issue creation was added. **Intentional V5 restoration (baseline gap):** `Uppdatera` and the explicit attach checkbox sit alongside the real copy/link actions. | `dialogL4ReadingParity.test.ts`; browser `test:a11y` (incl. Swedish), `test:touch-targets`, `verify-dialog-l4.mjs` |
+| 6.3 Projektdiagnostik | `.dlg.a-settings.h-settings` 1000×640 (`.project-doctor-dialog`) with header subtitle naming checks and the project (`projectIntegrity.doctor.subtitle`), four top tabs Project/Sources/Loading/Repairs, count pills and ARIA tablist/tabpanel | Issue/repair counts, applied-repair notice, project summary, issues when no explicit repair, source status/copy/relink/unused-copy cleanup, load-report dropped/repaired/empty lines, repair filters/select-all-shown/rows/before-after preview/apply, read-only/open/save/export/cancel footer actions and zero mutation before an explicit request are preserved. **Intentional V5 transformation (baseline gap):** stacked sections become four top tabs with live count pills; filters constrain shown repairs only, and source actions remain disabled after an in-memory repair until a saved copy exists. | `dialogL4ReadingParity.test.ts`, `projectDoctor*` suites; browser `test:a11y` all four tabs, `test:touch-targets`, `test:ui-scale`, `verify-dialog-l4.mjs` |
+| 6.4 Jämför med versionen på disk | `.dlg.a-std` 720 (`.compare-dialog`) with localized read-only subtitle (“{file} · read-only overview · nothing is changed from here”, `basename(targetPath)` from conflict/conflicted-copy or `local.name` fallback), version cards, single Close action and read-only diff card | Local/disk metadata cards, added/removed/changed/unchanged summary, warnings, bounded 30-row/5-change preview, no-difference note, invalid-disk `role="alert"` with no diff and Close/Escape are preserved; comparison never merges or writes. | `dialogL4Parity.test.ts`; verify conflict/compare suite below |
 
 ### Final completion and L4 verification evidence
 
 - **40-pair completion:** L2 migrated 4 pairs (1.1, 2.1–2.3), L3 migrated 22
   pairs (3.1–3.14, 4.1–4.8), L4 migrated 14 pairs (5.1–5.10, 6.1–6.4) = all 40
-  Före/Efter pairs. All 8 tab groups/38 tabs exist with keyboard ARIA state and
-  panel content; every migrated root uses `.dlg`, with baseline/recorded
-  intentional transformations above and no dropped real control.
-- L4 focused suites: 24 files / 313 tests pass (including
+  Före/Efter pairs. The 8 tab groups contain **37 real tabs** — reference Tool
+  Chest 5, Mängd 6, Preferences 6, Project settings 5, Takeoff settings 4,
+  Fields 2, Help 5 and Doctor 4 — all with keyboard ARIA state and panel
+  content. The issue AC wording "38 tabs" reflects the mockup's six Help
+  chapters; the approved stage-1 baseline gap (6.1 above) preserves the real
+  five Help topics (Snabbstart/Quick start, Arbetsflöden/Workflows,
+  Handbok/User guide, Genvägar/Keyboard shortcuts, Om/About) plus dynamic
+  Markdown TOC instead of inventing a sixth chapter. No content is dropped;
+  the single-count difference is transparently recorded here and in row 6.1.
+  Every migrated root uses `.dlg`, with baseline/recorded intentional
+  transformations above and no dropped real control.
+- L4 focused suites: 26 files / 324 tests pass (including
   `tests/dialogL4Parity.test.ts`, `tests/dialogL4RawSvgParity.test.ts`,
   `tests/dialogL4ConflictParity.test.ts`, `tests/dialogL4RecoveryParity.test.ts`,
   `tests/dialogL4ReadingParity.test.ts`, `tests/dialogL4DoctorParity.test.ts`,
+  `tests/dialogL4SessionParity.test.ts`,
   `tests/accessibilityGate.test.ts`,
   `tests/dialogDesignLanguage.test.ts`, `tests/dialogHost.test.ts`,
   `tests/dialogV5Shell.test.ts`, `tests/recoveryCenter.test.ts`,
@@ -994,47 +1010,55 @@ parity record are updated in the same L4 change; no deferred docs remain.
   `tests/projectDoctorSources.test.ts`,
   `tests/projectDoctorTemplateRepair.test.ts`, `tests/theme.test.ts`,
   `tests/dialogCssContract.test.ts`, `tests/dialogPresentation.test.ts`,
-  `tests/docsCaptureLabels.test.ts`, `tests/toolChestManager.test.ts` and
-  `tests/flowHosts.test.ts`). Existing suites updated for V5 selectors
-  (`tests/dialogHost.test.ts`, `tests/toolChestManager.test.ts`,
-  `tests/flowHosts.test.ts`, `tests/toolChestRawSvgUi.test.ts`, etc.) still
-  cover labels, hidden/locked rules, stable IDs, one-undo, conditional
-  save/source immutability and no-network invariants. Full unit suite: 343 files
-  / 4010 tests; robustness: 6 files / 120 tests; Rust: 226 tests.
+  `tests/docsCaptureLabels.test.ts`, `tests/toolChestManager.test.ts`,
+  `tests/toolChestUi.test.ts` and `tests/flowHosts.test.ts`). Existing suites
+  updated for V5 selectors and subtitle/call-site assertions
+  (`tests/dialogHost.test.ts`, `tests/toolChestManager.test.ts`, `tests/toolChestUi.test.ts`,
+  `tests/projectDoctorSources.test.ts`, `tests/flowHosts.test.ts`,
+  `tests/toolChestRawSvgUi.test.ts`, etc.) still cover labels, hidden/locked
+  rules, stable IDs, one-undo, conditional save/source immutability and
+  no-network invariants. Full unit suite: 344 files / 4011 tests; robustness: 6
+  files / 120 tests; Rust: 226 tests.
 - Browser/visual/docs evidence: `npm run test:a11y` (7 palettes × 38 surfaces +
   6 Swedish checks = 272 checks, 0 serious/critical), `npm run
   test:touch-targets` (1142 controls across 38 surfaces, coarse Help links
   raised to ≥24 px in `dialogL4.css`), `npm run test:ui-scale` (100/150/200 %,
   all dialogs inside viewport/no overflow), `npm run test:visual` (7 screens),
   `npm run test:docs-capture` and `npm run test:docs-capture:sv` (42 shots each),
-  plus regenerated `docs/screenshots/` and `manifest.json` with both locales.
-- L4 browser verify: `node scripts/verify-dialog-l4.mjs` exercised 14 surfaces
+  plus recaptured `docs/screenshots/` and `manifest.json` with both locales after
+  the visible header-subtitle changes.
+- L4 browser verify: `node scripts/verify-dialog-l4.mjs` exercised 16 surfaces
   — Help (5 topic tabs/search), Recovery center (2 tabs), Report a problem,
-  Project doctor (4 tabs), and direct V5 shells for calibration, confirm,
-  unsaved, conflict, compare, backup manager, message warning, restore links,
-  empty recovery center and conflicted copies — in Steel dark and Light Green at
-  100/150/200 % viewports. Logged widths matched the V5 targets (Help 780,
-  recovery/report/conflict/compare/backups/recovery-empty/conflicted-copies 720,
-  calibration/restore-links 540, confirm/unsaved/message 440, doctor 1000 /
-  clamped 944 at 200 %), every root was `.dlg` with compact header/close/footer,
-  zero legacy DOM, one active tab/panel, focus inside, accent-tinted primary with
-  accent border/light text over Steel `rgb(43, 47, 54)` and Light Green
-  `rgb(244, 246, 248)` roots, and no page errors.
+  Project doctor (4 tabs), the 5.4 recovery prompt, the 5.9 raw-SVG fallback
+  confirmation (with only renderer availability stubbed for the browser
+  fallback), and direct V5 shells for calibration, confirm, unsaved, conflict,
+  compare, backup manager, message warning, restore links, empty recovery center
+  and conflicted copies — in Steel dark and Light Green at 100/150/200 %
+  viewports. Logged widths matched the V5 targets (Help 780,
+  recovery/report/conflict/compare/backups/recovery-empty/conflicted-copies/raw-SVG 720,
+  calibration/restore-links 540, confirm/unsaved/recovery-prompt/message 440,
+  doctor 1000 / clamped 944 at 200 %), every root was `.dlg` with compact
+  header/close/footer, subtitle checks passed, zero legacy DOM, one active
+  tab/panel, focus inside, accent-tinted primary with accent border/light text
+  over Steel `rgb(43, 47, 54)` and Light Green `rgb(244, 246, 248)` roots, and no
+  page errors.
 - Gates: `npm run check:local` 18/18 passed (guards, docs, site, format, lint,
-  i18n, themes, 4010 unit tests, 120 robustness tests and the production build);
+  i18n, themes, 4011 unit tests, 120 robustness tests and the production build);
   `npm run check:affected` 16/16 passed (conservative fallback ran robustness,
   smoke, open-pages tabs, project import, canvas, count, touch, CSP,
   accessibility, touch targets, UI scale, visual, docs capture dry run and
-  Rust); `npm run check:full` 34/34 passed (coverage 343 files / 4010 tests,
+  Rust); `npm run check:full` 34/34 passed (coverage 344 files / 4011 tests,
   dependency audit 4 accepted / 0 unaccepted, performance budget PASS including
-  p95 edit latency 17.9 ms, autosave 929.0 ms and UI freeze 87.3 ms, browser
+  p95 edit latency 19.0 ms, autosave 958.4 ms and UI freeze 97.8 ms, browser
   suites, Rust 226 tests). `node scripts/reliability-checklist.mjs --base
-  origin/main` reports four triggered rows (`svg-toolchest-rendering`,
-  `export-report-units`, `ui-dialog-theme`, `agent-workflow-gates`), each
-  covered by the full unit/browser gates above.
+  origin/main` reports five triggered rows
+  (`svg-toolchest-rendering`, `page-layer-scope`, `export-report-units`,
+  `ui-dialog-theme`, `agent-workflow-gates`), each covered by the full
+  unit/browser gates above (with the SVG/PDF unit checks covered by the full
+  coverage run).
 - Machine-readable evidence lines (also in the head commit message):
   `- command: node scripts/verify-dialog-l4.mjs | exit: 0 | artifact: none`,
-  `- command: npx vitest run tests/dialogL4Parity.test.ts tests/dialogL4RawSvgParity.test.ts tests/dialogL4ConflictParity.test.ts tests/dialogL4RecoveryParity.test.ts tests/dialogL4ReadingParity.test.ts tests/dialogL4DoctorParity.test.ts tests/dialogDesignLanguage.test.ts tests/dialogHost.test.ts tests/dialogV5Shell.test.ts tests/accessibilityGate.test.ts tests/recoveryCenter.test.ts tests/backupManager.test.ts tests/conflictedCopies.test.ts tests/helpContent.test.ts tests/toolChestRawSvgUi.test.ts tests/projectDoctorRepairPreview.test.ts tests/projectDoctorSources.test.ts tests/projectDoctorTemplateRepair.test.ts tests/theme.test.ts tests/dialogCssContract.test.ts tests/dialogPresentation.test.ts tests/docsCaptureLabels.test.ts tests/toolChestManager.test.ts tests/flowHosts.test.ts | exit: 0 | artifact: none`,
+  `- command: npx vitest run tests/dialogL4Parity.test.ts tests/dialogL4RawSvgParity.test.ts tests/dialogL4ConflictParity.test.ts tests/dialogL4RecoveryParity.test.ts tests/dialogL4ReadingParity.test.ts tests/dialogL4DoctorParity.test.ts tests/dialogL4SessionParity.test.ts tests/dialogDesignLanguage.test.ts tests/dialogHost.test.ts tests/dialogV5Shell.test.ts tests/accessibilityGate.test.ts tests/recoveryCenter.test.ts tests/backupManager.test.ts tests/conflictedCopies.test.ts tests/helpContent.test.ts tests/toolChestRawSvgUi.test.ts tests/projectDoctorRepairPreview.test.ts tests/projectDoctorSources.test.ts tests/projectDoctorTemplateRepair.test.ts tests/theme.test.ts tests/dialogCssContract.test.ts tests/dialogPresentation.test.ts tests/docsCaptureLabels.test.ts tests/toolChestManager.test.ts tests/toolChestUi.test.ts tests/flowHosts.test.ts | exit: 0 | artifact: none`,
   `- command: npm run test:ui | exit: 0 | artifact: none`,
   `- command: npm run test:a11y | exit: 0 | artifact: none`,
   `- command: npm run test:touch-targets | exit: 0 | artifact: none`,

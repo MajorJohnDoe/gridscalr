@@ -90,7 +90,9 @@ describe("L4 conflict and compare parity (#649)", () => {
         archetype: "a-std",
         footer: 5,
       });
-      expect(root.querySelector(".dlg-sub")?.textContent).toBe("/work/Plan.gridscalr");
+      expect(root.querySelector(".dlg-sub")?.textContent).toBe(
+        t("saveIntegrity.conflictSubtitle", { name: "Plan.gridscalr" }),
+      );
       expect(root.querySelector(".dlg-icon.is-warn")).not.toBeNull();
       const cards = [...root.querySelectorAll(".version-card")];
       expect(cards.map((card) => card.querySelector(".d-row-title")?.textContent)).toEqual([
@@ -138,6 +140,7 @@ describe("L4 conflict and compare parity (#649)", () => {
       disk: DISK,
       diff: diffFixture(),
       diskError: false,
+      targetPath: "/work/Plan.gridscalr",
     };
     const compared = compareDialog(info);
     const root = expectL3Shell(document.querySelector(".compare-dialog"), {
@@ -145,6 +148,9 @@ describe("L4 conflict and compare parity (#649)", () => {
       archetype: "a-std",
       footer: 1,
     });
+    expect(root.querySelector(".dlg-sub")?.textContent).toBe(
+      t("saveIntegrity.compareSubtitle", { name: "Plan.gridscalr" }),
+    );
     expect(root.querySelector(".compare-diff .d-copy")?.textContent).toContain("31");
     expect(root.querySelectorAll(".diff-item-row")).toHaveLength(30);
     expect(root.querySelectorAll(".diff-item-row")[0]?.querySelectorAll("small")).toHaveLength(5);
@@ -160,6 +166,9 @@ describe("L4 conflict and compare parity (#649)", () => {
       archetype: "a-std",
       footer: 1,
     });
+    expect(failedRoot.querySelector(".dlg-sub")?.textContent).toBe(
+      t("saveIntegrity.compareSubtitle", { name: "Plan" }),
+    );
     const alert = failedRoot.querySelector(".d-error[role=alert]");
     expect(alert?.textContent).toBe(t("saveIntegrity.compareDiskInvalid"));
     expect(failedRoot.querySelector(".compare-diff")).toBeNull();

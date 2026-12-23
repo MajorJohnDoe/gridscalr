@@ -33,6 +33,8 @@ export interface ConflictComparisonInfo {
   diff: RevisionDiff | null;
   /** True when the disk file exists but its project data is unreadable. */
   diskError: boolean;
+  /** Real file path used as the header subtitle when available. */
+  targetPath?: string;
 }
 
 export function buildConflictComparison(
@@ -41,6 +43,7 @@ export function buildConflictComparison(
   diskProject: Project | null,
   diskSummary: VersionSummary | null,
   diskError = false,
+  targetPath: string | null = null,
 ): ConflictComparisonInfo {
   let diff: RevisionDiff | null = null;
   if (diskProject) {
@@ -50,5 +53,11 @@ export function buildConflictComparison(
       diff = null;
     }
   }
-  return { local: localSummary, disk: diskSummary, diff, diskError };
+  return {
+    local: localSummary,
+    disk: diskSummary,
+    diff,
+    diskError,
+    ...(targetPath ? { targetPath } : {}),
+  };
 }

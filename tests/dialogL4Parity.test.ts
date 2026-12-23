@@ -21,12 +21,20 @@ afterEach(() => {
 
 describe("L4 shared prompt and small-form parity (#649)", () => {
   it("migrates confirm, message and unsaved prompts with V5 tones and action classes", async () => {
-    const confirmed = confirmDialog("Delete layer", "Delete Walls?", "Delete", { danger: true });
+    const confirmSubtitle = t("dialogs.confirmSubtitle", {
+      name: "Walls",
+      context: t("dialogs.projectContext"),
+    });
+    const confirmed = confirmDialog("Delete layer", "Delete Walls?", "Delete", {
+      danger: true,
+      subtitle: confirmSubtitle,
+    });
     const confirm = expectL3Shell(document.querySelector(".dlg.a-prompt"), {
       className: "a-prompt",
       archetype: "a-prompt",
       footer: 2,
     });
+    expect(confirm.querySelector(".dlg-sub")?.textContent).toBe(confirmSubtitle);
     expect(confirm.querySelector(".dlg-icon.is-danger")).not.toBeNull();
     expect(button(confirm, t("common.cancel"))?.classList.contains("is-ghost")).toBe(true);
     expect(button(confirm, "Delete")?.classList.contains("is-solid-danger")).toBe(true);
@@ -52,12 +60,14 @@ describe("L4 shared prompt and small-form parity (#649)", () => {
     button(messageRoot, t("common.ok"))!.click();
     await expect(message).resolves.toBeUndefined();
 
-    const unsaved = unsavedChangesDialog("Plan has unsaved changes.");
+    const unsavedSubtitle = t("dialogs.unsavedSubtitle", { name: "Plan" });
+    const unsaved = unsavedChangesDialog("Plan has unsaved changes.", unsavedSubtitle);
     const unsavedRoot = expectL3Shell(document.querySelector(".dlg.a-prompt"), {
       className: "a-prompt",
       archetype: "a-prompt",
       footer: 3,
     });
+    expect(unsavedRoot.querySelector(".dlg-sub")?.textContent).toBe(unsavedSubtitle);
     expect(unsavedRoot.querySelector(".d-notice.is-warn")?.textContent).toBe(
       t("dialogs.unsavedRecoveryNote"),
     );
@@ -219,6 +229,9 @@ describe("L4 shared prompt and small-form parity (#649)", () => {
       archetype: "a-prompt",
       footer: 2,
     });
+    expect(recoveryRoot.querySelector(".dlg-sub")?.textContent).toBe(
+      t("dialogs.recovery.subtitle"),
+    );
     expect(recoveryRoot.textContent).toContain("Plan");
     expect(recoveryRoot.querySelector(".d-card")?.textContent).toContain(
       t("dialogs.recovery.autosavedLabel"),
@@ -245,6 +258,9 @@ describe("L4 shared prompt and small-form parity (#649)", () => {
       archetype: "a-prompt",
       footer: 3,
     });
+    expect(leaseRoot.querySelector(".dlg-sub")?.textContent).toBe(
+      t("sessionRecovery.lease.subtitle", { name: "Plan" }),
+    );
     expect(leaseRoot.querySelector(".d-notice.is-warn")?.textContent).toContain("Plan");
     expect(
       button(leaseRoot, t("sessionRecovery.lease.takeOver"))?.classList.contains("is-danger"),
@@ -258,6 +274,7 @@ describe("L4 shared prompt and small-form parity (#649)", () => {
       archetype: "a-prompt",
       footer: 3,
     });
+    expect(largeRoot.querySelector(".dlg-sub")?.textContent).toBe(t("shareByEmail.largeSubtitle"));
     expect(largeRoot.querySelector(".d-notice.is-warn")?.textContent).toContain("25.0");
     button(largeRoot, t("shareByEmail.continue"))!.click();
     await expect(large).resolves.toBe("continue");
@@ -272,10 +289,28 @@ describe("L4 shared prompt and small-form parity (#649)", () => {
       archetype: "a-prompt",
       footer: 2,
     });
+    expect(outcomeRoot.querySelector(".dlg-sub")?.textContent).toBe(
+      t("shareByEmail.noClientSubtitle"),
+    );
     expect(outcomeRoot.textContent).toContain("/tmp/Plan.pdf");
     button(outcomeRoot, t("shareByEmail.reveal"))!.click();
     await outcome;
     expect(reveal).toHaveBeenCalledWith("/tmp/Plan.pdf");
+
+    const failedOutcome = showOutcomeDialog(
+      { status: "failed", path: "/tmp/Plan.pdf", detail: "failed" },
+      reveal,
+    );
+    const failedRoot = expectL3Shell(document.querySelector(".dlg.a-prompt"), {
+      className: "a-prompt",
+      archetype: "a-prompt",
+      footer: 2,
+    });
+    expect(failedRoot.querySelector(".dlg-sub")?.textContent).toBe(
+      t("shareByEmail.failedSubtitle"),
+    );
+    button(failedRoot, t("common.close"))!.click();
+    await failedOutcome;
   });
 
   it("lists restore-link reasons and keeps the single relink/cancel decision", async () => {
@@ -307,12 +342,16 @@ describe("L4 shared prompt and small-form parity (#649)", () => {
         },
       ],
       "/work/Plan.gridscalr",
+      4,
     );
     const root = expectL3Shell(document.querySelector(".restore-links-dialog"), {
       className: "restore-links-dialog",
       archetype: "a-form",
       footer: 2,
     });
+    expect(root.querySelector(".dlg-sub")?.textContent).toBe(
+      t("saveIntegrity.restoreLinksSubtitle", { missing: 3, total: 4 }),
+    );
     const rows = [...root.querySelectorAll(".restore-links-row")].map(
       (row) => row.textContent ?? "",
     );

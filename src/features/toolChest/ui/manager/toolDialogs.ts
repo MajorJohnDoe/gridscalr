@@ -159,7 +159,13 @@ export async function confirmDeleteTools(
     single
       ? t("toolChest.mgr.dialog.deleteToolConfirm")
       : t("toolChest.mgr.dialog.deleteToolsConfirm", { count: tools.length }),
-    { danger: true },
+    {
+      danger: true,
+      subtitle: t("dialogs.confirmSubtitle", {
+        name: single ? tools[0].name : t("toolChest.toolCount", { count: tools.length }),
+        context: homeLabel(home),
+      }),
+    },
   );
   if (!confirmed) return false;
   const removed = deleteToolsForHome(

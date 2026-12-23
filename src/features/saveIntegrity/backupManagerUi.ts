@@ -1,6 +1,6 @@
 import { t } from "../../i18n";
 import { formatDate } from "../../i18n/format";
-import { formatBytes } from "../../io/platform";
+import { basename, formatBytes } from "../../io/platform";
 import { el } from "../../ui/dom";
 import { openDlg, v5Empty, v5Notice, v5Stack, v5TableHead } from "../dialogHost";
 import type { BackupEntry } from "./backup";
@@ -58,6 +58,11 @@ export async function openBackupManager(
   if (options.selectedPath && findBackup(entries, options.selectedPath)) {
     selected = options.selectedPath;
   }
+  const knownPath =
+    options.currentProjectPath ?? entries.find((entry) => entry.projectPath)?.projectPath ?? null;
+  const subtitle = knownPath
+    ? t("saveIntegrity.managerSubtitleNamed", { name: basename(knownPath) })
+    : t("saveIntegrity.managerSubtitle");
 
   if (!entries.length) {
     const body = v5Stack();
@@ -71,7 +76,7 @@ export async function openBackupManager(
     body.append(empty);
     await openDlg({
       title: t("saveIntegrity.managerTitle"),
-      subtitle: t("saveIntegrity.managerSubtitle"),
+      subtitle,
       icon: "database",
       archetype: "standard",
       className: "backup-manager-dialog",
@@ -172,7 +177,7 @@ export async function openBackupManager(
 
   const value = await openDlg({
     title: t("saveIntegrity.managerTitle"),
-    subtitle: t("saveIntegrity.managerSubtitle"),
+    subtitle,
     icon: "database",
     archetype: "standard",
     className: "backup-manager-dialog",

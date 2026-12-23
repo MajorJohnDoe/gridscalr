@@ -33,7 +33,13 @@ export async function detachDocumentFromSource(
     t("sourceStorage.detachTitle"),
     t("sourceStorage.detachMessage", { name: document.name }),
     t("sourceStorage.detachAction"),
-    { target: documentTarget(documentId, document.name) },
+    {
+      subtitle: t("dialogs.confirmSubtitle", {
+        name: document.name,
+        context: t("dialogs.projectContext"),
+      }),
+      target: documentTarget(documentId, document.name),
+    },
   );
   if (!confirmed) return;
   await host.checkpoint(t("sourceStorage.checkpoint.detach", { name: document.name }));
@@ -64,6 +70,12 @@ export async function acceptCurrentSource(
     t("sourceStorage.useCurrentTitle"),
     t("sourceStorage.useCurrentMessage", { name: document.name }),
     t("sourceStorage.useCurrentAction"),
+    {
+      subtitle: t("dialogs.confirmSubtitle", {
+        name: document.name,
+        context: t("dialogs.projectContext"),
+      }),
+    },
   );
   if (!confirmed) return;
   await host.checkpoint(t("sourceStorage.checkpoint.accept", { name: document.name }));
@@ -105,6 +117,12 @@ export async function reloadSource(host: SourceStorageHost, documentId: string):
           actual: pageCount,
         }),
         t("sourceStorage.replaceSourceAction"),
+        {
+          subtitle: t("dialogs.confirmSubtitle", {
+            name: document.name,
+            context: t("dialogs.projectContext"),
+          }),
+        },
       );
       if (replace) host.replaceSource(documentId);
       return;
@@ -152,6 +170,12 @@ export async function relinkSource(host: SourceStorageHost, documentId: string):
         t("sourceStorage.relinkTitle"),
         t("sourceStorage.relinkFound", { name: document.name, path: found.path }),
         t("sourceStorage.relinkFoundAction"),
+        {
+          subtitle: t("dialogs.confirmSubtitle", {
+            name: document.name,
+            context: t("dialogs.projectContext"),
+          }),
+        },
       );
       if (!useFound) return;
       pickedPath = found.path;
@@ -178,6 +202,12 @@ export async function relinkSource(host: SourceStorageHost, documentId: string):
           actual: pageCount,
         }),
         t("sourceStorage.replaceSourceAction"),
+        {
+          subtitle: t("dialogs.confirmSubtitle", {
+            name: document.name,
+            context: t("dialogs.projectContext"),
+          }),
+        },
       );
       if (replace) host.replaceSource(documentId);
       return;
@@ -187,7 +217,14 @@ export async function relinkSource(host: SourceStorageHost, documentId: string):
         t("sourceStorage.relinkMismatchTitle"),
         t("sourceStorage.relinkMismatchMessage", { name: document.name }),
         t("sourceStorage.relinkAnyway"),
-        { danger: true, target: documentTarget(documentId, document.name) },
+        {
+          danger: true,
+          subtitle: t("dialogs.confirmSubtitle", {
+            name: document.name,
+            context: t("dialogs.projectContext"),
+          }),
+          target: documentTarget(documentId, document.name),
+        },
       );
       if (!accept) return;
     }

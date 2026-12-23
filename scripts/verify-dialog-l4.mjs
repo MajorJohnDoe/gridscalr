@@ -5,131 +5,28 @@ import {
   openProjectDoctorDialog,
   openRecoveryCenterFromPreferences,
   openReportProblemDialog,
-  settlePage,
   startVite,
 } from "./ui-harness.mjs";
+import {
+  cycleTabs,
+  directDialog,
+  dismiss,
+  inspectDialog,
+  openDirect,
+} from "./verify-dialog-l4-support.mjs";
 
 /**
  * L4 verify pass (#649): exercises Help, recovery, report-a-problem, project
- * doctor and the direct L4 prompt/form/conflict surfaces in real Steel dark
- * and Light Green at 100/150/200 % viewports. Every surface is the production
- * V5 `.dlg` DOM/CSS from the Vite module graph.
+ * doctor, the 5.4 recovery prompt, the 5.9 raw-SVG fallback confirmation and
+ * the direct prompt/form/conflict surfaces in real Steel dark and Light Green
+ * at 100/150/200 % viewports. Every surface is the production V5 `.dlg`
+ * DOM/CSS from the Vite module graph.
  */
 const port = Number(process.env.GRIDSCALR_VERIFY_L4_PORT ?? 1443);
 const themes = ["steel", "light-green"];
 const scales = [1, 1.5, 2];
 let browser;
 let vite;
-
-async function inspectDialog(page, selector, label) {
-  await settlePage(page);
-  const report = await page.evaluate((rootSelector) => {
-    const root = document.querySelector(rootSelector);
-    if (!root) return { error: "missing root" };
-    const rect = root.getBoundingClientRect();
-    const body = root.querySelector(".dlg-body");
-    const primary = root.querySelector(".dlg-foot .d-btn.is-primary");
-    const primaryStyle = primary ? getComputedStyle(primary) : null;
-    const rootStyle = getComputedStyle(root);
-    const accent = rootStyle.getPropertyValue("--dialog-accent").trim();
-    return {
-      classes: root.className,
-      role: root.getAttribute("role"),
-      ariaModal: root.getAttribute("aria-modal"),
-      left: Math.round(rect.left),
-      top: Math.round(rect.top),
-      right: Math.round(rect.right),
-      bottom: Math.round(rect.bottom),
-      width: Math.round(rect.width),
-      bodyOverflow: body ? body.scrollWidth - body.clientWidth : 0,
-      legacy: root.querySelectorAll(
-        ".modal, .modal-header, .modal-body, .modal-footer, .btn, .input, .select, .field, .field-label, .check-row, .form-stack, .form-error",
-      ).length,
-      hasHeader: Boolean(root.querySelector(".dlg-head .dlg-titles h2")),
-      hasClose: Boolean(root.querySelector(".dlg-close")),
-      hasFoot: Boolean(root.querySelector(".dlg-foot")),
-      badFooter: root.querySelectorAll(".dlg-foot button:not(.d-btn)").length,
-      tabs: root.querySelectorAll('[role="tab"]').length,
-      selected: root.querySelectorAll('[role="tab"][aria-selected="true"]').length,
-      visiblePanels: root.querySelectorAll('[role="tabpanel"]:not([hidden])').length,
-      focusInside: Boolean(document.activeElement && root.contains(document.activeElement)),
-      primaryBg: primaryStyle?.backgroundColor ?? null,
-      primaryBorder: primaryStyle?.borderColor ?? null,
-      primaryText: primaryStyle?.color ?? null,
-      rootBg: rootStyle.backgroundColor,
-      accent,
-    };
-  }, selector);
-  assert.ok(!report.error, `${label}: ${report.error}`);
-  const viewport = page.viewportSize();
-  assert.ok(
-    report.left >= 0 &&
-      report.top >= 0 &&
-      report.right <= viewport.width &&
-      report.bottom <= viewport.height,
-    `${label}: outside viewport (${report.left},${report.top} → ${report.right},${report.bottom})`,
-  );
-  assert.ok(report.classes.split(/\s+/).includes("dlg"), `${label}: not a V5 .dlg`);
-  assert.equal(report.role, "dialog", `${label}: role`);
-  assert.equal(report.ariaModal, "false", `${label}: non-modal`);
-  assert.equal(report.legacy, 0, `${label}: legacy dialog/control classes remained`);
-  assert.equal(report.hasHeader, true, `${label}: compact header missing`);
-  assert.equal(report.hasClose, true, `${label}: close button missing`);
-  assert.equal(report.hasFoot, true, `${label}: footer missing`);
-  assert.equal(report.badFooter, 0, `${label}: footer button is not a V5 d-btn`);
-  assert.ok(report.bodyOverflow <= 1, `${label}: body overflows ${report.bodyOverflow}px`);
-  assert.equal(report.focusInside, true, `${label}: focus should move into the dialog`);
-  if (report.primaryBg) {
-    assert.notEqual(report.primaryBg, "rgba(0, 0, 0, 0)", `${label}: primary background missing`);
-    assert.notEqual(
-      report.primaryBg,
-      report.primaryBorder,
-      `${label}: primary should be accent-tinted with an accent border`,
-    );
-    assert.notEqual(
-      report.primaryBg,
-      report.accent,
-      `${label}: primary must not be a solid accent fill`,
-    );
-    assert.notEqual(report.primaryText, report.accent, `${label}: primary text must stay readable`);
-  }
-  if (report.tabs) {
-    assert.equal(report.selected, 1, `${label}: one active tab`);
-    assert.equal(report.visiblePanels, 1, `${label}: one visible tabpanel`);
-  }
-  return report;
-}
-
-async function dismiss(page, selector, label) {
-  await page.keyboard.press("Escape");
-  await page.locator(selector).waitFor({ state: "detached" });
-  const result = await page.evaluate(() => window.__verifyL4Pending ?? null);
-  await page.evaluate(() => {
-    window.__verifyL4Pending = null;
-  });
-  return { label, result };
-}
-
-async function openDirect(page, body) {
-  await page.evaluate(body);
-  await page.waitForFunction(() => Boolean(document.querySelector(".dialog-layer.is-top .dlg")));
-}
-
-async function cycleTabs(root, count, label) {
-  const tabs = root.locator(
-    '.dlg-tab[role="tab"], .help-tab[role="tab"], .recovery-tab[role="tab"]',
-  );
-  assert.equal(await tabs.count(), count, `${label}: tab count`);
-  for (let index = 0; index < count; index += 1) {
-    await tabs.nth(index).click();
-    await settlePage(root.page());
-    assert.equal(
-      await root.locator('[role="tabpanel"]:not([hidden])').count(),
-      1,
-      `${label}: one visible panel after tab ${index + 1}`,
-    );
-  }
-}
 
 async function runThemeScale(page, theme, scale) {
   const reports = {};
@@ -141,7 +38,6 @@ async function runThemeScale(page, theme, scale) {
   reports.help = await inspectDialog(page, ".help-dialog", `${prefix} Help`);
   await cycleTabs(help, 5, `${prefix} Help`);
   await help.locator('.help-tab[role="tab"]').first().click();
-
   const search = help.locator(".help-search");
   await search.fill("a");
   assert.ok((await help.locator(".help-search-result").count()) <= 12, `${prefix} Help search cap`);
@@ -177,170 +73,211 @@ async function runThemeScale(page, theme, scale) {
   await cycleTabs(doctor, 4, `${prefix} Project doctor`);
   await dismiss(page, ".project-doctor-dialog", `${prefix} Project doctor`);
 
-  await openDirect(page, () => {
-    void import("/src/ui/dialogs.ts").then(({ calibrationDialog }) => {
-      window.__verifyL4Pending = calibrationDialog({
-        defaultUnit: "mm",
-        hasMeasurements: true,
-        pageCount: 4,
-        currentPage: 1,
-      });
-    });
-  });
-  reports.calibration = await inspectDialog(page, ".dlg.a-form", `${prefix} Calibration`);
+  reports.calibration = await directDialog(
+    page,
+    ".dlg.a-form",
+    `${prefix} Calibration`,
+    "/src/ui/dialogs.ts",
+    "calibrationDialog",
+    [{ defaultUnit: "mm", hasMeasurements: true, pageCount: 4, currentPage: 1 }],
+  );
   await dismiss(page, ".dlg.a-form", `${prefix} Calibration`);
 
-  await openDirect(page, () => {
-    void import("/src/features/dialogHost/index.ts").then(({ confirmDialog }) => {
-      window.__verifyL4Pending = confirmDialog("Delete layer", "Delete Walls?", "Delete", {
-        danger: true,
-      });
-    });
-  });
-  reports.confirm = await inspectDialog(page, ".dlg.a-prompt", `${prefix} Confirm`);
+  reports.confirm = await directDialog(
+    page,
+    ".dlg.a-prompt",
+    `${prefix} Confirm`,
+    "/src/features/dialogHost/index.ts",
+    "confirmDialog",
+    ["Delete layer", "Delete Walls?", "Delete", { danger: true, subtitle: "“Walls” · Layer" }],
+  );
   await dismiss(page, ".dlg.a-prompt", `${prefix} Confirm`);
 
-  await openDirect(page, () => {
-    void import("/src/features/dialogHost/index.ts").then(({ unsavedChangesDialog }) => {
-      window.__verifyL4Pending = unsavedChangesDialog("Plan has unsaved changes.");
-    });
-  });
-  reports.unsaved = await inspectDialog(page, ".dlg.a-prompt", `${prefix} Unsaved`);
+  reports.unsaved = await directDialog(
+    page,
+    ".dlg.a-prompt",
+    `${prefix} Unsaved`,
+    "/src/features/dialogHost/index.ts",
+    "unsavedChangesDialog",
+    ["Plan has unsaved changes.", "“Plan”"],
+  );
   await dismiss(page, ".dlg.a-prompt", `${prefix} Unsaved`);
 
-  await openDirect(page, () => {
-    void import("/src/features/saveIntegrity/ui.ts").then(({ conflictDialog }) => {
-      const summary = (name) => ({
-        name,
-        pages: 2,
-        items: 3,
-        sizeBytes: 2048,
-        updatedAt: "2026-10-01T10:00:00.000Z",
-        sha256: "a".repeat(64),
-        modifiedAt: 1_700_000_000_000,
-      });
-      window.__verifyL4Pending = conflictDialog({
-        targetPath: "/work/Plan.gridscalr",
-        current: { sha256: "b".repeat(64), sizeBytes: 1900, modifiedAt: 1_700_000_100_000 },
-        local: summary("Plan"),
-        disk: summary("Plan on disk"),
-      });
-    });
-  });
-  reports.conflict = await inspectDialog(page, ".conflict-dialog", `${prefix} Conflict`);
-  await dismiss(page, ".conflict-dialog", `${prefix} Conflict`);
+  reports.recoveryPrompt = await directDialog(
+    page,
+    ".dlg.a-prompt",
+    `${prefix} Recovery prompt`,
+    "/src/ui/dialogs.ts",
+    "recoveryDialog",
+    ["Plan", "2026-10-01T10:00:00.000Z"],
+  );
+  assert.match(reports.recoveryPrompt.subtitle ?? "", /Local autosave/);
+  await dismiss(page, ".dlg.a-prompt", `${prefix} Recovery prompt`);
 
   await openDirect(page, () => {
-    void import("/src/features/saveIntegrity/index.ts").then(({ compareDialog }) => {
-      const summary = (name) => ({
-        name,
-        pages: 2,
-        items: 3,
-        sizeBytes: 2048,
-        updatedAt: "2026-10-01T10:00:00.000Z",
-        sha256: "a".repeat(64),
-        modifiedAt: 1_700_000_000_000,
-      });
-      window.__verifyL4Pending = compareDialog({
-        local: summary("Plan"),
+    void import("/src/features/rawSvgRaster/index.ts").then(({ defaultRawSvgRasterClient }) => {
+      const previous = defaultRawSvgRasterClient.available;
+      defaultRawSvgRasterClient.available = () => true;
+      void import("/src/features/toolChest/ui/rawSvgFallbackDialog.ts").then(
+        ({ openRawSvgFallbackDialog }) => {
+          const pending = openRawSvgFallbackDialog({
+            home: "project",
+            setId: "set_project",
+            candidate: {
+              name: "Complex.svg",
+              bytes: new TextEncoder().encode("<svg><text>raw</text></svg>"),
+            },
+          });
+          defaultRawSvgRasterClient.available = previous;
+          window.__verifyL4Pending = pending;
+        },
+      );
+    });
+  });
+  reports.rawSvg = await inspectDialog(
+    page,
+    ".raw-svg-fallback-dialog",
+    `${prefix} Raw SVG fallback`,
+  );
+  assert.match(reports.rawSvg.subtitle ?? "", /Complex\.svg/);
+  await dismiss(page, ".raw-svg-fallback-dialog", `${prefix} Raw SVG fallback`);
+
+  const version = (name) => ({
+    name,
+    pages: 2,
+    items: 3,
+    sizeBytes: 2048,
+    updatedAt: "2026-10-01T10:00:00.000Z",
+    sha256: "a".repeat(64),
+    modifiedAt: 1_700_000_000_000,
+  });
+  reports.conflict = await directDialog(
+    page,
+    ".conflict-dialog",
+    `${prefix} Conflict`,
+    "/src/features/saveIntegrity/ui.ts",
+    "conflictDialog",
+    [
+      {
+        targetPath: "/work/Plan.gridscalr",
+        current: { sha256: "b".repeat(64), sizeBytes: 1900, modifiedAt: 1_700_000_100_000 },
+        local: version("Plan"),
+        disk: version("Plan on disk"),
+      },
+    ],
+  );
+  assert.match(reports.conflict.subtitle ?? "", /Plan\.gridscalr/);
+  await dismiss(page, ".conflict-dialog", `${prefix} Conflict`);
+
+  reports.compare = await directDialog(
+    page,
+    ".compare-dialog",
+    `${prefix} Compare`,
+    "/src/features/saveIntegrity/index.ts",
+    "compareDialog",
+    [
+      {
+        local: version("Plan"),
         disk: null,
         diff: null,
         diskError: true,
-      });
-    });
-  });
-  reports.compare = await inspectDialog(page, ".compare-dialog", `${prefix} Compare`);
+        targetPath: "/work/Plan.gridscalr",
+      },
+    ],
+  );
+  assert.match(reports.compare.subtitle ?? "", /Plan\.gridscalr/);
   await dismiss(page, ".compare-dialog", `${prefix} Compare`);
 
-  await openDirect(page, () => {
-    void import("/src/features/saveIntegrity/index.ts").then(({ openBackupManager }) => {
-      window.__verifyL4Pending = openBackupManager(
-        [
-          {
-            path: "/app-data/backups/prj/backup-1.gridscalr",
-            fileName: "backup-1.gridscalr",
-            sizeBytes: 120,
-            modifiedAt: 1_700_000_000_000,
-            projectPath: "/work/Plan.gridscalr",
-          },
-        ],
-        { currentProjectPath: "/work/Plan.gridscalr", retention: 3 },
-      );
-    });
-  });
-  reports.backups = await inspectDialog(page, ".backup-manager-dialog", `${prefix} Backup manager`);
+  reports.backups = await directDialog(
+    page,
+    ".backup-manager-dialog",
+    `${prefix} Backup manager`,
+    "/src/features/saveIntegrity/index.ts",
+    "openBackupManager",
+    [
+      [
+        {
+          path: "/app-data/backups/prj/backup-1.gridscalr",
+          fileName: "backup-1.gridscalr",
+          sizeBytes: 120,
+          modifiedAt: 1_700_000_000_000,
+          projectPath: "/work/Plan.gridscalr",
+        },
+      ],
+      { currentProjectPath: "/work/Plan.gridscalr", retention: 3 },
+    ],
+  );
+  assert.match(reports.backups.subtitle ?? "", /Plan\.gridscalr/);
   await dismiss(page, ".backup-manager-dialog", `${prefix} Backup manager`);
 
-  await openDirect(page, () => {
-    void import("/src/features/dialogHost/index.ts").then(({ messageDialog }) => {
-      window.__verifyL4Pending = messageDialog(
-        "Warning",
-        "The drawing could not be opened.\n\nCheck /work/Plan.pdf",
-        "warning",
-      );
-    });
-  });
-  reports.message = await inspectDialog(page, ".dlg.a-prompt", `${prefix} Message`);
+  reports.message = await directDialog(
+    page,
+    ".dlg.a-prompt",
+    `${prefix} Message`,
+    "/src/features/dialogHost/index.ts",
+    "messageDialog",
+    ["Warning", "The drawing could not be opened.\n\nCheck /work/Plan.pdf", "warning"],
+  );
   await dismiss(page, ".dlg.a-prompt", `${prefix} Message`);
 
-  await openDirect(page, () => {
-    void import("/src/features/saveIntegrity/index.ts").then(({ showRestoreLinkReport }) => {
-      window.__verifyL4Pending = showRestoreLinkReport(
-        [
-          {
-            documentId: "doc1",
-            name: "Old.pdf",
-            candidates: ["/old/Plan.pdf"],
-            resolvedPath: null,
-            matched: null,
-            reason: "staleAbsolute",
-          },
-        ],
-        "/work/Plan.gridscalr",
-      );
-    });
-  });
-  reports.restoreLinks = await inspectDialog(
+  reports.restoreLinks = await directDialog(
     page,
     ".restore-links-dialog",
     `${prefix} Restore links`,
+    "/src/features/saveIntegrity/index.ts",
+    "showRestoreLinkReport",
+    [
+      [
+        {
+          documentId: "doc1",
+          name: "Old.pdf",
+          candidates: ["/old/Plan.pdf"],
+          resolvedPath: null,
+          matched: null,
+          reason: "staleAbsolute",
+        },
+      ],
+      "/work/Plan.gridscalr",
+      2,
+    ],
   );
+  assert.match(reports.restoreLinks.subtitle ?? "", /1 of 2/);
   await dismiss(page, ".restore-links-dialog", `${prefix} Restore links`);
 
-  await openDirect(page, () => {
-    void import("/src/features/sessionRecovery/index.ts").then(({ showRecoveryCenter }) => {
-      window.__verifyL4Pending = showRecoveryCenter([]);
-    });
-  });
-  reports.recoveryEmpty = await inspectDialog(
+  reports.recoveryEmpty = await directDialog(
     page,
     ".recovery-center-dialog",
     `${prefix} Recovery empty`,
+    "/src/features/sessionRecovery/index.ts",
+    "showRecoveryCenter",
+    [[]],
   );
   await dismiss(page, ".recovery-center-dialog", `${prefix} Recovery empty`);
 
-  await openDirect(page, () => {
-    void import("/src/features/conflictedCopies/index.ts").then(({ showConflictedCopies }) => {
-      window.__verifyL4Pending = showConflictedCopies(
-        [
-          {
-            path: "/work/Plan (conflicted copy 2026-11-11 1010).gridscalr",
-            fileName: "Plan (conflicted copy 2026-11-11 1010).gridscalr",
-            sizeBytes: 2048,
-            modifiedAt: 1_700_000_000_000,
-          },
-        ],
-        { projectFileName: "Plan.gridscalr" },
-      );
-    });
-  });
-  reports.conflictedCopies = await inspectDialog(
+  reports.conflictedCopies = await directDialog(
     page,
     ".conflicted-copies-dialog",
     `${prefix} Conflicted copies`,
+    "/src/features/conflictedCopies/index.ts",
+    "showConflictedCopies",
+    [
+      [
+        {
+          path: "/work/Plan (conflicted copy 2026-11-11 1010).gridscalr",
+          fileName: "Plan (conflicted copy 2026-11-11 1010).gridscalr",
+          sizeBytes: 2048,
+          modifiedAt: 1_700_000_000_000,
+        },
+      ],
+      { projectFileName: "Plan.gridscalr" },
+    ],
   );
   await dismiss(page, ".conflicted-copies-dialog", `${prefix} Conflicted copies`);
 
+  for (const key of Object.keys(reports)) {
+    if (key === "message") continue;
+    assert.ok(reports[key].subtitle, `${prefix} ${key}: V5 header subtitle missing`);
+  }
   return reports;
 }
 

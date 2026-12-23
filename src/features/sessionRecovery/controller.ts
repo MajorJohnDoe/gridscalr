@@ -22,7 +22,7 @@ import type { OpenDecision, OpenProjectInfo, SessionRecoveryHost } from "./ports
 import { collectRecoverableEntries } from "./recovery";
 import type { RecoverySummary } from "./record";
 import { getRecoverySummary, refreshRecoverySummary, subscribeRecoverySummary } from "./summary";
-import { openRecoveryCenter } from "./centerUi";
+import { openRecoveryCenter, recoveryConfirmSubtitle } from "./centerUi";
 import { needsRestoreConfirmation } from "./centerModel";
 import { confirmDialog } from "../../ui/dialogs";
 import { showFileChangedBanner, showViewOnlyBanner } from "./ui";
@@ -181,7 +181,7 @@ export class SessionRecoveryController {
           t("recoveryCenter.deleteTitle"),
           t("recoveryCenter.deleteNote", { name: record.projectName }),
           t("recoveryCenter.deleteSelected"),
-          { danger: true },
+          { danger: true, subtitle: recoveryConfirmSubtitle(record) },
         );
         if (!confirmed) {
           selectedId = record.id;
@@ -203,6 +203,7 @@ export class SessionRecoveryController {
           t("recoveryCenter.restoreTitle"),
           t("recoveryCenter.restoreNote"),
           t("recoveryCenter.restoreSelected"),
+          { subtitle: recoveryConfirmSubtitle(record) },
         );
         if (!confirmed) {
           selectedId = record.id;

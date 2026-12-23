@@ -28,7 +28,10 @@ export async function clearThumbnailCacheWithConfirm(): Promise<boolean> {
       bytes: formatBytes(stats.bytes),
     }),
     t("toolChest.mgr.storage.thumbCleanup"),
-    { danger: true },
+    {
+      danger: true,
+      subtitle: t("toolChest.mgr.storage.thumbCleanupSubtitle", { count: stats.count }),
+    },
   );
   if (!confirmed) return false;
   const outcome = await clearLocalThumbnailCache();
@@ -49,7 +52,10 @@ export async function cleanUnusedResourcesWithConfirm(gc: ResourceGcPlan): Promi
       bytes: formatBytes(gc.unusedBytes + gc.unusedThumbnailBytes),
     }),
     t("toolChest.storage.cleanupAction"),
-    { danger: true },
+    {
+      danger: true,
+      subtitle: t("toolChest.storage.cleanupSubtitle", { count: gc.unusedHashes.length }),
+    },
   );
   if (!confirmed) return false;
   const outcome = await cleanupUnusedLocalResources();

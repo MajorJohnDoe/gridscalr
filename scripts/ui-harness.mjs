@@ -1003,6 +1003,26 @@ export async function openReportProblemDialog(page, labels = captureLabels("en")
 }
 
 /**
+ * Opens a named production dialog export directly from the Vite module graph
+ * with the supplied serializable arguments. Used by verify-dialog-l4.mjs for
+ * L4 prompt/confirmation variants that are reached from desktop-only paths.
+ */
+export async function openDialogFromModule(page, selector, modulePath, exportName, args) {
+  await page.evaluate(
+    async ({ modulePath, exportName, args }) => {
+      const mod = await import(modulePath);
+      window.__verifyL4Pending = mod[exportName](...args);
+    },
+    { modulePath, exportName, args },
+  );
+  await page.waitForFunction(
+    (rootSelector) => Boolean(document.querySelector(`.dialog-layer.is-top ${rootSelector}`)),
+    selector,
+  );
+  await settlePage(page);
+}
+
+/**
  * Opens Preferences → Data and then the Recovery center. The caller owns both
  * dialogs; closing the Recovery center reveals Preferences underneath.
  */

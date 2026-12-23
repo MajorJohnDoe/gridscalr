@@ -1,6 +1,6 @@
 import { t } from "../i18n";
 import { copyPlainText } from "../io/clipboardText";
-import { openDlg, v5Button, v5Check, v5Field, v5Input, v5Stack } from "../features/dialogHost";
+import { openDlg, v5Button, v5Check, v5Input, v5Stack } from "../features/dialogHost";
 import { el } from "./dom";
 import { icon } from "./icons";
 import { toast } from "./toast";
@@ -63,7 +63,9 @@ export function reportProblemDialog(diagnostics: () => string): void {
   copyLink.insertAdjacentHTML("afterbegin", icon("external", 14));
   const linkRow = el("div", "d-input-row diagnostics-issue-row");
   linkRow.append(link, copyLink);
-  body.append(v5Field(t("diagnostics.issue"), linkRow));
+  const issueField = el("div", "d-field diagnostics-issue-field");
+  issueField.append(el("span", "d-label", t("diagnostics.issue")), linkRow);
+  body.append(issueField);
 
   const attach = v5Check(t("diagnostics.attach"), true, () => undefined, {
     help: t("diagnostics.attachNote"),

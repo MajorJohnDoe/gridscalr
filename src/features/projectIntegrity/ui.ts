@@ -237,7 +237,7 @@ export async function projectDoctorDialog(
 
   const value = await openDlg({
     title: t("projectIntegrity.doctor.title"),
-    subtitle: options.project.name,
+    subtitle: t("projectIntegrity.doctor.subtitle", { name: options.project.name }),
     icon: "activity",
     archetype: "settings",
     height: "settings",

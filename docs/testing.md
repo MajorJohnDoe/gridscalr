@@ -796,7 +796,10 @@ lightbox, report-a-problem refresh/copy/link, and the Project doctor tabs with
 read-only and non-mutating guards. `node scripts/verify-dialog-l2.mjs`,
 `node scripts/verify-dialog-l3.mjs` and `node scripts/verify-dialog-l4.mjs`
 exercise the migrated shells in Steel dark and Light Green at 100 %, 150 % and
-200 % viewports and print the observable geometry/theme evidence.
+200 % viewports and print the observable geometry/theme evidence. The L4
+verify pass covers 16 surfaces (including the 5.4 recovery prompt and 5.9
+raw-SVG fallback confirmation in the browser fallback) and asserts V5
+subtitles, widths, focus, tab state and accent-tinted primary buttons.
 
 ## Accessibility, touch-target, UI-scale and performance gates
 

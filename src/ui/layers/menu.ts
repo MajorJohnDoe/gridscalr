@@ -150,6 +150,10 @@ export function layerMenuItems(layerId: string, actions: PanelActions): PopoverI
           t("layer.clearAction"),
           {
             danger: true,
+            subtitle: t("dialogs.confirmSubtitle", {
+              name: layer.name,
+              context: t("dialogs.pageContext", { page }),
+            }),
             target: {
               kind: "layer",
               id: `${layerId}@${pageId}`,
@@ -189,6 +193,10 @@ export function layerMenuItems(layerId: string, actions: PanelActions): PopoverI
               : t("layer.deleteEmpty", { name: layer.name });
         void confirmDialog(t("layer.delete"), message, t("layer.deleteAction"), {
           danger: true,
+          subtitle: t("dialogs.confirmSubtitle", {
+            name: layer.name,
+            context: t("dialogs.projectContext"),
+          }),
           target: {
             kind: "layer",
             id: layerId,

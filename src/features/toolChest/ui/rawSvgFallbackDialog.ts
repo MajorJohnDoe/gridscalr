@@ -99,7 +99,7 @@ export async function openRawSvgFallbackDialog(
 
   const result = await openDlg({
     title: t("toolChest.rawSvg.confirmTitle"),
-    subtitle: candidate.name,
+    subtitle: t("toolChest.rawSvg.confirmSubtitle", { name: candidate.name }),
     icon: "shapes",
     iconTone: "warn",
     archetype: "standard",

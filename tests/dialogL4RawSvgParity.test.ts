@@ -63,6 +63,9 @@ describe("L4 raw SVG fallback parity (#649)", () => {
       footer: 2,
     });
     expect(root.querySelector(".dlg-icon.is-warn")).not.toBeNull();
+    expect(root.querySelector(".dlg-sub")?.textContent).toBe(
+      t("toolChest.rawSvg.confirmSubtitle", { name: "Complex.svg" }),
+    );
     expect(
       [...root.querySelectorAll(".toolchest-raw-file-table th")].map((node) => node.textContent),
     ).toEqual([

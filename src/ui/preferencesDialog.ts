@@ -322,7 +322,13 @@ function recoveryCard(): HTMLElement {
         t("preferences.data.clearRecoveryTitle"),
         t("preferences.data.clearRecoveryNote"),
         t("preferences.data.clearRecovery"),
-        { danger: true },
+        {
+          danger: true,
+          subtitle: t("dialogs.confirmSubtitle", {
+            name: t("preferences.data.recoveryTitle"),
+            context: t("dialogs.thisComputer"),
+          }),
+        },
       );
       if (!confirmed) return;
       await clearAllRecovery();
@@ -385,7 +391,13 @@ function recentCard(): HTMLElement {
         t("preferences.data.clearRecentTitle"),
         t("preferences.data.clearRecentNote"),
         t("preferences.data.clearRecent"),
-        { danger: true },
+        {
+          danger: true,
+          subtitle: t("dialogs.confirmSubtitle", {
+            name: t("preferences.data.recentTitle"),
+            context: t("dialogs.thisComputer"),
+          }),
+        },
       );
       if (!confirmed) return;
       clearRecent();

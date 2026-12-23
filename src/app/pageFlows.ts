@@ -149,6 +149,10 @@ export async function deletePageFlow(host: PageFlowHost, pageId: PageId): Promis
     t("app.deletePageConfirm"),
     {
       danger: true,
+      subtitle: t("dialogs.confirmSubtitle", {
+        name: targetLabel,
+        context: t("dialogs.projectContext"),
+      }),
       target: {
         kind: "page",
         id: pageId,
@@ -274,6 +278,10 @@ export async function deletePagesFlow(
     t("app.deletePagesConfirm"),
     {
       danger: true,
+      subtitle: t("dialogs.confirmSubtitle", {
+        name: t("app.deletePagesTarget", { count: ids.length }),
+        context: t("dialogs.projectContext"),
+      }),
       target: {
         kind: "page",
         id: identity,

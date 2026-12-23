@@ -10,6 +10,7 @@ export function largeAttachmentDialog(bytes: number): Promise<AttachmentChoice |
   body.append(v5Notice("warn", t("shareByEmail.largeMessage", { size: attachmentSizeMb(bytes) })));
   return openDlg({
     title: t("shareByEmail.largeTitle"),
+    subtitle: t("shareByEmail.largeSubtitle"),
     icon: "warning",
     iconTone: "warn",
     archetype: "prompt",
@@ -43,6 +44,10 @@ export async function showOutcomeDialog(
       outcome.status === "no_client"
         ? t("shareByEmail.noClientTitle")
         : t("shareByEmail.failedTitle"),
+    subtitle:
+      outcome.status === "no_client"
+        ? t("shareByEmail.noClientSubtitle")
+        : t("shareByEmail.failedSubtitle"),
     icon: "warning",
     iconTone: "warn",
     archetype: "prompt",

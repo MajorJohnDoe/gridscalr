@@ -102,6 +102,7 @@ describe("L4 recovery center, backup and conflicted-copy parity (#649)", () => {
     expect(warning.textContent).toContain(
       t("recoveryCenter.olderWarning", { state: t("sessionRecovery.state.older") }),
     );
+    expect(root.querySelector(".dlg-sub")?.textContent).toBe(t("recoveryCenter.subtitle"));
     expect(button(root, t("recoveryCenter.restoreSelected"))?.disabled).toBe(false);
     button(root, t("recoveryCenter.restoreSelected"))!.click();
     await expect(result).resolves.toMatchObject({
@@ -163,6 +164,9 @@ describe("L4 recovery center, backup and conflicted-copy parity (#649)", () => {
       archetype: "a-std",
       footer: 5,
     });
+    expect(root.querySelector(".dlg-sub")?.textContent).toBe(
+      t("saveIntegrity.managerSubtitleNamed", { name: "Plan.gridscalr" }),
+    );
     expect([...root.querySelectorAll(".d-table th")].map((cell) => cell.textContent)).toEqual([
       t("saveIntegrity.managerCreatedColumn"),
       t("saveIntegrity.managerSizeColumn"),
@@ -205,6 +209,9 @@ describe("L4 recovery center, backup and conflicted-copy parity (#649)", () => {
       archetype: "a-std",
       footer: 4,
     });
+    expect(unsavedRoot.querySelector(".dlg-sub")?.textContent).toBe(
+      t("saveIntegrity.managerSubtitleNamed", { name: "Plan.gridscalr" }),
+    );
     expect(button(unsavedRoot, t("saveIntegrity.managerReplace"))).toBeUndefined();
     expect(unsavedRoot.textContent).toContain(t("saveIntegrity.managerReplaceUnavailable"));
     pressEscape();
@@ -219,11 +226,26 @@ describe("L4 recovery center, backup and conflicted-copy parity (#649)", () => {
       archetype: "a-std",
       footer: 1,
     });
+    expect(emptyRoot.querySelector(".dlg-sub")?.textContent).toBe(
+      t("saveIntegrity.managerSubtitleNamed", { name: "Plan.gridscalr" }),
+    );
     expect(emptyRoot.querySelector(".recovery-empty")?.textContent).toContain(
       t("saveIntegrity.managerRetention", { keep: 6 }),
     );
     footerButton(emptyRoot, t("common.close"))!.click();
     await expect(noEntries).resolves.toEqual({ action: "cancel", entry: null });
+
+    const unknown = openBackupManager([], { currentProjectPath: null, retention: 2 });
+    const unknownRoot = expectL3Shell(document.querySelector(".backup-manager-dialog"), {
+      className: "backup-manager-dialog",
+      archetype: "a-std",
+      footer: 1,
+    });
+    expect(unknownRoot.querySelector(".dlg-sub")?.textContent).toBe(
+      t("saveIntegrity.managerSubtitle"),
+    );
+    footerButton(unknownRoot, t("common.close"))!.click();
+    await expect(unknown).resolves.toEqual({ action: "cancel", entry: null });
   });
 
   it("tables conflicted copies with the sole primary Open action and keeps empty state", async () => {

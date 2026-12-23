@@ -131,7 +131,10 @@ export function renderStoragePanel(host: HTMLElement, onChanged?: () => void): v
           bytes: formatBytes(stats.bytes),
         }),
         t("toolChest.mgr.storage.thumbCleanup"),
-        { danger: true },
+        {
+          danger: true,
+          subtitle: t("toolChest.mgr.storage.thumbCleanupSubtitle", { count: stats.count }),
+        },
       );
       if (!confirmed) return;
       const outcome = await clearLocalThumbnailCache();
@@ -201,7 +204,10 @@ export function renderStoragePanel(host: HTMLElement, onChanged?: () => void): v
           bytes: formatBytes(gc.unusedBytes + gc.unusedThumbnailBytes),
         }),
         t("toolChest.storage.cleanupAction"),
-        { danger: true },
+        {
+          danger: true,
+          subtitle: t("toolChest.storage.cleanupSubtitle", { count: gc.unusedHashes.length }),
+        },
       );
       if (!confirmed) {
         cleanup.disabled = false;

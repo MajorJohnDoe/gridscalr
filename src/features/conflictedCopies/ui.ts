@@ -149,12 +149,17 @@ export function confirmDeleteCopy(
   entry: ConflictedCopyEntry,
   exists?: () => Promise<boolean>,
 ): Promise<boolean> {
+  const slash = Math.max(entry.path.lastIndexOf("/"), entry.path.lastIndexOf("\\"));
+  const folder = slash > 0 ? entry.path.slice(0, slash) : "";
   return confirmDialog(
     t("conflictedCopies.deleteTitle"),
     t("conflictedCopies.deleteNoteConfirm", { name: entry.fileName }),
     t("conflictedCopies.deleteConfirm"),
     {
       danger: true,
+      subtitle: folder
+        ? t("dialogs.confirmSubtitle", { name: entry.fileName, context: folder })
+        : t("dialogs.confirmTarget", { name: entry.fileName }),
       target: exists
         ? {
             kind: "conflictedCopy",

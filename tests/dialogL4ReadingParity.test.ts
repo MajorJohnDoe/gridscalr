@@ -45,6 +45,7 @@ describe("L4 Help parity (#649)", () => {
       footer: 1,
     });
     expect(root.classList.contains("h-help")).toBe(true);
+    expect(root.querySelector(".dlg-sub")?.textContent).toBe(t("help.subtitle"));
     expect(root.querySelector(".dlg-icon")?.tagName).toBe("DIV");
     const topics = root.querySelector<HTMLElement>(".d-help-topics")!;
     expect(topics.getAttribute("role")).toBe("tablist");
@@ -152,7 +153,11 @@ describe("L4 report-problem parity (#649)", () => {
       archetype: "a-std",
       footer: 1,
     });
+    expect(root.querySelector(".dlg-sub")?.textContent).toBe(t("diagnostics.subtitle"));
     expect(root.querySelector(".dlg-icon")).not.toBeNull();
+    const issueField = root.querySelector<HTMLElement>(".diagnostics-issue-field")!;
+    expect(issueField.querySelector(".d-label")?.tagName).toBe("SPAN");
+    expect(issueField.querySelector("label[for]")).toBeNull();
     const block = root.querySelector<HTMLElement>(".d-codeblock")!;
     expect(block.textContent).toBe("GridScalr diagnostics A");
     expect(block.tabIndex).toBe(0);
@@ -169,6 +174,8 @@ describe("L4 report-problem parity (#649)", () => {
     expect(link.value).toBe(ISSUE_URL);
     expect(link.readOnly).toBe(true);
     expect(link.getAttribute("aria-label")).toBe(t("diagnostics.issueLabel"));
+    expect(issueField.contains(link)).toBe(true);
+    expect(link.labels).toHaveLength(0);
     const attach = root.querySelector<HTMLInputElement>(".diagnostics-attach input")!;
     expect(attach.checked).toBe(true);
     const copyLink = button(root, t("diagnostics.copyLink"))!;

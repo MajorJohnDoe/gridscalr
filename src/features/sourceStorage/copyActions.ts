@@ -172,6 +172,12 @@ export async function consolidateDrawings(host: SourceStorageHost): Promise<void
     t("sourceStorage.consolidateTitle"),
     t("sourceStorage.consolidateMessage", { count: candidates.length }),
     t("sourceStorage.consolidateAction"),
+    {
+      subtitle: t("dialogs.confirmSubtitle", {
+        name: t("dialogs.multipleItems", { count: candidates.length }),
+        context: t("dialogs.projectContext"),
+      }),
+    },
   );
   if (!confirmed) return;
 

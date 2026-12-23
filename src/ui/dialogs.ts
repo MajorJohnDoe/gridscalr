@@ -240,6 +240,7 @@ export function recoveryDialog(
   body.append(card, el("p", "d-hint", t("dialogs.recovery.note")));
   return openDlg({
     title: t("dialogs.recovery.title"),
+    subtitle: t("dialogs.recovery.subtitle"),
     icon: "refresh",
     archetype: "prompt",
     body,

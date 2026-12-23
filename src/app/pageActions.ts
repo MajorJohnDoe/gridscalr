@@ -106,7 +106,13 @@ export async function cleanupSupersededPages(
     t("replace.cleanupTitle"),
     t("replace.cleanupMessage", { name: document.name, count }),
     t("replace.cleanupAction"),
-    { danger: true },
+    {
+      danger: true,
+      subtitle: t("dialogs.confirmSubtitle", {
+        name: document.name,
+        context: t("dialogs.projectContext"),
+      }),
+    },
   );
   if (!confirmed) return;
   await recordStructuralCheckpoint(t("sessionRecovery.checkpoint.deletePage", { page: count }));

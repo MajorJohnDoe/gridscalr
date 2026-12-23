@@ -26,6 +26,7 @@ function detail(entry: RestoreLinkEntry): string {
 export async function showRestoreLinkReport(
   entries: readonly RestoreLinkEntry[],
   originPath: string | null,
+  totalCount = entries.length,
 ): Promise<RestoreLinkDecision> {
   const body = v5Stack("restore-links-body");
   body.append(
@@ -49,6 +50,10 @@ export async function showRestoreLinkReport(
   body.append(list, el("p", "d-hint", t("saveIntegrity.restoreLinksNote")));
   const value = await openDlg({
     title: t("saveIntegrity.restoreLinksTitle"),
+    subtitle: t("saveIntegrity.restoreLinksSubtitle", {
+      missing: entries.length,
+      total: totalCount,
+    }),
     icon: "file",
     iconTone: "warn",
     archetype: "form",

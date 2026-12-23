@@ -26,6 +26,7 @@ import {
 } from "../src/features/projectIntegrity/sourceAvailability";
 import type * as Platform from "../src/io/platform";
 import type { ManagedCopyEntry } from "../src/features/projectIntegrity/sourceFiles";
+import { t } from "../src/i18n";
 
 const mocks = vi.hoisted(() => ({
   state: { tauri: true },
@@ -224,7 +225,13 @@ describe("unused managed-copy cleanup", () => {
     expect(message).toContain("operating system trash");
     expect(message).not.toContain("cannot be undone");
     expect(action).toBe("Remove drawings");
-    expect(options).toEqual({ danger: true });
+    expect(options).toEqual({
+      danger: true,
+      subtitle: t("dialogs.confirmSubtitle", {
+        name: t("dialogs.multipleItems", { count: 2 }),
+        context: t("dialogs.projectContext"),
+      }),
+    });
     expect(mocks.removeManagedCopies).not.toHaveBeenCalled();
   });
 

@@ -30,6 +30,7 @@ export async function leaseConflictDialog(
   );
   const value = await openDlg({
     title: t("sessionRecovery.lease.title"),
+    subtitle: t("sessionRecovery.lease.subtitle", { name: projectName }),
     icon: "warning",
     iconTone: "warn",
     archetype: "prompt",

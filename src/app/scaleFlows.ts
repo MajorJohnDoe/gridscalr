@@ -121,7 +121,13 @@ export async function clearCalibrationFlow(): Promise<void> {
     t("app.clearScaleTitle"),
     t("app.clearScaleMessage", { page }),
     t("app.clearScaleTitle"),
-    { danger: true },
+    {
+      danger: true,
+      subtitle: t("dialogs.confirmSubtitle", {
+        name: t("dialogs.pageContext", { page }),
+        context: t("dialogs.projectContext"),
+      }),
+    },
   );
   if (!confirmed) return;
   let cleared = false;

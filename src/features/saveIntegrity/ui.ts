@@ -1,6 +1,6 @@
 import { formatDate } from "../../i18n/format";
 import { t } from "../../i18n";
-import { formatBytes } from "../../io/platform";
+import { basename, formatBytes } from "../../io/platform";
 import { openDlg, v5Notice, v5Stack } from "../dialogHost";
 import { el } from "../../ui/dom";
 import type { ConflictComparisonInfo } from "./compare";
@@ -85,7 +85,7 @@ export function conflictDialog(info: ConflictDialogInfo): Promise<ConflictAction
   body.append(versions);
   return openDlg({
     title: t("saveIntegrity.conflictTitle"),
-    subtitle: info.targetPath,
+    subtitle: t("saveIntegrity.conflictSubtitle", { name: basename(info.targetPath) }),
     icon: "warning",
     iconTone: "warn",
     archetype: "standard",
@@ -120,6 +120,9 @@ export function compareDialog(info: ConflictComparisonInfo): Promise<void> {
   }
   return openDlg({
     title: t("saveIntegrity.compareTitle"),
+    subtitle: t("saveIntegrity.compareSubtitle", {
+      name: info.targetPath ? basename(info.targetPath) : info.local.name,
+    }),
     icon: "compare",
     archetype: "standard",
     className: "compare-dialog",

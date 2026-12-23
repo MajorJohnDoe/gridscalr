@@ -43,11 +43,15 @@ function copyParagraphs(message: string): HTMLElement {
   return wrap;
 }
 
-export function unsavedChangesDialog(message: string): Promise<UnsavedChangesChoice> {
+export function unsavedChangesDialog(
+  message: string,
+  subtitle = "",
+): Promise<UnsavedChangesChoice> {
   const body = v5Stack();
   body.append(copyParagraphs(message), v5Notice("warn", t("dialogs.unsavedRecoveryNote")));
   return openDlg({
     title: t("dialogs.unsavedTitle"),
+    subtitle: subtitle || undefined,
     icon: "save",
     iconTone: "warn",
     archetype: "prompt",
@@ -86,6 +90,8 @@ export function revalidateTargetNow(target: ResolvedTarget): string | null {
 
 export interface ConfirmOptions {
   danger?: boolean;
+  /** Localized header subtitle naming the object and its home/parent. */
+  subtitle?: string;
   /**
    * The object the confirmation will act on. It is re-resolved by stable id at
    * confirm time, so a change behind the dialog cannot apply the action to a
@@ -105,6 +111,7 @@ export function confirmDialog(
   const target = options.target;
   return openDlg({
     title,
+    subtitle: options.subtitle,
     icon: options.danger ? "warning" : "info",
     iconTone: options.danger ? "danger" : undefined,
     archetype: "prompt",
