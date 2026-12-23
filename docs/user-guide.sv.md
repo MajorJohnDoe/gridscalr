@@ -3217,9 +3217,10 @@ Dialogen använder samma kategorimeny som Inställningar:
   referens eller en hanterad kopia.
 - **Rapport** – valfri anläggning, klient, projektnummer, revidering,
   författare, datum, rapporttitel och anteckningar som visas på
-  mängd-PDF:en och i Excel-sammanställningen. **Välj logotyp…** bäddar in en
-  PNG eller JPEG inuti projektfilen; **Ta bort logotyp** tar bort den
-  inbäddade kopian.
+  mängd-PDF:en och i Excel-sammanställningen. Varje metadatafält har en kort
+  hjälptext som förklarar var värdet visas; **Anteckningar** är begränsad till
+  2000 tecken. **Välj logotyp…** bäddar in en PNG eller JPEG inuti
+  projektfilen; **Ta bort logotyp** tar bort den inbäddade kopian.
 - **Mätningar** – den aktuella sidans kalibrering eller manuella skala och
   låstillstånd, längd- och areaenheter, **Smarta längdetiketter**,
   projektets etikettstorlek och kompakta areaetiketter. Ändra sidans skala
@@ -3228,10 +3229,11 @@ Dialogen använder samma kategorimeny som Inställningar:
   meter; mängdrapporter behåller den valda projektenheten. Kompakta
   areaetiketter visar `P 14,48 m` i stället för `Omkrets 14,48 m`;
   enskilda mätningar kan överskrida etikettstorleken i Egenskaper.
-- **Visning** – visa rutnät, visa skallinje, fäst till geometri,
-  fästavstånd och en länkrad **Mängdning – inställningar**. Popopen
-  **Arbetsyta** i kontextraden ger snabb åtkomst till samma enheter och
-  guider.
+- **Visning** – visa rutnätsöverlägg, visa skalreferens, fäst till geometri,
+  fästavstånd och en länkrad **Mängdning – inställningar**. Fästningen träffar
+  hörn, ändpunkter, mittpunkter och skärningar inom det valda avståndet i
+  skärmpixlar. Popopen **Arbetsyta** i kontextraden ger snabb åtkomst till
+  samma enheter och guider.
 - **Stämplar** – projektets egna stämpelförinställningar, plus **Läs in
   appens standardvärden i projektet** för att kopiera inställningslistan.
 

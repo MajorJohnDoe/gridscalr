@@ -19,26 +19,45 @@ import {
 export function displaySection(onOpenTakeoffSettings: () => void): HTMLElement[] {
   const project = store.project!;
   const card = dialogCard();
-  const wrap = dialogSection(t("settings.displayTitle"));
+  const wrap = dialogSection(t("settings.displayTitle"), t("settings.displayNote"));
   card.append(
-    dialogCheckRow(t("settings.showGrid"), project.settings.showGrid, (checked) => {
-      store.mutate((project) => {
-        updateProjectSettings(project, { showGrid: checked });
-      }, "change");
-    }),
-    dialogCheckRow(t("settings.showScale"), project.settings.showCalibration, (checked) => {
-      store.mutate((project) => {
-        updateProjectSettings(project, { showCalibration: checked });
-      }, "change");
-    }),
-    dialogCheckRow(t("settings.snap"), project.settings.snapToGeometry, (checked) => {
-      store.mutate((project) => {
-        updateProjectSettings(project, { snapToGeometry: checked });
-      }, "change");
-    }),
+    dialogCheckRow(
+      t("settings.showGrid"),
+      project.settings.showGrid,
+      (checked) => {
+        store.mutate((project) => {
+          updateProjectSettings(project, { showGrid: checked });
+        }, "change");
+      },
+      { help: t("settings.showGridNote") },
+    ),
+    dialogCheckRow(
+      t("settings.showScale"),
+      project.settings.showCalibration,
+      (checked) => {
+        store.mutate((project) => {
+          updateProjectSettings(project, { showCalibration: checked });
+        }, "change");
+      },
+      { help: t("settings.showScaleNote") },
+    ),
+    dialogCheckRow(
+      t("settings.snap"),
+      project.settings.snapToGeometry,
+      (checked) => {
+        store.mutate((project) => {
+          updateProjectSettings(project, { snapToGeometry: checked });
+        }, "change");
+      },
+      { help: t("settings.snapNote") },
+    ),
   );
 
-  const snapField = dialogField(t("settings.snapDistance"), el("div", "settings-range"));
+  const snapField = dialogField(
+    t("settings.snapDistance"),
+    el("div", "settings-range"),
+    t("settings.snapDistanceNote"),
+  );
   const range = snapField.querySelector<HTMLElement>(".settings-range")!;
   const input = el("input", "d-input");
   input.type = "range";

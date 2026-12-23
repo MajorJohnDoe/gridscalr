@@ -8,7 +8,7 @@ import { dialogCard, dialogSection } from "../settingsLayout";
 
 export function projectSection(): HTMLElement {
   const project = store.project!;
-  const wrap = dialogSection(t("settings.projectTitle"), t("settings.projectNote"));
+  const wrap = dialogSection(t("settings.projectTitle"), t("settings.fileNameNote"));
   const card = dialogCard();
   const input = el("input", "d-input");
   input.type = "text";
@@ -31,7 +31,7 @@ export function projectSection(): HTMLElement {
       updateProjectName(next, name);
     }, "change");
   });
-  card.append(settingRow(t("settings.projectName"), t("settings.fileNameNote"), input));
+  card.append(settingRow(t("settings.projectName"), t("settings.projectNote"), input));
   wrap.append(card);
   return wrap;
 }
