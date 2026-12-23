@@ -7,8 +7,10 @@ The conductor coordinates; it does not implement phases. One fresh worker
 subagent owns one phase. The conductor verifies every claim independently,
 runs the independent review before the candidate is pushed, and merges only a
 green, reviewed PR. Meta changes — rules, CI, agent configuration, security,
-check scripts, release tooling or weakened tests — never auto-merge; they need
-the user's explicit approval of the exact PR head SHA in the chat.
+check scripts, release tooling or weakened tests — need explicit owner approval:
+by default of the exact PR head SHA in the chat, or under an explicit scoped
+batch approval naming the effort/phase range and scope (see the Meta approval
+gate below).
 
 ## When to use
 
@@ -26,9 +28,27 @@ Use this workflow for Foundation, Feature and Meta work:
   `docs/reliability-checklist.md`, `security/**`, `scripts/**`, `tests/**`,
   verification/check scripts, release/build tooling, or tests that are removed,
   skipped or weakened or coverage that is lowered. Protected paths stay editable
-  by an authorised Meta PR; `CODEOWNERS`, the Meta tier and explicit human
-  approval are the controls. Same loop plus explicit human approval of the exact
-  head SHA in the chat before merge.
+  by an authorised Meta PR; `CODEOWNERS`, the Meta tier and
+  explicit human approval are the controls. Same loop plus the Meta approval gate
+  below.
+
+Meta approval gate:
+
+- **Default:** the conductor posts the exact PR link and head SHA in the chat
+  and waits for explicit owner approval of that SHA before merge; a new commit
+  needs a new approval.
+- **Scoped batch approval:** an explicit owner chat message naming the effort
+  and/or phase range and scope (for example a phase range, a named scope or a
+  named list of Meta changes). A covered Meta PR may merge without another reply
+  only after independent review is `pass` or `pass-with-findings` with no open
+  P1/P2, required checks and the full CI lane are green on the exact head SHA,
+  and the conductor posts the PR link and exact head SHA as a record. A new
+  commit inside that named scope stays covered if it stays within the stated
+  scope/acceptance criteria and review/CI are redone on the new SHA. A new phase
+  outside the named scope, any scope/acceptance-criteria change, a `fail`
+  verdict or an ambiguous/expired approval needs fresh explicit owner approval.
+- Test-build gating, review-before-push, required checks, role boundaries and
+  GitHub settings being human-only are unchanged.
 
 Small fixes, documentation links, formatting and routine dependency bumps stay
 direct pull requests unless they change the rules that govern the workflow.
@@ -80,8 +100,10 @@ stack or several phases before code is written:
   range; do not repeat already-filed findings. The whole stack merges through
   the merge queue as a merge group where possible, preserving per-layer order.
 - This policy does not change the smaller-batch default, review/test rules,
-  stop conditions or the Meta gate: every Meta layer needs explicit human
-  approval of its exact head SHA and never auto-merges.
+  stop conditions or the Meta approval gate: every Meta layer needs its own
+  independent review and CI on its exact head SHA and must be covered by the
+  owner's exact-SHA approval or a scoped batch approval naming the scope
+  (including any layers).
 
 ## Inputs
 
@@ -108,8 +130,14 @@ them.
 
 Mode: FULL AUTO for non-Meta phases. Run the phases in order and merge each
 non-Meta phase only after the required independent review and a green full CI
-lane on the exact head SHA. Never auto-merge a Meta phase: post the exact PR and
-head SHA in the chat and wait for the user's explicit approval of that SHA. When
+lane on the exact head SHA. For a Meta phase, post the exact PR and head SHA in
+the chat and wait for the user's explicit approval of that SHA, unless an explicit
+owner scoped batch approval names this effort/phase range and scope: then post the
+PR and SHA as a record and merge only after review is `pass` or
+`pass-with-findings` with no open P1/P2 and required checks plus full CI are
+green on that exact SHA. A new commit in scope needs fresh review/CI; a new
+phase, scope/acceptance change, `fail` verdict or ambiguous/expired approval
+needs fresh explicit approval. When
 the user asked for a test build or a batch to test, hold the PR and wait for the
 user's explicit "merge" for that exact head SHA after the test build is ready.
 Only on that explicit owner request may the conductor dispatch
@@ -205,11 +233,16 @@ How to run one phase:
      requested a test build or said they will test the change; in that case
      wait for the user's explicit "merge" for that exact head SHA after the test
      build is ready.
-   - Meta PRs NEVER auto-merge: post the PR link and head SHA in the chat and
-     wait for explicit approval of that exact SHA.
+   - Meta PRs: by default post the PR link and head SHA in the chat and wait for
+     explicit approval of that exact SHA. If an explicit owner scoped batch
+     approval names this effort/phase range and scope, post the PR link and exact
+     head SHA as a record and merge only after review is `pass` or
+     `pass-with-findings` with no open P1/P2 and required checks plus full CI are
+     green on that exact SHA; new commits in scope need fresh review/CI and new
+     phases or scope/acceptance changes need fresh explicit approval.
    Never commit directly to `main` or the primary checkout. Never merge a
-   changed head SHA, a fail verdict, a stale verdict, or a PR with unfixed P1/P2
-   findings.
+   head SHA without matching review and verification, a fail verdict, a stale
+   verdict, or a PR with unfixed P1/P2 findings.
 10. After merge, unlock the worktree (`git worktree unlock <path>`), check that
     it has no uncommitted or tracked changes, remove it
     (`git worktree remove <path>`), delete the branch (`git branch -d <branch>`)
@@ -322,8 +355,10 @@ Stop conditions:
 - a P0 finding appears;
 - two runs would touch the same branch or PR;
 - three review rounds pass without convergence;
-- a Meta PR lacks explicit approval for the exact head SHA;
-- a commit changes after approval or a requested test build.
+- a Meta PR lacks exact head SHA approval and has no covering scoped batch
+  approval;
+- a commit changes after approval outside its named scope, or after a requested
+  test build.
 
 There is no wall-clock limit. Stop when the work is blocked, not on a timer.
 
@@ -497,8 +532,9 @@ Confirm:
 - for a schema phase, the previous-schema fixture exists and the migration and
   corpus tests pass;
 - for save, page, source or package changes, the focused local test was re-run;
-- the risk tier is Meta, or the user's test-build approval has arrived for this
-  exact SHA, before merging.
+- the Meta approval gate is satisfied (exact head SHA approval, or a scoped
+  batch approval covering the PR and its exact head SHA), and any requested
+  test-build approval has arrived for this exact SHA, before merging.
 
 Merge with squash only when every item is true. If the head SHA changed,
 repeat the review.
@@ -598,8 +634,9 @@ The loop is bounded by a green local candidate, not by a clock.
 - three review rounds without convergence;
 - the same failure persists after three failed fix attempts — escalate to a
   human with the failing step and first error line;
-- missing Meta approval for the exact head SHA;
-- a commit changed after approval or a test build;
+- missing Meta approval (exact head SHA, or a scoped batch approval covering the
+  PR and its scope);
+- a commit changed after approval outside its named scope, or after a test build;
 - duplicate branch or PR for the same phase.
 
 Never start a phase with uncommitted changes or failing CI.

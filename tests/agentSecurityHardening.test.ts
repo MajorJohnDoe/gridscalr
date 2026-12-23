@@ -356,18 +356,23 @@ describe("agent security documentation and handover", () => {
       "single owner",
       "container",
       "credentials",
+      "scoped batch approval",
+      "gh issue create",
     ]) {
       expect(doc.toLowerCase(), phrase).toContain(phrase.toLowerCase());
     }
   });
 
-  it("records merged B1/B2/B3 facts, the Phase C state, the #638 owner decision and the main-sync follow-up in the handover", () => {
+  it("records merged B1/B2/B3 facts, the Phase C state, the #638 owner decision, the main-sync and issue-batch follow-ups in the handover", () => {
     const handover = read("docs/plan/agent-workflow-handover.md");
     for (const phrase of [
-      "Current phase: Conductor main-sync guard follow-up (Meta)",
-      "Base SHA: 29d3996f25a6c1a888713534e8045b1b016b39ae",
-      "Next step: independent review of the local candidate, then Meta merge approval of the exact head SHA / next container or product backlog choice",
+      "Current phase: Conductor issue-batch policy follow-up (Meta)",
+      "Base SHA: 2b3d59e718a74ff8e6447b53f7e7b731535ffda9",
+      "Next step: independent review of the local candidate, then Meta merge approval of the exact head SHA under the current exact-SHA gate",
       "## Conductor main-sync guard follow-up (Meta)",
+      "## Conductor issue-batch policy follow-up (Meta)",
+      "gh issue create",
+      "scoped batch approval",
       "git merge --ff-only origin/main",
       "#638 is closed NOT PLANNED (owner decision 2026-12-21",
       "OpenCode 2.1.4 remains the current tool standard",

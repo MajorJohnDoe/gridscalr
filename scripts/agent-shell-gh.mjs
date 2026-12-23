@@ -1,8 +1,8 @@
 /**
  * GitHub CLI validators for the agent shell guard.
  * Shared file/path and token-exposure checks used by the command policy,
- * plus the conductor-only exact Release build dispatch and Windows artifact
- * download exception.
+ * the conductor-only issue creation command, exact Release build dispatch
+ * and Windows artifact download exception.
  */
 import {
   fail,
@@ -143,6 +143,38 @@ function checkExportDir(value, root) {
   return null;
 }
 
+function checkConductorIssueCreate(rest) {
+  const parsed = parseAllowedGhFlags(rest, [
+    "--title",
+    "--body",
+    "--body-file",
+    "--label",
+    "--repo",
+  ]);
+  if (parsed.error) return parsed.error;
+  const title = parsed.values.get("--title");
+  if (title === undefined || !title.trim()) {
+    return fail("gh", "gh issue create requires a non-empty --title");
+  }
+  const body = parsed.values.get("--body");
+  const bodyFile = parsed.values.get("--body-file");
+  if ((body === undefined) === (bodyFile === undefined)) {
+    return fail("gh", "gh issue create requires exactly one of --body or --body-file");
+  }
+  if (body !== undefined && !body.trim()) {
+    return fail("gh", "gh issue create --body must not be empty");
+  }
+  const label = parsed.values.get("--label");
+  if (label !== undefined && label.split(",").some((value) => !value.trim())) {
+    return fail("gh", "gh issue create --label needs non-empty comma-separated values");
+  }
+  const repo = parsed.values.get("--repo");
+  if (repo !== undefined && repo !== GRIDSCALR_REPO) {
+    return fail("gh", "gh issue create --repo may only target MajorJohnDoe/gridscalr");
+  }
+  return pass();
+}
+
 function checkConductorWorkflowRun(rest) {
   const [workflow, ...flags] = rest;
   if (workflow !== "release.yml") {
@@ -246,6 +278,12 @@ export function checkGh(role, root, args) {
       return fail("role_denied", "only the conductor may merge after the human gate");
     if (rest.includes("--admin")) return fail("gh", "gh pr merge --admin is blocked");
     return checkGhArgs(rest, root) ?? pass();
+  }
+  if (command === "issue" && subcommand === "create") {
+    if (role !== "conductor") {
+      return fail("role_denied", "only the conductor may create GitHub issues");
+    }
+    return checkGhArgs([...rest], root) ?? checkConductorIssueCreate(rest);
   }
   if (
     (command === "pr" && subcommand === "comment") ||

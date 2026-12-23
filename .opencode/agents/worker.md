@@ -19,6 +19,9 @@ permissions:
     resource: "gh pr review *"
     effect: deny
   - action: shell
+    resource: "gh issue create *"
+    effect: deny
+  - action: shell
     resource: "gh issue comment *"
     effect: deny
   - action: shell

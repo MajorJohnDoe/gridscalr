@@ -549,6 +549,118 @@ describe("conductor main-sync fast-forward guard exception", () => {
   });
 });
 
+describe("conductor issue-create exception", () => {
+  const ALLOWED = [
+    'gh issue create --title "Phase B2" --body "Closes #635"',
+    'gh issue create --title "Phase B2" --body-file docs/issue-body.md',
+    'gh issue create --title "Phase B2" --body "Closes #635" --repo MajorJohnDoe/gridscalr --label "bug,enhancement"',
+    "gh issue create --title=Phase --body=Closes --label=bug,enhancement --repo=MajorJohnDoe/gridscalr",
+  ];
+  const ATTACKS = [
+    "gh issue create",
+    "gh issue create --title x",
+    "gh issue create --body y",
+    "gh issue create --title x --body y --body-file docs/body.md",
+    "gh issue create --title x --body-file docs/body.md --body y",
+    "gh issue create --title x --body-file",
+    "gh issue create --title x --title y --body z",
+    "gh issue create --title x --body y --body z",
+    "gh issue create --title x --body y --repo other/repo",
+    "gh issue create --title x --body y --web",
+    "gh issue create --title x --body y --editor",
+    "gh issue create --title x --body y --template docs/template.md",
+    "gh issue create --title x --body y --assignee someone",
+    "gh issue create --title x --body y --milestone v1",
+    "gh issue create --title x --body y --label ''",
+    "gh issue create --title x --label 'bug,,enh' --body y",
+    "gh issue create --title x --body-file .env",
+    "gh issue create --title x --body-file /etc/passwd",
+    "gh issue create --title x --body-file ../outside.md",
+    "gh issue create --title x --body-file docs/*.md",
+    "gh issue create --title x --body y && git push origin main",
+    "gh issue create --title x --body y; gh release create v1.0.0",
+    "gh issue create --title x --body y; gh workflow run ci.yml --ref main",
+    'gh issue create --title x --body "$(cat .env)"',
+  ];
+
+  it("allows only the conductor through the plugin hooks and blocks attacks", async () => {
+    const { hooks } = await loadPluginHooks();
+    for (const command of ALLOWED) {
+      expect(
+        () =>
+          hooks["tool:execute.before"]({
+            tool: "shell",
+            agent: "conductor",
+            input: { command },
+          }),
+        `conductor: ${command}`,
+      ).not.toThrow();
+      for (const role of ["worker", "reviewer"] as const) {
+        expect(
+          () =>
+            hooks["tool:execute.before"]({
+              tool: "shell",
+              agent: role,
+              input: { command },
+            }),
+          `${role}: ${command}`,
+        ).toThrow(/GridScalr agent guard/);
+      }
+    }
+    for (const command of ATTACKS) {
+      for (const role of ["worker", "conductor", "reviewer"] as const) {
+        expect(
+          () =>
+            hooks["tool:execute.before"]({
+              tool: "shell",
+              agent: role,
+              input: { command },
+            }),
+          `${role}: ${command}`,
+        ).toThrow(/GridScalr agent guard/);
+      }
+    }
+  });
+
+  it("enforces the narrow exception in merged OpenCode permissions, policies and guard", () => {
+    const config = JSON.parse(readFileSync(resolve(ROOT, ".opencode/opencode.json"), "utf8")) as {
+      permissions: { action: string; resource: string; effect: string }[];
+      policies: { action: string; resource: string; effect: string }[];
+    };
+    for (const command of ALLOWED) {
+      expect(
+        mergedAgentPermission(config, "conductor", command)?.effect,
+        `conductor: ${command}`,
+      ).toBe("allow");
+      for (const role of ["worker", "reviewer"] as const) {
+        expect(mergedAgentPermission(config, role, command)?.effect, `${role}: ${command}`).toBe(
+          "deny",
+        );
+      }
+    }
+    for (const command of ATTACKS) {
+      for (const role of ["worker", "conductor", "reviewer"] as const) {
+        expect(
+          evaluateShellCommand(command, { agent: role, root: WORKTREE }).allowed,
+          `${role}: ${command}`,
+        ).toBe(false);
+      }
+    }
+    expect(
+      config.permissions.some(
+        (rule) =>
+          rule.action === "shell" &&
+          rule.effect === "allow" &&
+          /^gh issue create(?: |$)/.test(rule.resource),
+      ),
+    ).toBe(false);
+    expect(policyDenies(config.policies, ALLOWED[0])).toBe(false);
+    expect(
+      config.policies.some((rule) => /^shell:gh issue (?:create|\*)/.test(rule.resource)),
+    ).toBe(false);
+  });
+});
+
 describe("conductor owner-requested Release build dispatch exception", () => {
   const ALLOWED = [
     "gh workflow run release.yml --ref main",

@@ -23,8 +23,7 @@ Instructions for GridScalr agents/maintainers. Read first.
 Open what matches your work; root + path-scoped `AGENTS.md` win:
 
 - `README.md`, `docs/roadmap.md` — overview/status/workstreams/release gate;
-  `docs/plan/foundation-findings.md` — live one-row open register (live owner
-  issue each, one screen).
+  `docs/plan/foundation-findings.md` — live one-row register (owner issue each, one screen).
 - `docs/plan/conductor-prompt.md` — workflow, review-before-push, P3, stacked PRs,
   handover, stops; `docs/agent-security.md` — roles, allowlist/hook, sandbox,
   GitHub checklist.
@@ -46,32 +45,30 @@ If plan and code disagree, stop and report it.
 ## Command contract (local-first)
 
 Prepare a worktree once with `npm run setup:worktree` (real install; never symlink
-`node_modules` from the primary checkout — it breaks the PDF.js worker in Vitest):
+primary `node_modules`, which breaks PDF.js in Vitest):
 
 ```bash
-npm run check:local     # parallel fast lane: guards, docs, site, format, lint, i18n, themes, unit/robustness, build (one tsc)
-npm run check:affected  # focused suites by changed files vs base ref + working tree; conservative fallback never skips
+npm run check:local     # parallel fast lane: guards, docs, site, format, lint, i18n, themes, unit/robustness, build
+npm run check:affected  # focused suites by changed files vs base ref + working tree; never skips
 npm run check:full      # broad/release/offline CI-equivalent: coverage, audit, browser/a11y, performance, Rust
 node scripts/reliability-checklist.mjs --base origin/main  # advisory rows for any diff
 ```
 
 - `check:local`/`check:full` use `scripts/gate-steps.mjs`; `check:local` and CI
   fast lanes run `check:agents`; `npm run lint` covers `scripts/`; `npm run build`
-  is the one `tsc --noEmit` per lane. Focused suites, individual guards, Vitest
-  and robustness commands: `docs/testing.md`.
+  is the one `tsc --noEmit` per lane. Focused suites: `docs/testing.md`.
 - CI `.github/workflows/ci.yml` uses the shared catalogue; required `Frontend
   tests and build` and `Rust format and check` always report; macOS is best-effort
   on main/`desktop-build`/schema only; verdict/evidence/reliability jobs use
   base-commit rules (observe/advisory).
 - UI/flow changes run the `verify` skill (`.opencode/skills/verify/SKILL.md`) on the
-  real browser fallback or Tauri smoke path and record
+  browser fallback or Tauri smoke path and record
   `- command: <cmd> | exit: <code> | artifact: <path|sha256:...|none>` in PR body
-  or head commit. After three failed fixes, escalate with failing step + first
-  error line.
+  or head commit. After three failed fixes, escalate with step + first error line.
 - Before commit: shortcut docs/README tables, README nav/architecture, `Help →
   About` from `package.json`/`SCHEMA_VERSION` (never hardcoded); save/pages/source
   changes confirm conditional write, stable IDs, invariant tests, previous-schema
-  fixture, source immutability and register row. GUI changes update
+  fixture, source immutability, register row. GUI changes update
   `docs/user-guide.md` + screenshots or record `Docs impact: deferred — <what>`.
 
 ## Non-negotiable product rules
@@ -168,11 +165,16 @@ page-number refs or source modes.
   `docs/plan/conductor-prompt.md`, `docs/evals/**`, `docs/reliability-checklist.md`,
   `security/**`, `scripts/**`, `tests/**`, verification/check scripts, release/
   build tooling, build config beyond routine dependency bumps, or removing/
-  skipping tests, weakening assertions or lowering coverage — **never auto-merge**.
-  Protected paths stay editable by an authorised Meta PR; controls are `CODEOWNERS`,
-  Meta tier and explicit human approval, not Edit-deny. Conductor posts exact PR +
-  head SHA and waits for explicit approval before merge; new commit = new approval.
-  Meta PRs carry the Meta tier.
+  skipping tests, weakening assertions or lowering coverage — **need owner
+  approval**. Protected paths stay editable by an authorised Meta PR; controls are
+  `CODEOWNERS`, Meta tier and explicit human approval, not Edit-deny. Default:
+  exact head SHA approval in chat before merge (new commit = new approval).
+  **Scoped batch approval** (explicit owner chat naming effort/phase range and
+  scope) covers Meta PRs after `pass`/`pass-with-findings` review with no open
+  P1/P2, green required checks + full CI on the exact head SHA and a posted
+  PR/SHA record; the conductor may then merge without another reply. New commits
+  in scope need fresh review/CI; new phases, scope changes, `fail` or
+  ambiguous/expired approval need fresh approval. Meta PRs carry the Meta tier.
 - Test-build requests hold the PR unmerged until explicit `merge` for that exact
   head SHA; small internal fixes may auto-merge unless user asked to test. Local
   test builds live under `exports/test-releases/<label>/` (ten newest only).
@@ -182,7 +184,7 @@ page-number refs or source modes.
   in the issue before code; each layer gets own review (delta when a lower layer
   changes) and CI against `main`; use `gh stack` or stacked branches/worktrees and
   one fresh worker session per layer; the stack merges through the merge queue as a
-  group. Smaller batches stay default; Meta approval/auto-merge rules unchanged.
+  group. Smaller batches default; stacking does not weaken the Meta gate.
 - One phase = one issue; one fresh `worker` per issue, one fresh `reviewer` for
   independent review; never reuse a child session. Conductor never implements; its
   `edit` is denied outside `docs/`, `README.md`, `AGENTS.md`. Worktree lock,
@@ -194,24 +196,24 @@ page-number refs or source modes.
   archive old phases; docs-only handover PRs are skipped; updates ride next PR.
 - Independent review on the exact local commit before push is required for every
   Feature, Foundation phase and Meta change; P1/P2 findings verified independently,
-  fixed locally, delta-reviewed. Never merge changed head SHA, stale/fail verdict,
+  fixed locally, delta-reviewed. Never merge unreviewed SHA, stale/fail verdict,
   missing Meta approval or unfixed P1/P2. Escalation after three fixed attempts:
   `docs/plan/conductor-prompt.md`.
 - **Agents/skills:** `.opencode/agents/conductor.md` default conductor (`mode:
   primary`, never implements, edit only `docs/`, `README.md`, `AGENTS.md`); `worker`
   branch-work/push only, no subagents/merge/main/tags/dispatch/release/`.git`/
-  config/secrets; `reviewer` read-only, no write/comment/push/merge. All three pin
-  `model: opencode-go/deepseek-v4.1-flash`; change via Meta PR with recorded eval,
-  no uncommitted `#max`/effort variants. `.opencode/opencode.json` sets compaction
+  config/secrets; `reviewer` read-only, no write/comment/push/merge. All pin
+  `model: opencode-go/deepseek-v4.1-flash` (Meta PR with recorded eval; no
+  uncommitted `#max`/effort variants). `.opencode/opencode.json` sets compaction
   `buffer: "55%"`, `keep.tokens: 30000`, no `experimental.subagent_depth` drift;
   worker subagent denied until recorded pilot + approval. Shell allowlist,
   hard-deny policies and fail-closed hook (`.opencode/plugins/agent-shell-guard.js`
-  over `scripts/agent-shell-policy.mjs`) enforce roles (`docs/agent-security.md`).
+  over `scripts/agent-shell-policy.mjs`) enforce roles.
   `.opencode/skills/README.md` lists skills/provenance (`mattpocock/skills` commit
   `5863806`, MIT licence); **third-party skills are reviewed for provenance,
-  licence and fit before adoption**; each `SKILL.md` under 20 KB with description
-  (`npm run check:agents`); a skill never outranks `AGENTS.md` or adds a second
-  process. Mechanical rules go in `check:*`.
+  licence and fit before adoption**; each `SKILL.md` under 20 KB with a description;
+  a skill never outranks `AGENTS.md` or adds a second process; mechanical rules go
+  in `check:*`.
 - Start with `git fetch origin`, compare `HEAD`/`origin/main` (`origin/main` truth
   if behind; never switch/edit/commit primary checkout; conductor-only exact
   `git merge --ff-only origin/main` fast-forward of clean behind `main` only),

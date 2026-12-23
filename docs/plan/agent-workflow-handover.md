@@ -2,10 +2,10 @@
 
 ## State
 
-- Current phase: Conductor main-sync guard follow-up (Meta) — narrow conductor-only `git merge --ff-only origin/main` fast-forward exception
-- Base SHA: 29d3996f25a6c1a888713534e8045b1b016b39ae
-- Next step: independent review of the local candidate, then Meta merge approval of the exact head SHA / next container or product backlog choice; remaining manual GitHub settings
-- Open findings: none in the register; #630 is closed and Phase C is merged; #639 merged in #646; #638 is closed NOT PLANNED (owner decision 2026-12-21: effort comparison skipped, read-only-subagent and DSH sandbox pilots not pursued; OpenCode 2.1.4 remains the current tool standard and the eval pack is harness-neutral).
+- Current phase: Conductor issue-batch policy follow-up (Meta) — conductor-only `gh issue create` and scoped Meta batch approval
+- Base SHA: 2b3d59e718a74ff8e6447b53f7e7b731535ffda9
+- Next step: independent review of the local candidate, then Meta merge approval of the exact head SHA under the current exact-SHA gate (this policy PR is not self-covered; scoped batch approvals apply to later Meta PRs); remaining manual GitHub settings
+- Open findings: none in the register; #630 is closed and Phase C is merged; #639 merged in #646; #638 is closed NOT PLANNED (owner decision 2026-12-21: effort comparison skipped, read-only-subagent and DSH sandbox pilots not pursued; OpenCode 2.1.4 remains the current tool standard and the eval pack is harness-neutral); #655 release dispatch merged as 87957635.
 
 Separate docs-only handover PRs are skipped to save CI runs; handover updates
 ride the phase or next phase PR.
@@ -443,3 +443,37 @@ the 61.6 s sequential baseline above.
 
 ### Next
 - Independent review of the exact local commit, then Meta merge approval of the exact head SHA.
+
+## Conductor issue-batch policy follow-up (Meta)
+
+- Risk tier: Meta
+- Issue: none in GitHub (owner chat request; `gh issue create` was denied by the prior conductor guard; owner requested conductor issue creation and scoped Meta batch approval)
+- Branch: `meta/agent-issue-batch-policy`
+- Base: `2b3d59e718a74ff8e6447b53f7e7b731535ffda9`
+- PR: pending independent review and Meta merge approval
+- Schema: unchanged
+
+### Completed
+- Allowed conductor-only `gh issue create` in `.opencode/agents/conductor.md` and `scripts/agent-shell-gh.mjs`: strict required non-empty `--title`, exactly one of `--body` or `--body-file` (worktree-safe path/secret checks), optional `--repo` only `MajorJohnDoe/gridscalr`, optional non-empty comma-separated `--label`; rejects other/duplicate/empty flags, secrets/unsafe paths, mismatched repos and chained/injected abuse. Worker and reviewer frontmatter deny `gh issue create *`; common config allowlist unchanged; policy rules/tests pin conductor-only allow, denials and no generic hard-deny block.
+- Defined scoped batch Meta approval (explicit owner chat naming effort/phase range and scope) across `AGENTS.md`, `docs/plan/conductor-prompt.md`, `.opencode/agents/conductor.md`, `docs/agent-security.md`, `scripts/AGENTS.md`, `.github/pull_request_template.md` and this handover: default remains exact head SHA approval; covered Meta PRs merge only after independent review `pass`/`pass-with-findings`, no open P1/P2, green required checks + full CI on the exact head SHA and a posted PR/SHA record; new commits in scope need fresh review/CI, while new phases, scope/acceptance changes, `fail` verdicts or ambiguous/expired approvals need fresh explicit approval. Test-build gating, review-before-push, required checks, role boundaries and human-only GitHub settings unchanged.
+- Updated focused tests and pins (`agentShellGuard`, `agentShellSecurityRegression`, `agentSecurityPolicy`, `checkAgents`, `workflowHardening`, `agentSecurityHardening`); no tests removed, skipped or weakened.
+- This policy PR itself follows the current exact-SHA Meta approval gate; scoped batch approvals apply to later Meta PRs.
+
+### Decisions
+- Keep `gh issue create` out of the common `.opencode/opencode.json` allowlist; enforce conductor-only role through conductor frontmatter plus worker/reviewer denies and fail-closed guard.
+- Keep scoped batch approval narrow and explicit: it never covers a new phase/scope, changed acceptance criteria, a `fail` verdict, ambiguous/expired approval, or another layer unless named; every covered PR still needs its own review/CI on the exact SHA and posted record.
+
+### Round 1 P2 resolution
+- Independent review on `574b4f6f09296c431fdd8e04f4e093c3f3e42e43` returned `fail` with one verified P2: `.github/CODEOWNERS` still required explicit human approval of the exact head SHA only. Updated its Meta-surface comment to say exact head SHA by default, or a covering owner-scoped batch approval with review and CI still applying, and pinned the new wording in `tests/agentSecurityPolicy.test.ts`.
+- Fix checks: `npx vitest run tests/agentSecurityPolicy.test.ts tests/agentSecurityHardening.test.ts tests/checkAgents.test.ts tests/workflowHardening.test.ts` — 4 files, 42 tests passed; `npm run check:agents` and `npm run check:docs` passed; `npm run check:local` passed 18/18 in 47.4 s; `npm run check:affected -- --base origin/main --concurrency 4` passed 16/16 in 508.7 s; `node scripts/reliability-checklist.mjs --base origin/main` triggered only `agent-workflow-gates`, addressed by the two gates.
+
+### Checks
+- Focused Vitest: `npx vitest run tests/agentShellGuard.test.ts tests/agentShellSecurityRegression.test.ts tests/agentSecurityPolicy.test.ts tests/checkAgents.test.ts tests/workflowHardening.test.ts tests/agentSecurityHardening.test.ts` — 6 files, 430 tests passed.
+- Delta focused Vitest (Round 1 P2): `npx vitest run tests/agentSecurityPolicy.test.ts tests/agentSecurityHardening.test.ts tests/checkAgents.test.ts tests/workflowHardening.test.ts` — 4 files, 42 tests passed; `npm run check:agents` and `npm run check:docs` passed.
+- `npm run check:local`: pass 18/18 steps in 48.3 s (concurrency 4), including `check:agents` (root `AGENTS.md` 239 lines / 15,353 bytes), docs (411 links, 92 images, 42 screenshots), 347 test files / 4,125 tests, robustness and one `tsc --noEmit` via build; the first run caught Prettier formatting in two changed test files, fixed and rerun.
+- `npm run check:affected -- --base origin/main --concurrency 4`: conservative fallback selected all 16 focused steps because `.github/`, `.opencode/`, `scripts/`, tests and docs changed; pass 16/16 in 589.3 s (robustness, browser/UI/touch/visual/a11y/ui-scale suites, docs-capture dry run and Rust format/check/test).
+- `node scripts/reliability-checklist.mjs --base origin/main`: 1 triggered advisory row (`agent-workflow-gates`), addressed by `check:local` and `check:affected`.
+- `npm run check:full`: not run locally; this change does not alter the CI workflow, gate catalogue or cross-platform runtime code, and `check:affected` already ran every focused suite including browser, accessibility, visual, docs capture and Rust; full CI runs on the pushed head SHA after independent review.
+
+### Next
+- Independent review of the local commit, then current exact-SHA Meta merge approval (this policy change applies to later Meta PRs until merged).
