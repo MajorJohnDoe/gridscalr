@@ -325,6 +325,77 @@ describe("agent model pin, permissions and subagent-depth baseline", () => {
     expect(agentPolicyProblems({ configText, agentTexts: downloadAllow }).join("\n")).toContain(
       "conductor: narrow Release artifact download allow is missing",
     );
+    const issueCreateAllow = new Map(agentTexts);
+    issueCreateAllow.set(
+      ".opencode/agents/conductor.md",
+      issueCreateAllow
+        .get(".opencode/agents/conductor.md")!
+        .replace('  - action: shell\n    resource: "gh issue create *"\n    effect: allow', ""),
+    );
+    expect(agentPolicyProblems({ configText, agentTexts: issueCreateAllow }).join("\n")).toContain(
+      "conductor: gh issue create allow is missing",
+    );
+    const workerIssueDeny = new Map(agentTexts);
+    workerIssueDeny.set(
+      ".opencode/agents/worker.md",
+      workerIssueDeny
+        .get(".opencode/agents/worker.md")!
+        .replace('  - action: shell\n    resource: "gh issue create *"\n    effect: deny', ""),
+    );
+    expect(agentPolicyProblems({ configText, agentTexts: workerIssueDeny }).join("\n")).toContain(
+      "worker: missing shell deny gh issue create *",
+    );
+    const workerIssueAllow = new Map(agentTexts);
+    workerIssueAllow.set(
+      ".opencode/agents/worker.md",
+      workerIssueAllow
+        .get(".opencode/agents/worker.md")!
+        .replace(
+          '  - action: shell\n    resource: "gh issue create *"\n    effect: deny',
+          '  - action: shell\n    resource: "gh issue create *"\n    effect: allow',
+        ),
+    );
+    expect(agentPolicyProblems({ configText, agentTexts: workerIssueAllow }).join("\n")).toContain(
+      "worker: must not be allowed to create issues",
+    );
+    const reviewerIssueDeny = new Map(agentTexts);
+    reviewerIssueDeny.set(
+      ".opencode/agents/reviewer.md",
+      reviewerIssueDeny
+        .get(".opencode/agents/reviewer.md")!
+        .replace('  - action: shell\n    resource: "gh issue create *"\n    effect: deny', ""),
+    );
+    expect(agentPolicyProblems({ configText, agentTexts: reviewerIssueDeny }).join("\n")).toContain(
+      "reviewer: missing shell deny gh issue create *",
+    );
+    const commonIssueAllow = JSON.parse(configText) as {
+      permissions: { action: string; resource: string; effect: string }[];
+    };
+    commonIssueAllow.permissions.push({
+      action: "shell",
+      resource: "gh issue create *",
+      effect: "allow",
+    });
+    expect(
+      agentPolicyProblems({
+        configText: JSON.stringify(commonIssueAllow),
+        agentTexts,
+      }).join("\n"),
+    ).toContain("gh issue create must stay out of the common allowlist");
+    const issuePolicy = JSON.parse(configText) as {
+      policies: { action: string; resource: string; effect: string }[];
+    };
+    issuePolicy.policies.push({
+      action: "tool.use",
+      resource: "shell:gh issue create*",
+      effect: "deny",
+    });
+    expect(
+      agentPolicyProblems({
+        configText: JSON.stringify(issuePolicy),
+        agentTexts,
+      }).join("\n"),
+    ).toContain("generic issue hard-deny shell:gh issue create* would block");
     const workflowPolicy = JSON.parse(configText) as { policies: { resource?: string }[] };
     workflowPolicy.policies = workflowPolicy.policies.map((rule) =>
       rule.resource === "shell:gh workflow view*"

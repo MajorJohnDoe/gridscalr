@@ -98,6 +98,12 @@ describe("agent role configuration and protected intent", () => {
     expect(policies.every((rule) => rule.action === "tool.use" && rule.effect === "deny")).toBe(
       true,
     );
+    expect(
+      shellRules.some(
+        (rule) =>
+          rule.effect === "allow" && /^gh issue create(?: |$)/.test(String(rule.resource ?? "")),
+      ),
+    ).toBe(false);
     const resources = policies.map((rule) => rule.resource);
     for (const pattern of [
       "shell:git push origin main*",
@@ -130,6 +136,7 @@ describe("agent role configuration and protected intent", () => {
       expect(resources, pattern).toContain(pattern);
     }
     expect(resources.some((resource) => resource.startsWith("shell:gh pr merge"))).toBe(false);
+    expect(resources.some((resource) => /^shell:gh issue\b/.test(resource))).toBe(false);
     for (const resource of [
       "shell:git merge*",
       "shell:git merge *",
@@ -149,6 +156,7 @@ describe("agent role configuration and protected intent", () => {
       ["shell", "gh pr merge *"],
       ["shell", "gh pr comment *"],
       ["shell", "gh pr review *"],
+      ["shell", "gh issue create *"],
       ["shell", "gh workflow *"],
       ["shell", "gh run download *"],
       ["shell", "gh release *"],
@@ -180,6 +188,14 @@ describe("agent role configuration and protected intent", () => {
     expect(workerRules.some((rule) => rule.action === "edit" && rule.effect === "deny")).toBe(
       false,
     );
+    expect(
+      workerRules.some(
+        (rule) =>
+          rule.action === "shell" &&
+          rule.effect === "allow" &&
+          /^gh issue create\b/.test(rule.resource),
+      ),
+    ).toBe(false);
     for (const protectedPath of [
       ".github/workflows/ci.yml",
       ".opencode/agents/worker.md",
@@ -223,6 +239,7 @@ describe("agent role configuration and protected intent", () => {
       ["gh pr review *", "deny"],
       ["gh pr create *", "deny"],
       ["gh pr edit *", "deny"],
+      ["gh issue create *", "deny"],
       ["gh workflow *", "deny"],
       ["gh run download *", "deny"],
       ["git push *", "deny"],
@@ -241,7 +258,9 @@ describe("agent role configuration and protected intent", () => {
         (rule) =>
           rule.action === "shell" &&
           rule.effect === "allow" &&
-          /gh pr (?:merge|comment|review|create|edit)/.test(rule.resource),
+          /gh pr (?:merge|comment|review|create|edit)|gh issue (?:create|comment|edit)/.test(
+            rule.resource,
+          ),
       ),
     ).toBe(false);
     expect(
@@ -268,6 +287,14 @@ describe("agent role configuration and protected intent", () => {
       conductorRules.some(
         (rule) =>
           rule.action === "shell" && rule.resource === "gh pr comment *" && rule.effect === "allow",
+      ),
+    ).toBe(true);
+    expect(
+      conductorRules.some(
+        (rule) =>
+          rule.action === "shell" &&
+          rule.resource === "gh issue create *" &&
+          rule.effect === "allow",
       ),
     ).toBe(true);
     expect(

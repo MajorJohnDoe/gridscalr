@@ -233,7 +233,8 @@ describe("stacked PR, cadence and supply-chain documentation", () => {
     }
     expect(prompt).toContain("delta-review");
     expect(prompt).toContain("one fresh worker session per layer");
-    expect(pr).toContain("Meta approval remains per exact head SHA");
+    expect(pr).toContain("Meta approval is exact head SHA by default");
+    expect(pr).toContain("scoped batch approval");
     expect(issue).toContain("excluding pure migrations");
   });
 

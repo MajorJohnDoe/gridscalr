@@ -147,6 +147,14 @@ export function agentPolicyProblems({
     if (!shellRules[0] || shellRules[0].resource !== "*" || shellRules[0].effect !== "deny") {
       issues.push(`${configPath}: shell allowlist must start with a deny * rule.`);
     }
+    if (
+      shellRules.some(
+        (rule) =>
+          rule.effect === "allow" && /^gh issue create(?: |$)/.test(String(rule.resource ?? "")),
+      )
+    ) {
+      issues.push(`${configPath}: gh issue create must stay out of the common allowlist.`);
+    }
     const policies = Array.isArray(config.policies) ? config.policies : [];
     if (
       !policies.length ||
@@ -192,6 +200,13 @@ export function agentPolicyProblems({
         );
       }
     }
+    for (const resource of ["shell:gh issue create*", "shell:gh issue*"]) {
+      if (policyResources.includes(resource)) {
+        issues.push(
+          `${configPath}: generic issue hard-deny ${resource} would block the conductor issue creation.`,
+        );
+      }
+    }
   }
 
   const conductor = agents.get(".opencode/agents/conductor.md");
@@ -227,6 +242,9 @@ export function agentPolicyProblems({
     }
     if (!hasRule(rules, "shell", "gh pr merge *", "allow")) {
       issues.push("conductor: must be the only role allowed to merge.");
+    }
+    if (!hasRule(rules, "shell", "gh issue create *", "allow")) {
+      issues.push("conductor: gh issue create allow is missing.");
     }
     if (!hasRule(rules, "shell", "git merge *", "deny")) {
       issues.push("conductor: git merge * must stay denied.");
@@ -288,6 +306,7 @@ export function agentPolicyProblems({
     for (const resource of [
       "gh pr merge *",
       "gh pr comment *",
+      "gh issue create *",
       "gh workflow *",
       "gh run download *",
       "gh release *",
@@ -301,6 +320,16 @@ export function agentPolicyProblems({
       if (!hasRule(rules, "shell", resource, "deny")) {
         issues.push(`worker: missing shell deny ${resource}.`);
       }
+    }
+    if (
+      rules.some(
+        (rule) =>
+          rule.action === "shell" &&
+          rule.effect === "allow" &&
+          /^gh issue create(?: |$)/.test(String(rule.resource ?? "")),
+      )
+    ) {
+      issues.push("worker: must not be allowed to create issues.");
     }
     if (rules.some((rule) => rule.action === "edit" && rule.effect === "deny")) {
       issues.push("worker: protected paths must stay editable by an authorised Meta PR.");
@@ -333,7 +362,7 @@ export function agentPolicyProblems({
         (rule) =>
           rule.action === "shell" &&
           rule.effect === "allow" &&
-          /gh pr (?:merge|comment|review|create|edit)|git (?:push|commit|add)|npm |npx |node |cargo /.test(
+          /gh pr (?:merge|comment|review|create|edit)|gh issue (?:comment|edit|create)|git (?:push|commit|add)|npm |npx |node |cargo /.test(
             rule.resource,
           ),
       )
@@ -350,7 +379,7 @@ export function agentPolicyProblems({
     ) {
       issues.push("reviewer: must not be allowed to run git merge.");
     }
-    for (const resource of ["gh workflow *", "gh run download *"]) {
+    for (const resource of ["gh workflow *", "gh run download *", "gh issue create *"]) {
       if (!hasRule(rules, "shell", resource, "deny")) {
         issues.push(`reviewer: missing shell deny ${resource}.`);
       }

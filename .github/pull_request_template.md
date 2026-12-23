@@ -8,8 +8,8 @@ Risk: Small | Feature | Foundation | Meta
 
 <!-- Meta = CI/workflows, .opencode/**, AGENTS.md beyond pure docs, security,
 check scripts, tests removed/skipped/weakened, coverage lowered, release/build
-tooling. Meta never auto-merges: the conductor asks for explicit approval of the
-exact head SHA in the chat before merging. -->
+tooling. Meta needs explicit human approval: exact head SHA in chat by default,
+or a scoped batch approval naming the effort/phase range and scope. -->
 
 ## Scope
 
@@ -35,13 +35,14 @@ Docs impact: <!-- "none", or "deferred — <what>", or list updated docs/screens
      excluding pure migrations/generated files. The stack plan belongs in the issue
      before code; each layer gets its own review and CI against main, a delta
      re-review after a lower-layer change, and the whole stack enters the merge
-     queue as a group. Meta approval remains per exact head SHA. -->
+     queue as a group. Meta approval is exact head SHA by default, or a scoped
+     batch approval naming the scope and layers. -->
 
 - [ ] Within the small-batch threshold, or not a stack (reason: )
 - [ ] Stack plan recorded in the issue: layer <!-- N --> of <!-- M -->; base layer/branch: <!-- ... -->
 - [ ] Each layer has its own independent review verdict matching its head SHA and its CI run against main
 - [ ] Lower-layer changes were restacked and delta-reviewed; merge queue group preserves layer order
-- [ ] Meta approval remains per exact head SHA (stack approval never covers another layer)
+- [ ] Meta approval: exact head SHA by default, or a scoped batch approval covering this layer/scope (stack approval never covers another layer unless explicitly named)
 
 ## Spec trace
 

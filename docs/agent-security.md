@@ -53,17 +53,18 @@ unknown agent role or thrown exception returns a deny; the tool hook throws
 
 | Role | Purpose | Edit | Shell | Subagents | Merge |
 | --- | --- | --- | --- | --- | --- |
-| `conductor` | plans phases, runs review, verifies CI, merges after human gate | only `docs/*`, `README.md`, `AGENTS.md` | worktree lifecycle, `gh pr merge`/comment, issue comment/edit, exact clean-main fast-forward, exact owner-requested `release.yml` dispatch on `main` and `gridscalr-windows` download into `exports/`, common allowlist | only `worker`, `reviewer`, `explore` | only role intended to merge, never auto-merge Meta; exact `git merge --ff-only origin/main` cleanup only |
-| `worker` | implements one issue on one branch, commits, pushes branch, opens ready PR | yes, including Meta paths (human gate decides merge) | branch work and branch push only, common allowlist; no workflow dispatch or artifact download | denied | denied |
-| `reviewer` | read-only two-axis review of an exact commit | denied | read-only Git/gh views and `pwd`/`cd` only; no write, comment, push or merge | denied | denied |
+| `conductor` | plans phases, runs review, verifies CI, merges after human gate | only `docs/*`, `README.md`, `AGENTS.md` | worktree lifecycle, `gh pr merge`/comment, issue create/comment/edit, exact clean-main fast-forward, exact owner-requested `release.yml` dispatch on `main` and `gridscalr-windows` download into `exports/`, common allowlist | only `worker`, `reviewer`, `explore` | only role intended to merge under the exact-SHA or scoped-batch Meta gate; exact `git merge --ff-only origin/main` cleanup only |
+| `worker` | implements one issue on one branch, commits, pushes branch, opens ready PR | yes, including Meta paths (human gate decides merge) | branch work and branch push only, common allowlist; no workflow dispatch, artifact download or issue creation | denied | denied |
+| `reviewer` | read-only two-axis review of an exact commit | denied | read-only Git/gh views and `pwd`/`cd` only; no write, comment, issue creation, push or merge | denied | denied |
 
 The explicit model pin is `opencode-go/deepseek-v4.1-flash` in all three files.
 Conductor, worker and reviewer independence comes from fresh contexts, the
 reviewer's separated Standards/Spec axes and mechanical CI gates, not model
 routing. This phase does not change `experimental.subagent_depth`, effort or the
 model pin. Protected Meta paths stay editable by an authorised worker PR: the
-controls are `CODEOWNERS`, the Meta tier and explicit human approval of the exact
-head SHA — not an Edit-deny that would make Meta work impossible.
+controls are `CODEOWNERS`, the Meta tier and explicit human approval (exact head
+SHA by default, or a covering scoped batch approval) — not an Edit-deny that
+would make Meta work impossible.
 
 `.opencode/opencode.json` sets `default_agent: conductor`, so a new session
 starts as the conductor instead of `build`. `default_agent` applies to new
@@ -75,14 +76,15 @@ exception, not the default.
 
 `.opencode/opencode.json` denies all shell commands by default and allows only
 the narrow command families needed for local verification, Git branch work,
-`gh` read/PR creation/verification, Cargo/Rust commands, `cd`, `mkdir -p` and the documented
-`export PATH=…`/`PATH=…` environment prefixes. The common allowlist is refined by
-each agent's frontmatter: conductor-only merge/comment/worktree/branch cleanup
+`gh` read/PR creation/verification, conductor-only `gh issue create`, Cargo/Rust
+commands, `cd`, `mkdir -p` and the documented `export PATH=…`/`PATH=…`
+environment prefixes. The common allowlist is refined by each agent's
+frontmatter: conductor-only merge/comment/issue-creation/worktree/branch cleanup
 rules, the single exact clean-main fast-forward allow and the narrow
-owner-requested Release build dispatch/download allows are added there,
-worker shell denies cover merge, comment, main/tag, release, workflow dispatch,
-artifact download, config and worktree removal, and the reviewer's shell is
-read-only.
+owner-requested Release build dispatch/download allows are added there, worker
+shell denies cover merge, comment, issue creation, main/tag, release, workflow
+dispatch, artifact download, config and worktree removal, and the reviewer's
+shell is read-only.
 
 `scripts/agent-shell-parse.mjs` parses the command before it runs. It handles
 quoting, chains (`;`, `&&`, `||`, `|`), subshells and brace groups, redirections,
@@ -103,8 +105,9 @@ Blocked categories include:
   `git merge --ff-only origin/main` fast-forward below, rebase/reset/clean and
   branch switching;
 - `gh api`, workflow dispatch other than the conductor's exact `release.yml`
-  exception below, release/publish, `gh pr review`, `gh auth token`,
-  `gh auth status --show-token`/`-t` and GitHub settings commands;
+  exception below, `gh issue create` for non-conductor roles, release/publish,
+  `gh pr review`, `gh auth token`, `gh auth status --show-token`/`-t` and GitHub
+  settings commands;
 - `.git` writes and explicit `.git` access, Git config/hooks/fsmonitor/filter
   changes including `-c` overrides and dangerous `GIT_*` environment prefixes;
 - force worktree/branch removal and worker/reviewer worktree mutation;
@@ -138,6 +141,16 @@ after its `git merge *` deny; worker and reviewer cannot run it. The conductor
 still verifies the primary checkout is clean, on `main`, only behind and
 fast-forwardable (`main` is an ancestor of `origin/main`) before syncing and
 stops otherwise.
+
+The single issue-creation exception is conductor-only and strict. Only
+`gh issue create` accepts a required non-empty `--title`, exactly one non-empty
+`--body` or `--body-file` (validated as a worktree-safe path), optional `--repo`
+strictly `MajorJohnDoe/gridscalr` and optional comma-separated non-empty
+`--label` values in one flag. Every other flag (including `--web`, `--editor`,
+`--template`, `--assignee`, `--milestone`), duplicate/empty options, short
+options, secrets, unsafe paths and chains containing a blocked command or
+injected/encoded forms stay blocked; worker and reviewer are role-denied, and the
+command is never in the common allowlist.
 
 The single Release build exception is narrow and conductor-only, on an explicit
 owner request for a Release/test build. Only `gh workflow run release.yml --ref
@@ -365,7 +378,7 @@ do not grant administrators an agent bypass. Rules:
   base commit, never from the PR under test.
 - **Require merge queue** for `main` (squash merge; CI already handles
   `merge_group`). Merge queue must run the same required checks on the combined
-  group; never merge a stale verdict or a changed head SHA.
+  group; never merge a stale verdict or an unreviewed head SHA.
 - After the ruleset is active, remove or tighten the legacy branch protection
   rule with `gh api repos/MajorJohnDoe/gridscalr/branches/main/protection`
   (inspect read-only) so there is one enforced policy. Existing legacy rule:
@@ -443,14 +456,32 @@ These are repository settings and cannot be changed by an agent or a workflow:
   that environment yet; adding the reference is a separate Meta PR, never an
   agent side change.
 
-### 5. Why Meta approval remains explicit chat approval
+### 5. Meta approval: exact-SHA default and scoped batch approval
 
 With one owner account, GitHub cannot enforce an independent second human
 reviewer: the owner can change rulesets, and the same account cannot approve its
 own PR as a different reviewer. The owner's explicit approval in the conductor
-chat of the **exact PR head SHA** is therefore the Meta human gate. The
-conductor posts the PR link and head SHA and waits; a new commit cancels the
-approval and needs a new one. Never auto-merge Meta; never merge a stale verdict
-or a changed head SHA. Adding a second trusted maintainer or approved GitHub App
-reviewer later can enable required independent approval, but that is a human
-settings decision, not something this repository or an agent performs.
+chat is therefore the Meta human gate.
+
+- **Default (exact head SHA):** the conductor posts the PR link and head SHA and
+  waits for the owner's explicit approval of that exact SHA; a new commit cancels
+  the approval and needs a new one.
+- **Scoped batch approval:** an explicit owner chat message naming the effort
+  and/or phase range and scope (for example a phase range, a named scope or a
+  named list of Meta changes). For a covered Meta PR, after independent review
+  is `pass` or `pass-with-findings` with no open P1/P2 and required checks plus
+  full CI are green on the exact head SHA, the conductor posts the PR link and
+  exact head SHA as a record and may merge without another reply. A new commit
+  inside that named scope stays covered only when it stays within the stated
+  scope/acceptance criteria and review/CI are redone on the new SHA. A new phase
+  outside the named scope, any scope/acceptance-criteria change, a `fail`
+  verdict or an ambiguous/expired approval needs fresh explicit owner approval.
+  Any Meta PR not covered by a scoped batch approval uses the strict default.
+
+Never auto-merge without the human gate; never merge a stale verdict or a head
+SHA without fresh review and CI in its named scope. Test-build gating,
+review-before-push, required checks, role boundaries and human-only GitHub
+settings are unchanged.
+Adding a second trusted maintainer or approved GitHub App reviewer later can
+enable required independent approval, but that is a human settings decision, not
+something this repository or an agent performs.

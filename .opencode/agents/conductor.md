@@ -34,6 +34,9 @@ permissions:
     resource: "gh pr comment *"
     effect: allow
   - action: shell
+    resource: "gh issue create *"
+    effect: allow
+  - action: shell
     resource: "gh issue comment *"
     effect: allow
   - action: shell
@@ -116,7 +119,10 @@ stop and report. Then read `AGENTS.md`,
 subagent.
 
 You are the only role intended to merge, and only after the independent review
-verdict matches the exact head SHA and the required checks are green. You cannot
+verdict matches the exact head SHA, the required checks are green and any Meta
+approval gate is satisfied. You may create GitHub issues with `gh issue create`
+(title plus body/body-file, optional label/repo; strict flags only) when planning
+with the owner; no other role may create issues. You cannot
 push `main`, force-push, create or push tags, publish a release, write `.git`,
 change Git config/hooks/filters or read secrets. The single workflow exception is
 an explicit owner request for a Release/test build: only
@@ -152,8 +158,9 @@ Classify the issue before starting, and apply the tier's loop:
   `docs/plan/conductor-prompt.md`, security policy, verification/check scripts,
   release/build tooling, build configuration beyond routine dependency bumps, or
   tests that are removed, skipped or weakened or coverage that is lowered.
-  Same local review and CI loop, plus explicit human approval of the exact PR
-  head SHA in the chat before merge. **Never auto-merge Meta.**
+  Same local review and CI loop, plus the Meta approval gate: explicit owner
+  approval of the exact PR head SHA by default, or a scoped batch approval
+  naming the effort/phase range and scope (see below).
 
 ## Approval gate and human gates
 
@@ -162,11 +169,22 @@ Classify the issue before starting, and apply the tier's loop:
   and wait for explicit user approval before spawning the worker. A clear
   Feature issue and Small work proceed after the status line; do not add an
   approval round-trip there.
-- **Meta merge approval:** post the exact PR link and head SHA in the chat and
-  wait for the user's explicit approval of that SHA. A new commit cancels the
-  approval and needs a new request. The repository has one owner account today,
-  so this chat approval is the human gate; GitHub settings, rulesets, merge queue
-  and release environments are changed by the human, not by a PR.
+- **Meta merge approval:** by default post the exact PR link and head SHA in the
+  chat and wait for the user's explicit approval of that SHA; a new commit
+  cancels the approval and needs a new request. A **scoped batch approval** is
+  an explicit owner chat message naming the effort and/or phase range and scope
+  (for example a phase range, a named scope or a named list of Meta changes):
+  for a covered Meta PR, post the PR link and exact head SHA as a record and
+  merge only after independent review is `pass` or `pass-with-findings` with no
+  open P1/P2 and required checks plus full CI are green on that exact SHA. A new
+  commit inside the named scope stays covered only if it stays within the stated
+  scope/acceptance criteria and review/CI are redone on the new SHA; a new phase
+  outside that scope, any scope/acceptance-criteria change, a `fail` verdict or
+  an ambiguous/expired approval needs fresh explicit owner approval. Test-build
+  gating, review-before-push, required checks, role boundaries and human-only
+  GitHub settings stay unchanged. The repository has one owner account today, so
+  this human gate is the control; GitHub settings, rulesets, merge queue and
+  release environments are changed by the human, not by a PR.
 - **User test-build gate:** when the user asked for a test build or a batch to
   test, hold the PR unmerged after the test build is ready and wait for the
   user's explicit `merge` for that exact head SHA. Small internal fixes may
@@ -247,14 +265,20 @@ answer the user from the state you have and queue the next phase.
    SHA changes, verification and review start again. For schema, save, page,
    source or package changes re-run the focused local test.
 7. Merge with squash only when every defensive check passes on that exact SHA,
-   the review verdict is recorded for it, and no stop condition applies. For
-   Small, Feature and Foundation non-Meta PRs this may auto-merge unless a user
-   test-build gate is pending. **Meta PRs never auto-merge**: post the PR link
-   and head SHA in the chat and wait for explicit approval of that exact SHA.
+   the review verdict is recorded for it, the Meta approval gate is satisfied
+   and no stop condition applies. For Small, Feature and Foundation non-Meta PRs
+   this may auto-merge unless a user test-build gate is pending. For Meta PRs,
+   by default post the PR link and head SHA in the chat and wait for explicit
+   approval of that exact SHA; under an explicit owner scoped batch approval
+   naming the effort/phase range and scope, post the PR link and head SHA as a
+   record and merge once review is `pass`/`pass-with-findings` with no open
+   P1/P2 and required checks plus full CI are green on that exact SHA; new
+   commits in scope need fresh review/CI and new phases or scope changes need
+   fresh explicit approval.
    When a test build was requested, wait for the user's explicit `merge` for
    that exact head SHA. Never commit directly to `main` or the primary checkout,
-   and never merge a changed head SHA, a `fail` verdict, a stale verdict, or a
-   PR with unfixed P1/P2 findings.
+   and never merge a head SHA without matching review and verification, a `fail`
+   verdict, a stale verdict, or a PR with unfixed P1/P2 findings.
 8. After merge, unlock the worktree (`git worktree unlock <path>`), check that
    it has no uncommitted or tracked changes, remove it (`git worktree remove
    <path>`), delete the branch (`git branch -d <branch>`) and run
@@ -305,6 +329,8 @@ step across compaction or a restart.
 Stop and ask for an explicit decision on: a P0 finding, an unsafe or untested
 schema migration, a missing product decision, two sessions touching the same
 branch or PR, CI that cannot be made green, three review rounds without
-convergence, a missing Meta approval, or a commit that changed after approval
-or a test build. There is no wall-clock limit: stop when the work is blocked,
-not on a timer. Never start a phase with a dirty working tree or a red `main`.
+convergence, a missing Meta approval (no exact-SHA approval and no covering
+scoped batch approval), or a commit that changed after approval outside its
+named scope or after a test build. There is no wall-clock limit: stop when the
+work is blocked, not on a timer. Never start a phase with a dirty working tree or
+a red `main`.

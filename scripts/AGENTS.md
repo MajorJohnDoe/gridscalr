@@ -2,7 +2,7 @@
 
 Root `AGENTS.md` is authoritative. This file only adds directory-specific rules for `scripts/`; if the two disagree, root wins.
 
-- `scripts/` is a Meta-protected surface: changes need the Meta risk tier, independent review before push and explicit human approval of the exact head SHA. Scripts are linted by `npm run lint` and must stay formatted (`npm run format:check`).
+- `scripts/` is a Meta-protected surface: changes need the Meta risk tier, independent review before push and explicit human approval (exact head SHA by default, or a covering scoped batch approval). Scripts are linted by `npm run lint` and must stay formatted (`npm run format:check`).
 - Pure decision logic lives in a separate `.mjs` module exported for tests, with a matching `.d.mts` declaration when tests import it; the CLI file stays a thin file-reading/writing wrapper. Keep new files under the 300-line target and never above 400.
 - Checks fail closed: reject malformed input, missing files, unknown values and failed parses with a clear message and non-zero exit code. Never read secrets, call the network from a check step or write outside the repository/temporary test directory.
 - The gate step catalogue in `scripts/gate-steps.mjs` is the single source for `check:local`, `check:full`, CI and the parity tests. A new gate gets a step definition, local/CI channel membership through that catalogue, `package.json` script, documentation in `docs/testing.md` and focused tests; `tests/gateSteps.test.ts` and `tests/ciWorkflow.test.ts` must stay green.
