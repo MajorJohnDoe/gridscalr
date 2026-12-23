@@ -28,6 +28,9 @@ permissions:
     resource: "gh workflow *"
     effect: deny
   - action: shell
+    resource: "gh run download *"
+    effect: deny
+  - action: shell
     resource: "gh release *"
     effect: deny
   - action: shell
@@ -158,8 +161,9 @@ CI lane runs on that exact head SHA. Draft is reserved for deliberate WIP
 requested by the conductor. Do not push each intermediate fix.
 
 You never merge, never push `main`, never create or push tags, never dispatch a
-workflow, never publish a release, never write `.git` and never read secrets —
-the conductor runs the independent review and merges. The shell guard in
+workflow or download release artifacts, never publish a release, never write
+`.git` and never read secrets — the conductor runs the independent review and
+merges. The shell guard in
 `scripts/agent-shell-policy.mjs` and `docs/agent-security.md` records the
 allowlist and its limits; a worktree is working isolation, not a security
 boundary. Return only the structured result: status, issue, branch, PR (when

@@ -1,6 +1,8 @@
 /**
  * GitHub CLI validators for the agent shell guard.
- * Shared file/path and token-exposure checks used by the command policy.
+ * Shared file/path and token-exposure checks used by the command policy,
+ * plus the conductor-only exact Release build dispatch and Windows artifact
+ * download exception.
  */
 import {
   fail,
@@ -9,6 +11,8 @@ import {
   pass,
   pathTokenSafe,
 } from "./agent-shell-common.mjs";
+
+const GRIDSCALR_REPO = "MajorJohnDoe/gridscalr";
 
 function ghPathOptionProblem(value, root, flag) {
   if (value === undefined || value === null) return fail("path", `gh ${flag} needs a path`);
@@ -85,11 +89,123 @@ function hasGhShowTokenOption(rest) {
   return false;
 }
 
+function parseAllowedGhFlags(tokens, allowed) {
+  const values = new Map();
+  for (let index = 0; index < tokens.length; index += 1) {
+    const token = tokens[index];
+    if (typeof token !== "string" || !token.startsWith("--")) {
+      return { error: fail("gh", `unexpected gh argument ${token ?? ""}`) };
+    }
+    const long = parseLongOption(token);
+    if (!long || !allowed.includes(long.name)) {
+      return { error: fail("gh", `gh option ${long?.name ?? token} is not allowed`) };
+    }
+    if (values.has(long.name)) {
+      return { error: fail("gh", `duplicate gh option ${long.name}`) };
+    }
+    const value = long.hasValue ? long.value : tokens[index + 1];
+    if (!long.hasValue) index += 1;
+    if (typeof value !== "string" || !value || value.startsWith("-")) {
+      return { error: fail("gh", `gh option ${long.name} needs a value`) };
+    }
+    values.set(long.name, value);
+  }
+  return { values };
+}
+
+function checkExportDir(value, root) {
+  const problem = pathTokenSafe(value, root);
+  if (problem) return fail("path", problem);
+  const hasControlCharacter = [...value].some((character) => {
+    const code = character.codePointAt(0) ?? 0;
+    return code < 0x20 || code === 0x7f;
+  });
+  if (/[\\:<>"|]/.test(value) || hasControlCharacter) {
+    return fail("path", `gh run download --dir ${value} must be a plain exports/ path`);
+  }
+  const segments = value.split("/");
+  if (
+    segments[0] !== "exports" ||
+    segments.some(
+      (segment) =>
+        !segment ||
+        segment === "." ||
+        segment === ".." ||
+        segment.endsWith(".") ||
+        segment !== segment.trim(),
+    ) ||
+    segments
+      .slice(1)
+      .some((segment) => /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(segment))
+  ) {
+    return fail("path", `gh run download --dir ${value} must stay inside exports/`);
+  }
+  return null;
+}
+
+function checkConductorWorkflowRun(rest) {
+  const [workflow, ...flags] = rest;
+  if (workflow !== "release.yml") {
+    return fail("gh", "only the conductor may dispatch the release.yml workflow");
+  }
+  const parsed = parseAllowedGhFlags(flags, ["--ref", "--repo"]);
+  if (parsed.error) return parsed.error;
+  if (parsed.values.get("--ref") !== "main") {
+    return fail("gh", "gh workflow run release.yml requires --ref main");
+  }
+  const repo = parsed.values.get("--repo");
+  if (repo !== undefined && repo !== GRIDSCALR_REPO) {
+    return fail("gh", "gh workflow run --repo may only target MajorJohnDoe/gridscalr");
+  }
+  return pass();
+}
+
+function checkConductorRunDownload(rest, root) {
+  const [runId, ...flags] = rest;
+  if (typeof runId !== "string" || !/^\d+$/.test(runId)) {
+    return fail("gh", "gh run download requires a numeric run id");
+  }
+  const parsed = parseAllowedGhFlags(flags, ["--name", "--dir", "--repo"]);
+  if (parsed.error) return parsed.error;
+  if (parsed.values.get("--name") !== "gridscalr-windows") {
+    return fail("gh", "gh run download may only fetch the gridscalr-windows artifact");
+  }
+  const dir = parsed.values.get("--dir");
+  if (dir === undefined) {
+    return fail("gh", "gh run download requires --dir exports or exports/<label>");
+  }
+  const dirProblem = checkExportDir(dir, root);
+  if (dirProblem) return dirProblem;
+  const repo = parsed.values.get("--repo");
+  if (repo !== undefined && repo !== GRIDSCALR_REPO) {
+    return fail("gh", "gh run download --repo may only target MajorJohnDoe/gridscalr");
+  }
+  return pass();
+}
+
 export function checkGh(role, root, args) {
   const [command, subcommand] = args;
   if (!command) return fail("gh", "gh command is required");
   const pair = `${command} ${subcommand ?? ""}`.trim();
   const rest = args.slice(2);
+  if (command === "workflow") {
+    if (subcommand !== "run") {
+      return fail("gh", "gh workflow is limited to the conductor's release.yml dispatch");
+    }
+    if (role !== "conductor") {
+      return fail("role_denied", "only the conductor may dispatch release.yml on owner request");
+    }
+    return checkGhArgs([...rest], root) ?? checkConductorWorkflowRun(rest);
+  }
+  if (command === "run" && subcommand === "download") {
+    if (role !== "conductor") {
+      return fail(
+        "role_denied",
+        "only the conductor may download the release artifact on owner request",
+      );
+    }
+    return checkGhArgs([...rest], root) ?? checkConductorRunDownload(rest, root);
+  }
   const readOnly = new Set([
     "pr view",
     "pr checks",
@@ -113,7 +229,6 @@ export function checkGh(role, root, args) {
     return fail("secret", "printing GitHub tokens is blocked");
   if (command === "api")
     return fail("gh", "gh api bypasses the reviewed command surface and is blocked");
-  if (command === "workflow") return fail("gh", "workflow dispatch is blocked");
   if (command === "release") return fail("release", "release commands are blocked");
   if (command === "pr" && subcommand === "review") {
     return fail(

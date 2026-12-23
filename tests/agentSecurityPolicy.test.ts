@@ -112,7 +112,12 @@ describe("agent role configuration and protected intent", () => {
       "shell:git merge *--abort*",
       "shell:git config*",
       "shell:gh api*",
-      "shell:gh workflow*",
+      "shell:gh workflow view*",
+      "shell:gh workflow list*",
+      "shell:gh workflow disable*",
+      "shell:gh workflow enable*",
+      "shell:gh workflow run ci.yml*",
+      "shell:gh workflow run msix.yml*",
       "shell:gh release*",
       "shell:gh pr review*",
       "shell:gh auth status*--show-token*",
@@ -125,7 +130,13 @@ describe("agent role configuration and protected intent", () => {
       expect(resources, pattern).toContain(pattern);
     }
     expect(resources.some((resource) => resource.startsWith("shell:gh pr merge"))).toBe(false);
-    for (const resource of ["shell:git merge*", "shell:git merge *", "shell:git merge --ff*"]) {
+    for (const resource of [
+      "shell:git merge*",
+      "shell:git merge *",
+      "shell:git merge --ff*",
+      "shell:gh workflow*",
+      "shell:gh workflow run*",
+    ]) {
       expect(resources, resource).not.toContain(resource);
     }
   });
@@ -139,6 +150,7 @@ describe("agent role configuration and protected intent", () => {
       ["shell", "gh pr comment *"],
       ["shell", "gh pr review *"],
       ["shell", "gh workflow *"],
+      ["shell", "gh run download *"],
       ["shell", "gh release *"],
       ["shell", "gh api *"],
       ["shell", "git tag *"],
@@ -211,6 +223,8 @@ describe("agent role configuration and protected intent", () => {
       ["gh pr review *", "deny"],
       ["gh pr create *", "deny"],
       ["gh pr edit *", "deny"],
+      ["gh workflow *", "deny"],
+      ["gh run download *", "deny"],
       ["git push *", "deny"],
       ["git commit *", "deny"],
       ["git add *", "deny"],
@@ -283,6 +297,42 @@ describe("agent role configuration and protected intent", () => {
           rule.effect === "allow" &&
           rule.resource !== "git merge --ff-only origin/main" &&
           /^git merge(?: |$)/.test(rule.resource),
+      ),
+    ).toBe(false);
+    expect(
+      conductorRules.some(
+        (rule) =>
+          rule.action === "shell" && rule.resource === "gh workflow *" && rule.effect === "deny",
+      ),
+    ).toBe(true);
+    for (const resource of ["gh workflow run release.yml*", "gh run download *"]) {
+      expect(
+        conductorRules.some(
+          (rule) =>
+            rule.action === "shell" && rule.resource === resource && rule.effect === "allow",
+        ),
+        resource,
+      ).toBe(true);
+    }
+    const workflowDenyIndex = conductorRules.findIndex(
+      (rule) =>
+        rule.action === "shell" && rule.resource === "gh workflow *" && rule.effect === "deny",
+    );
+    const workflowAllowIndex = conductorRules.findIndex(
+      (rule) =>
+        rule.action === "shell" &&
+        rule.resource === "gh workflow run release.yml*" &&
+        rule.effect === "allow",
+    );
+    expect(workflowDenyIndex).toBeGreaterThanOrEqual(0);
+    expect(workflowAllowIndex).toBeGreaterThan(workflowDenyIndex);
+    expect(
+      conductorRules.some(
+        (rule) =>
+          rule.action === "shell" &&
+          rule.effect === "allow" &&
+          /^gh workflow(?: |$)/.test(rule.resource) &&
+          rule.resource !== "gh workflow run release.yml*",
       ),
     ).toBe(false);
     expect(

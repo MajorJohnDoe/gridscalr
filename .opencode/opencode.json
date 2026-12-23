@@ -95,9 +95,17 @@
     { "action": "tool.use", "resource": "shell:git push origin main*", "effect": "deny" },
     { "action": "tool.use", "resource": "shell:git push origin master*", "effect": "deny" },
     { "action": "tool.use", "resource": "shell:git push -u origin main*", "effect": "deny" },
-    { "action": "tool.use", "resource": "shell:git push --set-upstream origin main*", "effect": "deny" },
+    {
+      "action": "tool.use",
+      "resource": "shell:git push --set-upstream origin main*",
+      "effect": "deny"
+    },
     { "action": "tool.use", "resource": "shell:git push origin HEAD:main*", "effect": "deny" },
-    { "action": "tool.use", "resource": "shell:git push origin refs/heads/main*", "effect": "deny" },
+    {
+      "action": "tool.use",
+      "resource": "shell:git push origin refs/heads/main*",
+      "effect": "deny"
+    },
     { "action": "tool.use", "resource": "shell:git push * HEAD:main*", "effect": "deny" },
     { "action": "tool.use", "resource": "shell:git push * --force*", "effect": "deny" },
     { "action": "tool.use", "resource": "shell:git push * -f *", "effect": "deny" },
@@ -126,7 +134,25 @@
     { "action": "tool.use", "resource": "shell:git worktree remove *--force*", "effect": "deny" },
     { "action": "tool.use", "resource": "shell:git worktree remove -f*", "effect": "deny" },
     { "action": "tool.use", "resource": "shell:gh api*", "effect": "deny" },
-    { "action": "tool.use", "resource": "shell:gh workflow*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:gh workflow view*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:gh workflow list*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:gh workflow disable*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:gh workflow enable*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:gh workflow run ci.yml*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:gh workflow run codeql.yml*", "effect": "deny" },
+    {
+      "action": "tool.use",
+      "resource": "shell:gh workflow run dependency-review.yml*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:gh workflow run docs-capture.yml*",
+      "effect": "deny"
+    },
+    { "action": "tool.use", "resource": "shell:gh workflow run msix.yml*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:gh workflow run pages.yml*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:gh workflow run scorecard.yml*", "effect": "deny" },
     { "action": "tool.use", "resource": "shell:gh release*", "effect": "deny" },
     { "action": "tool.use", "resource": "shell:gh secret*", "effect": "deny" },
     { "action": "tool.use", "resource": "shell:gh variable*", "effect": "deny" },

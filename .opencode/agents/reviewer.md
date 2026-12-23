@@ -130,6 +130,12 @@ permissions:
     resource: "gh issue edit *"
     effect: deny
   - action: shell
+    resource: "gh workflow *"
+    effect: deny
+  - action: shell
+    resource: "gh run download *"
+    effect: deny
+  - action: shell
     resource: "git push *"
     effect: deny
   - action: shell

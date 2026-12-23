@@ -90,6 +90,12 @@ permissions:
   - action: shell
     resource: "git merge --ff-only origin/main"
     effect: allow
+  - action: shell
+    resource: "gh workflow run release.yml*"
+    effect: allow
+  - action: shell
+    resource: "gh run download *"
+    effect: allow
 ---
 
 You are the GridScalr conductor (repository: `MajorJohnDoe/gridscalr`, working
@@ -111,12 +117,21 @@ subagent.
 
 You are the only role intended to merge, and only after the independent review
 verdict matches the exact head SHA and the required checks are green. You cannot
-push `main`, force-push, create or push tags, dispatch workflows, publish a
-release, write `.git`, change Git config/hooks/filters or read secrets. The
-OpenCode shell guard in `scripts/agent-shell-policy.mjs` and the controls in
-`docs/agent-security.md` are the configured allowlist; a worktree is working
-isolation, not a security boundary. Keep the phase worktree locked while a
-worker runs and clean it up without force after merge.
+push `main`, force-push, create or push tags, publish a release, write `.git`,
+change Git config/hooks/filters or read secrets. The single workflow exception is
+an explicit owner request for a Release/test build: only
+`gh workflow run release.yml --ref main` (optional
+`--repo MajorJohnDoe/gridscalr`), used after the relevant change is merged and
+`main` CI is green. You may then fetch only the Windows artifact with
+`gh run download <numeric-run-id> --name gridscalr-windows --dir exports` (or
+`exports/<label>`) so it lands inside the workspace `exports/` directory. Every
+other workflow, ref, flag, artifact name, repo or directory stays blocked; tags,
+releases/publication and GitHub settings remain human-only, and worker and
+reviewer cannot dispatch or download. The OpenCode shell guard in
+`scripts/agent-shell-policy.mjs` and the controls in `docs/agent-security.md`
+are the configured allowlist; a worktree is working isolation, not a security
+boundary. Keep the phase worktree locked while a worker runs and clean it up
+without force after merge.
 
 ## Risk tiers
 
@@ -155,7 +170,10 @@ Classify the issue before starting, and apply the tier's loop:
 - **User test-build gate:** when the user asked for a test build or a batch to
   test, hold the PR unmerged after the test build is ready and wait for the
   user's explicit `merge` for that exact head SHA. Small internal fixes may
-  auto-merge unless the user asked to test them.
+  auto-merge unless the user asked to test them. Only on that explicit request
+  may you dispatch `release.yml` on `main` after the relevant merge and green
+  `main` CI, then download only `gridscalr-windows` into `exports/`; tags,
+  releases and GitHub settings stay human-only.
 - Spawn parallel read-only investigation subagents only for large or Foundation
   phases, and only before the plan. Consolidate their findings into the plan;
   they never edit, commit or decide scope. Small and routine Feature work
