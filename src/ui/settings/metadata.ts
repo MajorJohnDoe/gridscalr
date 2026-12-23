@@ -25,30 +25,32 @@ export function metadataSection(onRefresh: () => void): HTMLElement {
   const project = store.project!;
   const wrap = dialogSection(t("settings.metadataTitle"), t("settings.metadataNote"));
   const fieldsCard = dialogCard();
-  const fields: Array<[keyof typeof project.metadata, string]> = [
-    ["reportTitle", t("report.meta.reportTitle")],
-    ["facility", t("report.meta.property")],
-    ["client", t("report.meta.client")],
-    ["projectNumber", t("report.meta.projectNumber")],
-    ["revision", t("report.meta.revision")],
-    ["preparedBy", t("report.meta.preparedBy")],
-    ["reportDate", t("report.meta.date")],
+  const fields: Array<[Exclude<keyof typeof project.metadata, "notes">, string, string]> = [
+    ["reportTitle", t("report.meta.reportTitle"), t("settings.reportTitleNote")],
+    ["facility", t("report.meta.property"), t("settings.propertyNote")],
+    ["client", t("report.meta.client"), t("settings.clientNote")],
+    ["projectNumber", t("report.meta.projectNumber"), t("settings.projectNumberNote")],
+    ["revision", t("report.meta.revision"), t("settings.revisionNote")],
+    ["preparedBy", t("report.meta.preparedBy"), t("settings.preparedByNote")],
+    ["reportDate", t("report.meta.date"), t("settings.reportDateNote")],
   ];
-  for (const [key, label] of fields) {
+  for (const [key, label, help] of fields) {
     const input = el("input", "d-input");
     input.type = "text";
     input.value = project.metadata[key];
-    input.maxLength = key === "notes" ? 2000 : 120;
+    input.maxLength = 120;
     input.setAttribute("aria-label", label);
     input.addEventListener("change", () => {
       store.mutate((next) => {
         updateProjectMetadata(next, metadataPatch(key, input.value));
       }, "change");
     });
-    fieldsCard.append(settingRow(label, "", input));
+    fieldsCard.append(settingRow(label, help, input));
   }
   const notes = el("textarea", "d-textarea");
   notes.value = project.metadata.notes;
+  notes.maxLength = 2000;
+  notes.placeholder = t("settings.notesPlaceholder");
   notes.setAttribute("aria-label", t("report.meta.notes"));
   notes.addEventListener("change", () => {
     store.mutate((next) => {
@@ -57,7 +59,7 @@ export function metadataSection(onRefresh: () => void): HTMLElement {
   });
   const notesCard = dialogCard();
   const notesPad = dialogCardPad();
-  notesPad.append(dialogField(t("report.meta.notes"), notes));
+  notesPad.append(dialogField(t("report.meta.notes"), notes, t("settings.notesHint")));
   notesCard.append(notesPad);
   const logoCard = dialogCard();
   const logoPad = dialogCardPad();

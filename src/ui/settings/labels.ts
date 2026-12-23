@@ -17,7 +17,11 @@ export function labelsSection(): HTMLElement {
   const wrap = dialogSection(t("settings.labelsTitle"), t("settings.labelsNote"));
   const card = dialogCard();
 
-  const sizeField = dialogField(t("settings.labelSize"), el("div", "settings-range"));
+  const sizeField = dialogField(
+    t("settings.labelSize"),
+    el("div", "settings-range"),
+    t("settings.labelSizeNote"),
+  );
   const range = sizeField.querySelector<HTMLElement>(".settings-range")!;
   const input = el("input", "d-input");
   input.type = "range";

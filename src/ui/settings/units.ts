@@ -37,8 +37,8 @@ export function unitsSection(): HTMLElement {
   });
 
   card.append(
-    settingRow(t("settings.length"), "", length),
-    settingRow(t("settings.area"), "", area),
+    settingRow(t("settings.length"), t("settings.lengthNote"), length),
+    settingRow(t("settings.area"), t("settings.areaNote"), area),
     dialogCheckRow(
       t("settings.smartLength"),
       project.settings.smartLengthUnits,
