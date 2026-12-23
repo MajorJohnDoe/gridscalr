@@ -2954,7 +2954,7 @@
   "settings.reportTitleNote": "Heading printed at the top of the quantity report.",
   "settings.propertyNote": "Property or facility name shown on the report.",
   "settings.clientNote": "Client or orderer printed in the report header.",
-  "settings.projectNumberNote": "Optional reference shown in reports and drawing title blocks.",
+  "settings.projectNumberNote": "Optional reference in reports; prefilled into new sheet title blocks.",
   "settings.revisionNote": "Revision shown on the report with the date.",
   "settings.preparedByNote": "Name or signature printed on the report.",
   "settings.reportDateNote": "Date printed in the report header.",
