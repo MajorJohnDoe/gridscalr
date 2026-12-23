@@ -14,8 +14,18 @@ import {
  * scale. Uses the real browser fallback; output is the observable evidence.
  */
 const port = Number(process.env.GRIDSCALR_VERIFY_PORT ?? 1441);
-const themes = ["steel", "light-green"];
+/**
+ * Active theme `--dialog-accent` tokens (`tokens.css` steel `#cfe2f6`,
+ * `themes/light-green.css` light green `#065b48`) and the `rgb(...)` format
+ * Chromium returns for `getComputedStyle(input).accentColor`.
+ */
+const themeAccents = {
+  steel: { token: "#cfe2f6", computed: "rgb(207, 226, 246)" },
+  "light-green": { token: "#065b48", computed: "rgb(6, 91, 72)" },
+};
+const themes = Object.keys(themeAccents);
 const scales = [1, 1.5, 2];
+const formatBoxes = (boxes) => boxes.map((box) => `${box.width}x${box.height}`).join(",");
 let browser;
 let vite;
 
@@ -98,23 +108,45 @@ try {
       await preferences.locator('[data-settings-panel="data"]').waitFor({ state: "visible" });
       const data = await page.evaluate(() => {
         const root = document.querySelector(".preferences-window");
+        const measure = (node) => {
+          const box = node.getBoundingClientRect();
+          return { width: Math.round(box.width), height: Math.round(box.height) };
+        };
         const switches = [...root.querySelectorAll('button[role="switch"]')];
         const segmented = [...root.querySelectorAll(".segmented-btn")];
         return {
           switches: switches.length,
           segmented: segmented.length,
-          switchSizes: switches.map((node) => {
-            const box = node.getBoundingClientRect();
-            return `${Math.round(box.width)}x${Math.round(box.height)}`;
-          }),
-          segmentedSizes: segmented.map((node) => {
-            const box = node.getBoundingClientRect();
-            return `${Math.round(box.width)}x${Math.round(box.height)}`;
-          }),
+          switchSizes: switches.map(measure),
+          segmentedSizes: segmented.map(measure),
         };
       });
       assert.equal(data.switches, 2, `${theme} ${scale}x Data switches`);
       assert.equal(data.segmented, 3, `${theme} ${scale}x Data segmented buttons`);
+      for (const [index, box] of data.switchSizes.entries()) {
+        assert.deepEqual(
+          box,
+          { width: 40, height: 24 },
+          `${theme} ${scale}x Data switch ${index + 1} should match the fine-pointer V5 40×24 contract`,
+        );
+      }
+      const segmentedWidths = data.segmentedSizes.map((box) => box.width);
+      for (const [index, box] of data.segmentedSizes.entries()) {
+        assert.equal(
+          box.height,
+          24,
+          `${theme} ${scale}x Data segmented button ${index + 1} should be 24 px high on a fine pointer`,
+        );
+        assert.ok(
+          box.width >= 44,
+          `${theme} ${scale}x Data segmented button ${index + 1} is ${box.width} px wide; expected at least 44 px`,
+        );
+      }
+      assert.equal(
+        new Set(segmentedWidths).size,
+        1,
+        `${theme} ${scale}x Data segmented buttons should have equal widths (${segmentedWidths.join(", ")})`,
+      );
       const dataReport = await assertDialogWithinViewport(
         page,
         ".preferences-window",
@@ -136,25 +168,43 @@ try {
       await projectSettings.locator('[data-settings-panel="measurements"]').waitFor({
         state: "visible",
       });
-      const checkboxes = await page.evaluate(() => {
+      const checkboxReport = await page.evaluate(() => {
+        const accentToken = getComputedStyle(document.documentElement)
+          .getPropertyValue("--dialog-accent")
+          .trim();
         const rows = [...document.querySelectorAll(".project-settings-window .settings-check-row")];
-        return rows.map((row) => {
-          const input = row.querySelector('input[type="checkbox"]');
-          if (!input) return null;
-          const box = input.getBoundingClientRect();
-          return {
-            check: row.classList.contains("d-check"),
-            width: Math.round(box.width * 10) / 10,
-            height: Math.round(box.height * 10) / 10,
-            accent: getComputedStyle(input).accentColor,
-          };
-        });
+        return {
+          accentToken,
+          rows: rows.map((row) => {
+            const input = row.querySelector('input[type="checkbox"]');
+            if (!input) return null;
+            const box = input.getBoundingClientRect();
+            return {
+              check: row.classList.contains("d-check"),
+              width: Math.round(box.width * 10) / 10,
+              height: Math.round(box.height * 10) / 10,
+              accent: getComputedStyle(input).accentColor,
+            };
+          }),
+        };
       });
+      const { accentToken, rows: checkboxes } = checkboxReport;
+      const expectedAccent = themeAccents[theme];
+      assert.equal(
+        accentToken,
+        expectedAccent.token,
+        `${theme} ${scale}x active --dialog-accent token should be ${expectedAccent.token}`,
+      );
       assert.ok(checkboxes.length >= 2, `${theme} ${scale}x measurement check rows`);
       for (const entry of checkboxes) {
         assert.ok(entry?.check, `${theme} ${scale}x check row should carry d-check`);
         assert.ok(entry.width >= 15 && entry.width <= 20, `${entry.width}px checkbox`);
         assert.ok(entry.height >= 15 && entry.height <= 20, `${entry.height}px checkbox`);
+        assert.equal(
+          entry.accent,
+          expectedAccent.computed,
+          `${theme} ${scale}x checkbox accent should match active --dialog-accent ${expectedAccent.token} (${expectedAccent.computed})`,
+        );
       }
       await closeDialog(page, ".project-settings-window");
 
@@ -206,8 +256,8 @@ try {
       console.log(
         `verify-l2: theme=${theme} scale=${Math.round(scale * 100)}% viewport=${viewport.width}x${viewport.height} ` +
           `surfaces=4 prefsTabs=${prefsReport.tabs} projectTabs=${settingsReport.tabs} hubTabs=${hubReport.tabs} ` +
-          `takeoffTabs=${takeoff.tabs} dataSwitches=${data.switchSizes.join(",")} ` +
-          `dataSegmented=${data.segmentedSizes.join(",")} checkbox=${checkboxes[0].width}x${checkboxes[0].height} ` +
+          `takeoffTabs=${takeoff.tabs} dataSwitches=${formatBoxes(data.switchSizes)} ` +
+          `dataSegmented=${formatBoxes(data.segmentedSizes)} checkbox=${checkboxes[0].width}x${checkboxes[0].height} ` +
           `accent=${checkboxes[0].accent} counts=${counts.join(",")}`,
       );
       await context.close();
