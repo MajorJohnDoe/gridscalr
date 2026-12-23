@@ -47,7 +47,7 @@ export type {
 } from "./budget";
 export { AutosaveError, describeAutosaveFailure, isQuotaExceeded } from "./failure";
 export { openRecoveryCenter as showRecoveryCenter } from "./centerUi";
-export { showSessionBanner } from "./ui";
+export { leaseConflictDialog, showSessionBanner, type LeaseChoice } from "./ui";
 export type { BannerAction, BannerOptions } from "./ui";
 export { getRecoverySummary, refreshRecoverySummary, subscribeRecoverySummary } from "./summary";
 export { getRecoveryUsage } from "./summary";

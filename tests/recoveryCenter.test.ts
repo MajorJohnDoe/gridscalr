@@ -45,7 +45,7 @@ function nextFrame(): Promise<void> {
 }
 
 function footerButton(label: string): HTMLButtonElement | undefined {
-  return [...document.querySelectorAll<HTMLButtonElement>(".modal-footer button")].find(
+  return [...document.querySelectorAll<HTMLButtonElement>(".dlg-foot button")].find(
     (button) => button.textContent === label,
   );
 }
@@ -298,10 +298,10 @@ describe("recovery center dialog", () => {
     // Nothing is selected on a fresh open, so the actions stay inert.
     expect(radios[0].checked).toBe(false);
     // Production locates these by the stable data-action hook, not by text.
-    expect(document.querySelector('.modal-footer button[data-action="restore"]')?.textContent).toBe(
+    expect(document.querySelector('.dlg-foot button[data-action="restore"]')?.textContent).toBe(
       t("recoveryCenter.restoreSelected"),
     );
-    expect(document.querySelector('.modal-footer button[data-action="delete"]')?.textContent).toBe(
+    expect(document.querySelector('.dlg-foot button[data-action="delete"]')?.textContent).toBe(
       t("recoveryCenter.deleteSelected"),
     );
     expect(footerButton(t("recoveryCenter.restoreSelected"))?.disabled).toBe(true);

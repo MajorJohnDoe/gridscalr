@@ -128,7 +128,7 @@ function nextFrame(): Promise<void> {
 }
 
 function footerButton(label: string): HTMLButtonElement | undefined {
-  return [...document.querySelectorAll<HTMLButtonElement>(".modal-footer button")].find(
+  return [...document.querySelectorAll<HTMLButtonElement>(".dlg-foot button")].find(
     (button) => button.textContent === label,
   );
 }
@@ -189,17 +189,17 @@ describe("backup manager dialog", () => {
     ];
     expect(radios[0].checked).toBe(true);
     // The default backup was written from the current path, so it does not warn.
-    expect(document.querySelector(".recovery-warning")?.classList.contains("hidden")).toBe(true);
+    expect(document.querySelector<HTMLElement>(".recovery-warning")?.hidden).toBe(true);
 
     radios[1].checked = true;
     radios[1].dispatchEvent(new Event("change", { bubbles: true }));
-    const warning = document.querySelector(".recovery-warning");
-    expect(warning?.classList.contains("hidden")).toBe(false);
+    const warning = document.querySelector<HTMLElement>(".recovery-warning");
+    expect(warning?.hidden).toBe(false);
     expect(warning?.textContent).toContain("/work/Old project.gridscalr");
 
     radios[0].checked = true;
     radios[0].dispatchEvent(new Event("change", { bubbles: true }));
-    expect(document.querySelector(".recovery-warning")?.classList.contains("hidden")).toBe(true);
+    expect(document.querySelector<HTMLElement>(".recovery-warning")?.hidden).toBe(true);
 
     footerButton(t("saveIntegrity.managerRestoreCopy"))?.click();
     await expect(result).resolves.toMatchObject({
@@ -418,7 +418,7 @@ describe("backup restore link resolution", () => {
     footerButton(t("saveIntegrity.managerRestoreCopy"))?.click();
     await expect(flow).resolves.toBe(true);
 
-    expect(document.querySelector(".modal-restore-links")).toBeNull();
+    expect(document.querySelector(".restore-links-dialog")).toBeNull();
     expect(state.loaded).toHaveLength(1);
     expect(state.loaded[0].project.documents[0].path).toBe("/new/place/drawings/Plan.pdf");
     expect(state.loaded[0].path).toBeNull();
@@ -443,7 +443,7 @@ describe("backup restore link resolution", () => {
     await nextFrame();
     footerButton(t("saveIntegrity.managerRestoreCopy"))?.click();
 
-    const report = await waitFor(".modal-restore-links");
+    const report = await waitFor(".restore-links-dialog");
     expect(report).not.toBeNull();
     expect(report?.textContent).toContain("Plan.pdf");
     expect(state.loaded).toHaveLength(0);
@@ -478,7 +478,7 @@ describe("backup restore link resolution", () => {
     await nextFrame();
     footerButton(t("saveIntegrity.managerRestoreCopy"))?.click();
 
-    const report = await waitFor(".modal-restore-links");
+    const report = await waitFor(".restore-links-dialog");
     expect(report?.textContent).toContain(t("saveIntegrity.restoreNoLink", { name: "Plan.pdf" }));
     footerButton(t("saveIntegrity.restoreLinksLocate"))?.click();
     await expect(flow).resolves.toBe(true);
@@ -501,7 +501,7 @@ describe("backup restore link resolution", () => {
     const flow = openBackupManagerFlow(fakePorts(state));
     await nextFrame();
     footerButton(t("saveIntegrity.managerRestoreCopy"))?.click();
-    await waitFor(".modal-restore-links");
+    await waitFor(".restore-links-dialog");
     footerButton(t("common.cancel"))?.click();
     await expect(flow).resolves.toBe(false);
 
@@ -527,7 +527,7 @@ describe("backup restore link resolution", () => {
     const flow = openBackupManagerFlow(fakePorts(state));
     await nextFrame();
     footerButton(t("saveIntegrity.managerRestoreCopy"))?.click();
-    await waitFor(".modal-restore-links");
+    await waitFor(".restore-links-dialog");
     footerButton(t("saveIntegrity.restoreLinksLocate"))?.click();
     await expect(flow).resolves.toBe(false);
 

@@ -22,6 +22,9 @@ export function recommendManagedCopy(name: string, hint: SourceLocationHint): Pr
       reason: sourceLocationReason(hint),
     }),
     t("sourceStorage.copyIntoProject"),
+    {
+      subtitle: t("dialogs.confirmSubtitle", { name, context: t("dialogs.projectContext") }),
+    },
   );
 }
 

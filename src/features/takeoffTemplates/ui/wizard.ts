@@ -180,7 +180,13 @@ export function openTakeoffTemplateWizard(initial?: TakeoffTemplateWizardInitial
       t("takeoffTemplates.wizard.deleteConfirmTitle"),
       t("takeoffTemplates.wizard.deleteConfirm", { name: template.name }),
       t("common.delete"),
-      { danger: true },
+      {
+        danger: true,
+        subtitle: t("dialogs.confirmSubtitle", {
+          name: template.name,
+          context: t("dialogs.projectContext"),
+        }),
+      },
     );
     if (!confirmed) return;
     const removed = store.mutateIfChanged((current) => removeTakeoffTemplate(current, template.id));

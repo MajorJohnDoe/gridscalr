@@ -89,6 +89,13 @@ export const CAPTURE_LABEL_KEYS = {
   collapseLayer: "layer.collapseLayer",
   saveSelectionAsTool: "toolChest.saveSelectionAsTool",
   selectionSaveDialog: "toolChest.selection.saveTitle",
+  fileMaintenanceGroup: "menu.file.maintenanceGroup",
+  projectDoctorMenuItem: "menu.file.projectDoctor",
+  projectDoctorDialog: "projectIntegrity.doctor.title",
+  helpMenu: "menu.help",
+  diagnosticsGroup: "menu.help.diagnosticsGroup",
+  reportProblemMenuItem: "menu.help.report",
+  reportProblemDialog: "diagnostics.title",
 };
 
 export const CAPTURE_LOCALES = Object.keys(catalogs);

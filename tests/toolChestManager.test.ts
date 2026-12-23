@@ -1008,7 +1008,7 @@ describe("Tool Chest manager operations and dialogs", () => {
     buttonByText(manager().querySelector(".mgr-inspector")!, "Delete tool…").click();
     await nextFrame();
     dialog = topDialog();
-    expect(dialog.querySelector(".modal-titles h2")?.textContent).toBe("Delete tool?");
+    expect(dialog.querySelector(".dlg-titles h2")?.textContent).toBe("Delete tool?");
     expect(dialog.textContent).toContain("Exit left renamed");
     expect(dialog.textContent).toContain("ISO 7010");
     expect(dialog.textContent).toContain("Project");
@@ -1323,7 +1323,7 @@ describe("Tool Chest manager operations and dialogs", () => {
     buttonByText(bulk2, "Delete…").click();
     await nextFrame();
     const dialog = topDialog();
-    expect(dialog.querySelector(".modal-titles h2")?.textContent).toBe("Delete 2 tools?");
+    expect(dialog.querySelector(".dlg-titles h2")?.textContent).toBe("Delete 2 tools?");
     expect(dialog.textContent).toContain("ISO 7010");
     expect(dialog.textContent).toContain("Project");
     buttonByText(dialog, "Delete 2 tools").click();

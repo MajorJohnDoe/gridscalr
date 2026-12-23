@@ -193,6 +193,12 @@ export async function openSaveAsTemplateDialog(): Promise<void> {
         t("takeoffTemplates.saveAs.replaceTitle"),
         t("takeoffTemplates.saveAs.replaceProject", { name }),
         t("takeoffTemplates.saveAs.replace"),
+        {
+          subtitle: t("dialogs.confirmSubtitle", {
+            name,
+            context: t("dialogs.projectContext"),
+          }),
+        },
       );
       if (!confirmed) return;
       replaceId = plan.project.templateId;
@@ -225,6 +231,12 @@ export async function openSaveAsTemplateDialog(): Promise<void> {
         t("takeoffTemplates.saveAs.replaceTitle"),
         t("takeoffTemplates.saveAs.replaceLibrary", { name }),
         t("takeoffTemplates.saveAs.replace"),
+        {
+          subtitle: t("dialogs.confirmSubtitle", {
+            name,
+            context: t("dialogs.libraryContext"),
+          }),
+        },
       );
       if (!confirmed) {
         if (wroteProject) toast(t("takeoffTemplates.saveAs.saved"), "success");

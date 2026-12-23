@@ -1,0 +1,248 @@
+/*
+ * V5 L4 dialog layouts (#649): prompts, confirmations, recovery and backup
+ * tables, Help chapter rail/prose, report-problem card and the project doctor
+ * settings tabs. Token-only; shared primitives live in dialog*.css.
+ */
+
+.d-copy {
+  margin: 0;
+  color: var(--dialog-text-2);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.d-input-unit {
+  flex: none;
+  align-self: center;
+  color: var(--dialog-text-3);
+  font-size: 11.5px;
+}
+
+.d-input-row-stretch > .d-field {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.d-help-topics {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.help-tab {
+  width: 100%;
+}
+
+.dlg-icon.is-warn {
+  border-color: var(--dialog-warn-line);
+  background: var(--dialog-warn-soft);
+  color: var(--dialog-warn);
+}
+
+.dlg-icon.is-danger {
+  border-color: var(--dialog-danger-line);
+  background: var(--dialog-danger-soft);
+  color: var(--dialog-danger);
+}
+
+.dlg-panels {
+  min-height: 0;
+}
+
+.dlg-panel {
+  min-height: 0;
+  outline: none;
+}
+
+.d-table .d-check {
+  align-items: center;
+  gap: 7px;
+}
+
+.d-table .d-check input[type="radio"],
+.d-table .d-check input[type="checkbox"] {
+  margin: 0;
+}
+
+.version-card .d-hint + .d-hint {
+  margin-top: 2px;
+}
+
+.version-card .d-row-title {
+  margin-bottom: 2px;
+}
+
+.compare-diff .d-card-pad {
+  gap: 8px;
+}
+
+.recovery-center-body,
+.compare-body,
+.conflict-body {
+  min-width: 0;
+}
+
+.recovery-project-title {
+  margin: 0;
+  font-size: 12px;
+}
+
+.recovery-project-path {
+  margin: 0 0 4px;
+  overflow-wrap: anywhere;
+}
+
+.recovery-instance-title {
+  margin: 8px 0 4px;
+}
+
+.recovery-groups {
+  max-height: 42vh;
+  overflow-y: auto;
+}
+
+.recovery-budget-bar {
+  display: flex;
+  height: 10px;
+  overflow: hidden;
+  border: 1px solid var(--dialog-border);
+  border-radius: var(--radius-pill);
+  background: var(--dialog-inset);
+}
+
+.recovery-budget-autosave {
+  display: block;
+  height: 100%;
+  background: var(--dialog-accent);
+}
+
+.recovery-budget-checkpoint {
+  display: block;
+  height: 100%;
+  background: var(--dialog-warn);
+}
+
+.recovery-how summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+.recovery-how summary::-webkit-details-marker {
+  display: none;
+}
+
+.recovery-tabs {
+  align-self: flex-start;
+}
+
+.restore-links-row .d-grow {
+  font-size: 11.5px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.report-problem-body .d-row-actions {
+  gap: 5px;
+}
+
+.diagnostics-text {
+  min-height: 170px;
+  max-height: 34vh;
+  overflow: auto;
+}
+
+.diagnostics-issue-row .d-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.diagnostics-attach {
+  margin-top: 2px;
+}
+
+.help-dialog .d-help-layout {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+}
+
+.help-rail {
+  gap: 0;
+}
+
+.help-toc-group {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--dialog-border);
+}
+
+.help-toc {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.help-toc-link.is-sub {
+  padding-left: 18px;
+  font-size: 11.5px;
+}
+
+.help-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow: hidden;
+  padding: 12px 16px 16px;
+}
+
+.help-search-results {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 120px;
+  overflow-y: auto;
+}
+
+.help-search-result {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid var(--dialog-border);
+  border-radius: var(--radius-control);
+  background: var(--dialog-panel);
+  color: var(--dialog-text);
+  text-align: left;
+}
+
+.help-search-result:hover {
+  border-color: var(--dialog-border-strong);
+  background: var(--dialog-hover);
+}
+
+.help-search-result strong {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.help-search-result span {
+  color: var(--dialog-text-3);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.help-content {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 4px;
+  user-select: text;
+}
+
+@media (pointer: coarse) {
+  .help-content a {
+    display: inline-block;
+    padding-block: 5px;
+  }
+}

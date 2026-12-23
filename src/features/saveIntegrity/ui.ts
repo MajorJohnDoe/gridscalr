@@ -1,25 +1,33 @@
 import { formatDate } from "../../i18n/format";
 import { t } from "../../i18n";
-import { formatBytes } from "../../io/platform";
+import { basename, formatBytes } from "../../io/platform";
+import { openDlg, v5Notice, v5Stack } from "../dialogHost";
 import { el } from "../../ui/dom";
-import { showModal } from "../../ui/dialogs";
 import type { ConflictComparisonInfo } from "./compare";
 import type { ConflictAction, VersionSummary } from "./conflict";
 import type { ProjectFileStamp } from "./stamp";
 import type { DiffItem } from "../../compare/revisionDiff";
 
-function summaryBlock(title: string, summary: VersionSummary | null): HTMLElement {
-  const block = el("div", "form-stack");
-  block.append(el("h3", "", title));
+function versionCard(
+  title: string,
+  summary: VersionSummary | null,
+  className: string,
+): HTMLElement {
+  const card = el("div", `d-card version-card ${className}`);
+  const head = el("div", "d-card-head");
+  head.append(el("span", "d-grow", title));
+  card.append(head);
+  const pad = el("div", "d-card-pad");
   if (!summary) {
-    block.append(el("p", "modal-message", t("saveIntegrity.versionUnknown")));
-    return block;
+    pad.append(el("p", "d-hint", t("saveIntegrity.versionUnknown")));
+    card.append(pad);
+    return card;
   }
-  block.append(
-    el("p", "modal-message", summary.name),
+  pad.append(el("div", "d-row-title", summary.name));
+  pad.append(
     el(
       "p",
-      "modal-message",
+      "d-hint d-mt4",
       t("saveIntegrity.versionStats", {
         pages: summary.pages,
         items: summary.items,
@@ -28,35 +36,28 @@ function summaryBlock(title: string, summary: VersionSummary | null): HTMLElemen
     ),
   );
   if (summary.updatedAt) {
-    block.append(
-      el(
-        "p",
-        "modal-message",
-        t("saveIntegrity.versionUpdated", { time: formatDate(summary.updatedAt) }),
-      ),
+    pad.append(
+      el("p", "d-hint", t("saveIntegrity.versionUpdated", { time: formatDate(summary.updatedAt) })),
     );
   }
   if (summary.sha256) {
-    block.append(
-      el(
-        "p",
-        "modal-message",
-        t("saveIntegrity.versionHash", { hash: summary.sha256.slice(0, 12) }),
-      ),
+    pad.append(
+      el("p", "d-hint", t("saveIntegrity.versionHash", { hash: summary.sha256.slice(0, 12) })),
     );
   }
   if (summary.modifiedAt) {
-    block.append(
+    pad.append(
       el(
         "p",
-        "modal-message",
+        "d-hint",
         t("saveIntegrity.versionModified", {
           time: formatDate(summary.modifiedAt, { dateStyle: "medium", timeStyle: "short" }),
         }),
       ),
     );
   }
-  return block;
+  card.append(pad);
+  return card;
 }
 
 export interface ConflictDialogInfo {
@@ -68,68 +69,82 @@ export interface ConflictDialogInfo {
 
 /** The conflict dialog. Save as conflicted copy is the focused default. */
 export function conflictDialog(info: ConflictDialogInfo): Promise<ConflictAction> {
-  const body = el("div", "form-stack");
+  const body = v5Stack("conflict-body");
   body.append(
     el(
       "p",
-      "modal-message",
+      "d-copy",
       info.current ? t("saveIntegrity.conflictMessage") : t("saveIntegrity.conflictMissing"),
     ),
-    el("p", "modal-message", info.targetPath),
   );
-  const versions = el("div", "form-stack");
+  const versions = el("div", "d-split");
   versions.append(
-    summaryBlock(t("saveIntegrity.localVersion"), info.local),
-    summaryBlock(t("saveIntegrity.diskVersion"), info.disk),
+    versionCard(t("saveIntegrity.localVersion"), info.local, "is-local"),
+    versionCard(t("saveIntegrity.diskVersion"), info.disk, "is-disk"),
   );
   body.append(versions);
-  return showModal({
+  return openDlg({
     title: t("saveIntegrity.conflictTitle"),
+    subtitle: t("saveIntegrity.conflictSubtitle", { name: basename(info.targetPath) }),
+    icon: "warning",
+    iconTone: "warn",
+    archetype: "standard",
+    className: "conflict-dialog",
     body,
     actions: [
-      {
-        label: t("saveIntegrity.conflictedCopy"),
-        value: "conflicted-copy",
-        primary: true,
-      },
+      { label: t("common.cancel"), value: "__cancel__", ghost: true },
       { label: t("saveIntegrity.compare"), value: "compare" },
       { label: t("saveIntegrity.reload"), value: "reload" },
       { label: t("saveIntegrity.overwrite"), value: "overwrite", danger: true },
-      { label: t("common.cancel"), value: "__cancel__", ghost: true },
+      { label: t("saveIntegrity.conflictedCopy"), value: "conflicted-copy", primary: true },
     ],
   }).then((value) => (value as ConflictAction | null) ?? "cancel");
 }
 
 /** Side-by-side metadata comparison plus the read-only revision diff. */
 export function compareDialog(info: ConflictComparisonInfo): Promise<void> {
-  const body = el("div", "form-stack");
-  body.append(
-    el("p", "modal-message", t("saveIntegrity.compareNote")),
-    summaryBlock(t("saveIntegrity.localVersion"), info.local),
-    summaryBlock(t("saveIntegrity.diskVersion"), info.disk),
+  const body = v5Stack("compare-body");
+  body.append(el("p", "d-copy", t("saveIntegrity.compareNote")));
+  const versions = el("div", "d-split");
+  versions.append(
+    versionCard(t("saveIntegrity.localVersion"), info.local, "is-local"),
+    versionCard(t("saveIntegrity.diskVersion"), info.disk, "is-disk"),
   );
+  body.append(versions);
   if (info.diskError) {
-    body.append(el("p", "form-error", t("saveIntegrity.compareDiskInvalid")));
+    const error = el("p", "d-error", t("saveIntegrity.compareDiskInvalid"));
+    error.setAttribute("role", "alert");
+    body.append(error);
   } else if (info.diff) {
     body.append(diffBlock(info.diff));
   }
-  return showModal({
+  return openDlg({
     title: t("saveIntegrity.compareTitle"),
+    subtitle: t("saveIntegrity.compareSubtitle", {
+      name: info.targetPath ? basename(info.targetPath) : info.local.name,
+    }),
+    icon: "compare",
+    archetype: "standard",
+    className: "compare-dialog",
     body,
-    actions: [{ label: t("common.close"), value: "close", primary: true }],
+    actions: [{ label: t("common.close"), value: "close" }],
   }).then(() => undefined);
 }
 
 const COMPARE_ITEM_LIMIT = 30;
 
 function diffBlock(diff: ConflictComparisonInfo["diff"]): HTMLElement {
-  const block = el("div", "form-stack");
-  block.append(el("h3", "", t("saveIntegrity.compareDifferences")));
+  const block = el("div", "d-card compare-diff");
+  const head = el("div", "d-card-head");
+  head.append(el("span", "d-grow", t("saveIntegrity.compareDifferences")));
+  block.append(head);
+  const pad = el("div", "d-card-pad d-stack");
+  block.append(pad);
   if (!diff) return block;
-  block.append(
+  pad.append(
     el(
       "p",
-      "modal-message",
+      "d-copy",
       t("saveIntegrity.compareSummary", {
         added: diff.summary.added,
         removed: diff.summary.removed,
@@ -138,19 +153,19 @@ function diffBlock(diff: ConflictComparisonInfo["diff"]): HTMLElement {
       }),
     ),
   );
-  for (const warning of diff.warnings) {
-    block.append(el("p", "export-note", warning));
-  }
+  for (const warning of diff.warnings) pad.append(v5Notice("warn", warning));
   if (!diff.summary.added && !diff.summary.removed && !diff.summary.changed) {
-    block.append(el("p", "modal-message", t("compare.noDiff")));
+    pad.append(el("p", "d-hint", t("compare.noDiff")));
     return block;
   }
+  const pages = el("div", "d-hair");
   for (const page of diff.pages) {
     if (!page.added && !page.removed && !page.changed) continue;
-    block.append(
+    const row = el("div", "d-hair-row");
+    row.append(
       el(
-        "p",
-        "modal-message",
+        "span",
+        "d-hair-label",
         t("saveIntegrity.comparePageRow", {
           page: page.page,
           added: page.added,
@@ -159,36 +174,35 @@ function diffBlock(diff: ConflictComparisonInfo["diff"]): HTMLElement {
         }),
       ),
     );
+    pages.append(row);
   }
+  pad.append(pages);
   const items = diff.items.filter((item) => item.status !== "unchanged");
   const shown = items.slice(0, COMPARE_ITEM_LIMIT);
-  for (const item of shown) {
-    block.append(diffItemRow(item));
-  }
+  const list = el("div", "d-list");
+  for (const item of shown) list.append(diffItemRow(item));
+  pad.append(list);
   if (items.length > shown.length) {
-    block.append(
-      el(
-        "p",
-        "export-note",
-        t("saveIntegrity.compareMore", { count: items.length - shown.length }),
-      ),
+    pad.append(
+      el("p", "d-hint", t("saveIntegrity.compareMore", { count: items.length - shown.length })),
     );
   }
   return block;
 }
 
 function diffItemRow(item: DiffItem): HTMLElement {
-  const row = el("div", "form-stack");
+  const row = el("div", "d-list-row diff-item-row");
+  const text = el("span", "d-grow");
   const status =
     item.status === "added"
       ? t("compare.added")
       : item.status === "removed"
         ? t("compare.removed")
         : t("compare.changed");
-  row.append(
+  text.append(
     el(
-      "p",
-      "modal-message",
+      "strong",
+      "",
       t("saveIntegrity.compareItem", {
         status,
         page: item.page,
@@ -199,10 +213,10 @@ function diffItemRow(item: DiffItem): HTMLElement {
     ),
   );
   for (const change of item.changes.slice(0, 5)) {
-    row.append(
+    text.append(
       el(
-        "p",
-        "export-note",
+        "small",
+        "",
         t("saveIntegrity.compareChange", {
           field: change.label,
           before: change.before,
@@ -211,5 +225,6 @@ function diffItemRow(item: DiffItem): HTMLElement {
       ),
     );
   }
+  row.append(text);
   return row;
 }

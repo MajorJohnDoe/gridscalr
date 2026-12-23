@@ -159,7 +159,10 @@ export async function confirmDeleteGroup(
     t("toolChest.mgr.dialog.deleteGroupTitle"),
     message,
     t("toolChest.mgr.dialog.deleteGroupConfirm"),
-    { danger: true },
+    {
+      danger: true,
+      subtitle: t("dialogs.confirmSubtitle", { name: group.name, context: homeLabel(home) }),
+    },
   );
   if (!confirmed) return false;
   const removed = deleteGroupForHome(home, setId, groupId);

@@ -150,6 +150,12 @@ export function showTileMenu(
     action: () => {
       void confirmDialog(t("toolChest.setDeleteTitle"), tool.name, t("toolChest.deleteTool"), {
         danger: true,
+        subtitle: t("dialogs.confirmSubtitle", {
+          name: tool.name,
+          context: t(
+            source === "project" ? "toolChest.sources.project" : "toolChest.sources.local",
+          ),
+        }),
       }).then((confirmed) => {
         if (confirmed) {
           const deleted = deleteToolForHome(source, hit.set.id, tool.id);

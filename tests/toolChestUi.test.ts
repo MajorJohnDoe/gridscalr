@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { setLanguagePreference } from "../src/i18n";
+import { setLanguagePreference, t } from "../src/i18n";
 import {
   armTool,
   createSetForHome,
@@ -262,6 +262,9 @@ describe("tool chest panel", () => {
     const pending = confirmDeleteSet(getProjectToolSets()[0], "Project");
     await nextFrame();
     const text = document.querySelector(".dialog-layer")?.textContent ?? "";
+    expect(document.querySelector(".dlg-sub")?.textContent).toBe(
+      t("dialogs.confirmSubtitle", { name: "Site tools", context: "Project" }),
+    );
     expect(text).toContain("Site tools");
     expect(text).toContain("Project");
     expect(text).toContain("1 tool");

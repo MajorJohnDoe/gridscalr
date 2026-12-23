@@ -27,6 +27,12 @@ export async function promptLocateMissingScan(
       path: expected,
     }),
     t("derivedCache.locateScan"),
+    {
+      subtitle: t("dialogs.confirmSubtitle", {
+        name: document.name,
+        context: t("dialogs.projectContext"),
+      }),
+    },
   );
   if (!locate) return false;
   const picked = await pickDrawing();

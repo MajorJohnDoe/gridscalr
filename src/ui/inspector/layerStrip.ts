@@ -152,6 +152,10 @@ export function deleteLayerButton(
           : t("inspector.deleteLayerEmpty", { name: layer.name });
     void confirmDialog(t("inspector.deleteLayerTitle"), message, t("common.delete"), {
       danger: true,
+      subtitle: t("dialogs.confirmSubtitle", {
+        name: layer.name,
+        context: t("dialogs.projectContext"),
+      }),
       target: {
         kind: "layer",
         id: layer.id,

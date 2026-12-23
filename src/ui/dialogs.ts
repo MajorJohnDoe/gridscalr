@@ -1,11 +1,10 @@
 import { formatDate } from "../i18n/format";
 import type { LengthUnit } from "../model/types";
 import { manualPointsPerMeter } from "../model/calibration";
-
 import { formatNumber, LENGTH_UNITS, lengthUnitLabel } from "../model/units";
 import { el, option } from "./dom";
 import { t } from "../i18n";
-import { openDialog } from "../features/dialogHost";
+import { openDlg, v5Button, v5Check, v5Field, v5Input, v5Stack } from "../features/dialogHost";
 
 /**
  * Project-specific dialogs built on the shared movable, non-modal window shell.
@@ -56,60 +55,54 @@ export function calibrationDialog(options: {
   initialUnit?: LengthUnit;
 }): Promise<CalibrationDialogResult | null> {
   const editing = options.mode === "edit";
-  const body = el("div", "form-stack");
+  const body = v5Stack();
   body.append(
     el(
       "p",
-      "modal-message",
+      "d-copy",
       editing ? t("dialogs.calibration.editMessage") : t("dialogs.calibration.newMessage"),
     ),
   );
 
-  const lengthField = el("label", "field");
-  lengthField.append(el("span", "field-label", t("dialogs.calibration.knownLength")));
-  const inputWrap = el("div", "input-row");
-  const lengthInput = el("input", "input");
-  lengthInput.type = "number";
-  lengthInput.min = "0.0001";
-  lengthInput.step = "any";
-  lengthInput.placeholder = t("dialogs.calibration.placeholder");
-  if (options.initialKnownLength && options.initialKnownLength > 0) {
-    lengthInput.value = String(options.initialKnownLength);
-  }
-  const unitSelect = el("select", "input input-unit");
+  const lengthInput = v5Input(
+    "number",
+    options.initialKnownLength && options.initialKnownLength > 0
+      ? String(options.initialKnownLength)
+      : "",
+    {
+      min: "0.0001",
+      step: "any",
+      placeholder: t("dialogs.calibration.placeholder"),
+    },
+  );
+  const unitSelect = el("select", "d-select");
   const selectedUnit = options.initialUnit ?? options.defaultUnit;
   for (const unit of LENGTH_UNITS) {
     unitSelect.append(option(unit.id, lengthUnitLabel(unit.id), unit.id === selectedUnit));
   }
-  inputWrap.append(lengthInput, unitSelect);
-  lengthField.append(inputWrap);
-  body.append(lengthField);
+  const row = el("div", "d-input-row d-input-row-stretch");
+  row.append(
+    v5Field(t("dialogs.calibration.knownLength"), lengthInput),
+    v5Field(t("dialogs.calibration.unit"), unitSelect),
+  );
+  body.append(row);
 
-  const allCheck = el("input");
-  allCheck.type = "checkbox";
-  if (!editing) {
-    const allLabel = el("label", "check-row");
-    allLabel.append(
-      allCheck,
-      el("span", "", t("dialogs.calibration.applyAll", { count: options.pageCount })),
-    );
-    body.append(allLabel);
-  }
+  const all = v5Check(
+    t("dialogs.calibration.applyAll", { count: options.pageCount }),
+    false,
+    () => undefined,
+  );
+  if (!editing) body.append(all.element);
 
-  const updateCheck = el("input");
-  updateCheck.type = "checkbox";
-  updateCheck.checked = true;
-  if (options.hasMeasurements) {
-    const updateLabel = el("label", "check-row");
-    updateLabel.append(updateCheck, el("span", "", t("dialogs.calibration.updateMeasurements")));
-    body.append(updateLabel);
-  }
+  const update = v5Check(t("dialogs.calibration.updateMeasurements"), true, () => undefined);
+  if (options.hasMeasurements) body.append(update.element);
 
-  return openDialog({
+  return openDlg({
     title: editing
       ? t("dialogs.calibration.editTitle", { page: options.currentPage })
       : t("dialogs.calibration.newTitle", { page: options.currentPage }),
     subtitle: editing ? t("dialogs.calibration.editSubtitle") : t("dialogs.calibration.subtitle"),
+    archetype: "form",
     body,
     actions: [
       { label: t("common.cancel"), value: "__cancel__", ghost: true },
@@ -129,8 +122,8 @@ export function calibrationDialog(options: {
       ? {
           knownLength: Number(lengthInput.value),
           unit: unitSelect.value as LengthUnit,
-          applyToAll: editing ? false : allCheck.checked,
-          updateMeasurements: updateCheck.checked,
+          applyToAll: editing ? false : all.input.checked,
+          updateMeasurements: update.input.checked,
         }
       : null,
   );
@@ -148,24 +141,21 @@ export function manualScaleDialog(options: {
   hasMeasurements: boolean;
   initialRatio?: number;
 }): Promise<ManualScaleDialogResult | null> {
-  const body = el("div", "form-stack");
-  body.append(el("p", "modal-message", t("dialogs.manual.message")));
+  const body = v5Stack();
+  body.append(el("p", "d-copy", t("dialogs.manual.message")));
 
-  const field = el("label", "field");
-  field.append(el("span", "field-label", t("dialogs.manual.ratioLabel")));
-  const ratioInput = el("input", "input");
-  ratioInput.type = "number";
-  ratioInput.min = "0.0001";
-  ratioInput.step = "any";
-  ratioInput.placeholder = t("dialogs.manual.ratioPlaceholder");
-  if (options.initialRatio && options.initialRatio > 0) {
-    ratioInput.value = String(options.initialRatio);
-  }
-  field.append(ratioInput);
-  body.append(field);
+  const ratioInput = v5Input(
+    "number",
+    options.initialRatio && options.initialRatio > 0 ? String(options.initialRatio) : "",
+    {
+      min: "0.0001",
+      step: "any",
+      placeholder: t("dialogs.manual.ratioPlaceholder"),
+    },
+  );
+  body.append(v5Field(t("dialogs.manual.ratioLabel"), ratioInput));
 
-  const preview = el("p", "modal-message");
-  preview.style.margin = "0";
+  const preview = el("p", "d-copy", "");
   const updatePreview = () => {
     const ratio = Number(ratioInput.value);
     if (!Number.isFinite(ratio) || ratio <= 0) {
@@ -182,42 +172,32 @@ export function manualScaleDialog(options: {
   updatePreview();
   body.append(preview);
 
-  const presets = el("div", "field-row");
+  const presets = el("div", "d-inline");
   for (const ratio of [50, 100, 200, 400]) {
-    const button = el("button", "btn", `1:${ratio}`);
-    button.type = "button";
-    button.addEventListener("click", () => {
-      ratioInput.value = String(ratio);
-      updatePreview();
-      ratioInput.focus();
-    });
-    presets.append(button);
+    presets.append(
+      v5Button(`1:${ratio}`, "is-small is-outline", () => {
+        ratioInput.value = String(ratio);
+        updatePreview();
+        ratioInput.focus();
+      }),
+    );
   }
   body.append(presets);
 
-  const allCheck = el("input");
-  allCheck.type = "checkbox";
-  if (options.pageCount > 1) {
-    const allLabel = el("label", "check-row");
-    allLabel.append(
-      allCheck,
-      el("span", "", t("dialogs.calibration.applyAll", { count: options.pageCount })),
-    );
-    body.append(allLabel);
-  }
+  const all = v5Check(
+    t("dialogs.calibration.applyAll", { count: options.pageCount }),
+    false,
+    () => undefined,
+  );
+  if (options.pageCount > 1) body.append(all.element);
 
-  const updateCheck = el("input");
-  updateCheck.type = "checkbox";
-  updateCheck.checked = true;
-  if (options.hasMeasurements) {
-    const updateLabel = el("label", "check-row");
-    updateLabel.append(updateCheck, el("span", "", t("dialogs.calibration.updateMeasurements")));
-    body.append(updateLabel);
-  }
+  const update = v5Check(t("dialogs.calibration.updateMeasurements"), true, () => undefined);
+  if (options.hasMeasurements) body.append(update.element);
 
-  return openDialog({
+  return openDlg({
     title: t("dialogs.manual.title", { page: options.currentPage }),
     subtitle: t("dialogs.manual.subtitle"),
+    archetype: "form",
     body,
     actions: [
       { label: t("common.cancel"), value: "__cancel__", ghost: true },
@@ -232,8 +212,8 @@ export function manualScaleDialog(options: {
     value === "apply"
       ? {
           ratio: Number(ratioInput.value),
-          applyToAll: allCheck.checked,
-          updateMeasurements: updateCheck.checked,
+          applyToAll: all.input.checked,
+          updateMeasurements: update.input.checked,
         }
       : null,
   );
@@ -243,19 +223,26 @@ export function recoveryDialog(
   projectName: string,
   savedAt: string,
 ): Promise<"restore" | "discard"> {
-  const body = el("div", "form-stack");
-  body.append(
-    el(
-      "p",
-      "modal-message",
-      t("dialogs.recovery.message", {
-        name: projectName,
-        time: formatDate(savedAt),
-      }),
-    ),
+  const body = v5Stack();
+  body.append(el("p", "d-copy", t("dialogs.recovery.intro")));
+  const card = el("div", "d-card");
+  const pad = el("div", "d-card-pad");
+  pad.append(el("div", "d-row-title", projectName));
+  const hair = el("div", "d-hair d-mt6");
+  const row = el("div", "d-hair-row");
+  row.append(
+    el("span", "d-hair-label", t("dialogs.recovery.autosavedLabel")),
+    el("span", "d-strong", formatDate(savedAt, { dateStyle: "medium", timeStyle: "short" })),
   );
-  return openDialog({
+  hair.append(row);
+  pad.append(hair);
+  card.append(pad);
+  body.append(card, el("p", "d-hint", t("dialogs.recovery.note")));
+  return openDlg({
     title: t("dialogs.recovery.title"),
+    subtitle: t("dialogs.recovery.subtitle"),
+    icon: "refresh",
+    archetype: "prompt",
     body,
     actions: [
       { label: t("common.discard"), value: "discard", ghost: true },

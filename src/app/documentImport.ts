@@ -47,7 +47,13 @@ export async function confirmChecksumMismatch(
     t("app.checksumTitle"),
     t("app.checksumMessage", { name: documentRef.name }),
     t("app.openAnyway"),
-    { danger: true },
+    {
+      danger: true,
+      subtitle: t("dialogs.confirmSubtitle", {
+        name: documentRef.name,
+        context: t("dialogs.projectContext"),
+      }),
+    },
   );
 }
 

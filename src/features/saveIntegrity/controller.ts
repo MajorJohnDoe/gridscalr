@@ -245,6 +245,7 @@ async function resolveConflict(
     disk.project,
     disk.summary,
     disk.error,
+    path,
   );
   let action: ConflictAction;
   do {

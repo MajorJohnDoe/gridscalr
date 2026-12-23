@@ -214,7 +214,11 @@ export class ProjectSession {
 
   async confirmUnsavedChanges(message: string): Promise<boolean> {
     if (!store.project || !store.dirty) return true;
-    const choice = await unsavedChangesDialog(message);
+    const projectName = store.project.name;
+    const choice = await unsavedChangesDialog(
+      message,
+      t("dialogs.unsavedSubtitle", { name: projectName }),
+    );
     if (choice === "cancel") return false;
     if (choice === "discard") return true;
     return this.saveProject(false);

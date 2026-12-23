@@ -1978,8 +1978,8 @@ try {
   await help.getByText("Operations technician", { exact: true }).first().waitFor();
   const helpBox = await help.boundingBox();
   assert.ok(
-    helpBox && helpBox.width >= 1100,
-    `the help dialog should use more of the window, got ${helpBox?.width ?? 0}px`,
+    helpBox && Math.abs(helpBox.width - 780) <= 1 && Math.abs(helpBox.height - 600) <= 1,
+    `the help dialog should use the V5 780×600 reading size, got ${helpBox?.width ?? 0}×${helpBox?.height ?? 0}px`,
   );
   const helpText = await help.innerText();
   assert.ok(
@@ -1988,9 +1988,9 @@ try {
   );
   for (let index = 0; index < 20; index += 1) await page.keyboard.press("Tab");
   assert.equal(
-    await page.evaluate(() => Boolean(document.activeElement?.closest(".modal"))),
+    await page.evaluate(() => Boolean(document.activeElement?.closest(".dlg"))),
     true,
-    "Tab should stay inside the modal",
+    "Tab should stay inside the help dialog",
   );
   await page.keyboard.press("Escape");
   await help.waitFor({ state: "detached" });

@@ -18,7 +18,10 @@ import {
   openDemoProject,
   openMarkupsItem,
   openPlacedTableInspector,
+  openProjectDoctorDialog,
   openRawSvgFallbackResultDialog,
+  openRecoveryCenterFromPreferences,
+  openReportProblemDialog,
   openScheduleBuilder,
   openScheduleCsvImport,
   openSchedulePlacementDialog,
@@ -77,6 +80,13 @@ const swedishChecks = [
     themeLabel: "Swedish",
     surface: "measurement-flyout",
     surfaceLabel: "Measurement flyout",
+  },
+  {
+    key: "sv:report-problem",
+    theme: "sv",
+    themeLabel: "Swedish",
+    surface: "report-problem",
+    surfaceLabel: "Report a problem dialog",
   },
 ];
 let browser;
@@ -205,12 +215,12 @@ try {
     const dangerConfirm = page.getByRole("dialog", { name: "Clear recent files?" });
     await dangerConfirm.waitFor();
     const dangerCheck = checkFor(theme, "danger-confirm");
-    await expectFocusInside(page, ".dialog-layer.is-top .modal", dangerCheck);
+    await expectFocusInside(page, ".dialog-layer.is-top .dlg", dangerCheck);
     assert.ok(
-      (await page.locator(".dialog-layer.is-top .btn-danger").count()) > 0,
-      `${theme.label} ${dangerCheck.surfaceLabel}: a .btn-danger button should be rendered`,
+      (await page.locator(".dialog-layer.is-top .dlg .is-solid-danger").count()) > 0,
+      `${theme.label} ${dangerCheck.surfaceLabel}: a solid danger button should be rendered`,
     );
-    await analyze(page, dangerCheck, ".dialog-layer.is-top .modal");
+    await analyze(page, dangerCheck, ".dialog-layer.is-top .dlg");
     await page.keyboard.press("Escape");
     await dangerConfirm.waitFor({ state: "detached" });
     await page.keyboard.press("Escape");
@@ -318,13 +328,54 @@ try {
     await page.keyboard.press("Escape");
     await drawingExport.waitFor({ state: "detached" });
 
-    // Help.
+    // Help: guide topic and the About pane.
     await page.keyboard.press("F1");
-    const help = page.getByRole("dialog");
+    const help = page.locator(".help-dialog");
     await help.waitFor();
-    await analyze(page, checkFor(theme, "help"), ".modal");
+    const helpCheck = checkFor(theme, "help");
+    await expectFocusInside(page, ".help-dialog", helpCheck);
+    await analyze(page, helpCheck, ".help-dialog");
+    await help.locator(".help-tab").last().click();
+    const helpAboutCheck = checkFor(theme, "help-about");
+    await expectFocusInside(page, ".help-dialog", helpAboutCheck);
+    await analyze(page, helpAboutCheck, ".help-dialog");
     await page.keyboard.press("Escape");
     await help.waitFor({ state: "detached" });
+
+    // Recovery center from Preferences → Data.
+    const recoveryCenter = await openRecoveryCenterFromPreferences(page);
+    const recoveryCheck = checkFor(theme, "recovery-center");
+    await expectFocusInside(page, ".recovery-center-dialog", recoveryCheck);
+    await analyze(page, recoveryCheck, ".recovery-center-dialog");
+    await page.keyboard.press("Escape");
+    await recoveryCenter.waitFor({ state: "detached" });
+    await page.keyboard.press("Escape");
+    await page.getByRole("dialog", { name: "Preferences" }).waitFor({ state: "detached" });
+
+    // Report a problem from Help → Diagnostics.
+    const reportDialog = await openReportProblemDialog(page);
+    const reportCheck = checkFor(theme, "report-problem");
+    await expectFocusInside(page, ".report-problem-dialog", reportCheck);
+    await analyze(page, reportCheck, ".report-problem-dialog");
+    await page.keyboard.press("Escape");
+    await reportDialog.waitFor({ state: "detached" });
+
+    // Project doctor: one pass per top tab.
+    const doctor = await openProjectDoctorDialog(page);
+    const DOCTOR_TABS = [
+      { surface: "project-doctor", label: "Project" },
+      { surface: "project-doctor-sources", label: "Sources" },
+      { surface: "project-doctor-load", label: "Loading" },
+      { surface: "project-doctor-repairs", label: "Repairs" },
+    ];
+    for (const [index, entry] of DOCTOR_TABS.entries()) {
+      if (index > 0) await doctor.locator('.dlg-tab[role="tab"]').nth(index).click();
+      const doctorCheck = checkFor(theme, entry.surface);
+      await expectFocusInside(page, ".project-doctor-dialog", doctorCheck);
+      await analyze(page, doctorCheck, ".project-doctor-dialog");
+    }
+    await page.keyboard.press("Escape");
+    await doctor.waitFor({ state: "detached" });
 
     // Space register, reached through the View menu.
     const spaces = await openSpacesRegister(page);
@@ -433,6 +484,14 @@ try {
       await page.keyboard.press("Escape");
       await page.locator(".tool-flyout.is-measurement").waitFor({ state: "detached" });
       await page.keyboard.press("v");
+      continue;
+    }
+    if (check.surface === "report-problem") {
+      const report = await openReportProblemDialog(page, captureLabels("sv"));
+      await expectFocusInside(page, ".report-problem-dialog", check);
+      await analyze(page, check, ".report-problem-dialog");
+      await page.keyboard.press("Escape");
+      await report.waitFor({ state: "detached" });
       continue;
     }
     const entry = HUB_TABS.find((tab) => tab.id === check.surface);

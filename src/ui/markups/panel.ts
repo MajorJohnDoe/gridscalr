@@ -173,7 +173,15 @@ export function renderMarkupsPanel(refs: ShellRefs, actions: PanelActions): void
           t("markups.discardViewTitle"),
           t("markups.discardViewNote"),
           t("markups.discardChanges"),
-          { danger: true },
+          {
+            danger: true,
+            subtitle: t("dialogs.confirmSubtitle", {
+              name:
+                project.markupsViews.find((entry) => entry.id === markupsState.activeViewId)
+                  ?.name ?? t("markups.view"),
+              context: t("dialogs.projectContext"),
+            }),
+          },
         );
         if (!discard) {
           viewSelect.value = markupsState.activeViewId;

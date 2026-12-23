@@ -80,6 +80,10 @@ export function deleteSelectedLayers(actions: PanelActions): void {
     t("layer.deleteAction"),
     {
       danger: true,
+      subtitle: t("dialogs.confirmSubtitle", {
+        name: t("layer.selectedCount", { count: totals.layers }),
+        context: t("dialogs.projectContext"),
+      }),
       target: {
         kind: "layer",
         id: identity,

@@ -13,7 +13,7 @@ import { toast } from "./toast";
 export function appendSanitizedCopy(host: HTMLElement, message: string): void {
   if (!containsAbsolutePath(message)) return;
   const safe = sanitizePaths(message);
-  const copy = el("button", "btn btn-small btn-ghost", t("dialogs.copySanitizedDetails"));
+  const copy = el("button", "d-btn is-small is-ghost", t("dialogs.copySanitizedDetails"));
   copy.type = "button";
   copy.addEventListener("click", () => {
     void copyPlainText(safe).then((copied) => {

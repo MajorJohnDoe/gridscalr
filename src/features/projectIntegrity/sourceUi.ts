@@ -2,6 +2,8 @@ import { t } from "../../i18n";
 import { formatBytes } from "../../io/platform";
 import type { SourceFileStatus } from "../../source/sourceStatus";
 import { el } from "../../ui/dom";
+import { icon } from "../../ui/icons";
+import { v5Button, v5Notice } from "../dialogHost";
 import type { DoctorSourceCleanupResult } from "./sourceAvailability";
 import type { ManagedCopyEntry } from "./sourceFiles";
 import type { DoctorSourceSnapshot } from "./sourceModel";
@@ -38,14 +40,15 @@ function sourceRow(
     request: (request: DoctorSourceRequest) => void;
   },
 ): HTMLElement {
-  const row = el("div", "doctor-source-row");
-  const label = el("span", "doctor-source-name", statusLine(status));
-  const actions = el("span", "doctor-source-actions");
+  const row = el("div", "d-list-row doctor-source-row");
+  const thumb = el("span", "d-thumb");
+  thumb.setAttribute("aria-hidden", "true");
+  thumb.innerHTML = icon("file", 16);
+  const label = el("span", "d-grow doctor-source-name", statusLine(status));
+  const actions = el("span", "d-row-actions doctor-source-actions");
   const wantsRelink = status.state === "missing" || status.state === "changed";
   if (wantsRelink && options.canRelink) {
-    const relink = el("button", "btn btn-small", t("projectIntegrity.sources.relink"));
-    relink.type = "button";
-    relink.addEventListener("click", () =>
+    const relink = v5Button(t("projectIntegrity.sources.relink"), "is-small is-outline", () =>
       options.request({
         kind: "source-action",
         action: "relink",
@@ -55,18 +58,19 @@ function sourceRow(
     actions.append(relink);
   }
   if (status.state === "ok" && status.storage === "reference" && options.canCopy) {
-    const copy = el("button", "btn btn-small", t("projectIntegrity.sources.copyIntoProject"));
-    copy.type = "button";
-    copy.addEventListener("click", () =>
-      options.request({
-        kind: "source-action",
-        action: "copy",
-        documentId: status.documentId,
-      }),
+    const copy = v5Button(
+      t("projectIntegrity.sources.copyIntoProject"),
+      "is-small is-outline",
+      () =>
+        options.request({
+          kind: "source-action",
+          action: "copy",
+          documentId: status.documentId,
+        }),
     );
     actions.append(copy);
   }
-  row.append(label, actions);
+  row.append(thumb, label, actions);
   return row;
 }
 
@@ -76,34 +80,29 @@ function addOrphans(
   canChange: boolean,
   request: (request: DoctorSourceRequest) => void,
 ): void {
-  body.append(el("h4", "settings-subtitle", t("projectIntegrity.sources.unused.title")));
+  body.append(el("h4", "d-section-title", t("projectIntegrity.sources.unused.title")));
   // The action is always rendered so a read-only project or an empty folder
   // shows why it is unavailable instead of silently hiding it.
-  const remove = el(
-    "button",
-    "btn btn-small btn-danger",
-    t("projectIntegrity.sources.unused.remove"),
-  );
-  remove.type = "button";
+  const remove = v5Button(t("projectIntegrity.sources.unused.remove"), "is-small is-danger");
   remove.disabled = !canChange || snapshot.orphans.length === 0;
   if (!snapshot.orphans.length) {
-    body.append(el("p", "settings-note", t("projectIntegrity.sources.unused.empty")), remove);
+    body.append(el("p", "d-hint", t("projectIntegrity.sources.unused.empty")), remove);
     return;
   }
   body.append(
     el(
       "p",
-      "settings-note",
+      "d-copy",
       t("projectIntegrity.sources.unused.summary", {
         count: snapshot.orphans.length,
         size: formatBytes(snapshot.orphanBytes),
       }),
     ),
-    el("p", "settings-note", t("projectIntegrity.sources.unused.note")),
+    el("p", "d-hint", t("projectIntegrity.sources.unused.note")),
   );
-  const list = el("div", "doctor-source-list");
+  const list = el("div", "d-card d-card-pad d-check-row-stack doctor-orphan-list");
   snapshot.orphans.forEach((entry, index) => {
-    const row = el("label", "doctor-orphan-row");
+    const row = el("label", "d-check doctor-orphan-row");
     const box = el("input");
     box.type = "checkbox";
     box.checked = true;
@@ -150,15 +149,15 @@ export function addDoctorSources(
 ): void {
   const snapshot = options.snapshot;
   if (!snapshot) return;
-  body.append(el("h3", "settings-subtitle", t("projectIntegrity.sources.title")));
+  body.append(el("h3", "d-section-title", t("projectIntegrity.sources.title")));
   if (!snapshot.checked) {
-    body.append(el("p", "settings-note", t("projectIntegrity.sources.unchecked")));
+    body.append(el("p", "d-copy", t("projectIntegrity.sources.unchecked")));
     return;
   }
   body.append(
     el(
       "p",
-      "settings-note",
+      "d-lead",
       t("projectIntegrity.sources.summary", {
         missing: snapshot.missing,
         changed: snapshot.changed,
@@ -168,13 +167,14 @@ export function addDoctorSources(
     ),
   );
   if (snapshot.listingFailed) {
-    body.append(el("p", "form-error", t("projectIntegrity.sources.listingFailed")));
+    const failed = el("p", "d-error", t("projectIntegrity.sources.listingFailed"));
+    failed.setAttribute("role", "alert");
+    body.append(failed);
   }
   if (options.notice) {
     body.append(
-      el(
-        "p",
-        "settings-note",
+      v5Notice(
+        "success",
         t("projectIntegrity.sources.cleanupDone", {
           removed: options.notice.removed,
           skipped: options.notice.skipped,
@@ -186,7 +186,7 @@ export function addDoctorSources(
       body.append(
         el(
           "p",
-          "settings-note",
+          "d-hint",
           t("projectIntegrity.sources.cleanupTrash", { count: options.notice.trashed }),
         ),
       );
@@ -195,16 +195,16 @@ export function addDoctorSources(
       body.append(
         el(
           "p",
-          "settings-note",
+          "d-hint",
           t("projectIntegrity.sources.cleanupFolder", { path: options.notice.folder }),
         ),
       );
     }
   }
   if (!snapshot.statuses.length) {
-    body.append(el("p", "settings-note", t("projectIntegrity.sources.none")));
+    body.append(el("p", "d-hint", t("projectIntegrity.sources.none")));
   } else {
-    const list = el("div", "doctor-source-list");
+    const list = el("div", "d-list doctor-source-list");
     for (const status of snapshot.statuses) {
       list.append(
         sourceRow(status, {

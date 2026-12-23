@@ -1,6 +1,8 @@
 import { t, type MessageKey } from "../../../i18n";
-import { showModal } from "../../../ui/dialogs";
+import { formatBytes } from "../../../io/platform";
+import { openDlg, v5Check, v5Stack, v5TableHead } from "../../dialogHost";
 import { el } from "../../../ui/dom";
+import { icon } from "../../../ui/icons";
 import { rawSvgRendererAvailable } from "../../rawSvgRaster";
 import type { RawSvgFallbackCandidate } from "../model/rawSvgTool";
 import type { ToolChestSource } from "../model/sourceFilter";
@@ -39,37 +41,86 @@ export async function openRawSvgFallbackDialog(
 ): Promise<SvgToolAddResult | null> {
   const { home, setId, groupId, candidate } = request;
   if (!rawSvgRendererAvailable()) return disabledRejection(candidate);
-  const body = el("div", "form-stack toolchest-raw-dialog");
-  body.append(el("p", "modal-message", t("toolChest.rawSvg.confirmIntro")));
-  const files = el("ul", "toolchest-raw-file-list");
-  files.setAttribute("aria-label", t("toolChest.rawSvg.confirmFilesLabel"));
-  const file = el("li", "toolchest-raw-file-item", candidate.name);
-  files.append(file);
-  const warnings = el("div", "toolchest-raw-warning-list");
+  const body = v5Stack("toolchest-raw-dialog");
+  body.append(el("p", "d-copy", t("toolChest.rawSvg.confirmIntro")));
+
+  const table = el("table", "d-table toolchest-raw-file-table");
+  table.setAttribute("aria-label", t("toolChest.rawSvg.confirmFilesLabel"));
+  const thead = el("thead");
+  thead.append(
+    v5TableHead([
+      t("toolChest.rawSvg.confirmFileHeader"),
+      t("toolChest.rawSvg.confirmSizeHeader"),
+      t("toolChest.rawSvg.confirmResultHeader"),
+    ]),
+  );
+  const tbody = el("tbody");
+  const fileRow = el("tr", "toolchest-raw-file-item");
+  const nameCell = el("td");
+  const nameMain = el("span", "cell-main");
+  const fileIcon = el("span");
+  fileIcon.setAttribute("aria-hidden", "true");
+  fileIcon.innerHTML = icon("file", 14);
+  nameMain.append(fileIcon, el("strong", "toolchest-raw-file-name", candidate.name));
+  nameCell.append(nameMain);
+  const resultCell = el("td");
+  resultCell.append(el("span", "d-pill is-warn", t("toolChest.rawSvg.badge")));
+  fileRow.append(nameCell, el("td", "num", formatBytes(candidate.bytes.byteLength)), resultCell);
+  tbody.append(fileRow);
+  table.append(thead, tbody);
+  const wrap = el("div", "d-table-wrap");
+  wrap.append(table);
+  body.append(wrap);
+
+  const facts = el("div", "d-card");
+  const factsPad = el("div", "d-card-pad d-stack");
   const warningKeys: MessageKey[] = [
     "toolChest.rawSvg.confirmStored",
     "toolChest.rawSvg.confirmNative",
     "toolChest.rawSvg.confirmPaint",
     "toolChest.rawSvg.confirmRaster",
   ];
-  for (const key of warningKeys) warnings.append(el("p", "settings-note", t(key)));
-  body.append(files, warnings);
+  for (const key of warningKeys) factsPad.append(el("p", "d-hint", t(key)));
+  facts.append(factsPad);
+  body.append(facts);
 
   let dismissed = false;
   let outcome: SvgToolAddResult | null = null;
-  const result = await showModal({
+  let convertButton: HTMLButtonElement | null = null;
+  const consent = v5Check(
+    t("toolChest.rawSvg.confirmConsent", { name: candidate.name }),
+    false,
+    (checked) => {
+      if (convertButton) convertButton.disabled = !checked;
+    },
+    { className: "raw-svg-consent" },
+  );
+  body.append(consent.element);
+
+  const result = await openDlg({
     title: t("toolChest.rawSvg.confirmTitle"),
+    subtitle: t("toolChest.rawSvg.confirmSubtitle", { name: candidate.name }),
+    icon: "shapes",
+    iconTone: "warn",
+    archetype: "standard",
+    className: "raw-svg-fallback-dialog",
     body,
-    wide: true,
     actions: [
       { label: t("common.cancel"), value: "__cancel__", ghost: true },
       { label: t("toolChest.rawSvg.confirmAction"), value: "convert", primary: true },
     ],
+    onMount: (modal) => {
+      convertButton = modal.querySelector<HTMLButtonElement>(
+        '.dlg-foot button[data-action="convert"]',
+      );
+      if (convertButton) convertButton.disabled = !consent.input.checked;
+    },
     onClose: () => {
       dismissed = true;
     },
     onValidate: async (value) => {
       if (value !== "convert") return null;
+      if (!consent.input.checked) return t("toolChest.rawSvg.confirmConsentRequired");
       const results = await addRawSvgFilesToSet(home, setId, [candidate], {
         groupId,
         isCancelled: () => dismissed,

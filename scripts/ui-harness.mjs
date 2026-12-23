@@ -979,3 +979,62 @@ export async function openCompareProject(page, path, labels = captureLabels("en"
   await page.locator(".compare-panel").waitFor();
   await waitForApp(page);
 }
+
+/** Opens Project doctor from File → Maintenance → Project doctor…. */
+export async function openProjectDoctorDialog(page, labels = captureLabels("en")) {
+  await page.getByRole("menuitem", { name: labels.fileMenu }).click();
+  await page.getByRole("menuitem", { name: labels.fileMaintenanceGroup }).click();
+  await page.getByRole("menuitem", { name: labels.projectDoctorMenuItem }).click();
+  const dialog = page.getByRole("dialog", { name: labels.projectDoctorDialog });
+  await dialog.waitFor();
+  await settlePage(page);
+  return dialog;
+}
+
+/** Opens Report a problem from Help → Diagnostics → Report a problem…. */
+export async function openReportProblemDialog(page, labels = captureLabels("en")) {
+  await page.getByRole("menuitem", { name: labels.helpMenu }).click();
+  await page.getByRole("menuitem", { name: labels.diagnosticsGroup }).click();
+  await page.getByRole("menuitem", { name: labels.reportProblemMenuItem }).click();
+  const dialog = page.getByRole("dialog", { name: labels.reportProblemDialog });
+  await dialog.waitFor();
+  await settlePage(page);
+  return dialog;
+}
+
+/**
+ * Opens a named production dialog export directly from the Vite module graph
+ * with the supplied serializable arguments. Used by verify-dialog-l4.mjs for
+ * L4 prompt/confirmation variants that are reached from desktop-only paths.
+ */
+export async function openDialogFromModule(page, selector, modulePath, exportName, args) {
+  await page.evaluate(
+    async ({ modulePath, exportName, args }) => {
+      const mod = await import(modulePath);
+      window.__verifyL4Pending = mod[exportName](...args);
+    },
+    { modulePath, exportName, args },
+  );
+  await page.waitForFunction(
+    (rootSelector) => Boolean(document.querySelector(`.dialog-layer.is-top ${rootSelector}`)),
+    selector,
+  );
+  await settlePage(page);
+}
+
+/**
+ * Opens Preferences → Data and then the Recovery center. The caller owns both
+ * dialogs; closing the Recovery center reveals Preferences underneath.
+ */
+export async function openRecoveryCenterFromPreferences(page, labels = captureLabels("en")) {
+  await page.locator('.menu-trigger[data-menu="settings"]').click();
+  await page.getByRole("menuitem", { name: labels.preferencesMenuItem, exact: true }).click();
+  const preferences = page.getByRole("dialog", { name: labels.preferencesDialog });
+  await preferences.waitFor();
+  await preferences.getByRole("tab", { name: labels.preferencesData, exact: true }).click();
+  await preferences.getByRole("button", { name: labels.openRecoveryCenter }).click();
+  const center = page.getByRole("dialog", { name: labels.recoveryCenterDialog });
+  await center.waitFor();
+  await settlePage(page);
+  return center;
+}

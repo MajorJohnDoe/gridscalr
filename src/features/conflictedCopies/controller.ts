@@ -67,7 +67,9 @@ async function compareCopy(ports: ConflictedCopyPorts, entry: ConflictedCopyEntr
     logEvent("warn", `conflicted copy compare failed: ${describeError(readError)}`);
     error = true;
   }
-  await ports.compare(buildConflictComparison(project, local, copy, copySummary, error));
+  await ports.compare(
+    buildConflictComparison(project, local, copy, copySummary, error, entry.path),
+  );
 }
 
 function blockedMessage(block: "openProject" | "onlyCopy"): string {

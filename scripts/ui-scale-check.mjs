@@ -10,7 +10,10 @@ import {
   openCustomFieldsDialog,
   openDemoProject,
   openPlacedTableInspector,
+  openProjectDoctorDialog,
   openRawSvgFallbackResultDialog,
+  openRecoveryCenterFromPreferences,
+  openReportProblemDialog,
   openScheduleBuilder,
   openScheduleCsvImport,
   openSchedulePlacementDialog,
@@ -318,6 +321,27 @@ try {
     );
     const help = await assertDialogFits(page, `${viewport.label} Help`, () =>
       page.keyboard.press("F1"),
+    );
+    await assertDialogFits(
+      page,
+      `${viewport.label} Recovery center`,
+      () => openRecoveryCenterFromPreferences(page),
+      "Recovery center",
+    );
+    await page.locator(".recovery-center-dialog").waitFor({ state: "detached" });
+    await page.keyboard.press("Escape");
+    await page.getByRole("dialog", { name: "Preferences" }).waitFor({ state: "detached" });
+    await assertDialogFits(
+      page,
+      `${viewport.label} Report a problem`,
+      () => openReportProblemDialog(page),
+      "Report a problem",
+    );
+    await assertDialogFits(
+      page,
+      `${viewport.label} Project doctor`,
+      () => openProjectDoctorDialog(page),
+      "Project doctor",
     );
     const builder = await assertDialogFits(
       page,

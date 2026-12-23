@@ -2,27 +2,17 @@ import { helpContentFor, shouldShowEnglishFallbackNote } from "../i18n/help";
 import type { HelpTopic } from "../help/content";
 import { resolveHelpImage } from "../help/images";
 import { renderMarkdown } from "../help/markdown";
-import { SCHEMA_VERSION } from "../model/types";
-import { setDialogTitle, showModal } from "./dialogs";
+import { setDialogTitle } from "./dialogs";
 import { el } from "./dom";
-import { brandMark, icon } from "./icons";
+import { icon } from "./icons";
 import { LANGUAGE_CHANGED_EVENT, t, type MessageKey } from "../i18n";
-
-/**
- * The creator's LinkedIn profile. The app ships no opener plugin, so this is
- * rendered as plain selectable text and never as an external link. Keep the
- * URL here so a future in-app link conversion is a one-line change.
- */
-const CREATOR_PROFILE_URL = "https://www.linkedin.com/in/johnpalsson/";
-const CREATOR_PROFILE_TEXT = CREATOR_PROFILE_URL.replace(/^https?:\/\/(?:www\.)?/, "").replace(
-  /\/$/,
-  "",
-);
+import { nextDlgNavIndex, openDlg, v5Notice, v5Search } from "../features/dialogHost";
+import { aboutPane, openImageLightbox } from "./helpAbout";
 
 const TOPICS: Array<{ id: HelpTopic; labelKey: MessageKey; icon: string }> = [
   { id: "quickstart", labelKey: "help.quickStart", icon: "info" },
   { id: "workflows", labelKey: "help.workflows", icon: "markups" },
-  { id: "guide", labelKey: "help.guide", icon: "file" },
+  { id: "guide", labelKey: "help.guide", icon: "book" },
   { id: "shortcuts", labelKey: "help.shortcuts", icon: "keyboard" },
   { id: "about", labelKey: "help.about", icon: "info" },
 ];
@@ -46,24 +36,36 @@ interface HelpSection {
 }
 
 export function openHelp(topic: HelpTopic = "guide"): void {
-  const body = el("div", "help-dialog");
-  const tabs = el("div", "help-tabs");
-  tabs.setAttribute("role", "tablist");
-  const layout = el("div", "help-layout");
-  const sidebar = el("aside", "help-sidebar");
-  const search = el("input", "input help-search");
-  search.type = "search";
-  search.placeholder = t("help.searchPlaceholder");
-  search.setAttribute("aria-label", t("help.searchAria"));
+  const layout = el("div", "d-help-layout help-dialog-layout");
+  const rail = el("aside", "d-help-toc help-rail");
+  const contentsLabel = el("div", "d-side-label", t("help.contentsLabel"));
+  const topics = el("div", "d-help-topics");
+  topics.id = "help-topic-tabs";
+  topics.setAttribute("role", "tablist");
+  topics.setAttribute("aria-label", t("help.topicsAria"));
+  topics.setAttribute("aria-orientation", "vertical");
+  const tocGroup = el("div", "help-toc-group");
+  const tocLabel = el("div", "d-side-label", t("help.tocAria"));
   const toc = el("nav", "help-toc");
   toc.setAttribute("aria-label", t("help.tocAria"));
+  tocGroup.append(tocLabel, toc);
+  rail.append(contentsLabel, topics, tocGroup);
+
+  const pane = el("div", "d-pane help-pane");
+  const toolbar = el("div", "d-head-row help-toolbar");
+  const search = v5Search(t("help.searchAria"), t("help.searchPlaceholder"), runSearch);
+  search.input.classList.add("help-search");
+  toolbar.append(search.element);
   const searchResults = el("div", "help-search-results");
   searchResults.hidden = true;
-  sidebar.append(search, toc, searchResults);
   const content = el("div", "help-content");
-  content.setAttribute("tabindex", "0");
-  layout.append(sidebar, content);
-  const tabButtons = new Map<HelpTopic, HTMLButtonElement>();
+  content.id = "help-topic-panel";
+  content.setAttribute("role", "tabpanel");
+  content.tabIndex = 0;
+  pane.append(toolbar, searchResults, content);
+  layout.append(rail, pane);
+
+  const topicButtons = new Map<HelpTopic, HTMLButtonElement>();
   let active: HelpTopic = topic;
   let sections: HelpSection[] = [];
 
@@ -122,18 +124,21 @@ export function openHelp(topic: HelpTopic = "guide"): void {
       toc.append(button);
     }
     toc.hidden = sections.length === 0;
+    tocGroup.hidden = sections.length === 0;
     setActiveSection(sections[0]?.id ?? "");
   };
 
-  const runSearch = () => {
-    const query = search.value.trim().toLowerCase();
+  function runSearch(): void {
+    const query = search.input.value.trim().toLowerCase();
     if (!query) {
       searchResults.hidden = true;
       searchResults.replaceChildren();
       toc.hidden = sections.length === 0;
+      tocGroup.hidden = sections.length === 0 || active === "about";
       return;
     }
     toc.hidden = true;
+    tocGroup.hidden = true;
     searchResults.hidden = false;
     const markdown = content.querySelector<HTMLElement>(".markdown");
     if (!markdown) return;
@@ -168,7 +173,7 @@ export function openHelp(topic: HelpTopic = "guide"): void {
     searchResults.replaceChildren();
     const entries = [...results.values()].slice(0, 12);
     if (!entries.length) {
-      searchResults.append(el("div", "empty-note small", t("help.noMatches")));
+      searchResults.append(el("p", "d-empty-inline", t("help.noMatches")));
       return;
     }
     for (const result of entries) {
@@ -182,29 +187,34 @@ export function openHelp(topic: HelpTopic = "guide"): void {
       });
       searchResults.append(button);
     }
-  };
+  }
 
   const render = (next: HelpTopic) => {
     active = next;
-    for (const [id, button] of tabButtons) {
+    for (const [id, button] of topicButtons) {
       const selected = id === next;
       button.classList.toggle("is-active", selected);
       button.setAttribute("aria-selected", String(selected));
+      button.tabIndex = selected ? 0 : -1;
+      if (selected) content.setAttribute("aria-labelledby", button.id);
     }
-    search.value = "";
+    search.input.value = "";
     searchResults.hidden = true;
     searchResults.replaceChildren();
-    sidebar.hidden = next === "about";
+    toolbar.hidden = next === "about";
     layout.classList.toggle("is-about", next === "about");
     if (next === "about") {
       content.replaceChildren(aboutPane());
       sections = [];
+      toc.replaceChildren();
+      toc.hidden = true;
+      tocGroup.hidden = true;
     } else {
       content.innerHTML = renderMarkdown(helpContentFor(next), {
         resolveImage: (src) => resolveHelpImage(src),
       });
       if (shouldShowEnglishFallbackNote(next)) {
-        content.prepend(el("p", "help-fallback-note", t("help.englishOnly")));
+        content.prepend(v5Notice("info", t("help.englishOnly"), "help-fallback-note"));
       }
       const markdown = content.querySelector<HTMLElement>(".markdown");
       if (markdown) buildToc(markdown);
@@ -212,6 +222,7 @@ export function openHelp(topic: HelpTopic = "guide"): void {
         sections = [];
         toc.replaceChildren();
         toc.hidden = true;
+        tocGroup.hidden = true;
       }
     }
     content.scrollTop = 0;
@@ -220,11 +231,24 @@ export function openHelp(topic: HelpTopic = "guide"): void {
   for (const entry of TOPICS) {
     const button = el("button", "help-tab");
     button.type = "button";
+    button.id = `help-topic-${entry.id}`;
     button.setAttribute("role", "tab");
+    button.setAttribute("aria-controls", content.id);
+    button.setAttribute("aria-selected", "false");
+    button.tabIndex = -1;
     button.innerHTML = `${icon(entry.icon, 14)}<span>${t(entry.labelKey)}</span>`;
     button.addEventListener("click", () => render(entry.id));
-    tabs.append(button);
-    tabButtons.set(entry.id, button);
+    button.addEventListener("keydown", (event) => {
+      const ids = TOPICS.map((topicEntry) => topicEntry.id);
+      const nextIndex = nextDlgNavIndex(ids.indexOf(active), ids.length, event.key, "vertical");
+      if (nextIndex === null) return;
+      event.preventDefault();
+      const nextTopic = ids[nextIndex];
+      render(nextTopic);
+      topicButtons.get(nextTopic)?.focus();
+    });
+    topics.append(button);
+    topicButtons.set(entry.id, button);
   }
 
   const scrollToAnchor = (hash: string) => {
@@ -235,7 +259,7 @@ export function openHelp(topic: HelpTopic = "guide"): void {
   content.addEventListener("click", (event) => {
     const target = event.target;
     if (!(target instanceof Element)) return;
-    const image = target.closest<HTMLImageElement>("img.help-figure img, .help-figure img");
+    const image = target.closest<HTMLImageElement>(".help-figure img");
     if (image) {
       event.preventDefault();
       openImageLightbox(image.src, image.alt);
@@ -250,120 +274,52 @@ export function openHelp(topic: HelpTopic = "guide"): void {
       return;
     }
     const [file, hash] = href.split("#");
-    const topic = DOC_TOPICS[file.split(/[\\/]/).pop() ?? ""];
-    if (topic) {
-      render(topic);
+    const topicId = DOC_TOPICS[file.split(/[\\/]/).pop() ?? ""];
+    if (topicId) {
+      render(topicId);
       if (hash) window.requestAnimationFrame(() => scrollToAnchor(`#${hash}`));
     }
   });
 
-  search.addEventListener("input", runSearch);
-
-  body.append(tabs, layout);
   render(active);
 
   let modalElement: HTMLElement | null = null;
   const onLanguageChanged = (): void => {
     for (const entry of TOPICS) {
-      const label = tabButtons.get(entry.id)?.querySelector<HTMLElement>("span");
+      const label = topicButtons.get(entry.id)?.querySelector<HTMLElement>("span");
       if (label) label.textContent = t(entry.labelKey);
     }
-    search.placeholder = t("help.searchPlaceholder");
-    search.setAttribute("aria-label", t("help.searchAria"));
+    contentsLabel.textContent = t("help.contentsLabel");
+    topics.setAttribute("aria-label", t("help.topicsAria"));
+    tocLabel.textContent = t("help.tocAria");
     toc.setAttribute("aria-label", t("help.tocAria"));
+    search.input.placeholder = t("help.searchPlaceholder");
+    search.input.setAttribute("aria-label", t("help.searchAria"));
     if (modalElement) {
       setDialogTitle(modalElement, t("help.title"));
-      const subtitle = modalElement.querySelector<HTMLElement>(".modal-subtitle");
+      const subtitle = modalElement.querySelector<HTMLElement>(".dlg-sub");
       if (subtitle) subtitle.textContent = t("help.subtitle");
     }
     render(active);
   };
   window.addEventListener(LANGUAGE_CHANGED_EVENT, onLanguageChanged);
 
-  void showModal({
+  void openDlg({
     title: t("help.title"),
     subtitle: t("help.subtitle"),
-    body,
-    wide: true,
-    className: "modal-help",
-    actions: [{ label: t("common.close"), value: "close", primary: true }],
+    icon: "book",
+    archetype: "wide",
+    height: "help",
+    className: "help-dialog",
+    body: layout,
+    actions: [{ label: t("common.close"), value: "close" }],
     onMount: (modal) => {
       modalElement = modal;
+      modal.querySelector(".dlg-body")?.classList.add("flush");
     },
     onClose: () => {
       window.removeEventListener(LANGUAGE_CHANGED_EVENT, onLanguageChanged);
       modalElement = null;
     },
   });
-}
-
-function openImageLightbox(src: string, alt: string): void {
-  const backdrop = el("div", "help-lightbox");
-  backdrop.setAttribute("role", "dialog");
-  backdrop.setAttribute("aria-modal", "true");
-  backdrop.setAttribute("aria-label", alt || t("help.helpImage"));
-  const image = el("img");
-  image.src = src;
-  image.alt = alt;
-  const close = el("button", "icon-btn help-lightbox-close");
-  close.type = "button";
-  close.title = t("help.closeImage");
-  close.setAttribute("aria-label", t("help.closeImage"));
-  close.innerHTML = icon("close", 18);
-  const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key !== "Escape") return;
-    event.preventDefault();
-    event.stopPropagation();
-    closeLightbox();
-  };
-  const closeLightbox = () => {
-    document.removeEventListener("keydown", onKeyDown, true);
-    backdrop.remove();
-  };
-  close.addEventListener("click", closeLightbox);
-  backdrop.addEventListener("click", (event) => {
-    if (event.target === backdrop) closeLightbox();
-  });
-  document.addEventListener("keydown", onKeyDown, true);
-  backdrop.append(image, close);
-  document.body.append(backdrop);
-  close.focus();
-}
-
-function aboutPane(): HTMLElement {
-  const wrap = el("div", "help-about");
-  const brand = el("div", "help-about-brand");
-  brand.innerHTML = brandMark();
-  const names = el("div");
-  const title = el("h1", "", "GridScalr");
-  const version = el("span", "help-version", `v${__APP_VERSION__}`);
-  names.append(title, version);
-  brand.append(names);
-
-  const intro = el("p", "help-about-intro", t("help.aboutIntro"));
-
-  const facts = el("dl", "help-facts");
-  for (const [label, value] of [
-    [t("help.version"), `v${__APP_VERSION__}`],
-    [t("help.projectFormat"), t("help.schema", { version: SCHEMA_VERSION })],
-    [t("help.desktopShell"), t("help.tauriShell")],
-    [t("help.frontend"), t("help.frontendValue")],
-    [t("help.storage"), t("help.storageValue")],
-  ]) {
-    facts.append(el("dt", "", label), el("dd", "", value));
-  }
-
-  const note = el("p", "help-about-note", t("help.aboutNote"));
-
-  const credits = el("p", "help-about-credits");
-  const credit = el("span", "help-about-credit");
-  credit.append(
-    el("span", "help-about-credit-label", t("help.creator")),
-    document.createTextNode(" — "),
-    el("strong", "", t("help.creatorName")),
-  );
-  credits.append(credit, el("span", "help-about-profile", CREATOR_PROFILE_TEXT));
-
-  wrap.append(brand, intro, facts, note, credits);
-  return wrap;
 }

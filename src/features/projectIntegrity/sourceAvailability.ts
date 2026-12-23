@@ -88,7 +88,16 @@ export async function confirmUnusedDrawings(
       files: entries.map((entry) => entry.fileName).join("\n"),
     }),
     t("projectIntegrity.sources.cleanupAction"),
-    { danger: true },
+    {
+      danger: true,
+      subtitle: t("dialogs.confirmSubtitle", {
+        name:
+          entries.length === 1
+            ? entries[0].fileName
+            : t("dialogs.multipleItems", { count: entries.length }),
+        context: t("dialogs.projectContext"),
+      }),
+    },
   );
 }
 

@@ -26,6 +26,8 @@ export interface DialogOptions {
   extraWide?: boolean;
   workspace?: boolean;
   icon?: string;
+  /** Optional semantic tone on the compact V5 header icon tile. */
+  iconTone?: "warn" | "danger";
   tabs?: HTMLElement;
   className?: string;
   headerActions?: readonly HTMLElement[];
@@ -118,6 +120,7 @@ function openWindow(options: WindowOptions, variant: "modal" | "dlg"): Promise<s
       title: options.title,
       subtitle: options.subtitle,
       icon: options.icon,
+      iconTone: options.iconTone,
       headerActions: options.headerActions,
       className: options.className,
       wide: options.wide,

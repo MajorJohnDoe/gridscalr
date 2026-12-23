@@ -111,7 +111,13 @@ async function restoreBackup(
         path: currentPath,
       }),
       t("saveIntegrity.replaceConfirm"),
-      { danger: true },
+      {
+        danger: true,
+        subtitle: t("dialogs.confirmSubtitle", {
+          name: entry.fileName,
+          context: store.project?.name ?? t("dialogs.projectContext"),
+        }),
+      },
     );
     if (!confirmed) return false;
   }
@@ -127,7 +133,11 @@ async function restoreBackup(
     ports.pathExists,
   );
   if (plan.unresolved.length) {
-    const decision = await showRestoreLinkReport(plan.unresolved, entry.projectPath);
+    const decision = await showRestoreLinkReport(
+      plan.unresolved,
+      entry.projectPath,
+      plan.entries.length,
+    );
     if (decision !== "relink") {
       ports.notify(t("saveIntegrity.restoreCancelled"), "info");
       return false;
@@ -168,6 +178,10 @@ async function deleteBackup(ports: BackupPorts, projectId: string, entry: Backup
     t("saveIntegrity.deleteConfirm"),
     {
       danger: true,
+      subtitle: t("dialogs.confirmSubtitle", {
+        name: entry.fileName,
+        context: store.project?.name ?? t("dialogs.projectContext"),
+      }),
       target: {
         kind: "backup",
         id: entry.fileName,
@@ -200,7 +214,13 @@ async function deleteAllBackups(
     t("saveIntegrity.deleteAllTitle"),
     t("saveIntegrity.deleteAllNote", { count }),
     t("saveIntegrity.deleteAllConfirm"),
-    { danger: true },
+    {
+      danger: true,
+      subtitle: t("saveIntegrity.deleteAllSubtitle", {
+        count,
+        name: store.project?.name ?? t("dialogs.projectContext"),
+      }),
+    },
   );
   if (!confirmed) return false;
   await ports.deleteAllBackups(projectId);
