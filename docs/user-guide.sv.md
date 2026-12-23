@@ -1372,8 +1372,8 @@ fältuppsättning eller urval.
 - **Egna set.** Setraden visar **Favoriter** och **Senaste**, sedan dina
   projekt- och datorset och **+ Nytt verktygsset**; ditt första egna set väljs
   som standard, eller panelen erbjuder att skapa ett när inget finns. **+ Nytt
-  verktygsset** skapar ett set med namn, ikon, valfri färg, taggar och
-  beskrivning. Redigera, duplicera och ta bort från setmenyn; borttagning
+  verktygsset** skapar ett set med namn, ikon, valfri färgruta (eller **Ingen
+  färg**), taggar och beskrivning. Redigera, duplicera och ta bort från setmenyn; borttagning
   bekräftar ägare, antal verktyg och bilder och rör aldrig den andra källan.
   Ordna med `Alt+Upp`/`Alt+Ner` eller dra en ruta till ett annat set i samma
   källa.
@@ -2008,9 +2008,10 @@ på objekten den omsluter. Fyllda former behåller ett klickbart inre. Markera
 en rektangel eller ellips för att slå på eller av fyllning och ändra dess
 konturstil i Egenskaper.
 
-Varje färgmönster har en pipettknapp. Klicka på den och klicka sedan på en
+Varje egen färgväljare har en pipettknapp. Klicka på den och klicka sedan på en
 färg på ritningen för att återanvända den färgen för det markerade objektet,
-lagret, linjetypen eller verktyget. `Esc` avbryter valet.
+lagret, linjetypen eller verktyget. `Esc` avbryter valet. Förinställda
+färgrutor i dialogerna väljer en vanlig färg direkt.
 
 ### Revideringsmoln
 
@@ -2183,8 +2184,9 @@ buss. Klassen anger färg, bredd och streck vid skapandet. Öppna
 rullgardinslista, välja en färgruta, ange linjetjockleken, eller växla mellan
 heldragen och streckad. Linjeverktyget har samma meny utan linjetypsväljaren.
 Ett rör med engångsfärg, vikt eller streck behöver därför ingen ny
-mediaklass. Använd **Redigera linjetyper…** för att byta namn, färga om,
-viktändra, lägga till eller ta bort mediaklasser. Befintliga sträckor
+mediaklass. Använd **Redigera linjetyper…** för att byta namn, välja en
+förinställd färgruta eller egen färg med pipetten, viktändra, lägga till eller
+ta bort mediaklasser. Befintliga sträckor
 behåller sin lagrade stil, så redigering eller borttagning av en klass
 stilar aldrig om en gammal ritning.
 
@@ -3169,8 +3171,9 @@ appnivå efter kategori:
   fast arbetsyta med tre kolumner; den stöder inte svävande eller dockade
   paneler.
 - **Lager** – standardfärger för nya mät- och ritlager. Mätstandard är
-  signalröd (`#f70808`) och ritstandard är orange (`#f2a93b`). Befintliga
-  lager behåller sin färg.
+  signalröd (`#f70808`) och ritstandard är orange (`#f2a93b`). Varje fält visar
+  färgrutan, det läsbara hexvärdet, färgväljaren och pipetten; ändringar sparas
+  direkt. Befintliga lager behåller sin färg.
 - **Stämplar** – stämpelförinställningarna som nya projekt börjar med.
   **Använd projektets stämplar som standard** kopierar det öppna
   projektets lista till appstandarderna.

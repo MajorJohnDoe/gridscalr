@@ -273,6 +273,12 @@ to the viewport with a 16–32 px margin and keep the header reachable.
   short.
 - Switches and checkboxes are 15–20 px visuals; rows are clickable with a
   visible hover background.
+- Colour choices use the shared radio-semantic swatch group (`.d-color-choice`
+  inside `.d-color-swatches`): each swatch is a labelled radio with a visible
+  check mark plus accent border on the selected choice, never colour alone, and
+  a 24 × 24 px target (44 × 44 px on coarse pointers). Arbitrary colours use a
+  native colour picker with the shared eyedropper and a readable normalized hex
+  readout; the swatch fill comes from data (`--swatch`), CSS stays token-only.
 
 ### 7.3 Cards, lists and tables
 

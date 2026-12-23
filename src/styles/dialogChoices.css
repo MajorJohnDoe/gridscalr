@@ -176,6 +176,18 @@
   outline-offset: 1px;
 }
 
+/*
+ * V5 fields draw their own accent border + 2 px accent-soft ring in
+ * dialogControls.css. The global focus outline above would double that border,
+ * so suppress it for those field controls only; buttons, choices, cards, tabs
+ * and every other control keep the shared focus-visible outline.
+ */
+.dlg :is(.d-input, .d-select, .d-textarea):focus-visible,
+.dlg .d-input-wrap input:focus-visible,
+.dlg .d-search input:focus-visible {
+  outline: none;
+}
+
 .dlg ::-webkit-scrollbar-thumb {
   border-radius: var(--radius-pill);
   background: var(--dialog-scroll);

@@ -1,6 +1,7 @@
-import { t } from "../../../i18n";
+import { t, type MessageKey } from "../../../i18n";
 import { TOOL_SET_COLORS, TOOL_SET_ICONS, DEFAULT_TOOL_SET_ICON } from "../../../model/toolChest";
 import type { ToolSet } from "../../../model/types";
+import { colorSwatchGroup, type ColorChoice } from "../../../ui/colorSwatches";
 import { el } from "../../../ui/dom";
 import { icon } from "../../../ui/icons";
 import { confirmDialog } from "../../../ui/dialogs";
@@ -33,6 +34,23 @@ export interface SetEditorOptions {
   projectAvailable?: boolean;
 }
 
+/** Localized names for the closed Tool Chest set colour palette. */
+const SET_COLOR_NAME_KEYS: Record<string, MessageKey> = {
+  "#e30613": "toolChest.setColorName.red",
+  "#f2a93b": "toolChest.setColorName.orange",
+  "#2f9e44": "toolChest.setColorName.green",
+  "#1971c2": "toolChest.setColorName.blue",
+  "#7048e8": "toolChest.setColorName.violet",
+  "#e64980": "toolChest.setColorName.pink",
+  "#0ca678": "toolChest.setColorName.teal",
+  "#f76707": "toolChest.setColorName.darkOrange",
+};
+
+function setColorLabel(color: string): string {
+  const key = SET_COLOR_NAME_KEYS[color];
+  return key ? t(key) : t("toolChest.setColor");
+}
+
 function parseTags(raw: string): string[] {
   return raw
     .split(",")
@@ -47,7 +65,7 @@ export async function openSetEditorDialog(
   const editing = options.set;
   const projectAvailable = options.projectAvailable ?? (Boolean(store.project) && !store.readOnly);
   let iconValue = editing?.icon ?? DEFAULT_TOOL_SET_ICON;
-  let colorValue = editing?.color ?? "";
+  let colorValue = editing?.color && TOOL_SET_COLORS.includes(editing.color) ? editing.color : "";
   let home: ToolChestSource =
     options.home === "project" && !projectAvailable ? "local" : options.home;
 
@@ -90,24 +108,23 @@ export async function openSetEditorDialog(
   }
   iconField.append(iconGrid);
 
-  const colorField = el("label", "d-field");
-  const colorSelect = el("select", "d-select");
-  colorSelect.setAttribute("aria-label", t("toolChest.setColor"));
-  const noneOption = document.createElement("option");
-  noneOption.value = "";
-  noneOption.textContent = t("toolChest.setColorNone");
-  colorSelect.append(noneOption);
-  for (const color of TOOL_SET_COLORS) {
-    const option = document.createElement("option");
-    option.value = color;
-    option.textContent = color;
-    option.selected = color === colorValue;
-    colorSelect.append(option);
-  }
-  colorSelect.addEventListener("change", () => {
-    colorValue = colorSelect.value;
+  const colorField = el("div", "d-field");
+  const colorChoices: ColorChoice[] = [
+    { value: "", label: t("toolChest.setColorNone"), none: true },
+    ...TOOL_SET_COLORS.map((color) => ({ value: color, label: setColorLabel(color) })),
+  ];
+  const colorGroup = colorSwatchGroup({
+    name: "toolchest-set-colour",
+    ariaLabel: t("toolChest.setColor"),
+    choices: colorChoices,
+    value: colorValue,
+    showLabels: true,
+    className: "toolchest-set-colours",
+    onChange: (value) => {
+      colorValue = value;
+    },
   });
-  colorField.append(el("span", "d-label", t("toolChest.setColor")), colorSelect);
+  colorField.append(el("span", "d-label", t("toolChest.setColor")), colorGroup.element);
 
   const tagsInput = el("input", "d-input");
   tagsInput.type = "text";

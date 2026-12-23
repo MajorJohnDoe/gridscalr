@@ -1,15 +1,24 @@
 import { makeId } from "../../../model/calibration";
 import { normalizeColor } from "../../../model/color";
 import { normalizeLineTypes, setLineTypes } from "../../../model/lineTypes";
+import { DRAW_COLOR_PRESETS, drawColorLabel } from "../../../model/style";
 import type { LineType } from "../../../model/types";
 import { store } from "../../../state/store";
-import { colorInputValue, setColorInput } from "../../../ui/colorInput";
-import { colorWithEyedropper } from "../../../ui/colorPicker";
+import { colorInputControl, colorSwatchGroup, type ColorChoice } from "../../../ui/colorSwatches";
 import { el, option } from "../../../ui/dom";
 import { t } from "../../../i18n";
 import { openDlg, v5Search, v5Stack } from "../../dialogHost";
 
 type DraftLineType = LineType;
+
+const DEFAULT_LINE_COLOR = "#4cc9f0";
+
+function presetChoices(): ColorChoice[] {
+  return DRAW_COLOR_PRESETS.map((preset) => ({
+    value: preset.color,
+    label: drawColorLabel(preset),
+  }));
+}
 
 /** Edits the project media classes. Existing pipes keep their stored style. */
 export async function openLineTypeDialog(): Promise<void> {
@@ -34,7 +43,7 @@ export async function openLineTypeDialog(): Promise<void> {
     types.push({
       id: makeId("line"),
       name: t("lineType.dialog.newName"),
-      color: "#4cc9f0",
+      color: DEFAULT_LINE_COLOR,
       widthPt: 2,
       style: "solid",
     });
@@ -78,30 +87,6 @@ export async function openLineTypeDialog(): Promise<void> {
         type.name = name.value;
       });
 
-      const color = el("input", "line-type-color");
-      color.type = "color";
-      setColorInput(color, type.color, "#4cc9f0");
-      color.setAttribute("aria-label", t("lineType.dialog.color"));
-      const code = el("input", "d-input line-type-color-code");
-      code.type = "text";
-      code.maxLength = 7;
-      code.value = color.value;
-      code.setAttribute("aria-label", t("lineType.dialog.colorCode"));
-      color.addEventListener("input", () => {
-        type.color = colorInputValue(color, "#4cc9f0");
-        code.value = type.color;
-      });
-      code.addEventListener("change", () => {
-        const next = normalizeColor(code.value, type.color);
-        if (next !== type.color || /^#[0-9a-f]{6}$/i.test(code.value.trim())) {
-          type.color = next;
-          setColorInput(color, next, type.color);
-          code.value = next;
-        } else {
-          code.value = type.color;
-        }
-      });
-
       const width = el("input", "d-input line-type-width");
       width.type = "number";
       width.min = "0.3";
@@ -133,9 +118,35 @@ export async function openLineTypeDialog(): Promise<void> {
         render();
       });
 
-      const colorWrap = el("div", "d-swatch-row line-type-color-field");
-      colorWrap.append(colorWithEyedropper(color, t("lineType.dialog.color")), code);
-      row.append(name, colorWrap, width, style, remove);
+      const presets = colorSwatchGroup({
+        name: `line-type-colour-${index}`,
+        ariaLabel: t("dialogColor.presets"),
+        choices: presetChoices(),
+        value: normalizeColor(type.color, DEFAULT_LINE_COLOR),
+        onChange: (next) => {
+          type.color = next;
+          custom.setValue(next);
+        },
+      });
+      const custom = colorInputControl({
+        label: t("lineType.dialog.color"),
+        ariaLabel: t("dialogColor.custom"),
+        pickerLabel: t("lineType.dialog.color"),
+        value: type.color,
+        fallback: DEFAULT_LINE_COLOR,
+        className: "d-color-field line-type-custom-colour",
+        onChange: (next) => {
+          type.color = next;
+          presets.setValue(next);
+        },
+      });
+      const colorField = el("div", "line-type-colour");
+      colorField.append(
+        el("span", "d-label line-type-colour-label", t("lineType.dialog.color")),
+        presets.element,
+        custom.element,
+      );
+      row.append(name, width, style, remove, colorField);
       list.append(row);
     });
   }
