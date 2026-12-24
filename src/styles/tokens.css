@@ -34,9 +34,10 @@
   --dialog-width-settings: 1000px;
   --dialog-width-workspace: 1320px;
   --dialog-width-takeoff: 1080px;
+  --dialog-width-help: 1000px;
   --dialog-height-workspace: 700px;
   --dialog-height-settings: 640px;
-  --dialog-height-help: 600px;
+  --dialog-height-help: 700px;
   --dialog-max-height: 780px;
 
   /* Semantic theme contract. Theme files override these roles or the base values. */

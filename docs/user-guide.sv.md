@@ -3265,9 +3265,11 @@ appens stämpelstandarder lagras lokalt och ingår inte i projektet.
 
 ## Hjälp
 
-- Fliken **Snabbstart** i **Hjälp** öppnar ett kort arbetsflöde. Svenska
-  användare får den svenska snabbstarten, användarguiden, arbetsflödena och
-  kortkommandoreferensen, med samma struktur som den engelska hjälpen.
+- Fliken **Snabbstart** i **Hjälp** öppnar ett kort arbetsflöde. Hjälpfönstret
+  använder en större läsyta på 1000×700 med begränsad textbredd och anpassas
+  till mindre fönster. Svenska användare får den svenska snabbstarten,
+  användarguiden, arbetsflödena och kortkommandoreferensen, med samma struktur
+  som den engelska hjälpen.
 - **Hjälp → Arbetsflöden** öppnar uppgiftsinriktade guider för drifttekniker
   och tekniska fastighetsförvaltare.
 - **Hjälp → Användarguide** (`F1`) öppnar den här guiden inuti appen.

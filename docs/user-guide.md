@@ -1221,10 +1221,11 @@ Project settings are stored in the `.gridscalr` file and are undoable while the 
 
 - **Help** opens a chapter rail with five topics — **Quick start**,
   **Workflows**, **User guide**, **Keyboard shortcuts** and **About** — that
-  switch the reading pane with the keyboard (arrow keys, Home and End).
-  **Quick start** opens a short workflow. Swedish users get the Swedish quick
-  start, user guide, workflows and keyboard shortcuts, with the same structure
-  as the English help.
+  switch the reading pane with the keyboard (arrow keys, Home and End). The
+  Help window uses a larger 1000×700 reading surface with a bounded text
+  measure and clamps to smaller viewports. **Quick start** opens a short
+  workflow. Swedish users get the Swedish quick start, user guide, workflows
+  and keyboard shortcuts, with the same structure as the English help.
 - **Help → Workflows** opens the task-oriented guides for operations technicians and technical property managers.
 - **Help → User guide** (`F1`) opens this guide inside the app.
 - **Help → Keyboard shortcuts** (`?`) opens the shortcut reference.

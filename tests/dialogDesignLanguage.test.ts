@@ -82,6 +82,7 @@ describe("V5 dialog tokens and shape contract (#649)", () => {
         "--dialog-width-settings",
         "--dialog-width-workspace",
         "--dialog-width-takeoff",
+        "--dialog-width-help",
         "--dialog-height-workspace",
         "--dialog-height-settings",
         "--dialog-height-help",
@@ -96,9 +97,10 @@ describe("V5 dialog tokens and shape contract (#649)", () => {
       "--dialog-width-settings": "1000px",
       "--dialog-width-workspace": "1320px",
       "--dialog-width-takeoff": "1080px",
+      "--dialog-width-help": "1000px",
       "--dialog-height-workspace": "700px",
       "--dialog-height-settings": "640px",
-      "--dialog-height-help": "600px",
+      "--dialog-height-help": "700px",
       "--dialog-max-height": "780px",
     });
   });
@@ -176,7 +178,13 @@ describe("V5 dialog tokens and shape contract (#649)", () => {
     expect(block(shell, ".dlg.a-workspace.a-1080")).toContain("var(--dialog-width-takeoff)");
     expect(block(shell, ".dlg.h-workspace")).toContain("var(--dialog-height-workspace)");
     expect(block(shell, ".dlg.h-settings")).toContain("var(--dialog-height-settings)");
-    expect(block(shell, ".dlg.h-help")).toContain("var(--dialog-height-help)");
+    const help = block(shell, ".dlg.h-help");
+    expect(help).toContain("width: min(var(--dialog-width-help), calc(100vw - 16px));");
+    expect(help).toContain("height: min(var(--dialog-height-help), calc(100vh - 32px));");
+    // Standard wide reading dialogs stay on the 780 px token; only Help overrides.
+    const wide = block(shell, ".dlg.a-std-wide");
+    expect(wide).toContain("var(--dialog-width-wide)");
+    expect(wide).not.toContain("--dialog-width-help");
 
     const head = block(shell, ".dlg-head");
     expect(head).toContain("padding: 7px 14px;");
@@ -233,6 +241,33 @@ describe("V5 dialog tokens and shape contract (#649)", () => {
     expect(choices).toContain("width: 44px;");
     expect(choices).toContain("@media (prefers-reduced-motion: reduce)");
     expect(choices).toContain("animation: none !important;");
+  });
+
+  it("sizes Help with dedicated tokens, a readable measure and spaced About credits", () => {
+    const shell = read("src/styles/dialogPrimitives.css");
+    expect(block(shell, ".dlg.a-std-wide")).toContain("var(--dialog-width-wide)");
+    const help = block(shell, ".dlg.h-help");
+    expect(help).toContain("min(var(--dialog-width-help), calc(100vw - 16px))");
+    expect(help).toContain("min(var(--dialog-height-help), calc(100vh - 32px))");
+
+    const l4 = read("src/styles/dialogL4.css");
+    expect(block(l4, ".help-pane")).toContain("padding: 16px 24px 22px;");
+    expect(block(l4, ".help-rail")).toContain("padding: 16px 12px;");
+    const credits = block(l4, ".help-about .help-about-credits");
+    expect(credits).toContain("display: grid;");
+    expect(credits).toContain("gap: 8px;");
+    expect(credits).toContain("margin: 16px 0 0;");
+    expect(credits).toContain("font-size: 12.5px;");
+    expect(credits).toContain("line-height: 1.5;");
+    expect(block(l4, ".help-about-credit strong")).toContain("font-size: 13px;");
+    expect(block(l4, ".help-about-profile")).toContain("font-size: 12px;");
+    expect(block(l4, ".help-about-profile")).toContain("user-select: text;");
+
+    const pieces = read("src/styles/dialogL4Pieces.css");
+    const markdown = block(pieces, ".help-content .markdown");
+    expect(markdown).toContain("max-width: 86ch;");
+    expect(markdown).toContain("font-size: 13px;");
+    expect(markdown).toContain("line-height: 1.68;");
   });
 
   it("keeps legacy stylesheets from overriding V5 L3 primitives after the shared CSP order", () => {

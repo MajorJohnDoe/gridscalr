@@ -213,16 +213,18 @@ to the viewport with a 16–32 px margin and keep the header reachable.
 | Prompt / confirm | `a-prompt` | 440 px wide | Rename, delete confirmation, small warning |
 | Compact form | `a-form` | 540 px wide | New/edit set, tag, import target |
 | Standard dialog | `a-std` | 720 px wide | Export options, share, table editor |
-| Wide reading dialog | `a-std-wide` | 780 px wide | Help, reading/review surfaces |
+| Wide reading dialog | `a-std-wide` | 780 px wide | Reading/review surfaces |
+| Help reading dialog | `a-std-wide h-help` | 1000 × 700 px | **Hjälp** |
 | Settings / categories | `a-settings h-settings` | 1000 × 640 px | **Inställningar**, Projektinställningar, Mängdning – inställningar, Projektdiagnostik |
 | Workspace / library | `a-workspace h-workspace` | 1320 × 700 px | **Hantera verktygslådan** reference |
 | Mängd workspace | `a-workspace a-1080 h-workspace` | 1080 × 700 px | **Mängd** |
 
 - Tokens: `--dialog-width-prompt`, `--dialog-width-form`,
   `--dialog-width-standard`, `--dialog-width-wide`, `--dialog-width-settings`,
-  `--dialog-width-workspace`, `--dialog-width-takeoff`,
+  `--dialog-width-workspace`, `--dialog-width-takeoff`, `--dialog-width-help`,
   `--dialog-height-workspace`, `--dialog-height-settings`,
-  `--dialog-height-help` (Help 780 × 600 via `a-std-wide h-help`).
+  `--dialog-height-help` (Help 1000 × 700 via `a-std-wide h-help`; the `h-help`
+  width/height override keeps standard `a-std-wide` dialogs at 780 px).
 - The default `.dlg` max-height is `min(780px, calc(100vh - 32px))`; workspace
   height keeps a 620 px floor where the viewport allows. Existing ADR 0017
   clamping, drag and stacking rules are unchanged.
@@ -436,9 +438,11 @@ to the viewport with a 16–32 px margin and keep the header reachable.
   Mängdning – inställningar and Projektdiagnostik use top tabs for 4 sections
   (`Objects`/`Fields`/`Tables`/`Key figures` and
   `Project`/`Sources`/`Loading`/`Repairs` respectively).
-- **Hjälp:** 780 × 600 px with the 196 px chapter/content rail (five topic tabs
+- **Hjälp:** 1000 × 700 px with the 196 px chapter/content rail (five topic tabs
   and the current topic's table of contents) and reading pane with its search
-  toolbar and image lightbox.
+  toolbar and image lightbox. Reading prose keeps a bounded measure (~86ch) so
+  the wider window stays comfortable; About shows spaced creator/profile credit
+  lines as plain selectable text.
 - **Återställningscenter / Säkerhetskopior / Konfliktkopior:** 720 px standard
   dialogs using inset tables, radio selection rows, state pill/notice and
   footer actions only; the recovery center switches autosaves and checkpoints
