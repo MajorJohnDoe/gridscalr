@@ -79,28 +79,28 @@
 .mgr-home-badge {
   padding: 2px 7px;
   border: 1px solid var(--dialog-border);
-  border-radius: var(--radius-pill);
+  border-radius: 999px;
   background: var(--dialog-panel);
-  color: var(--dialog-text-2);
+  color: var(--text-muted);
   font-size: 10px;
   font-weight: 600;
   line-height: 1.35;
 }
 
 .mgr-home-badge.is-project {
-  border-color: var(--dialog-accent-line);
-  background: var(--dialog-accent-soft);
-  color: var(--dialog-text);
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--dialog-border));
+  background: var(--accent-soft);
+  color: var(--text-primary);
 }
 
 .mgr-home-badge.is-project .icon {
-  color: var(--dialog-accent);
+  color: var(--accent);
 }
 
 .mgr-home-badge.is-local {
-  border-color: var(--dialog-local-line);
-  background: var(--dialog-local-soft);
-  color: var(--dialog-text);
+  border-color: color-mix(in srgb, var(--dialog-local) 35%, var(--dialog-border));
+  background: color-mix(in srgb, var(--dialog-local) 14%, transparent);
+  color: var(--text-primary);
 }
 
 .mgr-home-badge.is-local .icon,
@@ -122,6 +122,12 @@
 .mgr-table-wrap {
   max-width: 100%;
   border: 1px solid var(--dialog-border);
+  border-radius: 10px;
+  overflow: auto;
+  background: color-mix(in srgb, var(--dialog-inset) 55%, var(--dialog-shell));
+}
+
+.mgr-table-wrap.d-table-wrap {
   border-radius: var(--radius-card);
   overflow-x: auto;
   overflow-y: auto;

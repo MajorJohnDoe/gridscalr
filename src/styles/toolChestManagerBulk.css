@@ -20,10 +20,10 @@
 }
 
 .mgr-table-simple:not(.d-table) th {
-  padding: 7px 10px;
+  padding: 6px 8px;
   border-bottom: 1px solid var(--dialog-border);
   background: var(--dialog-head);
-  color: var(--dialog-text-3);
+  color: var(--text-subtle);
   font-size: 9.5px;
   font-weight: 700;
   letter-spacing: 0.07em;
@@ -33,9 +33,9 @@
 }
 
 .mgr-table-simple:not(.d-table) td {
-  padding: 7px 10px;
-  border-bottom: 1px solid color-mix(in srgb, var(--dialog-border) 65%, transparent);
-  color: var(--dialog-text-2);
+  padding: 7px 8px;
+  border-bottom: 1px solid color-mix(in srgb, var(--text-primary) 8%, transparent);
+  color: var(--text-muted);
   vertical-align: middle;
 }
 

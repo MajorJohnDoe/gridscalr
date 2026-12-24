@@ -103,9 +103,12 @@ truth for functionality.
   **Baseline gap:** the static mockup shows a simplified gallery without
   selection checkboxes, overflow menus, group headers/sections, table view,
   empty-group drop targets or the empty/no-results/no-sets states; the real
-  manager keeps all of them instead of phantom mockup-only controls. Bulk bar
-  and inspector content (L3b), secondary panels, subdialogs, legacy CSS removal,
-  guides and screenshots (L4) and full phase 7 V5 parity remain.
+  manager keeps all of them instead of phantom mockup-only controls. L4-owned
+  secondary-panel simple tables, the shared table wrapper and home badge remain
+  on their prior styles; only the Library gallery, table and states are
+  restyled. Bulk bar and inspector content (L3b), secondary panels, subdialogs,
+  legacy CSS removal, guides and screenshots (L4) and full phase 7 V5 parity
+  remain.
   `Docs impact: deferred — Manage Tool Chest guide prose and screenshots are
   owned by phase 7 L4`.
 - **1.1 Mängd (1080×700, 6 lenses):** `takeoffDialog` + `dialogHost`
