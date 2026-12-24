@@ -21,7 +21,6 @@ export interface DialogShellInput {
   className?: string;
   wide?: boolean;
   extraWide?: boolean;
-  workspace?: boolean;
   archetype?: DlgArchetype;
   height?: DlgHeight;
 }
@@ -44,20 +43,14 @@ function buildClose(variant: "modal" | "dlg"): HTMLButtonElement {
 }
 
 function buildLegacyShell(input: DialogShellInput, close: HTMLButtonElement): DialogShellParts {
-  const { wide, extraWide, workspace, className } = input;
+  const { wide, extraWide, className } = input;
   const root = el(
     "div",
     `modal${wide ? " modal-wide" : ""}${extraWide ? " modal-extra-wide" : ""}${
-      workspace ? " modal-workspace" : ""
-    }${className ? ` ${className}` : ""}`,
+      className ? ` ${className}` : ""
+    }`,
   );
   const header = el("div", "modal-header");
-  if (workspace && input.icon) {
-    const tile = el("div", "modal-title-icon");
-    tile.setAttribute("aria-hidden", "true");
-    tile.innerHTML = icon(input.icon, 22);
-    header.append(tile);
-  }
   const titles = el("div", "modal-titles");
   const title = el("h2", "", input.title);
   title.id = input.titleId;

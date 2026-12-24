@@ -17,7 +17,6 @@ import "./styles/inspector.css";
 import "./styles/reference.css";
 import "./styles/dialogs.css";
 import "./styles/dialogSurfaces.css";
-import "./styles/dialogWorkspace.css";
 import "./styles/dialogPrimitives.css";
 import "./styles/dialogActions.css";
 import "./styles/dialogControls.css";

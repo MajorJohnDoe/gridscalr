@@ -152,7 +152,6 @@ describe("Hantera verktygslådan workspace dialog", () => {
       expect(modal.classList.contains(className), className).toBe(true);
     }
     expect(modal.classList.contains("modal")).toBe(false);
-    expect(modal.classList.contains("modal-workspace")).toBe(false);
     expect(modal.getAttribute("role")).toBe("dialog");
     expect(modal.getAttribute("aria-modal")).toBe("false");
     const labelledBy = modal.getAttribute("aria-labelledby")!;

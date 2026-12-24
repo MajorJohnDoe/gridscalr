@@ -37,7 +37,7 @@ function pointContactsManager(point: {
   if (typeof document.elementFromPoint !== "function") return null;
   const element = document.elementFromPoint(point.x, point.y);
   if (!element) return null;
-  const modal = entry.modal ?? entry.root.closest<HTMLElement>(".modal") ?? entry.root;
+  const modal = entry.modal ?? entry.root.closest<HTMLElement>(".dlg") ?? entry.root;
   if (element !== modal && !modal.contains(element)) return null;
   return { entry, element };
 }
@@ -46,7 +46,7 @@ export function registerManagerNativeDrop(ctx: ManagerContext): () => void {
   const entry: ActiveManager = {
     ctx,
     root: ctx.root,
-    modal: ctx.root.closest<HTMLElement>(".modal"),
+    modal: ctx.root.closest<HTMLElement>(".dlg"),
   };
   activeManager = entry;
   highlighted = null;

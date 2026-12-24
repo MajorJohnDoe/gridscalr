@@ -30,32 +30,6 @@ export interface Size {
 /** Gap between a floating dialog and the viewport edge. */
 export const DIALOG_MARGIN = 8;
 
-/**
- * Workspace / library dialog archetype (docs/dialog-guidelines.md §6): wide
- * three-pane windows such as Hantera verktygslådan. This is a size rule only;
- * ADR 0017 clamping, drag margins and stacking stay unchanged.
- */
-export const WORKSPACE_DIALOG_MAX_WIDTH = 1440;
-export const WORKSPACE_DIALOG_MAX_HEIGHT = 840;
-export const WORKSPACE_DIALOG_MIN_HEIGHT = 620;
-export const WORKSPACE_DIALOG_VIEWPORT_GAP = 32;
-
-export function workspaceDialogSize(viewport: Size): Size {
-  const width = Math.min(
-    WORKSPACE_DIALOG_MAX_WIDTH,
-    Math.max(0, viewport.width - WORKSPACE_DIALOG_VIEWPORT_GAP),
-  );
-  const preferred = Math.min(
-    WORKSPACE_DIALOG_MAX_HEIGHT,
-    Math.max(0, viewport.height - WORKSPACE_DIALOG_VIEWPORT_GAP * 2),
-  );
-  const floor = Math.min(
-    WORKSPACE_DIALOG_MIN_HEIGHT,
-    Math.max(0, viewport.height - WORKSPACE_DIALOG_VIEWPORT_GAP),
-  );
-  return { width, height: Math.max(preferred, floor) };
-}
-
 /** First z-index of the dialog window band; the canvas stays below it. */
 export const DIALOG_Z_BASE = 2000;
 

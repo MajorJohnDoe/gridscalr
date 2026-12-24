@@ -246,7 +246,7 @@ export function installManagerDragDrop(ctx: ManagerContext, root: HTMLElement): 
     cleanup();
   };
 
-  const dialog = root.closest<HTMLElement>(".modal");
+  const dialog = root.closest<HTMLElement>(".dlg");
   const onDialogDragOver = (event: DragEvent): void => {
     if (!isFilesEvent(event)) return;
     if (event.target instanceof Node && root.contains(event.target)) return;

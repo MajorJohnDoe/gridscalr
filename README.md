@@ -566,8 +566,9 @@ and the additive V5 `.dlg` shell, tabs/rails, archetype sizes and `.d-*`
 primitives (`v5Model.ts`, `v5Navigation.ts`, `v5Controls.ts`, `v5Choices.ts`, `src/styles/dialogPrimitives.css`,
 the other `dialog*.css` files and the feature-layer layouts in
 `dialogL3*.css`/`dialogL4*.css`), with semantic `--dialog-*` theme roles in
-`src/styles/tokens.css` and the themes. The workspace pilot keeps
-`src/styles/dialogWorkspace.css` for non-inventory compatibility. Schema 34 adds additive `ToolSet.groups` and `ToolChestTool.groupId`;
+`src/styles/tokens.css` and the themes. Shared V5 workspace layouts live in
+`dialogWorkspacePatterns.css` and `dialogWorkspaceGallery.css`; legacy `.modal`
+remains the compatibility fallback for non-inventory surfaces. Schema 34 adds additive `ToolSet.groups` and `ToolChestTool.groupId`;
 its deterministic 33 → 34 migration adds nothing, copies remap group ids with
 fresh ids and `copiedFrom`, and duplicate, missing or cross-set group references
 are preserved and reported by the doctor with explicit repairs.
