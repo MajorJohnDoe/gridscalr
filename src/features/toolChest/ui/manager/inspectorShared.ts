@@ -1,12 +1,13 @@
 import { t } from "../../../../i18n";
 import type { ToolChestTool, ToolSet } from "../../../../model/types";
 import { el } from "../../../../ui/dom";
+import { icon } from "../../../../ui/icons";
 import type { ToolChestSource } from "../../model/sourceFilter";
 import { setsForHome } from "../../state";
 import type { ManagerContext } from "./context";
-import { otherHome } from "./dom";
+import { homeIcon, homeLabel, otherHome } from "./dom";
 
-/** Shared inspector helpers: section headings, clear link and copy target rule. */
+/** Shared inspector helpers: headings, clear link, meta rows and home marker. */
 
 export function sectionTitle(text: string, action?: HTMLElement): HTMLElement {
   const row = el("div", "mgr-insp-section-title");
@@ -16,7 +17,7 @@ export function sectionTitle(text: string, action?: HTMLElement): HTMLElement {
 }
 
 export function clearLink(ctx: ManagerContext): HTMLButtonElement {
-  const clear = el("button", "mgr-link-btn") as HTMLButtonElement;
+  const clear = el("button", "mgr-link-btn d-link small") as HTMLButtonElement;
   clear.type = "button";
   clear.dataset.action = "clear-selection";
   clear.textContent = t("toolChest.mgr.insp.clear");
@@ -30,17 +31,23 @@ export function copyTargetAvailable(ctx: ManagerContext, home: ToolChestSource):
   return setsForHome("local").length > 0;
 }
 
-export function kvRow(
-  term: string,
-  value: Node | string,
-  sub?: string,
-): [HTMLElement, HTMLElement] {
-  const dt = el("dt", "", term);
-  const dd = el("dd");
-  if (typeof value === "string") dd.append(el("span", "", value));
-  else dd.append(value);
-  if (sub) dd.append(el("span", "mgr-kv-sub", sub));
-  return [dt, dd];
+export function kvRow(term: string, value: Node | string, sub?: string): HTMLElement {
+  const row = el("div", "ws-meta-row mgr-kv-row");
+  const label = el("span", "mgr-kv-label", term);
+  const content = el("span", "mgr-kv-value");
+  if (typeof value === "string") content.textContent = value;
+  else content.append(value);
+  if (sub) content.append(el("span", "mgr-kv-sub", sub));
+  row.append(label, content);
+  return row;
+}
+
+/** V5 home marker: accent project wash or warm computer wash with icon + word. */
+export function inspectorHomePill(home: ToolChestSource): HTMLElement {
+  const pill = el("span", `mgr-insp-home d-pill ${home === "project" ? "is-accent" : "is-local"}`);
+  pill.innerHTML = icon(homeIcon(home), 12);
+  pill.append(el("span", "", homeLabel(home)));
+  return pill;
 }
 
 export type { ToolSet, ToolChestTool };

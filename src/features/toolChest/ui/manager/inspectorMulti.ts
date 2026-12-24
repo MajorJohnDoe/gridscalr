@@ -14,8 +14,14 @@ import {
   transferToolsAction,
 } from "./actions";
 import type { ManagerContext } from "./context";
-import { homeBadge, toolTypeIcon, toolTypeLabel, typeLabel } from "./dom";
-import { clearLink, copyTargetAvailable, kvRow, sectionTitle } from "./inspectorShared";
+import { toolTypeIcon, toolTypeLabel, typeLabel } from "./dom";
+import {
+  clearLink,
+  copyTargetAvailable,
+  inspectorHomePill,
+  kvRow,
+  sectionTitle,
+} from "./inspectorShared";
 
 export function renderMultiInspector(
   ctx: ManagerContext,
@@ -46,21 +52,30 @@ export function renderMultiInspector(
       : t("toolChest.mgr.insp.groupSummary", { count: groupNames.size });
   const allFavourite = tools.every((tool) => tool.favorite);
 
+  const head = el("div", "ws-insp-head mgr-insp-head");
+  const headMain = el("div", "mgr-insp-head-main");
+  headMain.append(sectionTitle(t("toolChest.mgr.insp.selection"), clearLink(ctx)));
   const multiHead = el("div", "mgr-insp-multi-head");
-  multiHead.append(
-    el("span", "mgr-insp-multi-count", String(tools.length)),
-    el("div", "mgr-insp-multi-head-text") as HTMLElement,
-  );
-  const headText = multiHead.lastElementChild as HTMLElement;
+  const headText = el("div", "mgr-insp-multi-head-text");
   headText.append(
     el("strong", "", t("toolChest.mgr.insp.selectedCount", { count: tools.length })),
-    homeBadge(home),
+    inspectorHomePill(home),
   );
+  multiHead.append(
+    el("span", "mgr-insp-multi-count d-pill is-accent", String(tools.length)),
+    headText,
+  );
+  headMain.append(multiHead);
+  head.append(headMain);
 
-  const list = el("div", "mgr-insp-multi-list");
+  const body = el("div", "ws-insp-body mgr-insp-body");
+  const list = el("div", "mgr-insp-multi-list d-list");
   const shown = tools.slice(0, 8);
   for (const tool of shown) {
-    const row = el("div", `mgr-insp-multi-item${tool.id === lead?.id ? " is-lead" : ""}`);
+    const row = el(
+      "div",
+      `d-list-row mgr-insp-multi-item${tool.id === lead?.id ? " is-lead" : ""}`,
+    );
     const dot = el("span", "mgr-insp-multi-dot") as HTMLElement;
     dot.style.setProperty("--set-color", set.color ?? "var(--accent)");
     dot.innerHTML = icon(toolTypeIcon(tool), 12);
@@ -70,7 +85,7 @@ export function renderMultiInspector(
       el("span", "mgr-muted", toolTypeLabel(tool)),
     );
     if (tool.id === lead?.id) {
-      row.append(el("span", "mgr-lead-badge", t("toolChest.mgr.insp.lead")));
+      row.append(el("span", "mgr-lead-badge d-pill is-accent", t("toolChest.mgr.insp.lead")));
     }
     list.append(row);
   }
@@ -78,23 +93,24 @@ export function renderMultiInspector(
     list.append(
       el(
         "div",
-        "mgr-insp-multi-item is-more",
+        "d-list-row mgr-insp-multi-item is-more",
         t("toolChest.mgr.insp.andMore", { count: tools.length - shown.length }),
       ),
     );
   }
+  body.append(list);
 
-  const sharedTitle = sectionTitle(t("toolChest.mgr.insp.shared"));
-  const kv = el("dl", "mgr-kv");
-  for (const [dt, dd] of [
+  body.append(sectionTitle(t("toolChest.mgr.insp.shared")));
+  const kv = el("div", "mgr-kv ws-meta-list");
+  for (const row of [
     kvRow(t("toolChest.mgr.insp.type"), typeText),
     kvRow(t("toolChest.mgr.insp.group"), groupText),
     kvRow(t("toolChest.mgr.insp.size"), formatBytes(totalBytes)),
   ]) {
-    kv.append(dt, dd);
+    kv.append(row);
   }
+  body.append(kv);
 
-  const bulkTitle = sectionTitle(t("toolChest.mgr.insp.bulkActions"));
   const actions = el("div", "mgr-insp-actions");
   const mk = (
     label: string,
@@ -102,7 +118,7 @@ export function renderMultiInspector(
     run: () => void,
     disabled = false,
   ): HTMLButtonElement => {
-    const button = el("button", "btn mgr-insp-action") as HTMLButtonElement;
+    const button = el("button", "d-btn is-small is-outline mgr-insp-action") as HTMLButtonElement;
     button.type = "button";
     button.innerHTML = icon(iconName, 14);
     button.append(el("span", "", label));
@@ -150,7 +166,7 @@ export function renderMultiInspector(
     ),
   );
   const danger = el("div", "mgr-insp-danger");
-  const del = el("button", "btn danger full") as HTMLButtonElement;
+  const del = el("button", "d-btn is-small is-danger mgr-insp-delete") as HTMLButtonElement;
   del.type = "button";
   del.innerHTML = icon("trash", 14);
   del.append(el("span", "", t("toolChest.mgr.insp.deleteMany", { count: tools.length })));
@@ -158,14 +174,7 @@ export function renderMultiInspector(
   del.addEventListener("click", () => void deleteToolsAction(ctx, home, set.id, [...tools]));
   danger.append(del);
 
-  host.append(
-    sectionTitle(t("toolChest.mgr.insp.selection"), clearLink(ctx)),
-    multiHead,
-    list,
-    sharedTitle,
-    kv,
-    bulkTitle,
-    actions,
-    danger,
-  );
+  const footer = el("div", "ws-insp-actions");
+  footer.append(sectionTitle(t("toolChest.mgr.insp.bulkActions")), actions, danger);
+  host.append(head, body, footer);
 }

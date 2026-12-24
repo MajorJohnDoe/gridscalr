@@ -24,7 +24,16 @@
 }
 
 .mgr-insp-empty {
-  padding-top: 4px;
+  margin: 12px 0 0;
+  padding: 18px 12px;
+}
+
+.mgr-insp-empty p {
+  max-width: 34ch;
+  margin: 0;
+  color: var(--dialog-text-3);
+  font-size: 11px;
+  line-height: 1.45;
 }
 
 /* ---------- Responsive ---------- */
