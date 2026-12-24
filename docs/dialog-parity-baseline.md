@@ -129,8 +129,32 @@ truth for functionality.
   export, Project package, Help), manager subdialogs/forms, obsolete legacy
   CSS removal, guides and screenshots remain for L4; full phase 7 V5 parity is
   not claimed.
+  **Phase 7 L4a (#670) Import & export, Project package and exchange/package
+  flows:** the Import & export and Project package panels use V5
+  `.d-head-row`/`.d-section-title`/`.d-lead`/`.d-split`/`.d-card`/`.d-card-head`/
+  `.d-card-pad`/`.d-table-wrap`/`.d-table`/`.d-seg`/`.d-btn`/`.d-notice`/
+  `.d-empty` primitives and dialog tokens with scoped panel overrides; shared
+  Storage/Help card/note sections stay for L4b. Import & export preserves the
+  `.mgr-dropzone` button, drag/drop and native file-drop routing, 20 MB cap and
+  rejection messages, target-home segmented selector with project disabled on a
+  read-only project and its hint, conflict notice, every set's home/tool/
+  subgroup/size row and per-set export action, empty state and export note.
+  Project package preserves always-included project sets, optional local sets
+  with real tool/subgroup counts and sizes, no selection state or fake
+  checkboxes, the truthful **Create project package…** action only when a
+  project is open on desktop with the host bound, the missing project/desktop/
+  menu-path guidance notice and empty states. `flows.ts` exports, import preview
+  and package recipient prompts now render V5 `.dlg` windows through
+  `ui/flowDialogs.ts` (`a-std` previews, `a-form` recipient prompt) while
+  preserving source/target/conflict fields, target notice updates, checksum/
+  resource/template-reference notices, action values/labels, Escape, stacking
+  and focus return. **Baseline gap:** the mockup omits the per-set export table,
+  import target selector and conflict choice, checksum-failure/skipped-reference
+  states, read-only package guidance and empty states; the real manager keeps
+  all of them instead of phantom controls. L4b Storage/Help/subdialogs and L4c
+  legacy cleanup, guides and screenshot recapture remain.
   `Docs impact: deferred — Manage Tool Chest guide prose and screenshots are
-  owned by phase 7 L4`.
+  owned by phase 7 L4c`.
 - **1.1 Mängd (1080×700, 6 lenses):** `takeoffDialog` + `dialogHost`
   (`extraWide`, `.takeoff-dialog-modal`); lenses Översikt, Objekt, Fält,
   Schema, Nyckeltal, Beställning. Overview renders summary cards (built-in +

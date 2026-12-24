@@ -1,8 +1,9 @@
 /*
- * Manager secondary panels, dialogs bodies, form fields, dropzones and the
- * floating drag hint. Workspace tabs use the shared `.dlg-tabs`/`.dlg-tab`
- * navigation; only the active library count pill keeps the manager accent
- * wash. Theme tokens only.
+ * Manager secondary panels, shared card/field/note primitives and the
+ * dropzone. Import & export and Project package use V5 `.d-*` primitives
+ * with the scoped overrides below; Storage and Help keep the shared
+ * `.mgr-panel-card`/`.mgr-secondary-intro` sections needed by L4b. Theme
+ * tokens only.
  */
 
 .toolchest-manager-dialog .dlg-tab.is-active .dlg-count {
@@ -45,7 +46,7 @@
 .mgr-secondary-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: 14px;
   align-items: start;
 }
 
@@ -93,46 +94,109 @@
   padding: 12px 14px 14px;
 }
 
+/* L4a panels use the shared V5 d-card/head/body geometry without changing
+   the Storage/Help shared sections above. */
+.mgr-exchange-tab .mgr-panel-card,
+.mgr-package-tab .mgr-panel-card {
+  border-radius: var(--radius-card);
+}
+
+.mgr-exchange-tab .mgr-panel-card-head,
+.mgr-package-tab .mgr-panel-card-head {
+  align-items: center;
+  padding: 10px 13px;
+  border-bottom: 1px solid var(--dialog-border);
+}
+
+.mgr-exchange-tab .mgr-panel-card-title h3,
+.mgr-package-tab .mgr-panel-card-title h3 {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.mgr-exchange-tab .mgr-panel-card-title p,
+.mgr-package-tab .mgr-panel-card-title p {
+  color: var(--dialog-text-3);
+}
+
+.mgr-exchange-tab .mgr-panel-card-body,
+.mgr-package-tab .mgr-panel-card-body {
+  gap: 10px;
+  padding: 12px 13px;
+}
+
+.mgr-exchange-head,
+.mgr-package-head {
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 0;
+}
+
+.mgr-exchange-head > div:first-child,
+.mgr-package-head > div:first-child {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.mgr-card-ic {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  color: var(--dialog-accent);
+}
+
 .mgr-dropzone {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  gap: 4px;
   width: 100%;
-  min-height: 92px;
-  padding: 18px 14px;
+  min-height: 96px;
+  padding: 16px 14px;
   border: 1.5px dashed var(--dialog-border-strong);
-  border-radius: 10px;
+  border-radius: var(--radius-card);
   background: var(--dialog-inset);
-  color: var(--text-muted);
+  color: var(--dialog-text-3);
   text-align: center;
   cursor: pointer;
 }
 
 .mgr-dropzone .icon {
-  color: var(--accent);
+  color: var(--dialog-accent);
 }
 
 .mgr-dropzone strong {
-  color: var(--text-primary);
-  font-size: 11.5px;
+  color: var(--dialog-text);
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .mgr-dropzone span {
-  color: var(--text-subtle);
+  color: var(--dialog-text-3);
   font-size: 10.5px;
 }
 
 .mgr-dropzone:hover,
-.mgr-dropzone.is-drop {
-  border-color: var(--accent);
-  background: var(--accent-soft);
+.mgr-dropzone.is-drop,
+.mgr-dropzone.is-file-drop {
+  border-color: var(--dialog-accent);
+  background: var(--dialog-accent-soft);
 }
 
 @media (max-width: 760px) {
   .mgr-secondary {
     padding: 14px 14px 18px;
+  }
+
+  .mgr-exchange-head,
+  .mgr-package-head {
+    align-items: stretch;
   }
 }
 
@@ -140,17 +204,19 @@
   display: flex;
   flex-direction: column;
   gap: 5px;
+  min-width: 0;
 }
 
 .mgr-field-label {
-  color: var(--text-muted);
+  color: var(--dialog-text-2);
   font-size: 11px;
   font-weight: 600;
+  line-height: 1.35;
 }
 
 .mgr-field-help {
   margin: 0;
-  color: var(--text-subtle);
+  color: var(--dialog-text-3);
   font-size: 10.5px;
   line-height: 1.4;
 }

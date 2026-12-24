@@ -176,6 +176,42 @@ describe("Tool Chest manager review feedback styles", () => {
     expect(block(manager, ".mgr-link-btn")).toContain("border-radius: var(--radius-control);");
   });
 
+  it("aligns Import & export and Project package panels with V5 tokens and primitives", () => {
+    const panels = readCss("src/styles/toolChestManagerPanels.css");
+    expect(
+      block(panels, ".mgr-exchange-tab .mgr-panel-card,\n.mgr-package-tab .mgr-panel-card"),
+    ).toContain("border-radius: var(--radius-card);");
+    expect(
+      block(
+        panels,
+        ".mgr-exchange-tab .mgr-panel-card-head,\n.mgr-package-tab .mgr-panel-card-head",
+      ),
+    ).toContain("padding: 10px 13px;");
+    expect(
+      block(
+        panels,
+        ".mgr-exchange-tab .mgr-panel-card-body,\n.mgr-package-tab .mgr-panel-card-body",
+      ),
+    ).toContain("padding: 12px 13px;");
+    expect(block(panels, ".mgr-dropzone")).toContain("border-radius: var(--radius-card);");
+    expect(block(panels, ".mgr-dropzone")).toContain("background: var(--dialog-inset);");
+    expect(
+      block(panels, ".mgr-dropzone:hover,\n.mgr-dropzone.is-drop,\n.mgr-dropzone.is-file-drop"),
+    ).toContain("background: var(--dialog-accent-soft);");
+    expect(block(panels, ".mgr-card-ic")).toContain("color: var(--dialog-accent);");
+
+    const pkg = readCss("src/styles/toolChestManagerPackage.css");
+    expect(block(pkg, ".mgr-exchange-tab .d-table-wrap")).toContain("overflow-x: auto;");
+    expect(block(pkg, ".mgr-package-tab .mgr-pkg-row.d-row")).toContain(
+      "grid-template-columns: 24px 28px minmax(0, 1fr) auto;",
+    );
+    expect(block(pkg, ".mgr-pkg-check")).toContain("border-radius: var(--radius-control);");
+    expect(block(pkg, ".mgr-pkg-optin-mark")).toContain("color: var(--dialog-accent);");
+    expect(block(pkg, ".mgr-package-tab .mgr-muted:not(.d-hint)")).toContain(
+      "color: var(--dialog-text-3);",
+    );
+  });
+
   it("uses only semantic theme tokens across manager stylesheets", () => {
     const dir = resolve(root, "src", "styles");
     const files = readdirSync(dir).filter(
