@@ -81,7 +81,7 @@ function makeSet(
 }
 
 function manager(): HTMLElement {
-  const modal = document.querySelector<HTMLElement>(".modal-workspace");
+  const modal = document.querySelector<HTMLElement>(".toolchest-manager-dialog");
   if (!modal) throw new Error("manager dialog is not open");
   return modal;
 }
@@ -356,10 +356,10 @@ describe("Tool Chest manager file-drop routing", () => {
     const toolsLike = new File(["{}"], "Set.gridscalr-tools", { type: "application/json" });
     card.dispatchEvent(fileDropEvent("drop", [toolsLike]));
     await waitFor(() => (toastText().includes("Import & export") ? true : null));
-    expect(document.querySelectorAll(".dialog-layer .modal")).toHaveLength(1);
+    expect(document.querySelectorAll(".dialog-layer .dlg")).toHaveLength(1);
 
     // Import & export rejects non-tools files with a manager message.
-    manager().querySelector<HTMLButtonElement>('.mgr-tabs button[data-tab="exchange"]')!.click();
+    manager().querySelector<HTMLButtonElement>('.dlg-tabs .dlg-tab[data-tab="exchange"]')!.click();
     await nextFrame();
     manager()
       .querySelector<HTMLElement>(".mgr-dropzone")!
@@ -407,7 +407,7 @@ describe("Tool Chest manager file-drop routing", () => {
     store.setProject(makeProject(), null);
     openToolChestManagerDialog();
     await nextFrame();
-    manager().querySelector<HTMLButtonElement>('.mgr-tabs button[data-tab="exchange"]')!.click();
+    manager().querySelector<HTMLButtonElement>('.dlg-tabs .dlg-tab[data-tab="exchange"]')!.click();
     await nextFrame();
     const dropzone = manager().querySelector<HTMLElement>(".mgr-dropzone")!;
 
@@ -523,7 +523,7 @@ describe("Tool Chest manager native drop bridge", () => {
     store.setProject(makeProject(), null);
     openToolChestManagerDialog();
     await nextFrame();
-    manager().querySelector<HTMLButtonElement>('.mgr-tabs button[data-tab="exchange"]')!.click();
+    manager().querySelector<HTMLButtonElement>('.dlg-tabs .dlg-tab[data-tab="exchange"]')!.click();
     await nextFrame();
     const dropzone = manager().querySelector<HTMLElement>(".mgr-dropzone")!;
     stubElementFromPoint(dropzone);

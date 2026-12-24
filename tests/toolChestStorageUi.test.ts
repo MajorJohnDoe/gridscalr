@@ -226,7 +226,7 @@ describe("Tool Chest storage manager view", () => {
     openToolChestManagerDialog();
     await nextFrame();
     const storageTab = document.querySelector<HTMLButtonElement>(
-      '.mgr-tabs button[data-tab="storage"]',
+      '.dlg-tabs .dlg-tab[data-tab="storage"]',
     )!;
     expect(storageTab).toBeDefined();
     storageTab.click();
@@ -265,7 +265,7 @@ describe("Tool Chest storage manager view", () => {
 
     openToolChestManagerDialog();
     await nextFrame();
-    document.querySelector<HTMLButtonElement>('.mgr-tabs button[data-tab="storage"]')!.click();
+    document.querySelector<HTMLButtonElement>('.dlg-tabs .dlg-tab[data-tab="storage"]')!.click();
     await waitFor(() =>
       document.querySelector("#mgr-panel-storage")?.textContent?.includes("4.0 KB") ? true : null,
     );
@@ -345,7 +345,7 @@ describe("Tool Chest storage manager view", () => {
     });
     openToolChestManagerDialog();
     await nextFrame();
-    document.querySelector<HTMLButtonElement>('.mgr-tabs button[data-tab="storage"]')!.click();
+    document.querySelector<HTMLButtonElement>('.dlg-tabs .dlg-tab[data-tab="storage"]')!.click();
     await waitFor(() =>
       document.querySelector("#mgr-panel-storage")?.textContent?.includes("2.0 KB") ? true : null,
     );
@@ -382,7 +382,7 @@ describe("Tool Chest storage manager view", () => {
     await initializeLocalLibrary(new UnavailableToolLibraryRepository());
     openToolChestManagerDialog();
     await nextFrame();
-    document.querySelector<HTMLButtonElement>('.mgr-tabs button[data-tab="storage"]')!.click();
+    document.querySelector<HTMLButtonElement>('.dlg-tabs .dlg-tab[data-tab="storage"]')!.click();
     await nextFrame();
     const panel = document.querySelector<HTMLElement>("#mgr-panel-storage")!;
     expect(panel.textContent).toContain("Storage: Unavailable");

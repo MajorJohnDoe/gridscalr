@@ -1,30 +1,32 @@
 import { t } from "../../../i18n";
 import { el } from "../../../ui/dom";
-import { showModal } from "../../../ui/dialogs";
+import { openDlg } from "../../dialogHost";
 import { importSetAction } from "./manager/actions";
 import { mountManager, type ToolChestManager } from "./manager/screen";
 export { copySetWithConflictChoice } from "./setTransfer";
 
 /**
  * Manage Tool Chest workspace dialog entry point. The shared movable
- * non-modal dialog shell (ADR 0017 + docs/dialog-guidelines.md) hosts the
+ * non-modal V5 `.dlg` shell (ADR 0017 + docs/dialog-guidelines.md) hosts the
  * library, exchange, package, storage and help tabs; `ui/manager/` owns the
  * panes and controllers, and this file stays a thin entry point.
  */
 export function openManagerDialog(): void {
   let manager: ToolChestManager | null = null;
   const body = el("div", "mgr-body");
-  const tabs = el("nav", "mgr-tabs");
-  void showModal({
+  const tabs = el("nav", "dlg-tabs");
+  void openDlg({
     title: t("toolChest.manager.title"),
     subtitle: t("toolChest.mgr.subtitle"),
-    workspace: true,
     icon: "toolbox",
+    archetype: "workspace",
+    height: "workspace",
+    className: "toolchest-manager-dialog",
     tabs,
     body,
     actions: [
-      { label: t("toolChest.importSet"), value: "import" },
-      { label: t("common.close"), value: "close", primary: true },
+      { label: t("toolChest.importSet"), value: "import", ghost: true },
+      { label: t("common.close"), value: "close" },
     ],
     onAction: (value) => {
       if (value === "import") {
@@ -36,7 +38,8 @@ export function openManagerDialog(): void {
       }
       return true;
     },
-    onMount: () => {
+    onMount: (modal) => {
+      modal.querySelector(".dlg-body")?.classList.add("flush");
       manager = mountManager(body, tabs);
     },
     onClose: () => {

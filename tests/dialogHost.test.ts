@@ -5,6 +5,7 @@ import {
   DialogStack,
   DIALOG_MARGIN,
   DIALOG_Z_BASE,
+  openDlg,
   WORKSPACE_DIALOG_MAX_HEIGHT,
   WORKSPACE_DIALOG_MAX_WIDTH,
   workspaceDialogSize,
@@ -500,6 +501,80 @@ describe("shared workspace dialog shell", () => {
     expect({ left: modal.style.left, top: modal.style.top }).toEqual(moved);
   });
 
+  it("renders the V5 workspace archetype with tabs, flush body, drag and focus return", async () => {
+    const trigger = el("button", "", "Open manager");
+    document.body.append(trigger);
+    trigger.focus();
+    const tabs = el("nav", "dlg-tabs");
+    tabs.setAttribute("role", "tablist");
+    tabs.setAttribute("aria-label", "Manage Tool Chest");
+    tabs.append(el("button", "dlg-tab is-active", "Library"));
+    const result = openDlg({
+      title: "Manage Tool Chest",
+      subtitle: "Sets, subgroups and copies",
+      icon: "toolbox",
+      archetype: "workspace",
+      height: "workspace",
+      className: "toolchest-manager-dialog",
+      tabs,
+      body: simpleBody("Workspace"),
+      actions: [
+        { label: "Import set…", value: "import", ghost: true },
+        { label: "Close", value: "close" },
+      ],
+      onAction: (value) => (value === "import" ? false : true),
+      onMount: (modal) => {
+        modal.querySelector(".dlg-body")?.classList.add("flush");
+      },
+    });
+    await nextFrame();
+    const modal = dialog(".dlg.a-workspace")!;
+    expect(modal).not.toBeNull();
+    expect(modal.classList.contains("h-workspace")).toBe(true);
+    expect(modal.classList.contains("toolchest-manager-dialog")).toBe(true);
+    expect(modal.getAttribute("role")).toBe("dialog");
+    expect(modal.getAttribute("aria-modal")).toBe("false");
+    const header = modal.querySelector<HTMLElement>(".dlg-head")!;
+    expect(header.querySelector(".dlg-icon svg")).not.toBeNull();
+    expect(header.querySelector(".dlg-titles h2")?.textContent).toBe("Manage Tool Chest");
+    expect(header.querySelector(".dlg-sub")?.textContent).toBe("Sets, subgroups and copies");
+    expect(header.lastElementChild?.classList.contains("dlg-close")).toBe(true);
+    expect(modal.textContent).not.toMatch(/movable|flyttbar/i);
+    expect(modal.children[0]).toBe(header);
+    expect(modal.children[1]).toBe(tabs);
+    expect(modal.children[2].classList.contains("dlg-body")).toBe(true);
+    expect(modal.children[2].classList.contains("flush")).toBe(true);
+    expect(modal.children[3].classList.contains("dlg-foot")).toBe(true);
+    const footerButtons = [...modal.querySelectorAll<HTMLButtonElement>(".dlg-foot button")];
+    expect(footerButtons.map((button) => button.textContent)).toEqual(["Import set…", "Close"]);
+    expect(footerButtons.every((button) => button.classList.contains("d-btn"))).toBe(true);
+    expect(footerButtons[0].classList.contains("is-ghost")).toBe(true);
+    expect(footerButtons[1].classList.contains("is-primary")).toBe(false);
+    // A footer action that returns false keeps the window open.
+    footerButtons[0].click();
+    await tick();
+    expect(dialogCount()).toBe(1);
+    // ADR 0017 behaviour is unchanged on the V5 workspace shell.
+    modal.style.width = "400px";
+    modal.style.height = "300px";
+    pointer(header, "pointerdown", { clientX: 100, clientY: 100 });
+    pointer(header, "pointermove", { clientX: 200, clientY: 160 });
+    pointer(header, "pointerup", { clientX: 200, clientY: 160 });
+    const moved = { left: modal.style.left, top: modal.style.top };
+    expect(Number.parseFloat(moved.left)).toBeGreaterThan(0);
+    const body = modal.querySelector<HTMLElement>(".dlg-body")!;
+    pointer(body, "pointerdown", { clientX: 100, clientY: 100 });
+    pointer(body, "pointermove", { clientX: 400, clientY: 400 });
+    expect({ left: modal.style.left, top: modal.style.top }).toEqual(moved);
+    // Escape closes the manager and returns focus to the opener.
+    document.activeElement?.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+    );
+    await expect(result).resolves.toBeNull();
+    expect(document.querySelector(".dlg.a-workspace")).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+  });
+
   it("lets a footer action run its own flow without closing the dialog", async () => {
     let imported = 0;
     let closed = false;
@@ -541,6 +616,15 @@ describe("shared workspace dialog shell", () => {
     expect(workspace).toContain("border-radius: 16px;");
     expect(workspace).toContain("text-transform: none;");
     expect(workspace).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(\s*[0-9]/);
+    const tokensCss = await readFile(join(process.cwd(), "src/styles/tokens.css"), "utf8");
+    expect(tokensCss).toContain("--dialog-width-workspace: 1320px;");
+    expect(tokensCss).toContain("--dialog-height-workspace: 700px;");
+    const shellCss = await readFile(join(process.cwd(), "src/styles/dialogPrimitives.css"), "utf8");
+    expect(shellCss).toContain(".dlg.a-workspace {");
+    expect(shellCss).toContain("width: min(var(--dialog-width-workspace), calc(100vw - 16px));");
+    expect(shellCss).toContain("height: min(var(--dialog-height-workspace), calc(100vh - 32px));");
+    expect(shellCss).toContain("border-bottom-color: var(--dialog-accent);");
+    expect(shellCss).toContain(".dlg-body.flush {");
     const files = [
       "toolChestManager.css",
       "toolChestManagerTree.css",

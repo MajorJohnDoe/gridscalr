@@ -137,12 +137,12 @@ try {
   await page.locator(".toolchest-panel").waitFor();
   await collect("tool-chest", ".toolchest-panel");
   await page.locator("[data-toolchest-manage]").click();
-  const managerDialog = page.locator(".modal-workspace");
+  const managerDialog = page.locator(".toolchest-manager-dialog");
   await managerDialog.waitFor();
-  await collect("tool-chest-manager", ".modal-workspace");
-  await managerDialog.locator('.mgr-tab[data-tab="storage"]').click();
+  await collect("tool-chest-manager", ".toolchest-manager-dialog");
+  await managerDialog.locator('.dlg-tab[data-tab="storage"]').click();
   await managerDialog.locator("#mgr-panel-storage .storage-grid").waitFor();
-  await collect("tool-chest-manager-storage", ".modal-workspace");
+  await collect("tool-chest-manager-storage", ".toolchest-manager-dialog");
   await page.keyboard.press("Escape");
   await managerDialog.waitFor({ state: "detached" });
   if (!(await page.locator(".toolchest-panel").isVisible())) {

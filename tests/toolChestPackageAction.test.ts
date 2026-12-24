@@ -53,9 +53,9 @@ function panelActions(packageProject: ReturnType<typeof vi.fn>): PanelActions {
 async function openPackageTab(): Promise<HTMLElement> {
   openToolChestManagerDialog();
   await nextFrame();
-  const modal = document.querySelector<HTMLElement>(".modal-workspace");
+  const modal = document.querySelector<HTMLElement>(".toolchest-manager-dialog");
   if (!modal) throw new Error("manager dialog is not open");
-  modal.querySelector<HTMLButtonElement>('.mgr-tab[data-tab="package"]')!.click();
+  modal.querySelector<HTMLButtonElement>('.dlg-tab[data-tab="package"]')!.click();
   await nextFrame();
   const panel = modal.querySelector<HTMLElement>("#mgr-panel-package");
   if (!panel) throw new Error("package tab is not rendered");

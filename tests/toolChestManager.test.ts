@@ -84,7 +84,7 @@ function makeSet(
 }
 
 function manager(): HTMLElement {
-  const modal = document.querySelector<HTMLElement>(".modal-workspace");
+  const modal = document.querySelector<HTMLElement>(".toolchest-manager-dialog");
   if (!modal) throw new Error("manager dialog is not open");
   return modal;
 }
@@ -140,23 +140,36 @@ afterEach(() => {
 });
 
 describe("Hantera verktygslådan workspace dialog", () => {
-  it("uses the shared workspace shell, top underline tabs and footer actions only", async () => {
+  it("uses the shared V5 workspace shell, top underline tabs and footer actions only", async () => {
     makeSet("project", { name: "ISO 7010" });
     openManager();
     await nextFrame();
     const modal = manager();
-    expect(modal.classList.contains("modal-workspace")).toBe(true);
+    for (const className of ["dlg", "a-workspace", "h-workspace", "toolchest-manager-dialog"]) {
+      expect(modal.classList.contains(className), className).toBe(true);
+    }
+    expect(modal.classList.contains("modal")).toBe(false);
+    expect(modal.classList.contains("modal-workspace")).toBe(false);
     expect(modal.getAttribute("role")).toBe("dialog");
     expect(modal.getAttribute("aria-modal")).toBe("false");
-    expect(modal.querySelector(".modal-title-icon")).not.toBeNull();
-    expect(modal.querySelector(".modal-title-icon svg")).not.toBeNull();
-    expect(modal.querySelector(".modal-titles h2")?.textContent).toBe("Manage Tool Chest");
-    expect(modal.querySelector(".modal-subtitle")?.textContent).toContain(
+    const labelledBy = modal.getAttribute("aria-labelledby")!;
+    expect(document.getElementById(labelledBy)?.textContent).toBe("Manage Tool Chest");
+    expect(modal.querySelector(".dlg-head")).not.toBeNull();
+    expect(modal.querySelector(".dlg-icon svg")).not.toBeNull();
+    expect(modal.querySelector(".dlg-titles h2")?.textContent).toBe("Manage Tool Chest");
+    expect(modal.querySelector(".dlg-sub")?.textContent).toContain(
       "Sets, subgroups, files and copies",
     );
-    expect(modal.querySelector(".modal-close")).not.toBeNull();
+    expect(modal.querySelector(".dlg-close")).not.toBeNull();
+    expect(modal.querySelector(".dlg-body")?.classList.contains("flush")).toBe(true);
+    expect(modal.querySelector(".dlg-body > .mgr-root")).not.toBeNull();
+    expect(modal.querySelector(".modal, .modal-header, .modal-body, .modal-footer")).toBeNull();
     expect(modal.textContent).not.toMatch(/movable dialog|flyttbar dialog/i);
-    const tabs = [...modal.querySelectorAll<HTMLButtonElement>('.mgr-tabs [role="tab"]')];
+
+    const tablist = modal.querySelector<HTMLElement>(".dlg-tabs")!;
+    expect(tablist.getAttribute("role")).toBe("tablist");
+    expect(tablist.getAttribute("aria-label")).toBe("Manage Tool Chest");
+    const tabs = [...tablist.querySelectorAll<HTMLButtonElement>('.dlg-tab[role="tab"]')];
     expect(tabs.map((tab) => tab.dataset.tab)).toEqual([
       "library",
       "exchange",
@@ -164,31 +177,117 @@ describe("Hantera verktygslådan workspace dialog", () => {
       "storage",
       "help",
     ]);
+    expect(tabs.map((tab) => tab.id)).toEqual([
+      "mgr-tab-library",
+      "mgr-tab-exchange",
+      "mgr-tab-package",
+      "mgr-tab-storage",
+      "mgr-tab-help",
+    ]);
+    expect(tabs.map((tab) => tab.getAttribute("aria-controls"))).toEqual([
+      "mgr-panel-library",
+      "mgr-panel-exchange",
+      "mgr-panel-package",
+      "mgr-panel-storage",
+      "mgr-panel-help",
+    ]);
     expect(tabs[0].getAttribute("aria-selected")).toBe("true");
-    expect(tabs[0].querySelector(".mgr-tab-count")?.textContent).toBe("1 set");
-    expect(tabs.map((tab) => tab.querySelector(".mgr-tab-label")?.textContent)).toEqual([
+    expect(tabs[0].tabIndex).toBe(0);
+    expect(tabs.slice(1).every((tab) => tab.tabIndex === -1)).toBe(true);
+    expect(tabs.map((tab) => tab.querySelector("svg")?.getAttribute("width"))).toEqual([
+      "14",
+      "14",
+      "14",
+      "14",
+      "14",
+    ]);
+    expect(tabs[0].querySelector(".dlg-count")?.textContent).toBe("1 set");
+    expect(tabs[1].querySelector(".dlg-count")).toBeNull();
+    expect(tabs.map((tab) => tab.querySelector(".dlg-tab-label")?.textContent)).toEqual([
       "Library",
       "Import & export",
       "Project package",
       "Storage",
       "Help",
     ]);
+    const libraryPanel = modal.querySelector<HTMLElement>("#mgr-panel-library")!;
+    expect(libraryPanel.getAttribute("role")).toBe("tabpanel");
+    expect(libraryPanel.getAttribute("aria-labelledby")).toBe(tabs[0].id);
+    expect(libraryPanel.classList.contains("mgr-library-layout")).toBe(true);
     // Footer contains actions only, right-aligned by CSS; no counts or undo text.
-    const footer = modal.querySelector(".modal-footer")!;
+    const footer = modal.querySelector(".dlg-foot")!;
     expect([...footer.querySelectorAll("button")].map((button) => button.textContent)).toEqual([
       "Import set…",
       "Close",
     ]);
+    expect(footer.querySelectorAll("button:not(.d-btn)")).toHaveLength(0);
+    expect(footer.querySelector("button.d-btn.is-ghost")?.textContent).toBe("Import set…");
+    expect(footer.querySelector("button.is-primary")).toBeNull();
     expect(footer.textContent).not.toMatch(/\d+ set|undo|ångra/i);
-    // Top tabs navigate without closing the workspace dialog.
+    // Top tabs navigate without closing the workspace dialog and keep the same nodes.
+    const tabNode = tabs[4];
     buttonByText(modal, "Help").click();
     await nextFrame();
     expect(modal.querySelector("#mgr-panel-help")?.textContent).toContain(
       "How Tool Chest is structured",
     );
+    expect(modal.querySelector<HTMLButtonElement>('.dlg-tab[data-tab="help"]')).toBe(tabNode);
+    expect(tabNode.getAttribute("aria-selected")).toBe("true");
+    expect(modal.querySelector("#mgr-panel-help")?.getAttribute("aria-labelledby")).toBe(
+      tabNode.id,
+    );
     tabs[0].click();
     await nextFrame();
     expect(modal.querySelector(".mgr-library-layout")).not.toBeNull();
+  });
+
+  it("moves roving tab focus and activates tabs with arrows, Home and End without replacing them", async () => {
+    makeSet("project", { name: "ISO 7010", tools: [tool("t_a", "Alpha")] });
+    openManager();
+    await nextFrame();
+    const modal = manager();
+    const tabs = [...modal.querySelectorAll<HTMLButtonElement>('.dlg-tabs .dlg-tab[role="tab"]')];
+    const originals = [...tabs];
+    const press = (tab: HTMLButtonElement, key: string): void => {
+      tab.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+    };
+
+    // Home jumps to the first tab and End to the last, selecting and focusing each.
+    tabs[2].focus();
+    press(tabs[2], "Home");
+    expect(document.activeElement).toBe(tabs[0]);
+    expect(tabs[0].getAttribute("aria-selected")).toBe("true");
+    expect(tabs[0].classList.contains("is-active")).toBe(true);
+    expect(tabs[0].tabIndex).toBe(0);
+    expect(tabs[2].tabIndex).toBe(-1);
+    expect(modal.querySelector("#mgr-panel-library")).not.toBeNull();
+
+    press(tabs[0], "End");
+    expect(document.activeElement).toBe(tabs[4]);
+    expect(tabs[4].getAttribute("aria-selected")).toBe("true");
+    expect(tabs[4].classList.contains("is-active")).toBe(true);
+    expect(modal.querySelector("#mgr-panel-help")?.getAttribute("role")).toBe("tabpanel");
+    expect(modal.querySelector("#mgr-panel-help")?.getAttribute("aria-labelledby")).toBe(
+      "mgr-tab-help",
+    );
+
+    // Arrows wrap across all five tabs and preserve the tab node identities.
+    press(tabs[4], "ArrowRight");
+    expect(document.activeElement).toBe(tabs[0]);
+    expect(modal.querySelector("#mgr-panel-library")).not.toBeNull();
+    press(tabs[0], "ArrowLeft");
+    expect(document.activeElement).toBe(tabs[4]);
+    expect(modal.querySelector("#mgr-panel-help")).not.toBeNull();
+    press(tabs[4], "ArrowLeft");
+    expect(document.activeElement).toBe(tabs[3]);
+    expect(tabs[3].getAttribute("aria-selected")).toBe("true");
+    expect(modal.querySelector("#mgr-panel-storage")).not.toBeNull();
+    await nextFrame();
+    const current = [
+      ...modal.querySelectorAll<HTMLButtonElement>('.dlg-tabs .dlg-tab[role="tab"]'),
+    ];
+    expect(current).toEqual(originals);
+    expect(modal.querySelector(".dlg-tabs")).toBe(originals[0].parentElement);
   });
 
   it("shows both homes, per-home add buttons, counts, right-side disclosure arrows and no row star", async () => {
@@ -703,7 +802,7 @@ describe("Hantera verktygslådan workspace dialog", () => {
     await nextFrame();
     const modal = manager();
     // Exchange tab
-    modal.querySelector<HTMLButtonElement>('.mgr-tab[data-tab="exchange"]')!.click();
+    modal.querySelector<HTMLButtonElement>('.dlg-tab[data-tab="exchange"]')!.click();
     await nextFrame();
     const exchange = modal.querySelector("#mgr-panel-exchange")!;
     expect(exchange.textContent).toContain("Import tool set");
@@ -714,7 +813,7 @@ describe("Hantera verktygslådan workspace dialog", () => {
     expect(exchange.textContent).toContain("Local set");
     expect(exchange.querySelector("[data-export-set]")).not.toBeNull();
     // Package tab: project always included, local opt-in off by default.
-    modal.querySelector<HTMLButtonElement>('.mgr-tab[data-tab="package"]')!.click();
+    modal.querySelector<HTMLButtonElement>('.dlg-tab[data-tab="package"]')!.click();
     await nextFrame();
     const packageTab = modal.querySelector("#mgr-panel-package")!;
     expect(packageTab.textContent).toContain("Always included");
@@ -733,7 +832,7 @@ describe("Hantera verktygslådan workspace dialog", () => {
     );
     expect(packageTab.querySelector(".mgr-package-create")).toBeNull();
     // Help tab
-    modal.querySelector<HTMLButtonElement>('.mgr-tab[data-tab="help"]')!.click();
+    modal.querySelector<HTMLButtonElement>('.dlg-tab[data-tab="help"]')!.click();
     await nextFrame();
     const help = modal.querySelector("#mgr-panel-help")!;
     expect(help.querySelector(".mgr-help-diagram")?.textContent).toContain("Home");
@@ -755,7 +854,7 @@ describe("Hantera verktygslådan workspace dialog", () => {
     expect(help.textContent).toContain("raw raster fallback");
     expect(help.textContent).not.toContain("example table");
     // Storage tab reuses the existing storage view.
-    modal.querySelector<HTMLButtonElement>('.mgr-tab[data-tab="storage"]')!.click();
+    modal.querySelector<HTMLButtonElement>('.dlg-tab[data-tab="storage"]')!.click();
     await nextFrame();
     const storage = modal.querySelector("#mgr-panel-storage")!;
     expect(storage.textContent).toContain("separate local database");
@@ -780,7 +879,7 @@ describe("Hantera verktygslådan workspace dialog", () => {
       });
       openManager();
       await nextFrame();
-      manager().querySelector<HTMLButtonElement>('.mgr-tab[data-tab="package"]')!.click();
+      manager().querySelector<HTMLButtonElement>('.dlg-tab[data-tab="package"]')!.click();
       await nextFrame();
       const packageTab = manager().querySelector<HTMLElement>("#mgr-panel-package")!;
       const button = packageTab.querySelector<HTMLButtonElement>(".mgr-package-create")!;
@@ -810,7 +909,7 @@ describe("Hantera verktygslådan workspace dialog", () => {
     openManager();
     await nextFrame();
     const modal = manager();
-    expect(modal.querySelector(".modal-titles h2")?.textContent).toBe("Hantera Verktygslådan");
+    expect(modal.querySelector(".dlg-titles h2")?.textContent).toBe("Hantera Verktygslådan");
     expect(modal.querySelector(".mgr-toolbar")).not.toBeNull();
     expect(modal.querySelector(".mgr-sidebar")?.textContent).toContain("Projektet");
     expect(modal.querySelector(".mgr-sidebar")?.textContent).toContain("Den här datorn");

@@ -1,66 +1,11 @@
 /*
- * Manager workspace tabs, secondary tabs (import/export, package), dialogs
- * bodies, form fields, dropzones and the floating drag hint. Theme tokens
- * only.
+ * Manager secondary panels, dialogs bodies, form fields, dropzones and the
+ * floating drag hint. Workspace tabs use the shared `.dlg-tabs`/`.dlg-tab`
+ * navigation; only the active library count pill keeps the manager accent
+ * wash. Theme tokens only.
  */
 
-.mgr-tabs {
-  display: flex;
-  align-items: stretch;
-  gap: 2px;
-  flex: none;
-  padding: 0 12px;
-  border-bottom: 1px solid var(--dialog-border);
-  background: var(--dialog-shell);
-  overflow-x: auto;
-}
-
-.mgr-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 36px;
-  padding: 9px 12px;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  background: transparent;
-  color: var(--text-subtle);
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.mgr-tab:hover {
-  background: color-mix(in srgb, var(--text-primary) 4%, transparent);
-  color: var(--text-primary);
-}
-
-.mgr-tab:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: -2px;
-}
-
-.mgr-tab.is-active {
-  border-bottom-color: var(--accent);
-  color: var(--text-primary);
-}
-
-.mgr-tab-ic {
-  display: inline-flex;
-  align-items: center;
-}
-
-.mgr-tab-count {
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--text-primary) 8%, transparent);
-  color: var(--text-primary);
-  font-size: 10px;
-  font-weight: 700;
-}
-
-.mgr-tab.is-active .mgr-tab-count {
+.toolchest-manager-dialog .dlg-tab.is-active .dlg-count {
   background: var(--accent-soft);
   color: var(--text-primary);
 }
