@@ -41,12 +41,17 @@ export function switchLensWithCallbacks(host: LensHost, switcher: LensSwitch): O
       // The fed-by editors live in the hub's Cards tab; the owning lens here
       // is Objects, so the deep link lands on the feeding object's row.
       const objectId = cardObjectFocusId(project, cardId);
-      switcher.show("objects", objectId ? `tr[data-object-id="${objectId}"] input` : undefined);
+      switcher.show(
+        "objects",
+        objectId
+          ? `tr[data-object-id="${objectId}"] [data-object-control="name"], [data-edit-for="${objectId}"] [data-object-control="name"]`
+          : undefined,
+      );
     },
     onConfigureCustomCard: (cardId) => switcher.show("cards", `[data-custom-card-id="${cardId}"]`),
     onOpenOrder: () => switcher.show("order", ".quantity-table-wrap"),
     onEditWaste: (categoryId) =>
-      switcher.show("objects", `tr[data-object-id="${categoryId}"] .category-override-input`),
+      switcher.show("objects", `[data-edit-for="${categoryId}"] [data-object-control="waste"]`),
     canShowExcluded: Boolean(host.onShowTakeoffExcluded),
     onShowExcluded: () => host.onShowTakeoffExcluded?.(),
     onClearFilters: () => {
@@ -98,6 +103,7 @@ export function mountLens(
   host: LensHost,
   switcher: LensSwitch,
   reasonId: string,
+  focusSelector?: string,
 ): void {
   unmountQuantities();
   container.replaceChildren();
@@ -113,10 +119,22 @@ export function mountLens(
     case "overview":
       container.append(overviewSection(switchLensWithCallbacks(host, switcher)));
       break;
-    case "objects":
-      container.append(focusableHeading(objectsSection()));
+    case "objects": {
+      const match = focusSelector?.match(/data-edit-for="([^"]+)"/);
+      const focusId = match?.[1];
+      const focusControl = focusSelector?.includes('data-object-control="waste"')
+        ? "waste"
+        : focusSelector?.includes('data-object-control="rounding"')
+          ? "rounding"
+          : focusSelector?.includes('data-object-control="glyph"')
+            ? "glyph"
+            : focusSelector?.includes(".category-override-input")
+              ? "waste"
+              : "name";
+      container.append(focusableHeading(objectsSection(focusId, "lens", focusControl)));
       applyViewOnlyToLens(container, reasonId);
       break;
+    }
     case "fields":
       container.append(
         focusableHeading(

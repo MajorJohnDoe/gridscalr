@@ -154,10 +154,17 @@ describe("takeoff dialog lenses", () => {
     expect(modal().querySelectorAll(".takeoff-object-row").length).toBe(
       project.categories.length + project.countTypes.length,
     );
+    expect(
+      [...modal().querySelectorAll(".takeoff-object-table thead th")].map(
+        (node) => node.textContent,
+      ),
+    ).toEqual(["Object", "Type", "Standard", "Applies to", "Actions"]);
     const wall = project.categories.find((entry) => entry.name === "Wall")!;
+    buttonByAria("Edit Wall").click();
     const name = modal().querySelector<HTMLInputElement>(
-      `tr[data-object-id="${wall.id}"] input.category-name`,
+      `[data-edit-for="${wall.id}"] input.category-name`,
     )!;
+    expect(name).toBeTruthy();
     name.value = "External wall";
     name.dispatchEvent(new Event("change"));
     expect(store.project!.categories.find((entry) => entry.id === wall.id)?.name).toBe(
@@ -199,9 +206,27 @@ describe("takeoff dialog lenses", () => {
     expect(document.activeElement?.getAttribute("aria-label")).toBe(
       "Waste percentage override for Wall",
     );
-    expect(modal().querySelector(`tr[data-object-id="${wall.id}"] .category-override-input`)).toBe(
+    expect(modal().querySelector<HTMLElement>(`[data-edit-for="${wall.id}"]`)!.hidden).toBe(false);
+    expect(modal().querySelector(`[data-edit-for="${wall.id}"] .category-override-input`)).toBe(
       document.activeElement,
     );
+  });
+
+  it("labels an unused default category as Default and appends the count once used", () => {
+    const project = makeProject();
+    store.setProject(project, null);
+    void openTakeoffDialog();
+    lensButton("Objects").click();
+    const meta = (id: string) =>
+      modal().querySelector(`tr[data-object-id="${id}"] .takeoff-object-meta`)?.textContent;
+    expect(meta(project.settings.quantity.defaultCategoryId)).toBe("Category · Default");
+    const wall = project.categories.find((entry) => entry.name === "Wall")!;
+    project.settings.quantity.defaultCategoryId = wall.id;
+    const layer = layersForKind(project, "measure")[0];
+    addItem(project, layer.id, lengthItem(project, { categoryId: wall.id }));
+    store.setProject(project, null);
+    lensButton("Objects").click();
+    expect(meta(wall.id)).toBe("Category · Default · 1");
   });
 
   it("deep-links an order total to the Order lens table", () => {
@@ -287,9 +312,10 @@ describe("takeoff dialog view-only", () => {
     expect(add.title).toBe("Editing disabled (view-only)");
     const wall = project.categories.find((entry) => entry.name === "Wall")!;
     const name = modal().querySelector<HTMLInputElement>(
-      `tr[data-object-id="${wall.id}"] input.category-name`,
+      `[data-edit-for="${wall.id}"] input.category-name`,
     )!;
     expect(name.disabled).toBe(true);
+    expect(buttonByAria("Edit Wall").disabled).toBe(true);
     // Search only narrows the read-only list, so it stays usable.
     expect(modal().querySelector<HTMLInputElement>(".takeoff-object-search input")!.disabled).toBe(
       false,

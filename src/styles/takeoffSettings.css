@@ -1,71 +1,60 @@
-/* ---------- Takeoff settings hub ---------- */
-
 /*
- * The shared settings section clips with overflow:hidden, which would make
- * it a scroll box and defeat the sticky Objects toolbar below. This
- * section opts out; its sticky strip needs the pane to be the scrollport.
+ * Takeoff settings hub. Objects (#660) shares the V5 view between the Mängd
+ * lens (5 columns) and settings tab (6); `.d-table` owns the table chrome.
  */
-.settings-section.takeoff-objects {
-  overflow: visible;
+.takeoff-objects .d-head-row {
+  align-items: flex-start;
 }
 
-/*
- * The sticky region pins the search, type segment, add controls and the
- * project-defaults strip above the scrolling list (v8, #562). It is one
- * raised bordered block — the whole toolbar group, defaults included —
- * with its own opaque surface and shadow, so rows passing underneath
- * never show through. The table header below it is deliberately not
- * sticky: it scrolls away with the rows.
- */
-.takeoff-object-sticky {
-  position: sticky;
-  top: 0;
-  z-index: 6;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 6px 0;
-  padding: 16px;
-  border: 1px solid var(--dialog-border-strong);
-  border-radius: var(--radius-card);
-  background: var(--dialog-panel);
-  box-shadow: var(--dialog-shadow);
+.takeoff-object-head-actions {
+  flex: 0 1 auto;
+  justify-content: flex-end;
+}
+
+.takeoff-object-head-actions .takeoff-object-search {
+  width: 210px;
+  max-width: 100%;
+}
+
+.takeoff-object-new {
+  flex: none;
 }
 
 .takeoff-object-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
+  margin-bottom: 8px;
 }
 
 .takeoff-object-search {
-  flex: 1 1 150px;
-  min-width: 120px;
+  flex: 1 1 160px;
+  width: 230px;
+  max-width: 100%;
+}
+
+.takeoff-object-segment {
+  flex: none;
+  max-width: 100%;
 }
 
 .takeoff-object-add {
-  /* Own toolbar line, so name, kind and button never split across lines. */
-  flex: 1 1 100%;
-  min-width: 0;
+  margin-bottom: 8px;
 }
 
-/*
- * The add row keeps its name field, kind select and button on one line while
- * there is room and wraps instead of squeezing them on a narrow window.
- */
+.takeoff-object-add[hidden] {
+  display: none;
+}
+
 .takeoff-object-add .input-row {
   flex-wrap: wrap;
   align-items: center;
 }
 
 .takeoff-object-add .input-row .d-input {
-  flex: 1 1 110px;
-  min-width: 96px;
+  flex: 1 1 160px;
+  min-width: 120px;
 }
 
 .takeoff-object-add .input-row .d-select {
-  flex: 0 1 140px;
+  flex: 0 1 150px;
   min-width: 108px;
 }
 
@@ -73,20 +62,21 @@
   flex: 0 0 auto;
 }
 
-/* The defaults strip sits inside the one sticky block (v8): no second
-   bordered box of its own. */
 .takeoff-object-defaults {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 12px;
-  padding: 2px 2px 0;
+  gap: 6px 14px;
+  padding: 6px 10px;
+  border: 1px solid var(--dialog-border);
+  border-radius: var(--radius-card);
+  background: var(--dialog-inset);
 }
 
 .takeoff-object-defaults .d-field {
   flex-direction: row;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   margin: 0;
 }
 
@@ -94,32 +84,23 @@
   white-space: nowrap;
   color: var(--dialog-text-2);
   font-size: 11px;
-  font-weight: 600;
-  letter-spacing: normal;
-  text-transform: none;
 }
 
 .takeoff-object-default-category {
-  width: 180px;
+  width: 150px;
   max-width: 100%;
 }
 
 .takeoff-object-default-number {
-  width: 92px;
+  width: 78px;
 }
 
 .takeoff-object-units {
-  flex: 1 1 200px;
-  color: var(--muted);
-  font-size: 11px;
+  flex: 1 1 180px;
+  color: var(--dialog-text-3);
+  font-size: 10.5px;
 }
 
-/*
- * The Objects table (v9/V5): a bordered V5 table card with horizontal row
- * separators on the shared inset foot; the four-column table fills the pane
- * while it fits and a narrow window scrolls it horizontally instead of
- * clipping a column (tabbing to a row control scrolls its actions into view).
- */
 .takeoff-object-table-wrap {
   overflow-x: auto;
   overflow-y: hidden;
@@ -127,103 +108,55 @@
 
 .takeoff-object-table {
   width: 100%;
-  border-collapse: collapse;
-  font-size: 11px;
+  font-size: 11.5px;
 }
 
-.takeoff-object-table th,
+.takeoff-object-table .takeoff-object-actions-head {
+  text-align: right;
+}
+
 .takeoff-object-table td {
-  padding: 6px 6px;
-  border-bottom: 1px solid var(--dialog-border);
-  text-align: left;
-  vertical-align: top;
-  font-variant-numeric: tabular-nums;
+  vertical-align: middle;
 }
 
-/* Not sticky and no band (v8): the header scrolls away under the toolbar. */
-.takeoff-object-table thead th {
-  padding-top: 4px;
-  border-bottom: 1px solid var(--dialog-border-strong);
-  color: var(--muted);
-  font-size: 10px;
+.takeoff-object-table tbody tr.takeoff-object-row:hover {
+  background: var(--dialog-hover);
+}
+.takeoff-object-table tbody tr.takeoff-object-row:focus-within {
+  background: var(--dialog-accent-soft);
+}
+
+.takeoff-object-table .takeoff-object-name {
+  min-width: 150px;
+}
+
+.takeoff-object-name-text {
+  min-width: 0;
+}
+
+.takeoff-object-title {
+  display: block;
+  color: var(--dialog-text);
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  line-height: 1.35;
 }
 
-.takeoff-object-table tbody tr:hover {
-  background: var(--dialog-head);
-}
-
-.takeoff-object-table tbody tr:focus-within {
-  background: color-mix(in srgb, var(--jade) 12%, var(--dialog-shell));
-}
-
-.takeoff-object-name {
-  min-width: 140px;
-  font-weight: 400;
-}
-
-/*
- * Editable name inputs wear the same inset surface as every other dialog
- * input in rest, hover and focus alike — only the border signals hover or
- * focus, so a measured-object name never reads lighter than the search and
- * add-object fields above it. A read-only built-in name stays calm
- * transparent text: no inset surface and no hover or focus chrome that
- * would make it look editable (the shared :focus-visible outline still
- * shows where keyboard focus is).
- */
-.takeoff-object-name .category-name {
-  width: 100%;
-  background: var(--dialog-inset);
-  border-color: var(--dialog-border);
-}
-
-.takeoff-object-name .category-name:read-only {
-  background: transparent;
-  border-color: transparent;
-}
-
-.takeoff-object-name .category-name:not(:read-only):not(:disabled):hover {
-  background: var(--dialog-inset);
-  border-color: var(--dialog-border-strong);
-}
-
-.takeoff-object-name .category-name:not(:read-only):focus {
-  background: var(--dialog-inset);
-  border-color: color-mix(in srgb, var(--jade) 60%, transparent);
+.takeoff-object-tile {
+  width: 28px;
+  height: 28px;
 }
 
 .takeoff-object-meta {
   display: block;
-  margin-top: 2px;
-  color: var(--muted-2);
+  margin-top: 1px;
+  color: var(--dialog-text-3);
   font-size: 10px;
+  line-height: 1.35;
 }
 
-.takeoff-object-meta.is-default {
-  color: var(--accent-strong);
-}
-
-/*
- * Applies-to is plain muted text by maintainer decision: no border,
- * background or chip styling that would read as an editable value.
- */
 .takeoff-object-applies {
-  max-width: 180px;
-  border: 0;
-  background: transparent;
-  color: var(--muted);
-}
-
-.takeoff-object-table td.takeoff-object-group-cell {
-  border-bottom-color: var(--dialog-border-strong);
-  background: var(--dialog-panel);
-  color: var(--text);
-  font-size: 10px;
-  font-weight: 650;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  max-width: 170px;
+  color: var(--dialog-text-3);
 }
 
 .takeoff-object-glyph {
@@ -243,44 +176,91 @@
   font-size: 10px;
 }
 
-/*
- * Waste and rounding overrides sit side by side with inputs wide enough
- * that the inherited "Std …" placeholder reads in full. Blank still means
- * inherit; only the presentation changed.
- */
-.takeoff-object-quantity .category-overrides {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 4px 10px;
+.takeoff-object-kind,
+.takeoff-object-unit,
+.takeoff-object-usage {
+  white-space: nowrap;
 }
 
-.takeoff-object-quantity .category-override-input {
-  width: 104px;
-  background: transparent;
-  border-color: transparent;
-  text-align: right;
+.takeoff-object-standard-main {
+  display: block;
+  color: var(--dialog-text-2);
   font-variant-numeric: tabular-nums;
 }
 
-.takeoff-object-quantity .category-override-input:hover {
+.takeoff-object-edit-row td {
+  padding: 8px 10px;
+  background: var(--dialog-inset);
+}
+
+.takeoff-object-edit-row[hidden] {
+  display: none;
+}
+
+.takeoff-object-edit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 12px;
+}
+
+.takeoff-object-edit-field {
+  min-width: 110px;
+  margin: 0;
+}
+
+.takeoff-object-edit-field .d-label {
+  color: var(--dialog-text-3);
+  font-size: 10.5px;
+}
+
+.takeoff-object-edit-field.takeoff-object-name {
+  flex: 1 1 170px;
+  min-width: 130px;
+}
+
+.takeoff-object-edit-number {
+  flex: 0 1 118px;
+}
+
+.takeoff-object-edit-control {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.takeoff-object-edit-control .category-override-input {
+  width: 104px;
+}
+
+.takeoff-object-edit-field .category-name {
+  flex: none;
+  height: 32px;
+}
+
+.takeoff-object-name .category-name {
+  width: 100%;
   background: var(--dialog-inset);
   border-color: var(--dialog-border);
 }
 
-.takeoff-object-quantity .category-override-input:focus {
-  background: var(--dialog-inset);
-  border-color: var(--accent);
+.takeoff-object-name .category-name:read-only {
+  background: transparent;
+  border-color: transparent;
 }
 
-/* Quiet right-aligned row actions (v8): plain icon buttons with no
-   per-cell box, dimmed at rest and full strength on row hover/focus. */
+.takeoff-object-name .category-name:not(:read-only):not(:disabled):hover {
+  background: var(--dialog-inset);
+  border-color: var(--dialog-border-strong);
+}
+
+.takeoff-object-name .category-name:not(:read-only):focus {
+  background: var(--dialog-inset);
+  border-color: color-mix(in srgb, var(--dialog-accent) 60%, transparent);
+}
+
 .takeoff-object-actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 2px;
+  text-align: right;
   white-space: nowrap;
 }
 
@@ -303,7 +283,7 @@
 }
 
 .takeoff-object-empty td {
-  color: var(--muted);
+  color: var(--dialog-text-3);
   text-align: center;
 }
 

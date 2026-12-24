@@ -241,6 +241,7 @@ describe("help tip copy", () => {
     "takeoffDialog.help.defaultCategory",
     "takeoffDialog.help.waste",
     "takeoffDialog.help.roundUp",
+    "takeoffDialog.help.objects",
     "takeoffDialog.help.measuredGroup",
     "takeoffDialog.help.countedGroup",
     "takeoffDialog.help.visible",
@@ -276,6 +277,7 @@ describe("help tips in the Mängd dialog", () => {
     const modal = document.querySelector<HTMLElement>(".takeoff-settings-window");
     if (!modal) throw new Error("hub did not open");
 
+    triggerIn(modal, "Help: Objects");
     triggerIn(modal, "Help: Default category");
     const waste = triggerIn(modal, "Help: Waste (%)");
     triggerIn(modal, "Help: Round up");
