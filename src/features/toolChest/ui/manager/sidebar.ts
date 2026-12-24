@@ -32,7 +32,7 @@ function setRow(ctx: ManagerContext, home: ToolChestSource, set: ToolSet): HTMLE
   const expanded = groups.length > 0 && state.expandedSets.has(set.id);
   const node = el("div", "mgr-set-node");
 
-  const rowClasses = ["mgr-set-row"];
+  const rowClasses = ["mgr-set-row", "ws-set"];
   if (active) rowClasses.push(filtering ? "is-parent" : "is-active");
   if (expanded) rowClasses.push("is-expanded");
   const row = el("div", rowClasses.join(" ")) as HTMLElement;
@@ -53,11 +53,11 @@ function setRow(ctx: ManagerContext, home: ToolChestSource, set: ToolSet): HTMLE
   select.dataset.selectSet = set.id;
   select.dataset.selectSetHome = home;
   select.setAttribute("aria-pressed", String(active));
-  const tile = el("span", "mgr-set-icon") as HTMLElement;
+  const tile = el("span", "mgr-set-icon ws-set-icon") as HTMLElement;
   tile.style.setProperty("--set-color", set.color ?? "var(--accent)");
   tile.innerHTML = icon(set.icon, 16);
   tile.setAttribute("aria-hidden", "true");
-  const text = el("span", "mgr-set-text");
+  const text = el("span", "mgr-set-text grow");
   const metaParts = [t("toolChest.toolCount", { count: set.tools.length })];
   if (groups.length) {
     metaParts.push(t("toolChest.mgr.groupCount", { count: groups.length }));
@@ -69,14 +69,14 @@ function setRow(ctx: ManagerContext, home: ToolChestSource, set: ToolSet): HTMLE
     dot.title = t("toolChest.mgr.copyDot");
     metaRow.append(dot);
   }
-  metaRow.append(el("span", "mgr-set-meta", meta));
-  text.append(el("span", "mgr-set-name", set.name), metaRow);
+  metaRow.append(el("small", "mgr-set-meta", meta));
+  text.append(el("strong", "mgr-set-name", set.name), metaRow);
   select.append(tile, text);
   select.title = `${set.name} – ${meta}`;
 
   let toggle: HTMLElement;
   if (groups.length) {
-    const button = el("button", "mgr-set-toggle") as HTMLButtonElement;
+    const button = el("button", "mgr-set-toggle d-iconbtn sm") as HTMLButtonElement;
     button.type = "button";
     button.dataset.toggleSet = set.id;
     button.dataset.home = home;
@@ -123,7 +123,7 @@ function setRow(ctx: ManagerContext, home: ToolChestSource, set: ToolSet): HTMLE
       const childActive = active && state.groupFilter === item.groupId;
       const child = el(
         "button",
-        `mgr-tree-group-row${childActive ? " is-active" : ""}${
+        `mgr-tree-group-row ws-child${childActive ? " is-active" : ""}${
           index === items.length - 1 ? " is-last" : ""
         }`,
       ) as HTMLButtonElement;
@@ -141,7 +141,7 @@ function setRow(ctx: ManagerContext, home: ToolChestSource, set: ToolSet): HTMLE
       child.title = t("toolChest.mgr.showGroup", { name, count: item.count });
       child.append(
         el("span", "mgr-tree-group-name", name),
-        el("span", "mgr-tree-group-count", String(item.count)),
+        el("span", "mgr-tree-group-count count", String(item.count)),
       );
       child.addEventListener("click", () => ctx.selectGroup(set.id, item.groupId, home));
       if (!item.isUngrouped) {
@@ -159,7 +159,7 @@ function setRow(ctx: ManagerContext, home: ToolChestSource, set: ToolSet): HTMLE
 
 export function renderSidebar(ctx: ManagerContext, host: HTMLElement): void {
   host.replaceChildren();
-  const scroll = el("div", "mgr-side-scroll");
+  const scroll = el("div", "mgr-side-scroll ws-tree");
   for (const home of ["project", "local"] as const) {
     const sets = ctx.setsFor(home);
     const homeGroup = el("div", "mgr-home-group");
@@ -181,7 +181,7 @@ export function renderSidebar(ctx: ManagerContext, host: HTMLElement): void {
       el("span", "", t("toolChest.mgr.setCountShort", { count: sets.length })),
     );
     hText.append(noteRow);
-    const add = el("button", "mgr-home-add") as HTMLButtonElement;
+    const add = el("button", "mgr-home-add d-iconbtn sm") as HTMLButtonElement;
     add.type = "button";
     add.dataset.newSetHome = home;
     add.innerHTML = icon("plus", 14);
@@ -212,12 +212,12 @@ export function renderSidebar(ctx: ManagerContext, host: HTMLElement): void {
   host.append(scroll);
 
   const foot = el("div", "mgr-side-foot");
-  const newSet = el("button", "btn mgr-side-new-set") as HTMLButtonElement;
+  const newSet = el("button", "d-btn is-small mgr-side-new-set") as HTMLButtonElement;
   newSet.type = "button";
   newSet.innerHTML = icon("plus", 14);
   newSet.append(el("span", "", t("toolChest.mgr.newSetLabel")));
   newSet.addEventListener("click", () => void createSetAction(ctx));
-  const importLink = el("button", "mgr-link-btn mgr-side-import") as HTMLButtonElement;
+  const importLink = el("button", "d-link small mgr-link-btn mgr-side-import") as HTMLButtonElement;
   importLink.type = "button";
   importLink.textContent = t("toolChest.mgr.importTools");
   importLink.addEventListener("click", () => void importSetAction(ctx));

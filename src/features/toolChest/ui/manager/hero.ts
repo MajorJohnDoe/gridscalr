@@ -26,7 +26,7 @@ export function renderHero(
 ): void {
   host.replaceChildren();
   const readOnly = ctx.isReadOnly(home);
-  const hero = el("div", "mgr-hero") as HTMLElement;
+  const hero = el("div", "mgr-hero ws-hero") as HTMLElement;
   hero.dataset.setId = set.id;
 
   const main = el("div", "mgr-hero-main");
@@ -38,7 +38,10 @@ export function renderHero(
   const titles = el("div", "mgr-set-titles");
   const titleLine = el("div", "mgr-set-title-line");
   titleLine.append(el("h3", "", set.name), homeBadge(home));
-  const fav = el("button", `mgr-star-btn${set.favorite ? " is-fav" : ""}`) as HTMLButtonElement;
+  const fav = el(
+    "button",
+    `mgr-star-btn d-iconbtn sm${set.favorite ? " is-fav" : ""}`,
+  ) as HTMLButtonElement;
   fav.type = "button";
   fav.dataset.action = "hero-fav";
   fav.setAttribute("aria-pressed", String(set.favorite));
@@ -74,7 +77,7 @@ export function renderHero(
     titles.append(copyLine);
   }
 
-  const meta = el("div", "mgr-set-meta-line");
+  const meta = el("p", "mgr-set-meta-line");
   const favouriteCount = set.tools.filter((tool) => tool.favorite).length;
   const metaParts = [
     t("toolChest.toolCount", { count: set.tools.length }),
@@ -91,13 +94,16 @@ export function renderHero(
 
   if (set.tags.length) {
     const tags = el("div", "mgr-set-tags");
-    for (const tag of set.tags) tags.append(el("span", "mgr-tag-chip", tag));
+    for (const tag of set.tags) tags.append(el("span", "mgr-tag-chip d-tag", tag));
     titles.append(tags);
+  }
+  if (readOnly && home === "project") {
+    titles.append(el("p", "mgr-readonly-note", t("toolChest.viewOnly")));
   }
   main.append(avatar, titles);
 
   const actions = el("div", "mgr-set-actions");
-  const addButton = el("button", "btn btn-primary mgr-add-btn") as HTMLButtonElement;
+  const addButton = el("button", "d-btn is-primary is-small mgr-add-btn") as HTMLButtonElement;
   addButton.type = "button";
   addButton.dataset.action = "add-tool";
   addButton.innerHTML = icon("plus", 14);
@@ -109,7 +115,7 @@ export function renderHero(
   addButton.disabled = readOnly;
   addButton.addEventListener("click", () => showAddMenu(addButton, ctx, home, set));
 
-  const editButton = el("button", "btn mgr-edit-set-btn") as HTMLButtonElement;
+  const editButton = el("button", "d-btn is-small mgr-edit-set-btn") as HTMLButtonElement;
   editButton.type = "button";
   editButton.dataset.action = "edit-set";
   editButton.innerHTML = icon("pen", 14);
@@ -117,7 +123,7 @@ export function renderHero(
   editButton.disabled = readOnly;
   editButton.addEventListener("click", () => void editSetAction(ctx, home, set));
 
-  const more = el("button", "icon-btn bordered mgr-set-more-btn") as HTMLButtonElement;
+  const more = el("button", "d-btn is-small is-icon mgr-set-more-btn") as HTMLButtonElement;
   more.type = "button";
   more.dataset.action = "set-menu";
   more.title = t("toolChest.mgr.hero.moreSet");
@@ -128,7 +134,4 @@ export function renderHero(
   actions.append(addButton, editButton, more);
   hero.append(main, actions);
   host.append(hero);
-  if (readOnly && home === "project") {
-    host.append(el("p", "mgr-readonly-note", t("toolChest.viewOnly")));
-  }
 }

@@ -2,6 +2,7 @@ import { t } from "../../../../i18n";
 import type { ToolSet, ToolType } from "../../../../model/types";
 import { el } from "../../../../ui/dom";
 import { icon } from "../../../../ui/icons";
+import { v5Search } from "../../../dialogHost";
 import {
   normalizeTypeFilter,
   typesPresent,
@@ -39,30 +40,27 @@ export function renderToolbar(ctx: ManagerContext, host: HTMLElement, set: ToolS
     return;
   }
   host.hidden = false;
-  host.classList.add("mgr-toolbar");
+  host.classList.add("mgr-toolbar", "ws-toolbar");
 
-  const searchWrap = el("div", "mgr-search-wrap");
-  const searchIcon = el("span", "mgr-search-icon") as HTMLElement;
-  searchIcon.innerHTML = icon("search", 14);
-  searchIcon.setAttribute("aria-hidden", "true");
-  const searchInput = el("input", "mgr-search-input") as HTMLInputElement;
-  searchInput.type = "search";
-  searchInput.dataset.mgrSearch = "";
-  searchInput.value = ctx.state.search;
-  searchInput.placeholder = t("toolChest.mgr.searchPlaceholder");
-  searchInput.setAttribute("aria-label", t("toolChest.mgr.searchLabel"));
-  const keyHint = el("span", "mgr-search-kbd", "/");
+  const search = v5Search(
+    t("toolChest.mgr.searchLabel"),
+    t("toolChest.mgr.searchPlaceholder"),
+    (value) => ctx.setSearch(value),
+    ctx.state.search,
+  );
+  search.element.classList.add("mgr-search-wrap");
+  search.input.classList.add("mgr-search-input");
+  search.input.dataset.mgrSearch = "";
+  const keyHint = el("span", "d-kbd mgr-search-kbd", "/");
   keyHint.setAttribute("aria-hidden", "true");
-  searchWrap.append(searchIcon, searchInput, keyHint);
-  searchInput.addEventListener("input", () => {
-    ctx.setSearch(searchInput.value);
-  });
+  search.element.append(keyHint);
+  const searchWrap = search.element;
 
   const types = TYPE_ORDER.filter((type) => typesPresent(set).includes(type));
   if (ctx.state.typeFilter !== "all") {
     ctx.state.typeFilter = normalizeTypeFilter(set, ctx.state.typeFilter);
   }
-  const typeSelect = el("select", "mgr-pill-select mgr-type-filter") as HTMLSelectElement;
+  const typeSelect = el("select", "d-select mgr-pill-select mgr-type-filter") as HTMLSelectElement;
   typeSelect.dataset.mgrFocus = "type";
   typeSelect.setAttribute("aria-label", t("toolChest.mgr.typeFilter"));
   const allOption = document.createElement("option");
@@ -82,7 +80,7 @@ export function renderToolbar(ctx: ManagerContext, host: HTMLElement, set: ToolS
 
   const favToggle = el(
     "button",
-    `mgr-fav-toggle${ctx.state.favouritesOnly ? " is-active" : ""}`,
+    `d-btn is-small mgr-fav-toggle${ctx.state.favouritesOnly ? " is-active" : ""}`,
   ) as HTMLButtonElement;
   favToggle.type = "button";
   favToggle.dataset.action = "fav-filter";
@@ -96,13 +94,13 @@ export function renderToolbar(ctx: ManagerContext, host: HTMLElement, set: ToolS
     ctx.setFavouritesOnly(next);
   });
 
-  const segmented = el("div", "mgr-segmented");
+  const segmented = el("div", "d-seg mgr-segmented");
   segmented.setAttribute("role", "group");
   segmented.setAttribute("aria-label", t("toolChest.mgr.viewGroup"));
   for (const view of ["grid", "table"] as const) {
     const button = el(
       "button",
-      `mgr-seg-btn${ctx.state.view === view ? " is-active" : ""}`,
+      `d-seg-btn mgr-seg-btn${ctx.state.view === view ? " is-active" : ""}`,
     ) as HTMLButtonElement;
     button.type = "button";
     button.dataset.view = view;
@@ -122,7 +120,7 @@ export function renderToolbar(ctx: ManagerContext, host: HTMLElement, set: ToolS
     segmented.append(button);
   }
 
-  const sortSelect = el("select", "mgr-pill-select mgr-sort-select") as HTMLSelectElement;
+  const sortSelect = el("select", "d-select mgr-pill-select mgr-sort-select") as HTMLSelectElement;
   sortSelect.setAttribute("aria-label", t("toolChest.mgr.sortLabel"));
   for (const sort of ["manual", "name", "updated", "type"] as const) {
     const option = document.createElement("option");

@@ -32,7 +32,7 @@
     grid-template-columns: 260px minmax(0, 1fr) 292px;
   }
 
-  .mgr-hero-host,
+  .mgr-hero,
   .mgr-toolbar-host,
   .mgr-content {
     padding-left: 12px;

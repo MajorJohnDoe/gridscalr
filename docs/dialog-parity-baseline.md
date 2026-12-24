@@ -69,6 +69,26 @@ truth for functionality.
   Import set and Close actions. Library panes, secondary panel restyling,
   manager subdialogs, legacy CSS removal, guides and screenshots remain
   L2–L4; full phase 7 V5 parity is not claimed in L1.
+  **Phase 7 L2 (#670) library workspace structure:** the three-pane library
+  now uses the shared V5 `.ws-layout` (264 px rail, fluid main, 300 px
+  inspector) with `.ws-rail`/`.ws-tree` sidebar, `.ws-set`/`.ws-set-icon`
+  and `.ws-child` rows, `.ws-hero` header and `.ws-toolbar` row. Sidebar keeps
+  both home headings/add controls, set/subgroup counts, active/parent states,
+  collapse/expand, group/set context menus, drag grips and drop targets; hero
+  and toolbar use `.d-btn`/`.d-iconbtn`/`.d-search`/`.d-select`/`.d-kbd`/`.d-seg`
+  primitives and preserve all actions, labels, aria/title, `/` search focus,
+  type/favourites filters, gallery/table view switch, sort, selection,
+  drag/drop and native file drops, bulk actions, inspector quick actions,
+  empty/no-results/no-sets states and read-only rules. Existing `.mgr-*`
+  selectors remain for other panes, scripts and drag/drop. **Baseline gap:**
+  the static mockup simplifies the rail to one add action, the type filter to
+  pill buttons and the hero to two actions; the real manager keeps both
+  per-home add controls, the footer New set/Import actions, the accessible type
+  select, favourites toggle and Edit/overflow set actions instead of phantom
+  controls. Gallery cards, table rows, group sections, empty/no-results/no-sets,
+  bulk bar, inspector, secondary panels, manager subdialogs, legacy CSS removal,
+  guides and screenshots remain L3–L4; full phase 7 V5 parity is not claimed in
+  L2.
 - **1.1 Mängd (1080×700, 6 lenses):** `takeoffDialog` + `dialogHost`
   (`extraWide`, `.takeoff-dialog-modal`); lenses Översikt, Objekt, Fält,
   Schema, Nyckeltal, Beställning. Overview renders summary cards (built-in +

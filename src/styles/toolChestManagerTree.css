@@ -6,9 +6,10 @@
 }
 
 .mgr-set-name {
-  font-size: 12px;
+  color: inherit;
+  font-size: 11.5px;
   font-weight: 600;
-  color: var(--text-primary);
+  line-height: 1.3;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -22,8 +23,9 @@
 }
 
 .mgr-set-meta {
+  min-width: 0;
+  color: var(--dialog-text-3);
   font-size: 10px;
-  color: var(--text-subtle);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -35,7 +37,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--dialog-accent);
 }
 
 .mgr-set-toggle,
@@ -51,15 +53,15 @@
 .mgr-set-toggle {
   padding: 0;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   background: transparent;
-  color: var(--text-subtle);
+  color: var(--dialog-text-3);
   cursor: pointer;
 }
 
 .mgr-set-toggle:hover {
-  background: var(--hover-soft);
-  color: var(--text-primary);
+  background: var(--dialog-hover-strong);
+  color: var(--dialog-text);
 }
 
 .mgr-tree-children {
@@ -78,12 +80,13 @@
   gap: 6px;
   width: 100%;
   min-height: 25px;
-  padding: 4px 8px;
+  margin-left: 0;
+  padding: 3px 8px 3px 12px;
   border: 1px solid transparent;
-  border-radius: 7px;
+  border-radius: var(--radius-small);
   background: transparent;
-  color: var(--text-muted);
-  font-size: 11.5px;
+  color: var(--dialog-text-3);
+  font-size: 11px;
   text-align: left;
   cursor: pointer;
 }
@@ -92,7 +95,7 @@
 .mgr-tree-group-row::after {
   content: "";
   position: absolute;
-  background: color-mix(in srgb, var(--accent) 24%, var(--dialog-border));
+  background: color-mix(in srgb, var(--dialog-accent) 24%, var(--dialog-border));
 }
 
 .mgr-tree-group-row::before {
@@ -114,26 +117,26 @@
 }
 
 .mgr-tree-group-row:hover {
-  background: color-mix(in srgb, var(--text-primary) 5%, transparent);
-  color: var(--text-primary);
+  background: var(--dialog-hover);
+  color: var(--dialog-text);
 }
 
 .mgr-tree-group-row.is-active {
-  background: var(--accent-soft);
-  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
-  color: var(--text-primary);
+  background: var(--dialog-accent-soft);
+  border-color: var(--dialog-accent-line);
+  color: var(--dialog-text);
   box-shadow: inset 2px 0 0 var(--accent);
 }
 
 .mgr-tree-group-row.is-active::before,
 .mgr-tree-group-row.is-active::after {
-  background: var(--accent);
+  background: var(--dialog-accent);
 }
 
 .mgr-tree-group-row.is-drop,
 .mgr-tree-group-row.is-file-drop {
-  border-color: var(--accent);
-  background: var(--accent-soft);
+  border-color: var(--dialog-accent);
+  background: var(--dialog-accent-soft);
 }
 
 .mgr-tree-group-name {
@@ -177,31 +180,23 @@
 /* ---------- Main column, hero and toolbar ---------- */
 
 .mgr-main {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
   overflow: hidden;
-  background: var(--dialog-shell);
 }
 
 .mgr-hero-host {
   flex: none;
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--dialog-border);
 }
 
 .mgr-hero {
-  display: flex;
-  align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
   flex-wrap: wrap;
+  min-width: 0;
 }
 
 .mgr-hero-main {
   display: flex;
-  gap: 11px;
+  align-items: center;
+  gap: 10px;
   min-width: 0;
   flex: 1;
 }
@@ -212,10 +207,10 @@
   flex: none;
   width: 40px;
   height: 40px;
-  border-radius: 10px;
-  border: 1px solid color-mix(in srgb, var(--set-color, var(--accent)) 45%, transparent);
-  background: color-mix(in srgb, var(--set-color, var(--accent)) 18%, transparent);
-  color: var(--text-primary);
+  border-radius: var(--radius-card);
+  border: 1px solid color-mix(in srgb, var(--set-color, var(--dialog-accent)) 45%, transparent);
+  background: color-mix(in srgb, var(--set-color, var(--dialog-accent)) 18%, transparent);
+  color: var(--dialog-text);
 }
 
 .mgr-set-titles {
@@ -235,8 +230,8 @@
 
 .mgr-set-title-line h3 {
   margin: 0;
-  color: var(--text-primary);
-  font-size: 15px;
+  color: var(--dialog-text);
+  font-size: 14px;
   font-weight: 650;
   line-height: 1.25;
   overflow-wrap: anywhere;
