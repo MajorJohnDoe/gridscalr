@@ -1365,18 +1365,18 @@ reconciliation.
   presentation only; the real column editor rows and sticky split preview are
   retained deliberately. No phantom controls or i18n strings beyond the block
   headings/help/summary labels were added.
-- **Verification:** focused builder/parity pillars pass (9 files / 108 tests:
+- **Verification:** focused builder/parity pillars pass (9 files / 109 tests:
   `schedulesUi`, `scheduleBuilderActions`, `scheduleStandardTable`,
   `schedulePlacementUi`, `dialogL3FormsParity`, `dialogDesignLanguage`,
   `dialogL3CompatAudit`, `dialogCssContract`, `dialogPresentation`);
   `node scripts/verify-dialog-l3.mjs` verified 14 L3 surfaces in Steel dark and
   Light Green at 100/150/200 % (builder 720 px, focus inside, no overflow);
-  `check:local` 18/18 (351 unit files / 4173 tests, robustness 120, build);
+  `check:local` 18/18 (351 unit files / 4174 tests, robustness 120, build);
   `check:affected` 12/12 (browser smoke/tabs/import/canvas/count/touch/CSP,
   a11y 272 checks with 0 lower-impact findings after the heading-level fix,
   touch targets 1080 controls across 38 surfaces incl. builder 43,
   UI-scale 3 scales, visual 7 screens, docs dry run 43 screenshots);
-  `check:full` 34/34 (coverage 351 files / 4173 tests, dependency audit
+  `check:full` 34/34 (coverage 351 files / 4174 tests, dependency audit
   4 accepted / 0 unaccepted, performance budget, browser/a11y/touch/ui-scale/
   visual suites, Rust 226 tests). Reliability checklist triggered
   `ui-dialog-theme` and `agent-workflow-gates`, both covered by the gates.

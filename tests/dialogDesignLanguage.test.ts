@@ -26,6 +26,29 @@ function block(css: string, selector: string): string {
   return match[1];
 }
 
+function mediaBlocks(css: string, query: string): string[] {
+  const marker = `@media ${query}`;
+  const blocks: string[] = [];
+  let cursor = css.indexOf(marker);
+  while (cursor !== -1) {
+    const open = css.indexOf("{", cursor + marker.length);
+    if (open === -1) throw new Error(`Unclosed @media ${query}`);
+    let depth = 0;
+    let end = open;
+    for (; end < css.length; end += 1) {
+      if (css[end] === "{") depth += 1;
+      else if (css[end] === "}") {
+        depth -= 1;
+        if (depth === 0) break;
+      }
+    }
+    if (depth !== 0) throw new Error(`Unclosed @media ${query}`);
+    blocks.push(css.slice(open + 1, end));
+    cursor = css.indexOf(marker, end + 1);
+  }
+  return blocks;
+}
+
 function lineCount(css: string): number {
   const trimmed = css.endsWith("\n") ? css.slice(0, -1) : css;
   return trimmed.split("\n").length;
@@ -383,17 +406,15 @@ describe("V5 dialog tokens and shape contract (#649)", () => {
   it("keeps the narrow builder rail override after its base rule", () => {
     const pieces = read("src/styles/dialogL3Pieces.css");
     const base = pieces.indexOf("\n.d-builder-rail {");
-    const narrow = pieces.indexOf("@media (max-width: 760px)");
+    const narrowIndex = pieces.indexOf("@media (max-width: 760px)");
     expect(base).toBeGreaterThan(-1);
-    expect(narrow).toBeGreaterThan(base);
-    const override = /@media \(max-width: 760px\)\s*\{[\s\S]*?\.d-builder-rail\s*\{([^}]*)\}/.exec(
-      pieces,
-    );
+    expect(narrowIndex).toBeGreaterThan(base);
+    const narrow = mediaBlocks(pieces, "(max-width: 760px)");
+    const override = /\.d-builder-rail\s*\{([^}]*)\}/.exec(narrow.join("\n"));
     expect(override?.[1]).toContain("position: static;");
     expect(override?.[1]).toContain("max-height: none;");
-    expect(read("src/styles/dialogL3.css")).not.toMatch(
-      /@media \(max-width: 760px\)\s*\{[^}]*\.d-builder-rail/,
-    );
+    const earlier = mediaBlocks(read("src/styles/dialogL3.css"), "(max-width: 760px)");
+    expect(earlier.join("\n")).not.toMatch(/\.d-builder-rail\b/);
   });
 });
 
