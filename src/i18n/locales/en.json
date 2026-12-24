@@ -4960,6 +4960,8 @@
   "toolChest.mgr.package.intro": "Project sets live in .gridscalr and always follow the project package. Local sets are opt-in and off by default – choose them in the project package dialog. The recipient chooses each set separately and nothing is imported automatically.",
   "toolChest.mgr.package.createAction": "Create project package…",
   "toolChest.mgr.package.menuGuidance": "Choose {menu} → {group} → {action} to create a project package.",
+  "toolChest.mgr.package.requiresProject": "Open a project to create a project package.",
+  "toolChest.mgr.package.requiresProjectDesktop": "Project packages require the desktop app and an open project.",
   "toolChest.mgr.package.alwaysHeading": "Always included",
   "toolChest.mgr.package.alwaysHint": "The project's own sets – cannot be turned off.",
   "toolChest.mgr.package.localHeading": "Local sets to include",

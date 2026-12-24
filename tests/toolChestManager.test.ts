@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setLanguagePreference } from "../src/i18n";
+import type * as Platform from "../src/io/platform";
 import {
   assignToolsToGroupForHome,
   bindToolChestUiHost,
@@ -28,6 +29,18 @@ import { store } from "../src/state/store";
 import { closeAllDialogs } from "../src/ui/dialogs";
 import { expectL3Shell } from "./helpers/dialogL3";
 import { withTestPageIds } from "./helpers/pages";
+
+const platformState = vi.hoisted(() => ({ tauri: false }));
+
+vi.mock("../src/io/platform", async (importOriginal) => {
+  const actual = await importOriginal<typeof Platform>();
+  return {
+    ...actual,
+    get isTauri() {
+      return platformState.tauri;
+    },
+  };
+});
 
 const NOW = "2026-01-01T00:00:00.000Z";
 
@@ -101,6 +114,7 @@ function openManager(): void {
 }
 
 beforeEach(async () => {
+  platformState.tauri = false;
   localStorage.clear();
   resetLocalLibraryForTests();
   await initializeLocalLibrary();
@@ -111,6 +125,8 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
+  platformState.tauri = false;
+  bindToolChestUiHost({ createProjectPackage: undefined });
   closeAllDialogs();
   document.querySelectorAll(".dialog-layer").forEach((node) => node.remove());
   document.querySelectorAll(".popover").forEach((node) => node.remove());
@@ -712,7 +728,9 @@ describe("Hantera verktygslådan workspace dialog", () => {
     expect(localRow.querySelector(".mgr-pkg-optin-mark svg")).not.toBeNull();
     expect(localRow.textContent).toContain("1 tool · 0 groups");
     expect(packageTab.textContent).toContain("off by default");
-    expect(packageTab.textContent).toContain("File → Send & share → Share project package…");
+    expect(packageTab.querySelector(".mgr-package-guidance")?.textContent).toContain(
+      "Project packages require the desktop app.",
+    );
     expect(packageTab.querySelector(".mgr-package-create")).toBeNull();
     // Help tab
     modal.querySelector<HTMLButtonElement>('.mgr-tab[data-tab="help"]')!.click();
@@ -746,6 +764,7 @@ describe("Hantera verktygslådan workspace dialog", () => {
   });
 
   it("opens the bound project package flow from the package tab without selection state", async () => {
+    platformState.tauri = true;
     const createPackage = vi.fn();
     bindToolChestUiHost({ createProjectPackage: createPackage });
     try {
@@ -776,6 +795,7 @@ describe("Hantera verktygslådan workspace dialog", () => {
       button.click();
       expect(createPackage).toHaveBeenCalledTimes(1);
     } finally {
+      platformState.tauri = false;
       bindToolChestUiHost({ createProjectPackage: undefined });
     }
   });

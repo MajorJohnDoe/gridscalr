@@ -1651,8 +1651,11 @@ fältuppsättning eller urval.
   **Projektpaket** i Hantera verktygslådan visar projektets set som alltid
   inkluderade och lokala set som opt-in utan eget urvalstillstånd;
   **Skapa projektpaket…** öppnar samma paketdialog som **Arkiv → Skicka &
-  dela → Dela projektpaket…**, som förblir den enda platsen för att välja
-  lokala set. Fältuppsättningsverktyg och urvalsverktyg följer med i respektive formatversion; urvalsverktyg tar med sina bild- och SVG-resurser i version 2.
+  dela → Dela projektpaket…** när ett projekt är öppet i skrivbordsappen, som
+  förblir den enda platsen för att välja lokala set. I övriga fall förklarar
+  fliken kravet på skrivbordsapp och öppet projekt i stället för att erbjuda
+  åtgärden. Fältuppsättningsverktyg och urvalsverktyg följer med i respektive
+  formatversion; urvalsverktyg tar med sina bild- och SVG-resurser i version 2.
 
 ### Var hittar jag SVG-verktyg?
 

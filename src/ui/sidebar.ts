@@ -1,5 +1,6 @@
 import { store } from "../state/store";
 import { t } from "../i18n";
+import { isTauri } from "../io/platform";
 import { clear, el } from "./dom";
 import { icon } from "./icons";
 import { renderLayers } from "./layerList";
@@ -131,7 +132,9 @@ export function resetPanelLayout(): void {
 }
 
 export function renderSidebar(refs: ShellRefs, actions: PanelActions): void {
-  bindToolChestUiHost({ createProjectPackage: actions.packageProject });
+  bindToolChestUiHost({
+    createProjectPackage: store.project && isTauri ? actions.packageProject : undefined,
+  });
   disconnectPageThumbnails();
   for (const tab of refs.dockTabs) {
     const active = tab.dataset.tab === store.ui.leftTab;

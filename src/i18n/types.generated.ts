@@ -4962,6 +4962,8 @@ export type MessageKey =
   | "toolChest.mgr.package.intro"
   | "toolChest.mgr.package.createAction"
   | "toolChest.mgr.package.menuGuidance"
+  | "toolChest.mgr.package.requiresProject"
+  | "toolChest.mgr.package.requiresProjectDesktop"
   | "toolChest.mgr.package.alwaysHeading"
   | "toolChest.mgr.package.alwaysHint"
   | "toolChest.mgr.package.localHeading"

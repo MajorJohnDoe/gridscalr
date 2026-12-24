@@ -1,6 +1,7 @@
 import { t } from "../../../../i18n";
-import { formatBytes } from "../../../../io/platform";
+import { formatBytes, isTauri } from "../../../../io/platform";
 import type { ToolSet } from "../../../../model/types";
+import { store } from "../../../../state/store";
 import { el } from "../../../../ui/dom";
 import { icon } from "../../../../ui/icons";
 import { toolSetApproxBytes, toolSetForExport } from "../../io/toolsFile";
@@ -74,9 +75,11 @@ function card(
   return { card: root, body };
 }
 
+type PackageGuidance = "menu" | "desktop" | "project" | "desktop-project";
+
 function packageAction(): HTMLElement | null {
   const createPackage = toolChestCreateProjectPackage();
-  if (!createPackage) return null;
+  if (!createPackage || !store.project || !isTauri) return null;
   const row = el("div", "mgr-package-actions");
   const button = el("button", "btn btn-primary mgr-package-create") as HTMLButtonElement;
   button.type = "button";
@@ -88,16 +91,29 @@ function packageAction(): HTMLElement | null {
   return row;
 }
 
-function menuGuidance(): HTMLElement {
-  return el(
-    "p",
-    "mgr-field-help mgr-package-guidance",
-    t("toolChest.mgr.package.menuGuidance", {
-      menu: t("menu.file"),
-      group: t("menu.file.shareGroup"),
-      action: t("menu.file.package"),
-    }),
-  );
+function packageGuidanceReason(): PackageGuidance {
+  const desktop = isTauri;
+  const hasProject = Boolean(store.project);
+  if (!desktop && !hasProject) return "desktop-project";
+  if (!desktop) return "desktop";
+  if (!hasProject) return "project";
+  return "menu";
+}
+
+function menuGuidance(reason: PackageGuidance): HTMLElement {
+  const text =
+    reason === "desktop-project"
+      ? t("toolChest.mgr.package.requiresProjectDesktop")
+      : reason === "desktop"
+        ? t("package.desktopOnly")
+        : reason === "project"
+          ? t("toolChest.mgr.package.requiresProject")
+          : t("toolChest.mgr.package.menuGuidance", {
+              menu: t("menu.file"),
+              group: t("menu.file.shareGroup"),
+              action: t("menu.file.package"),
+            });
+  return el("p", "mgr-field-help mgr-package-guidance", text);
 }
 
 export function renderPackageTab(ctx: ManagerContext, host: HTMLElement): void {
@@ -111,7 +127,7 @@ export function renderPackageTab(ctx: ManagerContext, host: HTMLElement): void {
   head.append(intro("package", t("toolChest.mgr.package.intro")));
   if (action) head.append(action);
   panel.append(head);
-  if (!action) panel.append(menuGuidance());
+  if (!action) panel.append(menuGuidance(packageGuidanceReason()));
 
   const grid = el("div", "mgr-secondary-grid");
   const projectSets = ctx.setsFor("project");

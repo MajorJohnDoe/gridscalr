@@ -4960,6 +4960,8 @@
   "toolChest.mgr.package.intro": "Projektets set ligger i .gridscalr och följer alltid med projektpaketet. Lokala set är opt-in och av som standard – välj dem i projektpaketdialogen. Mottagaren får välja varje set för sig och ingenting importeras automatiskt.",
   "toolChest.mgr.package.createAction": "Skapa projektpaket…",
   "toolChest.mgr.package.menuGuidance": "Välj {menu} → {group} → {action} för att skapa ett projektpaket.",
+  "toolChest.mgr.package.requiresProject": "Öppna ett projekt för att skapa ett projektpaket.",
+  "toolChest.mgr.package.requiresProjectDesktop": "Projektpaket kräver skrivbordsappen och ett öppet projekt.",
   "toolChest.mgr.package.alwaysHeading": "Följer alltid med",
   "toolChest.mgr.package.alwaysHint": "Projektets egna set – kan inte stängas av.",
   "toolChest.mgr.package.localHeading": "Lokala set att bifoga",
