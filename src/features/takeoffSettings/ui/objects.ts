@@ -6,18 +6,20 @@ import {
   isBuiltInCountType,
   normalizeCountTypeName,
 } from "../../../model/countTypes";
-import type { Category } from "../../../model/types";
 import { store } from "../../../state/store";
-import { clear, el, option } from "../../../ui/dom";
+import { clear, el } from "../../../ui/dom";
 import { segmentedControl } from "../../../ui/settingsControls";
 import { dialogSearch } from "../../../ui/settingsLayout";
 import { toast } from "../../../ui/toast";
 import { revalidateTargetNow } from "../../../ui/dialogs";
-import { t } from "../../../i18n";
+import { adaptCountedRow, objectEmptyRow } from "../../../ui/objectRowControls";
+import { t, type MessageKey } from "../../../i18n";
 import { countTypeObjectRows, deleteCountType } from "../../countTypes";
 import { categoryObjectRows } from "./categoryRows";
 import { objectGroupRow } from "./groupRow";
 import { objectDefaultsStrip } from "./objectDefaults";
+import { objectAddForm, objectHead } from "./objectHeader";
+import { createObjectDeleteActions } from "./objectDelete";
 import {
   categoryFieldLabels,
   countTypeFieldLabels,
@@ -26,23 +28,18 @@ import {
   type ObjectKindFilter,
 } from "../model";
 
-/**
- * Objects tab: one grouped list for measured objects (categories) and counted
- * objects (count types). The search, type filter, add controls and the
- * project-defaults strip stay pinned while the list scrolls; every row action
- * calls the existing store or model method, so a rename, reorder, override or
- * delete remains one undo step.
- */
+/** Shared V5 Objects view for the Mängd lens (5 columns) and settings tab (6). */
 
-export function objectsSection(focusId?: string): HTMLElement {
+let sectionSequence = 0;
+
+export function objectsSection(
+  focusId?: string,
+  layout: "lens" | "settings" = "settings",
+  focusControl = "name",
+): HTMLElement {
   const root = el("section", "settings-section d-settings-section takeoff-objects");
-  root.append(el("h3", "d-section-title", t("takeoffSettings.objects.title")));
-  root.append(el("p", "settings-note d-settings-desc", t("takeoffSettings.objects.intro")));
-  // Built once and never rebuilt, so search typing keeps focus and caret.
-  const sticky = el("div", "takeoff-object-sticky d-card");
-  const toolbar = el("div", "takeoff-object-toolbar");
-  const defaults = el("div", "takeoff-object-defaults-slot");
-
+  const idPrefix = `takeoff-objects-${++sectionSequence}`;
+  const editing = new Set<string>();
   let kindFilter: ObjectKindFilter = "all";
   let searchQuery = "";
   const matchesSearch = (name: string) => objectNameMatches(name, searchQuery);
@@ -51,8 +48,8 @@ export function objectsSection(focusId?: string): HTMLElement {
     t("takeoffSettings.objects.searchAria"),
     t("takeoffSettings.objects.searchPlaceholder"),
   );
-  const search = searchControl.input;
   searchControl.element.classList.add("takeoff-object-search");
+  const search = searchControl.input;
   search.addEventListener("input", () => {
     searchQuery = search.value;
     renderList();
@@ -85,173 +82,181 @@ export function objectsSection(focusId?: string): HTMLElement {
             : t("takeoffSettings.objects.filterCounted", { count: counts.counted });
     }
   };
-  toolbar.append(searchControl.element, segment.element);
+
+  const { nodes, newButton } = objectHead(layout, searchControl.element);
+  root.append(...nodes);
+  const { add, addName, addKind, addButton, setAddOpen } = objectAddForm(idPrefix, newButton);
+  root.append(add);
+
+  const toolbar = el("div", "takeoff-object-toolbar d-inline");
+  if (layout === "lens") toolbar.append(searchControl.element);
+  toolbar.append(segment.element);
+  root.append(toolbar);
+
+  const defaults = el("div", "takeoff-object-defaults-slot");
+  root.append(defaults);
+
   const tableWrap = el("div", "takeoff-object-table-wrap d-table-wrap");
   const table = el("table", "takeoff-object-table d-table");
-  const head = el("thead");
+  const columnKeys =
+    layout === "settings"
+      ? ([
+          "nameColumn",
+          "kindColumn",
+          "unitColumn",
+          "standardColumn",
+          "usageColumn",
+          "actionsColumn",
+        ] as const)
+      : (["nameColumn", "kindColumn", "standardColumn", "appliesColumn", "actionsColumn"] as const);
+  const columns = columnKeys.length;
   const headRow = el("tr");
-  for (const key of ["nameColumn", "detailsColumn", "appliesColumn", "actionsColumn"] as const) {
+  for (const key of columnKeys) {
     const th = el("th");
     th.scope = "col";
-    th.textContent = t(`takeoffSettings.objects.${key}`);
+    th.textContent = t(`takeoffSettings.objects.${key}` as MessageKey);
+    if (key === "actionsColumn") th.classList.add("takeoff-object-actions-head");
     headRow.append(th);
   }
-  head.append(headRow);
+  const thead = el("thead");
+  thead.append(headRow);
   const body = el("tbody");
-  table.append(head, body);
+  table.append(thead, body);
   tableWrap.append(table);
+
   const confirm = el("div", "inline-confirm");
   confirm.hidden = true;
-  const hideConfirm = () => {
-    confirm.hidden = true;
-    clear(confirm);
-  };
 
-  const focusRow = (id: string) => {
-    const findInput = () =>
-      body.querySelector<HTMLInputElement>(`tr[data-object-id="${id}"] input`);
-    let input = findInput();
-    // A deep link must land even when the filter hides the row: clear it first.
-    if (!input && (searchQuery.trim() !== "" || kindFilter !== "all")) {
+  const findRow = (id: string) =>
+    [...body.querySelectorAll<HTMLTableRowElement>("tr[data-object-id]")].find(
+      (row) => row.dataset.objectId === id,
+    );
+  const findEditRow = (id: string) =>
+    [...body.querySelectorAll<HTMLTableRowElement>("tr[data-edit-for]")].find(
+      (row) => row.dataset.editFor === id,
+    );
+
+  const revealControl = (id: string, control: string): HTMLElement | null => {
+    let row = findRow(id);
+    if (!row && (searchQuery.trim() !== "" || kindFilter !== "all")) {
       searchQuery = "";
       search.value = "";
       kindFilter = "all";
       segment.setSelected("all");
+      editing.add(id);
       renderList();
-      input = findInput();
+      row = findRow(id);
     }
-    input?.focus();
+    if (!row) return null;
+    if (["name", "waste", "rounding", "glyph"].includes(control)) {
+      // Counted legacy rows keep inline controls until L2; measured rows open it.
+      const inline = row.querySelector<HTMLElement>(`[data-object-control="${control}"]`);
+      if (inline) return inline;
+      editing.add(id);
+      const editRow = findEditRow(id);
+      if (editRow) {
+        editRow.hidden = false;
+        const editButton = row.querySelector<HTMLButtonElement>('[data-object-control="edit"]');
+        editButton?.setAttribute("aria-expanded", "true");
+        editButton?.classList.add("is-active");
+      }
+      return (
+        findEditRow(id)?.querySelector<HTMLElement>(`[data-object-control="${control}"]`) ?? null
+      );
+    }
+    return row.querySelector<HTMLElement>(`[data-object-control="${control}"]`);
+  };
+  const focusObjectControl = (id: string, control: string) => {
+    const target = revealControl(id, control);
+    target?.focus();
+    target?.scrollIntoView?.({ block: "nearest" });
+  };
+
+  const onEditingChange = (id: string, open: boolean) => {
+    if (open) editing.add(id);
+    else editing.delete(id);
+  };
+  const install = {
+    layout,
+    idPrefix,
+    editing: (id: string) => editing.has(id),
+    onEditingChange,
+    onChanged: (focus?: { id: string; control: string }) => render(focus),
   };
 
   const renderList = () => {
     const project = store.project;
     if (!project) return;
-    hideConfirm();
+    deletes.hideConfirm();
     clear(body);
     let visible = 0;
     if (kindFilter !== "counted") {
       const rows = categoryObjectRows({
-        onChanged: render,
-        onDelete: requestCategoryDelete,
+        ...install,
+        onDelete: (category) => deletes.requestCategoryDelete(category),
         appliesTo: (cid) => categoryFieldLabels(project, cid),
         nameMatches: matchesSearch,
       });
       if (rows.length) {
+        const count = rows.filter((row) => row.classList.contains("takeoff-object-row")).length;
         body.append(
           objectGroupRow(
             t("takeoffSettings.objects.groupMeasured"),
             "takeoffDialog.help.measuredGroup",
+            count,
+            columns,
           ),
           ...rows,
         );
-        visible += rows.length;
+        visible += count;
       }
     }
     if (kindFilter !== "measured") {
       const rows = countTypeObjectRows({
-        onChanged: render,
+        ...install,
         onDelete: requestCountTypeDelete,
         appliesTo: (cid) => countTypeFieldLabels(project, cid),
         nameMatches: matchesSearch,
-      });
+      }).map((row) => adaptCountedRow(row, layout));
       if (rows.length) {
+        const count = rows.filter((row) => row.classList.contains("takeoff-object-row")).length;
         body.append(
           objectGroupRow(
             t("takeoffSettings.objects.groupCounted"),
             "takeoffDialog.help.countedGroup",
+            count,
+            columns,
           ),
           ...rows,
         );
-        visible += rows.length;
+        visible += count;
       }
     }
     if (!visible) {
       body.append(
-        emptyRow(
+        objectEmptyRow(
           searchQuery.trim() !== "" || kindFilter !== "all"
             ? t("takeoffSettings.objects.noResults")
             : t("takeoffSettings.objects.empty"),
+          columns,
         ),
       );
     }
     updateSegmentCounts(project);
   };
 
-  const render = () => {
+  const render = (focus?: { id: string; control: string }) => {
     const project = store.project;
     if (!project) return;
     renderList();
     clear(defaults);
     defaults.append(objectDefaultsStrip(project));
+    if (focus) focusObjectControl(focus.id, focus.control);
   };
-
-  const requestCategoryDelete = (category: Category) => {
-    const project = store.project;
-    if (!project) return;
-    if (project.categories.length <= 1) {
-      toast(t("category.needsOne"), "warning");
-      return;
-    }
-    const usage = store.categoryItemCount(category.id);
-    const isDefault = project.settings.quantity.defaultCategoryId === category.id;
-    if (usage === 0 && !isDefault) {
-      const result = store.removeCategory(category.id);
-      if (result.removed) {
-        toast(t("category.deleteEmpty", { name: category.name }));
-        render();
-      }
-      return;
-    }
-
-    const others = project.categories.filter((entry) => entry.id !== category.id);
-    const preferred =
-      others.find((entry) => entry.id === project.settings.quantity.defaultCategoryId) ?? others[0];
-    const targetRow = el("label", "d-field");
-    targetRow.append(el("span", "d-label", t("category.moveTo")));
-    const targetSelect = el("select", "d-select");
-    for (const entry of others) {
-      targetSelect.append(option(entry.id, entry.name, entry.id === preferred.id));
-    }
-    targetRow.append(targetSelect);
-
-    const remove = el("button", "d-btn is-small is-danger", t("category.deleteCategory"));
-    remove.type = "button";
-    remove.addEventListener("click", () => {
-      const problem = revalidateTargetNow({
-        kind: "category",
-        id: category.id,
-        name: category.name,
-        resolve: () =>
-          store.project?.categories.some((entry) => entry.id === category.id) ? category.id : null,
-      });
-      if (problem) {
-        hideConfirm();
-        toast(problem, "warning");
-        return;
-      }
-      const result = store.removeCategory(category.id, targetSelect.value);
-      if (!result.removed) {
-        toast(t("category.deleteFailed"), "warning");
-        return;
-      }
-      hideConfirm();
-      toast(
-        result.moved > 0
-          ? t("category.deleteWithMoved", { name: category.name, count: result.moved })
-          : t("category.deleteEmpty", { name: category.name }),
-      );
-      render();
-    });
-
-    showConfirm(
-      usage > 0
-        ? t("category.contains", { name: category.name, count: usage })
-        : t("category.isDefault", { name: category.name }),
-      [targetRow],
-      remove,
-      targetSelect,
-    );
-  };
+  const deletes = createObjectDeleteActions({
+    confirm,
+    rerender: () => render(),
+  });
 
   const requestCountTypeDelete = (id: string, label: string) => {
     const project = store.project;
@@ -289,7 +294,7 @@ export function objectsSection(focusId?: string): HTMLElement {
         name: label,
         resolve: () => (store.project?.countTypes.some((entry) => entry.id === id) ? id : null),
       });
-      hideConfirm();
+      deletes.hideConfirm();
       if (problem) {
         toast(problem, "warning");
         return;
@@ -311,40 +316,28 @@ export function objectsSection(focusId?: string): HTMLElement {
     const actions = el("div", "inline-confirm-actions");
     const cancel = el("button", "d-btn is-small is-ghost", t("common.cancel"));
     cancel.type = "button";
-    cancel.addEventListener("click", hideConfirm);
+    cancel.addEventListener("click", () => deletes.hideConfirm());
     actions.append(cancel, action);
     confirm.append(actions);
     confirm.hidden = false;
     focus.focus();
   };
-  const add = el("div", "takeoff-object-add");
-  const addRow = el("div", "input-row");
-  const addName = el("input", "d-input");
-  addName.type = "text";
-  addName.placeholder = t("takeoffSettings.objects.newName");
-  addName.setAttribute("aria-label", t("takeoffSettings.objects.newName"));
-  const addKind = el("select", "d-select");
-  addKind.setAttribute("aria-label", t("takeoffSettings.objects.kind"));
-  addKind.append(
-    option("measure", t("takeoffSettings.objects.measured"), true),
-    option("count", t("takeoffSettings.objects.counted")),
-  );
-  const addButton = el("button", "d-btn is-small is-primary", t("takeoffSettings.objects.add"));
-  addButton.type = "button";
+
   const submitAdd = () => {
     const project = store.project;
     if (!project) return;
+    let createdId: string | undefined;
     if (addKind.value === "count") {
       const error = countTypeNameError(project.countTypes, addName.value);
       if (error) {
         toast(error, "warning");
+        addName.focus();
         return;
       }
-      let created = false;
       store.mutate((next) => {
-        created = addCountType(next, normalizeCountTypeName(addName.value), "other") !== null;
+        createdId = addCountType(next, normalizeCountTypeName(addName.value), "other")?.id;
       }, "change");
-      if (!created) {
+      if (!createdId) {
         toast(t("takeoffSettings.objects.addFailed"), "warning");
         return;
       }
@@ -352,12 +345,15 @@ export function objectsSection(focusId?: string): HTMLElement {
       const error = categoryNameError(project.categories, addName.value);
       if (error) {
         toast(error, "warning");
+        addName.focus();
         return;
       }
-      if (!store.addCategory(addName.value)) {
+      const created = store.addCategory(addName.value);
+      if (!created) {
         toast(t("category.addFailed"), "warning");
         return;
       }
+      createdId = created.id;
     }
     addName.value = "";
     // Reveal the new object instead of leaving it hidden behind the filter.
@@ -365,8 +361,11 @@ export function objectsSection(focusId?: string): HTMLElement {
     search.value = "";
     kindFilter = "all";
     segment.setSelected("all");
+    if (createdId) editing.add(createdId);
+    setAddOpen(false);
     render();
-    addName.focus();
+    if (createdId) focusObjectControl(createdId, "name");
+    else newButton.focus();
   };
   addButton.addEventListener("click", submitAdd);
   addName.addEventListener("keydown", (event) => {
@@ -375,23 +374,21 @@ export function objectsSection(focusId?: string): HTMLElement {
       submitAdd();
     }
   });
-  addRow.append(addName, addKind, addButton);
-  add.append(addRow);
-  toolbar.append(add);
-  sticky.append(toolbar, defaults);
-  root.append(sticky, tableWrap, confirm);
+
+  const note = el(
+    "p",
+    "settings-note d-settings-desc takeoff-object-note",
+    t("takeoffSettings.objects.deleteNote"),
+  );
+  root.append(tableWrap, note, confirm);
   render();
-  // A deep link from the inspector lands on the matching row.
   if (focusId) {
-    requestAnimationFrame(() => requestAnimationFrame(() => focusRow(focusId)));
+    // Open the row's edit panel synchronously so a lens deep-link selector can
+    // land immediately; Settings delays focus until after mount settles.
+    revealControl(focusId, focusControl);
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => focusObjectControl(focusId, focusControl)),
+    );
   }
   return root;
-}
-
-function emptyRow(message: string): HTMLTableRowElement {
-  const row = el("tr", "takeoff-object-empty");
-  const cell = el("td", "", message);
-  cell.colSpan = 4;
-  row.append(cell);
-  return row;
 }

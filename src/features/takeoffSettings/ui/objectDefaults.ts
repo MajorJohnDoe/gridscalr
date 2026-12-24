@@ -74,7 +74,7 @@ export function objectDefaultsStrip(project: Project): HTMLElement {
   // Each control keeps its aria-label, so the label row is a plain div: the
   // (?) trigger sits between the visible label and the control inside it.
   const fieldWithHelp = (label: string, control: HTMLElement, helpKey: MessageKey) => {
-    const wrap = el("div", "settings-field d-field");
+    const wrap = el("div", "d-field takeoff-object-default-field");
     wrap.append(el("span", "d-label", label), helpTip(label, t(helpKey)), control);
     return wrap;
   };

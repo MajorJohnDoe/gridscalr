@@ -52,6 +52,7 @@ export function openTakeoffDialog(options: TakeoffDialogOptions = {}): Promise<v
   let closeDialog: (() => void) | null = null;
   let navigation: DlgNavigation | undefined;
   let unsubscribe: (() => void) | null = null;
+  let pendingFocusSelector: string | undefined;
 
   // The excluded-items action closes this window first, like the Order
   // dialog, so the Markups preset it opens is not buried behind it.
@@ -102,14 +103,16 @@ export function openTakeoffDialog(options: TakeoffDialogOptions = {}): Promise<v
       note.id = READ_ONLY_REASON_ID;
       panel.insertBefore(note, body);
     }
-    mountLens(body, lens, host, switcher, READ_ONLY_REASON_ID);
+    mountLens(body, lens, host, switcher, READ_ONLY_REASON_ID, focusSelector);
     if (focusSelector) focusTarget(panel, focusSelector);
   }
 
   const switcher = {
     show: (lens: TakeoffLens, focusSelector?: string) => {
       if (navigation) {
+        pendingFocusSelector = focusSelector;
         navigation.select(lens);
+        pendingFocusSelector = undefined;
         focusTarget(panelFor(lens), focusSelector);
       } else {
         renderLens(lens, focusSelector);
@@ -128,7 +131,11 @@ export function openTakeoffDialog(options: TakeoffDialogOptions = {}): Promise<v
     navMode: "tabs",
     navLabel: t("takeoffDialog.lensesAria"),
     activeSection: current,
-    onSectionSelect: (id) => renderLens(id as TakeoffLens),
+    onSectionSelect: (id) => {
+      const selector = pendingFocusSelector;
+      pendingFocusSelector = undefined;
+      renderLens(id as TakeoffLens, selector);
+    },
     // Plain raised footer button, as in the V5 reference; the initial-focus
     // fallback still lands on it.
     actions: [{ label: t("common.close"), value: "close" }],

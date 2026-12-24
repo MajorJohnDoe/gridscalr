@@ -1,22 +1,24 @@
 import { categoryNameError, normalizeCategoryName } from "../../../model/categories";
-import { formatNumber } from "../../../model/units";
+import { formatNumber, unitLabel } from "../../../model/units";
 import type { Category } from "../../../model/types";
 import { store } from "../../../state/store";
 import { el } from "../../../ui/dom";
 import { icon } from "../../../ui/icons";
+import type { PopoverItem } from "../../../ui/popover";
+import { objectActionsCell, objectEditField, objectEditRow } from "../../../ui/objectRowControls";
 import { toast } from "../../../ui/toast";
 import { t } from "../../../i18n";
+import { effectiveRounding, effectiveWaste } from "../model";
 
-/**
- * Measured-object rows for the Takeoff settings hub. Rename, reorder and the
- * optional waste and rounding overrides call the same store methods the old
- * category manager used, so every change stays one undo step and the same
- * validation messages apply.
- */
+/** Shared V5 measured-object rows for the 5-column lens and 6-column settings tab. */
 
 export interface CategoryRowOptions {
-  /** Repaints the list after a change that alters order or labels. */
-  onChanged: () => void;
+  layout: "lens" | "settings";
+  idPrefix: string;
+  editing: (id: string) => boolean;
+  onEditingChange: (id: string, open: boolean) => void;
+  /** Repaints after a change; carries the edit control to focus again. */
+  onChanged: (focus?: { id: string; control: string }) => void;
   /** The hub owns the delete confirmation and the reassignment target. */
   onDelete: (category: Category) => void;
   /** Field labels whose applies-to rule names this category. */
@@ -25,17 +27,27 @@ export interface CategoryRowOptions {
   nameMatches?: (name: string) => boolean;
 }
 
-function iconButton(markup: string, label: string, onClick: () => void): HTMLButtonElement {
-  const node = el("button", "d-iconbtn sm category-action");
-  node.type = "button";
-  node.title = label;
-  node.setAttribute("aria-label", label);
-  node.innerHTML = markup;
-  node.addEventListener("click", onClick);
-  return node;
+function objectNameCell(category: Category, metaLines: HTMLElement[]): HTMLTableCellElement {
+  const cell = el("td", "takeoff-object-name");
+  const main = el("span", "cell-main");
+  const tile = el("span", "d-thumb takeoff-object-tile");
+  tile.innerHTML = icon("ruler", 14);
+  const text = el("span", "takeoff-object-name-text");
+  text.append(el("strong", "takeoff-object-title", category.name));
+  for (const line of metaLines) {
+    line.classList.add("takeoff-object-meta");
+    text.append(line);
+  }
+  main.append(tile, text);
+  cell.append(main);
+  return cell;
 }
 
-function commitRename(category: Category, input: HTMLInputElement, onChanged: () => void): void {
+function commitRename(
+  category: Category,
+  input: HTMLInputElement,
+  onChanged: CategoryRowOptions["onChanged"],
+): void {
   const name = normalizeCategoryName(input.value);
   if (name === category.name) {
     input.value = category.name;
@@ -52,7 +64,25 @@ function commitRename(category: Category, input: HTMLInputElement, onChanged: ()
     input.value = category.name;
     return;
   }
-  onChanged();
+  onChanged({ id: category.id, control: "name" });
+}
+
+function nameControl(category: Category, onChanged: CategoryRowOptions["onChanged"]): HTMLElement {
+  const name = el("input", "d-input category-name");
+  name.type = "text";
+  name.value = category.name;
+  name.dataset.objectControl = "name";
+  name.setAttribute("aria-label", t("category.nameAria", { name: category.name }));
+  name.addEventListener("change", () => commitRename(category, name, onChanged));
+  name.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      name.blur();
+    }
+  });
+  // Keep the existing theme hook class on the field so name chrome stays calm
+  // and the shared dark-theme rule in themes/chrome.css still applies.
+  return objectEditField(t("inspector.name"), name, "takeoff-object-name");
 }
 
 function numericOverride(
@@ -68,10 +98,9 @@ function numericOverride(
     max?: number;
     step: string;
   },
-  onChanged: () => void,
+  onChanged: CategoryRowOptions["onChanged"],
 ): HTMLElement {
-  const wrap = el("label", "category-override");
-  wrap.append(el("span", "", options.label));
+  const wrap = el("span", "takeoff-object-edit-control");
   const input = el("input", "d-input category-override-input");
   input.type = "number";
   input.min = String(options.min);
@@ -81,6 +110,7 @@ function numericOverride(
   input.value = current === undefined ? "" : String(current);
   input.placeholder = options.placeholder;
   input.title = options.title;
+  input.dataset.objectControl = kind === "wastePercent" ? "waste" : "rounding";
   input.setAttribute("aria-label", options.aria);
   input.addEventListener("change", () => {
     const raw = input.value.trim();
@@ -96,51 +126,29 @@ function numericOverride(
       return;
     }
     store.setCategoryQuantityOverride(category.id, kind, value);
-    onChanged();
+    onChanged({
+      id: category.id,
+      control: kind === "wastePercent" ? "waste" : "rounding",
+    });
   });
   wrap.append(input);
-  if (kind === "wastePercent") wrap.append(el("span", "category-override-unit", "%"));
-  return wrap;
+  if (kind === "wastePercent") wrap.append(el("span", "takeoff-object-edit-unit", "%"));
+  const field = objectEditField(options.label, wrap, "takeoff-object-edit-number");
+  return field;
 }
 
-export function categoryObjectRows(options: CategoryRowOptions): HTMLTableRowElement[] {
-  const project = store.project;
-  if (!project) return [];
-  return project.categories.flatMap((category, index) => {
-    if (options.nameMatches && !options.nameMatches(category.name)) return [];
-    const row = el("tr", "takeoff-object-row takeoff-object-measured");
-    row.dataset.objectId = category.id;
-    row.dataset.objectKind = "measured";
-
-    const nameCell = el("th", "takeoff-object-name");
-    nameCell.scope = "row";
-    const name = el("input", "d-input category-name");
-    name.type = "text";
-    name.value = category.name;
-    name.setAttribute("aria-label", t("category.nameAria", { name: category.name }));
-    name.addEventListener("change", () => commitRename(category, name, options.onChanged));
-    name.addEventListener("keydown", (event) => {
-      if (event.key === "Enter") {
-        event.preventDefault();
-        name.blur();
-      }
-    });
-    const usage = store.categoryItemCount(category.id);
-    const meta = el(
-      "span",
-      "takeoff-object-meta",
-      usage > 0 ? t("category.usage", { count: usage }) : t("category.unused"),
-    );
-    if (project.settings.quantity.defaultCategoryId === category.id) {
-      meta.classList.add("is-default");
-      meta.textContent =
-        usage > 0 ? t("category.defaultWithCount", { count: usage }) : t("category.defaultLabel");
-    }
-    nameCell.append(name, meta);
-
-    const quantityCell = el("td", "takeoff-object-quantity");
-    const overrides = el("div", "category-overrides");
-    overrides.append(
+function editRow(
+  category: Category,
+  options: CategoryRowOptions,
+  columns: number,
+): HTMLTableRowElement {
+  return objectEditRow({
+    id: category.id,
+    idPrefix: options.idPrefix,
+    hidden: !options.editing(category.id),
+    columns,
+    fields: [
+      nameControl(category, options.onChanged),
       numericOverride(
         category,
         "wastePercent",
@@ -148,7 +156,7 @@ export function categoryObjectRows(options: CategoryRowOptions): HTMLTableRowEle
           label: t("category.waste"),
           aria: t("category.wasteAria", { name: category.name }),
           placeholder: t("category.wastePlaceholder", {
-            value: formatNumber(project.settings.quantity.wastePercent, 1),
+            value: formatNumber(store.project!.settings.quantity.wastePercent, 1),
           }),
           title: t("category.wasteInheritTitle"),
           invalid: t("category.wasteInvalid"),
@@ -165,7 +173,7 @@ export function categoryObjectRows(options: CategoryRowOptions): HTMLTableRowEle
           label: t("category.roundUp"),
           aria: t("category.roundAria", { name: category.name }),
           placeholder: t("category.roundPlaceholder", {
-            value: formatNumber(project.settings.quantity.roundingStep, 2),
+            value: formatNumber(store.project!.settings.quantity.roundingStep, 2),
           }),
           title: t("category.roundInheritTitle"),
           invalid: t("category.roundInvalid"),
@@ -174,37 +182,145 @@ export function categoryObjectRows(options: CategoryRowOptions): HTMLTableRowEle
         },
         options.onChanged,
       ),
-    );
-    quantityCell.append(overrides);
+    ],
+  });
+}
 
-    const labels = options.appliesTo(category.id);
-    const appliesCell = el("td", "takeoff-object-applies");
-    appliesCell.textContent = labels.length
-      ? labels.join(", ")
-      : t("takeoffSettings.objects.appliesAll");
-
-    const actions = el("td", "takeoff-object-actions");
-    const up = iconButton(icon("up", 14), t("category.moveUpAria", { name: category.name }), () => {
-      if (store.moveCategory(category.id, -1)) options.onChanged();
-    });
-    up.disabled = index === 0;
-    const down = iconButton(
-      icon("down", 14),
-      t("category.moveDownAria", { name: category.name }),
-      () => {
-        if (store.moveCategory(category.id, 1)) options.onChanged();
+function actionsCell(
+  category: Category,
+  index: number,
+  options: CategoryRowOptions,
+  editRowElement: HTMLTableRowElement,
+): HTMLTableCellElement {
+  const project = store.project!;
+  const menuItems = (): PopoverItem[] => {
+    const current = store.project?.categories.find((entry) => entry.id === category.id) ?? category;
+    return [
+      {
+        label: t("category.moveUpAria", { name: current.name }),
+        icon: "up",
+        disabled: index === 0,
+        action: () => {
+          if (store.moveCategory(current.id, -1)) {
+            options.onChanged({ id: current.id, control: "more" });
+          }
+        },
       },
-    );
-    down.disabled = index === project.categories.length - 1;
-    const remove = iconButton(
-      icon("trash", 14),
-      t("category.deleteAria", { name: category.name }),
-      () => options.onDelete(category),
-    );
-    remove.disabled = project.categories.length <= 1;
-    actions.append(up, down, remove);
+      {
+        label: t("category.moveDownAria", { name: current.name }),
+        icon: "down",
+        disabled: index === project.categories.length - 1,
+        action: () => {
+          if (store.moveCategory(current.id, 1)) {
+            options.onChanged({ id: current.id, control: "more" });
+          }
+        },
+      },
+      { separator: true },
+      {
+        label: t("category.deleteAria", { name: current.name }),
+        icon: "trash",
+        danger: true,
+        disabled: project.categories.length <= 1,
+        title: project.categories.length <= 1 ? t("category.needsOne") : undefined,
+        action: () => options.onDelete(current),
+      },
+    ];
+  };
+  return objectActionsCell({
+    id: category.id,
+    name: category.name,
+    editRow: editRowElement,
+    onEditingChange: options.onEditingChange,
+    menuItems,
+  });
+}
 
-    row.append(nameCell, quantityCell, appliesCell, actions);
-    return row;
+export function categoryObjectRows(options: CategoryRowOptions): HTMLTableRowElement[] {
+  const project = store.project;
+  if (!project) return [];
+  const columns = options.layout === "settings" ? 6 : 5;
+  return project.categories.flatMap((category, index) => {
+    if (options.nameMatches && !options.nameMatches(category.name)) return [];
+    const usage = store.categoryItemCount(category.id);
+    const isDefault = project.settings.quantity.defaultCategoryId === category.id;
+    const labels = options.appliesTo(category.id);
+    const meta: HTMLElement[] = [];
+    if (options.layout === "lens") {
+      const status = isDefault
+        ? usage > 0
+          ? t("category.defaultWithCount", { count: usage })
+          : t("category.defaultLabel")
+        : usage > 0
+          ? t("category.usage", { count: usage })
+          : t("category.unused");
+      meta.push(el("span", "", `${t("takeoffSettings.objects.categoryKind")} · ${status}`));
+    } else {
+      if (isDefault) meta.push(el("span", "", t("category.defaultLabel")));
+      meta.push(
+        el(
+          "span",
+          "takeoff-object-applies",
+          labels.length ? labels.join(", ") : t("takeoffSettings.objects.appliesAll"),
+        ),
+      );
+    }
+
+    const row = el("tr", "takeoff-object-row takeoff-object-measured");
+    row.dataset.objectId = category.id;
+    row.dataset.objectKind = "measured";
+    const nameCell = objectNameCell(category, meta);
+    const kindCell = el("td", "takeoff-object-kind");
+    const pill = el(
+      "span",
+      options.layout === "lens"
+        ? "d-pill takeoff-object-type is-accent"
+        : "d-pill takeoff-object-type",
+      t(
+        options.layout === "lens"
+          ? "takeoffSettings.objects.measured"
+          : "takeoffSettings.objects.categoryKind",
+      ),
+    );
+    kindCell.append(pill);
+
+    const waste = formatNumber(effectiveWaste(category, project.settings.quantity), 1);
+    const rounding = formatNumber(effectiveRounding(category, project.settings.quantity), 2);
+    const standardCell = el("td", "takeoff-object-standard");
+    standardCell.append(
+      el(
+        "span",
+        "takeoff-object-standard-main",
+        t("takeoffSettings.objects.standardSummary", { waste, rounding }),
+      ),
+    );
+
+    const cells: HTMLElement[] = [nameCell, kindCell];
+    if (options.layout === "settings") {
+      const unitCell = el(
+        "td",
+        "takeoff-object-unit",
+        `${project.settings.lengthUnit} · ${unitLabel(project.settings.areaUnit)}`,
+      );
+      const usageCell = el(
+        "td",
+        "takeoff-object-usage",
+        usage > 0 ? t("category.usage", { count: usage }) : t("category.unused"),
+      );
+      cells.push(unitCell, standardCell, usageCell);
+    } else {
+      const appliesCell = el(
+        "td",
+        "takeoff-object-applies",
+        labels.length ? labels.join(", ") : t("takeoffSettings.objects.appliesAll"),
+      );
+      cells.push(standardCell, appliesCell);
+    }
+
+    const editRowElement = editRow(category, options, columns);
+    const actions = actionsCell(category, index, options, editRowElement);
+    cells.push(actions);
+    row.append(...cells);
+    return [row, editRowElement];
   });
 }
