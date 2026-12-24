@@ -1425,21 +1425,21 @@ remaining model gaps.
 
 **Status:** 2026-12-24 · branch `feat/dialog-v5-phase8-l3` · base `origin/main`
 `0de8b9fe` (L2 merged) · no schema, model, project-file, default, save, source
-or undo semantics changed. The historical baseline and L3 rows above remain
-the stage-1/L3 records; this section records the closed V5 export layout
-deviation and remaining model gaps. The import preflight (**4.7**) is split
-out to L3b in a fresh worktree after L3a merges and stays at its current
-baseline here.
+or undo semantics changed. The earlier stage-1 baseline rows above stay as
+historical records except row 4.1, which is updated with this L3a record for
+the closed V5 export layout deviation and remaining model gaps. The import
+preflight (**4.7**) is split out to L3b in a fresh worktree after L3a merges
+and stays at its current baseline here.
 
 | Pair | V5 surface | Preserved baseline and intentional transformation | Evidence |
 | --- | --- | --- | --- |
-| 4.1 Exportera ritning som PDF | `.drawing-export-window` = `.dlg.a-std` 720 with `.d-export-layout`/`.d-export-summary` from `dialogL3Files.css`. Area renders two `.d-choice` cards with file/target icons; pages render `.d-seg` (current/all/range), a live "N pages in project" hint and the existing range field/error; layers render a `.d-card` with `.d-card-pad`/`.d-layer-row` rows, colour swatch, live "selected of visible" count, `Välj alla`/`Rensa`, disabled hidden rows with a neutral `Hidden` pill, and the existing layers note; content keeps labels/calibration/legend check rows and moves OCG/annotations into the preserved advanced `details` card; summary renders File first then Pages, Area, Layers, labels, calibration, legend, OCG and annotations, plus the zero-layer warning and a visibility note. | Every existing control and behavior preserved: area whole/crop selection and explicit draw/redraw/clear (`Rensa` disabled when no crop), crop dimensions/area detail, pages current/all/range with inline validation, selected-layer filtering from visible layers only and disabled hidden rows, labels/calibration/legend/OCG/annotations toggles, filename row, zero-layer summary warning and disabled Export reason/title, cancel null result, draw-crop result and shared e-mail/print callers. **Intentional changes:** area actions stay visible and the crop detail shows when a crop exists or crop mode is active (hidden for whole/no-crop), matching the V5 card layout; entering range prefills the current/all selection; legacy export classes and their dead CSS were removed with grep proof (the live `.export-note` used by page import, sheet source and project import stays). **Remaining model gaps:** the mockup's "Size" estimate and per-layer item counts have no model support and were not invented. | `dialogL3FilesParity.test.ts`, `dialogPresentation.test.ts`, `dialogCssContract.test.ts`, `dialogDesignLanguage.test.ts`, `exportFlows.test.ts`, `pdfExport.test.ts`; browser `verify-dialog-l3.mjs` (16 surfaces incl. drawing export 720 px Steel/Light Green 100/150/200 %) |
+| 4.1 Exportera ritning som PDF | `.drawing-export-window` = `.dlg.a-std` 720 with `.d-export-layout`/`.d-export-summary` from `dialogL3Files.css`. Area renders two `.d-choice` cards with file/target icons; pages render `.d-seg` (current/all/range), a live "N pages in project" hint and the existing range field/error; layers render a `.d-card` with `.d-card-pad`/`.d-layer-row` rows, colour swatch, live "selected of visible" count, `Välj alla`/`Rensa`, disabled hidden rows with a neutral `Hidden` pill, and the existing layers note; content keeps labels/calibration/legend check rows and moves OCG/annotations into the preserved advanced `details` card; summary renders File first then Pages, Area, Layers, labels, calibration, legend, OCG and annotations, plus the zero-layer warning and a visibility note. | V5 phase 8 L3a layout: every existing control and behavior preserved: area whole/crop selection and explicit draw/redraw/clear (`Rensa` disabled when no crop), crop dimensions/area detail, pages current/all/range with inline validation, selected-layer filtering from visible layers only and disabled hidden rows, labels/calibration/legend/OCG/annotations toggles, filename row, zero-layer summary warning and disabled Export reason/title, cancel null result, draw-crop result and shared e-mail/print callers. **Intentional changes:** area actions stay visible and the crop detail shows when a crop exists or crop mode is active (hidden for whole/no-crop), matching the V5 card layout; entering range prefills the current/all selection; legacy export classes and their dead CSS were removed with grep proof (the live `.export-note` used by page import, sheet source and project import stays). **Remaining model gaps:** the mockup's "Size" estimate and per-layer item counts have no model support and were not invented. | `dialogL3FilesParity.test.ts`, `dialogPresentation.test.ts`, `dialogCssContract.test.ts`, `dialogDesignLanguage.test.ts`, `exportFlows.test.ts`, `pdfExport.test.ts`; browser `verify-dialog-l3.mjs` (16 surfaces incl. drawing export 720 px Steel/Light Green 100/150/200 %) |
 
 - **Docs and screenshots:** `docs/architecture.md` records
   `ui/drawingExportDialog.ts`, `ui/exportControls.ts` and
   `styles/dialogL3Files.css`; `docs/dialog-guidelines.md` lists the new
   stylesheet in the loader order. `docs/screenshots/export.png` and
-  `docs/screenshots/sv/export.png` were recaptured with the V5 layout; 52
+  `docs/screenshots/sv/export.png` were recaptured with the V5 layout; 33
   unrelated PNGs were restored and the manifest refreshed only its
   generatedAt/fingerprint. No user-guide prose, shortcuts or 4.7 preflight
   documentation changed.
