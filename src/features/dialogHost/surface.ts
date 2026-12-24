@@ -24,7 +24,6 @@ export interface DialogOptions {
   onClose?: () => void;
   wide?: boolean;
   extraWide?: boolean;
-  workspace?: boolean;
   icon?: string;
   /** Optional semantic tone on the compact V5 header icon tile. */
   iconTone?: "warn" | "danger";
@@ -125,7 +124,6 @@ function openWindow(options: WindowOptions, variant: "modal" | "dlg"): Promise<s
       className: options.className,
       wide: options.wide,
       extraWide: options.extraWide,
-      workspace: options.workspace,
       archetype: options.archetype,
       height: options.height,
     });
@@ -209,8 +207,6 @@ function openWindow(options: WindowOptions, variant: "modal" | "dlg"): Promise<s
     if (variant === "dlg") {
       const topTabs = navigation?.tabs ?? options.tabs;
       if (topTabs) modal.append(topTabs);
-    } else if (options.workspace && options.tabs) {
-      modal.append(options.tabs);
     }
     modal.append(body, footer);
     layer.append(modal);

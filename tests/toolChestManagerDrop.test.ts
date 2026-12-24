@@ -343,6 +343,42 @@ describe("Tool Chest manager file-drop routing", () => {
     }
   });
 
+  it("intercepts HTML5 file drops on the V5 dialog chrome so they never reach the window opener", async () => {
+    makeSet("project", {
+      name: "ISO 7010",
+      groups: ["Safe condition"],
+      tools: [tool("t_chrome", "Alpha")],
+    });
+    openToolChestManagerDialog();
+    await nextFrame();
+    const header = manager().querySelector<HTMLElement>(".dlg-head")!;
+    const svg = svgFile("Chrome.svg");
+    const windowOver = vi.fn();
+    const windowDrop = vi.fn();
+    window.addEventListener("dragover", windowOver);
+    window.addEventListener("drop", windowDrop);
+    try {
+      const over = fileDropEvent("dragover", [svg]);
+      header.dispatchEvent(over);
+      expect(over.defaultPrevented).toBe(true);
+      expect(windowOver).not.toHaveBeenCalled();
+      const drop = fileDropEvent("drop", [svg]);
+      header.dispatchEvent(drop);
+      expect(drop.defaultPrevented).toBe(true);
+      expect(windowDrop).not.toHaveBeenCalled();
+      await waitFor(() =>
+        getProjectToolSets()[0].tools.some((entry) => entry.name === "Chrome.svg") ? true : null,
+      );
+      const results = await waitForDialog("SVG tool results");
+      buttonByText(results, "Close").click();
+      await nextFrame();
+      expect(toastText()).not.toContain("Drop a PDF or TIF drawing");
+    } finally {
+      window.removeEventListener("dragover", windowOver);
+      window.removeEventListener("drop", windowDrop);
+    }
+  });
+
   it("shows localized manager messages for unsupported, target-less and read-only drops", async () => {
     const set = makeSet("project", {
       name: "ISO 7010",
@@ -508,6 +544,28 @@ describe("Tool Chest manager native drop bridge", () => {
     stubElementFromPoint(document.body);
     expect(dropFilesOnToolChestManager([], point)).toBe(false);
     expect(overToolChestManager([], point)).toBe(false);
+  });
+
+  it("owns native drops on the V5 dialog chrome so they never reach the drawing opener", async () => {
+    makeSet("project", {
+      name: "ISO 7010",
+      groups: ["Safe condition"],
+      tools: [tool("t_chrome", "Alpha")],
+    });
+    openToolChestManagerDialog();
+    await nextFrame();
+    const header = manager().querySelector<HTMLElement>(".dlg-head")!;
+    const root = manager().querySelector<HTMLElement>(".mgr-root")!;
+    stubElementFromPoint(header);
+    try {
+      expect(
+        overToolChestManager([{ name: "Chrome.svg", file: svgFile() }], { x: 40, y: 40 }),
+      ).toBe(true);
+      expect(root.classList.contains("is-file-drop")).toBe(true);
+      expect(header.closest(".dlg")).not.toBeNull();
+    } finally {
+      restoreElementFromPoint();
+    }
   });
 
   it("routes a native .gridscalr-tools drop on Import & export to the existing import action", async () => {

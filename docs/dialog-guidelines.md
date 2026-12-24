@@ -1,10 +1,12 @@
 # Dialog design guidelines
 
-**Status:** V5 shared standard · 2026-12-22 · shared layer landed in L1 (#649);
+**Status:** V5 shared standard · 2026-12-24 · shared layer landed in L1 (#649);
 L2 migrated Mängd, Takeoff settings, Preferences and Project settings; L3
 migrated the Group 3–4 forms, editors and file flows; L4 migrated the Group 5–6
-messages, recovery, Help, report and diagnostics surfaces. All 40 Före/Efter
-pairs now use `.dlg`.
+messages, recovery, Help, report and diagnostics surfaces; phase 7 (#670)
+migrated and cleaned up **Hantera verktygslådan** through L4c (legacy
+workspace shell removed). All 40 Före/Efter pairs now use `.dlg`; dead-CSS
+cleanup, guide/screenshot recapture and final phase 7 close-out remain in L4d.
 
 This document is the visual and interaction language for every dialog in
 GridScalr. It follows the approved V5 Före/Efter mockup and the shared

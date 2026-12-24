@@ -6,9 +6,6 @@ import {
   DIALOG_MARGIN,
   DIALOG_Z_BASE,
   openDlg,
-  WORKSPACE_DIALOG_MAX_HEIGHT,
-  WORKSPACE_DIALOG_MAX_WIDTH,
-  workspaceDialogSize,
 } from "../src/features/dialogHost";
 import {
   closeActiveModal,
@@ -438,69 +435,7 @@ describe("dialog cleanup", () => {
   });
 });
 
-describe("shared workspace dialog shell", () => {
-  it("clamps the workspace size to the viewport without changing dialog clamping rules", () => {
-    expect(workspaceDialogSize({ width: 1920, height: 1080 })).toEqual({
-      width: WORKSPACE_DIALOG_MAX_WIDTH,
-      height: WORKSPACE_DIALOG_MAX_HEIGHT,
-    });
-    expect(workspaceDialogSize({ width: 1024, height: 700 })).toEqual({
-      width: 992,
-      height: 636,
-    });
-    expect(workspaceDialogSize({ width: 500, height: 400 })).toEqual({
-      width: 468,
-      height: 368,
-    });
-    expect(workspaceDialogSize({ width: 320, height: 300 })).toEqual({
-      width: 288,
-      height: 268,
-    });
-  });
-
-  it("renders the icon tile, title, subtitle, tabs, close control and footer actions in one shell", async () => {
-    const tabs = el("nav", "mgr-tabs");
-    tabs.append(el("button", "", "Library"));
-    void showModal({
-      title: "Manage Tool Chest",
-      subtitle: "Sets, subgroups and copies",
-      workspace: true,
-      icon: "toolbox",
-      tabs,
-      body: simpleBody("Workspace"),
-      actions: [
-        { label: "Import set…", value: "import" },
-        { label: "Close", value: "close", primary: true },
-      ],
-    });
-    await nextFrame();
-    const modal = dialog()!;
-    expect(modal.classList.contains("modal-workspace")).toBe(true);
-    const header = modal.querySelector<HTMLElement>(".modal-header")!;
-    expect(header.querySelector(".modal-title-icon svg")).not.toBeNull();
-    expect(header.querySelector(".modal-titles h2")?.textContent).toBe("Manage Tool Chest");
-    expect(header.querySelector(".modal-subtitle")?.textContent).toBe("Sets, subgroups and copies");
-    expect(header.lastElementChild?.classList.contains("modal-close")).toBe(true);
-    expect(modal.textContent).not.toMatch(/movable|flyttbar/i);
-    expect(modal.children[0].classList.contains("modal-header")).toBe(true);
-    expect(modal.children[1]).toBe(tabs);
-    expect(modal.children[2].classList.contains("modal-body")).toBe(true);
-    expect(modal.children[3].classList.contains("modal-footer")).toBe(true);
-    // ADR 0017 behaviour is unchanged: the header is the drag handle, while
-    // controls inside it and the body do not move the window.
-    modal.style.width = "400px";
-    modal.style.height = "300px";
-    pointer(header, "pointerdown", { clientX: 100, clientY: 100 });
-    pointer(header, "pointermove", { clientX: 200, clientY: 160 });
-    pointer(header, "pointerup", { clientX: 200, clientY: 160 });
-    const moved = { left: modal.style.left, top: modal.style.top };
-    expect(Number.parseFloat(moved.left)).toBeGreaterThan(0);
-    const tabsPoint = modal.querySelector<HTMLElement>(".modal-body")!;
-    pointer(tabsPoint, "pointerdown", { clientX: 100, clientY: 100 });
-    pointer(tabsPoint, "pointermove", { clientX: 400, clientY: 400 });
-    expect({ left: modal.style.left, top: modal.style.top }).toEqual(moved);
-  });
-
+describe("V5 workspace dialog shell", () => {
   it("renders the V5 workspace archetype with tabs, flush body, drag and focus return", async () => {
     const trigger = el("button", "", "Open manager");
     document.body.append(trigger);
@@ -579,8 +514,7 @@ describe("shared workspace dialog shell", () => {
     let imported = 0;
     let closed = false;
     const result = showModal({
-      title: "Workspace",
-      workspace: true,
+      title: "Action flow",
       body: simpleBody("Body"),
       actions: [
         { label: "Import set…", value: "import" },
@@ -608,14 +542,9 @@ describe("shared workspace dialog shell", () => {
     expect(closed).toBe(true);
   });
 
-  it("keeps the workspace CSS token-only and the shared tab/panel rules present", async () => {
+  it("keeps the manager workspace CSS token-only and the shared tab/panel rules present", async () => {
     const { readFile } = await import("node:fs/promises");
     const { join } = await import("node:path");
-    const workspace = await readFile(join(process.cwd(), "src/styles/dialogWorkspace.css"), "utf8");
-    expect(workspace).toContain("border: 1px solid var(--dialog-border-strong);");
-    expect(workspace).toContain("border-radius: 16px;");
-    expect(workspace).toContain("text-transform: none;");
-    expect(workspace).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(\s*[0-9]/);
     const tokensCss = await readFile(join(process.cwd(), "src/styles/tokens.css"), "utf8");
     expect(tokensCss).toContain("--dialog-width-workspace: 1320px;");
     expect(tokensCss).toContain("--dialog-height-workspace: 700px;");

@@ -238,7 +238,6 @@ src/
   styles/listDrag.css    shared row-drag insertion line and held-row state
   styles/dialogs.css     dialogs, menus, forms, quantities and preferences
   styles/dialogSurfaces.css drawing export summary and Order quantity surfaces split out of dialogs.css
-  styles/dialogWorkspace.css workspace dialog pilot (legacy 16 px shell, migration debt)
   styles/dialogPrimitives.css V5 shared .dlg shell, header, tabs, body and footer
   styles/dialogActions.css V5 .d-btn hierarchy, links, typography and utility helpers
   styles/dialogControls.css V5 fields, inputs, search, checks and choices

@@ -151,8 +151,9 @@ truth for functionality.
   and focus return. **Baseline gap:** the mockup omits the per-set export table,
   import target selector and conflict choice, checksum-failure/skipped-reference
   states, read-only package guidance and empty states; the real manager keeps
-  all of them instead of phantom controls. L4c legacy cleanup, guides and
-  screenshot recapture remain.
+  all of them instead of phantom controls. L4c legacy shell cleanup and
+  drop-host fix are recorded below; L4d dead-CSS cleanup, guide/screenshot
+  recapture and final phase 7 close-out remain.
   **Phase 7 L4b (#670) Storage, Help and update-copy flow:** the Storage tab
   uses V5 `.d-head-row`/`.d-section-title`/`.d-lead`, a backend `.d-pill`
   carrying `data-storage`, `.d-notice` warnings/errors/migration notices, three
@@ -178,9 +179,10 @@ truth for functionality.
   chapter list omits the real manager's live budgets/resource warning states,
   six explanatory cards, six shortcut rows and update-copy preview; the real
   manager keeps all real facts/actions and adds no phantom controls or i18n keys.
-  L4c legacy cleanup, guides and screenshot recapture remain.
+  L4c legacy shell cleanup and drop-host fix are recorded below; L4d dead-CSS
+  cleanup, guide/screenshot recapture and final phase 7 close-out remain.
   `Docs impact: deferred — Manage Tool Chest guide prose and screenshots are
-  owned by phase 7 L4c`.
+  owned by phase 7 L4d`.
 - **1.1 Mängd (1080×700, 6 lenses):** `takeoffDialog` + `dialogHost`
   (`extraWide`, `.takeoff-dialog-modal`); lenses Översikt, Objekt, Fält,
   Schema, Nyckeltal, Beställning. Overview renders summary cards (built-in +
@@ -1248,4 +1250,39 @@ pre-V5 audit record; this section updates the current register presentation.
   `test:touch-targets` 1080 controls across 38 surfaces (spaces 18 controls),
   `test:ui-scale` 3 scales no overflow, `test:visual` 7 screens within
   tolerance, docs dry runs 42 screenshots en/sv, focused Vitest suites pass.
+
+### Dialog V5 phase 7 L4c (#670) — legacy workspace shell removal and drop-host fix
+
+**Status:** 2026-12-24 · branch `feat/toolchest-v5-l4c-cleanup` · base
+`origin/main` `74f8428d` · no schema, model, project-file, default, save, source
+or undo semantics changed. The manager is solely the shared V5
+`.dlg.a-workspace.h-workspace` window; legacy `.modal` remains the compatibility
+fallback for non-inventory surfaces.
+
+- **Legacy workspace shell cleanup:** grep across `src/`, `tests/`, `scripts/`
+  and docs showed the legacy `workspace` option and `workspaceDialogSize`
+  helper had only the legacy `dialogHost` branch and its tests, so the
+  `workspace` option/shell branch/icon tile, workspace size constants/helper,
+  `WORKSPACE_DIALOG_*` exports, `dialogWorkspace.css` and its `main.ts` import
+  were removed. V5 workspace shells, tabs, drag, focus, stacking, Escape
+  routing and the legacy `.modal` fallback are unchanged.
+- **Manager drop-host fix:** `dragDrop.ts` and `nativeDrop.ts` resolved the
+  manager host with `.modal` while the manager renders `.dlg`, so drops on the
+  V5 dialog chrome could bypass manager routing; both now resolve `.dlg`.
+  Focused coverage asserts HTML5 and native drops on the `.dlg` chrome are owned
+  by the manager and keep existing routing/rejection behavior.
+- **Tests and docs:** `tests/dialogHost.test.ts`,
+  `tests/toolChestManager.test.ts` and `tests/toolChestManagerDrop.test.ts`
+  updated for the removal and chrome coverage; README, architecture, dialog
+  guidelines and this record updated. L4d dead-CSS cleanup, guide prose and
+  screenshot recapture and final phase 7 close-out remain.
+- **Verification (L4c):** focused Vitest 4 files / 84 tests pass (7-file
+  dialog/manager suite 107 tests); `check:local` 18/18 (unit 351 files / 4170
+  tests, robustness 120, build); `check:affected` 11/11 (browser smoke, tabs,
+  import, canvas, count, touch, CSP, a11y 272 checks, touch targets 1080
+  controls / 38 surfaces, UI scale 3 scales, visual 7 screens); `check:full`
+  34/34 (coverage 351 files / 4170 tests, dependency audit 0 unaccepted / 4
+  accepted, performance budget, Rust 226 tests). Reliability checklist
+  triggered `ui-dialog-theme` and `agent-workflow-gates`, both covered by the
+  gates above. Machine-readable evidence lines are in the L4c commit/PR.
 
