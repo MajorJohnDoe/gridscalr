@@ -159,6 +159,22 @@ describe("takeoff dialog lenses", () => {
         (node) => node.textContent,
       ),
     ).toEqual(["Object", "Type", "Standard", "Applies to", "Actions"]);
+    const counted = project.countTypes.find((entry) => entry.id === "door")!;
+    const countedRow = modal().querySelector<HTMLElement>(`tr[data-object-id="${counted.id}"]`)!;
+    expect(countedRow.querySelectorAll("td")).toHaveLength(5);
+    expect(countedRow.querySelector("input, select")).toBeNull();
+    expect(countedRow.querySelector(".takeoff-object-type")?.textContent).toBe("Counted");
+    expect(countedRow.querySelector(".takeoff-object-name .takeoff-object-meta")?.textContent).toBe(
+      "Count type · Built-in",
+    );
+    expect(countedRow.querySelector(".takeoff-object-standard-main")?.textContent).toBe("Door");
+    expect(countedRow.querySelector("button")?.getAttribute("data-object-control")).toBe("edit");
+    buttonByAria("Edit Door").click();
+    const doorEdit = modal().querySelector<HTMLElement>(`[data-edit-for="${counted.id}"]`)!;
+    expect(doorEdit.hidden).toBe(false);
+    expect(doorEdit.querySelectorAll("input, select")).toHaveLength(2);
+    expect(doorEdit.querySelector<HTMLInputElement>("input.category-name")?.readOnly).toBe(true);
+    expect(doorEdit.querySelector<HTMLSelectElement>("select.count-type-glyph")).toBeTruthy();
     const wall = project.categories.find((entry) => entry.name === "Wall")!;
     buttonByAria("Edit Wall").click();
     const name = modal().querySelector<HTMLInputElement>(

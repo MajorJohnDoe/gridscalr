@@ -43,9 +43,7 @@ export function switchLensWithCallbacks(host: LensHost, switcher: LensSwitch): O
       const objectId = cardObjectFocusId(project, cardId);
       switcher.show(
         "objects",
-        objectId
-          ? `tr[data-object-id="${objectId}"] [data-object-control="name"], [data-edit-for="${objectId}"] [data-object-control="name"]`
-          : undefined,
+        objectId ? `[data-edit-for="${objectId}"] [data-object-control="name"]` : undefined,
       );
     },
     onConfigureCustomCard: (cardId) => switcher.show("cards", `[data-custom-card-id="${cardId}"]`),

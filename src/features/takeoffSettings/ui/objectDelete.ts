@@ -1,11 +1,19 @@
+import { countTypeItemCount, isBuiltInCountType } from "../../../model/countTypes";
 import type { Category } from "../../../model/types";
 import { store } from "../../../state/store";
 import { clear, el, option } from "../../../ui/dom";
 import { toast } from "../../../ui/toast";
 import { revalidateTargetNow } from "../../../ui/dialogs";
 import { t } from "../../../i18n";
+import { deleteCountType } from "../../countTypes";
 
-/** Measured-object delete confirmation and target revalidation for Objects. */
+/**
+ * Delete confirmations for the shared Objects view. Empty categories and
+ * unused custom count types delete immediately; used categories ask where to
+ * move measurements and used count types confirm the move to Other. Both
+ * revalidate the target before mutating, keeping every delete one undo step.
+ */
+
 export interface ObjectDeleteHost {
   confirm: HTMLElement;
   /** Repaints the Objects list after a delete. */
@@ -15,6 +23,7 @@ export interface ObjectDeleteHost {
 export function createObjectDeleteActions(host: ObjectDeleteHost): {
   hideConfirm: () => void;
   requestCategoryDelete: (category: Category) => void;
+  requestCountTypeDelete: (id: string, label: string) => void;
 } {
   const { confirm } = host;
   const hideConfirm = () => {
@@ -106,5 +115,49 @@ export function createObjectDeleteActions(host: ObjectDeleteHost): {
     );
   };
 
-  return { hideConfirm, requestCategoryDelete };
+  const requestCountTypeDelete = (id: string, label: string) => {
+    const project = store.project;
+    if (!project) return;
+    if (isBuiltInCountType(id)) {
+      toast(t("countTypeUi.builtInCannotDelete"), "warning");
+      return;
+    }
+    const usage = countTypeItemCount(project, id);
+    const removeNow = () => {
+      const result = deleteCountType(id);
+      if (!result.removed) {
+        toast(t("countTypeUi.builtInCannotDelete"), "warning");
+        return;
+      }
+      toast(
+        result.reassigned > 0
+          ? t("countTypeUi.deletedMoved", { name: label, count: result.reassigned })
+          : t("countTypeUi.deleted", { name: label }),
+      );
+      host.rerender();
+    };
+    if (usage === 0) {
+      removeNow();
+      return;
+    }
+    const remove = el("button", "d-btn is-small is-danger", t("countTypeUi.deleteTitle"));
+    remove.type = "button";
+    remove.addEventListener("click", () => {
+      const problem = revalidateTargetNow({
+        kind: "countType",
+        id,
+        name: label,
+        resolve: () => (store.project?.countTypes.some((entry) => entry.id === id) ? id : null),
+      });
+      hideConfirm();
+      if (problem) {
+        toast(problem, "warning");
+        return;
+      }
+      removeNow();
+    });
+    showConfirm(t("countTypeUi.used", { name: label, count: usage }), [], remove, remove);
+  };
+
+  return { hideConfirm, requestCategoryDelete, requestCountTypeDelete };
 }

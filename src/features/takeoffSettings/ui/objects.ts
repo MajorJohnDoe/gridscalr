@@ -1,9 +1,7 @@
 import { categoryNameError } from "../../../model/categories";
 import {
   addCountType,
-  countTypeItemCount,
   countTypeNameError,
-  isBuiltInCountType,
   normalizeCountTypeName,
 } from "../../../model/countTypes";
 import { store } from "../../../state/store";
@@ -11,10 +9,8 @@ import { clear, el } from "../../../ui/dom";
 import { segmentedControl } from "../../../ui/settingsControls";
 import { dialogSearch } from "../../../ui/settingsLayout";
 import { toast } from "../../../ui/toast";
-import { revalidateTargetNow } from "../../../ui/dialogs";
-import { adaptCountedRow, objectEmptyRow } from "../../../ui/objectRowControls";
 import { t, type MessageKey } from "../../../i18n";
-import { countTypeObjectRows, deleteCountType } from "../../countTypes";
+import { countTypeObjectRows } from "../../countTypes";
 import { categoryObjectRows } from "./categoryRows";
 import { objectGroupRow } from "./groupRow";
 import { objectDefaultsStrip } from "./objectDefaults";
@@ -149,9 +145,6 @@ export function objectsSection(
     }
     if (!row) return null;
     if (["name", "waste", "rounding", "glyph"].includes(control)) {
-      // Counted legacy rows keep inline controls until L2; measured rows open it.
-      const inline = row.querySelector<HTMLElement>(`[data-object-control="${control}"]`);
-      if (inline) return inline;
       editing.add(id);
       const editRow = findEditRow(id);
       if (editRow) {
@@ -214,10 +207,10 @@ export function objectsSection(
     if (kindFilter !== "measured") {
       const rows = countTypeObjectRows({
         ...install,
-        onDelete: requestCountTypeDelete,
+        onDelete: (id, label) => deletes.requestCountTypeDelete(id, label),
         appliesTo: (cid) => countTypeFieldLabels(project, cid),
         nameMatches: matchesSearch,
-      }).map((row) => adaptCountedRow(row, layout));
+      });
       if (rows.length) {
         const count = rows.filter((row) => row.classList.contains("takeoff-object-row")).length;
         body.append(
@@ -234,7 +227,7 @@ export function objectsSection(
     }
     if (!visible) {
       body.append(
-        objectEmptyRow(
+        emptyRow(
           searchQuery.trim() !== "" || kindFilter !== "all"
             ? t("takeoffSettings.objects.noResults")
             : t("takeoffSettings.objects.empty"),
@@ -257,71 +250,6 @@ export function objectsSection(
     confirm,
     rerender: () => render(),
   });
-
-  const requestCountTypeDelete = (id: string, label: string) => {
-    const project = store.project;
-    if (!project) return;
-    if (isBuiltInCountType(id)) {
-      toast(t("countTypeUi.builtInCannotDelete"), "warning");
-      return;
-    }
-    const usage = countTypeItemCount(project, id);
-    const removeNow = () => {
-      const result = deleteCountType(id);
-      if (!result.removed) {
-        toast(t("countTypeUi.builtInCannotDelete"), "warning");
-        return;
-      }
-      toast(
-        result.reassigned > 0
-          ? t("countTypeUi.deletedMoved", { name: label, count: result.reassigned })
-          : t("countTypeUi.deleted", { name: label }),
-      );
-      render();
-    };
-
-    if (usage === 0) {
-      removeNow();
-      return;
-    }
-
-    const remove = el("button", "d-btn is-small is-danger", t("countTypeUi.deleteTitle"));
-    remove.type = "button";
-    remove.addEventListener("click", () => {
-      const problem = revalidateTargetNow({
-        kind: "countType",
-        id,
-        name: label,
-        resolve: () => (store.project?.countTypes.some((entry) => entry.id === id) ? id : null),
-      });
-      deletes.hideConfirm();
-      if (problem) {
-        toast(problem, "warning");
-        return;
-      }
-      removeNow();
-    });
-    showConfirm(t("countTypeUi.used", { name: label, count: usage }), [], remove, remove);
-  };
-
-  const showConfirm = (
-    message: string,
-    extra: HTMLElement[],
-    action: HTMLButtonElement,
-    focus: HTMLElement,
-  ) => {
-    clear(confirm);
-    confirm.hidden = false;
-    confirm.append(el("p", "inline-confirm-text", message), ...extra);
-    const actions = el("div", "inline-confirm-actions");
-    const cancel = el("button", "d-btn is-small is-ghost", t("common.cancel"));
-    cancel.type = "button";
-    cancel.addEventListener("click", () => deletes.hideConfirm());
-    actions.append(cancel, action);
-    confirm.append(actions);
-    confirm.hidden = false;
-    focus.focus();
-  };
 
   const submitAdd = () => {
     const project = store.project;
@@ -391,4 +319,12 @@ export function objectsSection(
     );
   }
   return root;
+}
+
+function emptyRow(message: string, columns: number): HTMLTableRowElement {
+  const row = el("tr", "takeoff-object-empty");
+  const cell = el("td", "", message);
+  cell.colSpan = columns;
+  row.append(cell);
+  return row;
 }

@@ -17,7 +17,7 @@ export function objectHead(
       : el("p", "settings-note d-settings-desc", t("takeoffSettings.objects.settingsIntro"));
   const head = el("div", "d-head-row takeoff-object-head");
   if (layout === "lens") {
-    const titles = el("div");
+    const titles = el("div", "takeoff-object-head-text");
     titles.append(el("h3", "d-section-title", t("takeoffSettings.objects.title")), lead);
     head.append(titles, newButton);
     return { nodes: [head], newButton };

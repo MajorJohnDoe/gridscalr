@@ -1671,17 +1671,26 @@ endast visning. Om du öppnar det skrivs ingenting.
 
 Navet har fyra flikar, och varje begrepp har ett hem:
 
-- **Objekt** – mätta objekt (kategorier) och räknade objekt (antalstyper) i
-  en lista med en kolumn **Typ** (**Mätt** eller **Räknat**), en kolumn
-  **Enhet eller symbol** och en kolumn **Spill, avrundning eller stycken**.
-  Projektets standardkategori, spill och avrundning sitter ovanför listan.
-  **Lägg till objekt** frågar om det nya objektet är mätt eller räknat.
-  Mätta rader bär inline-namngivning, ordning upp/ner och valfria
-  spill- och avrundningsöverskrivningar; räknade rader bär
-  inline-namngivning, glyfväljaren och deras användning. Om du tar bort ett
-  mätt objekt frågar det vart dess mätningar ska flyttas; om du tar bort ett
-  räknat objekt flyttas dess räkningar till **Övrigt**, med en bekräftelse
-  som namnger antalet när räkningar använder det.
+- **Objekt** – mätta objekt (kategorier) och räknade objekt (antalstyper) i en
+  grupperad V5-tabell under underrubrikerna **Mätobjekt** och **Räknade
+  objekt** med levande radantal, sökfält och filtret **Alla / Mätt / Räknat**
+  ovanför. Den kompakta tilläggsraden frågar om det nya objektet är mätt
+  eller räknat; raden döljs efter ett lyckat tillägg och **Nytt objekt** öppnar
+  den igen. Projektets standardkategori, spill och avrundning samt enheter
+  ligger i en kompakt rad utan fästning nedanför tilläggsraden.
+  Inställningstabellen visar **Objekt**, **Typ**, **Enhet**, **Standard**,
+  **Används av** och **Åtgärder**; Mängd-arbetsytans objektvy visar samma
+  rader med **Objekt**, **Typ**, **Standard**, **Gäller** och **Åtgärder**.
+  **Redigera** öppnar en kompakt rad med inline-namngivning, valfria spill-
+  och avrundningsöverskrivningar för mätta objekt eller glyfväljaren för
+  räknade objekt; överflödesmenyn innehåller flytta upp och flytta ned för
+  mätta objekt och ta bort för båda typerna. Ett tomt mätt objekt tas bort
+  direkt och ett använt frågar vart mätningarna ska flyttas; ett räknat objekt
+  flyttar sina räkningar till **Övrigt**, med en bekräftelse som namnger
+  antalet när räkningar använder det. Borttagning tar bort definitionen, men
+  befintliga mätningar flyttas till vald kategori och antal till **Övrigt**
+  med sina mängder kvar; kategoriborttagning uppdaterar standardkategorin och
+  sparade markeringsvyer, och båda typerna rensar mängdschemafilter.
 - **Fält** – mät- och utrymmesfälten med deras gäller-regler, plus
   fältuppsättningarna. Varje fältuppsättningsrad har **Spara som
   fältuppsättningsverktyg…** för en ögonblicksbild i Verktygslådan, och
@@ -1697,14 +1706,12 @@ Navet har fyra flikar, och varje begrepp har ett hem:
 
 ![Fliken Schema i Mängdning – inställningar med de sparade mängdscheman och åtgärden Nytt mängdschema](screenshots/takeoff-settings-tables.png)
 
-Navet öppnas bredare än de andra inställningsfönstren, eftersom
-objekttabellen har sex kolumner. Kolumnen **Åtgärder** är fäst i högerkanten,
-så kontrollerna för flytta upp, flytta ned och ta bort förblir synliga vid
-varje UI-skala och i ett fönster som är för smalt för hela tabellen: övriga
-kolumner scrollar då i sidled inuti tabellen medan den fästa kolumnen
-behåller sin avskiljare. **Lägg till objekt** behåller sitt namnfält, typ och
-knapp på en rad medan det finns plats och bryter dem ovanför tabellen när
-det inte gör det.
+Navet öppnas bredare än de andra inställningsfönstren så att objekttabellen
+med sex kolumner får plats. Både inställningsfliken och Mängd-arbetsytan
+använder den gemensamma V5-tabellen: kolumnerna scrollar i sidled inuti
+tabellen i ett smalare fönster, och **Åtgärder** står alltid sist på varje
+rad i stället för att vara fäst. **Nytt objekt** och tilläggsraden bryter
+ovanför tabellen när det behövs.
 
 Djuplänkar öppnar navet på rätt flik och rad: ett tomt nycktals **Konfigurera**
 öppnar Nyckeltal på det nyckeltalet (Rum och Area öppnar i stället

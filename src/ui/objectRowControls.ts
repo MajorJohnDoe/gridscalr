@@ -5,8 +5,9 @@ import { showPopover, type PopoverItem } from "./popover";
 
 /**
  * Shared V5 Objects row fragments. Measured rows (settings Objects tab and
- * Mängd lens) and counted rows build the same compact edit row and action
- * cell through these helpers, so aria wiring and edit toggling stay aligned.
+ * Mängd lens) and counted rows build the same edit field, compact edit row and
+ * action cell through these helpers, so aria wiring and edit toggling stay
+ * aligned across both row kinds.
  */
 
 export function objectEditField(label: string, control: HTMLElement, extra: string): HTMLElement {
@@ -80,33 +81,4 @@ export function objectActionsCell(options: {
   moreButton.addEventListener("click", () => showPopover(moreButton, options.menuItems()));
   cell.append(editButton, moreButton);
   return cell;
-}
-
-export function objectEmptyRow(message: string, columns: number): HTMLTableRowElement {
-  const row = el("tr", "takeoff-object-empty");
-  const cell = el("td", "", message);
-  cell.colSpan = columns;
-  row.append(cell);
-  return row;
-}
-
-export function adaptCountedRow(
-  row: HTMLTableRowElement,
-  layout: "lens" | "settings",
-): HTMLTableRowElement {
-  const cells = [...row.children] as HTMLTableCellElement[];
-  const name = el("td", cells[0].className);
-  name.append(...cells[0].childNodes);
-  const label = t(
-    layout === "settings"
-      ? "takeoffSettings.objects.countTypeKind"
-      : "takeoffSettings.objects.counted",
-  );
-  const kind = el("td", "takeoff-object-kind");
-  kind.append(el("span", "d-pill takeoff-object-type", label));
-  const unit = layout === "settings" ? [el("td", "takeoff-object-unit", t("unit.pcs"))] : [];
-  row.replaceChildren(name, kind, ...unit, ...cells.slice(1));
-  row.querySelector("input")?.setAttribute("data-object-control", "name");
-  row.querySelector("select")?.setAttribute("data-object-control", "glyph");
-  return row;
 }
