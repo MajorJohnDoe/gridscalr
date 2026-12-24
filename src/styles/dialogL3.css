@@ -271,9 +271,4 @@
   .d-grid-2 {
     grid-template-columns: minmax(0, 1fr);
   }
-
-  .d-builder-rail {
-    position: static;
-    max-height: none;
-  }
 }

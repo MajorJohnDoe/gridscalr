@@ -379,6 +379,22 @@ describe("V5 dialog tokens and shape contract (#649)", () => {
       block(read("src/styles/toolChestRawSvg.css"), ".d-result-preview .toolchest-raw-preview-img"),
     ).toContain("max-width: 36px;");
   });
+
+  it("keeps the narrow builder rail override after its base rule", () => {
+    const pieces = read("src/styles/dialogL3Pieces.css");
+    const base = pieces.indexOf("\n.d-builder-rail {");
+    const narrow = pieces.indexOf("@media (max-width: 760px)");
+    expect(base).toBeGreaterThan(-1);
+    expect(narrow).toBeGreaterThan(base);
+    const override = /@media \(max-width: 760px\)\s*\{[\s\S]*?\.d-builder-rail\s*\{([^}]*)\}/.exec(
+      pieces,
+    );
+    expect(override?.[1]).toContain("position: static;");
+    expect(override?.[1]).toContain("max-height: none;");
+    expect(read("src/styles/dialogL3.css")).not.toMatch(
+      /@media \(max-width: 760px\)\s*\{[^}]*\.d-builder-rail/,
+    );
+  });
 });
 
 describe("V5 dialog documentation and baseline record (#649)", () => {

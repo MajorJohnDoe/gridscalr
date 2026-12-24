@@ -67,6 +67,13 @@
   overflow: auto;
 }
 
+@media (max-width: 760px) {
+  .d-builder-rail {
+    position: static;
+    max-height: none;
+  }
+}
+
 .d-icon-picker {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(36px, 1fr));

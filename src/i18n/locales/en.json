@@ -3652,7 +3652,7 @@
   "schedules.builder.previewCount": "{shown} of {total} rows",
   "schedules.builder.previewCaption": "Preview of {name}",
   "schedules.builder.sourceAndName": "Source and name",
-  "schedules.builder.sourceHelp": "The table is recalculated from the project's current data. Changing the source resets columns, filters, grouping and totals.",
+  "schedules.builder.sourceHelp": "The table is recalculated from the project's current data. Changing the source resets columns, filters, grouping, sorting and totals.",
   "schedules.builder.nameHelp": "Shown in the table list and in the placed table's heading.",
   "schedules.builder.content": "Content",
   "schedules.builder.summaryGrouped": "Grouped by {field}",
