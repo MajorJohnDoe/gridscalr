@@ -151,9 +151,8 @@ truth for functionality.
   and focus return. **Baseline gap:** the mockup omits the per-set export table,
   import target selector and conflict choice, checksum-failure/skipped-reference
   states, read-only package guidance and empty states; the real manager keeps
-  all of them instead of phantom controls. L4c legacy shell cleanup and
-  drop-host fix are recorded below; L4d dead-CSS cleanup, guide/screenshot
-  recapture and final phase 7 close-out remain.
+  all of them instead of phantom controls. L4c and L4d closed out the legacy
+  cleanup, guides and screenshots (below).
   **Phase 7 L4b (#670) Storage, Help and update-copy flow:** the Storage tab
   uses V5 `.d-head-row`/`.d-section-title`/`.d-lead`, a backend `.d-pill`
   carrying `data-storage`, `.d-notice` warnings/errors/migration notices, three
@@ -179,10 +178,32 @@ truth for functionality.
   chapter list omits the real manager's live budgets/resource warning states,
   six explanatory cards, six shortcut rows and update-copy preview; the real
   manager keeps all real facts/actions and adds no phantom controls or i18n keys.
-  L4c legacy shell cleanup and drop-host fix are recorded below; L4d dead-CSS
-  cleanup, guide/screenshot recapture and final phase 7 close-out remain.
-  `Docs impact: deferred — Manage Tool Chest guide prose and screenshots are
-  owned by phase 7 L4d`.
+  **Phase 7 L4c (#670) legacy cleanup, guides and screenshots:** removed the
+  legacy `.modal-workspace` option, workspace size constants/helper,
+  `dialogWorkspace.css` and the legacy workspace shell branch after grep proof;
+  the manager is solely the shared `.dlg.a-workspace.h-workspace` window, and
+  the manager drag/drop and native-drop bridges now locate that `.dlg` host
+  (previously `.modal`, which left production manager drops without their
+  dialog host). **Phase 7 L4d (#670) dead-CSS cleanup and close-out:** removed
+  the remaining grep-proven dead manager/dialog/raw-SVG selectors
+  (`.d-swatch-row`, `.d-tree-cell`, `.d-seg-form`, `.d-preflight-row-detail`,
+  `.d-preflight-actions`, `.d-preview-frame`, `.toolchest-manager-tabs`,
+  `.toolchest-manager-row`, `.toolchest-manager-set`,
+  `.toolchest-manager-actions`, `.mgr-table-simple:not(.d-table)`,
+  `.mgr-table:not(.d-table)`, `.mgr-secondary-intro`, `.mgr-intro-ic`,
+  `.mgr-simple-note`, `.mgr-note-ic`, `.mgr-storage-info-ic`,
+  `.mgr-table th.mgr-col-actions`, `.toolchest-raw-file-list`,
+  `.toolchest-raw-warning-list`, `.toolchest-raw-preview-placeholder`) only
+  after grep proof; live `.mgr-*`,
+  `.ws-*`, `.storage-*`, `.help-*`, `data-*`, `.toolchest-manager-list` and
+  legacy `.modal` surfaces remain. User guide en/sv describes the workspace
+  shell, Import & export, Project package, Storage and Help surfaces; added and
+  recaptured the Manage Tool Chest screenshot en/sv with the manifest;
+  architecture, README, dialog guidelines and this record updated. **Known
+  gaps:** `ui/storagePanel.ts` still exports/tested code with no production
+  caller pending a separate decision; P3 follow-ups are tracked in #659; legacy
+  `.modal` remains the compatibility fallback for non-inventory surfaces. The
+  pair 1.0 reference is complete on V5; **Docs impact:** none deferred.
 - **1.1 Mängd (1080×700, 6 lenses):** `takeoffDialog` + `dialogHost`
   (`extraWide`, `.takeoff-dialog-modal`); lenses Översikt, Objekt, Fält,
   Schema, Nyckeltal, Beställning. Overview renders summary cards (built-in +
@@ -963,7 +984,7 @@ screenshots for migrated dialogs are owned by L4.**
 | 3.7 Duplicera sida | `.duplicate-page-window` = `.dlg.a-form` 540, plus `.duplicate-page-window-bulk`; `.d-field` name and `.d-check` options | Single body keeps note → name field → options card (copy-name/scale/markups) → info note; bulk keeps note → options card (including the restored copy-name checkbox) → info note. Note with old/new page, default name focus/select, copy-name disabling name, copy-scale disabled with named tooltip when uncalibrated, copy-markup default off, validation/options/null on cancel, bulk count/first-last note and no name field preserved. No invented scale value is shown. | `dialogL3EditorsParity.test.ts`, `dialogL3ReviewFixes.test.ts`, `dialogPresentation.test.ts`; browser smoke/a11y/touch/verify |
 | 3.8 Linjetyper + I/O-skena | `.line-type-dialog-window` and `.rail-dialog-window` = `.dlg.a-std` 720 with `.line-type-search` wired `.d-search` and `.line-type-toolbar` | V5 restores wired search + `Färgkod` colour text/eyedropper; inline names/colour/width 0.3–20/style, add defaults, remove disabled for last row, non-empty validation and one mutation preserving/selecting active line type retained. Rail presets, row labels/legends, up/down, remove-last, add row, badges/legend checks, empty-label validation and one undo preserved. Media-class tags/selected-row model were not invented (no model support). | `dialogL3EditorsParity.test.ts`, `dialogL3FormsParity.test.ts`, `takeoffSettingsUi.test.ts`, `dialogPresentation.test.ts`; browser smoke/a11y/touch/verify |
 | 3.9 Bladfält | `.sheet-fields-dialog-window` = `.dlg.a-std` 720 with card sections, revisions 4×4 grid and horizontally scrolling 1320 px table grid; revision/table aria labels resolve localized labels | Paper select callback, project/logo/details, title block, revisions grid, dynamic table grid, 500-char limits, Apply single mutation, missing-template warning and Cancel no-write preserved. **Intentional V5 transformation:** read-only Skala is now a derived `.sheet-fields-scale-row` showing the page calibration ratio or `unit.notCalibrated` with lock icon and `scaleDerived` pill, replacing the mockup's static field. Revision field labels name localized Bet./Rev./Datum/Sign labels and table field labels name the localized column (en/sv), never raw keys or bare column numbers. | `sheetDocument.test.ts`, `sheetTemplate.test.ts`, `dialogL3EditorsParity.test.ts`; browser a11y/touch/verify |
-| 3.10 Verktygsset | `.toolchest-set-editor-window` = `.dlg.a-form` 540, `.d-icon-option` radiogrid, `.d-swatch-row`, `.d-choice` home cards with folder/monitor icons | Required name/max, icon radio group labels/selected state, colour presets/custom, trimmed deduped tags max 12, description max 500, home choice cards replacing Hem select for the same Project/computer options (project disabled with hint when unavailable), edit mode hides home and uses Save verb, focus name, delete confirm naming owner/count/images preserved. | `toolChestManager.test.ts`, `toolChestManagerDrop.test.ts`, `toolChestUi.test.ts`, `dialogL3FormsParity.test.ts`; browser a11y/touch/verify |
+| 3.10 Verktygsset | `.toolchest-set-editor-window` = `.dlg.a-form` 540, `.d-icon-option` radiogrid, `.d-color-swatches`, `.d-choice` home cards with folder/monitor icons | Required name/max, icon radio group labels/selected state, colour presets/custom, trimmed deduped tags max 12, description max 500, home choice cards replacing Hem select for the same Project/computer options (project disabled with hint when unavailable), edit mode hides home and uses Save verb, focus name, delete confirm naming owner/count/images preserved. | `toolChestManager.test.ts`, `toolChestManagerDrop.test.ts`, `toolChestUi.test.ts`, `dialogL3FormsParity.test.ts`; browser a11y/touch/verify |
 | 3.11 Verktygsnamn, tagg och underkategori | `.toolchest-rename-tool-window`, `.toolchest-add-tag-window`, `.toolchest-new-group-window`, `.toolchest-rename-group-window` = `.dlg.a-form` 540 | Single/two-field forms with focused name, max lengths, placeholders, tag hyphenation/rejection of empty/existing/limit, existing-tags `d-notice`, fresh target revalidation, localized validation and outcome toasts preserved. | `toolChestManager.test.ts`, `toolChestUi.test.ts`, `dialogPresentation.test.ts`; browser a11y/touch/verify |
 | 3.12 Kopiera/flytta verktyg | `.mgr-transfer-window` + `.mgr-transfer-conflict-window`, `.mgr-group-picker-window`, `.mgr-reorder-window`, `.toolchest-set-copy-window` + `.toolchest-set-copy-conflict-window` = `.dlg.a-form` 540 | Grouped homes, `.d-choice` target rows with current-set disabled badge, live copy/move note with undo semantics, target validation, conflict choice dialog, group picker/reorder, set-copy conflict, cross-home copy vs same-home move, project one-undo and toasts preserved. No inline new-set/new-group field was invented beyond the real target options. | `toolChestManager.test.ts`, `toolChestManagerDrop.test.ts`, `toolChestUi.test.ts`, `dialogPresentation.test.ts`; browser a11y/touch/verify |
 | 3.13 Spara som verktyg + varianter | `.toolchest-selection-save-dialog`, `.toolchest-save-dialog-window`, `.toolchest-update-tool-window`, `.toolchest-add-to-set-window`, `.toolchest-fieldset-save-dialog`, `.toolchest-fieldset-apply-modal`, `.toolchest-image-results-window`, `.toolchest-svg-results-window` = `.dlg.a-form`/`.dlg.a-std` | Unsupported/mixed/hidden selection guards before form, type badge/summary, set select/new-set home choice cards with folder/monitor icons/both-homes check/token row/mode radios/copy hints, update-from-selection and add-to-set variants, field-set save/apply/conflict (blocker notices keep `role="alert"`), image/SVG per-file result statuses, read-only/local write rules and one undo preserved. Raw SVG fallback confirmation stays legacy `.modal` (pair 5.9, later layer); its result dialog is `.dlg.a-std`. | `toolChestSelectionUi.test.ts`, `toolChestImageUi.test.ts`, `toolChestSvgUi.test.ts`, `toolChestFieldSetUi.test.ts`, `toolChestRawSvgUi.test.ts`, `toolChestManager.test.ts`; browser a11y/touch/verify |
@@ -1274,8 +1295,8 @@ fallback for non-inventory surfaces.
 - **Tests and docs:** `tests/dialogHost.test.ts`,
   `tests/toolChestManager.test.ts` and `tests/toolChestManagerDrop.test.ts`
   updated for the removal and chrome coverage; README, architecture, dialog
-  guidelines and this record updated. L4d dead-CSS cleanup, guide prose and
-  screenshot recapture and final phase 7 close-out remain.
+  guidelines and this record updated. The L4d dead-CSS cleanup, guide prose,
+  screenshot recapture and final phase 7 close-out followed in #670 (below).
 - **Verification (L4c):** focused Vitest 4 files / 84 tests pass (7-file
   dialog/manager suite 107 tests); `check:local` 18/18 (unit 351 files / 4170
   tests, robustness 120, build); `check:affected` 11/11 (browser smoke, tabs,
@@ -1285,4 +1306,40 @@ fallback for non-inventory surfaces.
   accepted, performance budget, Rust 226 tests). Reliability checklist
   triggered `ui-dialog-theme` and `agent-workflow-gates`, both covered by the
   gates above. Machine-readable evidence lines are in the L4c commit/PR.
+
+### Dialog V5 phase 7 L4d (#670) — dead-CSS cleanup, guides/screenshots and phase 7 close-out
+
+**Status:** 2026-12-24 · branch `feat/toolchest-v5-l4d` · base `origin/main`
+`99f546f1` · no schema, model, project-file, default, save, source or undo
+semantics changed. All 40 Före/Efter pairs use `.dlg`; the phase 7 reference
+pair 1.0 is complete on V5.
+
+- **Dead-CSS cleanup:** grep across `src/`, `tests/`, `scripts/` and docs proved
+  the remaining selectors had no live emitter or caller, so the dead manager/
+  dialog/raw-SVG rules were removed from `dialogL3Pieces.css`,
+  `toolChestDialogs.css`, `toolChestManagerBulk.css`,
+  `toolChestManagerCards.css`, `toolChestManagerHelp.css`,
+  `toolChestManagerPanels.css`, `toolChestManagerStorage.css`,
+  `toolChestManagerTable.css` and `toolChestRawSvg.css`; live `.mgr-*`, `.ws-*`,
+  `.storage-*`, `.help-*`, `data-*`, `.toolchest-manager-list`, legacy `.modal`
+  fallback and compatibility selectors in `dialogL3Pieces.css` and
+  `dialogL3Compat.css` remain. Focused CSS/DOM contract tests updated.
+- **Docs and screenshots:** the documentation capture flow now seeds the Tool
+  Chest and opens the Manage Tool Chest workspace; the new `tool-chest-manager.png`
+  and `sv/tool-chest-manager.png` captures were added to
+  `docs/screenshots/manifest.json` (unrelated screenshot churn restored).
+  `docs/user-guide.md` and `docs/user-guide.sv.md` describe the
+  shared V5 manager header/footer, Library, Import & export, Project package,
+  Storage and Help surfaces; architecture, README, dialog guidelines and this
+  record are consistent.
+- **Known gaps:** `ui/storagePanel.ts` remains exported/tested with no
+  production caller pending a separate decision; P3 follow-ups are tracked in
+  #659; legacy `.modal` remains the compatibility fallback for non-inventory
+  surfaces. Nothing is deferred from the pair 1.0 guides or screenshots.
+- **Verification:** focused Vitest suites, `test:docs-capture` and
+  `test:docs-capture:sv`, `docs:capture` and `docs:capture:sv`, `test:a11y`,
+  `test:touch-targets`, `test:ui-scale`, `test:visual`, `check:local`,
+  `check:affected`, `check:full` and
+  `node scripts/reliability-checklist.mjs --base origin/main` passed on the L4d
+  candidate; machine-readable evidence lines are in the L4d head commit/PR.
 

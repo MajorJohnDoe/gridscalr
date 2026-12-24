@@ -529,6 +529,19 @@ export const shots = [
         "En CSV från Excel kontrolleras i en provkörning innan en bekräftad import tillämpas i ett enda ångrasteg.",
     },
   },
+  {
+    file: "tool-chest-manager.png",
+    title: "Manage Tool Chest",
+    alt: "The GridScalr Manage Tool Chest workspace dialog on the Library tab with both homes and a set in the filter tree, gallery cards for image, SVG and selection tools, and the inspector.",
+    description:
+      "One movable workspace window manages sets, subgroups, tools, imports, exports, packages, storage and help with the shared V5 dialog layout.",
+    sv: {
+      title: "Hantera verktygslådan",
+      alt: "Arbetsdialogen Hantera verktygslådan i GridScalr på fliken Bibliotek med båda hemmen och ett set i filträdet, portföljkort för bild-, SVG- och urvalsverktyg samt inspektören.",
+      description:
+        "Ett flyttbart arbetsfönster hanterar set, undergrupper, verktyg, import, export, paket, lagring och hjälp med den gemensamma V5-dialoglayouten.",
+    },
+  },
 ];
 
 /** Flat manifest entries for one locale: English by default, the `sv` strings for `sv`. */

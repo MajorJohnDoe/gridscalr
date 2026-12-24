@@ -195,11 +195,6 @@
   gap: 6px;
 }
 
-.mgr-storage-info-ic {
-  display: inline-flex;
-  color: var(--text-subtle);
-}
-
 .mgr-storage-summary-note {
   color: var(--dialog-text-3);
 }

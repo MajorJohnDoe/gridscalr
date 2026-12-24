@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-24T05:13:49.827Z",
+  "generatedAt": "2026-12-24T13:53:53.979Z",
   "appVersion": "1.1.0",
-  "sourceFingerprint": "b38cfdd368706ee278812d44dfe6afcecb103b8ec041bef20fbe87d2f173bf16",
+  "sourceFingerprint": "d4271176757030b825c1587859a0503845b3aa553ff165fa4af26d04c4e8dee6",
   "viewport": {
     "width": 1920,
     "height": 1080
@@ -259,6 +259,12 @@
       "title": "Takeoff table CSV import",
       "alt": "The GridScalr Import takeoff table CSV dialog with a changed row, before and after values, unchanged rows and the apply action.",
       "description": "A CSV from Excel is checked in a dry run before one confirmed import is applied as one undo step."
+    },
+    {
+      "file": "tool-chest-manager.png",
+      "title": "Manage Tool Chest",
+      "alt": "The GridScalr Manage Tool Chest workspace dialog on the Library tab with both homes and a set in the filter tree, gallery cards for image, SVG and selection tools, and the inspector.",
+      "description": "One movable workspace window manages sets, subgroups, tools, imports, exports, packages, storage and help with the shared V5 dialog layout."
     }
   ],
   "locales": {
@@ -515,6 +521,12 @@
           "title": "CSV-import av m\u00e4ngdtabell",
           "alt": "Dialogen Importera m\u00e4ngdschema-CSV i GridScalr med en \u00e4ndrad rad, v\u00e4rden f\u00f6re och efter, of\u00f6r\u00e4ndrade rader och till\u00e4mpa\u00e5tg\u00e4rden.",
           "description": "En CSV fr\u00e5n Excel kontrolleras i en provk\u00f6rning innan en bekr\u00e4ftad import till\u00e4mpas i ett enda \u00e5ngrasteg."
+        },
+        {
+          "file": "sv/tool-chest-manager.png",
+          "title": "Hantera verktygsl\u00e5dan",
+          "alt": "Arbetsdialogen Hantera verktygsl\u00e5dan i GridScalr p\u00e5 fliken Bibliotek med b\u00e5da hemmen och ett set i filtr\u00e4det, portf\u00f6ljkort f\u00f6r bild-, SVG- och urvalsverktyg samt inspekt\u00f6ren.",
+          "description": "Ett flyttbart arbetsf\u00f6nster hanterar set, undergrupper, verktyg, import, export, paket, lagring och hj\u00e4lp med den gemensamma V5-dialoglayouten."
         }
       ]
     }

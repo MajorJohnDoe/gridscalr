@@ -1,45 +1,9 @@
 /* Verktygslådan dialogs, editor, manager and armed-chip styles (ADR 0018). */
 
-.toolchest-manager-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.toolchest-manager-tabs .is-active {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-}
-
 .toolchest-manager-list {
   display: flex;
   flex-direction: column;
   gap: 6px;
-}
-
-.toolchest-manager-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 8px;
-  border: 1px solid var(--border-soft, var(--border));
-  border-radius: var(--radius);
-  background: var(--dialog-panel, var(--surface-raised));
-}
-
-.toolchest-manager-set {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-}
-
-.toolchest-manager-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
 }
 
 .toolchest-armed-chip {
