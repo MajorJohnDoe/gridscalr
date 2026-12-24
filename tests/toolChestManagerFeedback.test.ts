@@ -100,6 +100,49 @@ describe("Tool Chest manager review feedback styles", () => {
     expect(transfer).toContain('"d-choice-icon mgr-set-icon"');
   });
 
+  it("aligns gallery, table, group and state styles with V5 tokens, radii and primitives", () => {
+    const gallery = readCss("src/styles/toolChestManagerGallery.css");
+    expect(block(gallery, ".mgr-tool-card")).toContain("border-radius: var(--radius-card);");
+    expect(block(gallery, ".mgr-card-thumb")).toContain("height: 100px;");
+    expect(block(gallery, ".mgr-group-bar .mgr-group-count")).toContain("var(--radius-pill)");
+    const cards = readCss("src/styles/toolChestManagerCards.css");
+    expect(block(cards, ".mgr-table-wrap.d-table-wrap")).toContain(
+      "border-radius: var(--radius-card);",
+    );
+    expect(block(cards, ".mgr-table-wrap")).toContain("border-radius: 10px;");
+    expect(block(cards, ".mgr-table-wrap")).toContain("overflow: auto;");
+    expect(block(cards, ".mgr-home-badge")).toContain("border-radius: 999px;");
+    expect(block(cards, ".mgr-home-badge")).toContain("color: var(--text-muted);");
+    expect(cards).toContain(
+      ".mgr-home-mini {\n  font-size: 10px;\n  color: var(--dialog-text-3);\n}",
+    );
+    expect(block(cards, ".mgr-tool-table thead th")).toContain("background: var(--dialog-head);");
+    expect(cards).toContain(".mgr-table:not(.d-table)");
+    const table = readCss("src/styles/toolChestManagerTable.css");
+    expect(block(table, ".mgr-table-footer-note")).toContain("color: var(--dialog-text-3);");
+    const bulk = readCss("src/styles/toolChestManagerBulk.css");
+    expect(block(bulk, ".mgr-table-simple:not(.d-table) th")).toContain("padding: 6px 8px;");
+    expect(block(bulk, ".mgr-table-simple:not(.d-table) th")).toContain(
+      "color: var(--text-subtle);",
+    );
+    expect(block(bulk, ".mgr-table-simple:not(.d-table) td")).toContain("padding: 7px 8px;");
+    expect(block(bulk, ".mgr-table-simple:not(.d-table) td")).toContain(
+      "border-bottom: 1px solid color-mix(in srgb, var(--text-primary) 8%, transparent);",
+    );
+    expect(block(bulk, ".mgr-table-simple:not(.d-table) td")).toContain(
+      "color: var(--text-muted);",
+    );
+    expect(block(bulk, ".mgr-empty-dropzone")).toContain("border-radius: var(--radius-card);");
+    expect(block(bulk, ".mgr-no-results,\n.mgr-no-sets-main")).toContain(
+      "background: var(--dialog-inset);",
+    );
+    expect(block(bulk, ".mgr-empty-group-chip")).toContain("border-radius: var(--radius-card);");
+    const states = readCss("src/styles/toolChestManagerStates.css");
+    expect(block(states, ".mgr-no-results strong,\n.mgr-no-sets-main h3")).toContain(
+      "font-size: 13px;",
+    );
+  });
+
   it("uses only semantic theme tokens across manager stylesheets", () => {
     const dir = resolve(root, "src", "styles");
     const files = readdirSync(dir).filter(

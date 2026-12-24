@@ -216,6 +216,6 @@
 /* ---------- Gallery cards, group headers, table ---------- */
 
 .mgr-group-section {
-  margin-bottom: 13px;
-  border-radius: 10px;
+  margin-bottom: 14px;
+  border-radius: var(--radius-card);
 }

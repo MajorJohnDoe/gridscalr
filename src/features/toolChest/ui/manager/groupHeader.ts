@@ -39,7 +39,7 @@ export function buildGroupBar(
   if (!real) {
     bar.append(
       el("span", "mgr-group-name", name),
-      el("span", "mgr-group-count", String(section.tools.length)),
+      el("span", "mgr-group-count d-pill is-neutral", String(section.tools.length)),
       el("span", "mgr-group-hint", t("toolChest.mgr.groupBar.dropHint")),
     );
     return { bar };
@@ -54,7 +54,7 @@ export function buildGroupBar(
   grip.setAttribute("aria-hidden", "true");
   const collapse = el(
     "button",
-    `mgr-collapse-btn${collapsed ? " is-collapsed" : ""}`,
+    `mgr-collapse-btn d-iconbtn${collapsed ? " is-collapsed" : ""}`,
   ) as HTMLButtonElement;
   collapse.type = "button";
   collapse.dataset.collapse = gid;
@@ -69,7 +69,7 @@ export function buildGroupBar(
     event.stopPropagation();
     ctx.toggleGroupCollapsed(gid);
   });
-  const menu = el("button", "mgr-group-menu-btn") as HTMLButtonElement;
+  const menu = el("button", "mgr-group-menu-btn d-iconbtn") as HTMLButtonElement;
   menu.type = "button";
   menu.dataset.groupMenu = gid;
   const menuLabel = t("toolChest.mgr.groupMenuAria", { name });
@@ -85,7 +85,7 @@ export function buildGroupBar(
     grip,
     collapse,
     el("span", "mgr-group-name", name),
-    el("span", "mgr-group-count", String(section.tools.length)),
+    el("span", "mgr-group-count d-pill is-neutral", String(section.tools.length)),
     el("span", "mgr-group-hint", t("toolChest.mgr.groupBar.dropHint")),
     menu,
   );

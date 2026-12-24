@@ -89,6 +89,28 @@ truth for functionality.
   bulk bar, inspector, secondary panels, manager subdialogs, legacy CSS removal,
   guides and screenshots remain L3–L4; full phase 7 V5 parity is not claimed in
   L2.
+  **Phase 7 L3a (#670) gallery, table, group and state surfaces:** inventory
+  cards use `.ws-card`/`.ws-preview`/`.ws-card-body`, `.d-pill` type badges,
+  `.d-iconbtn` overflow/favourite controls and V5 selection/focus/hover/radius
+  tokens; the table view uses `.d-table-wrap`/`.d-table`, `.d-thumb`, `scope`
+  column headers, V5 row/group/selection/checkbox/action/footer styling and
+  keeps sorting, checkbox/shift-range selection, Enter/Space/context-menu,
+  drag/drop and native file-drop hooks. Group headers/sections, collapsed and
+  empty subgroup drops, counts, empty-set dropzone/actions/limits/group chips,
+  no-results and no-sets states use `.d-empty`/`.d-empty-icon`/`.d-btn`/
+  `.d-pill` primitives and tokens while keeping every real action, aria/title,
+  read-only rule and `.mgr-*` hook used by drag/drop, scripts and tests.
+  **Baseline gap:** the static mockup shows a simplified gallery without
+  selection checkboxes, overflow menus, group headers/sections, table view,
+  empty-group drop targets or the empty/no-results/no-sets states; the real
+  manager keeps all of them instead of phantom mockup-only controls. L4-owned
+  secondary-panel simple tables, the shared table wrapper and home badge remain
+  on their prior styles; only the Library gallery, table and states are
+  restyled. Bulk bar and inspector content (L3b), secondary panels, subdialogs,
+  legacy CSS removal, guides and screenshots (L4) and full phase 7 V5 parity
+  remain.
+  `Docs impact: deferred — Manage Tool Chest guide prose and screenshots are
+  owned by phase 7 L4`.
 - **1.1 Mängd (1080×700, 6 lenses):** `takeoffDialog` + `dialogHost`
   (`extraWide`, `.takeoff-dialog-modal`); lenses Översikt, Objekt, Fält,
   Schema, Nyckeltal, Beställning. Overview renders summary cards (built-in +

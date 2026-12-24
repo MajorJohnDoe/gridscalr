@@ -45,18 +45,18 @@ export function renderEmptySet(
   host.replaceChildren();
   const root = el("div", "mgr-empty-state");
   const readOnly = ctx.isReadOnly(home);
-  const zone = el("div", "mgr-empty-dropzone") as HTMLElement;
+  const zone = el("div", "mgr-empty-dropzone d-empty") as HTMLElement;
   zone.dataset.dropHome = home;
   zone.dataset.dropSetId = set.id;
   zone.dataset.dropGroupId = "";
-  const edIcon = el("div", "mgr-ed-icon") as HTMLElement;
+  const edIcon = el("div", "mgr-ed-icon d-empty-icon") as HTMLElement;
   edIcon.innerHTML = icon("upload", 22);
   edIcon.setAttribute("aria-hidden", "true");
   const title = el("h3", "", t("toolChest.mgr.emptyTitle"));
   const intro = el("p", "mgr-empty-intro");
   intro.append(el("span", "", t("toolChest.mgr.emptyIntro", { name: set.name })), homeBadge(home));
   const actions = el("div", "mgr-empty-actions");
-  const pickAny = el("button", "btn btn-primary") as HTMLButtonElement;
+  const pickAny = el("button", "d-btn is-primary") as HTMLButtonElement;
   pickAny.type = "button";
   pickAny.dataset.pick = "any";
   pickAny.innerHTML = icon("upload", 14);
@@ -65,7 +65,7 @@ export function renderEmptySet(
     event.stopPropagation();
     if (!readOnly) pickFiles(ctx, home, set, "any");
   });
-  const pickSvg = el("button", "btn") as HTMLButtonElement;
+  const pickSvg = el("button", "d-btn") as HTMLButtonElement;
   pickSvg.type = "button";
   pickSvg.dataset.pick = "svg";
   pickSvg.textContent = t("toolChest.mgr.pickSvg");
@@ -73,7 +73,7 @@ export function renderEmptySet(
     event.stopPropagation();
     if (!readOnly) pickFiles(ctx, home, set, "svg");
   });
-  const pickImage = el("button", "btn") as HTMLButtonElement;
+  const pickImage = el("button", "d-btn") as HTMLButtonElement;
   pickImage.type = "button";
   pickImage.dataset.pick = "image";
   pickImage.textContent = t("toolChest.mgr.pickImage");
@@ -85,7 +85,7 @@ export function renderEmptySet(
   pickSvg.disabled = readOnly;
   pickImage.disabled = readOnly;
   actions.append(pickAny, pickSvg, pickImage);
-  const limit = el("p", "mgr-limit-note", t("toolChest.mgr.emptyLimits"));
+  const limit = el("p", "mgr-limit-note d-hint", t("toolChest.mgr.emptyLimits"));
   zone.append(edIcon, title, intro, actions, limit);
   const openPicker = () => {
     if (!readOnly) pickFiles(ctx, home, set, "any");
@@ -97,7 +97,7 @@ export function renderEmptySet(
   root.append(zone);
 
   const links = el("div", "mgr-empty-links");
-  const saveSelection = el("button", "btn ghost btn-small") as HTMLButtonElement;
+  const saveSelection = el("button", "d-btn is-ghost is-small") as HTMLButtonElement;
   saveSelection.type = "button";
   saveSelection.dataset.action = "empty-save-selection";
   saveSelection.innerHTML = icon("copy", 14);
@@ -108,14 +108,14 @@ export function renderEmptySet(
       if (changed) ctx.refresh();
     });
   });
-  const addGroup = el("button", "btn ghost btn-small") as HTMLButtonElement;
+  const addGroup = el("button", "d-btn is-ghost is-small") as HTMLButtonElement;
   addGroup.type = "button";
   addGroup.dataset.action = "empty-add-group";
   addGroup.innerHTML = icon("plus", 14);
   addGroup.append(el("span", "", t("toolChest.mgr.emptyGroupAction")));
   addGroup.disabled = readOnly;
   addGroup.addEventListener("click", () => void createGroupAction(ctx, home, set.id));
-  const importButton = el("button", "btn ghost btn-small") as HTMLButtonElement;
+  const importButton = el("button", "d-btn is-ghost is-small") as HTMLButtonElement;
   importButton.type = "button";
   importButton.dataset.action = "empty-import";
   importButton.innerHTML = icon("download", 14);
@@ -151,11 +151,11 @@ export function renderEmptySet(
 }
 
 export function renderNoResults(ctx: ManagerContext, host: HTMLElement, set: ToolSet): void {
-  const root = el("div", "mgr-no-results");
-  const glyph = el("div", "mgr-nr-icon") as HTMLElement;
+  const root = el("div", "mgr-no-results d-empty");
+  const glyph = el("div", "mgr-nr-icon d-empty-icon") as HTMLElement;
   glyph.innerHTML = icon("search", 22);
   glyph.setAttribute("aria-hidden", "true");
-  const clear = el("button", "btn btn-small") as HTMLButtonElement;
+  const clear = el("button", "d-btn is-small") as HTMLButtonElement;
   clear.type = "button";
   clear.dataset.action = "clear-filters";
   clear.textContent = t("toolChest.mgr.clearFilters");

@@ -1,5 +1,5 @@
 .mgr-table-group-select:disabled {
-  opacity: 0.75;
+  opacity: 0.45;
   cursor: default;
 }
 
@@ -13,27 +13,33 @@
   min-height: 24px;
   padding: 0;
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--radius-control);
   background: transparent;
-  color: var(--text-subtle);
+  color: var(--dialog-text-3);
   cursor: pointer;
 }
 
 .mgr-table-star:hover:not(:disabled),
 .mgr-table-more:hover {
-  background: var(--hover-soft);
-  color: var(--text-primary);
+  background: var(--dialog-hover);
+  color: var(--dialog-text);
 }
 
 .mgr-table-star.is-fav {
-  color: var(--status-warning);
+  color: var(--dialog-warn);
+}
+
+.mgr-table-star:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 
 .mgr-table-actions {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 1px;
+  flex-wrap: nowrap;
+  gap: 2px;
   white-space: nowrap;
 }
 
@@ -46,16 +52,18 @@
 }
 
 .mgr-empty-group-row td {
-  padding: 11px 10px;
-  border-bottom: 1px dashed color-mix(in srgb, var(--text-primary) 14%, transparent);
-  color: var(--text-subtle);
-  font-size: 11px;
+  padding: 10px;
+  border-bottom: 1px dashed var(--dialog-border-strong);
+  color: var(--dialog-text-3);
+  font-size: 11.5px;
+  line-height: 1.4;
   text-align: center;
 }
 
-.mgr-empty-group-row.is-drop td {
-  background: var(--accent-soft);
-  color: var(--accent);
+.mgr-empty-group-row.is-drop td,
+.mgr-empty-group-row.is-file-drop td {
+  background: var(--dialog-accent-soft);
+  color: var(--dialog-accent);
 }
 
 .mgr-table-footer-note {
@@ -64,8 +72,9 @@
   flex-wrap: wrap;
   gap: 10px;
   padding: 8px 2px 0;
-  color: var(--text-subtle);
+  color: var(--dialog-text-3);
   font-size: 10.5px;
+  line-height: 1.4;
 }
 
 .mgr-num {
@@ -77,14 +86,15 @@
 .mgr-set-row.is-drop,
 .mgr-tool-card.is-drop,
 .mgr-group-head.is-drop,
+.mgr-group-bar.is-drop,
 .mgr-group-empty-drop.is-drop,
 .mgr-tree-group-row.is-drop,
 .mgr-empty-group-chip.is-drop,
 .mgr-empty-dropzone.is-drop,
 .mgr-group-section.is-drop {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  box-shadow: inset 0 0 0 1px var(--accent);
+  border-color: var(--dialog-accent);
+  background: var(--dialog-accent-soft);
+  box-shadow: inset 0 0 0 1px var(--dialog-accent);
 }
 
 /* ---------- Bulk bar, inspector ---------- */
