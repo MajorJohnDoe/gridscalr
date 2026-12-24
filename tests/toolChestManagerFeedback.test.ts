@@ -16,15 +16,18 @@ function block(css: string, selector: string): string {
 }
 
 describe("Tool Chest manager review feedback styles", () => {
-  it("spaces every inspector action row and column consistently", () => {
+  it("spaces every inspector action row and footer consistently", () => {
     const css = readCss("src/styles/toolChestManagerInspector.css");
     const actions = block(css, ".mgr-insp-actions");
     expect(actions).toContain("gap: 6px;");
-    expect(actions).toMatch(/margin-top:\s*9px;/);
+    expect(actions).toContain("margin-top: 0;");
     expect(block(css, ".mgr-insp-extras")).toMatch(/margin-top:\s*6px;/);
     const danger = block(css, ".mgr-insp-danger");
     expect(danger).toMatch(/margin-top:\s*14px;/);
     expect(danger).toMatch(/padding-top:\s*11px;/);
+    expect(block(css, ".mgr-insp-danger .d-btn")).toContain("width: 100%;");
+    expect(block(css, ".mgr-insp-head-main")).toContain("flex-direction: column;");
+    expect(css).toContain(".mgr-inspector .ws-insp-actions");
   });
 
   it("keeps the active parent set quiet while the active child group carries the accent", () => {
@@ -141,6 +144,36 @@ describe("Tool Chest manager review feedback styles", () => {
     expect(block(states, ".mgr-no-results strong,\n.mgr-no-sets-main h3")).toContain(
       "font-size: 13px;",
     );
+  });
+
+  it("aligns bulk bar and inspector surfaces with V5 tokens, radii and primitives", () => {
+    const table = readCss("src/styles/toolChestManagerTable.css");
+    expect(block(table, ".mgr-inspector")).toContain("flex-direction: column;");
+    expect(block(table, ".mgr-inspector")).toContain("background: var(--dialog-side);");
+    expect(block(table, ".mgr-bulk-bar")).toContain("background: var(--dialog-panel);");
+    expect(block(table, ".mgr-bulk-bar")).toContain("border-top: 1px solid var(--dialog-border);");
+    expect(block(table, ".mgr-bulk-count strong")).toContain("font-variant-numeric: tabular-nums;");
+    expect(block(table, ".mgr-home-card")).toContain("border-radius: var(--radius-card);");
+    expect(block(table, ".mgr-home-card")).toContain("background: var(--dialog-panel);");
+    const inspector = readCss("src/styles/toolChestManagerInspector.css");
+    expect(block(inspector, ".mgr-insp-head-main")).toContain("flex-direction: column;");
+    expect(block(inspector, ".mgr-insp-head .mgr-insp-section-title")).toContain("margin: 0;");
+    expect(block(inspector, ".mgr-inspector .ws-insp-actions")).toContain("gap: 0;");
+    expect(block(inspector, ".mgr-insp-select")).toContain("border-radius: var(--radius-control);");
+    expect(block(inspector, ".mgr-tag-add")).toContain("border-radius: var(--radius-pill);");
+    expect(block(inspector, ".mgr-kv .ws-meta-row")).toContain(
+      "grid-template-columns: minmax(64px, auto) minmax(0, 1fr);",
+    );
+    expect(block(inspector, ".mgr-insp-multi-item.is-lead")).toContain(
+      "box-shadow: inset 2px 0 0 var(--dialog-accent);",
+    );
+    const bulk = readCss("src/styles/toolChestManagerBulk.css");
+    expect(block(bulk, ".mgr-insp-multi-name")).toContain("color: var(--dialog-text);");
+    expect(bulk).not.toContain(".mgr-lead-badge {");
+    const states = readCss("src/styles/toolChestManagerStates.css");
+    expect(block(states, ".mgr-insp-empty")).toContain("padding: 18px 12px;");
+    const manager = readCss("src/styles/toolChestManager.css");
+    expect(block(manager, ".mgr-link-btn")).toContain("border-radius: var(--radius-control);");
   });
 
   it("uses only semantic theme tokens across manager stylesheets", () => {

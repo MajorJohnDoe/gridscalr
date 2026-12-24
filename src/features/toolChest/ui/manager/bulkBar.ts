@@ -32,7 +32,7 @@ export function renderBulkBar(
   if (tools.length < 2) return;
   const readOnly = ctx.isReadOnly(home);
   const bar = el("div", "mgr-bulk-bar is-open");
-  const count = el("div", "mgr-bulk-count");
+  const count = el("div", "mgr-bulk-count d-pill is-accent");
   const strong = el("strong", "", String(tools.length));
   count.append(strong, el("span", "", t("toolChest.mgr.bulk.selected", { count: tools.length })));
 
@@ -40,7 +40,7 @@ export function renderBulkBar(
     label: string,
     iconName: string,
     run: () => void,
-    className = "btn btn-small",
+    className = "d-btn is-small",
     disabled = false,
   ): HTMLButtonElement => {
     const btn = el("button", className) as HTMLButtonElement;
@@ -56,7 +56,7 @@ export function renderBulkBar(
     t("toolChest.mgr.toolMenu.move"),
     "move",
     () => void transferToolsAction(ctx, "move", tools),
-    "btn btn-small",
+    "d-btn is-small",
     readOnly,
   );
   const canMoveBefore = set.tools.some((entry) => !ctx.state.selectedToolIds.has(entry.id));
@@ -64,7 +64,7 @@ export function renderBulkBar(
     t("toolChest.mgr.toolMenu.moveBefore"),
     "list",
     () => void moveToolsBeforeAction(ctx, home, set.id, tools),
-    "btn btn-small",
+    "d-btn is-small",
     readOnly || !canMoveBefore,
   );
   const copy = button(
@@ -78,7 +78,7 @@ export function renderBulkBar(
 
   const groups = orderedGroups(set.groups);
   const someGrouped = tools.some((tool) => Boolean(tool.groupId));
-  const select = el("select", "mgr-pill-select mgr-bulk-group") as HTMLSelectElement;
+  const select = el("select", "d-select mgr-bulk-group") as HTMLSelectElement;
   select.dataset.bulk = "group-select";
   select.setAttribute("aria-label", t("toolChest.mgr.bulk.groupLabel"));
   const placeholder = document.createElement("option");
@@ -115,7 +115,7 @@ export function renderBulkBar(
     allFavourite ? t("toolChest.mgr.insp.unmarkFavourite") : t("toolChest.mgr.insp.markFavourite"),
     allFavourite ? "starFilled" : "star",
     () => toggleFavouriteAction(ctx, home, set.id, tools),
-    "btn btn-small",
+    "d-btn is-small",
     readOnly,
   );
   fav.dataset.bulk = "fav";
@@ -129,13 +129,13 @@ export function renderBulkBar(
     t("toolChest.mgr.bulk.delete"),
     "trash",
     () => void deleteToolsAction(ctx, home, set.id, tools),
-    "btn btn-small danger",
+    "d-btn is-small is-danger",
     readOnly,
   );
   del.dataset.bulk = "delete";
 
   const spacer = el("span", "mgr-bulk-spacer");
-  const clear = el("button", "icon-btn mgr-icon-btn mgr-bulk-close") as HTMLButtonElement;
+  const clear = el("button", "d-iconbtn sm mgr-icon-btn mgr-bulk-close") as HTMLButtonElement;
   clear.type = "button";
   clear.dataset.bulk = "clear";
   clear.title = t("toolChest.mgr.bulk.clear");

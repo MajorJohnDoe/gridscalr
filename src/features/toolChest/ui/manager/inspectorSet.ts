@@ -25,7 +25,19 @@ export function renderSetInspector(
 ): void {
   const readOnly = ctx.isReadOnly(home);
   const other = otherHome(home);
-  const homeCard = el("div", `mgr-home-card is-${home === "project" ? "project" : "local"}`);
+
+  const head = el("div", "ws-insp-head mgr-insp-head");
+  const headMain = el("div", "mgr-insp-head-main");
+  headMain.append(
+    sectionTitle(
+      t("toolChest.mgr.insp.setOverview"),
+      helpTip(t("toolChest.mgr.help.contextHome"), t("toolChest.mgr.help.contextHomeText")),
+    ),
+  );
+  head.append(headMain);
+
+  const body = el("div", "ws-insp-body mgr-insp-body");
+  const homeCard = el("div", `mgr-home-card d-card is-${home === "project" ? "project" : "local"}`);
   const hcIcon = el("span", "mgr-hc-ic") as HTMLElement;
   hcIcon.innerHTML = icon(homeIcon(home), 16);
   hcIcon.setAttribute("aria-hidden", "true");
@@ -38,7 +50,7 @@ export function renderSetInspector(
       t(home === "project" ? "toolChest.mgr.home.projectNote" : "toolChest.mgr.home.localNote"),
     ),
   );
-  const copyLink = el("button", "mgr-link-btn mgr-home-link") as HTMLButtonElement;
+  const copyLink = el("button", "mgr-link-btn mgr-home-link d-link small") as HTMLButtonElement;
   copyLink.type = "button";
   copyLink.innerHTML = icon("copy", 12);
   copyLink.append(el("span", "", t("toolChest.mgr.insp.copySetTo", { home: homeLabel(other) })));
@@ -46,19 +58,13 @@ export function renderSetInspector(
   copyLink.addEventListener("click", () => void copySetAction(ctx, home, set));
   hcText.append(copyLink);
   homeCard.append(hcIcon, hcText);
-
-  const overview = el("div", "mgr-insp-section-title");
-  overview.append(
-    el("span", "", t("toolChest.mgr.insp.setOverview")),
-    helpTip(t("toolChest.mgr.help.contextHome"), t("toolChest.mgr.help.contextHomeText")),
-  );
-  host.append(overview, homeCard);
+  body.append(homeCard);
 
   if (set.copiedFrom) {
     const original = setsForHome(set.copiedFrom.store).find(
       (entry) => entry.id === set.copiedFrom!.setId,
     );
-    const origin = el("div", "mgr-insp-tip is-warm");
+    const origin = el("div", "mgr-insp-tip d-notice is-warn");
     const title = el(
       "strong",
       "",
@@ -66,7 +72,7 @@ export function renderSetInspector(
         name: original?.name ?? t("toolChest.mgr.insp.otherSet"),
       }),
     );
-    const body = el(
+    const copyBody = el(
       "p",
       "",
       t("toolChest.mgr.insp.copyOfBody", {
@@ -74,9 +80,9 @@ export function renderSetInspector(
         revision: set.copiedFrom.revision,
       }),
     );
-    origin.append(title, body);
+    origin.append(title, copyBody);
     if (original) {
-      const update = el("button", "btn btn-small") as HTMLButtonElement;
+      const update = el("button", "d-btn is-small") as HTMLButtonElement;
       update.type = "button";
       update.dataset.setAction = "update-copy";
       update.innerHTML = icon("refresh", 14);
@@ -85,8 +91,15 @@ export function renderSetInspector(
       update.addEventListener("click", () => void updateCopyAction(ctx, home, set));
       origin.append(update);
     }
-    host.append(sectionTitle(t("toolChest.mgr.insp.origin")), origin);
+    body.append(sectionTitle(t("toolChest.mgr.insp.origin")), origin);
   }
+
+  const hint = el("div", "mgr-insp-hint");
+  const hintIcon = el("span", "mgr-insp-hint-ic") as HTMLElement;
+  hintIcon.innerHTML = icon("eye", 16);
+  hintIcon.setAttribute("aria-hidden", "true");
+  hint.append(hintIcon, el("span", "", t("toolChest.mgr.insp.hint")));
+  body.append(hint);
 
   const quick = el("div", "mgr-insp-actions");
   const mk = (
@@ -98,7 +111,7 @@ export function renderSetInspector(
   ): HTMLButtonElement => {
     const button = el(
       "button",
-      `btn mgr-insp-action${danger ? " danger" : ""}`,
+      `d-btn is-small ${danger ? "is-danger" : "is-outline"} mgr-insp-action`,
     ) as HTMLButtonElement;
     button.type = "button";
     button.innerHTML = icon(iconName, 14);
@@ -127,10 +140,7 @@ export function renderSetInspector(
       true,
     ),
   );
-  const hint = el("div", "mgr-insp-hint");
-  const hintIcon = el("span", "mgr-insp-hint-ic") as HTMLElement;
-  hintIcon.innerHTML = icon("eye", 16);
-  hintIcon.setAttribute("aria-hidden", "true");
-  hint.append(hintIcon, el("span", "", t("toolChest.mgr.insp.hint")));
-  host.append(sectionTitle(t("toolChest.mgr.insp.quickActions")), quick, extras, hint);
+  const footer = el("div", "ws-insp-actions");
+  footer.append(sectionTitle(t("toolChest.mgr.insp.quickActions")), quick, extras);
+  host.append(head, body, footer);
 }

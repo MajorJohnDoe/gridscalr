@@ -1,22 +1,27 @@
 import { t } from "../../../../i18n";
 import { el } from "../../../../ui/dom";
+import { icon } from "../../../../ui/icons";
 import type { ManagerContext } from "./context";
 import { renderMultiInspector } from "./inspectorMulti";
 import { renderSetInspector } from "./inspectorSet";
 import { renderToolInspector } from "./inspectorTool";
 
 /** Right inspector: one tool, multi-selection summary or compact set overview. */
+
 export function renderInspector(ctx: ManagerContext, host: HTMLElement): void {
   host.replaceChildren();
+  host.classList.add("ws-inspector");
   const current = ctx.currentSet();
   if (!current) {
-    const empty = el("div", "mgr-insp-empty");
-    const tip = el("div", "mgr-insp-tip");
-    tip.append(
+    const empty = el("div", "mgr-insp-empty d-empty");
+    const iconTile = el("span", "mgr-insp-empty-ic d-empty-icon") as HTMLElement;
+    iconTile.innerHTML = icon("toolbox", 18);
+    iconTile.setAttribute("aria-hidden", "true");
+    empty.append(
+      iconTile,
       el("strong", "", t("toolChest.mgr.noSetSelected")),
       el("p", "", t("toolChest.mgr.noSetSelectedHint")),
     );
-    empty.append(tip);
     host.append(empty);
     return;
   }

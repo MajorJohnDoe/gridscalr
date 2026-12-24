@@ -616,6 +616,12 @@ describe("Hantera verktygslådan workspace dialog", () => {
       expect(local.disabled).toBe(false);
       expect(buttons[2].classList.contains("is-ghost")).toBe(true);
       expect(root.textContent).toContain("No tool sets yet");
+      const inspector = manager().querySelector<HTMLElement>(".mgr-inspector")!;
+      expect(inspector.classList.contains("ws-inspector")).toBe(true);
+      const inspectorEmpty = inspector.querySelector<HTMLElement>(".mgr-insp-empty")!;
+      expect(inspectorEmpty.classList.contains("d-empty")).toBe(true);
+      expect(inspectorEmpty.querySelector(".d-empty-icon")).not.toBeNull();
+      expect(inspectorEmpty.textContent).toContain("No set selected");
     } finally {
       store.setReadOnly(false);
     }
@@ -1011,6 +1017,155 @@ describe("Hantera verktygslådan workspace dialog", () => {
     expect(inspector.textContent).not.toContain("How it works");
     expect(inspector.textContent).toContain("Quick actions");
     expect(inspector.querySelector(".help-tip-trigger")).not.toBeNull();
+  });
+
+  it("renders the V5 inspector states, bulk bar, overflow entry and preserved actions", async () => {
+    makeSet("project", {
+      name: "ISO 7010",
+      groups: ["Safe condition"],
+      tools: [
+        tool("t_a", "Alpha", { tags: ["exit"], favorite: true }),
+        tool("t_b", "Beta"),
+        tool("t_c", "Gamma"),
+      ],
+    });
+    openManager();
+    await nextFrame();
+    const modal = manager();
+
+    // No-selection set inspector uses the shared head/body/actions surfaces.
+    let inspector = modal.querySelector<HTMLElement>(".mgr-inspector")!;
+    expect(inspector.classList.contains("ws-inspector")).toBe(true);
+    expect(inspector.querySelector(".ws-insp-head .mgr-insp-section-title")?.textContent).toContain(
+      "Set overview",
+    );
+    expect(
+      inspector.querySelector(".ws-insp-body .mgr-home-card")?.classList.contains("d-card"),
+    ).toBe(true);
+    expect(inspector.querySelector(".mgr-insp-hint")?.textContent).toContain(
+      "Select a tool in the list",
+    );
+    const setFooter = inspector.querySelector<HTMLElement>(".ws-insp-actions")!;
+    expect(setFooter.textContent).toContain("Quick actions");
+    const setActions = [...setFooter.querySelectorAll<HTMLButtonElement>(".mgr-insp-action")];
+    expect(setActions.map((button) => button.textContent?.trim())).toEqual([
+      "Edit set…",
+      "New subgroup…",
+      "Export set…",
+      "Delete the set…",
+    ]);
+    for (const button of setActions) {
+      expect(button.classList.contains("d-btn")).toBe(true);
+      expect(button.classList.contains("is-small")).toBe(true);
+    }
+    expect(buttonByText(setFooter, "Edit set…").classList.contains("is-outline")).toBe(true);
+    expect(buttonByText(setFooter, "Delete the set…").classList.contains("is-danger")).toBe(true);
+
+    // Single-tool inspector: preview, badges, meta rows, tags, quick actions and overflow.
+    modal
+      .querySelector<HTMLButtonElement>('.mgr-tool-card[data-tool-id="t_a"] .mgr-card-check')!
+      .click();
+    await nextFrame();
+    inspector = manager().querySelector<HTMLElement>(".mgr-inspector")!;
+    expect(inspector.querySelector(".mgr-insp-head .mgr-insp-name")?.textContent).toBe("Alpha");
+    expect(
+      inspector.querySelector(".ws-insp-body .ws-insp-preview.mgr-insp-preview"),
+    ).not.toBeNull();
+    expect(inspector.querySelector(".mgr-insp-name-row .mgr-star-btn.d-iconbtn")).not.toBeNull();
+    const more = inspector.querySelector<HTMLButtonElement>(".mgr-insp-more")!;
+    expect(more.classList.contains("d-iconbtn")).toBe(true);
+    expect(more.getAttribute("aria-label")).toContain("Alpha");
+    expect(inspector.querySelector(".mgr-badge-row .d-pill.is-accent")?.textContent).toContain(
+      "Measure",
+    );
+    expect(inspector.querySelector(".mgr-badge-row .mgr-insp-home.d-pill")?.textContent).toContain(
+      "Project",
+    );
+    const metaRows = [...inspector.querySelectorAll<HTMLElement>(".mgr-kv .ws-meta-row")];
+    expect(metaRows.map((row) => row.querySelector(".mgr-kv-label")?.textContent)).toEqual([
+      "Type",
+      "Mode",
+      "Subgroup",
+      "Size",
+      "Changed",
+    ]);
+    expect(inspector.querySelector(".mgr-insp-tags .d-tag")?.textContent).toBe("#exit");
+    expect(inspector.querySelector(".mgr-tag-add")?.classList.contains("d-tag")).toBe(true);
+    const toolFooter = inspector.querySelector<HTMLElement>(".ws-insp-actions")!;
+    const toolActions = [...toolFooter.querySelectorAll<HTMLButtonElement>(".mgr-insp-action")];
+    expect(toolActions).toHaveLength(5);
+    for (const button of toolActions) {
+      expect(button.classList.contains("d-btn")).toBe(true);
+      expect(button.classList.contains("is-small")).toBe(true);
+      expect(button.classList.contains("is-outline")).toBe(true);
+    }
+    const deleteTool = buttonByText(toolFooter, "Delete tool…");
+    expect(deleteTool.classList.contains("d-btn")).toBe(true);
+    expect(deleteTool.classList.contains("is-danger")).toBe(true);
+
+    // The overflow trigger still opens the real menu, moves focus and returns it on Escape.
+    more.focus();
+    more.click();
+    await nextFrame();
+    const popover = document.querySelector<HTMLElement>(".popover")!;
+    expect(popover.textContent).toContain("Rename…");
+    expect(popover.textContent).toContain("Add tag…");
+    expect(popover.textContent).toContain("Export preview…");
+    expect(document.activeElement?.classList.contains("popover-item")).toBe(true);
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    await nextFrame();
+    expect(document.querySelector(".popover")).toBeNull();
+    expect(document.activeElement).toBe(more);
+
+    // Multi-selection inspector keeps the lead row, shared meta and bulk actions.
+    manager()
+      .querySelector<HTMLButtonElement>('.mgr-tool-card[data-tool-id="t_b"] .mgr-card-check')!
+      .click();
+    await nextFrame();
+    inspector = manager().querySelector<HTMLElement>(".mgr-inspector")!;
+    expect(inspector.querySelector(".mgr-insp-multi-count")?.classList.contains("d-pill")).toBe(
+      true,
+    );
+    expect(inspector.querySelector(".ws-insp-head")?.textContent).toContain("2 tools selected");
+    const multiRows = [
+      ...inspector.querySelectorAll<HTMLElement>(".mgr-insp-multi-list .d-list-row"),
+    ];
+    expect(multiRows).toHaveLength(2);
+    for (const row of multiRows) expect(row.classList.contains("mgr-insp-multi-item")).toBe(true);
+    expect(inspector.querySelector(".mgr-lead-badge")?.classList.contains("d-pill")).toBe(true);
+    expect(inspector.querySelector(".mgr-kv .ws-meta-row")).not.toBeNull();
+    expect(inspector.querySelector(".ws-insp-actions")?.textContent).toContain("Bulk actions");
+    const deleteMany = inspector.querySelector<HTMLButtonElement>(".mgr-insp-delete")!;
+    expect(deleteMany.classList.contains("d-btn")).toBe(true);
+    expect(deleteMany.classList.contains("is-danger")).toBe(true);
+
+    // Bulk bar surfaces: pill count, V5 buttons/select, preserved hooks and icons.
+    const bulk = modal.querySelector<HTMLElement>(".mgr-bulk-bar")!;
+    expect(bulk.querySelector(".mgr-bulk-count")?.classList.contains("d-pill")).toBe(true);
+    expect(bulk.querySelector(".mgr-bulk-count")?.textContent).toContain("2 selected");
+    const bulkButtons = [...bulk.querySelectorAll<HTMLButtonElement>("button")];
+    expect(bulkButtons).toHaveLength(7);
+    for (const button of bulkButtons) {
+      if (button.dataset.bulk === "clear") {
+        expect(button.classList.contains("d-iconbtn")).toBe(true);
+        expect(button.classList.contains("sm")).toBe(true);
+      } else {
+        expect(button.classList.contains("d-btn")).toBe(true);
+        expect(button.classList.contains("is-small")).toBe(true);
+      }
+    }
+    const bulkDelete = bulk.querySelector<HTMLButtonElement>('[data-bulk="delete"]')!;
+    expect(bulkDelete.classList.contains("is-danger")).toBe(true);
+    const bulkGroup = bulk.querySelector<HTMLSelectElement>('[data-bulk="group-select"]')!;
+    expect(bulkGroup.classList.contains("d-select")).toBe(true);
+    expect(bulkGroup.getAttribute("aria-label")).toBe("Put in subgroup");
+    expect(bulk.querySelector('[data-bulk="before"]')?.textContent).toContain("Move before…");
+    const clear = bulk.querySelector<HTMLButtonElement>('[data-bulk="clear"]')!;
+    expect(clear.getAttribute("aria-label")).toBe("Clear selection");
+    clear.click();
+    await nextFrame();
+    expect(manager().querySelector(".mgr-bulk-bar")).toBeNull();
+    expect(manager().querySelector(".mgr-inspector")?.textContent).toContain("Set overview");
   });
 
   it("reuses the help, exchange, package and storage tabs in the new shell", async () => {

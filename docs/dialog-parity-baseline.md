@@ -105,10 +105,30 @@ truth for functionality.
   empty-group drop targets or the empty/no-results/no-sets states; the real
   manager keeps all of them instead of phantom mockup-only controls. L4-owned
   secondary-panel simple tables, the shared table wrapper and home badge remain
-  on their prior styles; only the Library gallery, table and states are
-  restyled. Bulk bar and inspector content (L3b), secondary panels, subdialogs,
-  legacy CSS removal, guides and screenshots (L4) and full phase 7 V5 parity
-  remain.
+  on their prior styles; only the Library gallery, table and states were
+  restyled in L3a.
+  **Phase 7 L3b (#670) bulk bar and inspector surfaces:** the multi-select bulk
+  bar uses V5 `.d-pill` count summary, `.d-btn is-small` / `.is-danger` actions,
+  `.d-select` subgroup picker and `.d-iconbtn` clear trigger on
+  `--dialog-panel`, preserving every action, label, disabled/read-only rule,
+  selection clearing and `.mgr-bulk-*` hook. The inspector adopts the shared V5
+  `.ws-inspector`/`.ws-insp-head`/`.ws-insp-body`/`.ws-insp-actions` frame,
+  `.ws-insp-preview` preview, `.ws-meta-row` metadata, `.d-pill` type/mode/home
+  badges, `.d-tag` tags, `.d-card` saved/home cards, `.d-notice is-warn` origin
+  card, `.d-empty` no-set state and `.d-btn` quick/destructive actions across
+  tool, set, multi-selection and no-selection states; every existing action,
+  overflow/menu trigger, dialog/confirmation entry, focus return, aria/title,
+  `.mgr-*` behaviour hook and read-only rule is preserved, including the real
+  five-action tool grid, lead-row multi list and set quick actions beyond the
+  mockup's four footer buttons. **Baseline gap:** the static mockup pair 1.0
+  shows only one selected-tool inspector with a simplified metadata list and
+  four footer actions, not the bulk bar, multi-selection list, set overview,
+  saved-home/origin cards, subgroup metadata select, tag editing, warnings,
+  overflow menu or no-set state; the real manager keeps all of them instead of
+  phantom mockup-only controls. L4-owned secondary panels (Storage, Import &
+  export, Project package, Help), manager subdialogs/forms, obsolete legacy
+  CSS removal, guides and screenshots remain for L4; full phase 7 V5 parity is
+  not claimed.
   `Docs impact: deferred — Manage Tool Chest guide prose and screenshots are
   owned by phase 7 L4`.
 - **1.1 Mängd (1080×700, 6 lenses):** `takeoffDialog` + `dialogHost`

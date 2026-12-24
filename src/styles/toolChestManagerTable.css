@@ -107,32 +107,34 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 7px;
-  padding: 8px 16px;
-  border-top: 1px solid var(--dialog-border-strong);
-  background: var(--dialog-side);
-  box-shadow: 0 -10px 24px color-mix(in srgb, var(--text-primary) 8%, transparent);
+  gap: 6px;
+  padding: 9px 16px;
+  border-top: 1px solid var(--dialog-border);
+  background: var(--dialog-panel);
 }
 
 .mgr-bulk-count {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+  gap: 5px;
   margin-right: 2px;
-  color: var(--text-muted);
-  font-size: 11.5px;
+  padding: 3px 9px;
+  font-size: 11px;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .mgr-bulk-count strong {
-  color: var(--accent);
-  font-size: 13px;
+  color: var(--dialog-text);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .mgr-bulk-group {
-  max-width: 160px;
-  height: 27px;
-  font-size: 11px;
+  width: auto;
+  max-width: 170px;
+  height: 28px;
+  padding: 1px 24px 1px 8px;
+  font-size: 11.5px;
 }
 
 .mgr-bulk-spacer {
@@ -140,10 +142,10 @@
 }
 
 .mgr-inspector {
-  display: block;
+  display: flex;
+  flex-direction: column;
   min-height: 0;
-  overflow-y: auto;
-  padding: 12px 12px 22px;
+  overflow: hidden;
   border-left: 1px solid var(--dialog-border);
   background: var(--dialog-side);
 }
@@ -154,54 +156,36 @@
   justify-content: space-between;
   gap: 6px;
   margin: 12px 0 6px;
-  color: var(--text-subtle);
-  font-size: 10px;
+  color: var(--dialog-text-3);
+  font-size: 9.5px;
   font-weight: 700;
   letter-spacing: 0.07em;
+  line-height: 1.35;
   text-transform: uppercase;
-}
-
-.mgr-inspector > .mgr-insp-section-title:first-child {
-  margin-top: 0;
 }
 
 .mgr-kv-sub {
   display: block;
   margin-top: 2px;
-  color: var(--text-subtle);
+  color: var(--dialog-text-3);
   font-size: 10px;
   line-height: 1.35;
-}
-
-.mgr-insp-preview {
-  display: grid;
-  place-items: center;
-  height: 138px;
-  padding: 10px;
-  border: 1px solid var(--dialog-border);
-  border-radius: 10px;
-  background-color: var(--dialog-inset);
-  background-image: radial-gradient(
-    color-mix(in srgb, var(--text-primary) 6%, transparent) 1px,
-    transparent 1px
-  );
-  background-size: 9px 9px;
-  overflow: hidden;
 }
 
 .mgr-insp-name-row {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin-top: 8px;
+  gap: 4px;
+  min-width: 0;
 }
 
 .mgr-insp-name {
   flex: 1;
   min-width: 0;
-  color: var(--text-primary);
-  font-size: 14px;
+  color: var(--dialog-text);
+  font-size: 12.5px;
   font-weight: 650;
+  line-height: 1.3;
   overflow-wrap: anywhere;
 }
 
@@ -214,15 +198,15 @@
   min-height: 24px;
   padding: 0;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   background: transparent;
-  color: var(--text-subtle);
+  color: var(--dialog-text-3);
   cursor: pointer;
 }
 
 .mgr-icon-btn:hover:not(:disabled) {
-  background: var(--hover-soft);
-  color: var(--text-primary);
+  background: var(--dialog-hover-strong);
+  color: var(--dialog-text);
 }
 
 .mgr-badge-row {
@@ -230,32 +214,6 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 5px;
-  margin-top: 7px;
-}
-
-.mgr-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 7px;
-  border: 1px solid var(--dialog-border);
-  border-radius: 999px;
-  background: var(--dialog-panel);
-  color: var(--text-muted);
-  font-size: 10px;
-  font-weight: 600;
-  line-height: 1.35;
-  white-space: nowrap;
-}
-
-.mgr-pill.is-accent {
-  border-color: color-mix(in srgb, var(--accent) 40%, var(--dialog-border));
-  background: var(--accent-soft);
-  color: var(--text-primary);
-}
-
-.mgr-pill.is-accent .icon {
-  color: var(--accent);
 }
 
 .mgr-home-card {
@@ -264,12 +222,12 @@
   gap: 9px;
   padding: 9px 10px;
   border: 1px solid var(--dialog-border);
-  border-radius: 10px;
+  border-radius: var(--radius-card);
   background: var(--dialog-panel);
 }
 
 .mgr-home-card.is-project {
-  border-color: color-mix(in srgb, var(--accent) 30%, var(--dialog-border));
+  border-color: color-mix(in srgb, var(--dialog-accent) 30%, var(--dialog-border));
 }
 
 .mgr-home-card.is-local {
@@ -282,8 +240,8 @@
   flex: none;
   width: 28px;
   height: 28px;
-  border-radius: 7px;
+  border-radius: var(--radius-control);
   border: 1px solid var(--dialog-border);
   background: var(--dialog-inset);
-  color: var(--accent);
+  color: var(--dialog-accent);
 }
