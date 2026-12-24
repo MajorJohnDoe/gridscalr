@@ -50,7 +50,7 @@ afterEach(() => {
 });
 
 describe("dialog colour swatch controls", () => {
-  it("edits line type colours with preset swatches, a custom picker and no hex text input", async () => {
+  it("edits selected line type colours with preset swatches, a custom picker and no hex text input", async () => {
     const project = store.project!;
     project.lineTypes = [
       { id: "line_a", name: "Cable tray", color: "#4cc9f0", widthPt: 2, style: "solid" },
@@ -63,41 +63,47 @@ describe("dialog colour swatch controls", () => {
     expect(root).not.toBeNull();
     const rows = [...root.querySelectorAll<HTMLElement>(".line-type-row")];
     expect(rows).toHaveLength(2);
+    expect(rows[0]!.getAttribute("data-line-type-id")).toBe("line_a");
 
-    const groupNames = rows.map(
-      (row) => row.querySelector<HTMLInputElement>(".line-type-colour input[type=radio]")!.name,
-    );
-    expect(new Set(groupNames).size).toBe(2);
+    const colourEditor = () => root.querySelector<HTMLElement>(".line-type-colour")!;
     for (const row of rows) {
-      expect(row.querySelectorAll(".line-type-colour input[type=radio]")).toHaveLength(
-        DRAW_COLOR_PRESETS.length,
-      );
-      expect(row.querySelector('.line-type-colour input[type="text"]')).toBeNull();
-      expect(row.querySelector(".line-type-colour .d-color-hex")?.textContent).toMatch(
-        /^#[0-9a-f]{6}$/,
-      );
+      expect(row.querySelectorAll(".line-type-colour input[type=radio]")).toHaveLength(0);
+      expect(row.querySelector(".line-type-color-code")?.textContent).toMatch(/^#[0-9a-f]{6}$/);
     }
-    expect(rows[0]!.querySelector(".line-type-colour .d-color-hex")?.textContent).toBe("#4cc9f0");
-    expect(rows[1]!.querySelector(".line-type-colour .d-color-hex")?.textContent).toBe("#ff8800");
+    expect(rows[0]!.querySelector(".line-type-color-code")?.textContent).toBe("#4cc9f0");
+    expect(rows[1]!.querySelector(".line-type-color-code")?.textContent).toBe("#ff8800");
+
+    const radios = () => [
+      ...colourEditor().querySelectorAll<HTMLInputElement>("input[type=radio]"),
+    ];
+    expect(radios()).toHaveLength(DRAW_COLOR_PRESETS.length);
+    expect(colourEditor().querySelector('.d-color-field input[type="text"]')).toBeNull();
+    expect(colourEditor().querySelector(".d-color-hex")?.textContent).toBe("#4cc9f0");
+    expect(
+      colourEditor().querySelector<HTMLButtonElement>(".color-pick")?.getAttribute("aria-label"),
+    ).toBe(t("colour.pickFromCanvas"));
 
     const red = DRAW_COLOR_PRESETS.find((preset) => preset.id === "red")!;
-    chooseRadio(rows[0]!, red.color);
-    expect(rows[0]!.querySelector(".line-type-colour .d-color-hex")?.textContent).toBe(red.color);
+    chooseRadio(colourEditor(), red.color);
+    expect(colourEditor().querySelector(".d-color-hex")?.textContent).toBe(red.color);
     expect(
-      rows[0]!.querySelector<HTMLInputElement>('.line-type-colour input[type="color"]')?.value,
+      colourEditor().querySelector<HTMLInputElement>('.d-color-field input[type="color"]')?.value,
     ).toBe(red.color);
+    expect(rows[0]!.querySelector(".line-type-color-code")?.textContent).toBe(red.color);
 
-    const custom = rows[1]!.querySelector<HTMLInputElement>(
-      '.line-type-colour input[type="color"]',
+    root.querySelectorAll<HTMLButtonElement>(".line-type-row .line-type-select")[1]!.click();
+    expect(colourEditor().querySelector(".d-color-hex")?.textContent).toBe("#ff8800");
+    expect(
+      colourEditor().querySelector<HTMLInputElement>('.d-color-field input[type="color"]')?.value,
+    ).toBe("#ff8800");
+    const custom = colourEditor().querySelector<HTMLInputElement>(
+      '.d-color-field input[type="color"]',
     )!;
     custom.value = "#123456";
     custom.dispatchEvent(new Event("input", { bubbles: true }));
-    expect(rows[1]!.querySelector(".line-type-colour .d-color-hex")?.textContent).toBe("#123456");
-    expect(
-      [...rows[1]!.querySelectorAll<HTMLInputElement>(".line-type-colour input[type=radio]")].some(
-        (input) => input.checked,
-      ),
-    ).toBe(false);
+    expect(colourEditor().querySelector(".d-color-hex")?.textContent).toBe("#123456");
+    expect(radios().some((input) => input.checked)).toBe(false);
+    expect(rows[1]!.querySelector(".line-type-color-code")?.textContent).toBe("#123456");
 
     root.querySelector<HTMLButtonElement>('.dlg-foot button[data-action="apply"]')!.click();
     await done;

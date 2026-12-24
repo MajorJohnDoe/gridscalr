@@ -268,52 +268,6 @@
   font-size: 11.5px;
 }
 
-.line-type-row {
-  align-items: flex-start;
-  gap: 8px 10px;
-}
-
-.line-type-row .line-type-name {
-  flex: 1 1 180px;
-  min-width: 120px;
-  width: auto;
-}
-
-.line-type-row .line-type-width {
-  flex: 0 0 76px;
-  width: 76px;
-}
-
-.line-type-row .line-type-style {
-  flex: 0 0 112px;
-  width: 112px;
-}
-
-.line-type-row .line-type-remove {
-  flex: none;
-}
-
-.line-type-colour {
-  display: flex;
-  flex: 1 1 100%;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 8px;
-}
-
-.line-type-colour .d-color-swatches {
-  gap: 4px;
-}
-
-.line-type-colour .d-color-choice .d-color-swatch {
-  width: 24px;
-  height: 24px;
-}
-
-.line-type-colour .d-color-field {
-  padding: 3px 6px;
-}
-
 /* ---------- Drawing export dialog ---------- */
 
 .export-form {

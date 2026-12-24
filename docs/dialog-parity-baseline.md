@@ -1382,3 +1382,42 @@ reconciliation.
   `ui-dialog-theme` and `agent-workflow-gates`, both covered by the gates.
   Machine-readable evidence lines are in the head commit/PR.
 
+### Dialog V5 follow-up phase 8 L2 (#679) — 3.8 Linjetyper + I/O-skena
+
+**Status:** 2026-12-24 · branch `feat/dialog-v5-phase8-l2` · base `origin/main`
+`c5843a47` (L1 merged) · no schema, model, project-file, default, save, source
+or undo semantics changed. The historical baseline and L3 rows above stay as the
+stage-1/L3 records; this section records the closed layout deviation and
+remaining model gaps.
+
+| Pair | V5 surface | Preserved baseline and intentional transformation | Evidence |
+| --- | --- | --- | --- |
+| 3.8 Linjetyper + I/O-skena | `.line-type-dialog-window` / `.rail-dialog-window` = `.dlg.a-std` 720. Line types render a `.d-table-wrap`/`.d-table.line-type-table` (Name, Colour, Width (pt), Dash) with colour swatch + hex readout, live line-type count, existing wired `.line-type-search` filtering/no-match note, and a V5 `.d-card.line-type-editor` selected-row editor (Name max 80/placeholder, preset colour swatch radiogroup + custom picker/eyedropper/hex readout, width 0.3–20 step 0.1, dash select solid/dashed, Remove disabled for the last row) plus Add in the toolbar. Row selection is a focusable `.line-type-select` button with localized `aria-label`/`aria-pressed`, Arrow/Home/End roving focus and row click; drafts keep edits when switching rows; default selects the first row, search selects the first visible row when the selected row is filtered out, add selects the new row default (`lineType.dialog.newName`, #4cc9f0, 2 pt, solid). Rail dialog uses a V5 `.d-table.rail-table` with row number, Label (max 20/placeholder), Legend (max 80/placeholder), up/down disabled at ends, Remove disabled for the last row, Add row in the section head, PLC/DUC preset buttons resetting rows, default-on Show badges/Show legends checks and empty-label validation. | All existing controls and behaviour preserved: non-empty name/empty-label validation, one-mutation Apply (one undo) replacing line types/rail options, keeping/selecting a valid active line type, remove-last disabled, add defaults, search/empty note, preset swatches/custom picker/eyedropper/hex readout (the #656 replacement of hex typing stays; no hex text input was reintroduced), rail presets/labels/legends/up-down/add-row and display options. Inline rail rows stay inline in the V5 table (the real rail model has only id/label/legend, so no selected-row editor, signal-type or direction fields were invented). **Remaining model gaps:** the mockup's media-class column/tags/“Lägg till…” affordance have no model support and were not invented; the mockup's card Reset/Save actions were not added (existing footer Apply is the only write and the baseline had no reset control); `LineType` width is pt not mm; the line-type toolbar is one row rather than the mockup's separate title/lead row. **Intentional changes:** the old inline line-type block was removed from `dialogs.css` with grep proof and replaced by scoped token-only `dialogL3Schematics.css`; rail inline styles moved to that stylesheet; `lineTypeEditor.ts` holds the selected-row editor card. | `dialogL3FormsParity.test.ts`, `dialogL3EditorsParity.test.ts`, `dialogColorControls.test.ts`, `dialogCssContract.test.ts`, `dialogDesignLanguage.test.ts`; browser `verify-dialog-l3.mjs` (16 surfaces incl. line types/rail 720 px Steel/Light Green 100/150/200 %) |
+
+- **Docs and screenshots:** `docs/user-guide.md` and `docs/user-guide.sv.md`
+  now describe selecting a line-type table row and editing it in the card;
+  `docs/architecture.md` records `lineTypeEditor.ts`, `railDialog.ts` and
+  `dialogL3Schematics.css`. No existing en/sv docs screenshot covers
+  Linjetyper or I/O-skena, so no screenshot content changed; the manifest
+  fingerprint was refreshed after a docs capture and unrelated PNG churn was
+  restored. No shortcuts or i18n claims changed beyond the new/updated keys
+  (`selectedRow`, `selectRow`, `count`, `rail.dialog.row`,
+  `rail.dialog.actions`, explicit remove label).
+- **Verification:** focused Vitest 10 files / 97 tests pass
+  (`dialogL3FormsParity`, `dialogL3EditorsParity`, `dialogColorControls`,
+  `dialogDesignLanguage`, `dialogCssContract`, `dialogL3CompatAudit`,
+  `dialogPresentation`, `takeoffSettingsUi`, `dialogHost`, `dialogV5Shell`);
+  `node scripts/verify-dialog-l3.mjs` verified 16 surfaces in Steel dark and
+  Light Green at 100/150/200 % (line types and I/O rail 720 px, focus inside,
+  no body overflow, zero legacy DOM); `docs:capture` and `docs:capture:sv`
+  captured 43 screenshots each with unrelated PNG churn restored; `check:local`
+  18/18 (unit 351 files / 4177 tests, robustness 6 files / 120 tests, build);
+  `check:affected` 16/16 (browser smoke, open-pages, import, canvas, count,
+  touch, CSP, a11y 272 checks across 38 surfaces, touch targets 1080 controls
+  across 38 surfaces, UI scale 3 scales, visual 7 screens, docs dry run, Rust
+  226 tests); `check:full` 34/34 (coverage 351 files / 4177 tests, dependency
+  audit 4 accepted / 0 unaccepted, browser/a11y/touch/ui-scale/visual,
+  performance budget, Rust 226 tests); reliability checklist reports only
+  `ui-dialog-theme` and `agent-workflow-gates`, both covered by the gates.
+  Machine-readable evidence lines are in the head commit/PR.
+

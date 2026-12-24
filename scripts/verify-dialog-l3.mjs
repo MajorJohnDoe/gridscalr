@@ -333,6 +333,54 @@ async function runThemeScale(page, theme, scale) {
   );
   await dismiss(page, ".replace-source-window", `${theme} ${scale}x source replacement`);
 
+  await openDirect(page, () => {
+    void import("/src/features/schematics").then(({ openLineTypeDialog }) => {
+      window.__verifyL3Pending = openLineTypeDialog();
+    });
+  });
+  reports.lineTypes = await inspectDialog(
+    page,
+    ".line-type-dialog-window",
+    `${theme} ${scale}x line types`,
+  );
+  assert.ok(
+    (await page.locator(".line-type-dialog-window .line-type-row").count()) >= 1,
+    `${theme} ${scale}x line types rows`,
+  );
+  assert.equal(
+    await page.locator('.line-type-dialog-window .line-type-select[aria-pressed="true"]').count(),
+    1,
+    `${theme} ${scale}x line types selected row`,
+  );
+  assert.equal(
+    await page.locator(".line-type-dialog-window .line-type-editor .line-type-name").count(),
+    1,
+    `${theme} ${scale}x line types editor`,
+  );
+  await dismiss(page, ".line-type-dialog-window", `${theme} ${scale}x line types`);
+
+  await openDirect(page, () => {
+    void import("/src/features/schematics").then(({ openRailDialog }) => {
+      const store = window.__gridscalr.store;
+      const rail = store.project.layers
+        .flatMap((layer) => layer.items)
+        .find((item) => item.kind === "rail");
+      if (!rail) throw new Error("demo project has no rail item");
+      window.__verifyL3Pending = openRailDialog(rail.id);
+    });
+  });
+  reports.rail = await inspectDialog(page, ".rail-dialog-window", `${theme} ${scale}x I/O rail`);
+  assert.ok(
+    (await page.locator(".rail-dialog-window .rail-row").count()) >= 1,
+    `${theme} ${scale}x I/O rail rows`,
+  );
+  assert.equal(
+    await page.locator(".rail-dialog-window .rail-options input").count(),
+    2,
+    `${theme} ${scale}x I/O rail options`,
+  );
+  await dismiss(page, ".rail-dialog-window", `${theme} ${scale}x I/O rail`);
+
   await page.evaluate(() => window.__gridscalr.store.clearSelection());
   return reports;
 }

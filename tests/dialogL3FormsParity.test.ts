@@ -246,7 +246,7 @@ describe("L3 form/editor V5 parity (#649)", () => {
     await saveDone;
   });
 
-  it("filters line types with the V5 search, validates empty names and applies one undo step", async () => {
+  it("edits line types in a V5 table and selected-row editor, validates names and applies one undo step", async () => {
     const project = makeProject();
     project.lineTypes = [
       { id: "line_a", name: "Cable tray", color: "#4cc9f0", widthPt: 2, style: "solid" },
@@ -260,21 +260,53 @@ describe("L3 form/editor V5 parity (#649)", () => {
       archetype: "a-std",
       footer: 2,
     });
+    const table = root.querySelector<HTMLTableElement>(".line-type-table")!;
+    const headers = [...table.querySelectorAll("thead th")];
+    expect(headers.map((th) => th.textContent)).toEqual([
+      t("lineType.dialog.name"),
+      t("lineType.dialog.color"),
+      t("lineType.dialog.width"),
+      t("lineType.dialog.style"),
+    ]);
+    for (const th of headers) expect(th.getAttribute("scope")).toBe("col");
+    expect(root.querySelectorAll(".line-type-row")).toHaveLength(2);
+    expect(root.querySelector(".line-type-count")?.textContent).toBe(
+      t("lineType.dialog.count", { count: 2 }),
+    );
+    const selects = () => [
+      ...root.querySelectorAll<HTMLButtonElement>(".line-type-row .line-type-select"),
+    ];
+    expect(selects()[0]!.getAttribute("aria-pressed")).toBe("true");
+    expect(selects()[1]!.getAttribute("aria-pressed")).toBe("false");
+    expect(
+      root.querySelector(".line-type-row.is-selected")?.getAttribute("data-line-type-id"),
+    ).toBe("line_a");
+    expect(root.querySelector<HTMLInputElement>(".line-type-name")?.value).toBe("Cable tray");
+
     const search = root.querySelector<HTMLInputElement>(".line-type-search input")!;
     search.value = "Pipe";
     search.dispatchEvent(new Event("input"));
     expect(root.querySelectorAll(".line-type-row")).toHaveLength(1);
+    expect(selects()[0]!.textContent).toBe("Pipe");
     expect(root.querySelector<HTMLInputElement>(".line-type-name")?.value).toBe("Pipe");
     search.value = "nothing";
     search.dispatchEvent(new Event("input"));
+    expect(root.querySelectorAll(".line-type-row")).toHaveLength(0);
     expect(root.querySelector(".line-type-empty")?.textContent).toBe(
       t("lineType.dialog.noMatches"),
     );
+    expect(root.querySelector<HTMLElement>(".line-type-editor-host")?.hidden).toBe(true);
     search.value = "";
     search.dispatchEvent(new Event("input"));
 
     root.querySelector<HTMLButtonElement>(".line-type-add")!.click();
     expect(root.querySelectorAll(".line-type-row")).toHaveLength(3);
+    expect(root.querySelector<HTMLInputElement>(".line-type-name")?.value).toBe(
+      t("lineType.dialog.newName"),
+    );
+    expect(root.querySelector<HTMLInputElement>(".line-type-width")?.value).toBe("2");
+    expect(root.querySelector<HTMLSelectElement>(".line-type-style")?.value).toBe("solid");
+    expect(root.querySelector(".line-type-colour .d-color-hex")?.textContent).toBe("#4cc9f0");
     const firstName = root.querySelector<HTMLInputElement>(".line-type-name")!;
     firstName.value = "";
     firstName.dispatchEvent(new Event("input"));
@@ -291,11 +323,73 @@ describe("L3 form/editor V5 parity (#649)", () => {
     root.querySelector<HTMLButtonElement>('.dlg-foot button[data-action="apply"]')!.click();
     await done;
     expect(document.querySelector(".line-type-dialog-window")).toBeNull();
-    expect(store.project!.lineTypes[0].name).toBe("Tray");
+    expect(store.project!.lineTypes[2].name).toBe("Tray");
     expect(store.project!.lineTypes).toHaveLength(3);
     expect(store.canUndo).toBe(true);
     store.undo();
     expect(store.project!.lineTypes).toHaveLength(2);
     expect(store.project!.lineTypes[0].name).toBe("Cable tray");
+    expect(store.project!.lineTypes[1].name).toBe("Pipe");
+  });
+
+  it("selects line-type table rows accessibly and keeps edits when switching rows", async () => {
+    const project = makeProject();
+    project.lineTypes = [
+      { id: "line_a", name: "Cable tray", color: "#4cc9f0", widthPt: 2, style: "solid" },
+      { id: "line_b", name: "Pipe", color: "#ff0000", widthPt: 1.5, style: "dashed" },
+    ];
+    store.setProject(project, null);
+    store.clearHistory();
+    const done = openLineTypeDialog();
+    const root = expectL3Shell(document.querySelector(".line-type-dialog-window"), {
+      className: "line-type-dialog-window",
+      archetype: "a-std",
+      footer: 2,
+    });
+    const selects = () => [
+      ...root.querySelectorAll<HTMLButtonElement>(".line-type-row .line-type-select"),
+    ];
+    const name = () => root.querySelector<HTMLInputElement>(".line-type-name")!;
+    expect(selects()[0]!.getAttribute("aria-label")).toBe(
+      t("lineType.dialog.selectRow", { name: "Cable tray" }),
+    );
+    name().value = "Edited tray";
+    name().dispatchEvent(new Event("input"));
+    expect(selects()[0]!.textContent).toBe("Edited tray");
+    expect(root.querySelector(".dlg-foot .d-btn.is-primary")).not.toBeNull();
+
+    selects()[0]!.focus();
+    selects()[0]!.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }),
+    );
+    expect(selects()[1]!.getAttribute("aria-pressed")).toBe("true");
+    expect(document.activeElement).toBe(selects()[1]);
+    expect(name().value).toBe("Pipe");
+    selects()[1]!.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true, cancelable: true }),
+    );
+    expect(name().value).toBe("Edited tray");
+
+    const width = () => root.querySelector<HTMLInputElement>(".line-type-width")!;
+    width().value = "3.5";
+    width().dispatchEvent(new Event("input"));
+    const style = () => root.querySelector<HTMLSelectElement>(".line-type-style")!;
+    style().value = "dashed";
+    style().dispatchEvent(new Event("change"));
+    selects()[1]!.click();
+    expect(name().value).toBe("Pipe");
+    selects()[0]!.click();
+    expect(name().value).toBe("Edited tray");
+    expect(width().value).toBe("3.5");
+    expect(style().value).toBe("dashed");
+
+    root.querySelector<HTMLButtonElement>(".line-type-remove")!.click();
+    expect(root.querySelectorAll(".line-type-row")).toHaveLength(1);
+    expect(name().value).toBe("Pipe");
+    expect(root.querySelector<HTMLButtonElement>(".line-type-remove")!.disabled).toBe(true);
+    pressEscape();
+    await done;
+    expect(store.project!.lineTypes.map((entry) => entry.name)).toEqual(["Cable tray", "Pipe"]);
+    expect(store.canUndo).toBe(false);
   });
 });

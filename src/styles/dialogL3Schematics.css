@@ -1,0 +1,192 @@
+/*
+ * V5 L3 schematic dialog layouts (#679): line-type table/editor and I/O rail
+ * rows. Token-only; shared V5 primitives live in dialog*.css.
+ */
+
+.line-type-toolbar .d-search {
+  width: 230px;
+  max-width: 100%;
+}
+
+.line-type-count {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.line-type-icon {
+  display: inline-grid;
+  place-items: center;
+}
+
+.line-type-table-wrap,
+.rail-table-wrap {
+  overflow-x: auto;
+}
+
+.line-type-table .line-type-row {
+  cursor: pointer;
+}
+
+.line-type-table .line-type-row:hover td {
+  background: var(--dialog-hover);
+}
+
+.line-type-table tr.is-selected:hover td {
+  background: var(--dialog-accent-soft);
+}
+
+.line-type-select {
+  justify-content: flex-start;
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: var(--dialog-text);
+  font-weight: 600;
+  text-align: left;
+}
+
+.line-type-select:hover {
+  border-color: transparent;
+  background: var(--dialog-hover);
+}
+
+.line-type-color-cell {
+  gap: 6px;
+}
+
+.line-type-swatch {
+  display: inline-block;
+  width: 18px;
+  height: 6px;
+  border-radius: var(--radius-small);
+  background: var(--line-color, var(--dialog-text-3));
+}
+
+.line-type-color-code {
+  font-size: 10.5px;
+}
+
+.line-type-width-cell,
+.line-type-style-cell {
+  white-space: nowrap;
+}
+
+.line-type-empty {
+  margin-top: 6px;
+}
+
+.line-type-editor-title {
+  color: var(--dialog-text);
+  font-weight: 600;
+}
+
+.line-type-fields {
+  display: grid;
+  grid-template-columns:
+    minmax(140px, 1.1fr) minmax(220px, 1.7fr) minmax(95px, 0.7fr)
+    minmax(110px, 0.8fr);
+  gap: 10px;
+  align-items: start;
+}
+
+.line-type-name-field,
+.line-type-width-field,
+.line-type-style-field,
+.line-type-colour {
+  min-width: 0;
+}
+
+.line-type-colour-controls {
+  gap: 6px 8px;
+  min-width: 0;
+}
+
+.line-type-colour .d-color-swatches {
+  gap: 4px;
+}
+
+.line-type-colour .d-color-choice .d-color-swatch {
+  width: 24px;
+  height: 24px;
+}
+
+.line-type-colour .d-color-field {
+  padding: 3px 6px;
+}
+
+.line-type-editor-actions {
+  justify-content: flex-start;
+  min-height: 0;
+  padding: 8px 13px;
+  border-top: 1px solid var(--dialog-border);
+  border-bottom: 0;
+}
+
+.line-type-remove {
+  gap: 6px;
+}
+
+.rail-dialog {
+  gap: 12px;
+}
+
+.rail-presets {
+  gap: 6px;
+}
+
+.rail-add-row {
+  margin: 0;
+}
+
+.rail-table .rail-number {
+  width: 44px;
+  color: var(--dialog-text-3);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.rail-table td.rail-label-cell,
+.rail-table td.rail-legend-cell {
+  min-width: 120px;
+}
+
+.rail-table td.rail-label-cell {
+  width: 28%;
+}
+
+.rail-table .rail-label {
+  width: 100%;
+  min-width: 80px;
+}
+
+.rail-table .rail-legend {
+  width: 100%;
+  min-width: 140px;
+}
+
+.rail-row:hover td,
+.rail-row:focus-within td {
+  background: var(--dialog-hover);
+}
+
+.rail-row-actions {
+  white-space: nowrap;
+}
+
+.rail-row-actions .d-iconbtn {
+  margin-left: 2px;
+}
+
+.rail-options {
+  gap: 6px;
+}
+
+@media (max-width: 760px) {
+  .line-type-fields {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .line-type-colour {
+    grid-column: 1 / -1;
+  }
+}
