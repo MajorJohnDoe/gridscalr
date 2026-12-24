@@ -21,6 +21,7 @@ import {
   seedCustomField,
   seedSchedules,
   seedSpaces,
+  seedToolChest,
   setLanguage,
   settlePage,
   waitForToastsGone,
@@ -531,4 +532,23 @@ export async function captureDocumentation(page, { outputDir, base, locale = "en
   await capture("takeoff-standard-table.png");
   await page.keyboard.press("Control+Alt+s");
   await page.locator(".schedules-panel").waitFor({ state: "detached" });
+
+  // The Manage Tool Chest workspace, seeded with real image, SVG and
+  // selection tools so the library gallery, filter tree and inspector are real.
+  await seedToolChest(page);
+  await page.locator("[data-toolchest-btn]").click();
+  await page.locator(".toolchest-panel").waitFor();
+  await page.locator("[data-toolchest-manage]").click();
+  const managerDialog = page.locator(".toolchest-manager-dialog");
+  await managerDialog.waitFor();
+  await managerDialog.locator(".mgr-tool-card").first().waitFor();
+  await page.waitForFunction(() =>
+    [...document.querySelectorAll(".toolchest-manager-dialog img")].every(
+      (image) => image.complete,
+    ),
+  );
+  await page.waitForTimeout(350);
+  await capture("tool-chest-manager.png");
+  await page.keyboard.press("Escape");
+  await managerDialog.waitFor({ state: "detached" });
 }

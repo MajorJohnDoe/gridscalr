@@ -146,21 +146,11 @@ describe("Tool Chest manager review feedback styles", () => {
       ".mgr-home-mini {\n  font-size: 10px;\n  color: var(--dialog-text-3);\n}",
     );
     expect(block(cards, ".mgr-tool-table thead th")).toContain("background: var(--dialog-head);");
-    expect(cards).toContain(".mgr-table:not(.d-table)");
+    expect(cards).toContain(".mgr-tool-table {");
     const table = readCss("src/styles/toolChestManagerTable.css");
     expect(block(table, ".mgr-table-footer-note")).toContain("color: var(--dialog-text-3);");
     const bulk = readCss("src/styles/toolChestManagerBulk.css");
-    expect(block(bulk, ".mgr-table-simple:not(.d-table) th")).toContain("padding: 6px 8px;");
-    expect(block(bulk, ".mgr-table-simple:not(.d-table) th")).toContain(
-      "color: var(--text-subtle);",
-    );
-    expect(block(bulk, ".mgr-table-simple:not(.d-table) td")).toContain("padding: 7px 8px;");
-    expect(block(bulk, ".mgr-table-simple:not(.d-table) td")).toContain(
-      "border-bottom: 1px solid color-mix(in srgb, var(--text-primary) 8%, transparent);",
-    );
-    expect(block(bulk, ".mgr-table-simple:not(.d-table) td")).toContain(
-      "color: var(--text-muted);",
-    );
+    expect(bulk).not.toContain(".mgr-table-simple:not(.d-table)");
     expect(block(bulk, ".mgr-empty-dropzone")).toContain("border-radius: var(--radius-card);");
     expect(block(bulk, ".mgr-no-results,\n.mgr-no-sets-main")).toContain(
       "background: var(--dialog-inset);",

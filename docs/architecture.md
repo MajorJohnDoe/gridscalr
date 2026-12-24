@@ -408,7 +408,7 @@ src/
   features/toolChest/placingRawSvg.ts rawSvg placement plan, project asset registration and default-colour ghost lookup
   features/toolChest/ui/rawSvgFallbackDialog.ts per-file rejected result confirmation, desktop-only state and errors/retry
   features/toolChest/ui/rawSvgPreview.ts native raster preview from the controller without raw markup in the DOM
-  src/styles/toolChestRawSvg.css raw fallback badge, confirmation list, disabled note and preview styles
+  src/styles/toolChestRawSvg.css raw fallback badge, dialog stack, preview and button styles
   features/rawSvgRaster/ public surface for quantized raw SVG rasters, cache, scheduler and export preparation
   features/rawSvgRaster/model.ts intrinsic-aspect display buckets, 300 DPI export caps, cache keys/LRU plan, cached source guards
   features/rawSvgRaster/png.ts PNG signature/IHDR validation against bytes, side, pixel and target caps

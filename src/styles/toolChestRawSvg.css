@@ -1,5 +1,5 @@
-/* Verktygslådan raw SVG fallback: explicit action, confirmation warning list,
-   native raster preview and raw/raster badge. Theme tokens only. */
+/* Verktygslådan raw SVG fallback: explicit action, native raster preview and
+   raw/raster badge. Theme tokens only. */
 
 .toolchest-raw-fallback-btn:not(.d-btn) {
   flex: 0 0 auto;
@@ -16,31 +16,6 @@
   gap: 8px;
 }
 
-.toolchest-raw-file-list {
-  margin: 0;
-  padding-left: 20px;
-  color: var(--text-primary);
-  font-size: 12px;
-  overflow-wrap: anywhere;
-}
-
-.toolchest-raw-warning-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 8px 10px;
-  border: 1px solid var(--border-soft, var(--border));
-  border-radius: var(--radius);
-  background: var(--surface-sunken);
-  max-height: 280px;
-  overflow-y: auto;
-}
-
-.toolchest-raw-warning-list .settings-note {
-  margin: 0;
-  color: var(--text-primary);
-}
-
 .toolchest-raw-preview-img {
   display: block;
   max-width: 36px;
@@ -51,13 +26,6 @@
 .d-result-preview .toolchest-raw-preview-img {
   max-width: 36px;
   max-height: 36px;
-}
-
-.toolchest-raw-preview-placeholder {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--text-muted);
 }
 
 .toolchest-badge-raw {

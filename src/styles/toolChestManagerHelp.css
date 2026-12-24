@@ -173,10 +173,6 @@
   text-align: right;
 }
 
-.mgr-help-tab .mgr-simple-note {
-  margin-top: 10px;
-}
-
 .mgr-help-shortcuts-title {
   margin: 0;
   color: var(--dialog-text);

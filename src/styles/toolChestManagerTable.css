@@ -47,10 +47,6 @@
   text-align: right;
 }
 
-.mgr-table th.mgr-col-actions {
-  text-align: right;
-}
-
 .mgr-empty-group-row td {
   padding: 10px;
   border-bottom: 1px dashed var(--dialog-border-strong);

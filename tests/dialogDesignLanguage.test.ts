@@ -331,7 +331,7 @@ describe("V5 dialog tokens and shape contract (#649)", () => {
       expect(read(`src/styles/${file}`), file).not.toMatch(pattern);
     }
     const managerCards = read("src/styles/toolChestManagerCards.css");
-    expect(managerCards).toContain(".mgr-table:not(.d-table)");
+    expect(managerCards).toContain(".mgr-tool-table {");
     const compat = read("src/styles/dialogL3Compat.css");
     expect(compat).toContain(".toolchest-fieldset-conflict {");
     expect(block(compat, ".toolchest-fieldset-conflict")).toContain(

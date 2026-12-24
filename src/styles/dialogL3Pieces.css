@@ -27,13 +27,6 @@
   color: var(--dialog-accent);
 }
 
-.d-swatch-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
 .d-swatch {
   display: inline-block;
   width: 18px;
@@ -62,10 +55,6 @@
   padding: 10px 12px;
 }
 
-.d-tree-cell {
-  padding-left: calc(10px + var(--space-depth, 0) * 16px);
-}
-
 .d-thumb-img {
   width: 100%;
   height: 100%;
@@ -78,18 +67,6 @@
   font-size: 10px;
   line-height: 1.35;
   text-align: center;
-}
-
-.d-seg-form {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-}
-
-.d-seg-form .d-input {
-  width: 86px;
-  height: 30px;
 }
 
 .d-progress {
@@ -113,35 +90,6 @@
   margin-right: auto;
   color: var(--dialog-text-3);
   font-size: 10.5px;
-}
-
-.d-preflight-row-detail {
-  display: block;
-  margin-top: 2px;
-  color: var(--dialog-text-3);
-  font-size: 10.5px;
-  line-height: 1.4;
-}
-
-.d-preflight-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  justify-content: flex-end;
-}
-
-.d-preview-frame {
-  overflow: hidden;
-  border: 1px solid var(--dialog-border);
-  border-radius: var(--radius-control);
-  background: var(--dialog-inset);
-}
-
-.d-preview-frame .schedules-preview-table,
-.d-preview-frame table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 11px;
 }
 
 .d-empty-inline {

@@ -1366,14 +1366,16 @@ fältuppsättning eller urval.
   och gränsfel rapporteras i stället för att tyst tappas). Projektet fungerar
   utan det lokala biblioteket. Det lokala biblioteket lagras i en separat lokal
   databas utanför varje projekt och befintliga set flyttas dit automatiskt.
-  **Hantera Verktygslådan → Lagring** visar lagringsläget (inklusive äldre
-  fallback eller otillgängligt läge), korten för datorns bibliotek och
-  projektets resurser med sina bytebudgetar, miniatyrcachen på 32 MiB,
-  **Rensa miniatyrcachen…**, en tabell med setens resursstorlek sorterad
-  störst först samt **Rensa oanvända bildresurser…**, som bara tar bort
-  lokala resurser och miniatyrer utan referenser efter bekräftelse. Att rensa
-  miniatyrcachen påverkar inga verktyg eller lagrade bilder. Refererade
-  resurser och projektets resurser tas aldrig bort automatiskt.
+  **Hantera Verktygslådan → Lagring** visar lagringsläget som en statuspill
+  (inklusive äldre fallback eller otillgängligt läge), budgetkorten
+  **Den här datorns bibliotek**, **Projektets resurser** och **Miniatyrcache**
+  med sina bytetotaler och gränser, **Rensa miniatyrcachen…**, en tabell med
+  setens resursstorlek sorterad störst först samt en sammanfattning av
+  oanvända resurser med **Rensa oanvända bildresurser…**, som bara tar bort
+  lokala resurser och miniatyrer utan referenser efter en bekräftelse som
+  namnger antal och storlek. Att rensa miniatyrcachen påverkar inga verktyg
+  eller lagrade bilder. Refererade resurser och projektets resurser tas aldrig
+  bort automatiskt.
 - **Egna set.** Setraden visar **Favoriter** och **Senaste**, sedan dina
   projekt- och datorset och **+ Nytt verktygsset**; ditt första egna set väljs
   som standard, eller panelen erbjuder att skapa ett när inget finns. **+ Nytt
@@ -1382,10 +1384,12 @@ fältuppsättning eller urval.
   bekräftar ägare, antal verktyg och bilder och rör aldrig den andra källan.
   Ordna med `Alt+Upp`/`Alt+Ner` eller dra en ruta till ett annat set i samma
   källa.
-- **Hantera verktygslådan.** Kugghjulet i panelen öppnar en bred flyttbar
-  arbetsdialog med flikarna **Bibliotek**, **Importera & exportera**,
-  **Projektpaket**, **Lagring** och **Hjälp**; **Visa → Verktygslådan…** eller
-  `Ctrl/Cmd+Alt+T` växlar den dockade panelen.
+- **Hantera verktygslådan.** Kugghjulet i panelen öppnar den breda flyttbara
+  arbetsdialogen **Hantera verktygslådan** med den gemensamma V5-dialogramen
+  (verktygslådeikon, titel, underrubrik och stängknapp) och bara **Importera
+  set…** och **Stäng** i sidfoten, samt de översta flikarna **Bibliotek**,
+  **Importera & exportera**, **Projektpaket**, **Lagring** och **Hjälp**;
+  **Visa → Verktygslådan…** eller `Ctrl/Cmd+Alt+T` växlar den dockade panelen.
   Biblioteksfliken visar alltid båda hemmen i filträdet till vänster med en
   uppfällningspil till höger per set (set utan undergrupper saknar pil),
   expanderbara **undergrupper** med antal och raden **Utan underkategori**, en
@@ -1403,10 +1407,12 @@ fältuppsättning eller urval.
   verktyg före ett annat verktyg och flyttar dem till dess undergrupp. Tomma
   set visar en släppzon, gränsnotering, fil- och urvalsåtgärder samt tomma
   undergruppschips som tar emot släppta filer eller öppnar filväljaren för
-  den undergruppen; fliken **Hjälp** förklarar strukturen, kopieringsreglerna
-  för två hem, undergrupper, filgränser och rå SVG-fallback, medan
-  kontextuella `?` förklarar begrepp på plats. Projektändringar är ett
-  ångra-steg per massåtgärd; lokala skrivningar sparas direkt.
+  den undergruppen; fliken **Hjälp** förklarar strukturen (Hem → Set →
+  Undergrupper → Verktyg), kopieringsreglerna för två hem, undergrupper,
+  verktygstyper och lägen, filgränser med rå SVG-fallback,
+  import-/export-/paket-/lagringsbudgetar samt tangentbord och alternativa
+  vägar, medan kontextuella `?` förklarar begrepp på plats. Projektändringar
+  är ett ångra-steg per massåtgärd; lokala skrivningar sparas direkt.
 - **Mängdmallar som verktyg.** Verktygslådan har ingen fäst mallkollektion. I
   **Spara som mall…** (fliken Mängdning eller Mängdningsinställningar →
   Tabeller) markerar du **Lägg även till som verktyg i Verktygslådan** och
@@ -1646,21 +1652,36 @@ fältuppsättning eller urval.
   annanstans eller rensar markeringen. Urvalsverktyg följer med i
   `.gridscalr-tools` version 1 (eller version 2 med bild-/SVG-resurser) och i
   projektpaket.
-- **Exportera set…** skriver en `.gridscalr-tools`-fil med kontrollsumma och
-  förhandsvisning utan att ändra källsetet; **Importera set…** läser filen
-  skrivskyddat och kopierar in i valt hem. Ett set med bild- eller SVG-resurser skrivs som
-  formatversion 2 med resurserna en gång. Projektpaket innehåller alltid
-  projektets set och resurser; lokala set är opt-in avstängt som standard med
-  namn, antal verktyg/undergrupper och storlek, och mottagaren får välja per
-  set: datorbibliotek, behåll i projektet eller hoppa över. Fliken
-  **Projektpaket** i Hantera verktygslådan visar projektets set som alltid
-  inkluderade och lokala set som opt-in utan eget urvalstillstånd;
+- **Export, import och paket.** Fliken **Importera & exportera** har ett kort
+  för **Importera verktygsset** med en släppzon (**Släpp en .gridscalr-tools-fil
+  här** eller klicka för att välja en), en väljare **Skapa kopian i** för
+  **Projektet** eller **Den här datorn** (Projektet är avaktiverat i en
+  skrivskyddad session) och en konfliktnotering; kontrollsumman och eventuella
+  överhoppade mallreferenser visas innan du bekräftar, och en namnkollision
+  erbjuder **Skapa kopia** med ett siffertillägg som `Namn (2)`, **Ersätt**
+  eller **Hoppa över**. Ovälkomna filtyper, filer över 20 MB och oläsbara
+  filer avvisas med en orsak innan något skrivs. Tabellen **Exportera set**
+  listar varje set med hem, verktygsantal och ungefärlig storlek plus
+  **Exportera…** för en `.gridscalr-tools`-fil med kontrollsumma som lämnar
+  setet och dess hem oförändrade. Samma åtgärder finns som **Exportera set…**
+  och **Importera set…** i setmenyn och sidfoten; ett set med bild- eller
+  SVG-resurser skrivs som formatversion 2 med resurserna en gång. Projektpaket
+  innehåller alltid projektets set och resurser; lokala set är opt-in avstängt
+  som standard med namn, antal verktyg/undergrupper och storlek, och mottagaren
+  får välja per set: datorbibliotek, behåll i projektet eller hoppa över.
+  Fliken **Projektpaket** i Hantera verktygslådan visar projektets set under
+  **Följer alltid med** och lokala set som opt-in med verkliga verktygs- och
+  undergruppsantal samt ungefärlig storlek, utan eget urvalstillstånd;
   **Skapa projektpaket…** öppnar samma paketdialog som **Arkiv → Skicka &
   dela → Dela projektpaket…** när ett projekt är öppet i skrivbordsappen, som
   förblir den enda platsen för att välja lokala set. I övriga fall förklarar
-  fliken kravet på skrivbordsapp och öppet projekt i stället för att erbjuda
-  åtgärden. Fältuppsättningsverktyg och urvalsverktyg följer med i respektive
-  formatversion; urvalsverktyg tar med sina bild- och SVG-resurser i version 2.
+  fliken kravet på skrivbordsapp och öppet projekt samt menyvägen i stället för
+  att erbjuda åtgärden. Paketdialogen varnar över 100 MiB totalt eller 50 MiB
+  per valt lokalt set. Fältuppsättningsverktyg och urvalsverktyg följer med i
+  respektive formatversion; urvalsverktyg tar med sina bild- och SVG-resurser i
+  version 2.
+
+![Arbetsdialogen Hantera verktygslådan på fliken Bibliotek med båda hemmen och ett set i filträdet, portföljkort för bild-, SVG- och urvalsverktyg samt inspektören](screenshots/tool-chest-manager.png)
 
 ### Var hittar jag SVG-verktyg?
 
