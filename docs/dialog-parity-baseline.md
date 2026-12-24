@@ -61,6 +61,14 @@ truth for functionality.
   view-only states, movable dialog. **Keep width and functionality unchanged.**
   Mockup is a static reference; runtime manager covers more states and
   nested set/group/transfer/reorder dialogs.
+  **Phase 7 L1 (#670) shell/tabs update:** the manager shell now renders the
+  V5 `.dlg.a-workspace.h-workspace` 1320×700 window with compact header
+  (toolbox tile, title/subtitle, 28 px close), `.dlg-tabs`/`.dlg-tab` top tabs
+  with role=tablist/tab/tabpanel wiring, 14 px icons, library set-count pill,
+  roving Arrow/Home/End focus and a flush body; footer keeps only the real
+  Import set and Close actions. Library panes, secondary panel restyling,
+  manager subdialogs, legacy CSS removal, guides and screenshots remain
+  L2–L4; full phase 7 V5 parity is not claimed in L1.
 - **1.1 Mängd (1080×700, 6 lenses):** `takeoffDialog` + `dialogHost`
   (`extraWide`, `.takeoff-dialog-modal`); lenses Översikt, Objekt, Fält,
   Schema, Nyckeltal, Beställning. Overview renders summary cards (built-in +

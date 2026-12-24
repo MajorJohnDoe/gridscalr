@@ -269,7 +269,7 @@ try {
       },
       "Manage Tool Chest",
     );
-    await page.locator(".modal-workspace").waitFor({ state: "detached" });
+    await page.locator(".toolchest-manager-dialog").waitFor({ state: "detached" });
     await assertDialogFits(
       page,
       `${viewport.label} Raw SVG fallback results`,
