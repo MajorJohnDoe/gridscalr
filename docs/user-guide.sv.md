@@ -1889,9 +1889,10 @@ ett ångrasteg, och **Avbryt** skriver ingenting.
 6. **Förhandsgranskningen** visar de första 20 visade raderna och de
    verkliga totalerna över varje filtrerad rad.
 
-**Spara**, **Duplicera** och **Ta bort** sitter i byggarens huvud bredvid
-stängkontrollen, så sparande aldrig kräver scroll. I ett smalt fönster
-behåller behåller de tre åtgärderna en ikon och ett verktygstips. **Spara**
+**Spara** är den enda primära åtgärden i byggarens huvud, bredvid
+stängkontrollen, så sparande aldrig kräver scroll; **Duplicera** och
+**Ta bort** ligger i huvudets meny **Fler åtgärder**. Rubrikytan visar om
+utkastet är sparat eller har osparade ändringar. **Spara**
 skriver definitionen i ett ångrasteg och behåller fönstret öppet på samma
 utkast: ritningen bakom fönstret förblir synlig, namnet projektet lagrat är
 namnet fältet visar, och ett nytt schema antar sin nya identitet, så nästa

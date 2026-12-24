@@ -42,7 +42,7 @@ export function customFilters(
     const field = fieldInfo
       ? project.fieldDefinitions.find((entry) => entry.id === filter.fieldId)
       : undefined;
-    const row = el("div", "d-card d-card-pad schedules-builder-custom-filter");
+    const row = el("div", "schedules-builder-rule schedules-builder-custom-filter");
     const fieldSelect = el("select", "d-select schedules-builder-field");
     fieldSelect.setAttribute("aria-label", t("schedules.builder.customField"));
     if (!fieldInfo) {

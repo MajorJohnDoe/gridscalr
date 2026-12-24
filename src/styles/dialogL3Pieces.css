@@ -4,6 +4,69 @@
  * Token-only; shared V5 component primitives live in dialog*.css.
  */
 
+/*
+ * Takeoff table builder (#679): V5 Källa och namn / Innehåll / Förhandsvisning
+ * blocks over the split sticky preview rail. Token-only.
+ */
+
+.d-builder-controls > .d-block + .d-block {
+  margin-top: 0;
+}
+
+.schedules-builder-block {
+  min-width: 0;
+}
+
+.schedules-builder-content-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.schedules-builder-summary {
+  margin-left: auto;
+  text-align: right;
+}
+
+.schedules-builder-source-card .d-row-text,
+.schedules-builder-rowmode-row .d-row-text,
+.schedules-builder-source-card .d-row-control,
+.schedules-builder-rowmode-row .d-row-control {
+  flex: 1 1 100%;
+}
+
+.schedules-builder-source-card .d-row-control .d-input,
+.schedules-builder-source-card .d-row-control .d-select {
+  width: 100%;
+}
+
+.schedules-builder-rowmode-row .d-seg {
+  display: flex;
+  width: 100%;
+}
+
+.schedules-builder-rowmode-row .d-seg button {
+  flex: 1;
+  min-width: 0;
+}
+
+.d-builder-rail {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-height: calc(min(780px, 100vh - 140px) - 40px);
+  overflow: hidden;
+}
+
+.d-builder-rail .d-builder-preview-body {
+  flex: 1;
+  min-height: 140px;
+  overflow: auto;
+}
+
 .d-icon-picker {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(36px, 1fr));

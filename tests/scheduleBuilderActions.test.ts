@@ -372,6 +372,22 @@ describe("takeoff table editor header actions", () => {
     expect(menuItem("Delete").disabled).toBe(true);
   });
 
+  it("keeps the dialog scroll position and focus when Save repaints in place", () => {
+    const project = makeProject();
+    schedule(project);
+    store.setProject(project, null);
+    void openScheduleBuilder("sched_ui");
+    const root = modal();
+    const body = root.querySelector<HTMLElement>(".dlg-body")!;
+    body.scrollTop = 140;
+    const save = headerAction("Save");
+    save.focus();
+    save.click();
+    expect(body.scrollTop).toBe(140);
+    expect(document.activeElement).toBe(save);
+    expect(modal()).toBe(root);
+  });
+
   it("shows saved state for an unchanged table and unsaved after an edit", () => {
     const project = makeProject();
     schedule(project);

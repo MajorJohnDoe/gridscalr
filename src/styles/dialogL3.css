@@ -110,27 +110,8 @@
 .d-builder-controls {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px;
   min-width: 0;
-}
-
-.d-builder-rail {
-  position: sticky;
-  top: 0;
-  display: flex;
-  flex-direction: column;
-  max-height: calc(min(780px, 100vh - 140px) - 40px);
-  overflow: hidden;
-  border: 1px solid var(--dialog-border);
-  border-radius: var(--radius-card);
-  background: var(--dialog-panel);
-}
-
-.d-builder-rail .d-builder-preview-body {
-  flex: 1;
-  min-height: 140px;
-  overflow: auto;
-  border-top: 1px solid var(--dialog-border);
 }
 
 .d-builder-section-head {

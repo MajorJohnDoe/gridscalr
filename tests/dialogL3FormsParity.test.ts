@@ -173,6 +173,19 @@ describe("L3 form/editor V5 parity (#649)", () => {
     expect(
       builder.querySelector(".dlg-titles .schedules-builder-save-state.d-pill"),
     ).not.toBeNull();
+    expect(
+      [...builder.querySelectorAll(".schedules-builder-block > .d-head-row h3")].map(
+        (node) => node.textContent,
+      ),
+    ).toEqual([t("schedules.builder.sourceAndName"), t("schedules.builder.content")]);
+    expect(builder.querySelector(".schedules-builder-source-card.d-card .d-row")).not.toBeNull();
+    expect(builder.querySelector(".schedules-builder-rowmode .d-row")).not.toBeNull();
+    expect(
+      builder.querySelector(
+        ".schedules-builder-rail .schedules-builder-preview .d-table-wrap .d-table",
+      ),
+    ).not.toBeNull();
+    expect(button(builder, t("schedules.builder.chooseColumns"))).toBeTruthy();
     builder.querySelector<HTMLButtonElement>(".dlg-close")!.click();
     await builderDone;
     expect(document.querySelector(".schedules-builder-window")).toBeNull();
