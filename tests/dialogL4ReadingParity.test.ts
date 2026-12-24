@@ -100,12 +100,24 @@ describe("L4 Help parity (#649)", () => {
     // About reuses the rail but hides search and TOC.
     tabs[4].click();
     expect(tabs[4].getAttribute("aria-selected")).toBe("true");
-    expect(root.querySelector(".help-about")?.textContent).toContain(`v${__APP_VERSION__}`);
-    expect(root.querySelector(".help-about")?.textContent).toContain(
-      t("help.schema", { version: SCHEMA_VERSION }),
-    );
+    const about = root.querySelector<HTMLElement>(".help-about")!;
+    expect(about.textContent).toContain(`v${__APP_VERSION__}`);
+    expect(about.textContent).toContain(t("help.schema", { version: SCHEMA_VERSION }));
     expect(root.querySelector<HTMLElement>(".help-toolbar")?.hidden).toBe(true);
     expect(root.querySelector<HTMLElement>(".help-toc-group")?.hidden).toBe(true);
+
+    // Creator credit and LinkedIn profile stay spaced plain selectable text.
+    const credits = about.querySelector<HTMLElement>(".help-about-credits")!;
+    expect(credits.tagName).toBe("P");
+    expect(credits.classList.contains("d-hint")).toBe(false);
+    const credit = credits.querySelector<HTMLElement>(".help-about-credit")!;
+    expect(credit.textContent).toContain(t("help.creator"));
+    expect(credit.querySelector("strong")?.textContent).toBe(t("help.creatorName"));
+    const profile = credits.querySelector<HTMLElement>(".help-about-profile")!;
+    expect(profile.textContent).toBe("linkedin.com/in/johnpalsson");
+    expect(about.querySelector("a")).toBeNull();
+    expect(about.querySelector("[href]")).toBeNull();
+    expect(about.innerHTML).not.toMatch(/https?:\/\//);
 
     pressEscape();
     expect(document.querySelector(".help-dialog")).toBeNull();

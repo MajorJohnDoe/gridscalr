@@ -46,7 +46,7 @@ export function aboutPane(): HTMLElement {
   card.append(pad);
 
   const note = v5Notice("info", t("help.aboutNote"), "d-mt10");
-  const credits = el("p", "d-hint help-about-credits");
+  const credits = el("p", "help-about-credits");
   const credit = el("span", "help-about-credit");
   credit.append(
     el("span", "help-about-credit-label", t("help.creator")),

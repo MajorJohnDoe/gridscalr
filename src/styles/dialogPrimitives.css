@@ -108,6 +108,7 @@
 }
 
 .dlg.h-help {
+  width: min(var(--dialog-width-help), calc(100vw - 16px));
   height: min(var(--dialog-height-help), calc(100vh - 32px));
 }
 

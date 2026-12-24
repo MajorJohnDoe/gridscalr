@@ -1978,8 +1978,8 @@ try {
   await help.getByText("Operations technician", { exact: true }).first().waitFor();
   const helpBox = await help.boundingBox();
   assert.ok(
-    helpBox && Math.abs(helpBox.width - 780) <= 1 && Math.abs(helpBox.height - 600) <= 1,
-    `the help dialog should use the V5 780×600 reading size, got ${helpBox?.width ?? 0}×${helpBox?.height ?? 0}px`,
+    helpBox && Math.abs(helpBox.width - 1000) <= 1 && Math.abs(helpBox.height - 700) <= 1,
+    `the help dialog should use the V5 1000×700 reading size, got ${helpBox?.width ?? 0}×${helpBox?.height ?? 0}px`,
   );
   const helpText = await help.innerText();
   assert.ok(
