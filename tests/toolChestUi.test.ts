@@ -9,6 +9,7 @@ import {
   getToolChestState,
   getProjectToolSets,
   insertToolForHome,
+  mutateLocalLibrary,
   openSaveToolDialog,
   refreshDynamicValues,
   renderToolChestPanel,
@@ -245,6 +246,57 @@ describe("tool chest panel", () => {
       await setLanguagePreference("en");
     }
     expect(projectSet.id).not.toBe(localSet.id);
+  });
+
+  it("refreshes a mounted panel when the local library changes externally", () => {
+    const set = createdSet("local", { name: "Before" });
+    getToolChestState().selection = { kind: "set", source: "local", setId: set.id };
+    const host = document.createElement("div");
+    document.body.append(host);
+    renderToolChestPanel(host);
+    const railTitles = () =>
+      [...host.querySelectorAll<HTMLButtonElement>(".toolchest-setrail-btn")]
+        .map((button) => button.title)
+        .join("|");
+    expect(railTitles()).toContain("Before");
+    const search = host.querySelector<HTMLInputElement>(".toolchest-search-input")!;
+    search.focus();
+    search.value = "local";
+    search.dispatchEvent(new Event("input", { bubbles: true }));
+    expect(document.activeElement).toBe(search);
+    renderToolChestPanel(host);
+    renderToolChestPanel(host);
+    expect(railTitles()).toContain("Before");
+    const current = getLocalToolSets();
+    expect(mutateLocalLibrary({ sets: [{ ...current[0], name: "After" }] })).toEqual({
+      ok: true,
+    });
+    expect(railTitles()).toContain("After");
+    const nextSearch = host.querySelector<HTMLInputElement>(".toolchest-search-input")!;
+    expect(nextSearch).not.toBe(search);
+    expect(nextSearch.value).toBe("local");
+    expect(document.activeElement).toBe(nextSearch);
+  });
+
+  it("stops refreshing after the docked panel unmounts or its host disconnects", async () => {
+    const set = createdSet("local", { name: "Mounted" });
+    getToolChestState().selection = { kind: "set", source: "local", setId: set.id };
+    const host = document.createElement("div");
+    document.body.append(host);
+    renderToolChestPanel(host);
+    expect(host.querySelector(".toolchest-set-header")?.textContent).toContain("Mounted");
+    host.replaceChildren();
+    await Promise.resolve();
+    mutateLocalLibrary({ sets: [{ ...getLocalToolSets()[0], name: "Closed" }] });
+    expect(host.querySelector(".toolchest-panel")).toBeNull();
+    renderToolChestPanel(host);
+    expect(host.querySelector(".toolchest-set-header")?.textContent).toContain("Closed");
+    host.remove();
+    await Promise.resolve();
+    const before = host.textContent;
+    mutateLocalLibrary({ sets: [{ ...getLocalToolSets()[0], name: "Disconnected" }] });
+    expect(host.textContent).toBe(before);
+    expect(host.textContent).not.toContain("Disconnected");
   });
 
   it("confirms deletion with owner, tool count and image count", async () => {

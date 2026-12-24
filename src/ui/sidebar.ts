@@ -131,6 +131,7 @@ export function resetPanelLayout(): void {
 }
 
 export function renderSidebar(refs: ShellRefs, actions: PanelActions): void {
+  bindToolChestUiHost({ createProjectPackage: actions.packageProject });
   disconnectPageThumbnails();
   for (const tab of refs.dockTabs) {
     const active = tab.dataset.tab === store.ui.leftTab;

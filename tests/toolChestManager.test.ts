@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setLanguagePreference } from "../src/i18n";
 import {
   assignToolsToGroupForHome,
+  bindToolChestUiHost,
   copySetToHome,
   copyToolToSetForHome,
   createGroupForHome,
@@ -455,6 +456,90 @@ describe("Hantera verktygslådan workspace dialog", () => {
     expect(manager().querySelector(".mgr-empty-groups")?.textContent).toContain("Safe condition");
   });
 
+  it("opens the file picker from an empty subgroup chip into that subgroup", async () => {
+    const set = makeSet("project", {
+      name: "Empty set",
+      groups: ["Safe condition", "Fire protection"],
+    });
+    const groups = getProjectToolSets().find((entry) => entry.id === set.id)!.groups!;
+    openManager();
+    await nextFrame();
+    const chips = [...manager().querySelectorAll<HTMLButtonElement>(".mgr-empty-group-chip")];
+    expect(chips.map((chip) => chip.querySelector(".mgr-empty-group-name")?.textContent)).toEqual([
+      "Safe condition",
+      "Fire protection",
+    ]);
+    expect(chips[0].type).toBe("button");
+    expect(chips[0].disabled).toBe(false);
+    expect(chips[0].dataset.dropHome).toBe("project");
+    expect(chips[0].dataset.dropSetId).toBe(set.id);
+    expect(chips[0].dataset.dropGroupId).toBe(groups[0].id);
+    const pickerInput = document.createElement("input");
+    pickerInput.id = "browser-file-input";
+    pickerInput.type = "file";
+    pickerInput.hidden = true;
+    document.body.append(pickerInput);
+    const svg = new File(
+      [
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect x="1" y="1" width="8" height="8" fill="#e30613"/></svg>',
+      ],
+      "Sign.svg",
+      { type: "image/svg+xml" },
+    );
+    Object.defineProperty(pickerInput, "files", { configurable: true, value: [svg] });
+    const clickSpy = vi.spyOn(pickerInput, "click").mockImplementation(() => {
+      pickerInput.dispatchEvent(new Event("change"));
+    });
+    try {
+      chips[0].click();
+      expect(clickSpy).toHaveBeenCalledTimes(1);
+      let added = getProjectToolSets()[0].tools.find((entry) => entry.name === "Sign.svg");
+      for (let attempt = 0; attempt < 80 && !added; attempt += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        added = getProjectToolSets()[0].tools.find((entry) => entry.name === "Sign.svg");
+      }
+      expect(added).toBeDefined();
+      expect(added?.groupId).toBe(groups[0].id);
+      const resultDialog = [
+        ...document.querySelectorAll<HTMLElement>(".dialog-layer .dlg, .dialog-layer .modal"),
+      ].find((dialog) =>
+        dialog.querySelector(".dlg-titles h2")?.textContent?.includes("SVG tool results"),
+      );
+      if (resultDialog) {
+        buttonByText(resultDialog, "Close").click();
+        await nextFrame();
+      }
+    } finally {
+      clickSpy.mockRestore();
+      pickerInput.remove();
+    }
+  });
+
+  it("disables empty subgroup chips in a read-only project", async () => {
+    makeSet("project", { name: "Locked empty", groups: ["Safe condition"] });
+    store.setReadOnly(true);
+    const pickerInput = document.createElement("input");
+    pickerInput.id = "browser-file-input";
+    pickerInput.type = "file";
+    pickerInput.hidden = true;
+    document.body.append(pickerInput);
+    const clickSpy = vi.spyOn(pickerInput, "click").mockImplementation(() => undefined);
+    try {
+      openManager();
+      await nextFrame();
+      const chip = manager().querySelector<HTMLButtonElement>(".mgr-empty-group-chip")!;
+      expect(chip.disabled).toBe(true);
+      expect(chip.dataset.dropGroupId).toBe(getProjectToolSets()[0].groups![0].id);
+      chip.click();
+      await nextFrame();
+      expect(clickSpy).not.toHaveBeenCalled();
+    } finally {
+      store.setReadOnly(false);
+      clickSpy.mockRestore();
+      pickerInput.remove();
+    }
+  });
+
   it("creates, expands, renames, reorders and deletes subgroups with explicit confirmation", async () => {
     await setLanguagePreference("en");
     const set = makeSet("project", {
@@ -618,12 +703,17 @@ describe("Hantera verktygslådan workspace dialog", () => {
     const packageTab = modal.querySelector("#mgr-panel-package")!;
     expect(packageTab.textContent).toContain("Always included");
     expect(packageTab.textContent).toContain("Local sets to include");
-    const localCheck = [...packageTab.querySelectorAll<HTMLButtonElement>(".mgr-pkg-check")].at(
-      -1,
+    expect(packageTab.querySelector('button.mgr-pkg-check, [role="checkbox"]')).toBeNull();
+    const localRow = [...packageTab.querySelectorAll<HTMLElement>(".mgr-pkg-row")].find((row) =>
+      row.textContent?.includes("Local set"),
     )!;
-    expect(localCheck.getAttribute("aria-checked")).toBe("false");
-    expect(localCheck.getAttribute("aria-disabled")).toBe("true");
+    expect(localRow.querySelector("button")).toBeNull();
+    expect(localRow.querySelector(".mgr-pkg-check")).toBeNull();
+    expect(localRow.querySelector(".mgr-pkg-optin-mark svg")).not.toBeNull();
+    expect(localRow.textContent).toContain("1 tool · 0 groups");
     expect(packageTab.textContent).toContain("off by default");
+    expect(packageTab.textContent).toContain("File → Send & share → Share project package…");
+    expect(packageTab.querySelector(".mgr-package-create")).toBeNull();
     // Help tab
     modal.querySelector<HTMLButtonElement>('.mgr-tab[data-tab="help"]')!.click();
     await nextFrame();
@@ -653,6 +743,41 @@ describe("Hantera verktygslådan workspace dialog", () => {
     expect(storage.textContent).toContain("separate local database");
     expect(storage.textContent).toContain("Set sizes");
     expect(storage.querySelector(".toolchest-storage-thumbnail-clear-btn")).not.toBeNull();
+  });
+
+  it("opens the bound project package flow from the package tab without selection state", async () => {
+    const createPackage = vi.fn();
+    bindToolChestUiHost({ createProjectPackage: createPackage });
+    try {
+      makeSet("project", {
+        name: "Project set",
+        groups: ["Safe condition"],
+        tools: [tool("t_a", "Alpha")],
+      });
+      makeSet("local", {
+        name: "Local set",
+        groups: ["Local group"],
+        tools: [tool("t_b", "Beta")],
+      });
+      openManager();
+      await nextFrame();
+      manager().querySelector<HTMLButtonElement>('.mgr-tab[data-tab="package"]')!.click();
+      await nextFrame();
+      const packageTab = manager().querySelector<HTMLElement>("#mgr-panel-package")!;
+      const button = packageTab.querySelector<HTMLButtonElement>(".mgr-package-create")!;
+      expect(button.type).toBe("button");
+      expect(button.textContent).toContain("Create project package…");
+      expect(packageTab.querySelector(".mgr-package-guidance")).toBeNull();
+      expect(packageTab.querySelector('button[role="checkbox"]')).toBeNull();
+      const rows = [...packageTab.querySelectorAll<HTMLElement>(".mgr-pkg-row")];
+      expect(rows).toHaveLength(2);
+      const localRow = rows.find((row) => row.textContent?.includes("Local set"))!;
+      expect(localRow.textContent).toContain("1 tool · 1 group");
+      button.click();
+      expect(createPackage).toHaveBeenCalledTimes(1);
+    } finally {
+      bindToolChestUiHost({ createProjectPackage: undefined });
+    }
   });
 
   it("keeps dialog copy localized in Swedish", async () => {

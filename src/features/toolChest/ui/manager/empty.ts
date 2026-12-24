@@ -20,15 +20,17 @@ function pickFiles(
   home: ToolChestSource,
   set: ToolSet,
   kind: "svg" | "image" | "any",
+  explicitGroupId?: string,
 ): void {
   const filter = ctx.state.groupFilter;
   const groupId =
-    filter &&
+    explicitGroupId ??
+    (filter &&
     filter !== "all" &&
     filter !== "__ungrouped" &&
     (set.groups ?? []).some((group) => group.id === filter)
       ? filter
-      : undefined;
+      : undefined);
   void chooseToolFiles(home, set.id, kind, groupId).then((changed) => {
     if (changed) ctx.refresh();
   });
@@ -128,14 +130,19 @@ export function renderEmptySet(
     for (const group of set.groups ?? []) {
       const chip = el("button", "mgr-empty-group-chip") as HTMLButtonElement;
       chip.type = "button";
+      chip.disabled = readOnly;
       chip.dataset.dropHome = home;
       chip.dataset.dropSetId = set.id;
       chip.dataset.dropGroupId = group.id;
       chip.append(
         el("span", "mgr-empty-group-name", group.name),
-        el("span", "mgr-muted", t("toolChest.mgr.emptyGroupHint")),
+        el("span", "mgr-muted", t("toolChest.mgr.emptyGroupChipHint")),
       );
-      chip.title = t("toolChest.mgr.emptyGroupHint");
+      chip.title = t("toolChest.mgr.emptyGroupChipHint");
+      chip.addEventListener("click", (event) => {
+        event.stopPropagation();
+        if (!readOnly) pickFiles(ctx, home, set, "any", group.id);
+      });
       groups.append(chip);
     }
     root.append(groups);
