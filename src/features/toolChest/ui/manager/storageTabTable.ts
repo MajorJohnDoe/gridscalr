@@ -2,26 +2,20 @@ import { t } from "../../../../i18n";
 import { formatBytes } from "../../../../io/platform";
 import { el } from "../../../../ui/dom";
 import { icon } from "../../../../ui/icons";
+import { v5Button, v5Empty, v5Notice } from "../../../dialogHost";
 import type { ResourceGcPlan } from "../../model/resources";
 import { homeBadge } from "./dom";
 import type { ManagerStorageSetRow } from "./storageData";
 
-/** Per-set resource-size table and the unused-resource summary line. */
-
-function infoIcon(): HTMLElement {
-  const span = el("span", "mgr-storage-info-ic") as HTMLElement;
-  span.innerHTML = icon("info", 12);
-  span.setAttribute("aria-hidden", "true");
-  return span;
-}
+/** Per-set resource-size V5 table and the unused-resource summary notice. */
 
 function setCell(row: ManagerStorageSetRow): HTMLElement {
   const wrap = el("div", "set-cell mgr-storage-set-cell");
   const tile = el("span", "set-icon mgr-set-icon") as HTMLElement;
-  tile.style.setProperty("--set-color", row.color ?? "var(--accent)");
+  tile.style.setProperty("--set-color", row.color ?? "var(--dialog-accent)");
   tile.innerHTML = icon(row.icon || "folder", 16);
   tile.setAttribute("aria-hidden", "true");
-  const text = el("span", "nm mgr-storage-set-text");
+  const text = el("span", "mgr-storage-set-text");
   text.append(
     el("strong", "", row.name),
     el("span", "", t("toolChest.mgr.groupCount", { count: row.groupCount })),
@@ -31,7 +25,7 @@ function setCell(row: ManagerStorageSetRow): HTMLElement {
 }
 
 function sizeCell(row: ManagerStorageSetRow, maxRowBytes: number): HTMLElement {
-  const cell = el("td", "mgr-num right mgr-storage-size-cell");
+  const cell = el("td", "num mgr-num mgr-storage-size-cell");
   const bar = el("span", "size-bar mgr-size-bar") as HTMLElement;
   bar.setAttribute("aria-hidden", "true");
   const fill = el("i") as HTMLElement;
@@ -48,35 +42,33 @@ export function buildStorageTable(
   gc: ResourceGcPlan,
   onCleanup: () => void,
 ): HTMLElement {
-  const panel = el("section", "panel-card mgr-panel-card mgr-storage-table-card");
-  const head = el("div", "panel-card-head mgr-panel-card-head");
-  const title = el("div", "mgr-panel-card-title");
-  title.append(
-    el("h3", "", t("toolChest.storage.setsHeading")),
-    el("p", "", t("toolChest.mgr.storage.setsHint")),
-  );
-  head.append(title);
-  const body = el("div", "panel-card-body mgr-panel-card-body");
+  const panel = el("section", "mgr-storage-table-card d-card");
+  const head = el("div", "d-card-head mgr-storage-table-head");
+  const mark = el("span", "mgr-card-ic") as HTMLElement;
+  mark.innerHTML = icon("database", 14);
+  mark.setAttribute("aria-hidden", "true");
+  head.append(mark, el("h3", "mgr-storage-table-title", t("toolChest.storage.setsHeading")));
+  const body = el("div", "d-card-pad mgr-storage-table-body");
+  body.append(el("p", "d-hint mgr-storage-sets-hint", t("toolChest.mgr.storage.setsHint")));
 
   if (!rows.length) {
-    body.append(el("p", "mgr-muted", t("toolChest.mgr.storage.setsEmpty")));
+    body.append(v5Empty("layers", t("toolChest.mgr.storage.setsEmpty")));
   } else {
-    const wrap = el("div", "table-wrap mgr-storage-table-wrap");
-    const table = el(
-      "table",
-      "table-simple big-table mgr-table-simple mgr-storage-table",
-    ) as HTMLTableElement;
+    const wrap = el("div", "d-table-wrap mgr-storage-table-wrap");
+    const table = el("table", "d-table mgr-storage-table") as HTMLTableElement;
     table.setAttribute("aria-label", t("toolChest.storage.setsHeading"));
     const thead = el("thead");
     const headRow = el("tr");
-    const columns: Array<{ key: Parameters<typeof t>[0]; right?: boolean }> = [
+    const columns: Array<{ key: Parameters<typeof t>[0]; num?: boolean }> = [
       { key: "toolChest.mgr.exchange.colSet" },
       { key: "toolChest.mgr.exchange.colHome" },
-      { key: "toolChest.mgr.exchange.colTools", right: true },
-      { key: "toolChest.mgr.storage.colSize", right: true },
+      { key: "toolChest.mgr.exchange.colTools", num: true },
+      { key: "toolChest.mgr.storage.colSize", num: true },
     ];
     for (const column of columns) {
-      headRow.append(el("th", column.right ? "right" : "", t(column.key)));
+      const th = el("th", column.num ? "num" : "", t(column.key));
+      th.scope = "col";
+      headRow.append(th);
     }
     thead.append(headRow);
     const tbody = el("tbody");
@@ -86,7 +78,7 @@ export function buildStorageTable(
       setTd.append(setCell(row));
       const homeTd = el("td");
       homeTd.append(homeBadge(row.home));
-      const toolsTd = el("td", "mgr-num right", String(row.toolCount));
+      const toolsTd = el("td", "num", String(row.toolCount));
       tr.append(setTd, homeTd, toolsTd, sizeCell(row, maxRowBytes));
       tbody.append(tr);
     }
@@ -95,11 +87,9 @@ export function buildStorageTable(
     body.append(wrap);
   }
 
-  const summary = el("div", "summary-line mgr-summary-line mgr-storage-summary");
   const status = el("span", "mgr-storage-summary-status");
   if (gc.unusedHashes.length) {
     status.append(
-      infoIcon(),
       el(
         "span",
         "",
@@ -108,22 +98,21 @@ export function buildStorageTable(
           count: gc.unusedHashes.length,
         }),
       ),
+      v5Button(
+        t("toolChest.storage.cleanupAction"),
+        "is-small is-danger mgr-storage-cleanup toolchest-storage-cleanup-btn",
+        onCleanup,
+      ),
     );
-    const cleanup = el(
-      "button",
-      "btn btn-small mgr-storage-cleanup toolchest-storage-cleanup-btn",
-      t("toolChest.storage.cleanupAction"),
-    ) as HTMLButtonElement;
-    cleanup.type = "button";
-    cleanup.addEventListener("click", onCleanup);
-    status.append(cleanup);
   } else {
-    status.append(infoIcon(), el("span", "", t("toolChest.mgr.storage.unusedNone")));
+    status.append(el("span", "", t("toolChest.mgr.storage.unusedNone")));
   }
-  summary.append(
+  const summaryBody = el("div", "d-grow mgr-storage-summary-body");
+  summaryBody.append(
     status,
-    el("span", "mgr-storage-summary-note", t("toolChest.mgr.storage.neverDelete")),
+    el("span", "d-hint mgr-storage-summary-note", t("toolChest.mgr.storage.neverDelete")),
   );
+  const summary = v5Notice("info", summaryBody, "summary-line mgr-storage-summary");
   body.append(summary);
 
   panel.append(head, body);

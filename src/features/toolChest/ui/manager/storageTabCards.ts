@@ -2,13 +2,14 @@ import { t } from "../../../../i18n";
 import { formatBytes } from "../../../../io/platform";
 import { el } from "../../../../ui/dom";
 import { icon } from "../../../../ui/icons";
+import { v5Button } from "../../../dialogHost";
 import type { LocalThumbnailStats } from "../../io/localLibrary";
 import type { ManagerStorageData } from "./storageData";
 
-/** Three storage overview cards matching the v7 Storage tab layout. */
+/** Three real-data storage budget cards using V5 KPI primitives. */
 
 function iconSpan(name: string): HTMLElement {
-  const span = el("span", "sc-ic") as HTMLElement;
+  const span = el("span", "sc-ic mgr-sc-ic") as HTMLElement;
   span.innerHTML = icon(name, 14);
   span.setAttribute("aria-hidden", "true");
   return span;
@@ -16,7 +17,7 @@ function iconSpan(name: string): HTMLElement {
 
 function progressBar(ratio: number, label: string): HTMLElement {
   const percent = Math.round(Math.max(0, Math.min(1, ratio)) * 100);
-  const bar = el("div", "mgr-progress progress") as HTMLElement;
+  const bar = el("div", "mgr-progress progress d-progress") as HTMLElement;
   bar.setAttribute("role", "progressbar");
   bar.setAttribute("aria-valuemin", "0");
   bar.setAttribute("aria-valuemax", "100");
@@ -30,7 +31,7 @@ function progressBar(ratio: number, label: string): HTMLElement {
 }
 
 function valueNode(used: string, suffix: string): HTMLElement {
-  const value = el("div", "sc-v mgr-sc-value");
+  const value = el("div", "sc-v mgr-sc-value d-kpi-value");
   value.append(el("span", "mgr-sc-value-num", used), el("small", "", ` ${suffix}`));
   return value;
 }
@@ -43,12 +44,12 @@ function card(
   ratio: number,
   note: string,
 ): { root: HTMLElement; value: HTMLElement; bar: HTMLElement } {
-  const root = el("div", "storage-card mgr-storage-card");
-  const head = el("div", "sc-k mgr-sc-k");
+  const root = el("article", "storage-card mgr-storage-card d-kpi");
+  const head = el("div", "sc-k mgr-sc-k d-kpi-label");
   head.append(iconSpan(iconName), el("span", "", title));
   const value = valueNode(used, suffix);
   const bar = progressBar(ratio, title);
-  root.append(head, value, bar, el("p", "", note));
+  root.append(head, value, bar, el("p", "d-kpi-note mgr-storage-note", note));
   return { root, value, bar };
 }
 
@@ -61,7 +62,7 @@ export function buildStorageCards(
   data: ManagerStorageData,
   onClearThumbnails: () => void,
 ): StorageCardsHandle {
-  const grid = el("div", "storage-grid mgr-storage-grid");
+  const grid = el("div", "storage-grid mgr-storage-grid d-kpi-grid");
 
   const local = card(
     "monitor",
@@ -94,13 +95,11 @@ export function buildStorageCards(
     0,
     t("toolChest.mgr.storage.thumbNote"),
   );
-  const clear = el(
-    "button",
-    "btn btn-small mgr-thumb-clear toolchest-storage-thumbnail-clear-btn",
+  const clear = v5Button(
     t("toolChest.mgr.storage.thumbCleanup"),
-  ) as HTMLButtonElement;
-  clear.type = "button";
-  clear.addEventListener("click", onClearThumbnails);
+    "is-small is-outline mgr-thumb-clear toolchest-storage-thumbnail-clear-btn",
+    onClearThumbnails,
+  );
   thumbnail.root.append(clear);
 
   grid.append(local.root, project.root, thumbnail.root);

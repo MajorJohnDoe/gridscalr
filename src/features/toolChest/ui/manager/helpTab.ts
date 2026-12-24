@@ -1,6 +1,7 @@
 import { t, type MessageKey } from "../../../../i18n";
 import { el } from "../../../../ui/dom";
 import { icon } from "../../../../ui/icons";
+import { v5Notice } from "../../../dialogHost";
 import type { ManagerContext } from "./context";
 import { homeIcon, homeLabel } from "./dom";
 
@@ -12,8 +13,8 @@ import { homeIcon, homeLabel } from "./dom";
  * tips; structural explanations live here.
  */
 
-function iconSpan(name: string, size = 14): HTMLElement {
-  const span = el("span") as HTMLElement;
+function iconSpan(name: string, size = 14, className = "mgr-help-card-ic"): HTMLElement {
+  const span = el("span", className) as HTMLElement;
   span.innerHTML = icon(name, size);
   span.setAttribute("aria-hidden", "true");
   return span;
@@ -23,7 +24,7 @@ function diagramBox(label: string, iconName?: string, tone?: "project" | "local"
   const toneClass =
     tone === "project" ? " is-project project" : tone === "local" ? " is-local local" : "";
   const box = el("div", `mgr-hd-box hd-box${toneClass}`);
-  if (iconName) box.append(iconSpan(iconName, 14));
+  if (iconName) box.append(iconSpan(iconName, 14, "mgr-hd-ic"));
   box.append(el("span", "", label));
   return box;
 }
@@ -41,7 +42,7 @@ function arrow(): HTMLElement {
 }
 
 function structureDiagram(): HTMLElement {
-  const diagram = el("div", "mgr-help-diagram help-diagram");
+  const diagram = el("div", "mgr-help-diagram help-diagram d-card");
   diagram.setAttribute("role", "group");
   diagram.setAttribute("aria-label", t("toolChest.mgr.help.diagramAria"));
   diagram.append(
@@ -73,16 +74,18 @@ function helpCard(
   paragraphs: Array<{ key: MessageKey }>,
   bullets: MessageKey[] = [],
 ): HTMLElement {
-  const card = el("article", "mgr-help-card help-card");
-  const heading = el("h4");
-  heading.append(iconSpan(iconName, 14), el("span", "", t(titleKey)));
+  const card = el("article", "mgr-help-card help-card d-card");
+  const heading = el("h4", "mgr-help-card-head d-card-head");
+  heading.append(iconSpan(iconName, 14), el("span", "d-grow", t(titleKey)));
   card.append(heading);
-  for (const paragraph of paragraphs) card.append(el("p", "", t(paragraph.key)));
+  const body = el("div", "d-card-pad mgr-help-card-body");
+  for (const paragraph of paragraphs) body.append(el("p", "d-copy", t(paragraph.key)));
   if (bullets.length) {
-    const list = el("ul");
+    const list = el("ul", "mgr-help-card-list");
     for (const bullet of bullets) list.append(el("li", "", t(bullet)));
-    card.append(list);
+    body.append(list);
   }
+  card.append(body);
   return card;
 }
 
@@ -96,19 +99,17 @@ export function renderHelpTab(_ctx: ManagerContext, host: HTMLElement): void {
   // itself is keyboard-focusable for Page Up/Down and arrow scrolling.
   panel.tabIndex = 0;
 
-  const hero = el("div", "mgr-help-hero help-hero");
-  const heroIcon = el("div", "mgr-hh-ic hh-ic") as HTMLElement;
-  heroIcon.innerHTML = icon("library", 22);
-  heroIcon.setAttribute("aria-hidden", "true");
-  const heroText = el("div");
+  const hero = el("div", "mgr-help-hero help-hero d-head-row");
+  const heroIcon = iconSpan("library", 18, "mgr-hh-ic hh-ic");
+  const heroText = el("div", "d-grow");
   heroText.append(
-    el("h3", "", t("toolChest.mgr.help.title")),
-    el("p", "", t("toolChest.mgr.help.intro")),
+    el("h3", "d-section-title", t("toolChest.mgr.help.title")),
+    el("p", "d-lead", t("toolChest.mgr.help.intro")),
   );
   hero.append(heroIcon, heroText);
   panel.append(hero, structureDiagram());
 
-  const grid = el("div", "mgr-help-grid help-grid");
+  const grid = el("div", "mgr-help-grid help-grid d-split");
   grid.append(
     helpCard("folder", "toolChest.mgr.help.homesTitle", [
       { key: "toolChest.mgr.help.homesBody1" },
@@ -158,15 +159,14 @@ export function renderHelpTab(_ctx: ManagerContext, host: HTMLElement): void {
   );
   panel.append(grid);
 
-  const shortcuts = el("section", "mgr-panel-card panel-card");
-  const head = el("div", "mgr-panel-card-head panel-card-head");
-  const title = el("div", "mgr-panel-card-title");
-  title.append(
-    el("h3", "", t("toolChest.mgr.help.shortcutsTitle")),
-    el("p", "", t("toolChest.mgr.help.shortcutsBody")),
+  const shortcuts = el("section", "mgr-help-shortcuts-card d-card");
+  const head = el("div", "d-card-head");
+  head.append(
+    iconSpan("keyboard", 14),
+    el("h3", "mgr-help-shortcuts-title d-grow", t("toolChest.mgr.help.shortcutsTitle")),
   );
-  head.append(title);
-  const body = el("div", "mgr-panel-card-body panel-card-body");
+  const body = el("div", "d-card-pad mgr-help-shortcuts-body");
+  body.append(el("p", "d-hint mgr-help-shortcuts-hint", t("toolChest.mgr.help.shortcutsBody")));
   const rows = el("div", "mgr-help-shortcuts help-shortcuts");
   const shortcutsList: Array<{ label: MessageKey; value: string; key: boolean }> = [
     { label: "toolChest.mgr.help.shortcutSearch", value: "/", key: true },
@@ -185,21 +185,14 @@ export function renderHelpTab(_ctx: ManagerContext, host: HTMLElement): void {
     },
   ];
   for (const shortcut of shortcutsList) {
-    const row = el("div", "mgr-help-shortcut-row");
-    row.append(
-      el("span", "", t(shortcut.label)),
-      shortcut.key
-        ? el("kbd", "mgr-kbd", shortcut.value)
-        : el("span", "mgr-help-shortcut-alt", shortcut.value),
-    );
+    const row = el("div", "d-kbd-row mgr-help-shortcut-row");
+    const value = el("span");
+    if (shortcut.key) value.append(el("kbd", "d-kbd mgr-kbd", shortcut.value));
+    else value.append(el("span", "d-hint mgr-help-shortcut-alt", shortcut.value));
+    row.append(el("span", "", t(shortcut.label)), value);
     rows.append(row);
   }
-  const note = el("div", "mgr-simple-note");
-  const noteIcon = el("span", "mgr-note-ic") as HTMLElement;
-  noteIcon.innerHTML = icon("info", 14);
-  noteIcon.setAttribute("aria-hidden", "true");
-  note.append(noteIcon, el("span", "", t("toolChest.mgr.help.noDragNote")));
-  body.append(rows, note);
+  body.append(rows, v5Notice("info", t("toolChest.mgr.help.noDragNote"), "mgr-help-note"));
   shortcuts.append(head, body);
   panel.append(shortcuts);
 

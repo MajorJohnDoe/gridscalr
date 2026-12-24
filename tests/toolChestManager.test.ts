@@ -21,8 +21,11 @@ import {
   resetLocalLibraryForTests,
   transferToolsForHome,
   UNGROUPED_GROUP_FILTER,
+  updateSetForHome,
+  updateToolForHome,
   visibleGroupSections,
 } from "../src/features/toolChest";
+import { updateCopyFlow } from "../src/features/toolChest/ui/menus";
 import { createProject, defaultDocument } from "../src/model/layers";
 import type { Project, ToolChestTool, ToolSet } from "../src/model/types";
 import { store } from "../src/state/store";
@@ -1212,14 +1215,23 @@ describe("Hantera verktygslådan workspace dialog", () => {
     modal.querySelector<HTMLButtonElement>('.dlg-tab[data-tab="help"]')!.click();
     await nextFrame();
     const help = modal.querySelector("#mgr-panel-help")!;
-    expect(help.querySelector(".mgr-help-diagram")?.textContent).toContain("Home");
-    expect(help.querySelector(".help-hero")).not.toBeNull();
+    expect(help.querySelector(".help-hero.d-head-row .d-section-title")?.textContent).toBe(
+      "How Tool Chest is structured",
+    );
+    expect(help.querySelector(".help-hero .d-lead")?.textContent).toContain("two homes");
+    expect(help.querySelector(".mgr-help-diagram.d-card")?.textContent).toContain("Home");
     expect(help.querySelector(".help-diagram .hd-box.project")).not.toBeNull();
     expect(help.querySelector(".help-diagram .hd-box.local")).not.toBeNull();
-    expect(help.querySelectorAll(".help-card")).toHaveLength(6);
-    expect(help.querySelector(".panel-card .help-shortcuts")).not.toBeNull();
-    expect(help.querySelectorAll("kbd.mgr-kbd")).toHaveLength(5);
-    expect(help.querySelector(".mgr-help-shortcut-alt")).not.toBeNull();
+    expect(help.querySelectorAll(".help-card.d-card")).toHaveLength(6);
+    expect(help.querySelectorAll(".help-card .d-card-head")).toHaveLength(6);
+    expect(help.querySelectorAll(".help-card .d-copy")).toHaveLength(9);
+    expect(help.querySelector(".mgr-help-shortcuts-card.d-card .help-shortcuts")).not.toBeNull();
+    expect(help.querySelector(".help-shortcuts .d-kbd.mgr-kbd")).not.toBeNull();
+    expect(help.querySelectorAll(".help-shortcuts .d-kbd.mgr-kbd")).toHaveLength(5);
+    expect(help.querySelector(".mgr-help-shortcut-alt.d-hint")).not.toBeNull();
+    expect(help.querySelector(".mgr-help-note.d-notice")?.textContent).toContain(
+      "Tab order follows buttons, trees and filters",
+    );
     expect(help.textContent).toContain("Two homes – Project and This computer");
     expect(help.textContent).toContain("Sets and subgroups");
     expect(help.textContent).toContain("Tools, types and modes");
@@ -1237,6 +1249,130 @@ describe("Hantera verktygslådan workspace dialog", () => {
     expect(storage.textContent).toContain("separate local database");
     expect(storage.textContent).toContain("Set sizes");
     expect(storage.querySelector(".toolchest-storage-thumbnail-clear-btn")).not.toBeNull();
+  });
+
+  it("previews update-copy diffs in a V5 form, cancels without writing and applies one copy update", async () => {
+    const source = makeSet("project", {
+      name: "Source set",
+      groups: ["Safe condition"],
+      tools: [tool("t_a", "Alpha")],
+    });
+    const copy = copySetToHome({ fromHome: "project", setId: source.id, toHome: "local" })!;
+    insertToolForHome("local", copy.id, tool("t_old", "Old copy tool"));
+    const sourceTool = getProjectToolSets()
+      .find((entry) => entry.id === source.id)!
+      .tools.find((entry) => entry.id === "t_a")!;
+    updateToolForHome("project", source.id, { ...sourceTool, tags: ["changed"] });
+    insertToolForHome("project", source.id, tool("t_b", "Beta"));
+    const original = getProjectToolSets().find((entry) => entry.id === source.id)!;
+    const localCopy = getLocalToolSets().find((entry) => entry.id === copy.id)!;
+    let refreshed = 0;
+    const flow = updateCopyFlow("local", localCopy, original, false, () => {
+      refreshed += 1;
+    });
+    await nextFrame();
+    const modal = document.querySelector<HTMLElement>(".mgr-update-copy-window")!;
+    expectL3Shell(modal, {
+      className: "mgr-update-copy-window",
+      archetype: "a-form",
+      footer: 2,
+    });
+    expect(modal.querySelector(".dlg-titles h2")?.textContent).toBe("Update copy from original");
+    const groups = [...modal.querySelectorAll<HTMLElement>(".mgr-diff-group")];
+    expect(groups).toHaveLength(3);
+    expect(groups.every((group) => group.classList.contains("d-card"))).toBe(true);
+    expect(groups[0].querySelector(".d-card-head")?.textContent).toContain("1 tool added");
+    expect(groups[0].querySelector(".d-mini-list li")?.textContent).toBe("Beta");
+    expect(groups[1].querySelector(".d-card-head")?.textContent).toContain("1 tool changed");
+    expect(groups[1].querySelector(".d-mini-list li")?.textContent).toBe("Alpha");
+    expect(groups[2].querySelector(".d-card-head")?.textContent).toContain("1 tool removed");
+    expect(groups[2].querySelector(".d-mini-list li")?.textContent).toBe("Old copy tool");
+    const cancel = buttonByText(modal, "Cancel");
+    expect(cancel.classList.contains("d-btn")).toBe(true);
+    expect(cancel.classList.contains("is-ghost")).toBe(true);
+    const apply = buttonByText(modal, "Update copy from original…");
+    expect(apply.classList.contains("d-btn")).toBe(true);
+    expect(apply.classList.contains("is-primary")).toBe(true);
+    cancel.click();
+    await flow;
+    expect(refreshed).toBe(0);
+    expect(
+      getLocalToolSets()
+        .find((entry) => entry.id === copy.id)!
+        .tools.map((entry) => entry.name)
+        .sort(),
+    ).toEqual(["Alpha", "Old copy tool"]);
+
+    const applyFlow = updateCopyFlow("local", localCopy, original, false, () => {
+      refreshed += 1;
+    });
+    await nextFrame();
+    const applyModal = document.querySelector<HTMLElement>(".mgr-update-copy-window")!;
+    buttonByText(applyModal, "Update copy from original…").click();
+    await applyFlow;
+    expect(refreshed).toBe(1);
+    const updated = getLocalToolSets().find((entry) => entry.id === copy.id)!;
+    expect(updated.tools.map((entry) => entry.name).sort()).toEqual(["Alpha", "Beta"]);
+    expect(updated.tools.find((entry) => entry.name === "Alpha")?.tags).toEqual(["changed"]);
+    expect(updated.groups?.map((group) => group.name)).toEqual(["Safe condition"]);
+    expect(updated.groups?.[0].id).not.toBe(original.groups?.[0].id);
+    expect(updated.copiedFrom).toEqual(copy.copiedFrom);
+    const stillOriginal = getProjectToolSets().find((entry) => entry.id === source.id)!;
+    expect(stillOriginal.tools.map((entry) => entry.name).sort()).toEqual(["Alpha", "Beta"]);
+  });
+
+  it("shows the V5 no-diff notice and replaces copy metadata only when confirmed", async () => {
+    const source = makeSet("project", {
+      name: "Original set",
+      groups: ["Safe condition"],
+      tools: [tool("t_a", "Alpha")],
+    });
+    const copy = copySetToHome({ fromHome: "project", setId: source.id, toHome: "local" })!;
+    const original = getProjectToolSets().find((entry) => entry.id === source.id)!;
+    const localCopy = getLocalToolSets().find((entry) => entry.id === copy.id)!;
+    let refreshed = 0;
+    const emptyFlow = updateCopyFlow("local", localCopy, original, false, () => {
+      refreshed += 1;
+    });
+    await nextFrame();
+    const emptyModal = document.querySelector<HTMLElement>(".mgr-update-copy-window")!;
+    expectL3Shell(emptyModal, {
+      className: "mgr-update-copy-window",
+      archetype: "a-form",
+      footer: 1,
+    });
+    expect(emptyModal.querySelector(".mgr-diff-none.d-notice")?.textContent).toContain(
+      "The copy already matches the original.",
+    );
+    expect(emptyModal.querySelector(".mgr-diff-group")).toBeNull();
+    buttonByText(emptyModal, "Close").click();
+    await emptyFlow;
+    expect(refreshed).toBe(0);
+
+    updateSetForHome("local", copy.id, {
+      name: "Old copy name",
+      tags: ["old"],
+      description: "old description",
+    });
+    const changedCopy = getLocalToolSets().find((entry) => entry.id === copy.id)!;
+    const replaceFlow = updateCopyFlow("local", changedCopy, original, true, () => {
+      refreshed += 1;
+    });
+    await nextFrame();
+    const replaceModal = document.querySelector<HTMLElement>(".mgr-update-copy-window")!;
+    expect(replaceModal.querySelector(".mgr-diff-group")).toBeNull();
+    expect(replaceModal.querySelector(".mgr-diff-meta.d-notice")?.textContent).toContain(
+      "Set details changed",
+    );
+    expect(buttonByText(replaceModal, "Replace with…").classList.contains("is-primary")).toBe(true);
+    buttonByText(replaceModal, "Replace with…").click();
+    await replaceFlow;
+    expect(refreshed).toBe(1);
+    const replaced = getLocalToolSets().find((entry) => entry.id === copy.id)!;
+    expect(replaced.name).toBe("Original set");
+    expect(replaced.tags).toEqual([]);
+    expect(replaced.description).toBeUndefined();
+    expect(replaced.tools.map((entry) => entry.name)).toEqual(["Alpha"]);
   });
 
   it("opens the bound project package flow from the package tab without selection state", async () => {

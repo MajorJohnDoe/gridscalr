@@ -271,14 +271,22 @@ describe("Tool Chest storage manager view", () => {
     );
     const panel = document.querySelector<HTMLElement>("#mgr-panel-storage")!;
     expect(panel.classList.contains("secondary-panel")).toBe(true);
+    expect(panel.querySelector(".mgr-storage-head .d-section-title")?.textContent).toBe("Storage");
+    expect(panel.querySelector(".secondary-intro")?.classList.contains("d-lead")).toBe(true);
     expect(panel.querySelector(".secondary-intro")?.textContent).toContain(
       "separate local database",
     );
     expect(panel.querySelector(".secondary-intro")?.textContent).toContain("content-addressed");
+    const backend = panel.querySelector<HTMLElement>(".mgr-storage-backend")!;
+    expect(backend.classList.contains("d-pill")).toBe(true);
+    expect(backend.classList.contains("is-accent")).toBe(true);
+    expect(backend.dataset.storage).toBe("indexeddb");
 
     const cards = [...panel.querySelectorAll<HTMLElement>(".storage-grid .storage-card")];
     expect(cards).toHaveLength(3);
+    expect(cards.every((card) => card.classList.contains("d-kpi"))).toBe(true);
     expect(cards[0].querySelector(".sc-k")?.textContent).toContain("This computer");
+    expect(cards[0].querySelector(".sc-k")?.classList.contains("d-kpi-label")).toBe(true);
     expect(cards[0].textContent).toContain(formatBytes(localStorageBudgetSummary().resourceBytes));
     expect(cards[0].textContent).toContain("256.0 MB");
     expect(cards[0].textContent).toContain("1 local set");
@@ -291,19 +299,21 @@ describe("Tool Chest storage manager view", () => {
     expect(cards[2].textContent).toContain("32.0 MB");
     expect(cards[2].textContent).toContain("LRU cache");
     expect(panel.querySelectorAll(".storage-grid .progress")).toHaveLength(3);
-    expect(panel.querySelector(".toolchest-storage-thumbnail-clear-btn")?.textContent).toBe(
-      "Clear thumbnail cache…",
-    );
+    expect(panel.querySelectorAll(".storage-grid .d-progress")).toHaveLength(3);
+    const thumbClear = panel.querySelector<HTMLButtonElement>(
+      ".toolchest-storage-thumbnail-clear-btn",
+    )!;
+    expect(thumbClear.textContent).toBe("Clear thumbnail cache…");
+    expect(thumbClear.classList.contains("d-btn")).toBe(true);
 
     const table = panel.querySelector<HTMLTableElement>(".mgr-storage-table")!;
-    expect(table.classList.contains("table-simple")).toBe(true);
-    expect(table.classList.contains("big-table")).toBe(true);
-    expect([...table.querySelectorAll("thead th")].map((th) => th.textContent)).toEqual([
-      "Set",
-      "Home",
-      "Tools",
-      "Resource size",
-    ]);
+    expect(table.classList.contains("d-table")).toBe(true);
+    expect(panel.querySelector(".mgr-storage-table-wrap")?.classList.contains("d-table-wrap")).toBe(
+      true,
+    );
+    const headers = [...table.querySelectorAll<HTMLTableCellElement>("thead th")];
+    expect(headers.every((th) => th.scope === "col")).toBe(true);
+    expect(headers.map((th) => th.textContent)).toEqual(["Set", "Home", "Tools", "Resource size"]);
     const rows = [...table.querySelectorAll<HTMLTableRowElement>("tbody tr")];
     expect(rows.map((row) => row.querySelector("strong")?.textContent)).toEqual([
       "Site media",
@@ -316,14 +326,16 @@ describe("Tool Chest storage manager view", () => {
     expect(table.querySelectorAll(".size-bar")).toHaveLength(2);
     expect(table.querySelector<HTMLElement>(".size-bar i")?.style.width).toMatch(/%$/);
 
-    const summary = panel.querySelector(".summary-line")!;
+    const summary = panel.querySelector<HTMLElement>(".summary-line")!;
+    expect(summary.classList.contains("d-notice")).toBe(true);
     expect(summary.textContent).toContain("1 unused local resource can be removed.");
     expect(summary.textContent).toContain(
       "Referenced resources and project resources are never deleted automatically.",
     );
-    expect(panel.querySelector(".toolchest-storage-cleanup-btn")?.textContent).toBe(
-      "Clean up unused image resources…",
-    );
+    const cleanup = panel.querySelector<HTMLButtonElement>(".toolchest-storage-cleanup-btn")!;
+    expect(cleanup.textContent).toBe("Clean up unused image resources…");
+    expect(cleanup.classList.contains("d-btn")).toBe(true);
+    expect(cleanup.classList.contains("is-danger")).toBe(true);
   });
 
   it("confirms cleanup and thumbnail clearing from the new Storage tab", async () => {
@@ -387,9 +399,48 @@ describe("Tool Chest storage manager view", () => {
     const panel = document.querySelector<HTMLElement>("#mgr-panel-storage")!;
     expect(panel.textContent).toContain("Storage: Unavailable");
     expect(panel.textContent).toContain("Local tool storage is unavailable.");
+    const backend = panel.querySelector<HTMLElement>(".mgr-storage-backend")!;
+    expect(backend.classList.contains("is-warn")).toBe(true);
+    expect(backend.dataset.storage).toBe("unavailable");
+    expect(panel.querySelector(".mgr-storage-state .d-notice.is-warn")?.textContent).toContain(
+      "Local tool storage is unavailable.",
+    );
     expect(panel.querySelectorAll(".storage-card")).toHaveLength(3);
-    expect(panel.textContent).toContain("No sets to measure yet.");
+    const empty = panel.querySelector<HTMLElement>(".mgr-storage-table-card .d-empty")!;
+    expect(empty.textContent).toContain("No sets to measure yet.");
+    expect(panel.querySelector(".summary-line")?.classList.contains("d-notice")).toBe(true);
     expect(panel.textContent).toContain("No unused local resources were found.");
     expect(panel.querySelector(".toolchest-storage-cleanup-btn")).toBeNull();
+  });
+
+  it("opens the V5 cleanup confirmation and preserves cancel as a no-op", async () => {
+    const used = await resource(PNG_BYTES, "Logo.png");
+    const unused = await resource(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 3, 4]), "Old.png");
+    expect(
+      mutateLocalLibrary({
+        sets: [mediaSet("set_a", "Site media", used.sha256, 1)],
+        addResources: [used, unused],
+      }),
+    ).toEqual({ ok: true });
+    await expect(flushLocalLibrary()).resolves.toEqual({ ok: true });
+    const host = document.createElement("div");
+    document.body.append(host);
+    let changed = 0;
+    renderStoragePanel(host, () => {
+      changed += 1;
+    });
+    host.querySelector<HTMLButtonElement>(".toolchest-storage-cleanup-btn")!.click();
+    await nextFrame();
+    const confirm = document.querySelector<HTMLElement>(".dialog-layer .dlg.a-prompt")!;
+    expect(confirm).not.toBeNull();
+    expect(confirm.querySelector(".dlg-sub")?.textContent).toContain("unused local resource");
+    expect(confirm.querySelector(".d-btn.is-solid-danger")?.textContent).toBe(
+      "Clean up unused image resources…",
+    );
+    modalButton("Cancel")?.click();
+    await nextFrame();
+    expect(document.querySelector(".dialog-layer .dlg.a-prompt")).toBeNull();
+    expect(changed).toBe(0);
+    expect(localResourceGcSummary().unusedHashes).toEqual([unused.sha256]);
   });
 });

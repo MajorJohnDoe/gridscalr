@@ -3,9 +3,10 @@ import { makeId } from "../../../model/ids";
 import type { ToolSet } from "../../../model/types";
 import { store } from "../../../state/store";
 import { el } from "../../../ui/dom";
+import { icon } from "../../../ui/icons";
 import { showPopover, type PopoverItem } from "../../../ui/popover";
-import { showModal } from "../../../ui/dialogs";
 import { toast } from "../../../ui/toast";
+import { openDlg, v5Notice } from "../../dialogHost";
 import { diffCopy, diffIsEmpty } from "../model/copyPlan";
 import { copyGroupsWithNewIds } from "../model/groups";
 import type { ToolChestSource } from "../model/sourceFilter";
@@ -183,31 +184,44 @@ export async function updateCopyFlow(
   refresh: () => void,
 ): Promise<void> {
   const diff = diffCopy(original, copy);
-  const body = el("div", "form-stack");
+  const body = el("div", "d-stack mgr-update-copy-body");
   const toolName = (id: string, fromOriginal: boolean) => {
     const list = fromOriginal ? original.tools : copy.tools;
     return list.find((tool) => tool.id === id)?.name ?? id;
   };
   if (diffIsEmpty(diff)) {
-    body.append(el("p", "modal-message", t("toolChest.diffNone")));
+    body.append(v5Notice("info", t("toolChest.diffNone"), "mgr-diff-none"));
   } else {
     const appendGroup = (
       countKey: Parameters<typeof t>[0],
       ids: string[],
       fromOriginal: boolean,
+      iconName: string,
     ) => {
       if (!ids.length) return;
-      body.append(el("p", "modal-message", t(countKey, { count: ids.length })));
-      for (const id of ids)
-        body.append(el("p", "settings-note", `• ${toolName(id, fromOriginal)}`));
+      const group = el("section", "d-card mgr-diff-group");
+      const head = el("div", "d-card-head");
+      const mark = el("span", "mgr-card-ic") as HTMLElement;
+      mark.innerHTML = icon(iconName, 14);
+      mark.setAttribute("aria-hidden", "true");
+      head.append(mark, el("span", "d-grow", t(countKey, { count: ids.length })));
+      const list = el("ul", "d-mini-list");
+      for (const id of ids) list.append(el("li", "", toolName(id, fromOriginal)));
+      group.append(head, list);
+      body.append(group);
     };
-    appendGroup("toolChest.diffAdded", diff.addedToolIds, true);
-    appendGroup("toolChest.diffChanged", diff.changedToolIds, true);
-    appendGroup("toolChest.diffRemoved", diff.removedToolIds, false);
-    if (diff.metaChanged) body.append(el("p", "modal-message", t("toolChest.diffMetaChanged")));
+    appendGroup("toolChest.diffAdded", diff.addedToolIds, true, "plus");
+    appendGroup("toolChest.diffChanged", diff.changedToolIds, true, "refresh");
+    appendGroup("toolChest.diffRemoved", diff.removedToolIds, false, "trash");
+    if (diff.metaChanged) {
+      body.append(v5Notice("info", t("toolChest.diffMetaChanged"), "mgr-diff-meta"));
+    }
   }
-  const result = await showModal({
+  const result = await openDlg({
     title: t("toolChest.updatePreviewTitle"),
+    icon: "refresh",
+    archetype: "form",
+    className: "mgr-update-copy-window",
     body,
     actions: diffIsEmpty(diff)
       ? [{ label: t("common.close"), value: "close", primary: true }]
