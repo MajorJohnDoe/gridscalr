@@ -144,6 +144,34 @@ describe("V5 dialog CSS contracts (#649)", () => {
     expect(controls).not.toContain("opacity: 0.85;");
   });
 
+  it("keeps the drawing export scoped to the V5 file-flow stylesheet", () => {
+    const files = read("src/styles/dialogL3Files.css");
+    expect(block(files, ".drawing-export-window .d-export-summary")).toContain("position: sticky;");
+    expect(block(files, ".drawing-export-window .d-export-summary")).toContain("top: 0;");
+    expect(block(files, ".drawing-export-window .d-export-layer-list")).toContain(
+      "max-height: 152px;",
+    );
+    expect(files).not.toContain(".project-import-preflight-window");
+    const legacyDialogs = read("src/styles/dialogs.css");
+    for (const selector of [
+      ".export-form",
+      ".export-section",
+      ".export-radio",
+      ".export-layer-row",
+      ".export-check",
+      ".export-advanced",
+    ]) {
+      expect(legacyDialogs, selector).not.toContain(selector);
+    }
+    expect(legacyDialogs).toContain(".export-note {");
+    expect(read("src/styles/dialogSurfaces.css")).not.toContain(".export-layout");
+    const exportSource = read("src/ui/drawingExportDialog.ts");
+    expect(exportSource).toContain("v5ChoiceGroup");
+    expect(exportSource).toContain("v5Segmented");
+    expect(exportSource).toContain("d-export-summary");
+    expect(exportSource).not.toContain("export-layer-row");
+  });
+
   it("keeps the line-type table/editor and I/O rail layouts scoped and token-only", () => {
     const schematics = read("src/styles/dialogL3Schematics.css");
     expect(block(schematics, ".line-type-swatch")).toContain(

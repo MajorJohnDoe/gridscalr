@@ -1,0 +1,164 @@
+/*
+ * V5 L3a file-flow layouts (#679): drawing export.
+ * Token-only; shared V5 primitives live in dialog*.css.
+ */
+
+.drawing-export-window .d-export-main {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.drawing-export-window .d-export-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.drawing-export-window .d-export-section .d-head-row {
+  margin-bottom: 0;
+}
+
+.drawing-export-window .d-export-area-actions,
+.drawing-export-window .d-export-layer-actions {
+  flex: none;
+}
+
+.drawing-export-window .d-export-page-row {
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.drawing-export-window .d-export-range-field {
+  flex: 0 0 auto;
+  width: 104px;
+}
+
+.drawing-export-window .d-export-range-input {
+  width: 100%;
+}
+
+.drawing-export-window .d-export-layers-tools {
+  gap: 8px;
+}
+
+.drawing-export-window .d-export-layers-tools .d-tiny {
+  white-space: nowrap;
+}
+
+.drawing-export-window .d-export-layer-pad {
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+.drawing-export-window .d-export-layer-list {
+  display: flex;
+  flex-direction: column;
+  max-height: 152px;
+  overflow-y: auto;
+}
+
+.drawing-export-window .d-export-layer-list .d-layer-row {
+  cursor: pointer;
+}
+
+.drawing-export-window .d-layer-row input[type="checkbox"] {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--dialog-accent);
+}
+
+.drawing-export-window .d-layer-row input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--dialog-accent);
+  outline-offset: 2px;
+}
+
+.drawing-export-window .d-layer-row.is-disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.drawing-export-window .d-export-layer-swatch {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  background: var(--layer-color, var(--dialog-text-3));
+}
+
+.drawing-export-window .d-export-layer-name {
+  color: var(--dialog-text-2);
+}
+
+.drawing-export-window .d-layer-row.is-disabled .d-export-layer-name {
+  color: var(--dialog-text-3);
+}
+
+.drawing-export-window .d-export-content-list {
+  gap: 7px;
+}
+
+.drawing-export-window .d-export-advanced {
+  padding: 4px 10px;
+  background: var(--dialog-inset);
+}
+
+.drawing-export-window .d-export-advanced-summary {
+  cursor: pointer;
+  padding: 6px 0;
+}
+
+.drawing-export-window .d-export-advanced .d-check {
+  margin-top: 8px;
+}
+
+.drawing-export-window .d-export-advanced .d-check:last-child {
+  margin-bottom: 6px;
+}
+
+.drawing-export-window .d-export-summary {
+  position: sticky;
+  top: 0;
+}
+
+.drawing-export-window .d-export-summary-title {
+  margin: 0 0 8px;
+  color: var(--dialog-text);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.drawing-export-window .d-export-summary-file {
+  display: block;
+  max-width: 62%;
+  overflow: hidden;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.drawing-export-window .d-export-summary-warning,
+.drawing-export-window .d-export-visibility-note {
+  margin-top: 9px;
+}
+
+.drawing-export-window .d-export-visibility-note {
+  font-size: 10.5px;
+}
+
+@media (max-width: 760px) {
+  .drawing-export-window .d-export-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .drawing-export-window .d-export-summary {
+    position: static;
+  }
+
+  .drawing-export-window .d-export-layers-head {
+    flex-wrap: wrap;
+  }
+}

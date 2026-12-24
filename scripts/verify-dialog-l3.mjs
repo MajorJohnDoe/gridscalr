@@ -179,6 +179,31 @@ async function runThemeScale(page, theme, scale) {
     ".drawing-export-window",
     `${theme} ${scale}x drawing export`,
   );
+  assert.equal(
+    await page.locator(".drawing-export-window .d-export-area .d-choice").count(),
+    2,
+    `${theme} ${scale}x drawing export area choices`,
+  );
+  assert.equal(
+    await page.locator(".drawing-export-window .d-export-pages .d-seg").count(),
+    1,
+    `${theme} ${scale}x drawing export page segments`,
+  );
+  assert.ok(
+    (await page.locator(".drawing-export-window .d-export-layer-card .d-layer-row").count()) >= 1,
+    `${theme} ${scale}x drawing export layer rows`,
+  );
+  assert.equal(
+    await page
+      .locator(
+        ".drawing-export-window .export-form, .drawing-export-window .export-layout, " +
+          ".drawing-export-window .export-summary, .drawing-export-window .export-layer-row, " +
+          ".drawing-export-window .export-section, .drawing-export-window .export-radio",
+      )
+      .count(),
+    0,
+    `${theme} ${scale}x drawing export legacy classes`,
+  );
   await dismiss(page, ".drawing-export-window", `${theme} ${scale}x drawing export`);
 
   await page.evaluate(() => window.__gridscalr.app.openPackageDialogForDocs());

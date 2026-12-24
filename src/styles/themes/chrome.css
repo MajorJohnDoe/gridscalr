@@ -188,10 +188,6 @@
   background: var(--overlay-lightbox, rgba(4, 7, 8, 0.9));
 }
 
-.export-layer-list {
-  background: var(--export-list, rgba(0, 0, 0, 0.14));
-}
-
 .search-result-text mark {
   background: var(--mark, rgba(242, 169, 59, 0.35));
 }

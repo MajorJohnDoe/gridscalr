@@ -178,7 +178,8 @@ describe("order summary presentation", () => {
       join(process.cwd(), "src/styles/dialogSurfaces.css"),
       "utf8",
     );
-    const css = `${dialogsCss}\n${surfacesCss}`;
+    const filesCss = await readFile(join(process.cwd(), "src/styles/dialogL3Files.css"), "utf8");
+    const css = `${dialogsCss}\n${surfacesCss}\n${filesCss}`;
     const rule = (selector: string): string =>
       css.match(
         new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*\\{([^}]*)\\}`),
@@ -190,11 +191,12 @@ describe("order summary presentation", () => {
     expect(rule(".quantity-table th")).toContain("position: sticky");
     expect(rule(".quantity-table th")).toContain("top: 0");
     // The KPIs stay fixed above that scroll region, and the export summary
-    // sticks the same way in its own dialog (#501 moved both blocks verbatim).
+    // sticks the same way in its own dialog (#679 moved the export summary
+    // markup into dialogL3Files.css).
     expect(rule(".quantity-kpis")).toContain("flex: 0 0 auto");
     expect(rule(".quantity-filters")).toContain("flex: 0 0 auto");
-    expect(rule(".export-summary")).toContain("position: sticky");
-    expect(rule(".export-summary")).toContain("top: 0");
+    expect(rule(".d-export-summary")).toContain("position: sticky");
+    expect(rule(".d-export-summary")).toContain("top: 0");
     // The scroll region itself must stay keyboard-operable (axe scrollable-region-focusable).
     const ui = await readFile(join(process.cwd(), "src/features/quantities/ui.ts"), "utf8");
     expect(ui).toContain("tableWrap.tabIndex = 0");
@@ -288,18 +290,22 @@ describe("drawing export summary presentation", () => {
     });
     await nextFrame();
 
-    const summaryEl = document.querySelector(".export-summary");
+    const summaryEl = document.querySelector(".d-export-summary");
     expect(summaryEl?.textContent).toContain(t("dialogs.export.summaryPagesCount", { count: 2 }));
+    expect(summaryEl?.textContent).toContain(t("dialogs.export.whole"));
     expect(summaryEl?.textContent).toContain(
       t("dialogs.export.layersSelected", { selected: 1, total: 2 }),
     );
     expect(summaryEl?.textContent).toContain(t("dialogs.export.legendPage"));
     expect(summaryEl?.textContent).toContain(t("dialogs.export.ocgOff"));
-    expect(summaryEl?.querySelector(".export-summary-file")?.textContent).toBe("plan-markups.pdf");
+    expect(summaryEl?.textContent).toContain(t("dialogs.export.visibilityNote"));
+    expect(summaryEl?.querySelector(".d-export-summary-file")?.textContent).toBe(
+      "plan-markups.pdf",
+    );
     // OCG and annotations live in the Advanced disclosure.
     expect(
       document
-        .querySelector("details.export-advanced")
+        .querySelector("details.d-export-advanced")
         ?.contains(
           [...document.querySelectorAll("input")].find((input) =>
             input.closest("label")?.textContent.includes(t("dialogs.export.annotations")),
@@ -313,13 +319,13 @@ describe("drawing export summary presentation", () => {
     expect(exportButton?.disabled).toBe(false);
 
     const layerInput = document.querySelector<HTMLInputElement>(
-      ".export-layer-row input[type='checkbox']",
+      ".d-export-layer-card .d-layer-row input[type='checkbox']",
     );
     layerInput?.click();
     await nextFrame();
     expect(exportButton?.disabled).toBe(true);
     expect(exportButton?.title).toBe(t("dialogs.export.validation.noLayers"));
-    expect(document.querySelector(".export-summary-warning")?.textContent).toBe(
+    expect(document.querySelector(".d-export-summary-warning")?.textContent).toBe(
       t("dialogs.export.noLayersWarning"),
     );
     expect(summaryEl?.textContent).toContain(
