@@ -1,12 +1,13 @@
 /*
- * Project package and exchange table cells, package rows and compact notes.
- * Theme tokens only.
+ * Import & export table/rows and Project package rows, cards and guidance.
+ * V5 dialog tokens only; shared Storage/Help sections stay in
+ * toolChestManagerPanels.css and toolChestManagerStorage/Help.css.
  */
 
 .mgr-set-cell {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   min-width: 0;
 }
 
@@ -17,31 +18,94 @@
 }
 
 .mgr-set-cell-text strong {
-  color: var(--text-primary);
-  font-size: 11.5px;
+  color: var(--dialog-text);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
 }
 
 .mgr-set-cell-text span {
-  color: var(--text-subtle);
-  font-size: 10px;
+  color: var(--dialog-text-3);
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+
+.mgr-exchange-tab .d-table-wrap {
+  overflow-x: auto;
+}
+
+.mgr-exchange-tab .mgr-exchange-table {
+  min-width: 420px;
+}
+
+.mgr-exchange-note {
+  margin: 0;
+}
+
+.mgr-exchange-tab .mgr-home-badge,
+.mgr-package-tab .mgr-home-badge {
+  border-color: var(--dialog-border);
+  background: var(--dialog-panel);
+  color: var(--dialog-text-3);
+}
+
+.mgr-exchange-tab .mgr-home-badge.is-project,
+.mgr-package-tab .mgr-home-badge.is-project {
+  border-color: var(--dialog-accent-line);
+  background: var(--dialog-accent-soft);
+  color: var(--dialog-text);
+}
+
+.mgr-exchange-tab .mgr-home-badge.is-project .icon,
+.mgr-package-tab .mgr-home-badge.is-project .icon {
+  color: var(--dialog-accent);
+}
+
+.mgr-exchange-tab .mgr-home-badge.is-local,
+.mgr-package-tab .mgr-home-badge.is-local {
+  border-color: var(--dialog-local-line);
+  background: var(--dialog-local-soft);
+  color: var(--dialog-text);
+}
+
+.mgr-exchange-tab .mgr-home-badge.is-local .icon,
+.mgr-package-tab .mgr-home-badge.is-local .icon {
+  color: var(--dialog-local);
+}
+
+.mgr-package-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+.mgr-package-guidance {
+  margin: 0;
+}
+
+.mgr-package-tab .mgr-package-summary {
+  border-top-color: var(--dialog-border);
+  color: var(--dialog-text-3);
 }
 
 .mgr-pkg-rows {
   display: flex;
   flex-direction: column;
-  gap: 2px;
 }
 
-.mgr-pkg-row {
+.mgr-package-tab .mgr-pkg-row.d-row {
   display: grid;
   grid-template-columns: 24px 28px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 7px;
-  padding: 6px 4px;
-  border-bottom: 1px solid color-mix(in srgb, var(--text-primary) 8%, transparent);
+  gap: 8px;
+  min-height: 42px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--dialog-border);
+  flex-wrap: nowrap;
 }
 
-.mgr-pkg-row:last-child {
+.mgr-package-tab .mgr-pkg-row.d-row:last-child {
   border-bottom: 0;
 }
 
@@ -52,7 +116,7 @@
   height: 24px;
   min-width: 24px;
   min-height: 24px;
-  color: var(--accent);
+  color: var(--dialog-accent);
 }
 
 .mgr-pkg-check {
@@ -64,7 +128,7 @@
   min-height: 24px;
   padding: 0;
   border: 1px solid var(--dialog-border-strong);
-  border-radius: 5px;
+  border-radius: var(--radius-control);
   background: var(--dialog-inset);
   color: transparent;
   cursor: default;
@@ -72,8 +136,8 @@
 
 .mgr-pkg-check.is-locked {
   border-color: var(--dialog-border);
-  background: color-mix(in srgb, var(--dialog-panel) 55%, transparent);
-  color: var(--text-subtle);
+  background: var(--dialog-panel);
+  color: var(--dialog-text-3);
 }
 
 .mgr-pkg-info {
@@ -83,19 +147,23 @@
 }
 
 .mgr-pkg-info strong {
-  color: var(--text-primary);
-  font-size: 11.5px;
+  color: var(--dialog-text);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
 }
 
 .mgr-pkg-info span {
-  color: var(--text-subtle);
-  font-size: 10px;
+  color: var(--dialog-text-3);
+  font-size: 10.5px;
+  line-height: 1.4;
 }
 
 .mgr-pkg-size {
-  color: var(--text-subtle);
+  color: var(--dialog-text-3);
   font-size: 10.5px;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .mgr-muted:not(.d-hint) {
@@ -104,24 +172,7 @@
   font-size: 10.5px;
 }
 
-.mgr-package-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.mgr-package-head .mgr-secondary-intro {
-  flex: 1 1 320px;
-}
-
-.mgr-package-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.mgr-package-guidance {
-  margin: 0;
+.mgr-exchange-tab .mgr-muted:not(.d-hint),
+.mgr-package-tab .mgr-muted:not(.d-hint) {
+  color: var(--dialog-text-3);
 }

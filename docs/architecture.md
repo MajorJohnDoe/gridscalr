@@ -388,6 +388,10 @@ src/
   io/toolChestLibrary.ts legacy Tool Chest localStorage storage and save-as-template facade
   state/toolChestSession.ts session-only active Tool Chest set pointer shared across features
   features/toolChest/    Tool Chest model, controller, IndexedDB local library, exchange v1/v2, storage manager and panel (schema 31/32/33, ADR 0018/0019/0020/0021)
+  features/toolChest/flows.ts per-set tools export/import previews and the package recipient prompt
+  features/toolChest/ui/flowDialogs.ts V5 bodies for exchange/import previews and the package recipient prompt
+  features/toolChest/ui/manager/exchangeTab.ts Import & export panel: dropzone, target home, export table
+  features/toolChest/ui/manager/packageTab.ts Project package panel: included/optional sets and truthful action gating
   features/toolChest/fieldSetTools.ts field-set tool save/preview/apply controller
   features/toolChest/model/fieldSetSnapshot.ts field-set snapshot builder and strict validator
   features/toolChest/model/fieldSetTool.ts field-set tool builder and shared conflict apply plan

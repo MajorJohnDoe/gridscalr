@@ -3,6 +3,7 @@ import { formatBytes } from "../../../../io/platform";
 import type { ToolSet } from "../../../../model/types";
 import { el } from "../../../../ui/dom";
 import { icon } from "../../../../ui/icons";
+import { v5Empty, v5Notice } from "../../../dialogHost";
 import { toolSetApproxBytes, toolSetForExport } from "../../io/toolsFile";
 import type { ToolChestSource } from "../../model/sourceFilter";
 import { exportSetAction, importSetAction } from "./actions";
@@ -12,54 +13,39 @@ import { filesFromDataTransfer } from "./fileIntake";
 import { importDroppedToolsFile } from "./fileDrop";
 
 /**
- * Import & export tab in the new shell. Import reuses the existing
- * `.gridscalr-tools` picker/preview flow (target home selector, checksum and
- * conflict notice in the preview) and export runs the existing per-set flow.
+ * Import & export tab in the V5 workspace shell: dropzone/target-home import
+ * card (the existing picker/preview flow) and the per-set export table. The
+ * table keeps every real set, home, count, size and export action; no source
+ * file or set is changed by opening the tab.
  */
 
 function secondaryPanel(): HTMLElement {
-  const panel = el("div", "mgr-secondary");
+  const panel = el("div", "mgr-secondary mgr-exchange-tab");
   panel.setAttribute("role", "tabpanel");
   panel.id = "mgr-panel-exchange";
   panel.setAttribute("aria-labelledby", "mgr-tab-exchange");
   return panel;
 }
 
-function intro(textKey: Parameters<typeof t>[0], iconName: string): HTMLElement {
-  const row = el("div", "mgr-secondary-intro");
-  const ic = el("span", "mgr-intro-ic") as HTMLElement;
-  ic.innerHTML = icon(iconName, 14);
-  ic.setAttribute("aria-hidden", "true");
-  row.append(ic, el("span", "", t(textKey)));
-  return row;
-}
-
 function card(
   title: string,
   hint: string,
-  badge?: HTMLElement,
+  iconName: string,
 ): {
   card: HTMLElement;
   body: HTMLElement;
 } {
-  const root = el("section", "mgr-panel-card");
-  const head = el("div", "mgr-panel-card-head");
-  const text = el("div", "mgr-panel-card-title");
-  text.append(el("h3", "", title), el("p", "", hint));
-  head.append(text);
-  if (badge) head.append(badge);
-  const body = el("div", "mgr-panel-card-body");
+  const root = el("section", "mgr-panel-card d-card");
+  const head = el("div", "mgr-panel-card-head d-card-head");
+  const mark = el("span", "mgr-card-ic") as HTMLElement;
+  mark.innerHTML = icon(iconName, 14);
+  mark.setAttribute("aria-hidden", "true");
+  const text = el("div", "mgr-panel-card-title d-grow");
+  text.append(el("h3", "", title), el("p", "d-hint", hint));
+  head.append(mark, text);
+  const body = el("div", "mgr-panel-card-body d-card-pad");
   root.append(head, body);
   return { card: root, body };
-}
-
-function simpleNote(iconName: string, text: string): HTMLElement {
-  const note = el("div", "mgr-simple-note");
-  const ic = el("span", "mgr-note-ic") as HTMLElement;
-  ic.innerHTML = icon(iconName, 14);
-  ic.setAttribute("aria-hidden", "true");
-  note.append(ic, el("span", "", text));
-  return note;
 }
 
 function allSets(ctx: ManagerContext): Array<{ home: ToolChestSource; set: ToolSet }> {
@@ -69,7 +55,7 @@ function allSets(ctx: ManagerContext): Array<{ home: ToolChestSource; set: ToolS
   ];
 }
 
-function setCell(home: ToolChestSource, set: ToolSet): HTMLElement {
+function setCell(set: ToolSet): HTMLElement {
   const wrap = el("div", "mgr-set-cell");
   const tile = el("span", "mgr-set-icon") as HTMLElement;
   tile.style.setProperty("--set-color", set.color ?? "var(--accent)");
@@ -81,15 +67,22 @@ function setCell(home: ToolChestSource, set: ToolSet): HTMLElement {
     el("span", "mgr-muted", t("toolChest.mgr.groupCount", { count: (set.groups ?? []).length })),
   );
   wrap.append(tile, text);
-  void home;
   return wrap;
 }
 
 export function renderExchangeTab(ctx: ManagerContext, host: HTMLElement): void {
   host.replaceChildren();
   const panel = secondaryPanel();
-  panel.append(intro("toolChest.mgr.exchange.intro", "info"));
-  const grid = el("div", "mgr-secondary-grid");
+  const head = el("div", "d-head-row mgr-exchange-head");
+  const titles = el("div");
+  titles.append(
+    el("h3", "d-section-title", t("toolChest.mgr.tab.exchange")),
+    el("p", "d-lead", t("toolChest.mgr.exchange.intro")),
+  );
+  head.append(titles);
+  panel.append(head);
+
+  const grid = el("div", "mgr-secondary-grid d-split");
 
   const projectUsable = !ctx.isReadOnly("project");
   if (ctx.state.importHome === "project" && !projectUsable) ctx.state.importHome = "local";
@@ -97,6 +90,7 @@ export function renderExchangeTab(ctx: ManagerContext, host: HTMLElement): void 
   const importCard = card(
     t("toolChest.mgr.exchange.importHeading"),
     t("toolChest.mgr.exchange.importHint"),
+    "upload",
   );
   const dropzone = el("button", "mgr-dropzone") as HTMLButtonElement;
   dropzone.type = "button";
@@ -121,18 +115,16 @@ export function renderExchangeTab(ctx: ManagerContext, host: HTMLElement): void 
     if (!file) return;
     void importDroppedToolsFile(ctx, { name: file.name, file });
   });
-  const field = el("div", "mgr-field");
-  field.append(el("span", "mgr-field-label", t("toolChest.mgr.exchange.targetLabel")));
-  const seg = el("div", "mgr-segmented mgr-import-home");
+  const field = el("div", "mgr-field d-field");
+  field.append(el("span", "mgr-field-label d-label", t("toolChest.mgr.exchange.targetLabel")));
+  const seg = el("div", "d-seg mgr-import-home");
   seg.setAttribute("role", "group");
   seg.setAttribute("aria-label", t("toolChest.mgr.exchange.targetLabel"));
   for (const home of ["project", "local"] as const) {
-    const btn = el(
-      "button",
-      `mgr-seg-btn${targetHome === home ? " is-active" : ""}`,
-    ) as HTMLButtonElement;
+    const btn = el("button", "d-seg-btn") as HTMLButtonElement;
     btn.type = "button";
     btn.dataset.importHome = home;
+    btn.classList.toggle("is-active", targetHome === home);
     btn.setAttribute("aria-pressed", String(targetHome === home));
     btn.disabled = home === "project" && !projectUsable;
     btn.innerHTML = icon(homeIcon(home), 14);
@@ -142,7 +134,7 @@ export function renderExchangeTab(ctx: ManagerContext, host: HTMLElement): void 
   }
   const homeHint = el(
     "p",
-    "mgr-field-help",
+    "mgr-field-help d-hint",
     t(
       targetHome === "project"
         ? "toolChest.mgr.exchange.targetProjectHint"
@@ -153,46 +145,52 @@ export function renderExchangeTab(ctx: ManagerContext, host: HTMLElement): void 
   importCard.body.append(
     dropzone,
     field,
-    simpleNote("shield", t("toolChest.mgr.exchange.conflictNote")),
+    v5Notice("warn", t("toolChest.mgr.exchange.conflictNote")),
   );
 
   const exportCard = card(
     t("toolChest.mgr.exchange.exportHeading"),
     t("toolChest.mgr.exchange.exportHint"),
+    "download",
   );
   const sets = allSets(ctx);
   if (!sets.length) {
-    exportCard.body.append(el("p", "mgr-muted", t("toolChest.mgr.exchange.empty")));
+    exportCard.body.append(v5Empty("download", t("toolChest.mgr.exchange.empty")));
   } else {
-    const wrap = el("div", "table-wrap mgr-table-wrap");
-    const table = el("table", "mgr-table mgr-table-simple") as HTMLTableElement;
+    const wrap = el("div", "d-table-wrap mgr-exchange-table-wrap");
+    const table = el("table", "d-table mgr-exchange-table") as HTMLTableElement;
     const thead = el("thead");
     const headRow = el("tr");
-    for (const key of [
-      "toolChest.mgr.exchange.colSet",
-      "toolChest.mgr.exchange.colHome",
-      "toolChest.mgr.exchange.colTools",
-      "toolChest.mgr.exchange.colSize",
-    ] as const) {
-      headRow.append(el("th", "", t(key)));
+    const columns: Array<{ key: Parameters<typeof t>[0]; className?: string }> = [
+      { key: "toolChest.mgr.exchange.colSet" },
+      { key: "toolChest.mgr.exchange.colHome" },
+      { key: "toolChest.mgr.exchange.colTools", className: "num" },
+      { key: "toolChest.mgr.exchange.colSize", className: "num" },
+    ];
+    for (const column of columns) {
+      const th = el("th", column.className ?? "", t(column.key));
+      th.scope = "col";
+      headRow.append(th);
     }
-    headRow.append(el("th", "mgr-col-actions", ""));
+    const actionHead = el("th", "actions", "");
+    actionHead.scope = "col";
+    headRow.append(actionHead);
     thead.append(headRow);
     const tbody = el("tbody");
     for (const entry of sets) {
       const row = el("tr");
       const setTd = el("td");
-      setTd.append(setCell(entry.home, entry.set));
+      setTd.append(setCell(entry.set));
       const homeTd = el("td");
       homeTd.append(homeBadge(entry.home));
-      const toolsTd = el("td", "mgr-num", String(entry.set.tools.length));
+      const toolsTd = el("td", "num", String(entry.set.tools.length));
       const sizeTd = el(
         "td",
-        "mgr-num",
+        "num",
         formatBytes(toolSetApproxBytes(toolSetForExport(entry.set).set)),
       );
-      const actionTd = el("td", "mgr-col-actions");
-      const exportBtn = el("button", "btn btn-small") as HTMLButtonElement;
+      const actionTd = el("td", "actions");
+      const exportBtn = el("button", "d-btn is-small is-outline") as HTMLButtonElement;
       exportBtn.type = "button";
       exportBtn.dataset.exportSet = entry.set.id;
       exportBtn.dataset.exportHome = entry.home;
@@ -209,7 +207,9 @@ export function renderExchangeTab(ctx: ManagerContext, host: HTMLElement): void 
     wrap.append(table);
     exportCard.body.append(wrap);
   }
-  exportCard.body.append(simpleNote("info", t("toolChest.mgr.exchange.exportNote")));
+  exportCard.body.append(
+    el("p", "d-hint mgr-exchange-note", t("toolChest.mgr.exchange.exportNote")),
+  );
 
   grid.append(importCard.card, exportCard.card);
   panel.append(grid);
