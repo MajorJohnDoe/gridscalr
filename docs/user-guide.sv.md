@@ -1279,9 +1279,14 @@ fästavståndet i Inställningar från 2 till 24 skärmpixlar.
 ## Rum och utrymmen
 
 Öppna **Visa → Utrymmen…** (`Ctrl+Alt+R`) för att behålla ett register över
-byggnader, våningar, rum och zoner bredvid ritningen. Registret är ett träd:
-en byggnad innehåller våningar, och en våning innehåller rum eller zoner.
-Varje rad visar typen, rumsnumret, namnet och arean.
+byggnader, våningar, rum och zoner bredvid ritningen. Registret är en
+trädtabell: en byggnad innehåller våningar, och en våning innehåller rum eller
+zoner. Varje rad visar det indragna namnet och rumsnumret, typen, överordnad
+byggnad och våning, arean med sin källa (uppmätt, manuell eller saknad) och
+radåtgärderna. Sökfältet ovanför tabellen filtrerar på namn, rumsnummer eller
+typ och håller byggnaden och våningen för en träff synlig; chippen ovanför
+listan sammanfattar hur många utrymmen som saknar area ännu, hur många
+areamätningar som är markerade och hur många rumsnamn som saknar utrymme.
 
 ![Utrymmesregister med en byggnad, en våning och två rum, med märken för uppmätt och manuell area](screenshots/spaces.png)
 

@@ -426,6 +426,9 @@ describe("space register", () => {
 
     typeSearch("zzz");
     expect(document.querySelectorAll(".space-row")).toHaveLength(0);
+    expect(document.querySelector(".space-empty-row")?.textContent).toContain(
+      "No spaces match your search.",
+    );
     expect(document.body.textContent).toContain("No spaces match your search.");
 
     typeSearch("");
@@ -498,10 +501,12 @@ describe("space register", () => {
 
     expect(button("New space")?.disabled).toBe(false);
     expect(button("Create rooms from the room text")?.disabled).toBe(false);
+    expect(searchInput().disabled).toBe(false);
 
     button("Edit Kitchen")?.click();
     const name = labelled<HTMLInputElement>("Name")!;
     setValue(name, "Kitchen edited");
+    expect(searchInput().disabled).toBe(true);
 
     const add = button("New space");
     const fromText = button("Create rooms from the room text");
@@ -516,6 +521,7 @@ describe("space register", () => {
     button("Cancel")?.click();
     expect(button("New space")?.disabled).toBe(false);
     expect(button("Create rooms from the room text")?.disabled).toBe(false);
+    expect(searchInput().disabled).toBe(false);
     button("Close")?.click();
     await done;
   });
@@ -530,6 +536,155 @@ describe("space register", () => {
       expect(document.activeElement?.getAttribute("aria-label")).toBe("Edit Kitchen");
     });
     expect(rowFor("Kitchen")).toBeDefined();
+    button("Close")?.click();
+    await done;
+  });
+
+  it("renders the register as a semantic V5 table with tree, path and action controls", async () => {
+    const project = makeProject();
+    const main = addSpace(project, "Main", "building");
+    const floor = addSpace(project, "Ground", "floor", main.id);
+    const kitchen = createSpace(project, {
+      ...emptySpaceDraft(project.spaces),
+      name: "Kitchen",
+      kind: "room",
+      parentId: floor.id,
+      number: "101",
+      floor: "1",
+      usage: "Office",
+    }).space!;
+    expect(kitchen.id).toBeTruthy();
+    store.setProject(project, null);
+    const done = openSpacesDialog();
+
+    expect(
+      document.querySelector(".spaces-window .spaces-register-head .d-section-title")?.textContent,
+    ).toBe("Register");
+    expect(document.querySelector(".spaces-intro")?.textContent).toContain(
+      "A measured space takes its area",
+    );
+    const toolbar = document.querySelector(".spaces-toolbar")!;
+    expect(toolbar.querySelector(".d-search .spaces-search")).not.toBeNull();
+    expect(toolbar.querySelector(".spaces-add.d-btn.is-primary svg")).not.toBeNull();
+    expect(toolbar.querySelector(".spaces-room-text.d-btn.is-outline svg")).not.toBeNull();
+
+    const wrap = document.querySelector(".d-table-wrap.spaces-table-wrap")!;
+    const table = wrap.querySelector("table.d-table.spaces-table")!;
+    expect(table.tagName).toBe("TABLE");
+    const headers = [...table.querySelectorAll("thead th")];
+    expect(headers.map((th) => th.textContent)).toEqual([
+      "Name",
+      "Type",
+      "Building / floor",
+      "Area",
+      "Source",
+      "Actions",
+    ]);
+    for (const th of headers) expect(th.getAttribute("scope")).toBe("col");
+
+    const rows = [...table.querySelectorAll<HTMLTableRowElement>("tbody tr.space-row")];
+    expect(rows).toHaveLength(3);
+    expect(rows.map((row) => row.tagName)).toEqual(["TR", "TR", "TR"]);
+    expect(rows.map((row) => row.dataset.depth)).toEqual(["0", "1", "2"]);
+    expect(rows.map((row) => row.style.getPropertyValue("--space-depth"))).toEqual(["0", "1", "2"]);
+    for (const row of rows) {
+      expect(row.querySelectorAll(":scope > td")).toHaveLength(6);
+      expect(row.querySelector(".space-actions-cell .space-row-actions")).not.toBeNull();
+      expect(row.querySelector(".space-row-actions .d-link.space-link-action")).not.toBeNull();
+      expect(row.querySelector(".space-row-actions .d-link.space-edit-btn")).not.toBeNull();
+      expect(row.querySelector(".space-row-actions .d-iconbtn.space-more-btn")).not.toBeNull();
+      expect(row.querySelector(".space-row-head")).toBeNull();
+    }
+    expect(rows[0].querySelector(".space-name")?.tagName).toBe("STRONG");
+    expect(rows[0].querySelector(".space-row-expand svg")).not.toBeNull();
+    expect(rows[2].querySelector(".space-row-kind-icon svg")).not.toBeNull();
+    expect(rows[0].querySelector(".space-path")?.textContent).toBe("\u2014");
+    expect(rows[1].querySelector(".space-path")?.textContent).toBe("Main");
+    expect(rows[2].querySelector(".space-path")?.textContent).toBe("Main / Ground");
+    expect(rows[2].querySelector(".space-number")?.textContent).toBe("101");
+    expect(rows[0].querySelector(".space-kind")?.textContent).toBe("Building");
+    expect(rows[1].querySelector(".space-kind")?.textContent).toBe("Floor");
+    expect(rows[2].querySelector(".space-kind")?.textContent).toBe("Room");
+    expect(rows[2].querySelector(".space-meta")?.textContent).toContain("1 \u00b7 Office");
+
+    const missing = rows[0].querySelector(".space-area-cell")!;
+    expect(missing.textContent).toBe("\u2014");
+    expect(missing.classList.contains("d-muted")).toBe(true);
+    const missingPill = rows[0].querySelector<HTMLElement>(".space-source-pill")!;
+    expect(missingPill.textContent).toBe("Missing");
+    expect(missingPill.classList.contains("is-warn")).toBe(true);
+    expect(missingPill.querySelector("svg")).not.toBeNull();
+    expect(document.querySelector(".d-card.space-list")).toBeNull();
+
+    button("Close")?.click();
+    await done;
+  });
+
+  it("shows measured and manual area cells plus source pills and manual-unused warning", async () => {
+    const project = makeProject();
+    const item = areaItem(project);
+    const measured = addSpace(project, "Measured room", "room");
+    const manual = addSpace(project, "Manual room", "room");
+    manual.areaMode = "manual";
+    manual.areaM2 = 12.5;
+    const unused = addSpace(project, "Unused manual", "room");
+    unused.areaMode = "manual";
+    unused.areaM2 = 5;
+    item.spaceId = measured.id;
+    const second = areaItem(project);
+    second.spaceId = unused.id;
+    store.setProject(project, null);
+    const done = openSpacesDialog();
+
+    const measuredRow = rowFor("Measured room")!;
+    expect(measuredRow.querySelector(".space-area-cell")?.textContent).toBe("1 m²");
+    const measuredPill = measuredRow.querySelector<HTMLElement>(".space-source-pill")!;
+    expect(measuredPill.textContent).toBe("Measured");
+    expect(measuredPill.classList.contains("is-accent")).toBe(true);
+    expect(measuredRow.querySelector(".space-meta")?.textContent).toContain("1 linked measurement");
+
+    const manualRow = rowFor("Manual room")!;
+    expect(manualRow.querySelector(".space-area-cell")?.textContent).toBe("12.5 m²");
+    const manualPill = manualRow.querySelector<HTMLElement>(".space-source-pill")!;
+    expect(manualPill.textContent).toBe("Manual");
+    expect(manualPill.classList.contains("is-accent")).toBe(false);
+    expect(manualPill.classList.contains("is-warn")).toBe(false);
+
+    const unusedRow = rowFor("Unused manual")!;
+    expect(unusedRow.querySelector(".space-area-cell")?.textContent).toBe("1 m²");
+    expect(unusedRow.querySelector(".space-source-pill")?.textContent).toBe("Measured");
+    expect(unusedRow.querySelector(".space-warning")?.textContent).toContain(
+      "A linked measurement wins",
+    );
+
+    button("Close")?.click();
+    await done;
+  });
+
+  it("disables mutations in read-only while keeping edit and reveal available", async () => {
+    const project = makeProject();
+    const item = areaItem(project);
+    const kitchen = addSpace(project, "Kitchen", "room");
+    item.spaceId = kitchen.id;
+    store.setProject(project, null);
+    store.setReadOnly(true);
+    const done = openSpacesDialog();
+
+    expect(button("New space")?.disabled).toBe(true);
+    expect(button("Create rooms from the room text")?.disabled).toBe(true);
+    expect(button("Link selected measurement to Kitchen")?.disabled).toBe(true);
+    expect(button("Unlink the selected measurements from Kitchen")?.disabled).toBe(true);
+    expect(button("Edit Kitchen")?.disabled).toBe(false);
+
+    const row = rowFor("Kitchen")!;
+    expect(row.querySelector(".space-link-action")?.classList.contains("is-prominent")).toBe(false);
+    button("More actions for Kitchen")?.click();
+    expect(button("Show on drawing")?.disabled).toBe(false);
+    expect(button("Move up")?.disabled).toBe(true);
+    expect(button("Move down")?.disabled).toBe(true);
+    expect(button("Delete")?.disabled).toBe(true);
+
+    store.setReadOnly(false);
     button("Close")?.click();
     await done;
   });
