@@ -113,7 +113,9 @@ src/
   features/schematics/ operation-card templates, sheet fields, schematic symbol catalogue surface, fit and dialogs
   features/schematics/symbols/registry.ts localized symbol labels, search text and render-plan wrappers
   features/schematics/model/fitDrawing.ts drawing-area bounds, overflow warning and fit action
-  features/schematics/ui/lineTypeDialog.ts project media-class editor
+  features/schematics/ui/lineTypeDialog.ts project media-class V5 table and selected-row editor
+  features/schematics/ui/lineTypeEditor.ts V5 line-type selected-row editor fields and colour controls
+  features/schematics/ui/railDialog.ts I/O rail row table and display-options editor
   features/launch/model.ts OS launch path classification for projects and drawings
   features/diagnostics/model.ts sanitised diagnostics text and anonymised project statistics
   features/diagnostics/log.ts local 80-entry event log and runtime error capture
@@ -251,6 +253,7 @@ src/
   styles/dialogWorkspaceGallery.css V5 workspace main column, gallery cards and inspector
   styles/dialogL3.css    V5 L3 form, register, editor and file-flow layouts
   styles/dialogL3Pieces.css V5 L3 icon pickers, sheet grids, progress and previews
+  styles/dialogL3Schematics.css V5 L3 line-type table/editor and I/O rail dialog layouts
   styles/dialogL3Compat.css V5 L3 legacy-class compatibility overrides after all dialog/feature styles (chrome/status/perf/responsive follow)
   styles/dialogL4.css    V5 L4 prompts, recovery/backup tables, Help rail and report-problem layout
   styles/dialogL4Pieces.css V5 L4 Help markdown/About prose and project doctor repair/source sections

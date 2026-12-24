@@ -68,6 +68,7 @@ const V5_CSS = [
   "dialogWorkspaceGallery.css",
   "dialogL3.css",
   "dialogL3Pieces.css",
+  "dialogL3Schematics.css",
   "dialogL3Compat.css",
   "dialogL4.css",
   "dialogL4Pieces.css",
@@ -299,7 +300,10 @@ describe("V5 dialog tokens and shape contract (#649)", () => {
       (match) => match[1],
     );
     const compatIndex = styleImports.indexOf("dialogL3Compat.css");
-    expect(compatIndex).toBe(styleImports.indexOf("dialogL3Pieces.css") + 1);
+    expect(compatIndex).toBe(styleImports.indexOf("dialogL3Schematics.css") + 1);
+    expect(styleImports.indexOf("dialogL3Schematics.css")).toBe(
+      styleImports.indexOf("dialogL3Pieces.css") + 1,
+    );
     for (const legacy of [
       "fields.css",
       "spaces.css",

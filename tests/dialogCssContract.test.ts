@@ -143,4 +143,17 @@ describe("V5 dialog CSS contracts (#649)", () => {
     expect(placeholder![1]).toContain("opacity: 1;");
     expect(controls).not.toContain("opacity: 0.85;");
   });
+
+  it("keeps the line-type table/editor and I/O rail layouts scoped and token-only", () => {
+    const schematics = read("src/styles/dialogL3Schematics.css");
+    expect(block(schematics, ".line-type-swatch")).toContain(
+      "background: var(--line-color, var(--dialog-text-3));",
+    );
+    expect(block(schematics, ".line-type-select")).toContain("justify-content: flex-start;");
+    expect(schematics).toContain(".rail-table .rail-number {");
+    expect(schematics).toContain("@media (max-width: 760px)");
+    const legacy = read("src/styles/dialogs.css");
+    expect(legacy).not.toContain(".line-type-row");
+    expect(legacy).not.toContain(".line-type-colour");
+  });
 });

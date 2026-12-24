@@ -2228,11 +2228,11 @@ buss. Klassen anger färg, bredd och streck vid skapandet. Öppna
 rullgardinslista, välja en färgruta, ange linjetjockleken, eller växla mellan
 heldragen och streckad. Linjeverktyget har samma meny utan linjetypsväljaren.
 Ett rör med engångsfärg, vikt eller streck behöver därför ingen ny
-mediaklass. Använd **Redigera linjetyper…** för att byta namn, välja en
-förinställd färgruta eller egen färg med pipetten, viktändra, lägga till eller
-ta bort mediaklasser. Befintliga sträckor
-behåller sin lagrade stil, så redigering eller borttagning av en klass
-stilar aldrig om en gammal ritning.
+mediaklass. Använd **Redigera linjetyper…** för att välja en rad i tabellen och byta
+namn, välja en förinställd färgruta eller egen färg med pipetten, viktändra,
+växla mellan heldragen och streckad, eller lägga till och ta bort mediaklasser
+i redigeringskortet. Befintliga sträckor behåller sin lagrade stil, så
+redigering eller borttagning av en klass stilar aldrig om en gammal ritning.
 
 När synliga objekt sträcker sig förbi bladets ritningsområde visar
 kontextraden **Utanför ritområdet**. Klicka på den för att skala och
