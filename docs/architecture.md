@@ -461,9 +461,10 @@ src/
   features/spaces/model/tree.ts tree order, subtree ids, reparent rules and sibling moves
   features/spaces/model/mutations.ts create, update, delete, link and unlink as caller-owned undo steps
   features/spaces/model/roomText.ts explicit room creation from existing room text
-  features/spaces/ui/dialog.ts register dialog, selection-driven link action and measurement reveal
+  features/spaces/ui/dialog.ts V5 register window, section head/toolbar, selection-driven link/unlink and reveal
   features/spaces/ui/form.ts space editor with space-scope custom fields
-  features/spaces/ui/list.ts register rows with area badge, warning and inline delete confirmation
+  features/spaces/ui/list.ts register table, search filtering, inline delete confirmation and reveal focus
+  features/spaces/ui/row.ts register row cells, tree indentation, path breadcrumb, source pills and row actions
   features/schedules/index.ts public surface for the schedule engine, cards and the Takeoff tab
   features/schedules/layout.ts shared canvas/PDF placed-table layout: fit, rows, cells, rules and background bands
   features/schedules/layoutStyle.ts placed-table band roles, `--table-*` token resolution and the readable-ink fallback

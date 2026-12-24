@@ -1,86 +1,187 @@
 /* ---------- Spaces (room register) ---------- */
 
-.space-row {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  padding: 6px 0 6px calc(var(--space-depth, 0) * 14px);
-  border-bottom: 1px dashed var(--border-soft);
-  /* One theme-token guide line per indent level, drawn only across the
-     indent area (the repeating gradient is sized to the depth). */
-  background-image: repeating-linear-gradient(to right, var(--border) 0 1px, transparent 1px 14px);
-  background-size: calc(var(--space-depth, 0) * 14px) 100%;
-  background-repeat: no-repeat;
-  background-position: left center;
-}
-
-.space-row:last-of-type {
-  border-bottom: 0;
-}
-
-.space-row-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.spaces-register-heading {
   min-width: 0;
 }
 
-.space-kind {
-  flex: 0 0 auto;
-  padding: 1px 5px;
-  border: 1px solid var(--border-soft);
-  border-radius: 3px;
-  color: var(--muted-2);
-  font-size: 10px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+.spaces-register-head .d-lead {
+  margin-top: 2px;
 }
 
-.space-number {
-  flex: 0 0 auto;
-  color: var(--muted-2);
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
+.spaces-table-wrap {
+  overflow-x: auto;
+}
+
+.spaces-table {
+  table-layout: fixed;
+}
+
+.spaces-table th,
+.spaces-table td {
+  padding-left: 8px;
+  padding-right: 8px;
+}
+
+.spaces-table th {
+  white-space: normal;
+}
+
+.spaces-table th:nth-child(1) {
+  width: 26%;
+}
+
+.spaces-table th:nth-child(2) {
+  width: 9%;
+}
+
+.spaces-table th:nth-child(3) {
+  width: 16%;
+}
+
+.spaces-table th:nth-child(4) {
+  width: 13%;
+}
+
+.spaces-table th:nth-child(5) {
+  width: 12%;
+}
+
+.spaces-table th:nth-child(6) {
+  width: 24%;
+}
+
+.spaces-table td.space-name-cell {
+  padding-left: calc(10px + var(--space-depth, 0) * 16px);
+}
+
+.spaces-table tbody tr.space-row:hover td,
+.spaces-table tbody tr.space-row:focus-within td {
+  background: var(--dialog-hover);
+}
+
+.space-row-main {
+  gap: 6px;
+}
+
+.space-row-expand,
+.space-row-kind-icon,
+.space-source-warn {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+}
+
+.space-row-expand,
+.space-row-kind-icon {
+  color: var(--dialog-text-3);
+}
+
+.space-row-expand .icon,
+.space-row-kind-icon .icon,
+.space-source-warn .icon {
+  display: block;
 }
 
 .space-name {
-  flex: 1 1 auto;
   min-width: 0;
-  overflow: hidden;
-  color: var(--text);
-  font-size: 12px;
+  color: var(--dialog-text);
   font-weight: 600;
-  text-overflow: ellipsis;
+  overflow-wrap: break-word;
+}
+
+.space-number {
+  flex: none;
+  color: var(--dialog-text-3);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.space-row-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 2px;
+  padding-left: 20px;
+}
+
+.space-meta,
+.space-warning {
+  margin: 0;
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+
+.space-meta {
+  color: var(--dialog-text-3);
+}
+
+.space-warning {
+  color: var(--dialog-warn);
+}
+
+.space-kind {
+  color: var(--dialog-text-2);
+  font-size: 11.5px;
+}
+
+.space-path {
+  color: var(--dialog-text-2);
+  overflow-wrap: anywhere;
+}
+
+.space-area-cell {
   white-space: nowrap;
 }
 
 .space-area-value {
-  flex: 0 0 auto;
-  color: var(--text);
-  font-size: 12px;
+  color: var(--dialog-text);
   font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.space-source-pill {
   white-space: nowrap;
 }
 
-.space-meta {
-  margin: 0;
-  padding-left: 2px;
-  color: var(--muted-2);
-  font-size: 11px;
+.space-source-warn {
+  display: inline-flex;
+  align-items: center;
 }
 
-.space-warning {
-  margin: 0;
-  padding-left: 2px;
-  color: var(--warning);
-  font-size: 11px;
+.spaces-table th.spaces-actions-head {
+  text-align: right;
 }
 
 .space-row-actions {
   display: flex;
-  gap: 2px;
+  flex-wrap: wrap;
   align-items: center;
-  align-self: flex-end;
+  justify-content: flex-end;
+  gap: 2px 6px;
+}
+
+.space-row-actions .d-link {
+  padding-inline: 4px;
+  white-space: nowrap;
+}
+
+.space-row-actions .d-link:disabled {
+  opacity: 0.45;
+  cursor: default;
+  pointer-events: none;
+}
+
+.space-link-action:not(.is-prominent) {
+  color: var(--dialog-text-2);
+}
+
+.space-link-action.is-prominent {
+  background: var(--dialog-accent-soft);
+  color: var(--dialog-accent);
+}
+
+.spaces-table td.space-empty-cell {
+  padding: 16px 12px;
 }
 
 .spaces-form .field-value {

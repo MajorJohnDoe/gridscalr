@@ -518,7 +518,7 @@ With a drawing tool active, the marker appears as soon as the pointer is over a 
 
 ## Rooms and spaces
 
-Open **View → Spaces…** (`Ctrl+Alt+R`) to keep a register of buildings, floors, rooms and zones next to the drawing. The register is a tree: a building contains floors, and a floor contains rooms or zones. Each row shows the type, the room number, the name and the area. The search box above the list filters by name, room number or type and keeps the building and floor of a match visible; the chips above the list summarise how many spaces have no area yet, how many area measurements are selected, and how many room names have no space.
+Open **View → Spaces…** (`Ctrl+Alt+R`) to keep a register of buildings, floors, rooms and zones next to the drawing. The register is a tree table: a building contains floors, and a floor contains rooms or zones. Each row shows the indented name and room number, the type, the parent building and floor, the area with its source (measured, manual or missing), and the row actions. The search box above the table filters by name, room number or type and keeps the building and floor of a match visible; the chips above the list summarise how many spaces have no area yet, how many area measurements are selected, and how many room names have no space.
 
 ![Space register with a building, a floor and two rooms, with measured and manual area badges](screenshots/spaces.png)
 

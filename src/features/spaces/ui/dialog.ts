@@ -2,6 +2,7 @@ import { t } from "../../../i18n";
 import type { PageId, Space } from "../../../model/types";
 import { store } from "../../../state/store";
 import { clear, el } from "../../../ui/dom";
+import { icon } from "../../../ui/icons";
 import { toast } from "../../../ui/toast";
 import { openDlg, v5Pill, v5Search } from "../../dialogHost";
 import type { SpaceDraft, SpaceMeasurement, SpaceProblem, SpaceProblemCode } from "../model";
@@ -52,7 +53,13 @@ export function openSpacesDialog(options: SpacesDialogOptions = {}): Promise<voi
   let searchQuery = "";
   let revealSpaceId = options.revealSpaceId;
 
-  body.append(el("p", "d-lead spaces-intro", t("spaces.intro")));
+  const registerHead = el("div", "d-head-row spaces-register-head");
+  const heading = el("div", "spaces-register-heading");
+  heading.append(
+    el("h3", "d-section-title spaces-register-title", t("spaces.registerTitle")),
+    el("p", "d-lead spaces-intro", t("spaces.intro")),
+  );
+  registerHead.append(heading);
 
   const searchControl = v5Search(t("spaces.searchAria"), t("spaces.searchPlaceholder"), (value) => {
     searchQuery = value;
@@ -62,8 +69,9 @@ export function openSpacesDialog(options: SpacesDialogOptions = {}): Promise<voi
   search.classList.add("spaces-search");
   searchControl.element.classList.add("spaces-search-wrap");
 
-  const addButton = el("button", "d-btn is-small is-primary spaces-add", t("spaces.newSpace"));
+  const addButton = el("button", "d-btn is-small is-primary spaces-add");
   addButton.type = "button";
+  addButton.innerHTML = `${icon("plus", 14)}<span>${t("spaces.newSpace")}</span>`;
   addButton.addEventListener("click", () => {
     if (editing) return;
     const project = store.project;
@@ -72,12 +80,9 @@ export function openSpacesDialog(options: SpacesDialogOptions = {}): Promise<voi
     render();
   });
 
-  const fromText = el(
-    "button",
-    "d-btn is-small is-outline spaces-room-text",
-    t("spaces.roomTextAction"),
-  );
+  const fromText = el("button", "d-btn is-small is-outline spaces-room-text");
   fromText.type = "button";
+  fromText.innerHTML = `${icon("plus", 14)}<span>${t("spaces.roomTextAction")}</span>`;
   fromText.addEventListener("click", () => {
     if (editing) return;
     const project = store.project;
@@ -111,21 +116,16 @@ export function openSpacesDialog(options: SpacesDialogOptions = {}): Promise<voi
 
   const toolbar = el("div", "d-toolbar spaces-toolbar");
   toolbar.append(searchControl.element, addButton, fromText);
-  body.append(toolbar);
 
   const chips = el("div", "d-inline spaces-chips");
   chips.hidden = true;
-  body.append(chips);
 
   const listSection = el("div", "spaces-list-section");
-  const listHead = el("div", "d-head-row");
-  listHead.append(el("h3", "d-section-title field-form-title", t("spaces.registerTitle")));
-  listSection.append(listHead);
   const listSlot = el("div");
   listSection.append(listSlot);
   const formSlot = el("div");
   formSlot.hidden = true;
-  body.append(listSection, formSlot);
+  body.append(registerHead, toolbar, chips, listSection, formSlot);
 
   const clearSearch = () => {
     searchQuery = "";

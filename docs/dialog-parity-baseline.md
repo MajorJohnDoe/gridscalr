@@ -1096,3 +1096,36 @@ Help width 1000 px at 100/150 % and 944 px clamped at 200 % with five topics,
 focus inside and zero page errors in Steel and Light Green. Evidence for phase 5
 is recorded in its PR/commit.
 
+### Dialog V5 follow-up phase 6 (#668) — 3.4 Utrymmen register
+
+**Status:** 2026-12-24 · branch `feat/spaces-v5` · base `origin/main`
+`485095b5` · `.dlg.a-std` 720 px kept; no schema, model, default, save or undo
+semantics changed. The historical 3.4 baseline and L3 rows above stay as the
+pre-V5 audit record; this section updates the current register presentation.
+
+| Pair | V5 surface | Preserved baseline and intentional transformation | Evidence |
+| --- | --- | --- | --- |
+| 3.4 Utrymmen | `.spaces-window` = `.dlg.a-std` 720 with `Register` section heading + existing area lead (`spaces.intro`), real toolbar (wrapped `.d-search` search, primary `Nytt utrymme` + `Skapa rum från rumstext` with plus icons) and existing summary chips; shared `.d-table-wrap`/`.d-table` register with semantic `<thead>` `scope="col"` columns `Namn`, `Typ`, `Byggnad / plan`, `Area`, `Källa`, `Åtgärder`, tree indentation via `--space-depth`, expanded chevron for parents and kind icons for leaves, bold name + room number, ancestor breadcrumb, right-aligned area with unit or `—`, source pills `Measured`/`Manual`/`Missing` (warning icon on Missing), floor/usage + warning/duplicate/measurement-count metadata, `.d-link.small` Link/Unlink/Edit actions and overflow Reveal/Move/Delete, inline delete confirmation, row hover/`focus-within` via `--dialog-hover` | Search by name/number/kind keeps ancestors and shows no-results/empty table states; New space draft; Create rooms from room text guards/toasts/one undo/clears search; chips (missing area, selected linkable count, pending room text) hidden when empty; Link/Unlink/Edit/Reveal/Move/Delete behavior, read-only mutation disabling and editing disabling toolbar/search preserved; child-block delete, confirmation, target revalidation, link clearing, one undo and toasts preserved; form fields/validation/parent cycle guard/custom space values/rejected save unchanged; deep link clears search, scrolls/focuses row Edit; non-modal store subscription refresh and reveal-to-drawing callback preserved. **Intentional transformations:** card rows become the V5 six-column table (the mockup's `Härledd`/measurement-count/source wording maps to the real `Measured`/`Manual`/`Missing` source model plus measurement count metadata; room number, floor and usage remain visible under the name because the V5 table has no separate columns for them); the tree stays fully expanded and its chevron/kind icon is an `aria-hidden` state cue, not a new collapse control; the mockup's type/floor filters and duplicate `Ny byggnad`/`Nytt rum` buttons are omitted as phantom baseline gaps while the real `Nytt utrymme` and `Skapa rum från rumstext` actions stay; the dead `.space-list` card compat rule is removed while `.spaces-search-wrap`/`.spaces-search` remain. | `spacesUi.test.ts` (table headers/td/scope, tree depth/icons, breadcrumb, area/em dash, source pills, metadata, search/ancestors, read-only, edit/reveal/delete/undo), `dialogL3FormsParity.test.ts` (V5 shell/table/search/actions), `dialogL3CompatAudit.test.ts` (removed card wrapper, table CSS tokens/no sticky), `dialogDesignLanguage.test.ts`; browser `verify-dialog-l3.mjs`, `test:a11y`, `test:touch-targets`, `test:ui-scale`, `test:visual`, `docs:capture`/`docs:capture:sv` and `check:affected` |
+
+- Compatibility notes: `dialogL3Compat.css` keeps the search wrapper geometry
+  only; `.spaces-table` owns fixed column widths and `.spaces-table-wrap`
+  provides horizontal scroll fallback. `docs/architecture.md` records the new
+  `features/spaces/ui/row.ts` module and updated dialog/list roles. User guide
+  en/sv register prose, en/sv Space register screenshots and `manifest.json`
+  were recaptured/updated; unrelated captures were restored.
+- Evidence (also in the head commit message):
+  `- command: node scripts/verify-dialog-l3.mjs | exit: 0 | artifact: none`,
+  `- command: npm run docs:capture | exit: 0 | artifact: docs/screenshots/spaces.png`,
+  `- command: npm run docs:capture:sv | exit: 0 | artifact: docs/screenshots/sv/spaces.png`,
+  `- command: npm run test:a11y | exit: 0 | artifact: none`,
+  `- command: npm run test:touch-targets | exit: 0 | artifact: none`,
+  `- command: npm run test:ui-scale | exit: 0 | artifact: none`,
+  `- command: npm run test:visual | exit: 0 | artifact: none`,
+  `- command: npm run check:local | exit: 0 | artifact: none`,
+  `- command: npm run check:affected | exit: 0 | artifact: none`,
+  `- command: node scripts/reliability-checklist.mjs --base origin/main | exit: 0 | artifact: none`.
+  Verification results: `test:a11y` 272 checks (no serious/critical),
+  `test:touch-targets` 1080 controls across 38 surfaces (spaces 18 controls),
+  `test:ui-scale` 3 scales no overflow, `test:visual` 7 screens within
+  tolerance, docs dry runs 42 screenshots en/sv, focused Vitest suites pass.
+

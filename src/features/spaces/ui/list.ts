@@ -1,22 +1,19 @@
-import { t, type MessageKey } from "../../../i18n";
-import { formatNumber } from "../../../i18n/format";
-import type { Project, Space, SpaceKind } from "../../../model/types";
+import { t } from "../../../i18n";
+import { spaceParentMap } from "../../../model/spaces";
+import type { Project, Space } from "../../../model/types";
 import { store } from "../../../state/store";
-import { clear, el, iconButton } from "../../../ui/dom";
-import { icon } from "../../../ui/icons";
-import { showPopover } from "../../../ui/popover";
-import { toast } from "../../../ui/toast";
+import { clear, el } from "../../../ui/dom";
 import { revalidateTargetNow } from "../../../ui/dialogs";
+import { toast } from "../../../ui/toast";
 import type { SpaceArea, SpaceMeasurement } from "../model";
 import { deleteSpace, moveSpace, spaceTree } from "../model";
-import { areaWarningText } from "./messages";
+import { spaceKindLabel, spaceRow } from "./row";
 
 /**
- * The space register: a tree of buildings, floors, rooms and zones with the
- * derived area per row. Link, unlink and edit are named text actions on the
- * row; reveal on the drawing, sibling moves and delete sit behind the
- * per-row overflow menu. Every mutation is one undo step, and a delete only
- * clears measurement links after an inline confirmation.
+ * The V5 space register table. Search keeps matching rows and their ancestors
+ * so a room still reads inside its building and floor. Every mutation is one
+ * undo step, and a delete only clears measurement links after an inline
+ * confirmation once a stable target id has been revalidated.
  */
 
 export interface SpaceListOptions {
@@ -36,20 +33,8 @@ export interface SpaceListOptions {
   onUnlink: (space: Space) => void;
 }
 
-const KIND_LABELS: Record<SpaceKind, MessageKey> = {
-  building: "fields.spaceKind.building",
-  floor: "fields.spaceKind.floor",
-  room: "fields.spaceKind.room",
-  zone: "fields.spaceKind.zone",
-};
-
-function areaText(area: SpaceArea | undefined): string {
-  if (!area || area.areaM2 === null) return t("spaces.areaMissing");
-  return t("spaces.areaValue", { area: formatNumber(area.areaM2, 2) });
-}
-
 function matchesQuery(space: Space, query: string): boolean {
-  const haystacks = [space.name, space.number ?? "", t(KIND_LABELS[space.kind])];
+  const haystacks = [space.name, space.number ?? "", spaceKindLabel(space.kind)];
   return haystacks.some((value) => value.toLowerCase().includes(query));
 }
 
@@ -75,9 +60,51 @@ function visibleNodes(project: Project, query: string) {
   return nodes.filter((node) => keep.has(node.space.id));
 }
 
+function ancestorPath(
+  space: Space,
+  byId: ReadonlyMap<string, Space>,
+  parentOf: ReadonlyMap<string, string | null>,
+): string {
+  const names: string[] = [];
+  const seen = new Set<string>([space.id]);
+  let current = parentOf.get(space.id) ?? null;
+  while (current && !seen.has(current)) {
+    seen.add(current);
+    const parent = byId.get(current);
+    if (!parent) break;
+    names.unshift(parent.name);
+    current = parentOf.get(current) ?? null;
+  }
+  return names.join(" / ");
+}
+
 export function spaceList(options: SpaceListOptions): HTMLElement {
   const { project, areas, duplicates } = options;
-  const wrap = el("div", "d-card space-list");
+  const register = el("div", "spaces-register");
+  const wrap = el("div", "d-table-wrap spaces-table-wrap");
+  const table = el("table", "d-table spaces-table");
+  const thead = el("thead");
+  const headRow = el("tr");
+  const headers = [
+    t("spaces.name"),
+    t("spaces.kind"),
+    t("spaces.columns.location"),
+    t("spaces.columns.area"),
+    t("spaces.columns.source"),
+    t("spaces.columns.actions"),
+  ];
+  headers.forEach((label, index) => {
+    const th = el("th", "", label);
+    th.scope = "col";
+    if (index === 3) th.classList.add("num");
+    if (index === 5) th.classList.add("spaces-actions-head");
+    headRow.append(th);
+  });
+  thead.append(headRow);
+  const tbody = el("tbody");
+  table.append(thead, tbody);
+  wrap.append(table);
+
   const confirm = el("div", "inline-confirm");
   confirm.hidden = true;
   const hideConfirm = () => {
@@ -166,143 +193,42 @@ export function spaceList(options: SpaceListOptions): HTMLElement {
 
   const nodes = visibleNodes(project, options.query);
   if (!nodes.length) {
+    const emptyRow = el("tr", "space-empty-row");
+    const cell = el("td", "space-empty-cell");
+    cell.colSpan = headers.length;
     const message = project.spaces.length ? t("spaces.searchEmpty") : t("spaces.empty");
-    wrap.append(el("p", "d-empty-inline empty-note small", message));
-    return wrap;
+    cell.append(el("p", "d-empty-inline empty-note small", message));
+    emptyRow.append(cell);
+    tbody.append(emptyRow);
+  } else {
+    const parentOf = spaceParentMap(project.spaces);
+    const byId = new Map(project.spaces.map((space) => [space.id, space]));
+    const parents = new Set(
+      [...parentOf.values()].filter((id): id is string => typeof id === "string"),
+    );
+    for (const node of nodes) {
+      const { space, depth } = node;
+      tbody.append(
+        spaceRow({
+          space,
+          depth,
+          area: areas.get(space.id),
+          duplicate: duplicates.has(space.id),
+          parentPath: ancestorPath(space, byId, parentOf),
+          hasChildren: parents.has(space.id),
+          selectedAreaCount: options.selectedAreaCount,
+          readOnly: store.readOnly,
+          onEdit: options.onEdit,
+          onReveal: options.onReveal,
+          onLink: options.onLink,
+          onUnlink: options.onUnlink,
+          onMove: move,
+          onDelete: requestDelete,
+        }),
+      );
+    }
   }
 
-  nodes.forEach((node) => {
-    const { space, depth } = node;
-    const area = areas.get(space.id);
-    const row = el("div", "space-row");
-    row.style.setProperty("--space-depth", String(depth));
-    row.dataset.spaceId = space.id;
-
-    const head = el("div", "space-row-head");
-    head.append(el("span", "space-kind", t(KIND_LABELS[space.kind])));
-    if (space.number) head.append(el("span", "space-number", space.number));
-    head.append(el("span", "space-name", space.name));
-
-    const source = area?.source ?? "missing";
-    const badge = el(
-      "span",
-      `d-pill space-area-badge is-${source}${source === "missing" ? " is-warn" : source === "measured" ? " is-accent" : ""}`,
-      t(`spaces.area.${source}` as MessageKey),
-    );
-    const measure = el("span", "space-area-value", areaText(area));
-    head.append(badge, measure);
-    row.append(head);
-
-    if (space.floor || space.usage) {
-      row.append(el("p", "space-meta", [space.floor, space.usage].filter(Boolean).join(" · ")));
-    }
-    // One short status line per row. The generic "no measurement is linked"
-    // reason is carried once by the summary chips, not repeated on every row.
-    const warning = area?.warning && area.warning !== "noMeasurement" ? area.warning : null;
-    if (warning) {
-      row.append(el("p", "space-warning", areaWarningText(warning)));
-    } else if (area?.manualUnused) {
-      row.append(el("p", "space-warning", t("spaces.manualUnused")));
-    } else if (duplicates.has(space.id) && space.number) {
-      row.append(el("p", "space-warning", t("spaces.duplicateNumber", { number: space.number })));
-    } else if (area && area.measurementCount > 0) {
-      row.append(
-        el("p", "space-meta", t("spaces.measurementCount", { count: area.measurementCount })),
-      );
-    }
-
-    const actions = el("div", "space-row-actions");
-    const visibleLink = area?.links.find((entry) => entry.visible);
-    const hasLinks = (area?.links.length ?? 0) > 0;
-
-    const link = el(
-      "button",
-      `d-btn is-small space-link-action${options.selectedAreaCount ? " is-prominent is-primary" : " is-ghost"}`,
-      t("spaces.linkSelected"),
-    );
-    link.type = "button";
-    link.setAttribute("aria-label", t("spaces.linkAria", { name: space.name }));
-    link.disabled = store.readOnly;
-    link.addEventListener("click", () => {
-      if (!options.selectedAreaCount) {
-        toast(t("spaces.linkNone"), "info");
-        return;
-      }
-      options.onLink(space);
-    });
-    actions.append(link);
-
-    if (hasLinks) {
-      const unlink = el(
-        "button",
-        "d-btn is-small is-ghost space-unlink-action",
-        t("spaces.unlinkSelected"),
-      );
-      unlink.type = "button";
-      unlink.setAttribute("aria-label", t("spaces.unlinkAria", { name: space.name }));
-      unlink.disabled = store.readOnly;
-      unlink.addEventListener("click", () => {
-        if (!options.selectedAreaCount) {
-          toast(t("spaces.linkNone"), "info");
-          return;
-        }
-        options.onUnlink(space);
-      });
-      actions.append(unlink);
-    }
-
-    const edit = el("button", "d-btn is-small is-ghost space-edit-btn", t("spaces.edit"));
-    edit.type = "button";
-    edit.setAttribute("aria-label", t("spaces.editAria", { name: space.name }));
-    edit.addEventListener("click", () => options.onEdit(space));
-    actions.append(edit);
-
-    const more = iconButton(
-      icon("moreHorizontal", 14),
-      t("spaces.moreActions", { name: space.name }),
-      () => {
-        showPopover(more, [
-          {
-            label: t("spaces.revealAction"),
-            icon: "search",
-            disabled: !visibleLink,
-            action: () => {
-              if (!visibleLink) {
-                toast(t("spaces.revealNone"), "info");
-                return;
-              }
-              options.onReveal(space, visibleLink);
-            },
-          },
-          {
-            label: t("spaces.moveUp"),
-            icon: "up",
-            disabled: store.readOnly,
-            action: () => move(space, -1),
-          },
-          {
-            label: t("spaces.moveDown"),
-            icon: "down",
-            disabled: store.readOnly,
-            action: () => move(space, 1),
-          },
-          { separator: true },
-          {
-            label: t("common.delete"),
-            icon: "trash",
-            danger: true,
-            disabled: store.readOnly,
-            action: () => requestDelete(space),
-          },
-        ]);
-      },
-      "d-iconbtn sm space-more-btn",
-    );
-    actions.append(more);
-    row.append(actions);
-    wrap.append(row);
-  });
-
-  wrap.append(confirm);
-  return wrap;
+  register.append(wrap, confirm);
+  return register;
 }

@@ -5,12 +5,6 @@
  * remain for non-dialog surfaces. Token-only.
  */
 
-.space-list {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
 .schedules-csv-table-wrap {
   max-height: 32vh;
   overflow: auto;

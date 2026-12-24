@@ -42,6 +42,25 @@ describe("L3 legacy CSS cleanup compatibility audit (#649)", () => {
     }
   });
 
+  it("keeps the removed space card wrapper out of the V5 table styles", () => {
+    const compat = read("src/styles/dialogL3Compat.css");
+    expect(compat).not.toContain(".space-list");
+    const spaces = read("src/styles/spaces.css");
+    expect(spaces).toContain(".spaces-table-wrap");
+    expect(spaces).toContain("overflow-x: auto;");
+    expect(spaces).toContain(".space-row:hover");
+    expect(spaces).toContain(".space-row:focus-within");
+    expect(spaces).toContain("background: var(--dialog-hover);");
+    expect(spaces).not.toContain(".space-row-head");
+    expect(spaces).not.toMatch(/position:\s*sticky/i);
+    expect(spaces).not.toMatch(/\.modal\b/);
+    expect(spaces).not.toMatch(/#[0-9a-f]{3,8}\b|\brgba?\s*\(/i);
+    const list = read("src/features/spaces/ui/list.ts");
+    expect(list).toContain("d-table-wrap");
+    expect(list).not.toContain("d-card");
+    expect(read("src/features/spaces/ui/row.ts")).toContain("space-source-pill");
+  });
+
   it("keeps the manager tile geometry with the storage override and raw/SVG frames", () => {
     const managerTile = block(read("src/styles/dialogL3Pieces.css"), ".mgr-set-icon");
     expect(managerTile).toContain("display: inline-grid;");
