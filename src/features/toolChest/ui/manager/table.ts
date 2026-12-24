@@ -107,14 +107,14 @@ function toolRow(
   checkCell.append(check);
 
   const nameCell = el("td");
-  const nameWrap = el("div", "mgr-table-name");
-  const thumb = el("span", "mgr-table-thumb");
+  const nameWrap = el("div", "mgr-table-name cell-main");
+  const thumb = el("span", "mgr-table-thumb d-thumb");
   thumb.append(toolPreviewElement(tool, home));
   nameWrap.append(thumb, el("span", "mgr-table-tool-name", tool.name));
   nameCell.append(nameWrap);
 
   const typeCell = el("td");
-  const typeWrap = el("span", "mgr-table-type");
+  const typeWrap = el("span", `mgr-table-type d-pill${tool.type === "svg" ? " is-accent" : ""}`);
   typeWrap.innerHTML = icon(toolTypeIcon(tool), 12);
   typeWrap.append(el("span", "", toolTypeLabel(tool)));
   typeCell.append(typeWrap);
@@ -124,12 +124,15 @@ function toolRow(
   groupCell.append(subgroupSelect(ctx, home, set.id, set, tool));
   const homeCell = el("td", "mgr-table-home");
   homeCell.append(homeBadge(home));
-  const sizeCell = el("td", "mgr-num", formatBytes(toolSizeBytes(tool)));
+  const sizeCell = el("td", "mgr-num num", formatBytes(toolSizeBytes(tool)));
   const changedCell = el("td", "mgr-num", dateLabel(tool.updatedAt));
 
-  const actionsCell = el("td");
-  const actions = el("div", "mgr-table-actions");
-  const star = el("button", `mgr-table-star${tool.favorite ? " is-fav" : ""}`) as HTMLButtonElement;
+  const actionsCell = el("td", "mgr-col-actions actions");
+  const actions = el("div", "mgr-table-actions d-row-actions");
+  const star = el(
+    "button",
+    `mgr-table-star d-iconbtn${tool.favorite ? " is-fav" : ""}`,
+  ) as HTMLButtonElement;
   star.type = "button";
   star.setAttribute("aria-pressed", String(tool.favorite));
   const favAction = t(
@@ -145,7 +148,7 @@ function toolRow(
     event.stopPropagation();
     toggleFavouriteAction(ctx, home, set.id, [tool]);
   });
-  const more = el("button", "mgr-table-more") as HTMLButtonElement;
+  const more = el("button", "mgr-table-more d-iconbtn") as HTMLButtonElement;
   more.type = "button";
   const moreLabel = t("toolChest.mgr.moreTool", { name: tool.name });
   more.title = moreLabel;
@@ -221,8 +224,8 @@ export function renderTable(
   const allVisible = sections.flatMap((section) => section.tools);
   const allSelected =
     allVisible.length > 0 && allVisible.every((tool) => ctx.state.selectedToolIds.has(tool.id));
-  const wrap = el("div", "table-wrap mgr-table-wrap");
-  const table = el("table", "mgr-tool-table") as HTMLTableElement;
+  const wrap = el("div", "table-wrap mgr-table-wrap d-table-wrap");
+  const table = el("table", "mgr-tool-table d-table") as HTMLTableElement;
   table.setAttribute("aria-label", set.name);
   table.append(columnHeaders(allSelected, ctx));
   const tbody = el("tbody") as HTMLTableSectionElement;

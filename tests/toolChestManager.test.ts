@@ -548,12 +548,77 @@ describe("Hantera verktygslådan workspace dialog", () => {
     search.value = "nothing-matches";
     search.dispatchEvent(new Event("input", { bubbles: true }));
     await nextFrame();
-    expect(manager().querySelector(".mgr-no-results")?.textContent).toContain(
-      "No tools match the filters",
-    );
-    buttonByText(manager(), "Clear filters").click();
+    const noResults = manager().querySelector<HTMLElement>(".mgr-no-results")!;
+    expect(noResults.textContent).toContain("No tools match the filters");
+    expect(noResults.classList.contains("d-empty")).toBe(true);
+    expect(noResults.querySelector(".mgr-nr-icon")?.classList.contains("d-empty-icon")).toBe(true);
+    const clearFilters = buttonByText(manager(), "Clear filters");
+    expect(clearFilters.classList.contains("d-btn")).toBe(true);
+    clearFilters.click();
     await nextFrame();
     expect(manager().querySelectorAll(".mgr-tool-card")).toHaveLength(2);
+  });
+
+  it("renders V5 gallery cards for SVG, image, selection and field-set tools", async () => {
+    makeSet("project", {
+      name: "Mixed set",
+      tools: [
+        tool("t_measure", "Measure"),
+        tool("t_svg", "Sign", { type: "svg", mode: "copy" }),
+        tool("t_image", "Photo", { type: "image", mode: "copy" }),
+        tool("t_selection", "Combo", { type: "selection", mode: "copy" }),
+        tool("t_field", "Fields", { type: "fieldSet", mode: "apply" }),
+      ],
+    });
+    openManager();
+    await nextFrame();
+    const modal = manager();
+    const ids = ["t_measure", "t_svg", "t_image", "t_selection", "t_field"];
+    for (const id of ids) {
+      const card = modal.querySelector<HTMLElement>(`.mgr-tool-card[data-tool-id="${id}"]`);
+      expect(card, id).not.toBeNull();
+      expect(card!.classList.contains("ws-card"), id).toBe(true);
+      expect(card!.querySelector(".mgr-type-pill")?.classList.contains("d-pill"), id).toBe(true);
+      expect(card!.querySelector(".mgr-card-thumb")?.classList.contains("ws-preview"), id).toBe(
+        true,
+      );
+    }
+    const svgCard = modal.querySelector<HTMLElement>('.mgr-tool-card[data-tool-id="t_svg"]')!;
+    expect(svgCard.querySelector(".mgr-type-pill")?.classList.contains("is-accent")).toBe(true);
+    expect(svgCard.querySelector(".mgr-type-pill")?.textContent).toContain("SVG");
+    const imageCard = modal.querySelector<HTMLElement>('.mgr-tool-card[data-tool-id="t_image"]')!;
+    expect(imageCard.querySelector(".mgr-type-pill")?.classList.contains("is-accent")).toBe(false);
+    expect(imageCard.querySelector(".mgr-type-pill")?.textContent).toContain("Image");
+    expect(
+      modal.querySelector('.mgr-tool-card[data-tool-id="t_selection"] .toolchest-tile-preview'),
+    ).not.toBeNull();
+    expect(
+      modal.querySelector('.mgr-tool-card[data-tool-id="t_field"] .toolchest-tile-preview'),
+    ).not.toBeNull();
+  });
+
+  it("renders the V5 no-sets empty state with project, local and import actions and read-only rules", async () => {
+    store.setReadOnly(true);
+    try {
+      openManager();
+      await nextFrame();
+      const content = manager().querySelector<HTMLElement>(".mgr-content")!;
+      const root = content.querySelector<HTMLElement>(".mgr-no-sets-main")!;
+      expect(root).not.toBeNull();
+      expect(root.classList.contains("d-empty")).toBe(true);
+      expect(root.querySelector(".mgr-ns-icon")?.classList.contains("d-empty-icon")).toBe(true);
+      const buttons = [...root.querySelectorAll<HTMLButtonElement>(".mgr-empty-actions button")];
+      expect(buttons).toHaveLength(3);
+      for (const button of buttons) expect(button.classList.contains("d-btn")).toBe(true);
+      const project = root.querySelector<HTMLButtonElement>('[data-new-set-home="project"]')!;
+      const local = root.querySelector<HTMLButtonElement>('[data-new-set-home="local"]')!;
+      expect(project.disabled).toBe(true);
+      expect(local.disabled).toBe(false);
+      expect(buttons[2].classList.contains("is-ghost")).toBe(true);
+      expect(root.textContent).toContain("No tool sets yet");
+    } finally {
+      store.setReadOnly(false);
+    }
   });
 
   it("renders gallery card parts, table view with all columns and inline subgroup select", async () => {
@@ -568,19 +633,35 @@ describe("Hantera verktygslådan workspace dialog", () => {
     await nextFrame();
     const modal = manager();
     const card = modal.querySelector<HTMLElement>(".mgr-tool-card")!;
+    expect(card.classList.contains("ws-card")).toBe(true);
+    expect(card.querySelector(".mgr-card-thumb")?.classList.contains("ws-preview")).toBe(true);
+    expect(card.querySelector(".mgr-card-body")?.classList.contains("ws-card-body")).toBe(true);
     expect(card.querySelector(".mgr-card-check")?.getAttribute("role")).toBe("checkbox");
+    expect(card.querySelector(".mgr-card-star")?.classList.contains("d-iconbtn")).toBe(true);
+    expect(card.querySelector(".mgr-card-more")?.classList.contains("d-iconbtn")).toBe(true);
+    expect(card.querySelector(".mgr-type-pill")?.classList.contains("d-pill")).toBe(true);
     expect(card.querySelector(".mgr-card-star")).not.toBeNull();
     expect(card.querySelector(".mgr-card-more")).not.toBeNull();
     expect(card.querySelector(".mgr-type-pill")?.textContent).toContain("Measure");
     expect(card.querySelector(".mgr-card-name")?.textContent).toBe("Exit left");
     expect(card.querySelector(".mgr-card-meta")?.textContent).toContain("Properties");
     expect(card.querySelector(".mgr-home-mini")?.textContent).toContain("Project");
+    const groupHead = modal.querySelector<HTMLElement>(".mgr-group-head")!;
+    expect(groupHead.querySelector(".mgr-group-count")?.classList.contains("d-pill")).toBe(true);
+    expect(groupHead.querySelector(".mgr-collapse-btn")?.classList.contains("d-iconbtn")).toBe(
+      true,
+    );
+    expect(groupHead.querySelector(".mgr-group-menu-btn")?.classList.contains("d-iconbtn")).toBe(
+      true,
+    );
 
     // Switch to table view.
     modal.querySelector<HTMLButtonElement>('.mgr-seg-btn[data-view="table"]')!.click();
     await nextFrame();
+    expect(modal.querySelector(".mgr-table-wrap")?.classList.contains("d-table-wrap")).toBe(true);
     const table = manager().querySelector<HTMLTableElement>(".mgr-tool-table")!;
     expect(table).not.toBeNull();
+    expect(table.classList.contains("d-table")).toBe(true);
     expect([...table.querySelectorAll("thead th")].map((th) => th.textContent?.trim())).toEqual([
       "",
       "Name",
@@ -592,16 +673,35 @@ describe("Hantera verktygslådan workspace dialog", () => {
       "Changed",
       "Actions",
     ]);
+    for (const header of table.querySelectorAll("thead th")) {
+      expect(header.getAttribute("scope")).toBe("col");
+    }
+    expect(table.querySelector("thead th.num")?.textContent?.trim()).toBe("Size");
     expect(table.querySelector("thead .mgr-table-check")).not.toBeNull();
     expect(table.querySelectorAll("tbody .mgr-tool-row")).toHaveLength(2);
+    const groupBar = table.querySelector(".mgr-group-row .mgr-group-bar")!;
+    expect(groupBar.querySelector(".mgr-group-count")?.classList.contains("d-pill")).toBe(true);
+    expect(groupBar.querySelector(".mgr-collapse-btn")?.classList.contains("d-iconbtn")).toBe(true);
+    expect(groupBar.querySelector(".mgr-group-menu-btn")?.classList.contains("d-iconbtn")).toBe(
+      true,
+    );
     expect(table.querySelector(".mgr-group-row")?.textContent).toContain("Safe condition");
     expect(table.querySelector(".mgr-group-row")?.textContent).toContain(
       "Drop a tool or file here",
+    );
+    expect(manager().querySelector(".mgr-table-footer-note")?.textContent).toContain(
+      "Showing 2 of 2 tools",
     );
     // Inline subgroup select moves the tool.
     const row = [...table.querySelectorAll<HTMLTableRowElement>(".mgr-tool-row")].find((entry) =>
       entry.textContent?.includes("Exit left"),
     )!;
+    expect(row.querySelector(".mgr-table-thumb")?.classList.contains("d-thumb")).toBe(true);
+    expect(row.querySelector(".mgr-table-name")?.classList.contains("cell-main")).toBe(true);
+    expect(row.querySelector(".mgr-table-type")?.classList.contains("d-pill")).toBe(true);
+    expect(row.querySelector(".mgr-col-actions")?.classList.contains("actions")).toBe(true);
+    expect(row.querySelector(".mgr-table-star")?.classList.contains("d-iconbtn")).toBe(true);
+    expect(row.querySelector(".mgr-table-more")?.classList.contains("d-iconbtn")).toBe(true);
     const select = row.querySelector<HTMLSelectElement>(".mgr-table-group-select")!;
     select.value = groups[1].id;
     select.dispatchEvent(new Event("change", { bubbles: true }));
@@ -624,6 +724,8 @@ describe("Hantera verktygslådan workspace dialog", () => {
     const modal = manager();
     const content = modal.querySelector(".mgr-content")!;
     const dropzone = content.querySelector<HTMLElement>(".mgr-empty-dropzone")!;
+    expect(dropzone.classList.contains("d-empty")).toBe(true);
+    expect(dropzone.querySelector(".mgr-ed-icon")?.classList.contains("d-empty-icon")).toBe(true);
     expect(dropzone.textContent).toContain("Drop SVG, PNG or JPEG files here");
     expect(dropzone.hasAttribute("role")).toBe(false);
     expect(dropzone.hasAttribute("tabindex")).toBe(false);
@@ -631,6 +733,7 @@ describe("Hantera verktygslådan workspace dialog", () => {
     expect(content.textContent).toContain("SVG is sanitized and may be at most 2 MiB");
     expect(content.textContent).toContain("Nothing leaves the computer");
     expect(content.querySelector(".mgr-empty-example, .mgr-example-table")).toBeNull();
+    expect(content.querySelector(".btn, .btn-primary, .btn-ghost, .btn-small")).toBeNull();
     expect(content.textContent).not.toContain("Structure preview");
 
     // The drop zone is not a nested interactive button: each action is its own
@@ -640,7 +743,19 @@ describe("Hantera verktygslådan workspace dialog", () => {
       ...dropzone.querySelectorAll<HTMLButtonElement>(".mgr-empty-actions button"),
     ];
     expect(pickButtons.map((button) => button.dataset.pick)).toEqual(["any", "svg", "image"]);
-    for (const button of pickButtons) expect(button.type).toBe("button");
+    for (const button of pickButtons) {
+      expect(button.type).toBe("button");
+      expect(button.classList.contains("d-btn")).toBe(true);
+    }
+    expect(pickButtons[0].classList.contains("is-primary")).toBe(true);
+    const emptyLinkButtons = [
+      ...content.querySelectorAll<HTMLButtonElement>(".mgr-empty-links button"),
+    ];
+    expect(emptyLinkButtons).toHaveLength(3);
+    for (const button of emptyLinkButtons) {
+      expect(button.classList.contains("d-btn")).toBe(true);
+      expect(button.classList.contains("is-ghost")).toBe(true);
+    }
     const enter = new KeyboardEvent("keydown", {
       key: "Enter",
       bubbles: true,

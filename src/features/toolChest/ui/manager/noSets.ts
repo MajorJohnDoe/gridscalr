@@ -6,14 +6,14 @@ import type { ManagerContext } from "./context";
 
 /** Empty-library main view when neither home has a tool set yet. */
 export function renderNoSetsView(ctx: ManagerContext, host: HTMLElement): void {
-  const wrap = el("div", "mgr-no-sets-main");
-  const glyph = el("div", "mgr-ns-icon") as HTMLElement;
-  glyph.innerHTML = icon("toolbox", 28);
+  const wrap = el("div", "mgr-no-sets-main d-empty");
+  const glyph = el("div", "mgr-ns-icon d-empty-icon") as HTMLElement;
+  glyph.innerHTML = icon("toolbox", 22);
   glyph.setAttribute("aria-hidden", "true");
   const title = el("h3", "", t("toolChest.mgr.noSetsTitle"));
   const hint = el("p", "", t("toolChest.mgr.noSetsHint"));
   const actions = el("div", "mgr-empty-actions");
-  const projectBtn = el("button", "btn btn-primary") as HTMLButtonElement;
+  const projectBtn = el("button", "d-btn is-primary") as HTMLButtonElement;
   projectBtn.type = "button";
   projectBtn.dataset.newSetHome = "project";
   projectBtn.innerHTML = icon("plus", 14);
@@ -22,7 +22,7 @@ export function renderNoSetsView(ctx: ManagerContext, host: HTMLElement): void {
   projectBtn.addEventListener("click", () => {
     void createSetAction(ctx, "project");
   });
-  const localBtn = el("button", "btn") as HTMLButtonElement;
+  const localBtn = el("button", "d-btn") as HTMLButtonElement;
   localBtn.type = "button";
   localBtn.dataset.newSetHome = "local";
   localBtn.innerHTML = icon("plus", 14);
@@ -30,7 +30,7 @@ export function renderNoSetsView(ctx: ManagerContext, host: HTMLElement): void {
   localBtn.addEventListener("click", () => {
     void createSetAction(ctx, "local");
   });
-  const importBtn = el("button", "btn ghost") as HTMLButtonElement;
+  const importBtn = el("button", "d-btn is-ghost") as HTMLButtonElement;
   importBtn.type = "button";
   importBtn.textContent = t("toolChest.mgr.importTools");
   importBtn.addEventListener("click", () => {

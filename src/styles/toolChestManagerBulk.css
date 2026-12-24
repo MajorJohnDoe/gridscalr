@@ -20,10 +20,10 @@
 }
 
 .mgr-table-simple:not(.d-table) th {
-  padding: 6px 8px;
+  padding: 7px 10px;
   border-bottom: 1px solid var(--dialog-border);
   background: var(--dialog-head);
-  color: var(--text-subtle);
+  color: var(--dialog-text-3);
   font-size: 9.5px;
   font-weight: 700;
   letter-spacing: 0.07em;
@@ -33,9 +33,9 @@
 }
 
 .mgr-table-simple:not(.d-table) td {
-  padding: 7px 8px;
-  border-bottom: 1px solid color-mix(in srgb, var(--text-primary) 8%, transparent);
-  color: var(--text-muted);
+  padding: 7px 10px;
+  border-bottom: 1px solid color-mix(in srgb, var(--dialog-border) 65%, transparent);
+  color: var(--dialog-text-2);
   vertical-align: middle;
 }
 
@@ -52,7 +52,7 @@
 .mgr-empty-state {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
   padding-bottom: 8px;
 }
 
@@ -61,37 +61,42 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 6px;
   padding: 24px 20px;
   border: 1.5px dashed var(--dialog-border-strong);
-  border-radius: 13px;
+  border-radius: var(--radius-card);
   background: var(--dialog-inset);
+  color: var(--dialog-text-3);
+  font-size: 11.5px;
+  line-height: 1.45;
   text-align: center;
   cursor: pointer;
 }
 
 .mgr-empty-dropzone:hover,
 .mgr-empty-dropzone:focus-visible {
-  border-color: var(--accent);
-  background: var(--accent-soft);
+  border-color: var(--dialog-accent);
+  background: var(--dialog-accent-soft);
 }
 
 .mgr-ed-icon {
   display: grid;
   place-items: center;
-  width: 46px;
-  height: 46px;
-  margin-bottom: 9px;
-  border: 1px solid var(--dialog-border);
-  border-radius: 12px;
-  background: var(--dialog-panel);
-  color: var(--accent);
+  width: 42px;
+  height: 42px;
+  margin-bottom: 4px;
+  border: 1px solid var(--dialog-accent-line);
+  border-radius: var(--radius-card);
+  background: var(--dialog-accent-soft);
+  color: var(--dialog-accent);
 }
 
 .mgr-empty-dropzone h3 {
   margin: 0;
-  color: var(--text-primary);
-  font-size: 15px;
-  font-weight: 650;
+  color: var(--dialog-text);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
 }
 
 .mgr-empty-intro {
@@ -101,8 +106,8 @@
   flex-wrap: wrap;
   gap: 5px;
   max-width: 68ch;
-  margin: 5px auto 0;
-  color: var(--text-muted);
+  margin: 0 auto;
+  color: var(--dialog-text-3);
   font-size: 11.5px;
   line-height: 1.5;
 }
@@ -112,13 +117,13 @@
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
-  gap: 7px;
-  margin-top: 12px;
+  gap: 8px;
+  margin-top: 6px;
 }
 
 .mgr-limit-note {
-  margin: 10px 0 0;
-  color: var(--text-subtle);
+  margin: 0;
+  color: var(--dialog-text-3);
   font-size: 10.5px;
   line-height: 1.45;
 }
@@ -136,7 +141,7 @@
   align-items: stretch;
   justify-content: center;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 7px;
 }
 
 .mgr-empty-group-chip {
@@ -145,20 +150,35 @@
   align-items: flex-start;
   gap: 2px;
   max-width: 260px;
-  padding: 6px 10px;
+  padding: 7px 10px;
   border: 1px solid var(--dialog-border);
-  border-radius: 9px;
+  border-radius: var(--radius-card);
   background: var(--dialog-panel);
-  color: var(--text-subtle);
+  color: var(--dialog-text-3);
   font-size: 10px;
   text-align: left;
   cursor: pointer;
 }
 
+.mgr-empty-group-chip:hover:not(:disabled):not(.is-drop):not(.is-file-drop) {
+  border-color: var(--dialog-border-strong);
+  background: var(--dialog-hover);
+}
+
+.mgr-empty-group-chip:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
 .mgr-empty-group-name {
-  color: var(--text-primary);
-  font-size: 11px;
+  color: var(--dialog-text);
+  font-size: 11.5px;
   font-weight: 600;
+}
+
+.mgr-empty-group-chip .mgr-muted {
+  color: var(--dialog-text-3);
+  font-size: 10px;
 }
 
 .mgr-no-results,
@@ -166,20 +186,30 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
-  padding: 28px 16px;
+  gap: 5px;
+  padding: 24px 16px;
+  border: 1px dashed var(--dialog-border-strong);
+  border-radius: var(--radius-card);
+  background: var(--dialog-inset);
+  color: var(--dialog-text-3);
+  font-size: 11.5px;
   text-align: center;
+}
+
+.mgr-no-results > .d-btn,
+.mgr-no-sets-main .mgr-empty-actions {
+  margin-top: 8px;
 }
 
 .mgr-nr-icon,
 .mgr-ns-icon {
   display: grid;
   place-items: center;
-  width: 46px;
-  height: 46px;
-  margin-bottom: 4px;
+  width: 42px;
+  height: 42px;
+  margin-bottom: 2px;
   border: 1px solid var(--dialog-border);
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   background: var(--dialog-panel);
-  color: var(--accent);
+  color: var(--dialog-text-3);
 }

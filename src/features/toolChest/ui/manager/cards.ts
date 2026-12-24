@@ -31,7 +31,7 @@ function toolCard(
   const mode = modeLabel(tool.mode);
   const card = el(
     "div",
-    `mgr-tool-card${selected ? " is-selected" : ""}${lead ? " is-lead" : ""}`,
+    `mgr-tool-card ws-card${selected ? " is-selected" : ""}${lead ? " is-lead" : ""}`,
   ) as HTMLElement;
   card.tabIndex = 0;
   card.setAttribute("role", "group");
@@ -55,7 +55,7 @@ function toolCard(
   card.dataset.dropGroupId = card.dataset.groupId;
   card.dataset.dropToolId = tool.id;
 
-  const thumb = el("div", "mgr-card-thumb");
+  const thumb = el("div", "mgr-card-thumb ws-preview");
   const art = el("div", "mgr-thumb-art");
   art.append(toolPreviewElement(tool, home));
   thumb.append(art);
@@ -75,7 +75,10 @@ function toolCard(
     ctx.activateTool(tool.id, { toggle: true, range: event.shiftKey });
   });
 
-  const star = el("button", `mgr-card-star${tool.favorite ? " is-fav" : ""}`) as HTMLButtonElement;
+  const star = el(
+    "button",
+    `mgr-card-star d-iconbtn${tool.favorite ? " is-fav" : ""}`,
+  ) as HTMLButtonElement;
   star.type = "button";
   star.dataset.action = "toggle-fav";
   star.dataset.toolId = tool.id;
@@ -94,7 +97,7 @@ function toolCard(
     toggleFavouriteAction(ctx, home, set.id, [tool]);
   });
 
-  const more = el("button", "mgr-card-more") as HTMLButtonElement;
+  const more = el("button", "mgr-card-more d-iconbtn") as HTMLButtonElement;
   more.type = "button";
   more.dataset.action = "tool-menu";
   more.dataset.toolId = tool.id;
@@ -107,12 +110,15 @@ function toolCard(
     showToolMenu(more, ctx, home, set.id, tool);
   });
 
-  const typePill = el("span", "mgr-type-pill") as HTMLElement;
+  const typePill = el(
+    "span",
+    `mgr-type-pill d-pill${tool.type === "svg" ? " is-accent" : ""}`,
+  ) as HTMLElement;
   typePill.innerHTML = icon(toolTypeIcon(tool), 10);
   typePill.append(el("span", "", type));
   thumb.append(check, star, more, typePill);
 
-  const body = el("div", "mgr-card-body");
+  const body = el("div", "mgr-card-body ws-card-body");
   body.append(el("div", "mgr-card-name", tool.name));
   const meta = el("div", "mgr-card-meta");
   meta.append(el("span", "mgr-mode", mode), homeMini(home));

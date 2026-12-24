@@ -10,6 +10,7 @@ export function columnHeaders(allSelected: boolean, ctx: ManagerContext): HTMLTa
   const row = el("tr") as HTMLTableRowElement;
   const selectCell = el("th") as HTMLTableCellElement;
   selectCell.className = "mgr-col-select";
+  selectCell.scope = "col";
   const selectAll = el(
     "button",
     `mgr-table-check${allSelected ? " is-checked" : ""}`,
@@ -24,22 +25,25 @@ export function columnHeaders(allSelected: boolean, ctx: ManagerContext): HTMLTa
   selectAll.addEventListener("click", () => ctx.selectAllVisible(!allSelected));
   selectCell.append(selectAll);
   row.append(selectCell);
-  for (const key of [
-    "toolChest.mgr.col.name",
-    "toolChest.mgr.col.type",
-    "toolChest.mgr.col.mode",
-    "toolChest.mgr.col.group",
-    "toolChest.mgr.col.home",
-    "toolChest.mgr.col.size",
-    "toolChest.mgr.col.changed",
+  for (const [key, className] of [
+    ["toolChest.mgr.col.name", ""],
+    ["toolChest.mgr.col.type", ""],
+    ["toolChest.mgr.col.mode", ""],
+    ["toolChest.mgr.col.group", ""],
+    ["toolChest.mgr.col.home", ""],
+    ["toolChest.mgr.col.size", "num"],
+    ["toolChest.mgr.col.changed", ""],
   ] as const) {
-    row.append(el("th", "", t(key)));
+    const cell = el("th", className, t(key));
+    cell.scope = "col";
+    row.append(cell);
   }
   const actionsHead = el(
     "th",
     "mgr-col-actions",
     t("toolChest.mgr.col.actions"),
   ) as HTMLTableCellElement;
+  actionsHead.scope = "col";
   row.append(actionsHead);
   thead.append(row);
   return thead;
