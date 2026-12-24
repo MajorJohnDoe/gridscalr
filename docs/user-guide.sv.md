@@ -1135,9 +1135,9 @@ mätpanelen med ett klick på verktygsfältets Räkna-knapp eller från
 sammanfattningen i kontextraden.
 
 Hantera typer i **Visa → Mängdning – inställningar… → Objekt**. Mätta objekt
-(kategorier) och räknade objekt (antalstyper) är en lista med en kolumn
-**Typ**. Inbyggda antalstyper namnges av gränssnittsspråket och kan inte
-byta namn eller tas bort. Lägg till ett räknat objekt, välj en av de fem
+(kategorier) och räknade objekt (antalstyper) ligger i en grupperad V5-tabell.
+Inbyggda antalstyper namnges av gränssnittsspråket och kan inte byta namn
+eller tas bort. Lägg till ett räknat objekt, välj en av de fem
 inbyggda glyferna och byt namn på det senare; om du tar bort en anpassad typ
 flyttas dess räkningar till **Övrigt**. Antalmängder matar planens etikett,
 markeringarnas värde, mängdrapporten och exporterna CSV, XLSX och PDF.
@@ -1685,8 +1685,9 @@ Navet har fyra flikar, och varje begrepp har ett hem:
   och avrundningsöverskrivningar för mätta objekt eller glyfväljaren för
   räknade objekt; överflödesmenyn innehåller flytta upp och flytta ned för
   mätta objekt och ta bort för båda typerna. Ett tomt mätt objekt tas bort
-  direkt och ett använt frågar vart mätningarna ska flyttas; ett räknat objekt
-  flyttar sina räkningar till **Övrigt**, med en bekräftelse som namnger
+  direkt om det inte är standardkategorin, som frågar efter en ny
+  standardkategori; ett använt frågar vart mätningarna ska flyttas. Ett räknat
+  objekt flyttar sina räkningar till **Övrigt**, med en bekräftelse som namnger
   antalet när räkningar använder det. Borttagning tar bort definitionen, men
   befintliga mätningar flyttas till vald kategori och antal till **Övrigt**
   med sina mängder kvar; kategoriborttagning uppdaterar standardkategorin och
