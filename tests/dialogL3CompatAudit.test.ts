@@ -51,6 +51,8 @@ describe("L3 legacy CSS cleanup compatibility audit (#649)", () => {
     expect(spaces).toContain(".space-row:hover");
     expect(spaces).toContain(".space-row:focus-within");
     expect(spaces).toContain("background: var(--dialog-hover);");
+    expect(block(spaces, ".space-path")).toContain("color: var(--dialog-text-2);");
+    expect(block(spaces, ".spaces-table td.d-muted")).toContain("color: var(--dialog-text-3);");
     expect(spaces).not.toContain(".space-row-head");
     expect(spaces).not.toMatch(/position:\s*sticky/i);
     expect(spaces).not.toMatch(/\.modal\b/);

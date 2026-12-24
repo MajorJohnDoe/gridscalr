@@ -129,6 +129,10 @@
   overflow-wrap: anywhere;
 }
 
+.spaces-table td.d-muted {
+  color: var(--dialog-text-3);
+}
+
 .space-area-cell {
   white-space: nowrap;
 }
