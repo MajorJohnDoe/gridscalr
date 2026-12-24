@@ -60,7 +60,7 @@ export function columnsSection(ctx: BuilderContext): HTMLElement {
   const add = el(
     "button",
     "d-btn is-small is-outline schedules-builder-add-column",
-    t("schedules.builder.addColumn"),
+    t("schedules.builder.chooseColumns"),
   );
   add.type = "button";
   add.setAttribute("aria-haspopup", "menu");

@@ -1,20 +1,13 @@
 import { el, option } from "../../../ui/dom";
 import { t } from "../../../i18n";
 import { store } from "../../../state/store";
-import {
-  openDlg,
-  setDialogTitle,
-  v5Field,
-  v5Input,
-  v5Notice,
-  v5Segmented,
-  v5Stack,
-} from "../../dialogHost";
+import { openDlg, setDialogTitle, v5Input, v5Notice, v5Segmented, v5Stack } from "../../dialogHost";
 import {
   emptyScheduleDraft,
   findSchedule,
   scheduleDraftFor,
   scheduleDraftProblems,
+  scheduleFieldInfo,
 } from "../model";
 import type { ScheduleDraft, ScheduleProblem } from "../model";
 import type { Project, ScheduleRowMode, ScheduleSource } from "../../../model/types";
@@ -36,12 +29,14 @@ import { scheduleProblemText } from "./messages";
  * the builder in place instead of closing it: the drawing behind the window is
  * what the user saves to inspect, and the draft stays editable.
  *
- * The body is a split layout: the controls scroll on the left and the live
- * preview is a sticky rail on the right, visible while any control changes.
- * Validation problems render in a strip under the header (mounted outside the
- * scrolling body, like the delete confirmation) with an action that focuses
- * the offending section, and the title area carries a saved/unsaved pill so
- * the draft state is visible while the window stays open after a save.
+ * The body reconciles the V5 stacked-card mockup with the split builder: the
+ * controls column carries the `Källa och namn` and `Innehåll` blocks, and the
+ * live preview is a `Förhandsvisning` block in a sticky rail on the right so it
+ * stays visible while any control changes. Validation problems render in a
+ * strip under the header (mounted outside the scrolling body, like the delete
+ * confirmation) with an action that focuses the offending section, and the
+ * title area carries a saved/unsaved pill so the draft state is visible while
+ * the window stays open after a save.
  */
 
 export function openScheduleBuilder(scheduleId?: string): Promise<void> {
@@ -62,7 +57,6 @@ export function openScheduleBuilder(scheduleId?: string): Promise<void> {
   const split = el("div", "d-builder-split schedules-builder-split");
   const controls = el("div", "d-builder-controls schedules-builder-controls");
   const rail = el("aside", "d-builder-rail schedules-builder-rail");
-  const top = el("div", "schedules-builder-top");
   const sections = el("div", "schedules-builder-sections");
   const problems = el("div", "schedules-builder-problems");
   problems.setAttribute("role", "status");
@@ -86,6 +80,8 @@ export function openScheduleBuilder(scheduleId?: string): Promise<void> {
 
   const name = v5Input("text", draft.name, { ariaLabel: t("schedules.builder.name") });
   name.classList.add("schedules-builder-name");
+  // Source precedes Name as in the V5 mockup; keep Name as the initial focus.
+  name.dataset.dialogAutofocus = "";
   name.addEventListener("input", () => {
     draft.name = name.value;
     updateProblems();
@@ -123,8 +119,8 @@ export function openScheduleBuilder(scheduleId?: string): Promise<void> {
       ? t("schedules.builder.rowModeNoteGrouped")
       : t("schedules.builder.rowModeNoteItems");
   const rowModeNote = el(
-    "p",
-    "d-hint schedules-builder-rowmode-note",
+    "span",
+    "d-row-help schedules-builder-rowmode-note",
     rowModeNoteText(draft.rowMode),
   );
   const rowMode = v5Segmented<ScheduleRowMode>(
@@ -140,19 +136,75 @@ export function openScheduleBuilder(scheduleId?: string): Promise<void> {
       rebuild();
     },
   );
-  const rowModeField = v5Field(t("schedules.builder.rowMode"), rowMode.element);
 
-  top.append(
-    v5Field(t("schedules.builder.name"), name),
-    v5Field(t("schedules.builder.source"), source),
-    rowModeField,
+  const rowModeText = el("span", "d-row-text");
+  rowModeText.append(el("span", "d-row-title", t("schedules.builder.rowMode")), rowModeNote);
+  const rowModeControl = el("span", "d-row-control schedules-builder-rowmode-control");
+  rowModeControl.append(rowMode.element);
+  const rowModeRow = el("div", "d-row schedules-builder-rowmode-row");
+  rowModeRow.append(rowModeText, rowModeControl);
+  const rowModeCard = el("div", "d-card schedules-builder-rowmode");
+  rowModeCard.append(rowModeRow);
+
+  // V5 block: Källa och namn, with one card of source/name rows.
+  const sourceNameBlock = el(
+    "div",
+    "d-block schedules-builder-block schedules-builder-source-name-block",
   );
-  controls.append(top, rowModeNote, sections);
+  const sourceNameHead = el("div", "d-head-row schedules-builder-block-head");
+  sourceNameHead.append(
+    el("h3", "d-section-title schedules-builder-block-title", t("schedules.builder.sourceAndName")),
+  );
+  const sourceRowText = el("span", "d-row-text");
+  sourceRowText.append(
+    el("span", "d-row-title", t("schedules.builder.source")),
+    el("span", "d-row-help", t("schedules.builder.sourceHelp")),
+  );
+  const sourceControl = el("span", "d-row-control schedules-builder-source-control");
+  sourceControl.append(source);
+  const sourceRow = el("div", "d-row schedules-builder-row-source");
+  sourceRow.append(sourceRowText, sourceControl);
+  const nameRowText = el("span", "d-row-text");
+  nameRowText.append(
+    el("span", "d-row-title", t("schedules.builder.name")),
+    el("span", "d-row-help", t("schedules.builder.nameHelp")),
+  );
+  const nameControl = el("span", "d-row-control schedules-builder-name-control");
+  nameControl.append(name);
+  const nameRow = el("div", "d-row schedules-builder-row-name");
+  nameRow.append(nameRowText, nameControl);
+  const sourceNameCard = el("div", "d-card schedules-builder-source-card");
+  sourceNameCard.append(sourceRow, nameRow);
+  sourceNameBlock.append(sourceNameHead, sourceNameCard);
+
+  // V5 block: Innehåll, with a live grouping summary over the real editors.
+  const contentBlock = el("div", "d-block schedules-builder-block schedules-builder-content-block");
+  const contentHead = el("div", "d-head-row schedules-builder-block-head");
+  const contentSummary = el("span", "d-tiny d-muted schedules-builder-summary");
+  contentHead.append(
+    el("h3", "d-section-title schedules-builder-block-title", t("schedules.builder.content")),
+    contentSummary,
+  );
+  const contentBody = el("div", "schedules-builder-content-body");
+  contentBody.append(rowModeCard, sections);
+  contentBlock.append(contentHead, contentBody);
+
+  controls.append(sourceNameBlock, contentBlock);
   split.append(controls, rail);
   body.append(split);
 
   const preview = createPreview(liveProject);
   rail.append(preview.element);
+
+  function updateContentSummary(): void {
+    if (!draft.groupBy) {
+      contentSummary.textContent = t("schedules.builder.noGrouping");
+      return;
+    }
+    const info = scheduleFieldInfo(liveProject(), draft.source, draft.groupBy);
+    const field = info.invalid ? t("schedules.invalidField", { field: draft.groupBy }) : info.label;
+    contentSummary.textContent = t("schedules.builder.summaryGrouped", { field });
+  }
 
   /** The builder section a problem belongs to, for the strip's focus action. */
   function problemSection(problem: ScheduleProblem): string | null {
@@ -237,6 +289,7 @@ export function openScheduleBuilder(scheduleId?: string): Promise<void> {
   function rebuild(): void {
     ctx.project = liveProject();
     sections.replaceChildren(columnsSection(ctx), rulesSection(ctx), filtersSection(ctx));
+    updateContentSummary();
     updateProblems();
     preview.update(draft);
     updateSaveState();
@@ -244,6 +297,7 @@ export function openScheduleBuilder(scheduleId?: string): Promise<void> {
 
   function refresh(): void {
     ctx.project = liveProject();
+    updateContentSummary();
     updateProblems();
     preview.update(draft);
     updateSaveState();

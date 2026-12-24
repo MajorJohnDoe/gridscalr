@@ -14,9 +14,10 @@ import {
 } from "./tableParts";
 
 /**
- * The builder's live preview: the first 20 display entries of an unsaved
- * definition, computed with the same engine the panel uses. Totals still cover
- * every filtered row, so a preview cannot flatter the real table.
+ * The builder's live preview: a V5 `Förhandsvisning` block whose table uses the
+ * same engine the panel uses. It covers the first 20 display entries of the
+ * unsaved definition and its totals still cover every filtered row, so a
+ * preview cannot flatter the real table.
  */
 
 const PREVIEW_ROWS = 20;
@@ -46,13 +47,13 @@ export interface BuilderPreview {
 export function createPreview(getProject: () => Project): BuilderPreview {
   const element = el(
     "section",
-    "d-card d-builder-rail-card schedules-builder-section schedules-builder-preview",
+    "d-block d-builder-rail-card schedules-builder-section schedules-builder-preview",
   );
   const title = el("h3", "d-section-title schedules-builder-title", t("schedules.builder.preview"));
-  const count = el("span", "d-pill schedules-builder-count", "");
-  const head = el("div", "d-builder-section-head schedules-builder-section-head");
+  const count = el("span", "d-tiny d-muted schedules-builder-count", "");
+  const head = el("div", "d-head-row d-builder-section-head schedules-builder-section-head");
   head.append(title, count);
-  const body = el("div", "d-builder-preview-body schedules-preview-body");
+  const body = el("div", "d-builder-preview-body d-table-wrap schedules-preview-body");
   body.tabIndex = 0;
   body.setAttribute("role", "region");
   body.setAttribute("aria-label", t("schedules.builder.preview"));

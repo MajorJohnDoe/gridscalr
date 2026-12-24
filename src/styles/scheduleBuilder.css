@@ -6,23 +6,6 @@
 
 /* ---------- Builder ---------- */
 
-.schedules-builder-top {
-  display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(120px, 1fr) minmax(150px, 1.1fr);
-  gap: 10px;
-}
-
-/* The row-mode segmented control fills its field instead of overflowing. */
-.schedules-builder .segmented {
-  display: flex;
-  width: 100%;
-}
-
-.schedules-builder .segmented-btn {
-  flex: 1;
-  min-width: 0;
-}
-
 .schedules-builder-sections {
   display: grid;
   gap: 12px;
@@ -55,7 +38,7 @@
   gap: 8px;
 }
 
-.schedules-builder-problem-row .form-warning {
+.schedules-builder-problem-row .d-notice {
   margin: 0;
   flex: 1;
 }
@@ -109,7 +92,8 @@
   gap: 6px;
 }
 
-.schedules-builder-rule .select {
+.schedules-builder-rule .d-select,
+.schedules-builder-rule .d-input {
   max-width: 220px;
 }
 

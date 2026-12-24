@@ -1343,3 +1343,42 @@ pair 1.0 is complete on V5.
   `node scripts/reliability-checklist.mjs --base origin/main` passed on the L4d
   candidate; machine-readable evidence lines are in the L4d head commit/PR.
 
+### Dialog V5 follow-up phase 8 L1 (#679) — 3.1 Nytt mängdschema
+
+**Status:** 2026-12-24 · branch `feat/dialog-v5-phase8-l1` · base `origin/main`
+`9a85d860` · no schema, model, project-file, default, save, source or undo
+semantics changed. The historical baseline above remains the stage-1 audit;
+this section records the closed 3.1 deviation and the intentional layout
+reconciliation.
+
+| Pair | V5 surface | Preserved baseline and intentional transformation | Evidence |
+| --- | --- | --- | --- |
+| 3.1 Nytt mängdschema | `.schedules-builder-window` = `.dlg.a-std` 720 with V5 `Källa och namn` block (`.d-head-row` h3 + `.d-card` rows for Source and Name with help text), `Innehåll` block (head-row with live Grouped by summary, Rows row-mode card, Columns card with visible count + `Välj kolumner…` popover, Rules and Filters cards) and `Förhandsvisning` block (`.d-head-row` + `.d-table-wrap`/`.d-table` preview in the existing sticky rail); header Save text-only primary + More actions overflow and saved/unsaved title pill; problem and delete-confirm strips under the header | Every real control and behavior preserved: source switch still resets columns/filters/group/sort/totals and the content summary; name/source/row-mode labels and help; columns `Choose columns…` popover with disabled/already-added entries, pointer drag + accessible up/down, eye visibility, inline heading rename Enter/Escape, invalid-field label; group-by incl. no grouping, sort rows, totals rows/ops, unknown stored references visible; filter chips + multi-selects page/category/count type/item kind/space, typed custom-field value control + inline validation, inapplicable-for-space naming; preview first 20 display entries, count, scrollable focusable region, invalid warning, group rows/totals/foot; header actions, one-undo Save, delete confirmation naming placements and target revalidation; writes nothing before Save and view-only refusal. **Intentional reconciliation:** the mockup stacks `Förhandsvisning` below `Innehåll`, but the real columns/rules/filters editor is taller than the 720 window; the split with the sticky preview rail is kept so the live preview stays visible beside the controls while editing. The mockup's `Live-data` pill is not duplicated because the subtitle already states live project data and the saved/unsaved state pill stays in the title; the real column editor rows remain (not just mockup pills) and the columns popover trigger is relabelled `Välj kolumner…`/`Choose columns…`. | `schedulesUi.test.ts`, `scheduleBuilderActions.test.ts`, `scheduleStandardTable.test.ts`, `schedulePlacementUi.test.ts`, `dialogL3FormsParity.test.ts`; verify-dialog-l3, a11y/touch-targets/ui-scale/visual and docs capture en/sv |
+
+- **Docs and screenshots:** `docs/user-guide.sv.md` builder header-action
+  paragraph reconciled with the shipped header Save + overflow menu; en guide
+  was already accurate. `docs/screenshots/schedule-builder.png` and
+  `docs/screenshots/sv/schedule-builder.png` recaptured with the V5 blocks
+  (unrelated capture churn restored) and the manifest generated timestamp/
+  fingerprint refreshed. `docs/dialog-parity-baseline.md` records this change.
+- **Known gaps:** the mockup's simplified column pills and stacked preview are
+  presentation only; the real column editor rows and sticky split preview are
+  retained deliberately. No phantom controls or i18n strings beyond the block
+  headings/help/summary labels were added.
+- **Verification:** focused builder/parity pillars pass (9 files / 109 tests:
+  `schedulesUi`, `scheduleBuilderActions`, `scheduleStandardTable`,
+  `schedulePlacementUi`, `dialogL3FormsParity`, `dialogDesignLanguage`,
+  `dialogL3CompatAudit`, `dialogCssContract`, `dialogPresentation`);
+  `node scripts/verify-dialog-l3.mjs` verified 14 L3 surfaces in Steel dark and
+  Light Green at 100/150/200 % (builder 720 px, focus inside, no overflow);
+  `check:local` 18/18 (351 unit files / 4174 tests, robustness 120, build);
+  `check:affected` 12/12 (browser smoke/tabs/import/canvas/count/touch/CSP,
+  a11y 272 checks with 0 lower-impact findings after the heading-level fix,
+  touch targets 1080 controls across 38 surfaces incl. builder 43,
+  UI-scale 3 scales, visual 7 screens, docs dry run 43 screenshots);
+  `check:full` 34/34 (coverage 351 files / 4174 tests, dependency audit
+  4 accepted / 0 unaccepted, performance budget, browser/a11y/touch/ui-scale/
+  visual suites, Rust 226 tests). Reliability checklist triggered
+  `ui-dialog-theme` and `agent-workflow-gates`, both covered by the gates.
+  Machine-readable evidence lines are in the head commit/PR.
+

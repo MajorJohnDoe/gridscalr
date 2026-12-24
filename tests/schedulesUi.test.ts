@@ -11,6 +11,7 @@ import {
   type SummaryPanelHost,
 } from "../src/features/schedules";
 import { closeActiveModal } from "../src/ui/dialogs";
+import { t } from "../src/i18n";
 import { dragPointer, rect } from "./helpers/pointer";
 import { createSpace, emptySpaceDraft } from "../src/features/spaces";
 import {
@@ -702,7 +703,7 @@ describe("schedule builder", () => {
         (node) => node.textContent?.trim() ?? "",
       );
     const before = fieldNames();
-    button("Add column")!.click();
+    button("Choose columns…")!.click();
     const roomItem = [...document.querySelectorAll<HTMLButtonElement>(".popover-item")].find(
       (entry) => entry.textContent?.trim() === "Room",
     );
@@ -726,7 +727,7 @@ describe("schedule builder", () => {
     const project = makeProject();
     store.setProject(project, null);
     const done = openScheduleBuilder();
-    button("Add column")!.click();
+    button("Choose columns…")!.click();
     const items = [...document.querySelectorAll<HTMLButtonElement>(".popover-item")];
     const firstField = document
       .querySelector<HTMLElement>(".schedules-builder-column-field")
@@ -735,6 +736,85 @@ describe("schedule builder", () => {
     expect(inUse).toBeTruthy();
     expect(inUse!.disabled).toBe(true);
     expect(inUse!.textContent).toContain("(already in the table)");
+    button("Close", document.querySelector(".dlg")!)?.click();
+    void done;
+  });
+
+  it("groups the builder into V5 source/name, content and preview blocks", () => {
+    const project = makeProject();
+    lengthItem(project, { label: "Wall A" });
+    store.setProject(project, null);
+    const done = openScheduleBuilder();
+    const blocks = [...document.querySelectorAll<HTMLElement>(".schedules-builder-block")];
+    expect(blocks.map((block) => block.querySelector(".d-head-row h3")?.textContent)).toEqual([
+      t("schedules.builder.sourceAndName"),
+      t("schedules.builder.content"),
+    ]);
+    const sourceCard = document.querySelector<HTMLElement>(".schedules-builder-source-card");
+    expect(sourceCard?.classList.contains("d-card")).toBe(true);
+    const rows = [...sourceCard!.querySelectorAll<HTMLElement>(".d-row")];
+    expect(rows.map((row) => row.querySelector(".d-row-title")?.textContent)).toEqual([
+      t("schedules.builder.source"),
+      t("schedules.builder.name"),
+    ]);
+    expect(rows.map((row) => row.querySelector(".d-row-help")?.textContent)).toEqual([
+      t("schedules.builder.sourceHelp"),
+      t("schedules.builder.nameHelp"),
+    ]);
+    expect(
+      document.querySelector(".schedules-builder-rowmode .schedules-builder-rowmode-note"),
+    ).not.toBeNull();
+
+    const summary = document.querySelector<HTMLElement>(".schedules-builder-summary");
+    expect(summary?.textContent).toBe(t("schedules.builder.noGrouping"));
+    const groupBy = document.querySelector<HTMLSelectElement>('[aria-label="Group by"]')!;
+    const categoryOption = [...groupBy.options].find((option) => option.value === "category")!;
+    groupBy.value = categoryOption.value;
+    groupBy.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(summary?.textContent).toBe(
+      t("schedules.builder.summaryGrouped", {
+        field: categoryOption.textContent!.trim(),
+      }),
+    );
+
+    const preview = document.querySelector(".schedules-builder-rail .schedules-builder-preview");
+    expect(preview?.classList.contains("d-block")).toBe(true);
+    expect(preview?.querySelector(".d-head-row h3")?.textContent).toBe(
+      t("schedules.builder.preview"),
+    );
+    expect(preview?.querySelector(".d-table-wrap .d-table.schedules-preview-table")).not.toBeNull();
+    button("Close", document.querySelector(".dlg")!)?.click();
+    void done;
+  });
+
+  it("resets columns, filters, grouping, sort and totals when the source changes", () => {
+    const project = makeProject();
+    store.setProject(project, null);
+    const done = openScheduleBuilder();
+    const groupBy = document.querySelector<HTMLSelectElement>('[aria-label="Group by"]')!;
+    const groupedCategory = [...groupBy.options].find((option) => option.value === "category")!;
+    groupBy.value = groupedCategory.value;
+    groupBy.dispatchEvent(new Event("change", { bubbles: true }));
+    const categoryFilter = document.querySelector<HTMLSelectElement>('[aria-label="Category"]')!;
+    const firstCategory = categoryFilter.options[0];
+    firstCategory.selected = true;
+    categoryFilter.dispatchEvent(new Event("change", { bubbles: true }));
+    button("Add sort")!.click();
+    button("Add total")!.click();
+    expect(document.querySelector(".schedules-builder-chip")).not.toBeNull();
+    expect(document.querySelectorAll(".schedules-builder-rule")).toHaveLength(2);
+    expect(document.querySelector(".schedules-builder-summary")?.textContent).toContain("Category");
+
+    const source = document.querySelector<HTMLSelectElement>(".schedules-builder-source")!;
+    setValue(source, "spaces");
+    expect(document.querySelector(".schedules-builder-chip")).toBeNull();
+    expect(document.querySelectorAll(".schedules-builder-rule")).toHaveLength(0);
+    expect(document.querySelector(".schedules-builder-summary")?.textContent).toBe(
+      t("schedules.builder.noGrouping"),
+    );
+    expect(document.querySelector(".schedules-builder-column-field")?.textContent).toContain(
+      t("schedules.field.number"),
+    );
     button("Close", document.querySelector(".dlg")!)?.click();
     void done;
   });
