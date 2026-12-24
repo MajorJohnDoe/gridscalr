@@ -1,10 +1,11 @@
 import { t } from "../../../../i18n";
-import { formatBytes } from "../../../../io/platform";
+import { formatBytes, isTauri } from "../../../../io/platform";
 import type { ToolSet } from "../../../../model/types";
+import { store } from "../../../../state/store";
 import { el } from "../../../../ui/dom";
 import { icon } from "../../../../ui/icons";
 import { toolSetApproxBytes, toolSetForExport } from "../../io/toolsFile";
-import type { ToolChestSource } from "../../model/sourceFilter";
+import { toolChestCreateProjectPackage } from "../../uiHost";
 import type { ManagerContext } from "./context";
 import { homeBadge } from "./dom";
 
@@ -12,7 +13,8 @@ import { homeBadge } from "./dom";
  * Project package tab: project sets are always included; local sets are
  * opt-in and off by default (chosen in the package dialog). Shows each set's
  * tool/subgroup counts and approximate size without adding any package
- * selection state to the manager.
+ * selection state to the manager. The real package action reuses the existing
+ * package flow/host seam when the shell binds it.
  */
 
 function intro(iconName: string, text: string): HTMLElement {
@@ -43,38 +45,14 @@ function setSize(set: ToolSet): string {
   return formatBytes(toolSetApproxBytes(toolSetForExport(set).set));
 }
 
-function packageRow(home: ToolChestSource, set: ToolSet, local: boolean): HTMLElement {
-  const row = el("div", `mgr-pkg-row${local ? "" : " is-locked"}`);
-  const check = local
-    ? (el("button", "mgr-pkg-check") as HTMLButtonElement)
-    : (el("span", "mgr-pkg-check is-locked") as HTMLElement);
-  if (check instanceof HTMLButtonElement) {
-    check.type = "button";
-    check.setAttribute("role", "checkbox");
-    check.setAttribute("aria-checked", "false");
-    check.setAttribute("aria-disabled", "true");
-    check.title = t("toolChest.mgr.package.optInNote");
-    check.setAttribute("aria-label", t("toolChest.mgr.package.includeLabel", { name: set.name }));
-  } else {
-    check.innerHTML = icon("check", 12);
-    check.setAttribute("aria-hidden", "true");
-  }
+function packageRow(set: ToolSet, local: boolean): HTMLElement {
+  const row = el("div", `mgr-pkg-row${local ? " is-optional" : " is-locked"}`);
+  const mark = el("span", local ? "mgr-pkg-optin-mark" : "mgr-pkg-check is-locked");
+  mark.innerHTML = icon(local ? "info" : "check", 12);
+  mark.setAttribute("aria-hidden", "true");
   const info = el("div", "mgr-pkg-info");
-  info.append(
-    el("strong", "", set.name),
-    el(
-      "span",
-      "mgr-muted",
-      local
-        ? t("toolChest.mgr.package.localMeta", {
-            tools: t("toolChest.toolCount", { count: set.tools.length }),
-            size: setSize(set),
-          })
-        : setMeta(set),
-    ),
-  );
-  row.append(check, setTile(set), info, el("span", "mgr-pkg-size", setSize(set)));
-  void home;
+  info.append(el("strong", "", set.name), el("span", "mgr-muted", setMeta(set)));
+  row.append(mark, setTile(set), info, el("span", "mgr-pkg-size", setSize(set)));
   return row;
 }
 
@@ -97,13 +75,60 @@ function card(
   return { card: root, body };
 }
 
+type PackageGuidance = "menu" | "desktop" | "project" | "desktop-project";
+
+function packageAction(): HTMLElement | null {
+  const createPackage = toolChestCreateProjectPackage();
+  if (!createPackage || !store.project || !isTauri) return null;
+  const row = el("div", "mgr-package-actions");
+  const button = el("button", "btn btn-primary mgr-package-create") as HTMLButtonElement;
+  button.type = "button";
+  button.dataset.action = "create-project-package";
+  button.innerHTML = icon("package", 14);
+  button.append(el("span", "", t("toolChest.mgr.package.createAction")));
+  button.addEventListener("click", () => createPackage());
+  row.append(button);
+  return row;
+}
+
+function packageGuidanceReason(): PackageGuidance {
+  const desktop = isTauri;
+  const hasProject = Boolean(store.project);
+  if (!desktop && !hasProject) return "desktop-project";
+  if (!desktop) return "desktop";
+  if (!hasProject) return "project";
+  return "menu";
+}
+
+function menuGuidance(reason: PackageGuidance): HTMLElement {
+  const text =
+    reason === "desktop-project"
+      ? t("toolChest.mgr.package.requiresProjectDesktop")
+      : reason === "desktop"
+        ? t("package.desktopOnly")
+        : reason === "project"
+          ? t("toolChest.mgr.package.requiresProject")
+          : t("toolChest.mgr.package.menuGuidance", {
+              menu: t("menu.file"),
+              group: t("menu.file.shareGroup"),
+              action: t("menu.file.package"),
+            });
+  return el("p", "mgr-field-help mgr-package-guidance", text);
+}
+
 export function renderPackageTab(ctx: ManagerContext, host: HTMLElement): void {
   host.replaceChildren();
   const panel = el("div", "mgr-secondary");
   panel.setAttribute("role", "tabpanel");
   panel.id = "mgr-panel-package";
   panel.setAttribute("aria-labelledby", "mgr-tab-package");
-  panel.append(intro("package", t("toolChest.mgr.package.intro")));
+  const action = packageAction();
+  const head = el("div", "mgr-package-head");
+  head.append(intro("package", t("toolChest.mgr.package.intro")));
+  if (action) head.append(action);
+  panel.append(head);
+  if (!action) panel.append(menuGuidance(packageGuidanceReason()));
+
   const grid = el("div", "mgr-secondary-grid");
   const projectSets = ctx.setsFor("project");
   const localSets = ctx.setsFor("local");
@@ -117,7 +142,7 @@ export function renderPackageTab(ctx: ManagerContext, host: HTMLElement): void {
     projectCard.body.append(el("p", "mgr-muted", t("toolChest.mgr.package.projectEmpty")));
   } else {
     const rows = el("div", "mgr-pkg-rows");
-    for (const set of projectSets) rows.append(packageRow("project", set, false));
+    for (const set of projectSets) rows.append(packageRow(set, false));
     projectCard.body.append(rows);
   }
 
@@ -130,7 +155,7 @@ export function renderPackageTab(ctx: ManagerContext, host: HTMLElement): void {
     localCard.body.append(el("p", "mgr-muted", t("toolChest.mgr.package.localEmpty")));
   } else {
     const rows = el("div", "mgr-pkg-rows");
-    for (const set of localSets) rows.append(packageRow("local", set, true));
+    for (const set of localSets) rows.append(packageRow(set, true));
     localCard.body.append(rows);
   }
   const summary = el("div", "mgr-summary-line");
@@ -139,13 +164,6 @@ export function renderPackageTab(ctx: ManagerContext, host: HTMLElement): void {
     el("span", "mgr-muted", t("toolChest.mgr.package.unchanged")),
   );
   localCard.body.append(summary);
-
-  const note = el("div", "mgr-simple-note");
-  const ic = el("span", "mgr-note-ic") as HTMLElement;
-  ic.innerHTML = icon("info", 14);
-  ic.setAttribute("aria-hidden", "true");
-  note.append(ic, el("span", "", t("toolChest.manager.packageNote")));
-  projectCard.body.append(note);
 
   grid.append(projectCard.card, localCard.card);
   panel.append(grid);

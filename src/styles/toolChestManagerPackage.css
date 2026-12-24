@@ -45,6 +45,16 @@
   border-bottom: 0;
 }
 
+.mgr-pkg-optin-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  min-height: 24px;
+  color: var(--accent);
+}
+
 .mgr-pkg-check {
   display: inline-grid;
   place-items: center;
@@ -92,4 +102,26 @@
   margin: 0;
   color: var(--text-subtle);
   font-size: 10.5px;
+}
+
+.mgr-package-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.mgr-package-head .mgr-secondary-intro {
+  flex: 1 1 320px;
+}
+
+.mgr-package-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mgr-package-guidance {
+  margin: 0;
 }

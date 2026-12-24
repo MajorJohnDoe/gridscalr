@@ -1397,7 +1397,8 @@ fältuppsättning eller urval.
   kortmenyn, inspektören eller massåtgärdsraden som lägger ett eller flera
   verktyg före ett annat verktyg och flyttar dem till dess undergrupp. Tomma
   set visar en släppzon, gränsnotering, fil- och urvalsåtgärder samt tomma
-  undergruppschips; fliken **Hjälp** förklarar strukturen, kopieringsreglerna
+  undergruppschips som tar emot släppta filer eller öppnar filväljaren för
+  den undergruppen; fliken **Hjälp** förklarar strukturen, kopieringsreglerna
   för två hem, undergrupper, filgränser och rå SVG-fallback, medan
   kontextuella `?` förklarar begrepp på plats. Projektändringar är ett
   ångra-steg per massåtgärd; lokala skrivningar sparas direkt.
@@ -1645,8 +1646,16 @@ fältuppsättning eller urval.
   skrivskyddat och kopierar in i valt hem. Ett set med bild- eller SVG-resurser skrivs som
   formatversion 2 med resurserna en gång. Projektpaket innehåller alltid
   projektets set och resurser; lokala set är opt-in avstängt som standard med
-  namn, antal och storlek, och mottagaren får välja per set: datorbibliotek,
-  behåll i projektet eller hoppa över. Fältuppsättningsverktyg och urvalsverktyg följer med i respektive formatversion; urvalsverktyg tar med sina bild- och SVG-resurser i version 2.
+  namn, antal verktyg/undergrupper och storlek, och mottagaren får välja per
+  set: datorbibliotek, behåll i projektet eller hoppa över. Fliken
+  **Projektpaket** i Hantera verktygslådan visar projektets set som alltid
+  inkluderade och lokala set som opt-in utan eget urvalstillstånd;
+  **Skapa projektpaket…** öppnar samma paketdialog som **Arkiv → Skicka &
+  dela → Dela projektpaket…** när ett projekt är öppet i skrivbordsappen, som
+  förblir den enda platsen för att välja lokala set. I övriga fall förklarar
+  fliken kravet på skrivbordsapp och öppet projekt i stället för att erbjuda
+  åtgärden. Fältuppsättningsverktyg och urvalsverktyg följer med i respektive
+  formatversion; urvalsverktyg tar med sina bild- och SVG-resurser i version 2.
 
 ### Var hittar jag SVG-verktyg?
 

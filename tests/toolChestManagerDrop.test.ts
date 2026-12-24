@@ -242,6 +242,28 @@ describe("Tool Chest manager file-drop routing", () => {
     expect(hint().textContent).toBe("Drop files to add them to Empty set");
   });
 
+  it("drops files on an empty subgroup chip into that subgroup", async () => {
+    const set = makeSet("project", { name: "Empty set", groups: ["Safe condition"] });
+    const group = getProjectToolSets().find((entry) => entry.id === set.id)!.groups![0];
+    openToolChestManagerDialog();
+    await nextFrame();
+    const chip = manager().querySelector<HTMLElement>(".mgr-empty-group-chip")!;
+    const svg = svgFile();
+    chip.dispatchEvent(fileDropEvent("dragover", [svg]));
+    expect(hint().hidden).toBe(false);
+    expect(hint().textContent).toBe("Drop files to add them to Empty set · Safe condition");
+    expect(chip.classList.contains("is-drop")).toBe(true);
+    chip.dispatchEvent(fileDropEvent("drop", [svg]));
+    await waitFor(() =>
+      getProjectToolSets()[0].tools.some((entry) => entry.name === "Sign.svg") ? true : null,
+    );
+    const added = getProjectToolSets()[0].tools.find((entry) => entry.name === "Sign.svg")!;
+    expect(added.groupId).toBe(group.id);
+    const results = await waitForDialog("SVG tool results");
+    buttonByText(results, "Close").click();
+    await nextFrame();
+  });
+
   it("adds browser-dropped files to the card's subgroup and keeps rejected files listed with reasons", async () => {
     const set = makeSet("project", {
       name: "ISO 7010",

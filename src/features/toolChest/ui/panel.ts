@@ -38,6 +38,7 @@ import { renderMain } from "./views";
 import { showSetMenu } from "./menus";
 import { openToolChestManagerDialog } from "./manager";
 import { installToolChestImageDrop } from "./imageDrop";
+import { ensureToolChestPanelRefresh } from "./panelRefresh";
 
 /**
  * Verktygslådan docked panel shell (v8 language): dark header with title,
@@ -63,6 +64,14 @@ function sourceAnnouncement(sources: { project: boolean; local: boolean }): stri
 }
 
 export function renderToolChestPanel(host: HTMLElement): void {
+  ensureToolChestPanelRefresh(host, renderToolChestPanel);
+  const activeElement = document.activeElement;
+  const searchFocus =
+    activeElement instanceof HTMLInputElement &&
+    activeElement.classList.contains("toolchest-search-input") &&
+    host.contains(activeElement)
+      ? { start: activeElement.selectionStart, end: activeElement.selectionEnd }
+      : null;
   if (!localLibrarySnapshotView().initialized) {
     void initializeLocalLibrary().then(() => {
       if (host.isConnected) renderToolChestPanel(host);
@@ -294,6 +303,20 @@ export function renderToolChestPanel(host: HTMLElement): void {
   });
 
   refreshMain();
+
+  if (searchFocus) {
+    const input = host.querySelector<HTMLInputElement>(".toolchest-search-input");
+    if (input) {
+      input.focus({ preventScroll: true });
+      if (searchFocus.start !== null && searchFocus.end !== null) {
+        try {
+          input.setSelectionRange(searchFocus.start, searchFocus.end);
+        } catch {
+          // Some engine/input combinations do not expose a selection.
+        }
+      }
+    }
+  }
 }
 
 function searchInputRefocus(host: HTMLElement): void {
