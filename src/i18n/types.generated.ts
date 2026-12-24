@@ -3930,6 +3930,7 @@ export type MessageKey =
   | "takeoffSettings.objects.unitsLine"
   | "takeoffSettings.objects.noResults"
   | "takeoffSettings.objects.piecesHint"
+  | "takeoffSettings.objects.symbol"
   | "takeoffSettings.objects.appliesAll"
   | "takeoffSettings.objects.standardSummary"
   | "takeoffSettings.objects.newObject"

@@ -6,6 +6,10 @@
   align-items: flex-start;
 }
 
+.takeoff-object-head-text {
+  min-width: 0;
+}
+
 .takeoff-object-head-actions {
   flex: 0 1 auto;
   justify-content: flex-end;
@@ -60,6 +64,10 @@
 
 .takeoff-object-add .input-row .d-btn {
   flex: 0 0 auto;
+}
+
+.takeoff-object-defaults-slot {
+  margin-bottom: 8px;
 }
 
 .takeoff-object-defaults {
@@ -159,33 +167,31 @@
   color: var(--dialog-text-3);
 }
 
-.takeoff-object-glyph {
-  min-width: 130px;
-}
-
-.takeoff-object-symbol {
-  display: block;
-  margin-bottom: 3px;
-  color: var(--muted);
-}
-
-.takeoff-object-glyph .takeoff-object-hint {
-  display: block;
-  margin-top: 2px;
-  color: var(--muted-2);
-  font-size: 10px;
-}
-
 .takeoff-object-kind,
 .takeoff-object-unit,
 .takeoff-object-usage {
   white-space: nowrap;
 }
 
+.takeoff-object-usage {
+  color: var(--dialog-text-2);
+}
+
+.takeoff-object-standard {
+  min-width: 120px;
+}
+
 .takeoff-object-standard-main {
   display: block;
   color: var(--dialog-text-2);
   font-variant-numeric: tabular-nums;
+}
+
+.takeoff-object-standard-hint {
+  display: block;
+  margin-top: 1px;
+  color: var(--dialog-text-3);
+  font-size: 10px;
 }
 
 .takeoff-object-edit-row td {
@@ -233,11 +239,22 @@
   width: 104px;
 }
 
+.takeoff-object-edit-glyph .d-select,
 .takeoff-object-edit-field .category-name {
   flex: none;
   height: 32px;
 }
 
+.takeoff-object-edit-unit {
+  color: var(--dialog-text-3);
+  font-size: 11px;
+}
+
+.takeoff-object-edit-glyph {
+  flex: 0 1 150px;
+}
+
+/* Editable names keep the dialog inset; read-only names stay transparent. */
 .takeoff-object-name .category-name {
   width: 100%;
   background: var(--dialog-inset);
@@ -259,32 +276,34 @@
   border-color: color-mix(in srgb, var(--dialog-accent) 60%, transparent);
 }
 
+.takeoff-object-group-label {
+  display: inline;
+}
+
+.takeoff-object-group-cell .help-tip {
+  margin-left: 4px;
+}
+
 .takeoff-object-actions {
   text-align: right;
   white-space: nowrap;
 }
 
-.takeoff-object-actions .category-action {
-  opacity: 0.55;
+.takeoff-object-actions > * + * {
+  margin-left: 3px;
 }
 
-.takeoff-object-row:hover .category-action,
-.takeoff-object-row:focus-within .category-action {
-  opacity: 1;
-}
-
-.takeoff-object-actions .category-action:hover:not(:disabled) {
-  background: var(--dialog-head);
-  opacity: 1;
-}
-
-.takeoff-object-actions .category-action:disabled {
-  opacity: 0.3;
+.takeoff-object-edit-btn {
+  color: var(--dialog-text-2);
 }
 
 .takeoff-object-empty td {
   color: var(--dialog-text-3);
   text-align: center;
+}
+
+.takeoff-object-note {
+  margin-top: 8px;
 }
 
 .takeoff-objects .inline-confirm {

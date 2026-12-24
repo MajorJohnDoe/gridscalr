@@ -266,6 +266,12 @@ describe("help tip copy", () => {
     }
     expect(en["helpTip.triggerAria"]).toContain("{topic}");
     expect(sv["helpTip.triggerAria"]).toContain("{topic}");
+    // The Objects help tip states what can be reordered/deleted without
+    // promising that every row can be reordered or that built-ins can go.
+    expect(en["takeoffDialog.help.objects"]).not.toContain("Each row can be");
+    expect(en["takeoffDialog.help.objects"]).toContain("built-in count types cannot");
+    expect(sv["takeoffDialog.help.objects"]).not.toContain("Varje rad kan");
+    expect(sv["takeoffDialog.help.objects"]).toContain("inbyggda antalstyper kan inte");
   });
 });
 
@@ -352,7 +358,9 @@ describe("help tips in the Mängd dialog", () => {
     expect(isHelpTipOpen()).toBe(true);
 
     // Real editing controls still carry the reason while disabled.
-    const nameInput = modal.querySelector<HTMLInputElement>(".takeoff-object-row input");
+    const nameInput = modal.querySelector<HTMLInputElement>(
+      ".takeoff-object-edit-row input.category-name",
+    );
     expect(nameInput?.disabled).toBe(true);
     expect(nameInput?.title).toBe("Editing disabled (view-only)");
   });

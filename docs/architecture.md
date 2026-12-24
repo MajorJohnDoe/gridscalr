@@ -32,7 +32,7 @@ src/
   app/recoveryHost.ts   session-recovery host wiring for autosave, leases and banners
   features/              feature modules; see docs/adr/0001-feature-modules.md
   features/countTypes/index.ts public surface for the counted-object rows of the Takeoff settings hub
-  features/countTypes/ui.ts counted-object table rows: rename, glyph, usage and delete request
+  features/countTypes/ui.ts counted-object V5 rows: rename, glyph, usage, compact edit row and delete request
   features/projectPackage/model.ts package manifest validation, safe archive names and portable project paths
   features/projectPackage/controller.ts package creation and open-package flows, checksums and progress
   features/projectPackage/ui.ts package options, destination and progress dialogs
@@ -311,6 +311,7 @@ src/
   ui/preferencesDialog.ts local workspace preferences and V5 Preferences side-rail window
   ui/settingsControls.ts shared section, field, checkbox and preset-editor building blocks
   ui/settingsLayout.ts V5 settings sections (with optional note), cards, card padding, action rows, buttons, fields, check rows and search helpers shared by migrated settings dialogs
+  ui/objectRowControls.ts shared V5 Objects compact edit row, edit field and action cell for measured and counted rows
   ui/diagnosticsDialog.ts copy diagnostics and the report-a-problem support dialog
   model/pages.ts         PageId, PageRecord and every page resolver
   model/openTarget.ts    PDF/TIF/project classification shared by window and Pages-panel drops
@@ -490,8 +491,12 @@ src/
   features/takeoffDialog/ui/trace.ts trace region: session selection of counted sources, breakdown line and per-group actions
   features/takeoffSettings/model.ts pure card feeds, applies-to labels and effective waste and rounding
   features/takeoffSettings/ui/dialog.ts four-tab hub window and the deep-link target
-  features/takeoffSettings/ui/objects.ts project defaults, Add object and the unified object table
-  features/takeoffSettings/ui/categoryRows.ts measured-object rows with rename, order and overrides
+  features/takeoffSettings/ui/objects.ts shared V5 Objects view, add form and deep-link focus
+  features/takeoffSettings/ui/objectHeader.ts shared V5 Objects head, search placement, New object and add row
+  features/takeoffSettings/ui/categoryRows.ts measured-object V5 rows with compact edit row and overflow actions
+  features/takeoffSettings/ui/objectDelete.ts object delete confirmations and target revalidation
+  features/takeoffSettings/ui/objectDefaults.ts compact project-defaults strip (default category, waste, rounding, units)
+  features/takeoffSettings/ui/groupRow.ts Objects group subhead with live count pill and help trigger
   features/takeoffSettings/ui/fields.ts field and field-set list with the editor entry
   features/takeoffSettings/ui/tables.ts saved table list, builder entry, duplicate and delete
   features/takeoffSettings/ui/cards.ts four cards, visibility and Fed by lists
