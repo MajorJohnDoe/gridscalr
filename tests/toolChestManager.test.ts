@@ -351,6 +351,113 @@ describe("Hantera verktygslådan workspace dialog", () => {
     expect(tree.getAttribute("aria-label")).toContain("ISO 7010");
   });
 
+  it("renders the V5 three-pane library frame, rail tree, hero and toolbar primitives", async () => {
+    makeSet("project", {
+      name: "ISO 7010",
+      groups: ["Safe condition"],
+      tools: [tool("t_a", "Alpha", { tags: ["exit"] }), tool("t_b", "Beta", { favorite: true })],
+    });
+    makeSet("local", { name: "Local clips" });
+    openManager();
+    await nextFrame();
+    const modal = manager();
+    const layout = modal.querySelector<HTMLElement>("#mgr-panel-library")!;
+    expect(layout.classList.contains("mgr-library-layout")).toBe(true);
+    expect(layout.classList.contains("ws-layout")).toBe(true);
+    expect(layout.getAttribute("role")).toBe("tabpanel");
+    expect(layout.getAttribute("aria-labelledby")).toBe("mgr-tab-library");
+
+    const rail = layout.querySelector<HTMLElement>(".mgr-sidebar")!;
+    expect(rail.classList.contains("ws-rail")).toBe(true);
+    expect(rail.getAttribute("aria-label")).toBe("Library");
+    const tree = rail.querySelector<HTMLElement>(".mgr-side-scroll")!;
+    expect(tree.classList.contains("ws-tree")).toBe(true);
+    expect(rail.querySelectorAll(".mgr-home-group")).toHaveLength(2);
+    const addButtons = [...rail.querySelectorAll<HTMLButtonElement>(".mgr-home-add")];
+    expect(addButtons).toHaveLength(2);
+    for (const add of addButtons) {
+      expect(add.classList.contains("d-iconbtn")).toBe(true);
+      expect(add.classList.contains("sm")).toBe(true);
+    }
+
+    const setRow = tree.querySelector<HTMLElement>(".mgr-set-row[data-set-id]")!;
+    expect(setRow.classList.contains("ws-set")).toBe(true);
+    expect(setRow.querySelector(".mgr-set-icon")?.classList.contains("ws-set-icon")).toBe(true);
+    expect(setRow.querySelector(".mgr-set-text")?.classList.contains("grow")).toBe(true);
+    expect(setRow.querySelector("strong.mgr-set-name")?.textContent).toBe("ISO 7010");
+    expect(setRow.querySelector("small.mgr-set-meta")?.textContent).toBe("2 tools · 1 group");
+    expect(setRow.getAttribute("data-drop-home")).toBe("project");
+    expect(setRow.dataset.dropSetId).toBeTruthy();
+    const grip = setRow.querySelector<HTMLElement>(".mgr-set-grip")!;
+    expect(grip.draggable).toBe(true);
+    expect(grip.dataset.dragSet).toBe(setRow.dataset.setId);
+    expect(grip.dataset.dragHome).toBe("project");
+    const toggle = setRow.querySelector<HTMLButtonElement>(".mgr-set-toggle")!;
+    expect(toggle.classList.contains("d-iconbtn")).toBe(true);
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    toggle.click();
+    await nextFrame();
+    const child = manager().querySelector<HTMLButtonElement>(".mgr-tree-group-row.ws-child")!;
+    expect(child).not.toBeNull();
+    expect(child.classList.contains("ws-child")).toBe(true);
+    expect(child.getAttribute("data-drop-home")).toBe("project");
+    expect(child.dataset.treeGroup).toBeTruthy();
+    expect(child.querySelector(".mgr-tree-group-count")?.classList.contains("count")).toBe(true);
+
+    const main = layout.querySelector<HTMLElement>(".mgr-main")!;
+    expect(main.classList.contains("ws-main")).toBe(true);
+    const hero = main.querySelector<HTMLElement>(".mgr-hero")!;
+    expect(hero.classList.contains("ws-hero")).toBe(true);
+    expect(hero.querySelector("h3")?.textContent).toBe("ISO 7010");
+    expect(hero.querySelector(".mgr-set-meta-line")?.textContent).toContain("2 tools");
+    const add = hero.querySelector<HTMLButtonElement>(".mgr-add-btn")!;
+    expect(add.classList.contains("d-btn")).toBe(true);
+    expect(add.classList.contains("is-primary")).toBe(true);
+    expect(add.classList.contains("is-small")).toBe(true);
+    const edit = hero.querySelector<HTMLButtonElement>(".mgr-edit-set-btn")!;
+    expect(edit.classList.contains("d-btn")).toBe(true);
+    expect(edit.classList.contains("is-small")).toBe(true);
+    const more = hero.querySelector<HTMLButtonElement>(".mgr-set-more-btn")!;
+    expect(more.classList.contains("d-btn")).toBe(true);
+    expect(more.classList.contains("is-icon")).toBe(true);
+    expect(hero.querySelector(".mgr-star-btn")?.classList.contains("d-iconbtn")).toBe(true);
+
+    const toolbar = main.querySelector<HTMLElement>(".mgr-toolbar")!;
+    expect(toolbar.classList.contains("ws-toolbar")).toBe(true);
+    expect(toolbar.children).toHaveLength(5);
+    const search = toolbar.querySelector<HTMLElement>(".mgr-search-wrap")!;
+    expect(search.classList.contains("d-search")).toBe(true);
+    expect(search.querySelector(".d-search-icon")).not.toBeNull();
+    const input = search.querySelector<HTMLInputElement>(".mgr-search-input")!;
+    expect(input.dataset.mgrSearch).toBe("");
+    expect(input.getAttribute("aria-label")).toBe("Search tools in the set");
+    expect(input.placeholder).toBe("Search in set…");
+    const kbd = search.querySelector(".mgr-search-kbd")!;
+    expect(kbd.classList.contains("d-kbd")).toBe(true);
+    expect(kbd.textContent).toBe("/");
+    const type = toolbar.querySelector<HTMLSelectElement>(".mgr-type-filter")!;
+    expect(type.classList.contains("d-select")).toBe(true);
+    expect(type.getAttribute("aria-label")).toBe("Filter by type");
+    const fav = toolbar.querySelector<HTMLButtonElement>(".mgr-fav-toggle")!;
+    expect(fav.classList.contains("d-btn")).toBe(true);
+    expect(fav.classList.contains("is-small")).toBe(true);
+    expect(fav.getAttribute("aria-pressed")).toBe("false");
+    const seg = toolbar.querySelector<HTMLElement>(".mgr-segmented")!;
+    expect(seg.classList.contains("d-seg")).toBe(true);
+    expect(seg.getAttribute("role")).toBe("group");
+    expect(seg.getAttribute("aria-label")).toBe("View mode");
+    const segButtons = [...seg.querySelectorAll<HTMLButtonElement>(".mgr-seg-btn")];
+    expect(segButtons).toHaveLength(2);
+    for (const button of segButtons) {
+      expect(button.classList.contains("d-seg-btn")).toBe(true);
+      expect(button.getAttribute("aria-pressed")).toBeTruthy();
+      expect(button.getAttribute("aria-label")).toBeTruthy();
+    }
+    const sort = toolbar.querySelector<HTMLSelectElement>(".mgr-sort-select")!;
+    expect(sort.classList.contains("d-select")).toBe(true);
+    expect(sort.getAttribute("aria-label")).toBe("Sort tools");
+  });
+
   it("filters the main column from the set and subgroup tree", async () => {
     const set = makeSet("project", {
       name: "ISO 7010",

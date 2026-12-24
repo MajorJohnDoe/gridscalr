@@ -14,8 +14,8 @@
 
 .mgr-set-desc {
   margin: 0;
-  color: var(--text-muted);
-  font-size: 11.5px;
+  color: var(--dialog-text-3);
+  font-size: 10.5px;
   line-height: 1.45;
 }
 
@@ -23,7 +23,7 @@
   display: flex;
   align-items: center;
   gap: 5px;
-  color: var(--text-subtle);
+  color: var(--dialog-text-3);
   font-size: 10.5px;
 }
 
@@ -32,7 +32,8 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 5px;
-  color: var(--text-subtle);
+  margin: 2px 0 0;
+  color: var(--dialog-text-3);
   font-size: 10.5px;
   line-height: 1.35;
 }
@@ -69,106 +70,32 @@
   flex: none;
 }
 
-.mgr-set-more-btn {
-  display: inline-grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  min-width: 30px;
-  min-height: 30px;
-  padding: 0;
-  border: 1px solid var(--dialog-border);
-  border-radius: 7px;
-  background: var(--dialog-panel);
-  color: var(--text-muted);
-  cursor: pointer;
-}
-
-.mgr-set-more-btn:hover {
-  border-color: var(--dialog-border-strong);
-  background: var(--dialog-head);
-  color: var(--text-primary);
-}
-
 .mgr-add-btn .mgr-add-caret {
   display: inline-flex;
   color: currentColor;
   opacity: 0.75;
 }
 
-.mgr-readonly-note {
-  margin: 8px 0 0;
-  color: var(--status-warning);
+.mgr-hero .mgr-readonly-note {
+  margin: 6px 0 0;
+  color: var(--dialog-warn);
   font-size: 10.5px;
+  line-height: 1.4;
 }
 
 .mgr-toolbar-host {
   flex: none;
-  padding: 8px 16px;
-  border-bottom: 1px solid var(--dialog-border);
-  background: var(--dialog-shell);
+  min-width: 0;
 }
 
 .mgr-toolbar {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  flex-wrap: wrap;
   min-width: 0;
 }
 
 .mgr-search-wrap {
-  position: relative;
-  display: flex;
-  align-items: center;
-  flex: 1 1 180px;
+  flex: 1 1 200px;
   min-width: 150px;
   max-width: 340px;
-}
-
-.mgr-search-icon {
-  position: absolute;
-  left: 8px;
-  display: inline-flex;
-  color: var(--text-subtle);
-  pointer-events: none;
-}
-
-.mgr-search-input {
-  width: 100%;
-  height: 30px;
-  padding: 0 28px 0 28px;
-  border: 1px solid var(--dialog-border);
-  border-radius: 7px;
-  background: var(--dialog-inset);
-  color: var(--text-primary);
-  font-size: 11.5px;
-}
-
-.mgr-search-input::placeholder {
-  color: var(--text-subtle);
-}
-
-.mgr-search-input:focus-visible,
-.mgr-pill-select:focus-visible,
-.mgr-insp-select:focus-visible,
-.mgr-table-group-select:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 1px;
-  border-color: var(--accent);
-}
-
-.mgr-search-kbd {
-  position: absolute;
-  right: 7px;
-  padding: 1px 5px;
-  border: 1px solid var(--dialog-border);
-  border-radius: 4px;
-  background: var(--dialog-panel);
-  color: var(--text-subtle);
-  font-size: 9.5px;
-  line-height: 1.4;
-  pointer-events: none;
 }
 
 .mgr-pill-select {
@@ -182,36 +109,41 @@
   font-size: 11px;
 }
 
-.mgr-fav-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
+.mgr-toolbar .mgr-pill-select {
+  width: auto;
   height: 30px;
-  min-height: 30px;
-  padding: 0 9px;
-  border: 1px solid var(--dialog-border);
-  border-radius: 7px;
-  background: var(--dialog-panel);
-  color: var(--text-muted);
-  font-size: 11px;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
+  padding: 0 8px;
+  border-color: var(--dialog-border);
+  border-radius: var(--radius-control);
+  background: var(--dialog-inset);
+  color: var(--dialog-text);
+  font-size: 11.5px;
+}
+
+.mgr-insp-select:focus-visible,
+.mgr-table-group-select:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+  border-color: var(--accent);
+}
+
+.mgr-fav-toggle {
+  flex: none;
 }
 
 .mgr-fav-toggle:hover {
   border-color: var(--dialog-border-strong);
-  color: var(--text-primary);
+  color: var(--dialog-text);
 }
 
 .mgr-fav-toggle.is-active {
-  border-color: color-mix(in srgb, var(--accent) 55%, var(--dialog-border));
-  background: var(--accent-soft);
-  color: var(--text-primary);
+  border-color: var(--dialog-accent-line);
+  background: var(--dialog-accent-soft);
+  color: var(--dialog-text);
 }
 
 .mgr-fav-toggle.is-active .icon {
-  color: var(--status-warning);
+  color: var(--dialog-warn);
 }
 
 .mgr-segmented {
@@ -250,6 +182,22 @@
 .mgr-seg-btn.is-active {
   background: var(--accent);
   color: var(--text-on-accent);
+}
+
+.mgr-toolbar .mgr-segmented {
+  margin-left: auto;
+  border-radius: var(--radius-control);
+  background: var(--dialog-inset);
+}
+
+.mgr-toolbar .mgr-seg-btn {
+  border-radius: var(--radius-small);
+  color: var(--dialog-text-3);
+}
+
+.mgr-toolbar .mgr-seg-btn.is-active {
+  background: var(--dialog-accent);
+  color: var(--dialog-accent-ink);
 }
 
 .mgr-seg-btn:disabled {

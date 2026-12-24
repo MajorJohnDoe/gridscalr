@@ -23,16 +23,16 @@ export interface LibraryHosts {
 }
 
 export function buildLibraryLayout(): LibraryHosts {
-  const layout = el("div", "mgr-library-layout");
+  const layout = el("div", "mgr-library-layout ws-layout");
   layout.setAttribute("role", "tabpanel");
   layout.id = "mgr-panel-library";
   layout.setAttribute("aria-labelledby", "mgr-tab-library");
-  const sidebar = el("aside", "mgr-sidebar");
+  const sidebar = el("aside", "mgr-sidebar ws-rail");
   sidebar.setAttribute("aria-label", t("toolChest.mgr.tab.library"));
-  const main = el("section", "mgr-main");
+  const main = el("section", "mgr-main ws-main");
   main.setAttribute("aria-label", t("toolChest.mgr.tab.library"));
   const hero = el("div", "mgr-hero-host");
-  const toolbar = el("div", "mgr-toolbar-host");
+  const toolbar = el("div", "mgr-toolbar-host ws-toolbar");
   const content = el("div", "mgr-content");
   const bulk = el("div", "mgr-bulk-host");
   const inspector = el("aside", "mgr-inspector");
