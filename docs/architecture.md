@@ -392,6 +392,9 @@ src/
   features/toolChest/ui/flowDialogs.ts V5 bodies for exchange/import previews and the package recipient prompt
   features/toolChest/ui/manager/exchangeTab.ts Import & export panel: dropzone, target home, export table
   features/toolChest/ui/manager/packageTab.ts Project package panel: included/optional sets and truthful action gating
+  features/toolChest/ui/manager/storageTab.ts Storage panel: backend state, V5 budget cards, resource table and cleanup summary
+  features/toolChest/ui/manager/helpTab.ts Help panel: V5 structure diagram, explanatory cards, shortcuts and alternative-path note
+  features/toolChest/ui/menus.ts context menus and the V5 update-copy preview/apply flow
   features/toolChest/fieldSetTools.ts field-set tool save/preview/apply controller
   features/toolChest/model/fieldSetSnapshot.ts field-set snapshot builder and strict validator
   features/toolChest/model/fieldSetTool.ts field-set tool builder and shared conflict apply plan

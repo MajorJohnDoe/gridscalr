@@ -1,9 +1,9 @@
 /*
  * Manager secondary panels, shared card/field/note primitives and the
  * dropzone. Import & export and Project package use V5 `.d-*` primitives
- * with the scoped overrides below; Storage and Help keep the shared
- * `.mgr-panel-card`/`.mgr-secondary-intro` sections needed by L4b. Theme
- * tokens only.
+ * with the scoped overrides below. Storage and Help moved to V5 cards,
+ * tables and notices in L4b; their legacy shared rules here remain only
+ * until the L4c cleanup pass removes dead selectors. Theme tokens only.
  */
 
 .toolchest-manager-dialog .dlg-tab.is-active .dlg-count {

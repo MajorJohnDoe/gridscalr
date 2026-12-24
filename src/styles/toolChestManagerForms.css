@@ -1,6 +1,6 @@
 /*
  * Manager modal form controls: subgroup picker, move/copy targets and the
- * floating drag hint. Theme tokens only.
+ * floating drag hint. Theme tokens only; L4b keeps the V5 radius scale.
  */
 
 .mgr-drag-hint {
@@ -12,12 +12,12 @@
   max-width: 280px;
   padding: 5px 9px;
   border: 1px solid var(--dialog-border-strong);
-  border-radius: 7px;
-  background: var(--dialog-panel);
+  border-radius: var(--radius-control);
+  background: var(--dialog-pop);
   color: var(--text-primary);
   font-size: 11px;
   font-weight: 600;
-  box-shadow: 0 10px 24px color-mix(in srgb, var(--text-primary) 22%, transparent);
+  box-shadow: var(--dialog-shadow);
   pointer-events: none;
 }
 

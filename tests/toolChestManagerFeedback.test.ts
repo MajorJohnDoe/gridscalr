@@ -41,17 +41,27 @@ describe("Tool Chest manager review feedback styles", () => {
     expect(css).toContain(".mgr-set-select:focus-visible");
   });
 
-  it("ports the mockup Help boxes, washes, two-column grid and shortcuts panel", () => {
+  it("keeps the V5 Help hierarchy, diagram tones, two-column grid and shortcut rows", () => {
     const css = readCss("src/styles/toolChestManagerHelp.css");
-    expect(css).toContain("linear-gradient(");
-    expect(block(css, ".mgr-hh-ic,\n.hh-ic")).toContain("width: 38px;");
-    expect(css).toMatch(/\.mgr-hd-box\.is-project,[\s\S]*?background: var\(--accent-soft\);/);
+    expect(block(css, ".mgr-help-tab > *")).toContain("flex: none;");
+    expect(block(css, ".mgr-help-hero,\n.help-hero")).toContain("align-items: flex-start;");
+    const iconTile = block(css, ".mgr-hh-ic,\n.hh-ic");
+    expect(iconTile).toContain("width: 30px;");
+    expect(iconTile).toContain("border-radius: var(--radius-card);");
+    expect(iconTile).toContain("background: var(--dialog-accent-soft);");
+    expect(css).toMatch(
+      /\.mgr-hd-box\.is-project,[\s\S]*?background: var\(--dialog-accent-soft\);/,
+    );
     expect(css).toMatch(/\.mgr-hd-box\.is-local,[\s\S]*?background: var\(--dialog-local-soft\);/);
     expect(block(css, ".mgr-help-grid,\n.help-grid")).toContain(
       "grid-template-columns: repeat(2, minmax(0, 1fr));",
     );
-    expect(css).toContain("color-mix(in srgb, var(--text-primary) 2.2%, transparent)");
-    expect(css).toContain("border-bottom: 1px dashed");
+    expect(block(css, ".mgr-help-shortcuts,\n.help-shortcuts")).toContain("display: flex;");
+    expect(css).toContain(".mgr-help-shortcuts-body {\n  gap: 8px;");
+    expect(block(css, ".mgr-help-card p")).toContain("color: var(--dialog-text-2);");
+    expect(block(css, ".mgr-help-note > span:first-child")).toContain(
+      "color: var(--dialog-accent);",
+    );
     expect(css).toContain("@media (max-width: 1080px)");
     expect(css).toContain("grid-template-columns: 1fr;");
     const tokens = readCss("src/styles/tokens.css");
@@ -60,16 +70,32 @@ describe("Tool Chest manager review feedback styles", () => {
     expect(readCss("src/styles/themes/light-grey.css")).toContain("--dialog-local-soft:");
   });
 
-  it("ports the mockup Storage cards, table and responsive layout", () => {
+  it("keeps the V5 Storage budget cards, table wrapper, summary and responsive layout", () => {
     const css = readCss("src/styles/toolChestManagerStorage.css");
+    expect(block(css, ".mgr-storage-tab > *")).toContain("flex: none;");
     expect(block(css, ".storage-grid")).toContain(
       "grid-template-columns: repeat(3, minmax(0, 1fr));",
     );
-    expect(block(css, ".storage-card")).toContain("background: var(--dialog-panel);");
+    expect(block(css, ".storage-card")).toContain("border-radius: var(--radius-card);");
+    expect(block(css, ".storage-card .progress")).toContain("border-radius: var(--radius-pill);");
     expect(block(css, ".mgr-size-bar")).toContain("width: 74px;");
     expect(block(css, ".mgr-storage-table-wrap")).toContain("overflow-x: auto;");
+    expect(block(css, ".mgr-storage-summary-body")).toContain("justify-content: space-between;");
+    expect(block(css, ".mgr-storage-table .mgr-home-badge.is-local")).toContain(
+      "background: var(--dialog-local-soft);",
+    );
     expect(css).toContain("@media (max-width: 1080px)");
     expect(css).toContain("grid-template-columns: 1fr;");
+  });
+
+  it("keeps the floating drag hint on the V5 popover radius and shadow tokens", () => {
+    const forms = readCss("src/styles/toolChestManagerForms.css");
+    const hint = block(forms, ".mgr-drag-hint");
+    expect(hint).toContain("border-radius: var(--radius-control);");
+    expect(hint).toContain("background: var(--dialog-pop);");
+    expect(hint).toContain("box-shadow: var(--dialog-shadow);");
+    expect(forms).toContain("@media (max-width: 900px)");
+    expect(block(forms, ".mgr-secondary-grid")).toContain("grid-template-columns: minmax(0, 1fr);");
   });
 
   it("keeps the manager set icon geometry and storage size override in the compat layer", () => {

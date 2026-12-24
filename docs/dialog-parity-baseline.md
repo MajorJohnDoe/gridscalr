@@ -133,8 +133,8 @@ truth for functionality.
   flows:** the Import & export and Project package panels use V5
   `.d-head-row`/`.d-section-title`/`.d-lead`/`.d-split`/`.d-card`/`.d-card-head`/
   `.d-card-pad`/`.d-table-wrap`/`.d-table`/`.d-seg`/`.d-btn`/`.d-notice`/
-  `.d-empty` primitives and dialog tokens with scoped panel overrides; shared
-  Storage/Help card/note sections stay for L4b. Import & export preserves the
+  `.d-empty` primitives and dialog tokens with scoped panel overrides; Storage
+  and Help moved to V5 in L4b below. Import & export preserves the
   `.mgr-dropzone` button, drag/drop and native file-drop routing, 20 MB cap and
   rejection messages, target-home segmented selector with project disabled on a
   read-only project and its hint, conflict notice, every set's home/tool/
@@ -151,8 +151,34 @@ truth for functionality.
   and focus return. **Baseline gap:** the mockup omits the per-set export table,
   import target selector and conflict choice, checksum-failure/skipped-reference
   states, read-only package guidance and empty states; the real manager keeps
-  all of them instead of phantom controls. L4b Storage/Help/subdialogs and L4c
-  legacy cleanup, guides and screenshot recapture remain.
+  all of them instead of phantom controls. L4c legacy cleanup, guides and
+  screenshot recapture remain.
+  **Phase 7 L4b (#670) Storage, Help and update-copy flow:** the Storage tab
+  uses V5 `.d-head-row`/`.d-section-title`/`.d-lead`, a backend `.d-pill`
+  carrying `data-storage`, `.d-notice` warnings/errors/migration notices, three
+  `.d-kpi` budget cards with `.d-progress` bars, a `.d-table-wrap`/`.d-table`
+  set-size table with scoped headers/home badges and a `.d-empty` no-sets state,
+  and a `.d-notice` unused-resource summary with V5 cleanup actions. Every real
+  count/budget/error/migration state, row sorting, async thumbnail stats,
+  `.storage-grid`/`.mgr-*`/`toolchest-storage-*` hooks and explicit V5
+  confirmations (localized subtitle, solid-danger final confirm, cancel/no write,
+  one cleanup controller call and refresh) are preserved. The Help tab uses a V5
+  head row + `.d-card` structure diagram, six `.d-card` explanatory cards with
+  `.d-card-head`/`.d-copy`/lists, a `.d-card` shortcut section with `.d-kbd-row`/
+  `.d-kbd` rows and a `.d-notice` alternative-path note; all localized copy,
+  six explanatory cards, 5 keycaps + click alternative, focusable tab-order
+  pane, ARIA diagram group and non-modal keyboard/Escape behavior remain.
+  `ui/menus.ts` `updateCopyFlow` (the only live manager flow still on legacy
+  `showModal`) now renders `.dlg.a-form` through `openDlg` with `.d-card`/
+  `.d-mini-list` diff groups, `.d-notice` no-diff/meta notices and V5
+  cancel/apply actions; id/name diffing, template-ref skipping, cloned groups/
+  tools, metadata replace semantics, `withHomeSets` target revalidation, toasts,
+  unchanged original and no write on cancel/Close are preserved. **Baseline
+  gap:** the mockup Storage is a static three-row status card and its Help
+  chapter list omits the real manager's live budgets/resource warning states,
+  six explanatory cards, six shortcut rows and update-copy preview; the real
+  manager keeps all real facts/actions and adds no phantom controls or i18n keys.
+  L4c legacy cleanup, guides and screenshot recapture remain.
   `Docs impact: deferred — Manage Tool Chest guide prose and screenshots are
   owned by phase 7 L4c`.
 - **1.1 Mängd (1080×700, 6 lenses):** `takeoffDialog` + `dialogHost`

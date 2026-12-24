@@ -3,34 +3,46 @@
  * summary, matching the v7 mockup layout with theme tokens only.
  */
 
+.mgr-storage-tab > * {
+  flex: none;
+}
+
+.mgr-storage-head {
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 0;
+}
+
+.mgr-storage-head-text {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.mgr-storage-intro {
+  margin-top: 4px;
+}
+
 .mgr-storage-state {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-}
-
-.mgr-storage-state > p {
-  margin: 0;
-}
-
-.mgr-storage-backend {
-  color: var(--text-muted);
-  font-size: 11px;
-}
-
-.mgr-storage-backend[data-storage="unavailable"] {
-  color: var(--text-primary);
+  gap: 6px;
 }
 
 .mgr-storage-warning,
-.mgr-storage-error {
-  color: var(--text-muted);
-  font-size: 11px;
+.mgr-storage-error,
+.mgr-storage-migrated {
+  margin: 0;
 }
 
-.mgr-storage-migrated {
-  color: var(--text-subtle);
-  font-size: 10.5px;
+.mgr-storage-state .d-notice > span:first-child {
+  flex: none;
+  margin-top: 2px;
+  color: var(--dialog-accent);
+}
+
+.mgr-storage-state .d-notice.is-warn > span:first-child {
+  color: var(--dialog-warn);
 }
 
 .storage-grid {
@@ -42,51 +54,26 @@
 .storage-card {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 6px;
   min-width: 0;
-  padding: 12px 13px;
+  padding: 13px 14px;
   border: 1px solid var(--dialog-border);
-  border-radius: 11px;
+  border-radius: var(--radius-card);
   background: var(--dialog-panel);
 }
 
-.storage-card .sc-k {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--text-subtle);
-  font-size: 10px;
-  font-weight: 650;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-
 .storage-card .sc-k .icon {
-  color: var(--accent);
-}
-
-.storage-card .sc-v {
-  color: var(--text-primary);
-  font-size: 19px;
-  font-weight: 650;
-  line-height: 1.15;
-  font-variant-numeric: tabular-nums;
-}
-
-.storage-card .sc-v small {
-  color: var(--text-subtle);
-  font-size: 11px;
-  font-weight: 500;
+  color: var(--dialog-accent);
 }
 
 .storage-card p {
   margin: 0;
-  color: var(--text-subtle);
+  color: var(--dialog-text-3);
   font-size: 10.5px;
   line-height: 1.42;
 }
 
-.storage-card .btn {
+.storage-card .d-btn {
   align-self: flex-start;
   margin-top: 1px;
 }
@@ -94,8 +81,8 @@
 .storage-card .progress {
   display: block;
   height: 6px;
-  border: 1px solid color-mix(in srgb, var(--text-primary) 8%, transparent);
-  border-radius: 99px;
+  border: 1px solid var(--dialog-border);
+  border-radius: var(--radius-pill);
   background: var(--dialog-inset);
   overflow: hidden;
 }
@@ -103,15 +90,15 @@
 .storage-card .progress > i {
   display: block;
   height: 100%;
-  border-radius: 99px;
-  background: var(--accent);
+  border-radius: var(--radius-pill);
+  background: var(--dialog-accent);
 }
 
 .mgr-storage-table-wrap {
   max-width: 100%;
   border: 1px solid var(--dialog-border);
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--dialog-inset) 22%, transparent);
+  border-radius: var(--radius-card);
+  background: var(--dialog-inset);
   overflow-x: auto;
 }
 
@@ -123,22 +110,12 @@
 }
 
 .mgr-storage-table th {
-  padding: 6px 8px;
-  border-bottom: 1px solid var(--dialog-border);
-  color: var(--text-subtle);
-  font-size: 9.5px;
-  font-weight: 700;
-  letter-spacing: 0.07em;
-  text-align: left;
-  text-transform: uppercase;
-  white-space: nowrap;
+  color: var(--dialog-text-3);
 }
 
 .mgr-storage-table td {
-  padding: 7px 8px;
-  border-bottom: 1px solid color-mix(in srgb, var(--text-primary) 6%, transparent);
-  color: var(--text-muted);
-  vertical-align: middle;
+  color: var(--dialog-text-2);
+  border-bottom-color: color-mix(in srgb, var(--dialog-border) 62%, transparent);
 }
 
 .mgr-storage-table tr:last-child td {
@@ -171,7 +148,7 @@
 .mgr-storage-set-text strong {
   display: block;
   overflow: hidden;
-  color: var(--text-primary);
+  color: var(--dialog-text);
   font-size: 11.5px;
   font-weight: 600;
   text-overflow: ellipsis;
@@ -181,7 +158,7 @@
 .mgr-storage-set-text span {
   display: block;
   margin-top: 1px;
-  color: var(--text-subtle);
+  color: var(--dialog-text-3);
   font-size: 10px;
 }
 
@@ -194,7 +171,7 @@
   width: 74px;
   height: 5px;
   margin-right: 7px;
-  border-radius: 99px;
+  border-radius: var(--radius-pill);
   background: var(--dialog-inset);
   vertical-align: middle;
   overflow: hidden;
@@ -203,8 +180,8 @@
 .mgr-size-bar i {
   display: block;
   height: 100%;
-  border-radius: 99px;
-  background: var(--accent);
+  border-radius: var(--radius-pill);
+  background: var(--dialog-accent);
 }
 
 .mgr-storage-size-value {
@@ -224,7 +201,75 @@
 }
 
 .mgr-storage-summary-note {
-  color: var(--text-subtle);
+  color: var(--dialog-text-3);
+}
+
+.mgr-storage-table-head {
+  align-items: center;
+}
+
+.mgr-storage-table-title {
+  margin: 0;
+  color: var(--dialog-text);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.mgr-storage-table-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mgr-storage-sets-hint {
+  margin: 0;
+}
+
+.mgr-storage-summary {
+  align-items: flex-start;
+}
+
+.mgr-storage-summary > span:first-child {
+  flex: none;
+  margin-top: 2px;
+  color: var(--dialog-accent);
+}
+
+.mgr-storage-summary-body {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  min-width: 0;
+}
+
+.mgr-storage-table .mgr-home-badge {
+  border-color: var(--dialog-border);
+  background: var(--dialog-panel);
+  color: var(--dialog-text-3);
+}
+
+.mgr-storage-table .mgr-home-badge.is-project {
+  border-color: var(--dialog-accent-line);
+  background: var(--dialog-accent-soft);
+  color: var(--dialog-text);
+}
+
+.mgr-storage-table .mgr-home-badge.is-project .icon {
+  color: var(--dialog-accent);
+}
+
+.mgr-storage-table .mgr-home-badge.is-local {
+  border-color: var(--dialog-local-line);
+  background: var(--dialog-local-soft);
+  color: var(--dialog-text);
+}
+
+.mgr-storage-table .mgr-home-badge.is-local .icon {
+  color: var(--dialog-local);
 }
 
 @media (max-width: 1080px) {
