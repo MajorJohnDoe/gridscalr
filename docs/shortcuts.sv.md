@@ -162,10 +162,13 @@ befintliga platser, och en sökning öppnar förfadersvägen för varje träff.
 | Öppna Markeringslistan          | `Ctrl+L` |
 | Växla referensvy                | `Ctrl+Shift+2` |
 | Sök ritningstext                | `Ctrl+Shift+F` |
+| Öppna mängdningsarbetsytan      | `Ctrl+Alt+W` |
 | Öppna Beställning               | `Ctrl+Alt+Q` |
 | Öppna Mängdning                 | `Ctrl+Alt+S` |
 | Öppna utrymmesregistret         | `Ctrl+Alt+R` |
 | Öppna verktygslådan             | `Ctrl+Alt+T` |
+
+`Ctrl+Alt+W` öppnar mängdningsarbetsytan.
 
 Ett hjul över raden **Öppna** rullar flikarna i sidled; ett horisontellt hjul
 eller `Shift`+hjul rullar direkt. Hjulet zoomar eller panorerar aldrig

@@ -73,6 +73,7 @@ export interface PanelActions {
   toggleSplitView: () => void;
   isSplitViewOpen: () => boolean;
   hasReferenceSession: () => boolean;
+  openWorkspace: () => void;
   openQuantities: () => void;
   /** Shows or hides the right-dock Takeoff tab. */
   toggleSummary: () => void;

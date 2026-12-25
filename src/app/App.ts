@@ -127,7 +127,6 @@ import { openLineTypeDialog, openRailDialog, openSheetFieldsDialog } from "../fe
 import { LANGUAGE_CHANGED_EVENT } from "../i18n";
 import * as toolChest from "../features/toolChest";
 import * as takeoffWorkspaceWiring from "./takeoffWorkspaceWiring";
-
 interface SizeTask {
   page: number;
   renderer: PdfRenderer;
@@ -265,6 +264,7 @@ export class App {
       openCompare: () => void this.reference.openCompare(),
       openDrawingReference: () => void this.reference.openDrawingReference(),
       openSearch: () => this.search.open(),
+      openWorkspace: takeoffWorkspaceWiring.openWorkspace,
       openQuantities: () => openQuantitiesDialog(this.actions),
       toggleSummary: () => toggleSummaryFlow(this.actions.refresh),
       exportScheduleCsv: (scheduleId) => void exportScheduleCsvFlow(scheduleId),

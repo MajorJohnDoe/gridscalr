@@ -1,5 +1,7 @@
 import {
   attachTakeoffWorkspace,
+  legacyWorkspaceTarget,
+  openTakeoffWorkspace,
   type TakeoffQuantityExportKind,
   type TakeoffWorkspaceController,
   type TakeoffWorkspaceHostActions,
@@ -49,6 +51,11 @@ export function attach(
     },
     ...hostActions,
   });
+}
+
+/** Opens the workspace at its default Mängdscheman view; host entry wiring. */
+export function openWorkspace(): void {
+  openTakeoffWorkspace(legacyWorkspaceTarget());
 }
 
 export function dispose(): void {

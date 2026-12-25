@@ -299,6 +299,7 @@ export type MessageKey =
   | "menu.view.snap"
   | "menu.view.search"
   | "menu.view.markups"
+  | "menu.view.workspace"
   | "menu.view.quantities"
   | "menu.view.spaces"
   | "menu.settings.preferences"

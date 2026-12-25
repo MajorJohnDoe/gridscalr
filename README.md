@@ -248,6 +248,7 @@ which keep `Ctrl` because `Cmd+Tab` belongs to the system.
 | Fit page / actual size | `Ctrl+0` / `Ctrl+1` |
 | Save / save as | `Ctrl+S` / `Ctrl+Shift+S` |
 | Markups list | `Ctrl+L` |
+| Takeoff workspace | `Ctrl+Alt+W` |
 | Order | `Ctrl+Alt+Q` |
 | Takeoff | `Ctrl+Alt+S` |
 | Spaces | `Ctrl+Alt+R` |
