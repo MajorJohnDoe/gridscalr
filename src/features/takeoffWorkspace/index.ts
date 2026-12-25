@@ -46,6 +46,7 @@ export {
   applyTakeoffWorkspaceTarget,
   cloneTakeoffWorkspaceSessionState,
   createTakeoffWorkspaceSessionState,
+  resolveTakeoffWorkspaceScheduleSelection,
   selectTakeoffWorkspaceRows,
   selectTakeoffWorkspaceSchedule,
   syncTakeoffWorkspaceSession,
@@ -66,4 +67,5 @@ export {
   openTakeoffWorkspace,
   type TakeoffWorkspaceController,
   type TakeoffWorkspaceHost,
+  type TakeoffWorkspaceHostActions,
 } from "./controller";

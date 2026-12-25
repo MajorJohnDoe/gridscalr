@@ -157,6 +157,27 @@ export function selectTakeoffWorkspaceSchedule(
   return next;
 }
 
+/**
+ * Resolves a session schedule selection against the current saved schedules.
+ * A valid selected stable id is kept; otherwise the first saved schedule is
+ * chosen, or null when the project has none. Never mutates its inputs.
+ */
+export function resolveTakeoffWorkspaceScheduleSelection(
+  schedules: ReadonlyArray<{ id?: unknown }> | null | undefined,
+  selectedId: unknown,
+): string | null {
+  const list = Array.isArray(schedules) ? schedules : [];
+  const selected = sanitizeScheduleId(selectedId);
+  const ids: string[] = [];
+  for (const entry of list) {
+    if (!entry || typeof entry !== "object") continue;
+    const id = sanitizeScheduleId(entry.id);
+    if (id && !ids.includes(id)) ids.push(id);
+  }
+  if (selected && ids.includes(selected)) return selected;
+  return ids[0] ?? null;
+}
+
 /** Replaces the active row selection with a defended, deduplicated copy. */
 export function selectTakeoffWorkspaceRows(
   state: TakeoffWorkspaceSessionState | Partial<TakeoffWorkspaceSessionState> | null | undefined,

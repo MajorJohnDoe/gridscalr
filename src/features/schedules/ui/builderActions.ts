@@ -1,19 +1,18 @@
 import { clear, el } from "../../../ui/dom";
 import { icon } from "../../../ui/icons";
 import { toast } from "../../../ui/toast";
-import { revalidateTargetNow } from "../../../ui/dialogs";
 import { showPopover } from "../../../ui/popover";
 import { t } from "../../../i18n";
 import { store } from "../../../state/store";
 import {
   createSchedule,
-  deleteSchedule,
   normalizeScheduleName,
   uniqueScheduleName,
   updateSchedule,
 } from "../model";
 import type { ScheduleDraft, ScheduleMutationResult, ScheduleProblem } from "../model";
-import { deletePlacementsForSchedule, placementCount } from "../placement";
+import { placementCount } from "../placement";
+import { deleteScheduleWithPlacements, scheduleDeleteMessage } from "./scheduleDelete";
 
 /**
  * The takeoff table builder's header actions. Save is the only primary action
@@ -46,19 +45,6 @@ export interface BuilderActions {
   confirm: HTMLElement;
   /** Re-applies the enabled rules after the draft gained an identity. */
   sync: () => void;
-}
-
-/**
- * Revalidates the delete target by stable id, so a table removed or renamed
- * behind the non-modal confirmation cannot be deleted by mistake.
- */
-function deleteProblem(id: string, name: string): string | null {
-  return revalidateTargetNow({
-    kind: "schedule",
-    id,
-    name,
-    resolve: () => (store.project?.schedules.some((entry) => entry.id === id) ? id : null),
-  });
 }
 
 export function createBuilderActions(host: BuilderActionHost): BuilderActions {
@@ -168,15 +154,7 @@ export function createBuilderActions(host: BuilderActionHost): BuilderActions {
     const project = store.project;
     const placements = project ? placementCount(project, id) : 0;
     clear(confirm);
-    confirm.append(
-      el(
-        "p",
-        "inline-confirm-text",
-        placements > 0
-          ? t("schedules.builder.deleteMessageWithPlacements", { name, count: placements })
-          : t("schedules.builder.deleteMessage", { name }),
-      ),
-    );
+    confirm.append(el("p", "inline-confirm-text", scheduleDeleteMessage(name, placements)));
     const actions = el("div", "inline-confirm-actions");
     const cancel = el("button", "d-btn is-small is-ghost", t("common.cancel"));
     cancel.type = "button";
@@ -184,25 +162,17 @@ export function createBuilderActions(host: BuilderActionHost): BuilderActions {
     const destroy = el("button", "d-btn is-small is-danger", t("schedules.builder.delete"));
     destroy.type = "button";
     destroy.addEventListener("click", () => {
-      const problem = deleteProblem(id, name);
-      if (problem) {
+      const outcome = deleteScheduleWithPlacements(id, name);
+      if (outcome.problem) {
         hideConfirm();
-        toast(problem, "warning");
+        toast(outcome.problem, "warning");
         return;
       }
-      let removed = false;
-      let blocked = false;
-      store.mutate((current) => {
-        if (placementCount(current, id) > 0) deletePlacementsForSchedule(current, id);
-        const result = deleteSchedule(current, id);
-        removed = result.removed;
-        blocked = result.problems.some((problem) => problem.code === "inUse");
-      }, "change");
-      if (blocked) {
+      if (outcome.blocked) {
         toast(t("schedules.problem.inUse"), "warning");
         return;
       }
-      if (removed) {
+      if (outcome.removed) {
         toast(t("schedules.builder.deleted", { name }), "success");
         host.close();
       }

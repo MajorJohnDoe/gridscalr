@@ -1,23 +1,42 @@
 import {
   attachTakeoffWorkspace,
   type TakeoffWorkspaceController,
+  type TakeoffWorkspaceHostActions,
 } from "../features/takeoffWorkspace";
+import type { PanelActions } from "../ui/panels";
 import type { ShellRefs } from "../ui/shell";
 
 /**
  * Keeps App.ts to lifecycle only: attaches the workspace controller to the
- * shell's top-level host and toggles the drawing-workspace class while open.
+ * shell's top-level host, forwards existing host actions and toggles the
+ * drawing-workspace class while open.
  */
+
+export type TakeoffWorkspaceWiringActions = Pick<
+  PanelActions,
+  "navigateToItem" | "goToPage" | "getPageSize" | "exportScheduleCsv" | "importScheduleCsv"
+>;
 
 let active: TakeoffWorkspaceController | null = null;
 
-export function attach(refs: Pick<ShellRefs, "root" | "takeoffWorkspaceHost">): void {
+export function attach(
+  refs: Pick<ShellRefs, "root" | "takeoffWorkspaceHost">,
+  actions: Partial<TakeoffWorkspaceWiringActions> = {},
+): void {
+  const hostActions: TakeoffWorkspaceHostActions = {
+    navigateToItem: actions.navigateToItem,
+    goToPage: actions.goToPage,
+    pageSize: actions.getPageSize,
+    exportScheduleCsv: actions.exportScheduleCsv,
+    importScheduleCsv: actions.importScheduleCsv,
+  };
   active?.dispose();
   active = attachTakeoffWorkspace({
     host: refs.takeoffWorkspaceHost,
     onOpenChange: (open) => {
       refs.root.classList.toggle("is-takeoff-workspace", open);
     },
+    ...hostActions,
   });
 }
 

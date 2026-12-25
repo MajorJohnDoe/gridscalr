@@ -274,3 +274,186 @@
     padding: 10px 12px 14px;
   }
 }
+
+/* ---------- Mängdscheman host (L3a) ---------- */
+.tws-head-actions[hidden] {
+  display: none;
+}
+.tws-sched-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.tws-head-action {
+  white-space: nowrap;
+  min-height: 26px;
+  padding: 0 8px;
+  font-size: 11px;
+}
+.tws-sched-place {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.tws-head-action-icon {
+  display: inline-flex;
+  align-items: center;
+}
+.tws-head-action-icon .icon {
+  width: 13px;
+  height: 13px;
+}
+.tws-sched-more {
+  min-width: 26px;
+  min-height: 26px;
+  padding: 0 5px;
+}
+.tws-sched-count,
+.tws-sched-pill,
+.tws-sched-source {
+  flex: 0 0 auto;
+}
+.tws-sched-rail .rail-title-row {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+.tws-sched-rail .rail-add-btn {
+  margin-left: auto;
+  height: 26px;
+  padding: 0 8px;
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+.sched-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.sched-item {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--dialog-border);
+  border-radius: var(--radius-card);
+  background: var(--dialog-panel);
+  color: var(--dialog-text-2);
+  text-align: left;
+}
+.sched-item:hover {
+  border-color: var(--dialog-border-strong);
+  background: var(--dialog-hover);
+}
+.sched-item.is-active {
+  background: var(--dialog-accent-soft);
+  border-color: var(--dialog-accent-line);
+  box-shadow: inset 2px 0 0 var(--dialog-accent);
+}
+.sched-icon {
+  width: 26px;
+  height: 26px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--dialog-border);
+  border-radius: var(--radius-control);
+  background: var(--dialog-inset);
+  color: var(--dialog-text-3);
+}
+.sched-icon .icon {
+  width: 14px;
+  height: 14px;
+}
+.sched-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.sched-name {
+  color: var(--dialog-text);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sched-meta {
+  color: var(--dialog-text-3);
+  font-size: 10px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tws-sched-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tws-sched-meta {
+  margin-left: auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--dialog-text-3);
+  font-size: 10.5px;
+}
+.tws-sched-warning {
+  margin: 0 16px 8px;
+}
+.tws-sched-confirm {
+  flex: 0 0 auto;
+  margin: 0 16px 10px;
+}
+.tws-schedules-region {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  padding: 4px 16px 10px;
+}
+.tws-schedules-region > .schedules-table-wrap {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  max-height: none;
+}
+.tws-schedules-region > .schedules-empty {
+  margin: auto;
+  padding: 18px 12px;
+}
+.tws-sched-empty {
+  flex: 1;
+  justify-content: center;
+  min-width: 0;
+}
+.tws-sched-empty h4 {
+  margin: 0;
+  color: var(--dialog-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+.tws-sched-empty p {
+  margin: 0;
+}
+.tws-sched-foot {
+  flex: 0 0 auto;
+  padding: 0 16px 12px;
+}
+@media (max-width: 1439px) {
+  .tws-head-action {
+    padding: 0 6px;
+    font-size: 10.5px;
+  }
+}
+@media (max-width: 1199px) {
+  .tws-sched-pill {
+    display: none;
+  }
+}

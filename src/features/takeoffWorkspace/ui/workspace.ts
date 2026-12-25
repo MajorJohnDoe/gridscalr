@@ -1,3 +1,4 @@
+import type { PageId, PageSize } from "../../../model/types";
 import { t } from "../../../i18n";
 import { store } from "../../../state/store";
 import { clear, el } from "../../../ui/dom";
@@ -16,6 +17,7 @@ import { createDefinitionerView } from "./definitioner";
 import { focusWorkspaceTarget } from "./focus";
 import { createHelpPopover } from "./help";
 import { buildPrimaryPanel } from "./primaryViews";
+import { createSchedulesView } from "./schedules";
 import { createTabs } from "./tabs";
 
 /**
@@ -32,12 +34,20 @@ export interface WorkspaceShellCallbacks {
   onSelectSection: (section: TakeoffDefinitionsSection) => void;
   onNavigate: (target: TakeoffWorkspaceTargetInput) => void;
   onRefreshDefinitions: () => void;
+  onSelectSchedule: (scheduleId: string) => void;
+  onRefresh: () => void;
+  navigateToItem?: (pageId: PageId, layerId: string, itemId: string) => void;
+  goToPage?: (page: number) => void;
+  pageSize?: (page: number) => PageSize | undefined;
+  exportScheduleCsv?: (scheduleId: string) => void;
+  importScheduleCsv?: (scheduleId: string) => void;
 }
 
 export interface WorkspaceRenderState {
   view: TakeoffWorkspaceView;
   section: TakeoffDefinitionsSection;
   readOnly: boolean;
+  selectedScheduleId: string | null;
   target?: TakeoffWorkspaceTarget | null;
   focus: "target" | "tab" | "none";
 }
@@ -56,6 +66,7 @@ function buildHeader(callbacks: WorkspaceShellCallbacks): {
   subtitle: HTMLElement;
   help: ReturnType<typeof createHelpPopover>;
   gear: HTMLButtonElement;
+  headActions: HTMLElement;
 } {
   const head = el("header", "tws-head");
   const back = el("button", "d-btn is-ghost is-small tws-back") as HTMLButtonElement;
@@ -90,14 +101,26 @@ function buildHeader(callbacks: WorkspaceShellCallbacks): {
     callbacks.onNavigate({ view: "definitions", section: "objects" }),
   );
   head.append(back, titleBlock, headActions, help.button, gear, help.popover);
-  return { head, subtitle, help, gear };
+  return { head, subtitle, help, gear, headActions };
 }
 
 export function createWorkspaceShell(callbacks: WorkspaceShellCallbacks): WorkspaceShell {
   const root = el("main", "tws");
   root.setAttribute("aria-labelledby", "tws-title");
-  const { head, subtitle, help, gear } = buildHeader(callbacks);
+  const { head, subtitle, help, gear, headActions } = buildHeader(callbacks);
   const { tabs, buttons: tabButtons, counts: tabCounts } = createTabs(callbacks.onSelectView);
+
+  const schedulesView = createSchedulesView({
+    reasonId: VIEW_ONLY_REASON_ID,
+    onSelectSchedule: (scheduleId) => callbacks.onSelectSchedule(scheduleId),
+    onRefresh: () => callbacks.onRefresh(),
+    navigateToItem: callbacks.navigateToItem,
+    goToPage: callbacks.goToPage,
+    pageSize: callbacks.pageSize,
+    exportScheduleCsv: callbacks.exportScheduleCsv,
+    importScheduleCsv: callbacks.importScheduleCsv,
+  });
+  headActions.append(schedulesView.headActions);
 
   const viewOnlyHost = el("div", "tws-viewonly");
   viewOnlyHost.hidden = true;
@@ -109,7 +132,10 @@ export function createWorkspaceShell(callbacks: WorkspaceShellCallbacks): Worksp
   const panels = new Map<TakeoffWorkspaceView, HTMLElement>();
   let definitionerView: ReturnType<typeof createDefinitionerView> | null = null;
   for (const view of TAKEOFF_WORKSPACE_VIEWS) {
-    if (view === "definitions") {
+    if (view === "schedules") {
+      body.append(schedulesView.panel);
+      panels.set(view, schedulesView.panel);
+    } else if (view === "definitions") {
       const panel = el("section", "tws-view tws-view-definitions") as HTMLElement;
       panel.id = `tws-view-${view}`;
       panel.dataset.twsView = view;
@@ -201,6 +227,13 @@ export function createWorkspaceShell(callbacks: WorkspaceShellCallbacks): Worksp
     const definitionsActive = state.view === "definitions";
     gear.classList.toggle("is-active", definitionsActive);
     gear.setAttribute("aria-pressed", String(definitionsActive));
+    headActions.hidden = state.view !== "schedules";
+    if (state.view === "schedules") {
+      schedulesView.render({
+        selectedScheduleId: state.selectedScheduleId,
+        readOnly: state.readOnly,
+      });
+    }
     if (definitionsActive) {
       definitionerView!.setSection(state.section, {
         target: state.target ?? null,
@@ -228,6 +261,7 @@ export function createWorkspaceShell(callbacks: WorkspaceShellCallbacks): Worksp
       disposed = true;
       clearPulse();
       help.dispose();
+      schedulesView.dispose();
       definitionerView?.dispose();
       clear(root);
     },

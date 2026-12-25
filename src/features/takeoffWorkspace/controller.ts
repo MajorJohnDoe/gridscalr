@@ -1,4 +1,5 @@
 import { LANGUAGE_CHANGED_EVENT } from "../../i18n";
+import type { PageId, PageSize } from "../../model/types";
 import { store } from "../../state/store";
 import {
   normalizeTakeoffWorkspaceTarget,
@@ -11,6 +12,8 @@ import {
   applyTakeoffWorkspaceTarget,
   cloneTakeoffWorkspaceSessionState,
   createTakeoffWorkspaceSessionState,
+  resolveTakeoffWorkspaceScheduleSelection,
+  selectTakeoffWorkspaceSchedule,
   syncTakeoffWorkspaceSession,
   takeoffWorkspaceProjectIdentity,
   type TakeoffWorkspaceSessionState,
@@ -24,7 +27,15 @@ import { createWorkspaceShell, type WorkspaceShell } from "./ui/workspace";
  * data.
  */
 
-export interface TakeoffWorkspaceHost {
+export interface TakeoffWorkspaceHostActions {
+  navigateToItem?: (pageId: PageId, layerId: string, itemId: string) => void;
+  goToPage?: (page: number) => void;
+  pageSize?: (page: number) => PageSize | undefined;
+  exportScheduleCsv?: (scheduleId: string) => void;
+  importScheduleCsv?: (scheduleId: string) => void;
+}
+
+export interface TakeoffWorkspaceHost extends TakeoffWorkspaceHostActions {
   host: HTMLElement;
   /** Lets the shell show this top-level view and hide the drawing workspace. */
   onOpenChange?: (open: boolean) => void;
@@ -37,6 +48,7 @@ export interface TakeoffWorkspaceController {
   close: () => void;
   selectView: (view: TakeoffWorkspaceView) => void;
   selectDefinitionsSection: (section: TakeoffDefinitionsSection) => void;
+  selectSchedule: (scheduleId: string | null) => void;
   refresh: () => void;
   dispose: () => void;
 }
@@ -66,11 +78,8 @@ function captureFocusIdentity(active: HTMLElement): FocusIdentity | null {
 
 function findFocusTarget(root: HTMLElement, identity: FocusIdentity | null): HTMLElement | null {
   if (!identity) return null;
-  const elements = [
-    ...root.querySelectorAll<HTMLElement>(
-      "[id], [data-tws-tab], [data-tws-focus], [data-defs-section]",
-    ),
-  ];
+  const selector = "[id], [data-tws-tab], [data-tws-focus], [data-defs-section]";
+  const elements = [...root.querySelectorAll<HTMLElement>(selector)];
   if (identity.id) {
     const byId = elements.find((node) => node.id === identity.id);
     if (byId) return byId;
@@ -104,14 +113,13 @@ class Controller implements TakeoffWorkspaceController {
   private unsubscribe: () => void;
   private languageListener: () => void;
   private renderedReadOnly: boolean | null = null;
+  private renderedRevision: number | null = null;
   private disposed = false;
 
   constructor(private readonly options: TakeoffWorkspaceHost) {
     options.host.hidden = true;
-    this.state = syncTakeoffWorkspaceSession(
-      this.state,
-      takeoffWorkspaceProjectIdentity(store.project),
-    );
+    const identity = takeoffWorkspaceProjectIdentity(store.project);
+    this.state = syncTakeoffWorkspaceSession(this.state, identity);
     this.unsubscribe = store.subscribe(() => this.onStoreChange());
     this.languageListener = () => this.onLanguageChanged();
     window.addEventListener(LANGUAGE_CHANGED_EVENT, this.languageListener);
@@ -137,6 +145,7 @@ class Controller implements TakeoffWorkspaceController {
     if (explicit) {
       normalized = normalizeTakeoffWorkspaceTarget(target);
       this.state = applyTakeoffWorkspaceTarget(this.state, normalized);
+      this.applyTargetSchedule(normalized);
     }
     const wasOpen = this.opened;
     const shell = this.ensureShell();
@@ -158,6 +167,7 @@ class Controller implements TakeoffWorkspaceController {
     }
     this.opened = false;
     this.renderedReadOnly = null;
+    this.renderedRevision = null;
     this.options.host.hidden = true;
     this.options.onOpenChange?.(false);
   }
@@ -187,20 +197,33 @@ class Controller implements TakeoffWorkspaceController {
     this.render({ focus: "none" });
   }
 
+  selectSchedule(scheduleId: string | null): void {
+    if (this.disposed || !store.project) return;
+    this.syncState();
+    const project = store.project;
+    const next =
+      scheduleId && project.schedules.some((schedule) => schedule.id === scheduleId)
+        ? scheduleId
+        : null;
+    this.state = selectTakeoffWorkspaceSchedule(this.state, next);
+    if (this.opened && this.shell) this.render({ focus: "none" });
+  }
+
   refresh(): void {
     if (this.disposed || !this.opened || !store.project) return;
     this.syncState();
-    const target =
-      this.state.view === "definitions"
-        ? normalizeTakeoffWorkspaceTarget({
-            view: "definitions",
-            section: this.state.definitionsSection,
-            ...(this.state.definitionsSection === "fields"
-              ? { focusControl: "manageFields" as const }
-              : {}),
-          })
-        : null;
-    this.render({ target, focus: target ? "target" : "none" });
+    if (this.state.view === "definitions") {
+      const target = normalizeTakeoffWorkspaceTarget({
+        view: "definitions",
+        section: this.state.definitionsSection,
+        ...(this.state.definitionsSection === "fields"
+          ? { focusControl: "manageFields" as const }
+          : {}),
+      });
+      this.render({ target, focus: "target" });
+      return;
+    }
+    this.render({ focus: "none" });
   }
 
   dispose(): void {
@@ -226,7 +249,40 @@ class Controller implements TakeoffWorkspaceController {
       onSelectSection: (section) => this.selectDefinitionsSection(section),
       onNavigate: (target) => this.navigate(target),
       onRefreshDefinitions: () => this.refresh(),
+      onSelectSchedule: (scheduleId) => this.selectSchedule(scheduleId),
+      onRefresh: () => this.refresh(),
+      navigateToItem: (pageId, layerId, itemId) => {
+        this.close();
+        this.options.navigateToItem?.(pageId, layerId, itemId);
+      },
+      goToPage: (page) => {
+        this.close();
+        this.options.goToPage?.(page);
+      },
+      pageSize: this.options.pageSize,
+      exportScheduleCsv: this.options.exportScheduleCsv,
+      importScheduleCsv: this.options.importScheduleCsv,
     });
+  }
+
+  private applyTargetSchedule(target: TakeoffWorkspaceTarget | null): void {
+    if (!target || target.view !== "schedules" || !target.focusId) return;
+    const project = store.project;
+    if (project?.schedules.some((schedule) => schedule.id === target.focusId)) {
+      this.state = selectTakeoffWorkspaceSchedule(this.state, target.focusId);
+    }
+  }
+
+  private resolveSelection(): void {
+    const project = store.project;
+    if (!project) return;
+    const resolved = resolveTakeoffWorkspaceScheduleSelection(
+      project.schedules,
+      this.state.selectedScheduleId,
+    );
+    if (resolved !== this.state.selectedScheduleId) {
+      this.state = selectTakeoffWorkspaceSchedule(this.state, resolved);
+    }
   }
 
   private ensureShell(): WorkspaceShell {
@@ -249,6 +305,7 @@ class Controller implements TakeoffWorkspaceController {
     this.syncState();
     const normalized = normalizeTakeoffWorkspaceTarget(target);
     this.state = applyTakeoffWorkspaceTarget(this.state, normalized);
+    this.applyTargetSchedule(normalized);
     const shell = this.ensureShell();
     this.show();
     shell.closeHelp();
@@ -267,6 +324,7 @@ class Controller implements TakeoffWorkspaceController {
     if (!store.project) {
       this.state = syncTakeoffWorkspaceSession(this.state, "");
       this.renderedReadOnly = null;
+      this.renderedRevision = null;
       if (this.opened) this.close();
       else this.shell?.updateSummary();
       return;
@@ -274,8 +332,12 @@ class Controller implements TakeoffWorkspaceController {
     const changed = this.syncState();
     if (!this.opened || !this.shell) return;
     const readOnlyChanged = this.renderedReadOnly !== store.readOnly;
-    if (changed || readOnlyChanged) this.render({ focus: "none" });
-    else this.shell.updateSummary();
+    const dataChanged = this.renderedRevision !== store.revision;
+    if (changed || readOnlyChanged || (this.state.view === "schedules" && dataChanged)) {
+      this.render({ focus: "none" });
+    } else {
+      this.shell.updateSummary();
+    }
   }
 
   private onLanguageChanged(): void {
@@ -299,11 +361,14 @@ class Controller implements TakeoffWorkspaceController {
     const shell = this.shell;
     if (this.disposed || !store.project || !shell) return;
     this.syncState();
+    this.resolveSelection();
     this.renderedReadOnly = store.readOnly;
+    this.renderedRevision = store.revision;
     shell.render({
       view: this.state.view,
       section: this.state.definitionsSection,
       readOnly: store.readOnly,
+      selectedScheduleId: this.state.selectedScheduleId,
       target: options.target ?? null,
       focus: options.focus ?? "none",
     });

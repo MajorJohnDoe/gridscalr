@@ -177,7 +177,6 @@ export class App {
       destroyRenderer: () => this.destroyRenderer(),
     });
     this.refs = createShell(root);
-    takeoffWorkspaceWiring.attach(this.refs);
     this.session = new ProjectSession({
       resetProject: () => resetProjectFlow(this.hosts.pageFlowHost()),
       loadNewPdf: (bytes, name, path) =>
@@ -358,6 +357,7 @@ export class App {
       reportProblem: () => reportProblemFlow(),
       openProjectDoctor: () => void openProjectDoctorFlow(this.hosts.projectDoctorHost()),
     };
+    takeoffWorkspaceWiring.attach(this.refs, this.actions);
     setMenuActions(this.actions);
     installPerfPanel({
       projectShape: () => (store.project ? projectStats(store.project) : null),

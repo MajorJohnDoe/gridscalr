@@ -11,8 +11,10 @@ import {
   takeoffWorkspaceProjectSummary,
 } from "../src/features/takeoffWorkspace";
 import { currentLocale, setLanguagePreference, t } from "../src/i18n";
+import { layersForKind } from "../src/model/layers";
 import { store } from "../src/state/store";
 import { createShell } from "../src/ui/shell";
+import { pageIdFor } from "./helpers/pages";
 import {
   makeWorkspaceProject,
   mountWorkspace,
@@ -180,5 +182,61 @@ describe("takeoff workspace controller", () => {
     takeoffWorkspaceWiring.dispose();
     expect(refs.takeoffWorkspaceHost.hidden).toBe(true);
     expect(root.classList.contains("is-takeoff-workspace")).toBe(false);
+  });
+
+  it("closes the workspace before production row navigation reveals the drawing", () => {
+    const project = makeWorkspaceProject();
+    project.spaces[0].pageId = pageIdFor(1);
+    const spaces = structuredClone(project.schedules[0]);
+    spaces.id = "sched_spaces";
+    spaces.name = "Rooms";
+    spaces.source = "spaces";
+    spaces.columns = [{ id: "c1", field: "name", visible: true }];
+    project.schedules.push(spaces);
+    store.setProject(project, null);
+    const root = document.createElement("div");
+    document.body.append(root);
+    const refs = createShell(root);
+    const calls: Array<[string, unknown[], boolean, boolean, boolean]> = [];
+    const record = (kind: string, args: unknown[]): void => {
+      calls.push([
+        kind,
+        args,
+        !root.classList.contains("is-takeoff-workspace"),
+        refs.takeoffWorkspaceHost.hidden === true,
+        isTakeoffWorkspaceOpen(),
+      ]);
+    };
+    const closed = (): boolean[] => [
+      root.classList.contains("is-takeoff-workspace"),
+      refs.takeoffWorkspaceHost.hidden === true,
+    ];
+    takeoffWorkspaceWiring.attach(refs, {
+      navigateToItem: (pageId, layerId, itemId) => record("item", [pageId, layerId, itemId]),
+      goToPage: (page) => record("page", [page]),
+    });
+    const view = (): HTMLElement =>
+      refs.takeoffWorkspaceHost.querySelector<HTMLElement>('[data-tws-view="schedules"]')!;
+    expect(openTakeoffWorkspace()).toBe(true);
+    expect(closed()).toEqual([true, false]);
+    view().querySelector<HTMLButtonElement>(".schedules-row-link")!.click();
+    expect(calls).toEqual([
+      [
+        "item",
+        [pageIdFor(1), layersForKind(project, "measure")[0].id, "item_wall"],
+        true,
+        true,
+        false,
+      ],
+    ]);
+    expect(closed()).toEqual([false, true]);
+
+    expect(openTakeoffWorkspace()).toBe(true);
+    refs.takeoffWorkspaceHost
+      .querySelector<HTMLButtonElement>('[data-schedule-id="sched_spaces"]')!
+      .click();
+    view().querySelector<HTMLButtonElement>(".schedules-row-link")!.click();
+    expect(calls[1]).toEqual(["page", [1], true, true, false]);
+    expect(closed()).toEqual([false, true]);
   });
 });
