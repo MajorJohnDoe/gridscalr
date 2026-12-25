@@ -1,8 +1,8 @@
 /*
- * Unified takeoff workspace (Mängdningsarbetsyta), layer L2a: host, header and
- * tabs. Tokens and V5 primitives only: no palette literals. The drawing
- * workspace is replaced by this top-level host while the workspace is open;
- * its page and selection state stay untouched in the store.
+ * Unified takeoff workspace (Mängdningsarbetsyta), layer L2: host, header,
+ * help popover and tabs. Tokens and V5 primitives only: no palette literals.
+ * The drawing workspace is replaced by this top-level host while the workspace
+ * is open; its page and selection state stay untouched in the store.
  */
 .app-shell > .takeoff-workspace-host {
   grid-row: 3;
@@ -134,6 +134,73 @@
   color: var(--dialog-accent);
 }
 
+/* ---------- Help popover ---------- */
+.tws-help-popover {
+  position: absolute;
+  top: 54px;
+  right: 52px;
+  width: min(342px, calc(100vw - 24px));
+  padding: 11px 12px;
+  border: 1px solid var(--dialog-border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--dialog-pop);
+  box-shadow: var(--dialog-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  line-height: 1.45;
+  z-index: 1;
+}
+.tws-help-title {
+  margin-bottom: 5px;
+  color: var(--dialog-text-3);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.tws-help-item {
+  display: flex;
+  gap: 9px;
+  padding: 5px 0;
+}
+.tws-help-item-icon {
+  flex: none;
+  margin-top: 2px;
+  color: var(--dialog-accent);
+}
+.tws-help-item-icon .icon {
+  width: 14px;
+  height: 14px;
+}
+.tws-help-item strong {
+  display: block;
+  color: var(--dialog-text);
+  font-size: 11px;
+  font-weight: 600;
+}
+.tws-help-item span:not(.tws-help-item-icon) {
+  display: block;
+  color: var(--dialog-text-3);
+  font-size: 10.5px;
+}
+.tws-help-foot {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--dialog-border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.tws-help-muted {
+  color: var(--dialog-text-3);
+  font-size: 10px;
+}
+.tws-help-link {
+  flex: none;
+  min-height: 24px;
+}
 /* ---------- Tabs ---------- */
 .tws-tabs {
   height: 40px;

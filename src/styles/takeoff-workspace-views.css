@@ -1,7 +1,25 @@
 /*
- * Unified takeoff workspace (Mängdningsarbetsyta), layer L2a: view body,
- * mount points, neutral placeholder and responsive baseline. Tokens only.
+ * Unified takeoff workspace (Mängdningsarbetsyta), layer L2b: view body,
+ * mount points, view-only note, Definitioner rail/content, attention pulse
+ * and responsive baseline. Tokens only.
  */
+.tws-viewonly {
+  flex: 0 0 auto;
+  padding: 6px 16px;
+  border-bottom: 1px solid var(--dialog-border);
+  background: var(--dialog-warn-soft);
+  color: var(--dialog-text-2);
+}
+.tws-viewonly .empty-note {
+  padding: 0;
+  text-align: left;
+  color: var(--dialog-text-2);
+}
+.tws-viewonly .view-only-note {
+  border-left: 2px solid var(--dialog-warn);
+  padding-left: 8px;
+}
+/* ---------- Body and mount points ---------- */
 .tws-body {
   flex: 1;
   min-width: 0;
@@ -79,7 +97,151 @@
   width: min(420px, 100%);
 }
 
-/* ---------- Responsive baseline ---------- */
+.rail-pad {
+  min-height: 100%;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.rail-title-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 2px;
+}
+.rail-title-row h2 {
+  margin: 0;
+  color: var(--dialog-text-3);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.rail-spacer {
+  flex: 1;
+  min-height: 4px;
+}
+.rail-note {
+  margin: 0;
+  padding: 4px 2px 0;
+  color: var(--dialog-text-3);
+  font-size: 10.5px;
+  line-height: 1.45;
+}
+/* ---------- Definitioner ---------- */
+.tws-defs-rail .rail-pad {
+  gap: 8px;
+}
+.defs-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.defs-nav-item {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--dialog-border);
+  border-radius: var(--radius-card);
+  background: var(--dialog-panel);
+  color: var(--dialog-text-2);
+  text-align: left;
+  position: relative;
+}
+.defs-nav-item:hover {
+  border-color: var(--dialog-border-strong);
+  background: var(--dialog-hover);
+}
+.defs-nav-item.is-active {
+  border-color: var(--dialog-accent-line);
+  background: var(--dialog-accent-soft);
+  box-shadow: inset 2px 0 0 var(--dialog-accent);
+}
+.defs-nav-icon {
+  width: 26px;
+  height: 26px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--dialog-border);
+  border-radius: var(--radius-control);
+  background: var(--dialog-inset);
+  color: var(--dialog-text-3);
+}
+.defs-nav-icon .icon {
+  width: 14px;
+  height: 14px;
+}
+.defs-nav-item.is-active .defs-nav-icon {
+  border-color: var(--dialog-accent-line);
+  background: var(--dialog-accent-soft);
+  color: var(--dialog-accent);
+}
+.defs-nav-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.defs-nav-title {
+  color: var(--dialog-text);
+  font-size: 12px;
+  font-weight: 600;
+}
+.defs-nav-sub {
+  color: var(--dialog-text-2);
+  font-size: 10.5px;
+}
+.defs-nav-meta {
+  color: var(--dialog-text-3);
+  font-size: 10px;
+}
+.tws-defs-center {
+  overflow: auto;
+  padding: 12px 16px 16px;
+}
+.tws-defs-content {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.tws-defs-content > .settings-section {
+  min-width: 0;
+}
+.defs-attention {
+  outline: 2px solid var(--dialog-accent-line);
+  outline-offset: 1px;
+  border-color: var(--dialog-accent);
+  animation: railAttention 1.5s ease-out;
+}
+@keyframes railAttention {
+  0% {
+    box-shadow: 0 0 0 0 var(--dialog-accent-line);
+    border-color: var(--dialog-accent);
+    color: var(--dialog-accent);
+  }
+  40% {
+    box-shadow: 0 0 0 4px var(--dialog-accent-soft);
+    border-color: var(--dialog-accent);
+    color: var(--dialog-accent);
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .defs-attention {
+    animation: none;
+  }
+}
+
+/* ---------- Responsive baseline (decision 14) ---------- */
 @media (max-width: 1439px) {
   .tws-view {
     grid-template-columns: 220px minmax(0, 1fr) 280px;
@@ -106,5 +268,9 @@
   .tws-head {
     gap: 8px;
     padding: 0 10px;
+  }
+
+  .tws-defs-center {
+    padding: 10px 12px 14px;
   }
 }

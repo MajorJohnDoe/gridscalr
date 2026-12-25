@@ -2,30 +2,44 @@ import { t } from "../../../i18n";
 import { store } from "../../../state/store";
 import { clear, el } from "../../../ui/dom";
 import { icon } from "../../../ui/icons";
+import { viewOnlyPanelNote } from "../../viewOnly";
 import {
   TAKEOFF_WORKSPACE_VIEWS,
   isTakeoffPrimaryView,
+  type TakeoffDefinitionsSection,
+  type TakeoffWorkspaceTarget,
+  type TakeoffWorkspaceTargetInput,
   type TakeoffWorkspaceView,
 } from "../model/navigation";
 import { takeoffWorkspaceProjectSummary } from "../model/summary";
+import { createDefinitionerView } from "./definitioner";
+import { focusWorkspaceTarget } from "./focus";
+import { createHelpPopover } from "./help";
 import { buildPrimaryPanel } from "./primaryViews";
 import { createTabs } from "./tabs";
 
 /**
  * Full-window shell of the takeoff workspace. It owns the app-chrome view
- * layout (header, tabs, primary mount points and a neutral Definitioner
- * placeholder); the controller owns state and navigation.
+ * layout (header, tabs, primary mount points and the Definitioner host); the
+ * controller owns state and navigation, and the shared builders own edits.
  */
+
+const VIEW_ONLY_REASON_ID = "tws-view-only-reason";
 
 export interface WorkspaceShellCallbacks {
   onBack: () => void;
   onSelectView: (view: TakeoffWorkspaceView) => void;
-  onOpenDefinitions: () => void;
+  onSelectSection: (section: TakeoffDefinitionsSection) => void;
+  onNavigate: (target: TakeoffWorkspaceTargetInput) => void;
+  onRefreshDefinitions: () => void;
 }
 
 export interface WorkspaceRenderState {
   view: TakeoffWorkspaceView;
-  focus: "tab" | "none";
+  section: TakeoffDefinitionsSection;
+  readOnly: boolean;
+  target?: TakeoffWorkspaceTarget | null;
+  focus: "target" | "tab" | "none";
 }
 
 export interface WorkspaceShell {
@@ -33,12 +47,14 @@ export interface WorkspaceShell {
   render: (state: WorkspaceRenderState) => void;
   updateSummary: () => void;
   focusActiveTab: () => void;
+  closeHelp: () => void;
   dispose: () => void;
 }
 
 function buildHeader(callbacks: WorkspaceShellCallbacks): {
   head: HTMLElement;
   subtitle: HTMLElement;
+  help: ReturnType<typeof createHelpPopover>;
   gear: HTMLButtonElement;
 } {
   const head = el("header", "tws-head");
@@ -61,62 +77,52 @@ function buildHeader(callbacks: WorkspaceShellCallbacks): {
 
   const headActions = el("div", "tws-head-actions");
   headActions.dataset.twsHeadActions = "";
+  const help = createHelpPopover(() =>
+    callbacks.onNavigate({ view: "definitions", section: "objects" }),
+  );
   const gear = el("button", "d-iconbtn tws-icon-btn tws-gear") as HTMLButtonElement;
   gear.type = "button";
   gear.innerHTML = icon("settings", 16);
-  const definitionsLabel = t("takeoffWorkspace.tab.definitions");
-  gear.title = definitionsLabel;
-  gear.setAttribute("aria-label", definitionsLabel);
+  gear.title = t("takeoffWorkspace.openDefinitions");
+  gear.setAttribute("aria-label", t("takeoffWorkspace.openDefinitions"));
   gear.setAttribute("aria-pressed", "false");
-  gear.addEventListener("click", () => callbacks.onOpenDefinitions());
-  head.append(back, titleBlock, headActions, gear);
-  return { head, subtitle, gear };
-}
-
-/** Neutral placeholder until L2b mounts the shared Definitioner builders. */
-function buildDefinitionsPanel(): HTMLElement {
-  const panel = el("section", "tws-view tws-view-definitions") as HTMLElement;
-  panel.id = "tws-view-definitions";
-  panel.dataset.twsView = "definitions";
-  panel.setAttribute("role", "tabpanel");
-  panel.setAttribute("aria-labelledby", "tws-tab-definitions");
-  panel.tabIndex = 0;
-  panel.hidden = true;
-
-  const rail = el("aside", "tws-rail tws-defs-rail");
-  rail.setAttribute("aria-label", t("takeoffWorkspace.tab.definitions"));
-  rail.dataset.twsMount = "definitions-rail";
-
-  const center = el("div", "tws-center");
-  center.dataset.twsMount = "definitions-center";
-  const viewbar = el("div", "tws-viewbar");
-  const heading = el("h2", "tws-viewbar-title", t("takeoffWorkspace.tab.definitions"));
-  heading.id = "tws-heading-definitions";
-  heading.dataset.twsViewHeading = "definitions";
-  heading.tabIndex = -1;
-  viewbar.append(heading);
-  const placeholder = el("div", "tws-view-placeholder");
-  const empty = el("div", "d-empty");
-  const emptyIcon = el("span", "d-empty-icon");
-  emptyIcon.innerHTML = icon("settings", 18);
-  empty.append(emptyIcon, el("span", "", t("takeoffWorkspace.view.placeholder")));
-  placeholder.append(empty);
-  center.append(viewbar, placeholder);
-  panel.append(rail, center);
-  return panel;
+  gear.addEventListener("click", () =>
+    callbacks.onNavigate({ view: "definitions", section: "objects" }),
+  );
+  head.append(back, titleBlock, headActions, help.button, gear, help.popover);
+  return { head, subtitle, help, gear };
 }
 
 export function createWorkspaceShell(callbacks: WorkspaceShellCallbacks): WorkspaceShell {
   const root = el("main", "tws");
   root.setAttribute("aria-labelledby", "tws-title");
-  const { head, subtitle, gear } = buildHeader(callbacks);
+  const { head, subtitle, help, gear } = buildHeader(callbacks);
   const { tabs, buttons: tabButtons, counts: tabCounts } = createTabs(callbacks.onSelectView);
+
+  const viewOnlyHost = el("div", "tws-viewonly");
+  viewOnlyHost.hidden = true;
+  const viewOnlyNote = viewOnlyPanelNote();
+  viewOnlyNote.id = VIEW_ONLY_REASON_ID;
+  viewOnlyHost.append(viewOnlyNote);
 
   const body = el("div", "tws-body");
   const panels = new Map<TakeoffWorkspaceView, HTMLElement>();
+  let definitionerView: ReturnType<typeof createDefinitionerView> | null = null;
   for (const view of TAKEOFF_WORKSPACE_VIEWS) {
     if (view === "definitions") {
-      const panel = buildDefinitionsPanel();
+      const panel = el("section", "tws-view tws-view-definitions") as HTMLElement;
+      panel.id = `tws-view-${view}`;
+      panel.dataset.twsView = view;
+      panel.setAttribute("role", "tabpanel");
+      panel.setAttribute("aria-labelledby", `tws-tab-${view}`);
+      panel.tabIndex = 0;
+      panel.hidden = true;
+      definitionerView = createDefinitionerView({
+        reasonId: VIEW_ONLY_REASON_ID,
+        onSelectSection: (section) => callbacks.onSelectSection(section),
+        onReturn: () => callbacks.onRefreshDefinitions(),
+      });
+      panel.append(definitionerView.rail, definitionerView.center);
       body.append(panel);
       panels.set(view, panel);
     } else if (isTakeoffPrimaryView(view)) {
@@ -125,9 +131,36 @@ export function createWorkspaceShell(callbacks: WorkspaceShellCallbacks): Worksp
       panels.set(view, panel);
     }
   }
-  root.append(head, tabs, body);
 
+  root.append(head, tabs, viewOnlyHost, body);
+
+  let pulseTimer: number | undefined;
+  let pulseElement: HTMLElement | null = null;
   let disposed = false;
+
+  const clearPulse = (): void => {
+    if (pulseTimer !== undefined) {
+      window.clearTimeout(pulseTimer);
+      pulseTimer = undefined;
+    }
+    if (pulseElement) {
+      pulseElement.classList.remove("defs-attention");
+      pulseElement = null;
+    }
+  };
+
+  const startPulse = (element: HTMLElement): void => {
+    clearPulse();
+    pulseElement = element;
+    element.classList.add("defs-attention");
+    pulseTimer = window.setTimeout(() => {
+      if (!disposed && pulseElement === element) {
+        element.classList.remove("defs-attention");
+        pulseElement = null;
+      }
+      pulseTimer = undefined;
+    }, 1600);
+  };
 
   const updateSummary = (): void => {
     const project = store.project;
@@ -141,6 +174,7 @@ export function createWorkspaceShell(callbacks: WorkspaceShellCallbacks): Worksp
       : "";
     tabCounts.get("schedules")!.textContent = String(project?.schedules.length ?? 0);
     tabCounts.get("spaces")!.textContent = String(project?.spaces.length ?? 0);
+    definitionerView?.updateMeta();
   };
 
   const focusActiveTab = (): void => {
@@ -153,6 +187,8 @@ export function createWorkspaceShell(callbacks: WorkspaceShellCallbacks): Worksp
   const render = (state: WorkspaceRenderState): void => {
     if (disposed) return;
     updateSummary();
+    viewOnlyNote.textContent = t("viewOnly.panelNote");
+    viewOnlyHost.hidden = !state.readOnly;
     for (const view of TAKEOFF_WORKSPACE_VIEWS) {
       const active = view === state.view;
       const button = tabButtons.get(view)!;
@@ -165,7 +201,21 @@ export function createWorkspaceShell(callbacks: WorkspaceShellCallbacks): Worksp
     const definitionsActive = state.view === "definitions";
     gear.classList.toggle("is-active", definitionsActive);
     gear.setAttribute("aria-pressed", String(definitionsActive));
+    if (definitionsActive) {
+      definitionerView!.setSection(state.section, {
+        target: state.target ?? null,
+        readOnly: state.readOnly,
+      });
+    }
+    clearPulse();
     if (state.focus === "tab") focusActiveTab();
+    else if (state.focus === "target" && state.target) {
+      focusWorkspaceTarget(state.target, {
+        panelFor: (view) => panels.get(view) ?? null,
+        definitionsSection: () => definitionerView?.currentSectionElement() ?? null,
+        startPulse,
+      });
+    }
   };
 
   return {
@@ -173,8 +223,12 @@ export function createWorkspaceShell(callbacks: WorkspaceShellCallbacks): Worksp
     render,
     updateSummary,
     focusActiveTab,
+    closeHelp: () => help.close(),
     dispose: () => {
       disposed = true;
+      clearPulse();
+      help.dispose();
+      definitionerView?.dispose();
       clear(root);
     },
   };

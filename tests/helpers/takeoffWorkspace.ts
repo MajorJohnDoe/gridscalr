@@ -3,16 +3,39 @@ import {
   type TakeoffWorkspaceController,
 } from "../../src/features/takeoffWorkspace";
 import { addItem, createProject, defaultDocument, layersForKind } from "../../src/model/layers";
-import type { MarkupItem, Project } from "../../src/model/types";
+import type { MarkupItem, Project, ScheduleDefinition } from "../../src/model/types";
 import { pageIdFor, withTestPageIds } from "./pages";
 
 export const NOW = "2026-01-01T00:00:00.000Z";
+
+export function nextFrame(): Promise<void> {
+  return new Promise((resolve) => {
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+  });
+}
+
+function schedule(project: Project): void {
+  const entry: ScheduleDefinition = {
+    id: "sched_hub",
+    name: "Wall table",
+    source: "measurements",
+    rowMode: "items",
+    columns: [
+      { id: "c1", field: "label", visible: true },
+      { id: "c2", field: "value", visible: true, format: "unit" },
+    ],
+    filters: {},
+    createdAt: NOW,
+    updatedAt: NOW,
+  };
+  project.schedules.push(entry);
+}
 
 function lengthItem(project: Project): MarkupItem {
   const wall = project.categories.find((entry) => entry.name === "Wall") ?? project.categories[0];
   return {
     id: "item_wall",
-    pageId: pageIdFor(2),
+    pageId: pageIdFor(1),
     kind: "length",
     points: [
       { x: 0, y: 0 },
@@ -32,6 +55,29 @@ export function makeWorkspaceProject(id = "project_a"): Project {
   project.id = id;
   project.settings.lengthUnit = "m";
   project.settings.areaUnit = "m2";
+  project.fieldDefinitions.push({
+    id: "field_fire",
+    key: "fireClass",
+    label: "Fire class",
+    type: "text",
+    scope: "measurement",
+    order: 0,
+  });
+  project.fieldSets.push({
+    id: "fset_fire",
+    name: "Fire data",
+    scope: "measurement",
+    fieldIds: ["field_fire"],
+  });
+  project.spaces.push({
+    id: "space_room",
+    kind: "room",
+    name: "Room 101",
+    areaMode: "measured",
+    createdAt: NOW,
+    updatedAt: NOW,
+  });
+  schedule(project);
   const layer = layersForKind(project, "measure")[0];
   addItem(project, layer.id, lengthItem(project));
   return project;
@@ -72,6 +118,12 @@ export function tab(host: HTMLElement, view: string): HTMLButtonElement {
 export function panel(host: HTMLElement, view: string): HTMLElement {
   const node = host.querySelector<HTMLElement>(`[data-tws-view="${view}"]`);
   if (!node) throw new Error(`missing panel ${view}`);
+  return node;
+}
+
+export function sectionButton(host: HTMLElement, section: string): HTMLButtonElement {
+  const node = host.querySelector<HTMLButtonElement>(`[data-defs-section="${section}"]`);
+  if (!node) throw new Error(`missing definitions section ${section}`);
   return node;
 }
 
