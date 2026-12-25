@@ -18,6 +18,7 @@ import {
   openCustomFieldsDialog,
   openDemoProject,
   openMarkupsItem,
+  openOrderWorkspace,
   openPlacedTableInspector,
   openProjectDoctorDialog,
   openRawSvgFallbackResultDialog,
@@ -89,6 +90,20 @@ const swedishChecks = [
     surface: "report-problem",
     surfaceLabel: "Report a problem dialog",
   },
+  {
+    key: "sv:quantities",
+    theme: "sv",
+    themeLabel: "Swedish",
+    surface: "quantities",
+    surfaceLabel: "Order view",
+  },
+  {
+    key: "sv:spaces",
+    theme: "sv",
+    themeLabel: "Swedish",
+    surface: "spaces",
+    surfaceLabel: "Spaces view",
+  },
 ];
 let browser;
 let vite;
@@ -131,12 +146,14 @@ async function expectFocusInside(page, selector, check) {
   );
 }
 
-/** The old takeoff dialog and settings hub shells are replaced by `.tws`. */
+/** The old takeoff dialog, settings hub, order and spaces shells are replaced by `.tws`. */
 async function assertNoOldTakeoffShells(page, label) {
   assert.equal(
-    await page.locator(".takeoff-dialog-window, .takeoff-settings-window").count(),
+    await page
+      .locator(".takeoff-dialog-window, .takeoff-settings-window, .spaces-window, .quantity-dialog")
+      .count(),
     0,
-    `${label}: the old takeoff dialog/hub shell must not open`,
+    `${label}: an old takeoff, order or spaces shell must not open`,
   );
 }
 
@@ -334,13 +351,14 @@ try {
     await page.keyboard.press("Escape");
     await projectSettings.waitFor({ state: "detached" });
 
-    // Quantities.
-    await page.keyboard.press("Control+Alt+q");
-    const quantities = page.getByRole("dialog");
-    await quantities.waitFor();
-    await analyze(page, checkFor(theme, "quantities"), ".modal");
-    await page.keyboard.press("Escape");
-    await quantities.waitFor({ state: "detached" });
+    // Order/Beställning in the unified workspace.
+    const orderWorkspace = await openOrderWorkspace(page);
+    const quantitiesCheck = checkFor(theme, "quantities");
+    await expectFocusInside(page, ".tws", quantitiesCheck);
+    await analyze(page, quantitiesCheck, ".tws");
+    await assertNoOldTakeoffShells(page, `${theme.label} order`);
+    await closeTakeoffWorkspace(page);
+    await orderWorkspace.waitFor({ state: "hidden" });
 
     // Drawing export.
     await page.getByRole("menuitem", { name: "File" }).click();
@@ -403,13 +421,14 @@ try {
     await page.keyboard.press("Escape");
     await doctor.waitFor({ state: "detached" });
 
-    // Space register, reached through the View menu.
-    const spaces = await openSpacesRegister(page);
+    // Spaces/Utrymmen in the unified workspace, reached through the View alias.
+    const spacesWorkspace = await openSpacesRegister(page);
     const spacesCheck = checkFor(theme, "spaces");
-    await expectFocusInside(page, ".spaces-window", spacesCheck);
-    await analyze(page, spacesCheck, ".spaces-window");
-    await page.keyboard.press("Escape");
-    await spaces.waitFor({ state: "detached" });
+    await expectFocusInside(page, ".tws", spacesCheck);
+    await analyze(page, spacesCheck, ".tws");
+    await assertNoOldTakeoffShells(page, `${theme.label} spaces`);
+    await closeTakeoffWorkspace(page);
+    await spacesWorkspace.waitFor({ state: "hidden" });
 
     // Custom fields editor, reached through View → Takeoff settings →
     // Definitioner · Fields → Manage fields….
@@ -523,6 +542,24 @@ try {
       await analyze(page, check, ".report-problem-dialog");
       await page.keyboard.press("Escape");
       await report.waitFor({ state: "detached" });
+      continue;
+    }
+    if (check.surface === "quantities") {
+      const workspace = await openOrderWorkspace(page);
+      await expectFocusInside(page, ".tws", check);
+      await analyze(page, check, ".tws");
+      await assertNoOldTakeoffShells(page, `Swedish ${check.surfaceLabel}`);
+      await closeTakeoffWorkspace(page);
+      await workspace.waitFor({ state: "hidden" });
+      continue;
+    }
+    if (check.surface === "spaces") {
+      const workspace = await openSpacesRegister(page, captureLabels("sv"));
+      await expectFocusInside(page, ".tws", check);
+      await analyze(page, check, ".tws");
+      await assertNoOldTakeoffShells(page, `Swedish ${check.surfaceLabel}`);
+      await closeTakeoffWorkspace(page);
+      await workspace.waitFor({ state: "hidden" });
       continue;
     }
     const entry = HUB_TABS.find((tab) => tab.id === check.surface);

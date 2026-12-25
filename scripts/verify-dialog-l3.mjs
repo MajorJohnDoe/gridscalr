@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import {
   closeReopenedSettings,
+  closeTakeoffWorkspace,
   launchBrowser,
   openCustomFieldsDialog,
   openDemoProject,
@@ -97,6 +98,64 @@ async function inspectDialog(page, selector, label) {
   return report;
 }
 
+async function inspectWorkspace(page, viewSelector, label) {
+  await settlePage(page);
+  const report = await page.evaluate((selector) => {
+    const root = document.querySelector(".tws");
+    const view = document.querySelector(selector);
+    if (!root || !view) return { error: "missing workspace root or view" };
+    if (document.querySelector(".modal, .spaces-window, .quantity-dialog")) {
+      return { error: "legacy dialog shell is still present" };
+    }
+    const rect = root.getBoundingClientRect();
+    const viewRect = view.getBoundingClientRect();
+    const body = root.querySelector(".tws-body");
+    return {
+      width: Math.round(rect.width),
+      left: Math.round(rect.left),
+      top: Math.round(rect.top),
+      right: Math.round(rect.right),
+      bottom: Math.round(rect.bottom),
+      viewLeft: Math.round(viewRect.left),
+      viewTop: Math.round(viewRect.top),
+      viewRight: Math.round(viewRect.right),
+      viewBottom: Math.round(viewRect.bottom),
+      bodyOverflow: body ? body.scrollWidth - body.clientWidth : 0,
+      viewOverflow: view.scrollWidth - view.clientWidth,
+      viewVisible: !view.hidden && view.getClientRects().length > 0,
+      focusInside: Boolean(document.activeElement && root.contains(document.activeElement)),
+    };
+  }, viewSelector);
+  assert.ok(!report.error, `${label}: ${report.error}`);
+  const viewport = page.viewportSize();
+  for (const box of [
+    report,
+    {
+      ...report,
+      left: report.viewLeft,
+      top: report.viewTop,
+      right: report.viewRight,
+      bottom: report.viewBottom,
+    },
+  ]) {
+    assert.ok(
+      box.left >= 0 && box.top >= 0 && box.right <= viewport.width && box.bottom <= viewport.height,
+      `${label}: outside viewport (${box.left},${box.top} → ${box.right},${box.bottom})`,
+    );
+  }
+  assert.equal(report.viewVisible, true, `${label}: workspace view should be visible`);
+  assert.ok(
+    report.bodyOverflow <= 1,
+    `${label}: workspace body overflows ${report.bodyOverflow}px`,
+  );
+  assert.ok(
+    report.viewOverflow <= 1,
+    `${label}: workspace view overflows ${report.viewOverflow}px`,
+  );
+  assert.equal(report.focusInside, true, `${label}: focus should move into the workspace`);
+  return report;
+}
+
 async function dismiss(page, selector, label) {
   await page.keyboard.press("Escape");
   await page.locator(selector).waitFor({ state: "detached" });
@@ -143,8 +202,13 @@ async function runThemeScale(page, theme, scale) {
   await closeHub(page);
 
   await openSpacesRegister(page);
-  reports.spaces = await inspectDialog(page, ".spaces-window", `${theme} ${scale}x spaces`);
-  await dismiss(page, ".spaces-window", `${theme} ${scale}x spaces`);
+  reports.spaces = await inspectWorkspace(page, "#tws-view-spaces", `${theme} ${scale}x spaces`);
+  assert.equal(
+    await closeTakeoffWorkspace(page),
+    true,
+    `${theme} ${scale}x spaces: Back should close the workspace`,
+  );
+  await page.locator(".tws").waitFor({ state: "hidden" });
 
   await openTakeoffTemplateWizard(page);
   reports.wizard = await inspectDialog(

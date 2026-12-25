@@ -307,14 +307,31 @@ export async function seedCustomField(page) {
 }
 
 /**
- * Opens the space register from the View menu and returns the dialog.
+ * Opens Utrymmen through the legacy View → Spaces alias and returns the
+ * unified workspace `.tws` root. The helper name is kept for existing callers
+ * even though the old `.spaces-window` dialog is no longer a production entry;
+ * callers close the workspace with `closeTakeoffWorkspace`.
  */
 export async function openSpacesRegister(page, labels = captureLabels("en")) {
   await page.getByRole("menuitem", { name: labels.viewMenu }).click();
   await page.getByRole("menuitem", { name: labels.spacesMenuItem }).click();
-  const dialog = page.getByRole("dialog", { name: labels.spacesDialog });
-  await dialog.waitFor();
-  return dialog;
+  const workspace = page.locator(".tws");
+  await workspace.waitFor({ state: "visible" });
+  await workspace.locator("#tws-view-spaces").waitFor({ state: "visible" });
+  return workspace;
+}
+
+/**
+ * Opens Beställning through the legacy Ctrl+Alt+Q alias and returns the
+ * unified workspace `.tws` root with its order view visible. Callers close the
+ * workspace with `closeTakeoffWorkspace` (Escape does not close it).
+ */
+export async function openOrderWorkspace(page) {
+  await page.keyboard.press("Control+Alt+q");
+  const workspace = page.locator(".tws");
+  await workspace.waitFor({ state: "visible" });
+  await workspace.locator("#tws-view-order").waitFor({ state: "visible" });
+  return workspace;
 }
 
 /**

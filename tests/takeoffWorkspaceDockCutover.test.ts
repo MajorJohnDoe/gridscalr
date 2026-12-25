@@ -2,6 +2,7 @@
 import "fake-indexeddb/auto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { altShortcut } from "../src/app/altShortcuts";
+import * as takeoffWorkspaceWiring from "../src/app/takeoffWorkspaceWiring";
 import { closeAllDialogs } from "../src/features/dialogHost";
 import { setSummaryOpen } from "../src/features/schedules";
 import { isTakeoffWorkspaceOpen } from "../src/features/takeoffWorkspace";
@@ -115,16 +116,17 @@ afterEach(async () => {
 });
 
 describe("takeoff workspace legacy dock and menu cutover", () => {
-  it("routes the View settings and workspace aliases to workspace and leaves Order/Spaces old", async () => {
+  it("routes the View settings, workspace, Order and Spaces aliases to workspace views", async () => {
     const project = makeWorkspaceProject();
     store.setProject(project, null);
     const before = { revision: store.revision, dirty: store.dirty };
     const projectJson = JSON.stringify(project);
     mounted = mountWorkspace();
-    const openQuantities = vi.fn();
-    const openSpaces = vi.fn();
-    const openWorkspace = vi.fn();
-    const bar = openViewBar(menuActions({ openQuantities, openSpaces, openWorkspace }));
+    const openQuantities = vi.fn(takeoffWorkspaceWiring.openOrder);
+    const openSpaces = vi.fn(takeoffWorkspaceWiring.openSpaces);
+    const openWorkspace = vi.fn(takeoffWorkspaceWiring.openWorkspace);
+    const actions = menuActions({ openQuantities, openSpaces, openWorkspace });
+    const bar = openViewBar(actions);
 
     expect(menuItem("Takeoff settings…").disabled).toBe(false);
     expect(menuItem("Open takeoff workspace…").disabled).toBe(false);
@@ -147,24 +149,30 @@ describe("takeoff workspace legacy dock and menu cutover", () => {
     expect(menuItem("Spaces…").querySelector(".menu-shortcut")?.textContent).toBe("Ctrl+Alt+R");
     menuItem("Order…").click();
     expect(openQuantities).toHaveBeenCalledTimes(1);
-    expect(openWorkspace).not.toHaveBeenCalled();
-    expect(isTakeoffWorkspaceOpen()).toBe(false);
+    expect(isTakeoffWorkspaceOpen()).toBe(true);
+    expect(tab(mounted.host, "order").getAttribute("aria-selected")).toBe("true");
+    expect(document.querySelector(".quantity-panel")).toBeTruthy();
+    expect(document.querySelector(".quantity-dialog, .modal, .spaces-window")).toBeNull();
+    back(mounted.host);
 
     openViewMenu(bar);
     menuItem("Spaces…").click();
     expect(openSpaces).toHaveBeenCalledTimes(1);
-    expect(openWorkspace).not.toHaveBeenCalled();
-    expect(isTakeoffWorkspaceOpen()).toBe(false);
-    expect(oldShellPresent()).toBe(false);
+    expect(isTakeoffWorkspaceOpen()).toBe(true);
+    expect(tab(mounted.host, "spaces").getAttribute("aria-selected")).toBe("true");
+    expect(document.querySelector(".spaces-register-root")).toBeTruthy();
+    expect(document.querySelector(".spaces-window, .quantity-dialog, .modal")).toBeNull();
+    back(mounted.host);
     expect([store.revision, store.dirty]).toEqual([before.revision, before.dirty]);
     expect(JSON.stringify(store.project)).toBe(projectJson);
 
     await setLanguagePreference("sv");
-    const svOpenQuantities = vi.fn();
-    const svOpenSpaces = vi.fn();
+    const svOpenQuantities = vi.fn(takeoffWorkspaceWiring.openOrder);
+    const svOpenSpaces = vi.fn(takeoffWorkspaceWiring.openSpaces);
     const svActions = menuActions({
       openQuantities: svOpenQuantities,
       openSpaces: svOpenSpaces,
+      openWorkspace: takeoffWorkspaceWiring.openWorkspace,
     });
     const svBar = openViewBar(svActions);
     expect(menuItem("Mängdning – inställningar…").disabled).toBe(false);
@@ -182,17 +190,28 @@ describe("takeoff workspace legacy dock and menu cutover", () => {
     expect(tab(mounted.host, "schedules").getAttribute("aria-selected")).toBe("true");
     back(mounted.host);
 
-    const shortcutWorkspace = vi.fn();
-    const shortcutActions = menuActions({
-      openWorkspace: shortcutWorkspace,
-      openQuantities: svOpenQuantities,
-      openSpaces: svOpenSpaces,
-    });
-    expect(altShortcut(keyEvent("KeyQ"), shortcutActions)).toBe(true);
-    expect(altShortcut(keyEvent("KeyR"), shortcutActions)).toBe(true);
+    openViewMenu(svBar);
+    expect(menuItem("Beställning…").querySelector(".menu-shortcut")?.textContent).toBe(
+      "Ctrl+Alt+Q",
+    );
+    expect(menuItem("Utrymmen…").querySelector(".menu-shortcut")?.textContent).toBe("Ctrl+Alt+R");
+    menuItem("Beställning…").click();
+    expect(tab(mounted.host, "order").getAttribute("aria-selected")).toBe("true");
+    back(mounted.host);
+    openViewMenu(svBar);
+    menuItem("Utrymmen…").click();
+    expect(tab(mounted.host, "spaces").getAttribute("aria-selected")).toBe("true");
+    back(mounted.host);
     expect(svOpenQuantities).toHaveBeenCalledTimes(1);
     expect(svOpenSpaces).toHaveBeenCalledTimes(1);
-    expect(shortcutWorkspace).not.toHaveBeenCalled();
+
+    expect(altShortcut(keyEvent("KeyQ"), svActions)).toBe(true);
+    expect(tab(mounted.host, "order").getAttribute("aria-selected")).toBe("true");
+    expect(altShortcut(keyEvent("KeyR"), svActions)).toBe(true);
+    expect(tab(mounted.host, "spaces").getAttribute("aria-selected")).toBe("true");
+    expect(svOpenQuantities).toHaveBeenCalledTimes(2);
+    expect(svOpenSpaces).toHaveBeenCalledTimes(2);
+    expect(oldShellPresent()).toBe(false);
   });
 
   it("opens workspace from the dock overflow settings alias and Takeoff workspace button", () => {
@@ -279,5 +298,9 @@ describe("takeoff workspace legacy dock and menu cutover", () => {
     openViewMenu(bar);
     expect(menuItem("Order…").disabled).toBe(true);
     expect(menuItem("Spaces…").disabled).toBe(true);
+    menuItem("Order…").click();
+    menuItem("Spaces…").click();
+    expect(isTakeoffWorkspaceOpen()).toBe(false);
+    expect(oldShellPresent()).toBe(false);
   });
 });

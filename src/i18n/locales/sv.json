@@ -2105,7 +2105,7 @@
   "spaces.suggestion.link": "Länka till {name} (förslag)",
   "spaces.suggestion.dismiss": "Avvisa",
   "spaces.suggestion.dismissAria": "Avvisa förslag att länka till {name}",
-  "spaces.unlinkAria": "Koppla bort de markerade mätningarna från {name}",
+  "spaces.unlinkAria": "Avlänka de markerade mätningarna från {name}",
   "spaces.unlinkNone": "Den markerade mätningen är inte kopplad till utrymmet.",
   "spaces.unlinkDone": "{count, plural, one {# mätning bortkopplad.} other {# mätningar bortkopplade.}}",
   "spaces.roomTextAction": "Skapa rum från rumstexten",

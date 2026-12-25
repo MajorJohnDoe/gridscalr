@@ -1151,11 +1151,11 @@ try {
     "the takeoff bulk actions should enable with a selection",
   );
   await page.keyboard.press("Control+Alt+q");
-  const orderBefore = page.getByRole("dialog");
+  const orderBefore = page.locator("#tws-view-order .quantity-table");
   await orderBefore.waitFor();
-  const orderTextBefore = await orderBefore.locator(".quantity-table").innerText();
-  await page.keyboard.press("Escape");
-  await orderBefore.waitFor({ state: "detached" });
+  const orderTextBefore = await orderBefore.innerText();
+  await closeTakeoffWorkspace(page);
+  await page.locator(".tws").waitFor({ state: "hidden" });
   await excludeFromTakeoff.click();
   await page.waitForTimeout(250);
   assert.equal(await takeoffFlag(), true, "removing the row from takeoff should flag the item");
@@ -1164,17 +1164,19 @@ try {
     "the excluded row should say it is outside takeoff",
   );
   await page.keyboard.press("Control+Alt+q");
-  const orderAfter = page.getByRole("dialog");
+  const orderAfter = page.locator("#tws-view-order .quantity-table");
   await orderAfter.waitFor();
   assert.notEqual(
-    await orderAfter.locator(".quantity-table").innerText(),
+    await orderAfter.innerText(),
     orderTextBefore,
     "excluding a row should change the Order quantities",
   );
-  const showExcluded = orderAfter.getByRole("button", { name: /outside takeoff/i });
+  const showExcluded = page
+    .locator("#tws-view-order")
+    .getByRole("button", { name: /outside takeoff/i });
   await showExcluded.waitFor();
   await showExcluded.click();
-  await orderAfter.waitFor({ state: "detached" });
+  await page.locator(".tws").waitFor({ state: "hidden" });
   await page.waitForTimeout(250);
   assert.equal(
     await markupsPanel.getByLabel("Filter markups by takeoff state").inputValue(),
@@ -1960,8 +1962,10 @@ try {
   await layerMenu.waitFor({ state: "detached" });
 
   await page.keyboard.press("Control+Alt+q");
-  const quantities = page.getByRole("dialog");
-  await quantities.waitFor();
+  const orderWorkspace = page.locator(".tws");
+  await orderWorkspace.waitFor({ state: "visible" });
+  const quantities = page.locator("#tws-view-order");
+  await quantities.waitFor({ state: "visible" });
   assert.equal(
     await quantities.locator(".quantity-kpi").count(),
     4,
@@ -1972,9 +1976,20 @@ try {
     "expected at least one quantity table row",
   );
   await quantities.getByRole("switch", { name: "Include hidden items and layers" }).waitFor();
-  await quantities.getByRole("button", { name: "Order PDF" }).waitFor();
+  await orderWorkspace.getByRole("button", { name: "Export PDF…" }).waitFor();
+  assert.equal(
+    await page.locator(".quantity-dialog, .modal").count(),
+    0,
+    "the old order dialog shell must not open",
+  );
   await page.keyboard.press("Escape");
-  await quantities.waitFor({ state: "detached" });
+  assert.equal(
+    await orderWorkspace.isVisible(),
+    true,
+    "Escape should not close the takeoff workspace",
+  );
+  await closeTakeoffWorkspace(page);
+  await orderWorkspace.waitFor({ state: "hidden" });
 
   await page.keyboard.press("F1");
   const help = page.getByRole("dialog");

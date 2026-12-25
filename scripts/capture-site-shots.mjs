@@ -16,9 +16,11 @@
 import { readFile, mkdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import {
+  closeTakeoffWorkspace,
   DEMO_MEASURE_SCHEDULE_ID,
   launchBrowser,
   openDemoProject,
+  openOrderWorkspace,
   settlePage,
   setLanguage,
   startVite,
@@ -174,9 +176,7 @@ async function fitWholePage(page, factor) {
 async function captureSet(page, locale, outDir) {
   const cdp = await page.context().newCDPSession(page);
   const labels =
-    locale === "sv"
-      ? { view: "Visa", spaces: "Utrymmen…", spacesDialog: "Utrymmen" }
-      : { view: "View", spaces: "Spaces…", spacesDialog: "Spaces" };
+    locale === "sv" ? { view: "Visa", spaces: "Utrymmen…" } : { view: "View", spaces: "Spaces…" };
 
   if (locale === "sv") {
     await setLanguage(page, "sv");
@@ -196,29 +196,28 @@ async function captureSet(page, locale, outDir) {
     console.log(`  ${locale}/${file}`);
   };
 
-  // 1. Room register.
+  // 1. Room register in the unified workspace.
   await page.getByRole("menuitem", { name: labels.view }).click();
   await page.getByRole("menuitem", { name: labels.spaces }).click();
-  const spaces = page.getByRole("dialog", { name: labels.spacesDialog });
-  await spaces.waitFor();
+  const spaces = page.locator(".tws");
+  await spaces.waitFor({ state: "visible" });
+  await spaces.locator("#tws-view-spaces").waitFor({ state: "visible" });
   await wait(page, 700);
   await shoot("spaces.png");
-  await page.keyboard.press("Escape");
-  await spaces.waitFor({ state: "detached" });
+  await closeTakeoffWorkspace(page);
+  await spaces.waitFor({ state: "hidden" });
 
   // 2. Hero: warehouse area, drawing filling the canvas.
   await setPage(page, 1);
   await focusItem(page, "item_floor_living", 1);
   await shoot("hero.png");
 
-  // 3. Order dialog.
-  await page.keyboard.press("Control+Alt+q");
-  const order = page.getByRole("dialog").first();
-  await order.waitFor();
+  // 3. Order view in the unified workspace.
+  const order = await openOrderWorkspace(page);
   await wait(page, 500);
   await shoot("order.png");
-  await page.keyboard.press("Escape");
-  await order.waitFor({ state: "detached" });
+  await closeTakeoffWorkspace(page);
+  await order.waitFor({ state: "hidden" });
 
   // 4. Quantity table on the mezzanine page.
   await page.keyboard.press("Control+Alt+s");

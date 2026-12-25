@@ -4,12 +4,14 @@ import {
   UI_SCALE_REGIONS,
   uiScaleViewports,
 } from "./accessibility-rules.mjs";
+import { captureLabels } from "./docs-capture-labels.mjs";
 import {
   closeReopenedSettings,
   closeTakeoffWorkspace,
   launchBrowser,
   openCustomFieldsDialog,
   openDemoProject,
+  openOrderWorkspace,
   openPlacedTableInspector,
   openProjectDoctorDialog,
   openRawSvgFallbackResultDialog,
@@ -344,12 +346,6 @@ try {
       "Custom fields",
     );
     await closeReopenedSettings(page);
-    const spaces = await assertDialogFits(
-      page,
-      `${viewport.label} Spaces`,
-      () => openSpacesRegister(page),
-      "Spaces",
-    );
     const help = await assertDialogFits(page, `${viewport.label} Help`, () =>
       page.keyboard.press("F1"),
     );
@@ -390,22 +386,30 @@ try {
     );
     // The unified takeoff workspace views in both locales; the view is
     // selected by helper index so the check does not depend on translated labels.
-    for (const [index, name] of ["Objects", "Fields", "Schedules", "Key figures"].entries()) {
-      await assertWorkspaceFits(page, `${viewport.label} Takeoff workspace ${name}`, () =>
-        openTakeoffSettings(page, index),
+    let spaces;
+    const openWorkspaceViews = (locale) => [
+      ["Objects", () => openTakeoffSettings(page, 0)],
+      ["Fields", () => openTakeoffSettings(page, 1)],
+      ["Schedules", () => openTakeoffSettings(page, 2)],
+      ["Key figures", () => openTakeoffSettings(page, 3)],
+      ["Order", () => openOrderWorkspace(page)],
+      ["Spaces", () => openSpacesRegister(page, captureLabels(locale))],
+    ];
+    for (const [name, open] of openWorkspaceViews("en")) {
+      const box = await assertWorkspaceFits(
+        page,
+        `${viewport.label} Takeoff workspace ${name}`,
+        open,
       );
+      if (name === "Spaces") spaces = box;
     }
     await openTakeoffSettings(page, 0);
     await assertObjectsActionsReachable(page, `${viewport.label} Takeoff workspace Objects (en)`);
     await closeTakeoffWorkspace(page);
-    // The same four views with the Swedish catalog active.
+    // The same views with the Swedish catalog active.
     await setLanguage(page, "sv");
-    for (let index = 0; index < 4; index += 1) {
-      await assertWorkspaceFits(
-        page,
-        `${viewport.label} Takeoff workspace view ${index + 1} (sv)`,
-        () => openTakeoffSettings(page, index),
-      );
+    for (const [name, open] of openWorkspaceViews("sv")) {
+      await assertWorkspaceFits(page, `${viewport.label} Takeoff workspace ${name} (sv)`, open);
     }
     await openTakeoffSettings(page, 0);
     await assertObjectsActionsReachable(page, `${viewport.label} Takeoff workspace Objects (sv)`);
