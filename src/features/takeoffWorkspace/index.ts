@@ -1,0 +1,54 @@
+/**
+ * Public surface of the unified takeoff workspace foundation. The workspace is
+ * one window with Mängdscheman, Beställning and Utrymmen plus the secondary
+ * Definitioner area (Objekt, Fält, Nyckeltal; no Schema tab). This layer is the
+ * pure navigation, legacy-alias and session-state model; UI and controller
+ * layers import only this index.
+ */
+export {
+  DEFAULT_TAKEOFF_DEFINITIONS_SECTION,
+  DEFAULT_TAKEOFF_WORKSPACE_VIEW,
+  TAKEOFF_DEFINITIONS_SECTIONS,
+  TAKEOFF_PRIMARY_VIEWS,
+  TAKEOFF_WORKSPACE_FOCUS_CONTROLS,
+  TAKEOFF_WORKSPACE_VIEWS,
+  defaultTakeoffWorkspaceTarget,
+  isTakeoffDefinitionsSection,
+  isTakeoffPrimaryView,
+  isTakeoffWorkspaceFocusControl,
+  isTakeoffWorkspaceView,
+  normalizeTakeoffWorkspaceTarget,
+  sameTakeoffWorkspaceTarget,
+  takeoffWorkspaceTargetKey,
+  type TakeoffDefinitionsSection,
+  type TakeoffDefinitionsTarget,
+  type TakeoffPrimaryView,
+  type TakeoffPrimaryViewTarget,
+  type TakeoffWorkspaceFocusControl,
+  type TakeoffWorkspaceTarget,
+  type TakeoffWorkspaceTargetHints,
+  type TakeoffWorkspaceTargetInput,
+  type TakeoffWorkspaceView,
+} from "./model/navigation";
+export {
+  LEGACY_TAKEOFF_SETTINGS_TABS,
+  legacyOrderTarget,
+  legacySpacesTarget,
+  legacyTakeoffSettingsTarget,
+  legacyWorkspaceTarget,
+  type LegacySpacesTargetOptions,
+  type LegacyTakeoffSettingsTab,
+  type LegacyTakeoffSettingsTarget,
+} from "./model/aliases";
+export {
+  activeTakeoffWorkspaceTarget,
+  applyTakeoffWorkspaceTarget,
+  cloneTakeoffWorkspaceSessionState,
+  createTakeoffWorkspaceSessionState,
+  selectTakeoffWorkspaceRows,
+  selectTakeoffWorkspaceSchedule,
+  syncTakeoffWorkspaceSession,
+  takeoffWorkspaceProjectIdentity,
+  type TakeoffWorkspaceProjectIdentitySource,
+  type TakeoffWorkspaceSessionState,
+} from "./model/session";
