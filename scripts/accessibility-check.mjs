@@ -463,6 +463,7 @@ try {
     await analyze(page, placementCheck, ".schedules-placement-window");
     await page.keyboard.press("Escape");
     await placement.waitFor({ state: "detached" });
+    await closeTakeoffWorkspace(page);
 
     const builder = await openScheduleBuilder(page);
     const builderCheck = checkFor(theme, "schedule-builder");
@@ -470,6 +471,7 @@ try {
     await analyze(page, builderCheck, ".schedules-builder-window");
     await page.keyboard.press("Escape");
     await builder.waitFor({ state: "detached" });
+    await closeTakeoffWorkspace(page);
 
     const csv = await openScheduleCsvImport(page);
     const csvCheck = checkFor(theme, "schedule-csv");
@@ -477,6 +479,7 @@ try {
     await analyze(page, csvCheck, ".schedules-csv-modal");
     await page.keyboard.press("Escape");
     await csv.waitFor({ state: "detached" });
+    await closeTakeoffWorkspace(page);
 
     const wizard = await openTakeoffTemplateWizard(page);
     const wizardCheck = checkFor(theme, "takeoff-wizard");
@@ -489,6 +492,7 @@ try {
     await analyze(page, wizardCustomCheck, ".takeoff-template-wizard-modal");
     await page.keyboard.press("Escape");
     await wizard.waitFor({ state: "detached" });
+    await closeTakeoffWorkspace(page);
 
     // The unified takeoff workspace, Mängdscheman over the demo project.
     const workspace = await openTakeoffDialog(page);

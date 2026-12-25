@@ -6,6 +6,7 @@ import {
   launchBrowser,
   openDemoProject,
   openMarkupsItem,
+  openTakeoffSettings,
   repoRoot,
   openSelectionToolSaveDialog,
   seedToolChest,
@@ -249,9 +250,7 @@ try {
   await closeTakeoffWorkspace(page);
   await orderWorkspace.waitFor({ state: "hidden" });
 
-  await page.keyboard.press("Control+Alt+s");
-  await page.locator(".schedules-more").click();
-  await page.locator(".schedules-settings").click();
+  await openTakeoffSettings(page, 0);
   const workspace = page.locator(".tws");
   await workspace.waitFor({ state: "visible" });
   assert.equal(

@@ -6,6 +6,7 @@ import {
   launchBrowser,
   openDemoProject,
   openSummaryTab,
+  openWorkspaceSchedule,
   repoRoot,
   setLanguage,
   settlePage,
@@ -150,9 +151,12 @@ async function main() {
   });
   const beforeIds = new Set((await items()).map((item) => item.id));
 
-  const summary = await openSummaryTab(page);
-  logStep("takeoff tab head", await textOf(summary.locator(".schedules-head-wrap")));
-  await summary.locator(".schedules-new-job").click();
+  const templateWorkspace = await openWorkspace();
+  logStep(
+    "takeoff workspace schedules",
+    await textOf(templateWorkspace.locator("#tws-view-schedules")),
+  );
+  await templateWorkspace.locator("#tws-sched-wizard").click();
   const wizard = page.locator(".takeoff-template-wizard-modal");
   await wizard.waitFor();
   await wizard.locator('[data-template-id="factory_doors_floor"]').click();
@@ -166,11 +170,17 @@ async function main() {
   const conflictRadios = wizard.locator('[data-wizard-conflicts] input[type="radio"]');
   if ((await conflictRadios.count()) > 0) {
     logStep("wizard conflicts present", await textOf(wizard.locator("[data-wizard-conflicts]")));
-    await conflictRadios.first().check();
+    // Choosing a conflict re-renders the conflict list, so set the radio and
+    // fire its change handler in one browser task instead of a locator click.
+    await conflictRadios.first().evaluate((input) => {
+      input.checked = true;
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    });
     await page.waitForTimeout(200);
   }
   await wizard.locator('[data-action="start"]').click();
   await wizard.waitFor({ state: "detached" });
+  await closeWorkspace(templateWorkspace);
   await waitForToastsGone(page).catch(() => undefined);
   logStep(
     "after wizard start",
@@ -325,28 +335,34 @@ async function main() {
   await page.waitForTimeout(300);
 
   // 5) Place the template's table on the drawing (prefilled width).
-  const summary3 = await openSummaryTab(page);
-  const scheduleValue = await summary3.locator(".schedules-schedule-select").evaluate((select) => {
-    const option = [...select.options].find((entry) => entry.textContent.includes("Dörrar"));
-    return option ? option.value : "";
+  const scheduleValue = await page.evaluate(() => {
+    const schedules = window.__gridscalr.store.project?.schedules ?? [];
+    const found = schedules.find(
+      (entry) => entry.name.includes("Dörrar") || entry.name.includes("Doors"),
+    );
+    return found?.id ?? "";
   });
+  let placementWorkspace;
   if (scheduleValue) {
-    await summary3.locator(".schedules-schedule-select").selectOption(scheduleValue);
+    placementWorkspace = await openWorkspaceSchedule(page, scheduleValue);
     await page.waitForTimeout(300);
   } else {
-    logStep(
-      "takeoff picker options",
-      await summary3.locator(".schedules-schedule-select").innerHTML(),
-    );
+    placementWorkspace = await openWorkspace();
+    logStep("takeoff rail options", await textOf(placementWorkspace.locator(".tws-sched-rail")));
   }
-  await summary3.locator(".schedules-place").click();
+  await placementWorkspace.locator("#tws-sched-place").click();
   const placement = page.getByRole("dialog", { name: /Placera mängdschema|Place takeoff table/ });
   await placement.waitFor();
   await page.waitForTimeout(250);
   logStep("placement dialog", await textOf(placement));
   await shot("15-placement-dialog.png", placement);
   await placement.getByRole("button", { name: /^(Placera|Place)$/ }).click();
+  await placement.waitFor({ state: "detached" });
   await waitForToastsGone(page).catch(() => undefined);
+  // Placement navigates to the target page, which already closes the workspace.
+  if (await closeTakeoffWorkspace(page)) {
+    await placementWorkspace.waitFor({ state: "hidden" });
+  }
   await page.evaluate(() => {
     const store = window.__gridscalr.store;
     const layer = store.project.layers.find((entry) =>

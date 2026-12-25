@@ -378,12 +378,16 @@ try {
       },
       "New takeoff table",
     );
+    await page.locator(".schedules-builder-window").waitFor({ state: "detached" });
+    await closeTakeoffWorkspace(page);
     const csv = await assertDialogFits(
       page,
       `${viewport.label} Schedule CSV import`,
       () => openScheduleCsvImport(page),
       "Import takeoff table CSV",
     );
+    await page.locator(".schedules-csv-modal").waitFor({ state: "detached" });
+    await closeTakeoffWorkspace(page);
     // The unified takeoff workspace views in both locales; the view is
     // selected by helper index so the check does not depend on translated labels.
     let spaces;
@@ -423,6 +427,8 @@ try {
       () => openSchedulePlacementDialog(page),
       "Place takeoff table on drawing",
     );
+    await page.locator(".schedules-placement-window").waitFor({ state: "detached" });
+    await closeTakeoffWorkspace(page);
     await openPlacedTableInspector(page);
     const inspector = await page.evaluate(() => {
       const node = document.querySelector(".selection-section");

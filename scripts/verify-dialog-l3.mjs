@@ -182,6 +182,7 @@ async function runThemeScale(page, theme, scale) {
     `${theme} ${scale}x builder`,
   );
   await dismiss(page, ".schedules-builder-window", `${theme} ${scale}x builder`);
+  await closeTakeoffWorkspace(page);
 
   await openSchedulePlacementDialog(page);
   reports.placement = await inspectDialog(
@@ -190,6 +191,7 @@ async function runThemeScale(page, theme, scale) {
     `${theme} ${scale}x placement`,
   );
   await dismiss(page, ".schedules-placement-window", `${theme} ${scale}x placement`);
+  await closeTakeoffWorkspace(page);
 
   const fields = await openCustomFieldsDialog(page);
   reports.fields = await inspectDialog(page, ".fields-dialog", `${theme} ${scale}x fields`);
@@ -217,10 +219,12 @@ async function runThemeScale(page, theme, scale) {
     `${theme} ${scale}x wizard`,
   );
   await dismiss(page, ".takeoff-template-wizard-modal", `${theme} ${scale}x wizard`);
+  await closeTakeoffWorkspace(page);
 
   await openScheduleCsvImport(page);
   reports.csv = await inspectDialog(page, ".schedules-csv-modal", `${theme} ${scale}x csv`);
   await dismiss(page, ".schedules-csv-modal", `${theme} ${scale}x csv`);
+  await closeTakeoffWorkspace(page);
 
   await openSelectionToolSaveDialog(page);
   reports.selection = await inspectDialog(

@@ -224,14 +224,17 @@ try {
   await collect("schedule-placement", ".schedules-placement-window");
   await page.keyboard.press("Escape");
   await placement.waitFor({ state: "detached" });
+  await closeTakeoffWorkspace(page);
   const builder = await openScheduleBuilder(page);
   await collect("schedule-builder", ".schedules-builder-window");
   await page.keyboard.press("Escape");
   await builder.waitFor({ state: "detached" });
+  await closeTakeoffWorkspace(page);
   const csv = await openScheduleCsvImport(page);
   await collect("schedule-csv", ".schedules-csv-modal");
   await page.keyboard.press("Escape");
   await csv.waitFor({ state: "detached" });
+  await closeTakeoffWorkspace(page);
   await openPlacedTableInspector(page);
   await collect("schedule-inspector", ".selection-section");
 

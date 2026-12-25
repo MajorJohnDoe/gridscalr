@@ -16,10 +16,12 @@ import {
   openMarkupsItem,
   openOrderWorkspace,
   openPlacedTableInspector,
+  openScheduleBuilder,
   openScheduleCsvImport,
   openSpacesRegister,
   openSummaryTab,
   openTakeoffSettings,
+  openWorkspaceSchedule,
   seedCustomField,
   seedSchedules,
   seedSpaces,
@@ -453,15 +455,15 @@ export async function captureDocumentation(page, { outputDir, base, locale = "en
 
   await summary.locator(".schedules-schedule-select").selectOption(DEMO_MEASURE_SCHEDULE_ID);
   await page.waitForTimeout(250);
-  await summary.locator(".schedules-more").click();
-  // The Edit item lives in the body-level overflow popover, not the panel.
-  await page.getByRole("button", { name: labels.editTakeoffTableButton }).click();
+  const builderWorkspace = await openWorkspaceSchedule(page, DEMO_MEASURE_SCHEDULE_ID);
+  await builderWorkspace.locator("#tws-sched-edit").click();
   const builder = page.getByRole("dialog", { name: labels.editTakeoffTableDialog });
   await builder.waitFor();
   await page.waitForTimeout(300);
   await capture("schedule-builder.png");
   await page.keyboard.press("Escape");
   await builder.waitFor({ state: "detached" });
+  await closeTakeoffWorkspace(page);
 
   await openTakeoffSettings(page, 1);
   await page.waitForTimeout(250);
@@ -506,29 +508,38 @@ export async function captureDocumentation(page, { outputDir, base, locale = "en
   await capture("schedule-csv.png");
   await page.keyboard.press("Escape");
   await csvDialog.waitFor({ state: "detached" });
+  await closeTakeoffWorkspace(page);
 
   // The documented no-table state. The demo ships one table, so the capture
-  // removes the saved tables and their placements and then uses the real
-  // preview action to create the standard table, exactly as a user would.
-  // The standard table is one column wider than fits the default dock, so the
-  // capture uses the widest inspector the app allows (a user-resizable panel).
+  // removes the saved tables and their placements. The compact dock preview
+  // documents takeoff-preview.png; the table is then created through the
+  // workspace builder so the flow needs no dock preview-create button that
+  // L3c2b removes. Final docs screenshot content/manifest recapture is
+  // deferred to L5.
   await page.evaluate(() => {
     document.documentElement.style.setProperty("--inspector-w", "420px");
   });
   await clearSchedules(page);
+  await openSummaryTab(page);
   await page.waitForTimeout(350);
   await capture("takeoff-preview.png");
-  await summary.getByRole("button", { name: labels.createTakeoffTable, exact: true }).click();
+  const standardBuilder = await openScheduleBuilder(page);
+  await standardBuilder.locator(".schedules-builder-save").click();
   await waitForToastsGone(page);
+  await page.keyboard.press("Escape");
+  await standardBuilder.waitFor({ state: "detached" });
+  const standardWorkspace = page.locator(".tws");
+  await standardWorkspace.locator("#tws-view-schedules .schedules-table-wrap").waitFor();
   await page.waitForTimeout(450);
   // The standard table lists every item, drawings first. Scroll to its measured
   // rows so the capture shows the Count, Unit and Value columns with data.
   await page.evaluate(() => {
-    const wrap = document.querySelector(".schedules-panel .schedules-table-wrap");
+    const wrap = document.querySelector(".tws-view-schedules .schedules-table-wrap");
     if (wrap) wrap.scrollTop = wrap.scrollHeight;
   });
   await page.waitForTimeout(500);
   await capture("takeoff-standard-table.png");
+  await closeTakeoffWorkspace(page);
   await page.keyboard.press("Control+Alt+s");
   await page.locator(".schedules-panel").waitFor({ state: "detached" });
 
