@@ -7,6 +7,7 @@ import { el, option } from "../../../ui/dom";
 import type { SpaceDraft, SpaceProblem } from "../model";
 import { parentCandidates } from "../model";
 import { spaceProblemText } from "./messages";
+import { syncSpaceFormReadOnly } from "./readOnly";
 
 /**
  * The create/edit form for one space. It edits a draft and reports problems
@@ -22,6 +23,9 @@ export interface SpaceFormOptions {
   onSave: (draft: SpaceDraft) => SpaceProblem[];
   onCancel: () => void;
   onSaved: () => void;
+  /** Live read-only source; view-only disables editing controls, not Cancel. */
+  readOnly?: () => boolean;
+  reasonId?: string;
 }
 
 const KIND_LABELS: Record<SpaceKind, Parameters<typeof t>[0]> = {
@@ -47,6 +51,8 @@ export function spaceForm(options: SpaceFormOptions): HTMLElement {
   const { project, draft } = options;
   const editing = draft.id !== undefined;
   const wrap = el("div", "d-card d-card-pad d-stack spaces-form");
+  const syncReadOnly = () =>
+    syncSpaceFormReadOnly(wrap, options.readOnly?.() ?? false, options.reasonId);
   const errors = new Map<string, { node: HTMLElement; focus: HTMLElement }>();
   const summary = el("div", "form-problems");
   summary.setAttribute("role", "alert");
@@ -226,18 +232,20 @@ export function spaceForm(options: SpaceFormOptions): HTMLElement {
       );
       custom.append(row);
     }
+    syncReadOnly();
   };
 
   syncAreaMode();
   renderCustom();
 
   const buttons = el("div", "d-inline field-form-actions");
-  const cancel = el("button", "d-btn is-small is-ghost", t("common.cancel"));
+  const cancel = el("button", "d-btn is-small is-ghost space-cancel-btn", t("common.cancel"));
   cancel.type = "button";
   cancel.addEventListener("click", options.onCancel);
   const save = el("button", "d-btn is-small is-primary", t("spaces.saveSpace"));
   save.type = "button";
   save.addEventListener("click", () => {
+    if (save.disabled) return;
     for (const slot of errors.values()) {
       slot.node.hidden = true;
       slot.node.textContent = "";
@@ -269,5 +277,6 @@ export function spaceForm(options: SpaceFormOptions): HTMLElement {
   });
   buttons.append(cancel, save);
   wrap.append(summary, buttons);
+  syncReadOnly();
   return wrap;
 }

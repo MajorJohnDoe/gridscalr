@@ -7,6 +7,7 @@ import { showPopover } from "../../../ui/popover";
 import { toast } from "../../../ui/toast";
 import type { SpaceArea, SpaceMeasurement } from "../model";
 import { areaWarningText } from "./messages";
+import { applySpaceControlState } from "./readOnly";
 
 /**
  * One row in the V5 space register table. The row owns its cells and row
@@ -24,6 +25,8 @@ export interface SpaceRowOptions {
   /** Area measurements currently selected on the drawing. */
   selectedAreaCount: number;
   readOnly: boolean;
+  /** View-only reason element id for disabled-control aria descriptions. */
+  reasonId?: string;
   onEdit: (space: Space) => void;
   onReveal: (space: Space, measurement: SpaceMeasurement) => void;
   onLink: (space: Space) => void;
@@ -123,7 +126,7 @@ function areaCell(area: SpaceArea | undefined): HTMLTableCellElement {
 }
 
 function actionsCell(options: SpaceRowOptions, area: SpaceArea | undefined): HTMLTableCellElement {
-  const { space, selectedAreaCount, readOnly } = options;
+  const { space, selectedAreaCount, readOnly, reasonId } = options;
   const cell = el("td", "actions space-actions-cell");
   const actions = el("div", "space-row-actions");
   const visibleLink = area?.links.find((entry) => entry.visible);
@@ -136,8 +139,9 @@ function actionsCell(options: SpaceRowOptions, area: SpaceArea | undefined): HTM
   );
   link.type = "button";
   link.setAttribute("aria-label", t("spaces.linkAria", { name: space.name }));
-  link.disabled = readOnly;
+  applySpaceControlState(link, false, readOnly, reasonId);
   link.addEventListener("click", () => {
+    if (readOnly) return;
     if (!selectedAreaCount) {
       toast(t("spaces.linkNone"), "info");
       return;
@@ -150,8 +154,9 @@ function actionsCell(options: SpaceRowOptions, area: SpaceArea | undefined): HTM
     const unlink = el("button", "d-link small space-unlink-action", t("spaces.unlinkSelected"));
     unlink.type = "button";
     unlink.setAttribute("aria-label", t("spaces.unlinkAria", { name: space.name }));
-    unlink.disabled = readOnly;
+    applySpaceControlState(unlink, false, readOnly, reasonId);
     unlink.addEventListener("click", () => {
+      if (readOnly) return;
       if (!selectedAreaCount) {
         toast(t("spaces.linkNone"), "info");
         return;
@@ -164,9 +169,11 @@ function actionsCell(options: SpaceRowOptions, area: SpaceArea | undefined): HTM
   const edit = el("button", "d-link small space-edit-btn", t("spaces.edit"));
   edit.type = "button";
   edit.setAttribute("aria-label", t("spaces.editAria", { name: space.name }));
+  edit.dataset.twsTargetId = space.id;
   edit.addEventListener("click", () => options.onEdit(space));
   actions.append(edit);
 
+  const reason = readOnly ? t("viewOnly.disabled") : undefined;
   const more = iconButton(
     icon("moreHorizontal", 14),
     t("spaces.moreActions", { name: space.name }),
@@ -176,6 +183,7 @@ function actionsCell(options: SpaceRowOptions, area: SpaceArea | undefined): HTM
           label: t("spaces.revealAction"),
           icon: "search",
           disabled: !visibleLink,
+          title: visibleLink ? undefined : t("spaces.revealNone"),
           action: () => {
             if (!visibleLink) {
               toast(t("spaces.revealNone"), "info");
@@ -188,12 +196,14 @@ function actionsCell(options: SpaceRowOptions, area: SpaceArea | undefined): HTM
           label: t("spaces.moveUp"),
           icon: "up",
           disabled: readOnly,
+          title: reason,
           action: () => options.onMove(space, -1),
         },
         {
           label: t("spaces.moveDown"),
           icon: "down",
           disabled: readOnly,
+          title: reason,
           action: () => options.onMove(space, 1),
         },
         { separator: true },
@@ -202,6 +212,7 @@ function actionsCell(options: SpaceRowOptions, area: SpaceArea | undefined): HTM
           icon: "trash",
           danger: true,
           disabled: readOnly,
+          title: reason,
           action: () => options.onDelete(space),
         },
       ]);

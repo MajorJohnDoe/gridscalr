@@ -94,7 +94,7 @@ describe("takeoff workspace shell", () => {
       if (view === "schedules") {
         expect(viewPanel.querySelector(".tws-sched-rail")).toBeTruthy();
         expect(viewPanel.textContent).not.toContain(t("takeoffWorkspace.view.placeholder"));
-      } else if (view === "order") {
+      } else if (view === "order" || view === "spaces") {
         expect(viewPanel.textContent).not.toContain(t("takeoffWorkspace.view.placeholder"));
       } else {
         expect(viewPanel.textContent).toContain(t("takeoffWorkspace.view.placeholder"));

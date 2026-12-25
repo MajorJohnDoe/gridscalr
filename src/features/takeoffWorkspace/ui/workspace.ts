@@ -6,7 +6,6 @@ import { icon } from "../../../ui/icons";
 import { viewOnlyPanelNote } from "../../viewOnly";
 import {
   TAKEOFF_WORKSPACE_VIEWS,
-  isTakeoffPrimaryView,
   type TakeoffDefinitionsSection,
   type TakeoffWorkspaceTarget,
   type TakeoffWorkspaceTargetInput,
@@ -17,8 +16,8 @@ import { createDefinitionerView } from "./definitioner";
 import { focusWorkspaceTarget } from "./focus";
 import { createHelpPopover } from "./help";
 import { createOrderView } from "./order";
-import { buildPrimaryPanel } from "./primaryViews";
 import { createSchedulesView } from "./schedules";
+import { createSpacesView } from "./spaces";
 import { createTabs } from "./tabs";
 import type { TakeoffQuantityExportKind } from "../model/order";
 
@@ -129,6 +128,10 @@ export function createWorkspaceShell(callbacks: WorkspaceShellCallbacks): Worksp
     exportQuantity: callbacks.exportQuantity,
     onShowTakeoffExcluded: callbacks.onShowTakeoffExcluded,
   });
+  const spacesView = createSpacesView({
+    reasonId: VIEW_ONLY_REASON_ID,
+    navigateToItem: callbacks.navigateToItem,
+  });
   headActions.append(schedulesView.headActions, orderView.headActions);
 
   const viewOnlyHost = el("div", "tws-viewonly");
@@ -147,6 +150,9 @@ export function createWorkspaceShell(callbacks: WorkspaceShellCallbacks): Worksp
     } else if (view === "order") {
       body.append(orderView.panel);
       panels.set(view, orderView.panel);
+    } else if (view === "spaces") {
+      body.append(spacesView.panel);
+      panels.set(view, spacesView.panel);
     } else if (view === "definitions") {
       const panel = el("section", "tws-view tws-view-definitions") as HTMLElement;
       panel.id = `tws-view-${view}`;
@@ -161,10 +167,6 @@ export function createWorkspaceShell(callbacks: WorkspaceShellCallbacks): Worksp
         onReturn: () => callbacks.onRefreshDefinitions(),
       });
       panel.append(definitionerView.rail, definitionerView.center);
-      body.append(panel);
-      panels.set(view, panel);
-    } else if (isTakeoffPrimaryView(view)) {
-      const panel = buildPrimaryPanel(view);
       body.append(panel);
       panels.set(view, panel);
     }
@@ -239,6 +241,7 @@ export function createWorkspaceShell(callbacks: WorkspaceShellCallbacks): Worksp
     const definitionsActive = state.view === "definitions";
     const schedulesActive = state.view === "schedules";
     const orderActive = state.view === "order";
+    const spacesActive = state.view === "spaces";
     gear.classList.toggle("is-active", definitionsActive);
     gear.setAttribute("aria-pressed", String(definitionsActive));
     headActions.hidden = !schedulesActive && !orderActive;
@@ -251,6 +254,10 @@ export function createWorkspaceShell(callbacks: WorkspaceShellCallbacks): Worksp
       });
     }
     orderView.render({ active: orderActive });
+    spacesView.render({
+      active: spacesActive,
+      target: spacesActive ? (state.target ?? null) : null,
+    });
     if (definitionsActive) {
       definitionerView!.setSection(state.section, {
         target: state.target ?? null,
@@ -281,6 +288,7 @@ export function createWorkspaceShell(callbacks: WorkspaceShellCallbacks): Worksp
       help.dispose();
       schedulesView.dispose();
       orderView.dispose();
+      spacesView.dispose();
       definitionerView?.dispose();
       clear(root);
     },

@@ -492,3 +492,37 @@
 .tws-order-actions[hidden] {
   display: none;
 }
+
+/* ---------- Utrymmen host (L3b2) ---------- */
+.tws-view.tws-view-spaces {
+  grid-template-columns: minmax(0, 1fr);
+}
+.tws-view-spaces > .tws-rail,
+.tws-view-spaces > .tws-inspector {
+  display: none;
+}
+.tws-spaces-center {
+  overflow: hidden;
+}
+.tws-spaces-host {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  padding: 0 16px 16px;
+}
+.tws-spaces-host [hidden] {
+  display: none !important;
+}
+.tws-spaces-host > .spaces-register-root {
+  min-width: 0;
+  max-width: 100%;
+}
+.tws-spaces-host .spaces-table-wrap {
+  max-width: 100%;
+}
+@media (max-width: 1199px) {
+  .tws-spaces-host {
+    padding: 0 12px 12px;
+  }
+}
