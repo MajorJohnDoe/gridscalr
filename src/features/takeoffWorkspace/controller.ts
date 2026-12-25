@@ -47,9 +47,7 @@ interface FocusIdentity {
   marker?: string;
 }
 
-function captureFocusIdentity(root: HTMLElement): FocusIdentity | null {
-  const active = document.activeElement;
-  if (!(active instanceof HTMLElement) || !root.contains(active)) return null;
+function captureFocusIdentity(active: HTMLElement): FocusIdentity | null {
   const identity: FocusIdentity = {};
   if (active.id) identity.id = active.id;
   if (active.dataset.twsTab) identity.tab = active.dataset.twsTab;
@@ -224,13 +222,16 @@ class Controller implements TakeoffWorkspaceController {
   private onLanguageChanged(): void {
     if (this.disposed || !this.shell) return;
     const previous = this.shell;
-    const focusIdentity = this.opened ? captureFocusIdentity(previous.root) : null;
+    const active = document.activeElement;
+    const focusInside = active instanceof HTMLElement && previous.root.contains(active);
+    const focusIdentity = this.opened && focusInside ? captureFocusIdentity(active) : null;
     const next = this.buildShell();
     this.shell = next;
     this.options.host.replaceChildren(next.root);
     previous.dispose();
     if (!this.opened) return;
     this.render();
+    if (!focusInside) return;
     const target = findFocusTarget(next.root, focusIdentity);
     if (!focusIfPossible(target)) next.focusActiveTab();
   }

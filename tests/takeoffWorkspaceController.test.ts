@@ -135,6 +135,24 @@ describe("takeoff workspace controller", () => {
     expect(tws(mounted.host).querySelector("#tws-title")?.textContent).toBe("Takeoff workspace");
   });
 
+  it("relabels without stealing focus from an external control", async () => {
+    const project = makeWorkspaceProject();
+    store.setProject(project, null);
+    mounted = mountWorkspace();
+    openTakeoffWorkspace({ view: "order" });
+    const external = document.createElement("button");
+    document.body.append(external);
+    external.focus();
+    expect(document.activeElement).toBe(external);
+
+    await setLanguagePreference("sv");
+    expect(document.activeElement).toBe(external);
+    const root = tws(mounted.host);
+    expect(root.querySelector("#tws-title")?.textContent).toBe("Mängdningsarbetsyta");
+    expect(tab(mounted.host, "order").getAttribute("aria-selected")).toBe("true");
+    expect(mounted.controller.session.view).toBe("order");
+  });
+
   it("mounts through production wiring into the shell's top-level host and toggles the drawing workspace class", () => {
     const project = makeWorkspaceProject();
     store.setProject(project, null);
