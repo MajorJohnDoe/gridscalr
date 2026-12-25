@@ -320,6 +320,35 @@ async function runThemeScale(page, theme, scale) {
     .locator(".project-import-preflight-window .dlg-foot .preflight-summary")
     .textContent();
   assert.ok(footerSummary?.includes("2"), `${theme} ${scale}x preflight footer summary`);
+  assert.equal(
+    await page.locator(".project-import-preflight-window .preflight-sources-table.d-table").count(),
+    1,
+    `${theme} ${scale}x preflight source table`,
+  );
+  assert.equal(
+    await page.locator(".project-import-preflight-window tr.preflight-document").count(),
+    1,
+    `${theme} ${scale}x preflight source row`,
+  );
+  assert.equal(
+    await page
+      .locator(".project-import-preflight-window .preflight-counts-card .preflight-count-pill")
+      .count(),
+    7,
+    `${theme} ${scale}x preflight counts pills`,
+  );
+  assert.equal(
+    await page
+      .locator(".project-import-preflight-window .preflight-sources-pill .d-pill.is-success")
+      .count(),
+    1,
+    `${theme} ${scale}x preflight verified pill`,
+  );
+  assert.equal(
+    await page.locator(".project-import-preflight-window .preflight-attention").isHidden(),
+    true,
+    `${theme} ${scale}x preflight attention hidden when ready`,
+  );
   await dismiss(page, ".project-import-preflight-window", `${theme} ${scale}x preflight`);
 
   await openDirect(page, () => {

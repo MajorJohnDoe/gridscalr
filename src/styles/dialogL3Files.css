@@ -1,5 +1,5 @@
 /*
- * V5 L3a file-flow layouts (#679): drawing export.
+ * V5 L3a/L3b file-flow layouts (#679): drawing export and import preflight.
  * Token-only; shared V5 primitives live in dialog*.css.
  */
 
@@ -160,5 +160,109 @@
 
   .drawing-export-window .d-export-layers-head {
     flex-wrap: wrap;
+  }
+}
+
+/* L3b import preflight: V5 source table, notice, counts card and footer status. */
+
+.project-import-preflight-window .preflight-body {
+  gap: 12px;
+}
+
+.project-import-preflight-window .preflight-sources-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.project-import-preflight-window .preflight-sources-head {
+  margin-bottom: 0;
+}
+
+.project-import-preflight-window .preflight-sources-pill:empty {
+  display: none;
+}
+
+.project-import-preflight-window .preflight-sources-wrap {
+  overflow-x: auto;
+}
+
+.project-import-preflight-window .preflight-sources-table th.actions {
+  width: 1%;
+}
+
+.project-import-preflight-window .preflight-sources-table td.actions {
+  width: 1%;
+}
+
+.project-import-preflight-window .preflight-file {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.project-import-preflight-window .preflight-file .cell-main {
+  min-width: 0;
+}
+
+.project-import-preflight-window .preflight-file-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  color: var(--dialog-text-3);
+}
+
+.project-import-preflight-window .preflight-document-name {
+  color: var(--dialog-text);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.project-import-preflight-window .preflight-document-pages {
+  display: block;
+  max-width: 38ch;
+}
+
+.project-import-preflight-window .preflight-document-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.project-import-preflight-window .preflight-attention-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.project-import-preflight-window .preflight-notes {
+  gap: 6px;
+}
+
+.project-import-preflight-window .preflight-note,
+.project-import-preflight-window .preflight-unresolved {
+  margin: 0;
+}
+
+.project-import-preflight-window .preflight-counts-card .preflight-counts-row {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.project-import-preflight-window .preflight-count-pill {
+  font-variant-numeric: tabular-nums;
+}
+
+.project-import-preflight-window .preflight-summary {
+  max-width: 48ch;
+  line-height: 1.4;
+}
+
+@media (pointer: coarse) {
+  .project-import-preflight-window .preflight-counts-row {
+    gap: 8px;
   }
 }

@@ -441,7 +441,7 @@ try {
   const relinkChooser = page.waitForEvent("filechooser");
   await missingPreflight.getByRole("button", { name: /Relink/ }).click();
   await (await relinkChooser).setFiles(join(repoRoot, "fixtures", "industrial-plan.pdf"));
-  await missingPreflight.getByText("Verified").waitFor();
+  await missingPreflight.getByText("Verified", { exact: true }).waitFor();
   assert.match(
     await missingPreflight.locator(".preflight-summary").innerText(),
     /3 pages ready to import/,

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { t } from "../src/i18n";
 import { commitProjectImport, prepareProjectImport } from "../src/features/projectImport/model";
 import type {
   ImportDocumentOverride,
@@ -297,6 +298,8 @@ describe("import preflight relink dialog", () => {
     const row = [...document.querySelectorAll<HTMLLabelElement>("label.d-check")].find((label) =>
       label.textContent?.includes("Clear unresolved links"),
     );
+    expect(row?.classList.contains("preflight-clear-unresolved")).toBe(true);
+    expect(row?.textContent).toContain(t("projectImport.preflight.clearUnresolvedNote"));
     const input = row?.querySelector<HTMLInputElement>('input[type="checkbox"]');
     expect(input).toBeDefined();
     expect(input?.checked).toBe(false);
@@ -395,6 +398,141 @@ describe("import preflight relink dialog", () => {
     });
     expect(root.querySelector(".dlg-foot > .preflight-summary")).not.toBeNull();
     expect(summary()).toContain("3 pages ready to import");
+    expect(root.querySelector(".preflight-sources-table.d-table")).not.toBeNull();
+    expect(root.querySelector(".preflight-sources-pill .d-pill.is-success")?.textContent).toBe(
+      t("projectImport.preflight.allVerified"),
+    );
+    expect(root.querySelector<HTMLElement>(".preflight-attention")?.hidden).toBe(true);
+    expect(root.querySelector(".preflight-counts-card.d-card")).not.toBeNull();
+    expect(root.querySelectorAll(".preflight-count-pill")).toHaveLength(7);
+    expect(root.querySelector(".dlg-sub")?.textContent).toBe(
+      t("projectImport.preflight.subtitle", { pages: 3, source: source.name }),
+    );
+    footerButton("Cancel")?.click();
+    await expect(result).resolves.toEqual({ confirmed: false, clearUnresolved: false });
+  });
+
+  it("renders the V5 source table, attention notice and counts card without phantom controls", async () => {
+    const destination = destinationProject();
+    const source = sourceProject();
+    const documentId = source.documents[0].id;
+    const changed = snapshot(destination, source, {
+      importPages: [1, 2, 3],
+      skipped: [],
+      pageCounts: new Map([[documentId, 3]]),
+      mismatches: [
+        {
+          documentId,
+          name: source.documents[0].name,
+          checksum: true,
+          pageCount: false,
+          expectedPageCount: 3,
+          actualPageCount: 3,
+        },
+      ],
+    });
+    const result = projectImportPreflightDialog(changed);
+    await nextFrame();
+    const root = expectL3Shell(document.querySelector(".project-import-preflight-window"), {
+      className: "project-import-preflight-window",
+      archetype: "a-std",
+      footer: 2,
+    });
+    const table = root.querySelector<HTMLTableElement>(".preflight-sources-table.d-table");
+    expect(table).not.toBeNull();
+    expect(root.querySelector(".preflight-sources-wrap.d-table-wrap")?.contains(table!)).toBe(true);
+    const headers = [...table!.querySelectorAll("thead th")].map((cell) => cell.textContent);
+    expect(headers).toEqual([
+      t("projectImport.preflight.columnFile"),
+      t("projectImport.preflight.columnStatus"),
+      t("projectImport.preflight.pages"),
+      t("projectImport.preflight.columnActions"),
+    ]);
+    const row = root.querySelector<HTMLTableRowElement>("tr.preflight-document");
+    expect(row?.dataset.document).toBe(documentId);
+    expect(row?.querySelector(".preflight-file-icon svg")).not.toBeNull();
+    expect(row?.querySelector(".preflight-status")?.textContent).toBe(
+      t("projectImport.preflight.statusChecksum"),
+    );
+    expect(row?.querySelector(".preflight-document-pages")?.textContent).toContain("3 of 3");
+    expect(
+      row?.querySelector<HTMLButtonElement>('.preflight-action[data-action="confirm"]')
+        ?.textContent,
+    ).toBe(t("projectImport.preflight.confirmChanged"));
+    expect(root.querySelector(".preflight-sources-pill .d-pill.is-warn")?.textContent).toBe(
+      t("projectImport.preflight.attentionCount", { count: 1, total: 1 }),
+    );
+    const notice = root.querySelector(".preflight-attention .d-notice.is-warn");
+    expect(notice?.textContent).toContain(t("projectImport.preflight.noticeHeading", { count: 1 }));
+    expect(notice?.textContent).toContain(t("projectImport.preflight.blockedHint"));
+    const counts = root.querySelector(".preflight-counts-card.d-card");
+    expect(counts?.querySelectorAll(".preflight-count-pill")).toHaveLength(7);
+    expect(counts?.textContent).toContain(
+      t("projectImport.preflight.countPill", {
+        label: t("projectImport.preflight.pages"),
+        count: 3,
+      }),
+    );
+    // The mockup's checksum hash column, per-row Show/Compare links and summary
+    // disclosure have no model support and were not invented.
+    const buttonLabels = [...root.querySelectorAll("button")].map((button) =>
+      button.textContent?.trim(),
+    );
+    for (const phantom of ["Show", "Compare", "Show what will be created"]) {
+      expect(buttonLabels).not.toContain(phantom);
+    }
+    footerButton("Cancel")?.click();
+    await expect(result).resolves.toEqual({ confirmed: false, clearUnresolved: false });
+  });
+
+  it("disables source actions and the primary while a relink is pending", async () => {
+    const destination = destinationProject();
+    const source = sourceProject();
+    const documentId = source.documents[0].id;
+    const missing = snapshot(destination, source, {
+      importPages: [],
+      skipped: [1, 2, 3],
+      pageCounts: new Map(),
+      mismatches: [],
+    });
+    const ready = snapshot(destination, source, {
+      importPages: [1, 2, 3],
+      skipped: [],
+      pageCounts: new Map([[documentId, 3]]),
+      mismatches: [],
+    });
+    let finishRelink: (value: ImportPreflightSnapshot) => void = () => undefined;
+    const host: ImportPreflightRelinkHost = {
+      relink: vi.fn(
+        () =>
+          new Promise<ImportPreflightSnapshot>((resolve) => {
+            finishRelink = resolve;
+          }),
+      ),
+      unrelink: vi.fn(async () => missing),
+    };
+    const result = projectImportPreflightDialog(missing, host);
+    await nextFrame();
+
+    action("relink")?.click();
+    await flush();
+    expect(host.relink).toHaveBeenCalledWith(documentId);
+    expect(
+      [...document.querySelectorAll<HTMLButtonElement>(".preflight-action")].every(
+        (button) => button.disabled,
+      ),
+    ).toBe(true);
+    expect(footerButton("Import")?.disabled).toBe(true);
+
+    finishRelink(ready);
+    await flush();
+    expect(
+      [...document.querySelectorAll<HTMLButtonElement>(".preflight-action")].some(
+        (button) => button.disabled,
+      ),
+    ).toBe(false);
+    expect(footerButton("Import")?.disabled).toBe(false);
+    expect(summary()).toContain(t("projectImport.preflight.summaryReady", { pages: 3 }));
     footerButton("Cancel")?.click();
     await expect(result).resolves.toEqual({ confirmed: false, clearUnresolved: false });
   });

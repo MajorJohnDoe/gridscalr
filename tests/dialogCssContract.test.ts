@@ -144,14 +144,22 @@ describe("V5 dialog CSS contracts (#649)", () => {
     expect(controls).not.toContain("opacity: 0.85;");
   });
 
-  it("keeps the drawing export scoped to the V5 file-flow stylesheet", () => {
+  it("keeps the drawing export and import preflight scoped to the V5 file-flow stylesheet", () => {
     const files = read("src/styles/dialogL3Files.css");
     expect(block(files, ".drawing-export-window .d-export-summary")).toContain("position: sticky;");
     expect(block(files, ".drawing-export-window .d-export-summary")).toContain("top: 0;");
     expect(block(files, ".drawing-export-window .d-export-layer-list")).toContain(
       "max-height: 152px;",
     );
-    expect(files).not.toContain(".project-import-preflight-window");
+    expect(block(files, ".project-import-preflight-window .preflight-sources-wrap")).toContain(
+      "overflow-x: auto;",
+    );
+    expect(block(files, ".project-import-preflight-window .preflight-document-actions")).toContain(
+      "justify-content: flex-end;",
+    );
+    expect(block(files, ".project-import-preflight-window .preflight-summary")).toContain(
+      "max-width: 48ch;",
+    );
     const legacyDialogs = read("src/styles/dialogs.css");
     for (const selector of [
       ".export-form",
@@ -170,6 +178,26 @@ describe("V5 dialog CSS contracts (#649)", () => {
     expect(exportSource).toContain("v5Segmented");
     expect(exportSource).toContain("d-export-summary");
     expect(exportSource).not.toContain("export-layer-row");
+
+    const projectImportCss = read("src/styles/projectImport.css");
+    for (const selector of [
+      ".preflight-counts",
+      ".preflight-sources",
+      ".preflight-document-head",
+      ".preflight-summary",
+    ]) {
+      expect(projectImportCss, selector).not.toContain(selector);
+    }
+    expect(read("src/styles/dialogL3Compat.css")).not.toContain(".preflight-");
+    const tableSource = read("src/features/projectImport/preflightTable.ts");
+    expect(tableSource).toContain("preflight-sources-table");
+    expect(tableSource).toContain("preflight-counts-card");
+    expect(tableSource).toContain("v5Pill");
+    const preflightSource = read("src/features/projectImport/preflightUi.ts");
+    expect(preflightSource).toContain("preflight-summary");
+    expect(preflightSource).toContain("preflight-action");
+    expect(preflightSource).toContain("preflight-document");
+    expect(preflightSource).not.toContain("preflight-document-head");
   });
 
   it("keeps the line-type table/editor and I/O rail layouts scoped and token-only", () => {

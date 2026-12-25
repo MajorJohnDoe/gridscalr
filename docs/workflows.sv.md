@@ -568,7 +568,7 @@ Använd detta när samma ritningsset av misstag redigerades i två
 4. I väljaren markerar du det korrigerade bladet. En sida vars PDF har flyttats
    förblir markerbar och markeras **Filen saknas**; kontrollera dess sidnamn och
    objektsantal och importera den sedan.
-5. Granska antalet i **Förhandsgranskning av import** och listan **Källfiler**. Länka om
+5. Granska antalet i **Förhandsgranskning av import** och tabellen **Källfiler**. Länka om
    en saknad PDF med **Länka om…**; ersättningens sidantal och SHA-256-kontrollsumma
    verifieras. Om du vill ha de andra sidorna ändå tar **Hoppa över sidorna**
    bort det dokumentets valda sidor explicit. Om en fil skiljer sig väljer du

@@ -840,7 +840,7 @@ Källprojektet är skrivskyddat och ändras aldrig.
   enheter.
 - **Förkontroll:** innan något ändras visar GridScalr de sidor, objekt,
   dokument, kategorier, antalstyper, linjetyper och bildtillgångar som
-  kommer att läggas till. Listan **Källfiler** visar varje markerat dokument
+  kommer att läggas till. Tabellen **Källfiler** visar varje markerat dokument
   med dess verifierade tillstånd. En saknad PDF erbjuder **Länka om…**;
   ersättningen kontrolleras för läsbarhet, sidantal och SHA-256-kontrollsumma
   innan den används. Den erbjuder också **Hoppa över sidorna**, vilket är

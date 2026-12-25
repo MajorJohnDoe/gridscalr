@@ -184,21 +184,6 @@
   margin: 6px 0;
 }
 
-.preflight-section-title {
-  margin: 6px 0 0;
-}
-
-.preflight-document {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.preflight-document.is-missing,
-.preflight-document.is-changed {
-  border-color: var(--dialog-warn-line);
-}
-
 .toolchest-save-summary {
   display: flex;
   flex-direction: column;

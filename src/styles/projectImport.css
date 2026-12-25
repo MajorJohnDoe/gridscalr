@@ -109,27 +109,3 @@
 .project-import .page-import-thumb.is-preview-missing .page-import-placeholder {
   color: var(--warning);
 }
-
-/* Import preflight source list and commit summary. */
-.preflight-counts {
-  display: grid;
-  gap: 2px;
-}
-
-.preflight-sources {
-  display: grid;
-  gap: 6px;
-}
-
-.preflight-document-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.preflight-summary {
-  max-width: 48ch;
-  align-self: center;
-  line-height: 1.4;
-}
