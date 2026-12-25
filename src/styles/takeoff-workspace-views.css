@@ -1,0 +1,110 @@
+/*
+ * Unified takeoff workspace (Mängdningsarbetsyta), layer L2a: view body,
+ * mount points, neutral placeholder and responsive baseline. Tokens only.
+ */
+.tws-body {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+}
+
+.tws-view {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 284px minmax(0, 1fr) 344px;
+}
+
+.tws-view-definitions {
+  grid-template-columns: 240px minmax(0, 1fr);
+}
+
+.tws-view[hidden] {
+  display: none !important;
+}
+
+.tws-rail {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  border-right: 1px solid var(--dialog-border);
+  background: var(--dialog-side);
+}
+
+.tws-center {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--dialog-shell);
+}
+
+.tws-inspector {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  padding: 14px 14px 16px;
+  border-left: 1px solid var(--dialog-border);
+  background: var(--dialog-side);
+}
+
+.tws-viewbar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px 8px;
+  min-width: 0;
+}
+
+.tws-viewbar-title {
+  margin: 0;
+  color: var(--dialog-text);
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.tws-view-placeholder {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+
+.tws-view-placeholder .d-empty {
+  width: min(420px, 100%);
+}
+
+/* ---------- Responsive baseline ---------- */
+@media (max-width: 1439px) {
+  .tws-view {
+    grid-template-columns: 220px minmax(0, 1fr) 280px;
+  }
+
+  .tws-view-definitions {
+    grid-template-columns: 210px minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 1199px) {
+  .tws-view {
+    grid-template-columns: 188px minmax(0, 1fr);
+  }
+
+  .tws-view .tws-inspector {
+    display: none;
+  }
+
+  .tws-view-definitions {
+    grid-template-columns: 180px minmax(0, 1fr);
+  }
+
+  .tws-head {
+    gap: 8px;
+    padding: 0 10px;
+  }
+}

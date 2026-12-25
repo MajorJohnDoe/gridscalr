@@ -63,6 +63,7 @@ export interface ShellRefs {
   inspectorResizer: HTMLElement;
   canvasArea: HTMLElement;
   canvasHost: HTMLElement;
+  takeoffWorkspaceHost: HTMLElement;
   referencePane: HTMLElement;
   referenceHost: HTMLElement;
   splitResizer: HTMLElement;
@@ -308,6 +309,11 @@ export function createShell(root: HTMLElement): ShellRefs {
   const welcome = el("div", "welcome hidden");
   canvasHost.append(welcome);
 
+  // Top-level takeoff workspace view: the feature controller mounts here and
+  // toggles the drawing workspace off while it is open.
+  const takeoffWorkspaceHost = el("div", "takeoff-workspace-host");
+  takeoffWorkspaceHost.hidden = true;
+
   workspace.append(
     toolRail,
     dock,
@@ -365,7 +371,7 @@ export function createShell(root: HTMLElement): ShellRefs {
     statusLayer,
   );
 
-  shell.append(topbar, openPages, workspace, statusbar);
+  shell.append(topbar, openPages, workspace, takeoffWorkspaceHost, statusbar);
   root.append(shell);
 
   initPanelLayout({
@@ -435,6 +441,7 @@ export function createShell(root: HTMLElement): ShellRefs {
     inspectorResizer,
     canvasArea,
     canvasHost,
+    takeoffWorkspaceHost,
     referencePane,
     referenceHost,
     splitResizer,
