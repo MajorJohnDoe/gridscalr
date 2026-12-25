@@ -107,8 +107,14 @@ export function addRepairSection(body: HTMLElement, options: DoctorRepairSection
   };
   const counts = state.run.plan.counts;
 
-  body.append(el("h3", "d-section-title", t("projectIntegrity.repair.title")));
-  body.append(el("p", "d-lead", t("projectIntegrity.repair.intro")));
+  const head = el("div", "d-head-row doctor-head-row");
+  const titles = el("div");
+  titles.append(
+    el("h3", "d-section-title", t("projectIntegrity.repair.title")),
+    el("p", "d-lead", t("projectIntegrity.repair.intro")),
+  );
+  head.append(titles);
+  body.append(head);
 
   const filters = el("div", "d-toolbar doctor-filters");
   addSelect(
@@ -160,7 +166,7 @@ export function addRepairSection(body: HTMLElement, options: DoctorRepairSection
   body.append(filters);
 
   const shown = el("p", "d-hint");
-  const issueList = el("div", "d-list doctor-issue-list");
+  const issueList = el("div", "d-card doctor-issue-list");
   body.append(shown, issueList);
 
   const repairList = el("div", "d-card d-card-pad d-check-row-stack doctor-repair-list");
@@ -230,12 +236,14 @@ export function addRepairSection(body: HTMLElement, options: DoctorRepairSection
     });
     issueList.replaceChildren();
     if (!visible.length) {
-      issueList.append(el("p", "d-empty-inline", t("projectIntegrity.repair.filter.none")));
+      issueList.append(
+        el("p", "d-card-pad d-empty-inline", t("projectIntegrity.repair.filter.none")),
+      );
     }
     for (const issue of visible) {
-      const row = el("div", "d-list-row doctor-issue-row");
+      const row = el("div", "d-row doctor-issue-row");
       row.dataset.issueCode = issue.code;
-      row.append(el("span", "d-grow", issueMessage(issue)));
+      row.append(el("span", "d-row-text doctor-issue-message", issueMessage(issue)));
       issueList.append(row);
     }
     const shownRepairs = doctorShownRepairs(options.issues, state.filter);
@@ -281,9 +289,9 @@ export function addRepairSection(body: HTMLElement, options: DoctorRepairSection
     }
     const rows = el("div", "d-list doctor-change-list");
     for (const change of run.plan.changes.slice(0, MAX_PREVIEW_ROWS)) {
-      const row = el("div", "d-list-row doctor-change-row");
+      const row = el("div", "d-row doctor-change-row");
       row.append(
-        el("span", "doctor-change-label", changeText(change)),
+        el("span", "d-row-text doctor-change-label", changeText(change)),
         el("span", "doctor-change-reason", issueReasonText(change.reason)),
       );
       rows.append(row);

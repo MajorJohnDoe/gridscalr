@@ -124,7 +124,10 @@ describe("L4 project doctor parity (#649)", () => {
     expect(panels.filter((panel) => !panel.hidden)).toHaveLength(1);
     expect(root.querySelector(".d-notice.is-success")?.textContent).toContain("2");
     const projectPanel = panels[0];
-    expect(projectPanel.textContent).toContain(
+    expect(projectPanel.querySelector(".d-head-row .d-section-title")?.textContent).toBe(
+      t("projectIntegrity.doctor.tabProject"),
+    );
+    expect(projectPanel.querySelector(".d-head-row .d-lead")?.textContent).toContain(
       t("projectIntegrity.doctor.summary", {
         errors: issues.filter((entry) => entry.severity === "error").length,
         warnings: issues.filter((entry) => entry.severity === "warning").length,
@@ -132,6 +135,7 @@ describe("L4 project doctor parity (#649)", () => {
         items: project.layers.reduce((total, layer) => total + layer.items.length, 0),
       }),
     );
+    expect(projectPanel.querySelector(".d-notice.is-success")?.textContent).toContain("2");
     expect(button(root, t("projectIntegrity.doctor.open"))?.classList.contains("is-danger")).toBe(
       true,
     );
@@ -146,7 +150,7 @@ describe("L4 project doctor parity (#649)", () => {
     tabs[1].click();
     expect(panels[1].hidden).toBe(false);
     expect(panels[0].hidden).toBe(true);
-    expect(panels[1].textContent).toContain(
+    expect(panels[1].querySelector(".d-head-row .d-lead")?.textContent).toBe(
       t("projectIntegrity.sources.summary", {
         missing: 1,
         changed: 0,
@@ -154,7 +158,17 @@ describe("L4 project doctor parity (#649)", () => {
         unused: 1,
       }),
     );
+    const sourceTable = panels[1].querySelector(".d-table.doctor-sources-table");
+    expect(sourceTable?.querySelector("thead")?.textContent).toContain(
+      t("projectIntegrity.sources.colSource"),
+    );
+    expect(sourceTable?.querySelector("thead")?.textContent).toContain(
+      t("projectIntegrity.sources.colActions"),
+    );
     expect(panels[1].querySelectorAll(".doctor-source-row")).toHaveLength(1);
+    expect(panels[1].querySelector(".doctor-source-row .d-pill")?.textContent).toBe(
+      t("projectIntegrity.sources.state.missing"),
+    );
     expect(panels[1].querySelector(".doctor-source-actions .d-btn")?.textContent).toBe(
       t("projectIntegrity.sources.relink"),
     );
@@ -164,6 +178,15 @@ describe("L4 project doctor parity (#649)", () => {
     );
     tabs[2].click();
     expect(panels[2].hidden).toBe(false);
+    expect(panels[2].querySelector(".d-head-row .d-section-title")?.textContent).toBe(
+      t("projectIntegrity.load.title"),
+    );
+    const loadRows = [
+      ...panels[2].querySelectorAll<HTMLElement>(".doctor-load-list .doctor-load-row"),
+    ];
+    expect(loadRows).toHaveLength(2);
+    expect(loadRows[0].classList.contains("is-warn")).toBe(true);
+    expect(loadRows[1].classList.contains("is-success")).toBe(true);
     expect(panels[2].textContent).toContain(
       t("projectIntegrity.load.dropped", { count: 2, code: "droppedFieldDefinition" }),
     );
@@ -172,8 +195,17 @@ describe("L4 project doctor parity (#649)", () => {
     );
     tabs[3].click();
     expect(panels[3].hidden).toBe(false);
+    expect(panels[3].querySelector(".d-head-row .d-section-title")?.textContent).toBe(
+      t("projectIntegrity.repair.title"),
+    );
+    expect(panels[3].querySelector(".doctor-issue-list.d-card")).not.toBeNull();
+    expect(panels[3].querySelectorAll(".doctor-issue-row[data-issue-code]").length).toBeGreaterThan(
+      0,
+    );
     expect(panels[3].querySelectorAll(".doctor-repair-row")).toHaveLength(repairs.length);
-    expect(panels[3].querySelector(".doctor-preview")).not.toBeNull();
+    const preview = panels[3].querySelector(".doctor-preview.d-card");
+    expect(preview).not.toBeNull();
+    expect(preview?.querySelectorAll(".doctor-change-row").length).toBeGreaterThan(0);
     expect(button(panels[3], t("projectIntegrity.repair.apply"))?.disabled).toBe(false);
 
     footerButton(root, t("common.cancel"))!.click();
@@ -195,6 +227,11 @@ describe("L4 project doctor parity (#649)", () => {
       footer: 4,
     });
     const readonlyPanels = [...readonlyRoot.querySelectorAll<HTMLElement>('[role="tabpanel"]')];
+    const issueCard = readonlyPanels[0].querySelector(".doctor-issue-card.d-card");
+    expect(
+      issueCard?.querySelectorAll(".doctor-issue-row[data-issue-code]").length,
+    ).toBeGreaterThan(0);
+    expect(issueCard?.querySelector(".doctor-issue-thumb")).not.toBeNull();
     expect(readonlyPanels[2].textContent).toContain(t("projectIntegrity.load.empty"));
     expect(readonlyPanels[1].textContent).toContain(t("projectIntegrity.sources.unchecked"));
     expect(readonlyPanels[3].textContent).toContain(t("projectIntegrity.repair.none"));

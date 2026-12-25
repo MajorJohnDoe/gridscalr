@@ -14,8 +14,10 @@ implementation in `src/styles/dialogPrimitives.css`, `dialogActions.css`,
 `dialogStatus.css`, `dialogNavigation.css`, `dialogPatterns.css`,
 `dialogDetails.css`, `dialogWorkspacePatterns.css` and
 `dialogWorkspaceGallery.css`, with feature-layer layouts in `dialogL3.css`/`dialogL3Pieces.css`,
-`dialogL3Schematics.css`, `dialogL3Files.css`, `dialogL3Compat.css`,
-`dialogL4.css` and `dialogL4Pieces.css`. Legacy `.modal` styles remain
+`dialogL3Schematics.css`, `dialogL3Files.css` (drawing export, import
+preflight and package destination path), `dialogL3Compat.css`,
+`dialogL4.css` and `dialogL4Pieces.css` (Help markdown/About, project doctor
+cards, source table and load rows). Legacy `.modal` styles remain
 compatibility fallback for non-inventory surfaces until they move onto `.dlg`
 and the `.d-*` primitives.
 

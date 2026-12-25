@@ -552,8 +552,22 @@ describe("doctor source section rendering", () => {
     const { body, requests } = render(true);
 
     expect(body.textContent).toContain("Sources");
-    expect(body.textContent).toContain("Plan.pdf — reference, missing");
-    expect(body.textContent).toContain("Upper.pdf — reference, available");
+    const rows = [...body.querySelectorAll<HTMLTableRowElement>(".doctor-source-row")];
+    expect(rows).toHaveLength(2);
+    expect(rows[0].querySelector(".doctor-source-name")?.textContent).toBe("Plan.pdf");
+    expect(rows[0].querySelector(".doctor-source-storage")?.textContent).toBe(
+      t("projectIntegrity.sources.storage.reference"),
+    );
+    expect(rows[0].querySelector(".d-pill")?.textContent).toBe(
+      t("projectIntegrity.sources.state.missing"),
+    );
+    expect(rows[1].querySelector(".doctor-source-name")?.textContent).toBe("Upper.pdf");
+    expect(rows[1].querySelector(".d-pill")?.textContent).toBe(
+      t("projectIntegrity.sources.state.ok"),
+    );
+    expect(body.querySelector(".doctor-sources-table thead")?.textContent).toContain(
+      t("projectIntegrity.sources.colSource"),
+    );
     expect(body.textContent).toContain("Unused-bbbbbbbb.pdf (100 B)");
     expect(body.textContent).toContain("2 unused file(s)");
     const boxes = body.querySelectorAll<HTMLInputElement>("input[data-orphan-index]");

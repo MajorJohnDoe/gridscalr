@@ -70,6 +70,11 @@ async function runThemeScale(page, theme, scale) {
 
   const doctor = await openProjectDoctorDialog(page);
   reports.doctor = await inspectDialog(page, ".project-doctor-dialog", `${prefix} Project doctor`);
+  assert.equal(
+    await doctor.locator(".doctor-panel .doctor-head-row").count(),
+    4,
+    `${prefix} Project doctor head rows`,
+  );
   await cycleTabs(doctor, 4, `${prefix} Project doctor`);
   await dismiss(page, ".project-doctor-dialog", `${prefix} Project doctor`);
 
