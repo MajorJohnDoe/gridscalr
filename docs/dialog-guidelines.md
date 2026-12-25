@@ -13,10 +13,11 @@ implementation in `src/styles/dialogPrimitives.css`, `dialogActions.css`,
 `dialogControls.css`, `dialogChoices.css`, `dialogCards.css`,
 `dialogStatus.css`, `dialogNavigation.css`, `dialogPatterns.css`,
 `dialogDetails.css`, `dialogWorkspacePatterns.css` and
-`dialogWorkspaceGallery.css`, with feature-layer layouts in
-`dialogL3.css`/`dialogL3Pieces.css` and `dialogL4.css`/`dialogL4Pieces.css`.
-Legacy `.modal` styles remain compatibility fallback for non-inventory
-surfaces until they move onto `.dlg` and the `.d-*` primitives.
+`dialogWorkspaceGallery.css`, with feature-layer layouts in `dialogL3.css`/`dialogL3Pieces.css`,
+`dialogL3Schematics.css`, `dialogL3Files.css`, `dialogL3Compat.css`,
+`dialogL4.css` and `dialogL4Pieces.css`. Legacy `.modal` styles remain
+compatibility fallback for non-inventory surfaces until they move onto `.dlg`
+and the `.d-*` primitives.
 
 [ADR 0017](adr/0017-movable-non-modal-dialogs.md) remains authoritative for
 **behaviour**: every dialog with a close control is a movable, non-modal desktop

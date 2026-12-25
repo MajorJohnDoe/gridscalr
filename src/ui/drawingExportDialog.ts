@@ -1,5 +1,5 @@
 import { t } from "../i18n";
-import { openDlg } from "../features/dialogHost";
+import { openDlg, v5ChoiceGroup, v5Notice, v5Segmented, v5Stack } from "../features/dialogHost";
 import {
   cropAreaPercent,
   formatPageList,
@@ -11,7 +11,8 @@ import type { LayerKind } from "../model/types";
 import { formatNumber } from "../model/units";
 import { closeActiveModal } from "./dialogs";
 import { el } from "./dom";
-import { exportCheckbox, exportRadio } from "./exportControls";
+import { icon } from "./icons";
+import { exportCheckbox } from "./exportControls";
 
 export interface DrawingExportLayer {
   id: string;
@@ -55,8 +56,7 @@ export function drawingExportDialog(
       : initialIsAll
         ? "all"
         : "range";
-  let rangeText =
-    pageMode === "range" ? formatPageList(initialPages.length ? initialPages : [currentPage]) : "";
+  const initialRange = formatPageList(initialPages.length ? initialPages : [currentPage]);
   let areaMode: "whole" | "crop" = options.initialAreaMode ?? (initial.crop ? "crop" : "whole");
   let crop: NormalizedCrop | undefined = initial.crop ? { ...initial.crop } : undefined;
   const selectedLayers = new Set(
@@ -69,85 +69,126 @@ export function drawingExportDialog(
   let includeLegend = initial.includeLegend;
   let primary: HTMLButtonElement | null = null;
 
-  const body = el("div", "d-stack export-form");
-  const layout = el("div", "export-layout d-export-layout");
-  const main = el("div", "export-main");
-  const summaryAside = el("aside", "export-summary d-export-summary");
+  const body = v5Stack();
+  const layout = el("div", "d-export-layout");
+  const main = el("div", "d-export-main");
+  const summaryAside = el("aside", "d-export-summary");
   summaryAside.setAttribute("aria-label", t("dialogs.export.summary"));
   layout.append(main, summaryAside);
   body.append(layout);
 
-  const areaSection = el("section", "export-section d-card d-card-pad");
-  areaSection.append(el("h3", "export-section-title d-section-title", t("dialogs.export.area")));
-  const areaRadios = el("div", "export-radio-group");
-  const radioName = `drawing-export-area-${Date.now()}`;
-  const wholeRadio = exportRadio(radioName, t("dialogs.export.whole"), areaMode === "whole");
-  const cropRadio = exportRadio(radioName, t("dialogs.export.crop"), areaMode === "crop");
-  areaRadios.append(wholeRadio.row, cropRadio.row);
-  areaSection.append(areaRadios);
+  const sectionHead = (title: string, className: string): HTMLElement => {
+    const head = el("div", `d-head-row ${className}`);
+    head.append(el("h3", "d-section-title", title));
+    return head;
+  };
 
-  const cropDetail = el("p", "d-hint export-note");
-  const cropButtons = el("div", "d-inline export-actions-row");
+  const areaSection = el("section", "d-export-section d-export-area");
+  const areaHead = sectionHead(t("dialogs.export.area"), "d-export-area-head");
+  const areaActions = el("div", "d-inline d-export-area-actions");
   const drawAreaButton = el("button", "d-btn is-small", t("dialogs.export.drawArea"));
   drawAreaButton.type = "button";
   drawAreaButton.dataset.exportCrop = "true";
   const clearAreaButton = el("button", "d-btn is-small is-ghost", t("common.clear"));
   clearAreaButton.type = "button";
-  cropButtons.append(drawAreaButton, clearAreaButton);
-  areaSection.append(cropDetail, cropButtons);
+  areaActions.append(drawAreaButton, clearAreaButton);
+  areaHead.append(areaActions);
+  const areaChoices = v5ChoiceGroup<"whole" | "crop">(
+    `drawing-export-area-${Date.now()}`,
+    [
+      {
+        value: "whole",
+        title: t("dialogs.export.whole"),
+        note: t("dialogs.export.wholeNote"),
+        icon: "file",
+      },
+      {
+        value: "crop",
+        title: t("dialogs.export.crop"),
+        note: t("dialogs.export.cropNote"),
+        icon: "target",
+      },
+    ],
+    areaMode,
+    (value) => {
+      areaMode = value;
+      update();
+    },
+    {
+      ariaLabel: t("dialogs.export.area"),
+      className: "d-choice-grid d-mb10 d-export-area-choices",
+    },
+  );
+  const cropDetail = el("p", "d-hint d-export-crop-detail");
+  areaSection.append(areaHead, areaChoices.element, cropDetail);
   main.append(areaSection);
 
-  const pagesSection = el("section", "export-section d-card d-card-pad");
-  pagesSection.append(el("h3", "export-section-title d-section-title", t("dialogs.export.pages")));
-  const pageRadios = el("div", "export-radio-group");
-  const currentRadio = exportRadio(
-    radioName + "-pages",
-    t("dialogs.export.currentPage", { page: currentPage }),
-    pageMode === "current",
+  const pagesSection = el("section", "d-export-section d-export-pages");
+  const pagesHead = sectionHead(t("dialogs.export.pages"), "d-export-pages-head");
+  pagesHead.append(
+    el(
+      "span",
+      "d-tiny d-muted d-export-pages-count",
+      t("dialogs.export.pagesInProject", { count: pageCount }),
+    ),
   );
-  const allRadio = exportRadio(
-    radioName + "-pages",
-    t("dialogs.export.allPages", { count: pageCount }),
-    pageMode === "all",
-  );
-  const rangeRadio = exportRadio(
-    radioName + "-pages",
-    t("dialogs.export.range"),
-    pageMode === "range",
-  );
-  pageRadios.append(currentRadio.row, allRadio.row, rangeRadio.row);
-  pagesSection.append(pageRadios);
-
-  const rangeField = el("label", "d-field export-range-field");
-  rangeField.append(el("span", "d-label", t("dialogs.export.pageRange")));
-  const rangeInput = el("input", "d-input");
+  const rangeId = `drawing-export-range-${Date.now()}`;
+  const rangeLabel = el("label", "d-sr", t("dialogs.export.pageRange"));
+  rangeLabel.htmlFor = rangeId;
+  const rangeInput = el("input", "d-input d-export-range-input") as HTMLInputElement;
+  rangeInput.id = rangeId;
   rangeInput.type = "text";
   rangeInput.placeholder = t("dialogs.export.rangePlaceholder");
-  rangeInput.value = rangeText;
-  rangeField.append(rangeInput);
+  rangeInput.value = pageMode === "range" ? initialRange : "";
   const rangeError = el("p", "d-error");
   rangeError.setAttribute("role", "alert");
   rangeError.hidden = true;
-  rangeField.append(rangeError);
-  pagesSection.append(rangeField);
+  const rangeField = el("div", "d-field d-export-range-field");
+  rangeField.append(rangeLabel, rangeInput, rangeError);
+  const pageSeg = v5Segmented<"current" | "all" | "range">(
+    t("dialogs.export.pages"),
+    [
+      {
+        value: "current",
+        label: t("dialogs.export.currentPage", { page: currentPage }),
+      },
+      { value: "all", label: t("dialogs.export.allPages", { count: pageCount }) },
+      { value: "range", label: t("dialogs.export.range") },
+    ],
+    pageMode,
+    (value) => {
+      const previous = pageMode;
+      pageMode = value;
+      if (value === "range" && !rangeInput.value.trim()) {
+        rangeInput.value = formatPageList(previous === "all" ? allPages : [currentPage]);
+      }
+      update();
+    },
+  );
+  const pageRow = el("div", "d-inline d-export-page-row");
+  pageRow.append(pageSeg.element, rangeField);
+  pagesSection.append(pagesHead, pageRow);
   main.append(pagesSection);
 
-  const layerSection = el("section", "export-section d-card d-card-pad");
-  const layerHead = el("div", "export-section-head");
-  layerHead.append(el("h3", "export-section-title d-section-title", t("dialogs.export.layers")));
-  const layerActions = el("div", "d-inline export-actions-row");
+  const layerSection = el("section", "d-export-section d-export-layers");
+  const layerHead = sectionHead(t("dialogs.export.layers"), "d-export-layers-head");
+  const layerTools = el("div", "d-inline d-export-layers-tools");
+  const layerCount = el("span", "d-tiny d-muted d-export-layer-count");
+  const layerActions = el("div", "d-inline d-export-layer-actions");
   const selectAll = el("button", "d-btn is-small is-ghost", t("dialogs.export.selectAll"));
   selectAll.type = "button";
   const clearAll = el("button", "d-btn is-small is-ghost", t("common.clear"));
   clearAll.type = "button";
   layerActions.append(selectAll, clearAll);
-  layerHead.append(layerActions);
-  layerSection.append(layerHead);
-  const layerList = el("div", "export-layer-list");
+  layerTools.append(layerCount, layerActions);
+  layerHead.append(layerTools);
+  const layerCard = el("div", "d-card d-export-layer-card");
+  const layerPad = el("div", "d-card-pad d-export-layer-pad");
+  const layerList = el("div", "d-export-layer-list");
   const layerInputs = new Map<string, HTMLInputElement>();
   for (const layer of layers) {
-    const row = el("label", `d-check export-layer-row${layer.visible ? "" : " is-disabled"}`);
-    const input = el("input");
+    const row = el("label", `d-layer-row${layer.visible ? "" : " is-disabled"}`);
+    const input = el("input") as HTMLInputElement;
     input.type = "checkbox";
     input.checked = layer.visible && selectedLayers.has(layer.id);
     input.disabled = !layer.visible;
@@ -157,16 +198,22 @@ export function drawingExportDialog(
       update();
     });
     layerInputs.set(layer.id, input);
-    const swatch = el("span", "d-swatch export-layer-swatch");
-    swatch.style.background = layer.color;
-    row.append(input, swatch, el("span", "d-grow export-layer-name", layer.name));
+    const swatch = el("span", "d-swatch d-export-layer-swatch");
+    swatch.setAttribute("aria-hidden", "true");
+    swatch.style.setProperty("--layer-color", layer.color);
+    row.append(input, swatch, el("span", "d-grow d-export-layer-name", layer.name));
     if (!layer.visible) {
-      row.append(el("span", "d-pill is-neutral export-hidden-tag", t("common.hidden")));
+      row.append(el("span", "d-pill is-neutral d-export-layer-hidden", t("common.hidden")));
     }
     layerList.append(row);
   }
-  layerSection.append(layerList);
-  layerSection.append(el("p", "d-hint export-note", t("dialogs.export.layersNote")));
+  layerPad.append(layerList);
+  layerCard.append(layerPad);
+  layerSection.append(
+    layerHead,
+    layerCard,
+    el("p", "d-hint d-export-layers-note", t("dialogs.export.layersNote")),
+  );
   let includeOcg = initial.includeOcg === true;
   const ocgCheck = exportCheckbox(t("dialogs.export.ocg"), t("dialogs.export.ocgNote"), includeOcg);
   ocgCheck.input.addEventListener("change", () => {
@@ -175,10 +222,8 @@ export function drawingExportDialog(
   });
   main.append(layerSection);
 
-  const optionsSection = el("section", "export-section d-card d-card-pad");
-  optionsSection.append(
-    el("h3", "export-section-title d-section-title", t("dialogs.export.content")),
-  );
+  const optionsSection = el("section", "d-export-section d-export-content");
+  const contentHead = sectionHead(t("dialogs.export.content"), "d-export-content-head");
   const labelsCheck = exportCheckbox(
     t("dialogs.export.labels"),
     t("dialogs.export.labelsNote"),
@@ -216,12 +261,14 @@ export function drawingExportDialog(
     includeAnnotations = annotationsCheck.input.checked;
     update();
   });
-  optionsSection.append(labelsCheck.row, calibrationCheck.row, legendCheck.row);
+  const contentList = el("div", "d-stack d-export-content-list");
+  contentList.append(labelsCheck.row, calibrationCheck.row, legendCheck.row);
+  optionsSection.append(contentHead, contentList);
   main.append(optionsSection);
 
-  const advanced = el("details", "export-advanced d-card");
+  const advanced = el("details", "d-card d-export-advanced");
   advanced.append(
-    el("summary", "export-advanced-summary d-label", t("dialogs.export.advanced")),
+    el("summary", "d-label d-export-advanced-summary", t("dialogs.export.advanced")),
     ocgCheck.row,
     annotationsCheck.row,
   );
@@ -229,34 +276,47 @@ export function drawingExportDialog(
 
   const summaryRows = new Map<string, HTMLElement>();
   const summaryRow = (keyName: string, label: string): HTMLElement => {
-    const row = el("div", "export-summary-row d-export-summary-row");
-    const value = el("b", "export-summary-value");
+    const row = el("div", "d-export-summary-row");
+    const value = el("b", "d-export-summary-value");
     row.append(el("span", "", label), value);
     summaryRows.set(keyName, value);
     return row;
   };
-  const summaryFile = el("div", "export-summary-file");
-  const summaryWarning = el("p", "export-summary-warning d-notice is-warn");
+  const summaryFileRow = options.fileName ? summaryRow("file", t("dialogs.export.fileName")) : null;
+  if (summaryFileRow && options.fileName) {
+    const value = summaryRows.get("file")!;
+    value.classList.add("d-export-summary-file");
+    value.title = options.fileName;
+  }
+  const summaryWarning = el("div", "d-notice is-warn d-export-summary-warning");
   summaryWarning.setAttribute("role", "status");
+  const warningIcon = el("span");
+  warningIcon.setAttribute("aria-hidden", "true");
+  warningIcon.innerHTML = icon("warning", 16);
+  const warningText = el("span");
+  summaryWarning.append(warningIcon, warningText);
+  const summaryVisibility = v5Notice(
+    "info",
+    t("dialogs.export.visibilityNote"),
+    "d-export-visibility-note",
+  );
   const visibleLayerCount = layers.filter((layer) => layer.visible).length;
   summaryAside.append(
-    el("h3", "export-summary-title d-section-title", t("dialogs.export.summary")),
+    el("h3", "d-section-title d-export-summary-title", t("dialogs.export.summary")),
+  );
+  if (summaryFileRow) summaryAside.append(summaryFileRow);
+  summaryAside.append(
     summaryRow("pages", t("dialogs.export.summaryPages")),
+    summaryRow("area", t("dialogs.export.area")),
     summaryRow("layers", t("dialogs.export.summaryLayers")),
     summaryRow("labels", t("dialogs.export.labels")),
     summaryRow("calibration", t("dialogs.export.calibration")),
     summaryRow("legend", t("dialogs.export.legend")),
     summaryRow("ocg", t("dialogs.export.ocg")),
     summaryRow("annotations", t("dialogs.export.annotations")),
+    summaryWarning,
+    summaryVisibility,
   );
-  if (options.fileName) {
-    summaryAside.append(
-      el("span", "export-summary-file-label d-label", t("dialogs.export.fileName")),
-    );
-    summaryFile.title = options.fileName;
-    summaryAside.append(summaryFile);
-  }
-  summaryAside.append(summaryWarning);
 
   const onOff = (on: boolean): string => t(on ? "dialogs.export.on" : "dialogs.export.off");
   const updateSummary = () => {
@@ -264,6 +324,9 @@ export function drawingExportDialog(
     summaryRows.get("pages")!.textContent = t("dialogs.export.summaryPagesCount", {
       count: selectedPageNumbers().length,
     });
+    summaryRows.get("area")!.textContent = t(
+      areaMode === "crop" ? "dialogs.export.crop" : "dialogs.export.whole",
+    );
     summaryRows.get("layers")!.textContent = t("dialogs.export.layersSelected", {
       selected,
       total: visibleLayerCount,
@@ -277,14 +340,18 @@ export function drawingExportDialog(
       includeOcg ? "dialogs.export.ocgOn" : "dialogs.export.ocgOff",
     );
     summaryRows.get("annotations")!.textContent = onOff(includeAnnotations);
-    if (options.fileName) summaryFile.textContent = options.fileName;
+    if (options.fileName) summaryRows.get("file")!.textContent = options.fileName;
+    layerCount.textContent = t("dialogs.export.layersSelectedCount", {
+      selected,
+      total: visibleLayerCount,
+    });
     summaryWarning.hidden = selected > 0;
-    summaryWarning.textContent = selected > 0 ? "" : t("dialogs.export.noLayersWarning");
+    warningText.textContent = selected > 0 ? "" : t("dialogs.export.noLayersWarning");
   };
 
-  const syncAreaRadios = () => {
-    wholeRadio.input.checked = areaMode === "whole";
-    cropRadio.input.checked = areaMode === "crop";
+  const syncArea = () => {
+    areaChoices.setValue(areaMode);
+    cropDetail.hidden = !crop && areaMode !== "crop";
     cropDetail.textContent = crop
       ? t("dialogs.export.cropPercent", {
           width: formatNumber(crop.width * 100, 1),
@@ -297,21 +364,16 @@ export function drawingExportDialog(
     drawAreaButton.textContent = crop
       ? t("dialogs.export.redrawArea")
       : t("dialogs.export.drawArea");
-    cropDetail.hidden = areaMode !== "crop";
-    cropButtons.hidden = areaMode !== "crop";
   };
 
-  const syncPageRadios = () => {
-    currentRadio.input.checked = pageMode === "current";
-    allRadio.input.checked = pageMode === "all";
-    rangeRadio.input.checked = pageMode === "range";
-    rangeField.hidden = pageMode !== "range";
+  const syncPages = () => {
+    pageSeg.setValue(pageMode);
   };
 
   const selectedPageNumbers = (): number[] => {
     if (pageMode === "current") return [currentPage];
     if (pageMode === "all") return [...allPages];
-    return parsePageRange(rangeText || rangeInput.value, pageCount).pages;
+    return parsePageRange(rangeInput.value, pageCount).pages;
   };
 
   const rangeValidation = (): string | null => {
@@ -343,9 +405,8 @@ export function drawingExportDialog(
   };
 
   const update = () => {
-    rangeText = rangeInput.value;
-    syncAreaRadios();
-    syncPageRadios();
+    syncArea();
+    syncPages();
     const range = rangeValidation();
     rangeError.hidden = !range;
     rangeError.textContent = range ?? "";
@@ -355,7 +416,7 @@ export function drawingExportDialog(
       primary.title = error ?? t("dialogs.export.primaryTitle");
     }
     legendCheck.row.title = "";
-    const legendNote = legendCheck.row.querySelector<HTMLElement>(".export-check-note");
+    const legendNote = legendCheck.row.querySelector<HTMLElement>("small");
     if (legendNote) {
       legendNote.textContent = includeLegend
         ? t("dialogs.export.legendWithPages", { count: selectedPageNumbers().length })
@@ -364,26 +425,6 @@ export function drawingExportDialog(
     updateSummary();
   };
 
-  wholeRadio.input.addEventListener("change", () => {
-    areaMode = "whole";
-    update();
-  });
-  cropRadio.input.addEventListener("change", () => {
-    areaMode = "crop";
-    update();
-  });
-  currentRadio.input.addEventListener("change", () => {
-    pageMode = "current";
-    update();
-  });
-  allRadio.input.addEventListener("change", () => {
-    pageMode = "all";
-    update();
-  });
-  rangeRadio.input.addEventListener("change", () => {
-    pageMode = "range";
-    update();
-  });
   rangeInput.addEventListener("input", () => {
     pageMode = "range";
     update();

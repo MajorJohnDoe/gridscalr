@@ -70,6 +70,7 @@ import "./styles/toolChestManagerStorage.css";
 import "./styles/dialogL3.css";
 import "./styles/dialogL3Pieces.css";
 import "./styles/dialogL3Schematics.css";
+import "./styles/dialogL3Files.css";
 import "./styles/dialogL3Compat.css";
 import "./styles/dialogL4.css";
 import "./styles/dialogL4Pieces.css";

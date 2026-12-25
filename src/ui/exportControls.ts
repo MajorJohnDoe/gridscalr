@@ -1,21 +1,4 @@
-import { el } from "./dom";
-
-export function exportRadio(
-  name: string,
-  label: string,
-  checked: boolean,
-): {
-  row: HTMLElement;
-  input: HTMLInputElement;
-} {
-  const row = el("label", "d-check export-radio");
-  const input = el("input");
-  input.type = "radio";
-  input.name = name;
-  input.checked = checked;
-  row.append(input, el("span", "", label));
-  return { row, input };
-}
+import { v5Check } from "../features/dialogHost";
 
 export function exportCheckbox(
   label: string,
@@ -25,12 +8,6 @@ export function exportCheckbox(
   row: HTMLElement;
   input: HTMLInputElement;
 } {
-  const row = el("label", "d-check export-check");
-  const input = el("input");
-  input.type = "checkbox";
-  input.checked = checked;
-  const text = el("span", "export-check-text");
-  text.append(el("strong", "", label), el("span", "export-check-note", note));
-  row.append(input, text);
-  return { row, input };
+  const check = v5Check(label, checked, () => undefined, { help: note });
+  return { row: check.element, input: check.input };
 }

@@ -230,6 +230,8 @@ src/
   report/markupCsv.ts    visible markup CSV serialization
   ui/                    top menu, sidebar, page/layer lists, Markups panel, context bar, inspector, status bar
   ui/dialogs.ts         project calibration, manual-scale and recovery dialogs; re-exports the shared dialog host prompts
+  ui/drawingExportDialog.ts shared V5 drawing export dialog for PDF, e-mail and print
+  ui/exportControls.ts  V5 checkbox helper for the drawing export dialog
   styles/tokens.css      theme token contract and semantic aliases
   styles/themes/         steel default, medium grey, light green, light grey, dark grey, navy and slate palettes plus chrome overrides (jade and graphite files remain dormant)
   theme/theme.ts         theme preference resolution, application and System-mode watching
@@ -239,7 +241,7 @@ src/
   styles/panels.css      inspector, layers, pages, status bar and popover menu
   styles/listDrag.css    shared row-drag insertion line and held-row state
   styles/dialogs.css     dialogs, menus, forms, quantities and preferences
-  styles/dialogSurfaces.css drawing export summary and Order quantity surfaces split out of dialogs.css
+  styles/dialogSurfaces.css Order quantity surfaces split out of dialogs.css
   styles/dialogPrimitives.css V5 shared .dlg shell, header, tabs, body and footer
   styles/dialogActions.css V5 .d-btn hierarchy, links, typography and utility helpers
   styles/dialogControls.css V5 fields, inputs, search, checks and choices
@@ -254,6 +256,7 @@ src/
   styles/dialogL3.css    V5 L3 form, register, editor and file-flow layouts
   styles/dialogL3Pieces.css V5 L3 icon pickers, sheet grids, progress and previews
   styles/dialogL3Schematics.css V5 L3 line-type table/editor and I/O rail dialog layouts
+  styles/dialogL3Files.css V5 L3a drawing export dialog layout
   styles/dialogL3Compat.css V5 L3 legacy-class compatibility overrides after all dialog/feature styles (chrome/status/perf/responsive follow)
   styles/dialogL4.css    V5 L4 prompts, recovery/backup tables, Help rail and report-problem layout
   styles/dialogL4Pieces.css V5 L4 Help markdown/About prose and project doctor repair/source sections
