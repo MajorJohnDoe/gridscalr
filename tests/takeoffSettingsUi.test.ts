@@ -1083,9 +1083,14 @@ describe("takeoff settings read-only", () => {
         },
       };
       container.replaceChildren(renderSummaryPanel(host));
-      container
-        .querySelector<HTMLButtonElement>(".schedules-card-wallLength .schedules-card-configure")!
-        .click();
+      expect(container.querySelector(".schedules-card-configure")).toBeNull();
+      expect(container.querySelector(".schedules-preview")).toBeNull();
+      expect(
+        container.querySelector(".schedules-card-wallLength .schedules-card-note"),
+      ).toBeTruthy();
+      const gear = container.querySelector<HTMLButtonElement>(".schedules-dock-settings")!;
+      expect(gear.disabled).toBe(false);
+      gear.click();
       expect(document.querySelector(".takeoff-settings-window")).toBeNull();
       expect(document.querySelector(".modal")).toBeNull();
 

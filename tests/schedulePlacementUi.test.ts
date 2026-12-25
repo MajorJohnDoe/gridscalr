@@ -5,11 +5,10 @@ import {
   clearSummaryFilters,
   createPlacement,
   deletePlacementsForSchedule,
+  openPlacementDialog,
   openScheduleBuilder,
   placementCount,
-  renderSummaryPanel,
   setSummaryOpen,
-  type SummaryPanelHost,
 } from "../src/features/schedules";
 import { appendSchedule } from "../src/ui/inspector/schedule";
 import { showSelectionMenuAt } from "../src/ui/selectionMenu";
@@ -20,6 +19,7 @@ import { addItem, createProject, defaultDocument, layersForKind } from "../src/m
 import type { MarkupItem, Project, ScheduleDefinition, SelectionRef } from "../src/model/types";
 import { store } from "../src/state/store";
 import { pageIdFor, withTestPageIds } from "./helpers/pages";
+import { mountWorkspace } from "./helpers/takeoffWorkspace";
 
 const NOW = "2026-01-01T00:00:00.000Z";
 const SCALE = { pointsPerMeter: 100, sourceUnit: "m" as const };
@@ -189,28 +189,22 @@ describe("placed table inspector", () => {
 });
 
 describe("placement actions", () => {
-  it("adds a Place on drawing action to the summary panel", () => {
+  it("offers Place on drawing in the workspace Mängdscheman view", () => {
     const project = makeProject();
     lengthItem(project, "Wall A");
     schedule(project);
     store.setProject(project, null);
-    const container = document.createElement("div");
-    document.body.append(container);
-    const host: SummaryPanelHost = {
-      navigateToItem: () => undefined,
-      goToPage: () => undefined,
-      openSpaces: () => undefined,
-      refresh: () => paint(),
-    };
-    const paint = () => container.replaceChildren(renderSummaryPanel(host));
-    paint();
-    const picker = container.querySelector<HTMLSelectElement>(".schedules-schedule-select")!;
-    picker.value = "sched_ui";
-    picker.dispatchEvent(new Event("change", { bubbles: true }));
-    const place = button("Place on drawing…", container);
-    expect(place).toBeTruthy();
-    place!.click();
-    expect(document.querySelector(".dlg .schedules-placement")).toBeTruthy();
+    const mounted = mountWorkspace();
+    try {
+      expect(mounted.controller.open()).toBe(true);
+      const place = document.querySelector<HTMLButtonElement>("#tws-sched-place")!;
+      expect(place).toBeTruthy();
+      expect(place.disabled).toBe(false);
+      place.click();
+      expect(document.querySelector(".dlg .schedules-placement")).toBeTruthy();
+    } finally {
+      mounted.controller.dispose();
+    }
   });
 
   it("places a schedule from the dialog as one undo step", async () => {
@@ -218,22 +212,10 @@ describe("placement actions", () => {
     lengthItem(project, "Wall A");
     schedule(project);
     store.setProject(project, null);
-    const container = document.createElement("div");
-    document.body.append(container);
-    const host: SummaryPanelHost = {
-      navigateToItem: () => undefined,
-      goToPage: () => undefined,
-      openSpaces: () => undefined,
-      refresh: () => paint(),
-    };
-    const paint = () => container.replaceChildren(renderSummaryPanel(host));
-    paint();
-    const picker = container.querySelector<HTMLSelectElement>(".schedules-schedule-select")!;
-    picker.value = "sched_ui";
-    picker.dispatchEvent(new Event("change", { bubbles: true }));
-    button("Place on drawing…", container)!.click();
+    const done = openPlacementDialog("sched_ui");
     const dialog = document.querySelector<HTMLElement>(".dlg")!;
     button("Place", dialog)!.click();
+    await done;
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(placementCount(store.project!, "sched_ui")).toBe(1);
     const placed = store

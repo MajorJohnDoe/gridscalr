@@ -2,11 +2,13 @@
 import "fake-indexeddb/auto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { altShortcut } from "../src/app/altShortcuts";
+import { summaryShortcut, toggleSummaryFlow } from "../src/app/summaryFlow";
 import * as takeoffWorkspaceWiring from "../src/app/takeoffWorkspaceWiring";
 import { closeAllDialogs } from "../src/features/dialogHost";
-import { setSummaryOpen } from "../src/features/schedules";
+import { isSummaryOpen, setSummaryOpen } from "../src/features/schedules";
 import { isTakeoffWorkspaceOpen } from "../src/features/takeoffWorkspace";
 import { currentLocale, setLanguagePreference, t } from "../src/i18n";
+import type { ScheduleDefinition } from "../src/model/types";
 import { store } from "../src/state/store";
 import { renderInspector } from "../src/ui/inspector";
 import type { PanelActions } from "../src/ui/panels";
@@ -92,10 +94,11 @@ function mountDock(actions: PanelActions): HTMLElement {
   return inspector;
 }
 
-function openOverflow(inspector: HTMLElement): HTMLButtonElement {
-  inspector.querySelector<HTMLButtonElement>(".schedules-more")!.click();
-  const settings = document.querySelector<HTMLButtonElement>(".popover .schedules-settings");
-  if (!settings) throw new Error("missing dock settings alias");
+function dockSettings(inspector: HTMLElement): HTMLButtonElement {
+  const settings = inspector.querySelector<HTMLButtonElement>(".schedules-dock-settings");
+  if (!settings) throw new Error("missing dock settings gear");
+  expect(settings.title).toBe(t("schedules.dock.settings"));
+  expect(settings.getAttribute("aria-label")).toBe(t("schedules.dock.settings"));
   return settings;
 }
 
@@ -214,7 +217,7 @@ describe("takeoff workspace legacy dock and menu cutover", () => {
     expect(oldShellPresent()).toBe(false);
   });
 
-  it("opens workspace from the dock overflow settings alias and Takeoff workspace button", () => {
+  it("opens workspace from the dock gear and Open workspace button", () => {
     const project = makeWorkspaceProject();
     const layer = project.layers.find((entry) => entry.items.length > 0)!;
     const item = layer.items[0];
@@ -231,15 +234,22 @@ describe("takeoff workspace legacy dock and menu cutover", () => {
     mounted = mountWorkspace();
     const inspector = mountDock(menuActions());
 
-    inspector.querySelector<HTMLButtonElement>(".schedules-takeoff-workspace")!.click();
+    const workspaceButton = inspector.querySelector<HTMLButtonElement>(
+      ".schedules-takeoff-workspace",
+    )!;
+    expect(workspaceButton.textContent?.trim()).toBe(t("schedules.dock.open"));
+    expect(workspaceButton.title).toBe(t("schedules.dock.openTitle"));
+    expect(inspector.querySelector(".schedules-more")).toBeNull();
+    expect(inspector.querySelector(".schedules-preview")).toBeNull();
+    expect(inspector.querySelector(".schedules-chips")).toBeNull();
+    workspaceButton.click();
     expect(isTakeoffWorkspaceOpen()).toBe(true);
     expect(tab(mounted.host, "schedules").getAttribute("aria-selected")).toBe("true");
     expect(oldShellPresent()).toBe(false);
     back(mounted.host);
 
-    const settings = openOverflow(inspector);
+    const settings = dockSettings(inspector);
     expect(settings.disabled).toBe(false);
-    expect(settings.title).toBe(t("takeoffSettings.openTitle"));
     settings.click();
     expect(isTakeoffWorkspaceOpen()).toBe(true);
     expect(tab(mounted.host, "definitions").getAttribute("aria-selected")).toBe("true");
@@ -261,6 +271,8 @@ describe("takeoff workspace legacy dock and menu cutover", () => {
     const workspaceButton = inspector.querySelector<HTMLButtonElement>(
       ".schedules-takeoff-workspace",
     )!;
+    expect(workspaceButton.textContent?.trim()).toBe(t("schedules.dock.open"));
+    expect(workspaceButton.title).toBe(t("schedules.dock.openTitle"));
     expect(workspaceButton.disabled).toBe(false);
     workspaceButton.click();
     expect(isTakeoffWorkspaceOpen()).toBe(true);
@@ -270,9 +282,8 @@ describe("takeoff workspace legacy dock and menu cutover", () => {
     expect(oldShellPresent()).toBe(false);
     back(mounted.host);
 
-    const settings = openOverflow(inspector);
+    const settings = dockSettings(inspector);
     expect(settings.disabled).toBe(false);
-    expect(settings.title).toBe(t("takeoffSettings.openTitle"));
     settings.click();
     expect(isTakeoffWorkspaceOpen()).toBe(true);
     expect(tab(mounted.host, "definitions").getAttribute("aria-selected")).toBe("true");
@@ -284,6 +295,109 @@ describe("takeoff workspace legacy dock and menu cutover", () => {
     expect(document.querySelectorAll(".toast-stack *")).toHaveLength(0);
     expect(oldShellPresent()).toBe(false);
     back(mounted.host);
+  });
+
+  it("repaints the dock preview through renderInspector when the schedule selector changes", () => {
+    const project = makeWorkspaceProject();
+    const first = project.schedules[0];
+    const measureLayer = project.layers.find(
+      (layer) => layer.kind === "measure" && layer.items.length > 0,
+    )!;
+    const template = measureLayer.items[0];
+    const wallId = template.categoryId!;
+    const floorId = project.categories.find((category) => category.id !== wallId)!.id;
+    template.label = "Wall row";
+    measureLayer.items.push({
+      ...template,
+      id: "item_floor",
+      label: "Floor row",
+      categoryId: floorId,
+    });
+    const second: ScheduleDefinition = {
+      id: "sched_second",
+      name: "Floor table",
+      source: "measurements",
+      rowMode: "items",
+      columns: [
+        { id: "s_floor_1", field: "label", visible: true },
+        { id: "s_floor_2", field: "value", visible: true },
+      ],
+      filters: { categoryIds: [floorId] },
+      createdAt: first.createdAt,
+      updatedAt: first.updatedAt,
+    };
+    project.schedules.push(second);
+    store.setProject(project, null);
+    const before = {
+      revision: store.revision,
+      dirty: store.dirty,
+      project: JSON.stringify(store.project),
+    };
+
+    setSummaryOpen(true);
+    const inspector = document.createElement("aside");
+    document.body.append(inspector);
+    const actions: PanelActions = menuActions({
+      refresh: () => renderInspector({ inspector } as unknown as ShellRefs, actions),
+    });
+    renderInspector({ inspector } as unknown as ShellRefs, actions);
+
+    const rows = () => [
+      ...inspector.querySelectorAll<HTMLElement>(".schedules-dock-table tbody tr.schedules-row"),
+    ];
+    expect(rows()).toHaveLength(2);
+    expect(rows().map((row) => row.textContent)).toEqual([
+      expect.stringContaining("Wall row"),
+      expect.stringContaining("Floor row"),
+    ]);
+    const select = inspector.querySelector<HTMLSelectElement>(".schedules-schedule-select")!;
+    expect(select.value).toBe("sched_hub");
+    select.value = "sched_second";
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+
+    expect(inspector.querySelector<HTMLSelectElement>(".schedules-schedule-select")?.value).toBe(
+      "sched_second",
+    );
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0].textContent).toContain("Floor row");
+    expect(rows()[0].textContent).not.toContain("Wall row");
+    expect(inspector.querySelector(".schedules-dock-hint")?.textContent).toBe(
+      t("schedules.dock.hint"),
+    );
+    expect([store.revision, store.dirty]).toEqual([before.revision, before.dirty]);
+    expect(JSON.stringify(store.project)).toBe(before.project);
+  });
+
+  it("closes an open workspace before toggling the dock tab from Ctrl+Alt+S", () => {
+    store.setProject(makeWorkspaceProject(), null);
+    mounted = mountWorkspace();
+    setSummaryOpen(false);
+    expect(mounted.controller.open()).toBe(true);
+    expect(isTakeoffWorkspaceOpen()).toBe(true);
+    const refresh = vi.fn();
+
+    const event = keyEvent("KeyS");
+    expect(summaryShortcut(event, refresh)).toBe(true);
+    expect(event.preventDefault).toHaveBeenCalled();
+    expect(isTakeoffWorkspaceOpen()).toBe(false);
+    expect(mounted.host.hidden).toBe(true);
+    expect(isSummaryOpen()).toBe(true);
+    expect(refresh).toHaveBeenCalledTimes(1);
+
+    // Still works from the drawing: toggles the dock tab off and on again.
+    expect(summaryShortcut(keyEvent("KeyS"), refresh)).toBe(true);
+    expect(isSummaryOpen()).toBe(false);
+    expect(summaryShortcut(keyEvent("KeyS"), refresh)).toBe(true);
+    expect(isSummaryOpen()).toBe(true);
+
+    // toggleSummaryFlow closes the open workspace before toggling as well.
+    expect(mounted.controller.open()).toBe(true);
+    expect(isTakeoffWorkspaceOpen()).toBe(true);
+    toggleSummaryFlow(refresh);
+    expect(isTakeoffWorkspaceOpen()).toBe(false);
+    expect(mounted.host.hidden).toBe(true);
+    expect(isSummaryOpen()).toBe(false);
+    expect(refresh).toHaveBeenCalledTimes(4);
   });
 
   it("disables View legacy entries without a project and never opens the workspace", () => {

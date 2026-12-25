@@ -14,6 +14,7 @@ export {
   createAndPlaceStandardSchedule,
   createStandardSchedule,
   deleteScheduleWithPlacements,
+  DOCK_PREVIEW_ROW_LIMIT,
   isSummaryOpen,
   navigateScheduleRow,
   openPlacementDialog,

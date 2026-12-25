@@ -350,7 +350,6 @@ describe("layers inset surfaces", () => {
       "src/ui/inspector/layerStrip.ts",
       "src/features/fields/ui/inspector.ts",
       "src/features/schedules/ui/panel.ts",
-      "src/features/schedules/ui/panelActions.ts",
       "src/features/schedules/ui/panelCards.ts",
     ]) {
       expect(readCss(source), source).not.toContain("btn-ghost");

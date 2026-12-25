@@ -1,36 +1,41 @@
-import { pageDisplayName, pageNumber } from "../../../model/pages";
+import { pageNumber } from "../../../model/pages";
 import { spaceMeasurements } from "../../spaces";
-import type { PageId, PageSize, ScheduleFilter, SummaryCardId } from "../../../model/types";
+import type { PageId, PageSize } from "../../../model/types";
 import { store } from "../../../state/store";
 import { el, option } from "../../../ui/dom";
+import { icon } from "../../../ui/icons";
 import { t, type MessageKey } from "../../../i18n";
 import { cachedSchedule, findSchedule, scheduleDisplayEntries } from "../model";
-import type { ScheduleResult, ScheduleRow } from "../model";
+import type {
+  ScheduleColumnView,
+  ScheduleDisplayEntry,
+  ScheduleResult,
+  ScheduleRow,
+} from "../model";
 import { cachedSummary, type SummaryTable } from "../summary";
 import { summaryCardsElement } from "./panelCards";
-import { scheduleActionsHead } from "./panelActions";
-import { panelTable } from "./panelTable";
-import { ACTION_REASON_ID, emptyState, previewNotice } from "./panelNotice";
+import { emptyState } from "./panelNotice";
 import {
-  selectSummaryBuiltIn,
-  setSummaryFilter,
   setSummarySelectedScheduleId,
-  summaryBuiltInSelected,
-  summaryFiltersActive,
-  summaryGroupCollapsed,
-  summaryPanelFilters,
   summarySelectedScheduleId,
   syncSummaryProject,
-  toggleSummaryGroup,
-  type SummaryPanelFilters,
 } from "./state";
+import {
+  scheduleCaption,
+  scheduleGroupRowElement,
+  scheduleHead,
+  scheduleRowElement,
+} from "./tableParts";
 
 /**
- * The right-dock Takeoff tab. It renders the KPI cards, a takeoff table picker,
- * the filter chips and one live table. The built-in table previews visible
- * measurements by category; choosing a stored takeoff table shows its own
- * columns, grouping, sorting and totals. Nothing is stored by the panel.
+ * The right-dock Takeoff tab: a compact, read-only live preview of the
+ * project's takeoff. It shows the KPI cards, a saved-table selector and a few
+ * read-only rows; editing, placement, export/import and creation live in the
+ * full takeoff workspace. Nothing here writes the project.
  */
+
+/** Rows (display entries) shown in the compact dock preview. */
+export const DOCK_PREVIEW_ROW_LIMIT = 6;
 
 export interface SummaryPanelHost {
   navigateToItem?: (pageId: PageId, layerId: string, itemId: string) => void;
@@ -48,105 +53,6 @@ export interface SummaryPanelHost {
   exportScheduleCsv?: (scheduleId: string) => void;
   /** Opens the CSV import flow for the selected schedule. */
   importScheduleCsv?: (scheduleId: string) => void;
-}
-
-function extraFilter(): ScheduleFilter | undefined {
-  const filters = summaryPanelFilters();
-  const extra: ScheduleFilter = {};
-  if (filters.pageId) extra.pageIds = [filters.pageId];
-  if (filters.categoryId) extra.categoryIds = [filters.categoryId];
-  if (filters.spaceId) extra.spaceIds = [filters.spaceId];
-  return Object.keys(extra).length ? extra : undefined;
-}
-
-function builtInTable(table: SummaryTable): HTMLElement {
-  const wrap = el("div", "schedules-table-wrap");
-  const node = el("table", "schedules-table schedules-built-in");
-  const caption = el("caption", "schedules-visually-hidden", t("schedules.builtInCaption"));
-  const head = el("thead");
-  const headRow = el("tr");
-  for (const key of ["group", "count", "length", "area", "unit"] as const) {
-    const th = el("th", key === "group" || key === "unit" ? "" : "is-numeric");
-    th.scope = "col";
-    th.textContent = t(`schedules.table.${key}` as MessageKey);
-    headRow.append(th);
-  }
-  head.append(headRow);
-  const body = el("tbody");
-  for (const row of table.rows) {
-    const tr = el("tr", "schedules-row");
-    tr.append(
-      el("td", "schedules-first-cell", row.label),
-      el("td", "is-numeric", String(row.count)),
-      el("td", "is-numeric", row.lengthText),
-      el("td", "is-numeric", row.areaText),
-      el("td", "", row.unit),
-    );
-    body.append(tr);
-  }
-  const foot = el("tfoot");
-  const totalRow = el("tr", "schedules-total-row");
-  const label = el("th", "schedules-total-label", t("schedules.table.total"));
-  label.scope = "row";
-  totalRow.append(
-    label,
-    el("td", "is-numeric", String(table.totals.count)),
-    el("td", "is-numeric", table.totals.lengthText),
-    el("td", "is-numeric", table.totals.areaText),
-    el("td", "", table.totals.unit),
-  );
-  foot.append(totalRow);
-  node.append(caption, head, body, foot);
-  wrap.append(node);
-  return wrap;
-}
-
-function pageOptions(): { id: PageId; label: string }[] {
-  const project = store.project;
-  if (!project) return [];
-  return project.pages.map((page) => ({
-    id: page.id,
-    label:
-      pageDisplayName(project, page.id) ||
-      t("schedules.pageOnly", { page: pageNumber(project, page.id) }),
-  }));
-}
-
-function filterChip(
-  label: string,
-  value: string,
-  options: { value: string; label: string }[],
-  onChange: (value: string) => void,
-  focusKey: string,
-): HTMLLabelElement {
-  const field = el("label", "schedules-chip");
-  field.append(el("span", "schedules-chip-label", label));
-  const select = el("select", "select schedules-chip-select");
-  select.setAttribute("aria-label", label);
-  select.dataset.summaryFocus = focusKey;
-  for (const entry of options) {
-    select.append(option(entry.value, entry.label, entry.value === value));
-  }
-  select.value = value;
-  select.addEventListener("change", () => onChange(select.value));
-  field.append(select);
-  return field;
-}
-
-function reschedule(host: SummaryPanelHost): void {
-  host.refresh?.();
-}
-
-function configure(id: SummaryCardId, host: SummaryPanelHost): void {
-  if (id === "rooms" || id === "area") {
-    host.openSpaces?.();
-    return;
-  }
-  void Promise.resolve(host.openTakeoffSettings?.("cards", id)).then(() => reschedule(host));
-}
-
-function configureCustom(id: string, host: SummaryPanelHost): void {
-  void Promise.resolve(host.openTakeoffSettings?.("cards", id)).then(() => reschedule(host));
 }
 
 export interface ScheduleRowNavigationHost {
@@ -170,180 +76,223 @@ export function navigateScheduleRow(
   else if (row.pageId) host.goToPage?.(pageNumber(project, row.pageId));
 }
 
+function reschedule(host: SummaryPanelHost): void {
+  host.refresh?.();
+}
+
+function dockHeader(host: SummaryPanelHost): HTMLElement {
+  const header = el("div", "schedules-dock-header");
+  const title = el("h2", "schedules-dock-title", t("schedules.title"));
+  const spacer = el("span", "schedules-dock-spacer");
+  const settings = el("button", "btn btn-small schedules-dock-settings") as HTMLButtonElement;
+  settings.type = "button";
+  settings.title = t("schedules.dock.settings");
+  settings.setAttribute("aria-label", t("schedules.dock.settings"));
+  settings.dataset.summaryFocus = "dock-settings";
+  settings.innerHTML = icon("settings", 14);
+  settings.addEventListener("click", () => {
+    void Promise.resolve(host.openTakeoffSettings?.("objects")).then(() => reschedule(host));
+  });
+
+  const open = el(
+    "button",
+    "btn btn-small btn-primary schedules-takeoff-workspace",
+  ) as HTMLButtonElement;
+  open.type = "button";
+  open.title = t("schedules.dock.openTitle");
+  open.dataset.summaryFocus = "takeoff-dialog";
+  const openIcon = el("span", "schedules-dock-open-icon");
+  openIcon.innerHTML = icon("external", 12);
+  open.append(openIcon, el("span", "", t("schedules.dock.open")));
+  open.addEventListener("click", () => {
+    void Promise.resolve(host.openTakeoffDialog?.()).then(() => reschedule(host));
+  });
+
+  header.append(title, spacer, settings, open);
+  return header;
+}
+
+function dockWrap(caption: string, table: HTMLElement, previousScroll: number): HTMLElement {
+  const wrap = el("div", "schedules-table-wrap schedules-dock-table-wrap");
+  wrap.tabIndex = 0;
+  wrap.setAttribute("role", "region");
+  wrap.setAttribute("aria-label", caption);
+  wrap.append(table);
+  if (previousScroll) wrap.scrollTop = previousScroll;
+  return wrap;
+}
+
+function builtInTable(
+  summaryTable: SummaryTable,
+  previousScroll: number,
+): { element: HTMLElement; shown: number; total: number } {
+  const total = summaryTable.rows.length;
+  const rows = summaryTable.rows.slice(0, DOCK_PREVIEW_ROW_LIMIT);
+  const table = el("table", "schedules-table schedules-dock-table schedules-built-in");
+  table.append(el("caption", "schedules-visually-hidden", t("schedules.builtInCaption")));
+  const head = el("thead");
+  const headRow = el("tr");
+  for (const key of ["group", "count", "length", "area", "unit"] as const) {
+    const th = el("th", key === "group" || key === "unit" ? "" : "is-numeric");
+    th.scope = "col";
+    th.textContent = t(`schedules.table.${key}` as MessageKey);
+    headRow.append(th);
+  }
+  head.append(headRow);
+  const body = el("tbody");
+  for (const row of rows) {
+    const tr = el("tr", "schedules-row");
+    tr.append(
+      el("td", "schedules-first-cell", row.label),
+      el("td", "is-numeric", String(row.count)),
+      el("td", "is-numeric", row.lengthText),
+      el("td", "is-numeric", row.areaText),
+      el("td", "", row.unit),
+    );
+    body.append(tr);
+  }
+  table.append(head, body);
+  return {
+    element: dockWrap(t("schedules.builtInCaption"), table, previousScroll),
+    shown: rows.length,
+    total,
+  };
+}
+
+function dockTable(
+  result: ScheduleResult,
+  entries: readonly ScheduleDisplayEntry[],
+  schedule: NonNullable<ReturnType<typeof findSchedule>>,
+  previousScroll: number,
+): HTMLElement {
+  const allColumns = result.columns;
+  const visibleIndexes = allColumns
+    .map((_column, index) => index)
+    .filter(
+      (index) => !(schedule.groupBy === "category" && allColumns[index].field === "category"),
+    );
+  const columns: ScheduleColumnView[] = visibleIndexes.map((index) => allColumns[index]);
+  const displayRow = (row: ScheduleRow): ScheduleRow =>
+    visibleIndexes.length === allColumns.length
+      ? row
+      : { ...row, cells: visibleIndexes.map((index) => row.cells[index]) };
+  const table = el("table", "schedules-table schedules-dock-table");
+  table.append(scheduleCaption(schedule.name));
+  const thead = el("thead");
+  thead.append(scheduleHead(columns));
+  const tbody = el("tbody");
+  const columnCount = Math.max(1, columns.length);
+  for (const entry of entries) {
+    if (entry.type === "group") {
+      tbody.append(scheduleGroupRowElement(entry.group, columnCount, { expandSubtotals: true }));
+    } else {
+      tbody.append(scheduleRowElement(displayRow(entry.row), columns));
+    }
+  }
+  table.append(thead, tbody);
+  return dockWrap(schedule.name, table, previousScroll);
+}
+
+function scheduleSelector(
+  schedules: readonly NonNullable<ReturnType<typeof findSchedule>>[],
+  selectedId: string | null,
+  host: SummaryPanelHost,
+): HTMLSelectElement {
+  const select = el("select", "select schedules-schedule-select") as HTMLSelectElement;
+  select.setAttribute("aria-label", t("schedules.pickerAria"));
+  select.dataset.summaryFocus = "picker";
+  if (!schedules.length) {
+    select.append(option("", t("schedules.dock.noSchedules"), true));
+    select.value = "";
+    select.disabled = true;
+    return select;
+  }
+  for (const entry of schedules) {
+    select.append(option(entry.id, entry.name, entry.id === selectedId));
+  }
+  select.value = selectedId ?? "";
+  select.addEventListener("change", () => {
+    if (!select.value) return;
+    setSummarySelectedScheduleId(select.value);
+    reschedule(host);
+  });
+  return select;
+}
+
 export function renderSummaryPanel(host: SummaryPanelHost, previousScroll = 0): HTMLElement {
   const project = store.project;
   if (!project) {
-    const note = el("div", "empty-note", t("schedules.noProject"));
-    return note;
+    return el("div", "empty-note", t("schedules.noProject"));
   }
   syncSummaryProject(project.id);
-  const extra = extraFilter();
-  const summary = cachedSummary(store.revision, project, extra);
-  // A stored table exists: the tab opens on the first one instead of the
-  // no-table preview, so Place/Edit/CSV have a target. This is session state
-  // only and never writes the project. The explicit built-in choice keeps the
-  // preview when the user asked for it.
   let selectedId = summarySelectedScheduleId();
-  let schedule = findSchedule(project, selectedId);
+  let schedule = selectedId ? findSchedule(project, selectedId) : undefined;
   if (selectedId && !schedule) {
     setSummarySelectedScheduleId(null);
     selectedId = null;
   }
-  if (!schedule && !selectedId && project.schedules.length && !summaryBuiltInSelected()) {
+  // The dock preview defaults to the first saved table when nothing valid is
+  // selected; the selection is session state and never touches the project.
+  if (!schedule && project.schedules.length) {
     schedule = project.schedules[0];
     setSummarySelectedScheduleId(schedule.id);
     selectedId = schedule.id;
   }
-  const hasSchedules = project.schedules.length > 0;
-  const result = schedule ? cachedSchedule(store.revision, project, schedule, { extra }) : null;
 
+  const summary = cachedSummary(store.revision, project);
   const root = el("div", "schedules-panel");
+  root.append(dockHeader(host));
   root.append(
-    summaryCardsElement(summary.cards, (id) => configure(id, host), "schedules-card", undefined, {
+    summaryCardsElement(summary.cards, () => undefined, "schedules-card", undefined, {
       customCards: summary.customCards,
-      onConfigureCustom: (id) => configureCustom(id, host),
+      hideConfigure: true,
     }),
   );
 
-  const hasSchedule = Boolean(schedule);
-  const noScheduleReason = t("schedules.action.noSchedule");
-  const readOnlyReason = t("schedules.action.readOnly");
-  const reasons: string[] = [];
-  if (!hasSchedule) reasons.push(noScheduleReason);
-  if (store.readOnly) reasons.push(readOnlyReason);
+  const controls = el("div", "schedules-dock-controls");
+  controls.append(scheduleSelector(project.schedules, selectedId, host));
+  root.append(controls);
 
-  root.append(
-    scheduleActionsHead({
-      host,
-      schedule,
-      selectedId,
-      schedules: project.schedules,
-      onSelectSchedule: (value) => {
-        if (value) setSummarySelectedScheduleId(value);
-        else selectSummaryBuiltIn();
-        reschedule(host);
-      },
-      refresh: () => reschedule(host),
-    }),
-  );
-  if (reasons.length) {
-    const reason = el("p", "schedules-action-reason", reasons.join(" "));
-    reason.id = ACTION_REASON_ID;
-    root.append(reason);
-  }
-
-  const filters = summaryPanelFilters();
-  const chips = el("div", "schedules-chips");
-  chips.append(
-    filterChip(
-      t("schedules.filter.page"),
-      filters.pageId ?? "",
-      [
-        { value: "", label: t("schedules.filter.allPages") },
-        ...pageOptions().map((page) => ({ value: page.id, label: page.label })),
-      ],
-      (value) => setChip("pageId", value, host),
-      "filter-page",
-    ),
-    filterChip(
-      t("schedules.filter.category"),
-      filters.categoryId ?? "",
-      [
-        { value: "", label: t("schedules.filter.allCategories") },
-        ...project.categories.map((category) => ({ value: category.id, label: category.name })),
-      ],
-      (value) => setChip("categoryId", value, host),
-      "filter-category",
-    ),
-    filterChip(
-      t("schedules.filter.space"),
-      filters.spaceId ?? "",
-      [
-        { value: "", label: t("schedules.filter.allSpaces") },
-        ...project.spaces.map((space) => ({
-          value: space.id,
-          label: space.number ? `${space.number} ${space.name}` : space.name,
-        })),
-      ],
-      (value) => setChip("spaceId", value, host),
-      "filter-space",
-    ),
-  );
-  root.append(chips);
-
-  const rowCount = result ? result.rowCount : summary.table.rows.length;
-  if (!result) {
-    // The standard-table create block belongs to the no-table state only. With
-    // saved tables, the built-in preview is a deliberate pick and offers no
-    // duplicate-table action.
-    if (!hasSchedules) root.append(previewNotice(host));
-    if (rowCount) root.append(builtInTable(summary.table));
-    else root.append(emptyState(host, { withCreate: !hasSchedules }));
-  } else if (!rowCount) {
-    root.append(emptyState(host));
-  } else {
-    // The mixed-units warning sits above the table, before any total can be
-    // read; the footer then splits those totals per unit (#504).
-    if (result.totals.some((total) => total.mixedUnits)) {
-      root.append(el("p", "schedules-mixed-warning", t("schedules.mixedUnits")));
-    }
-    const scheduleId = schedule?.id ?? "";
-    let hidingGroup = false;
-    const entries = scheduleDisplayEntries(result).filter((entry) => {
-      if (entry.type === "group") {
-        hidingGroup = summaryGroupCollapsed(scheduleId, entry.group.key);
-        return true;
+  if (!schedule) {
+    const preview = builtInTable(summary.table, previousScroll);
+    if (!preview.total) {
+      root.append(emptyState(undefined, { withCreate: false }));
+    } else {
+      root.append(preview.element);
+      if (preview.total > preview.shown) {
+        root.append(
+          el(
+            "p",
+            "schedules-dock-limit",
+            t("schedules.dock.limited", { shown: preview.shown, total: preview.total }),
+          ),
+        );
       }
-      return !hidingGroup;
-    });
-    root.append(
-      panelTable({
-        columns: result.columns,
-        entries,
-        totals: result.totals,
-        rows: result.rows,
-        omitCategoryColumn: schedule?.groupBy === "category",
-        collapsedGroups: (groupKey) => summaryGroupCollapsed(scheduleId, groupKey),
-        onToggleGroup: (groupKey) => {
-          toggleSummaryGroup(scheduleId, groupKey);
-          reschedule(host);
-        },
-        caption: schedule?.name ?? t("schedules.builtInCaption"),
-        previousScroll,
-        onNavigate: (row) => navigateScheduleRow(row, result.source, host),
-      }),
-    );
+    }
+    root.append(el("p", "schedules-dock-hint", t("schedules.dock.previewHint")));
+    return root;
   }
 
-  const foot = el("div", "schedules-foot");
-  foot.append(
-    el(
-      "span",
-      "schedules-foot-count",
-      t("schedules.footer", { count: result ? result.rowCount : summary.table.rows.length }),
-    ),
-  );
-  if (summaryFiltersActive()) {
-    const clear = el("button", "btn btn-small", t("schedules.filter.clear"));
-    clear.type = "button";
-    clear.dataset.summaryFocus = "clear-filters";
-    clear.addEventListener("click", () => {
-      setSummaryFilter("pageId", null);
-      setSummaryFilter("categoryId", null);
-      setSummaryFilter("spaceId", null);
-      reschedule(host);
-    });
-    foot.append(clear);
+  const result = cachedSchedule(store.revision, project, schedule);
+  const allEntries = scheduleDisplayEntries(result);
+  if (!allEntries.length) {
+    root.append(emptyState(undefined, { withCreate: false }));
+  } else {
+    const shownEntries = allEntries.slice(0, DOCK_PREVIEW_ROW_LIMIT);
+    root.append(dockTable(result, shownEntries, schedule, previousScroll));
+    if (allEntries.length > shownEntries.length) {
+      root.append(
+        el(
+          "p",
+          "schedules-dock-limit",
+          t("schedules.dock.limited", {
+            shown: shownEntries.length,
+            total: allEntries.length,
+          }),
+        ),
+      );
+    }
   }
-  foot.append(el("span", "schedules-foot-hint", t("schedules.hiddenExcluded")));
-  if (result && result.problems.some((problem) => problem.code !== "missingName")) {
-    foot.append(el("span", "schedules-foot-warning", t("schedules.invalidWarning")));
-  }
-  root.append(foot);
+  root.append(el("p", "schedules-dock-hint", t("schedules.dock.hint")));
   return root;
-}
-
-function setChip(key: keyof SummaryPanelFilters, value: string, host: SummaryPanelHost): void {
-  setSummaryFilter(key, value || null);
-  reschedule(host);
 }

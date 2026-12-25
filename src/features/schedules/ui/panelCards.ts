@@ -60,6 +60,7 @@ interface CardParts {
   unit: string;
   notes: readonly string[];
   showConfigure: boolean;
+  hideConfigure?: boolean;
   onConfigure?: () => void;
   onTrace?: () => void;
   dataset?: (node: HTMLElement) => void;
@@ -95,7 +96,7 @@ function cardElement(parts: CardParts): HTMLElement {
   for (const note of parts.notes) {
     article.append(el("p", "schedules-card-note", note));
   }
-  if (parts.showConfigure && parts.onConfigure) {
+  if (!parts.hideConfigure && parts.showConfigure && parts.onConfigure) {
     const configure = el("button", "btn btn-small schedules-card-configure");
     configure.type = "button";
     configure.textContent = t("schedules.card.configure");
@@ -113,6 +114,8 @@ export interface SummaryCardsOptions {
   onConfigureCustom?: (id: string) => void;
   /** Traces one custom card's sources, when the surface supports tracing. */
   onTraceCustom?: (id: string) => void;
+  /** Display-only mount (compact dock preview): no Configure buttons. */
+  hideConfigure?: boolean;
 }
 
 export function summaryCardsElement(
@@ -138,6 +141,7 @@ export function summaryCardsElement(
         notes: noteFor(card),
         showConfigure:
           card.roleMissing || card.empty || card.missingCount > 0 || card.uncalibratedCount > 0,
+        hideConfigure: options.hideConfigure,
         onConfigure: () => onConfigure(card.id),
         onTrace: onTrace ? () => onTrace(card.id) : undefined,
       }),
@@ -155,6 +159,7 @@ export function summaryCardsElement(
         notes: customNoteFor(card),
         showConfigure:
           card.sourceMissing || card.empty || card.missingCount > 0 || card.uncalibratedCount > 0,
+        hideConfigure: options.hideConfigure,
         onConfigure: options.onConfigureCustom
           ? () => options.onConfigureCustom!(card.id)
           : undefined,

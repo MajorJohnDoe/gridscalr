@@ -3,17 +3,16 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   buildScheduleCsvImport,
   openScheduleCsvImport,
-  renderSummaryPanel,
   serializeScheduleCsv,
   setSummarySelectedScheduleId,
   type ScheduleCsvImportPlan,
-  type SummaryPanelHost,
 } from "../src/features/schedules";
 import { closeActiveModal } from "../src/ui/dialogs";
 import { addItem, createProject, defaultDocument, layersForKind } from "../src/model/layers";
 import type { FieldDefinition, Project, ScheduleDefinition } from "../src/model/types";
 import { store } from "../src/state/store";
 import { pageIdFor, withTestPageIds } from "./helpers/pages";
+import { mountWorkspace, type MountedWorkspace } from "./helpers/takeoffWorkspace";
 
 const NOW = "2026-01-01T00:00:00.000Z";
 const SCALE = { pointsPerMeter: 100, sourceUnit: "m" as const };
@@ -100,32 +99,28 @@ function button(label: string, root: ParentNode = document): HTMLButtonElement |
   );
 }
 
-/** Opens the overflow menu; its items live in the body-level popover. */
-function openMoreMenu(container: HTMLElement): void {
-  container.querySelector<HTMLButtonElement>('[data-summary-focus="more"]')!.click();
+/** Opens the workspace Mängdscheman overflow menu. */
+function openMore(): void {
+  const more = document.querySelector<HTMLButtonElement>("#tws-sched-more");
+  if (!more) throw new Error("missing workspace schedule overflow");
+  more.click();
 }
 
-function mountPanel(hostOverrides: Partial<SummaryPanelHost> = {}) {
-  const container = document.createElement("div");
-  document.body.append(container);
-  const host: SummaryPanelHost = {
-    navigateToItem: () => undefined,
-    goToPage: () => undefined,
-    refresh: () => paint(),
-    ...hostOverrides,
-  };
-  function paint() {
-    container.replaceChildren(renderSummaryPanel(host));
-  }
-  paint();
-  return { container, host, paint };
+function popoverButton(name: string): HTMLButtonElement {
+  const node = document.querySelector<HTMLButtonElement>(`.popover .${name}`);
+  if (!node) throw new Error(`missing popover action ${name}`);
+  return node;
 }
+
+let mounted: MountedWorkspace | null = null;
 
 beforeEach(() => {
   setSummarySelectedScheduleId(null);
 });
 
 afterEach(() => {
+  mounted?.controller.dispose();
+  mounted = null;
   closeActiveModal();
   document.body.replaceChildren();
 });
@@ -136,17 +131,16 @@ describe("schedule CSV panel actions", () => {
     store.setProject(project, null);
     const exported: string[] = [];
     const imported: string[] = [];
-    const { container, paint } = mountPanel({
+    mounted = mountWorkspace({
       exportScheduleCsv: (id) => exported.push(id),
       importScheduleCsv: (id) => imported.push(id),
     });
-    setSummarySelectedScheduleId("sched_csv");
-    paint();
-    openMoreMenu(container);
-    button("Export CSV…")?.click();
-    openMoreMenu(container);
-    button("Import CSV…")?.click();
+    expect(mounted.controller.open()).toBe(true);
+    openMore();
+    popoverButton("tws-sched-action-export").click();
     expect(exported).toEqual(["sched_csv"]);
+    openMore();
+    popoverButton("tws-sched-action-import").click();
     expect(imported).toEqual(["sched_csv"]);
   });
 
@@ -159,34 +153,38 @@ describe("schedule CSV panel actions", () => {
       columns: [{ id: "g1", field: "label", visible: true }],
     });
     store.setProject(project, null);
-    const { container, paint } = mountPanel({
+    mounted = mountWorkspace({
       exportScheduleCsv: () => undefined,
       importScheduleCsv: () => undefined,
     });
-    setSummarySelectedScheduleId("sched_grouped");
-    paint();
-    openMoreMenu(container);
-    const exportButton = button("Export CSV…");
-    const importButton = button("Import CSV…");
-    expect(exportButton?.disabled).toBe(false);
-    expect(importButton?.disabled).toBe(true);
-    expect(importButton?.title).toContain("read-only");
+    expect(mounted.controller.open()).toBe(true);
+    document
+      .querySelector<HTMLButtonElement>('.tws-sched-item[data-schedule-id="sched_grouped"]')!
+      .click();
+    openMore();
+    const exportButton = popoverButton("tws-sched-action-export");
+    const importButton = popoverButton("tws-sched-action-import");
+    expect(exportButton.disabled).toBe(false);
+    expect(importButton.disabled).toBe(true);
+    expect(importButton.title).toContain("read-only");
   });
 
   it("disables the import in a view-only session", () => {
     const project = projectWithWalls();
     store.setProject(project, null, false);
     store.setReadOnly(true);
-    const { container, paint } = mountPanel({
-      exportScheduleCsv: () => undefined,
-      importScheduleCsv: () => undefined,
-    });
-    setSummarySelectedScheduleId("sched_csv");
-    paint();
-    openMoreMenu(container);
-    expect(button("Import CSV…")?.disabled).toBe(true);
-    expect(button("Export CSV…")?.disabled).toBe(false);
-    store.setReadOnly(false);
+    try {
+      mounted = mountWorkspace({
+        exportScheduleCsv: () => undefined,
+        importScheduleCsv: () => undefined,
+      });
+      expect(mounted.controller.open()).toBe(true);
+      openMore();
+      expect(popoverButton("tws-sched-action-import").disabled).toBe(true);
+      expect(popoverButton("tws-sched-action-export").disabled).toBe(false);
+    } finally {
+      store.setReadOnly(false);
+    }
   });
 });
 
