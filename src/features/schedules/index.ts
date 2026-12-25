@@ -13,12 +13,17 @@ export {
   clearSummaryFilters,
   createAndPlaceStandardSchedule,
   createStandardSchedule,
+  deleteScheduleWithPlacements,
   isSummaryOpen,
+  navigateScheduleRow,
   openPlacementDialog,
   openRowRangeDialog,
   openScheduleBuilder,
+  panelTable,
   placementMeasure,
   renderSummaryPanel,
+  scheduleDeleteMessage,
+  scheduleEmptyState,
   SCHEDULE_ROW_HEIGHT,
   setSummaryFilter,
   setSummaryOpen,
@@ -30,7 +35,15 @@ export {
   tableWindow,
   toggleSummary,
 } from "./ui";
-export type { PlacementHost, PlacementOptions, SummaryPanelFilters, SummaryPanelHost } from "./ui";
+export type {
+  DeleteScheduleOutcome,
+  PanelTableOptions,
+  PlacementHost,
+  PlacementOptions,
+  ScheduleRowNavigationHost,
+  SummaryPanelFilters,
+  SummaryPanelHost,
+} from "./ui";
 export { cachedSummary, clearSummaryCache, computeSummary, summaryCacheKey } from "./summary";
 /** The shared KPI-card rendering, also mounted by the takeoff workspace overview. */
 export { summaryCardsElement } from "./ui/panelCards";

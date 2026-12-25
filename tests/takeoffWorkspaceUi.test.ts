@@ -91,7 +91,12 @@ describe("takeoff workspace shell", () => {
         t("takeoffWorkspace.inspectorAria", { view: label }),
       );
       expect(rail?.getAttribute("aria-label")).not.toBe(inspector?.getAttribute("aria-label"));
-      expect(viewPanel.textContent).toContain(t("takeoffWorkspace.view.placeholder"));
+      if (view === "schedules") {
+        expect(viewPanel.querySelector(".tws-sched-rail")).toBeTruthy();
+        expect(viewPanel.textContent).not.toContain(t("takeoffWorkspace.view.placeholder"));
+      } else {
+        expect(viewPanel.textContent).toContain(t("takeoffWorkspace.view.placeholder"));
+      }
     }
     const definitionsPanel = panel(mounted.host, "definitions");
     expect(definitionsPanel.hidden).toBe(true);

@@ -1,6 +1,7 @@
 import {
   attachTakeoffWorkspace,
   type TakeoffWorkspaceController,
+  type TakeoffWorkspaceHostActions,
 } from "../../src/features/takeoffWorkspace";
 import { addItem, createProject, defaultDocument, layersForKind } from "../../src/model/layers";
 import type { MarkupItem, Project, ScheduleDefinition } from "../../src/model/types";
@@ -89,7 +90,7 @@ export interface MountedWorkspace {
   controller: TakeoffWorkspaceController;
 }
 
-export function mountWorkspace(): MountedWorkspace {
+export function mountWorkspace(hostActions: TakeoffWorkspaceHostActions = {}): MountedWorkspace {
   const host = document.createElement("div");
   document.body.append(host);
   const toggles: boolean[] = [];
@@ -99,6 +100,7 @@ export function mountWorkspace(): MountedWorkspace {
       toggles.push(open);
       host.classList.toggle("is-open", open);
     },
+    ...hostActions,
   });
   return { host, toggles, controller };
 }

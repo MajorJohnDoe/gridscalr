@@ -2,8 +2,16 @@
  * UI surface of the schedules feature. The panel and the builder own their DOM;
  * the shell only renders the panel and toggles the tab.
  */
-export { renderSummaryPanel } from "./ui/panel";
-export type { SummaryPanelHost } from "./ui/panel";
+export { renderSummaryPanel, navigateScheduleRow } from "./ui/panel";
+export type { ScheduleRowNavigationHost, SummaryPanelHost } from "./ui/panel";
+export { emptyState as scheduleEmptyState } from "./ui/panelNotice";
+export { panelTable, SCHEDULE_ROW_HEIGHT, tableWindow } from "./ui/panelTable";
+export type { PanelTableOptions } from "./ui/panelTable";
+export {
+  deleteScheduleWithPlacements,
+  scheduleDeleteMessage,
+  type DeleteScheduleOutcome,
+} from "./ui/scheduleDelete";
 export { openScheduleBuilder } from "./ui/builder";
 export {
   createAndPlaceStandardSchedule,
@@ -13,7 +21,6 @@ export {
   placementMeasure,
 } from "./ui/placement";
 export type { PlacementHost, PlacementOptions } from "./ui/placement";
-export { SCHEDULE_ROW_HEIGHT, tableWindow } from "./ui/panelTable";
 export {
   clearSummaryFilters,
   isSummaryOpen,

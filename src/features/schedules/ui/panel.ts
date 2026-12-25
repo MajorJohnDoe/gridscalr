@@ -149,10 +149,15 @@ function configureCustom(id: string, host: SummaryPanelHost): void {
   void Promise.resolve(host.openTakeoffSettings?.("cards", id)).then(() => reschedule(host));
 }
 
-function navigateRow(
+export interface ScheduleRowNavigationHost {
+  navigateToItem?: (pageId: PageId, layerId: string, itemId: string) => void;
+  goToPage?: (page: number) => void;
+}
+
+export function navigateScheduleRow(
   row: ScheduleRow,
   source: ScheduleResult["source"],
-  host: SummaryPanelHost,
+  host: ScheduleRowNavigationHost,
 ): void {
   const project = store.project;
   if (!project) return;
@@ -305,7 +310,7 @@ export function renderSummaryPanel(host: SummaryPanelHost, previousScroll = 0): 
         },
         caption: schedule?.name ?? t("schedules.builtInCaption"),
         previousScroll,
-        onNavigate: (row) => navigateRow(row, result.source, host),
+        onNavigate: (row) => navigateScheduleRow(row, result.source, host),
       }),
     );
   }
