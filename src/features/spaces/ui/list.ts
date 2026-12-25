@@ -24,6 +24,8 @@ export interface SpaceListOptions {
   selectedAreaCount: number;
   /** Search text; matching rows keep their ancestor rows for context. */
   query: string;
+  /** View-only reason element id for disabled-control aria descriptions. */
+  reasonId?: string;
   onEdit: (space: Space) => void;
   onReveal: (space: Space, link: SpaceMeasurement) => void;
   onChanged: () => void;
@@ -113,6 +115,7 @@ export function spaceList(options: SpaceListOptions): HTMLElement {
   };
 
   const remove = (space: Space) => {
+    if (store.readOnly) return;
     let cleared = 0;
     let removed = false;
     store.mutate((current) => {
@@ -130,6 +133,7 @@ export function spaceList(options: SpaceListOptions): HTMLElement {
   };
 
   const requestDelete = (space: Space) => {
+    if (store.readOnly) return;
     const linkCount = areas.get(space.id)?.links.length ?? 0;
     const childCount = project.spaces.filter(
       (entry) => entry.id !== space.id && (entry.parentId ?? "") === space.id,
@@ -184,6 +188,7 @@ export function spaceList(options: SpaceListOptions): HTMLElement {
   };
 
   const move = (space: Space, direction: -1 | 1) => {
+    if (store.readOnly) return;
     let moved = false;
     store.mutate((current) => {
       moved = moveSpace(current.spaces, space.id, direction);
@@ -218,6 +223,7 @@ export function spaceList(options: SpaceListOptions): HTMLElement {
           hasChildren: parents.has(space.id),
           selectedAreaCount: options.selectedAreaCount,
           readOnly: store.readOnly,
+          reasonId: options.reasonId,
           onEdit: options.onEdit,
           onReveal: options.onReveal,
           onLink: options.onLink,

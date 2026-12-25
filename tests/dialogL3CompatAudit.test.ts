@@ -32,7 +32,7 @@ describe("L3 legacy CSS cleanup compatibility audit (#649)", () => {
     );
     expect(block(compat, ".schedules-builder-save-state")).toContain("margin-top: 4px;");
     for (const [file, marker] of [
-      ["src/features/spaces/ui/dialog.ts", "spaces-search-wrap"],
+      ["src/features/spaces/ui/register.ts", "spaces-search-wrap"],
       ["src/features/fields/ui/fieldForm.ts", "field-form-title"],
       ["src/features/toolChest/ui/selectionSaveDialog.ts", "toolchest-selection-summary"],
       ["src/features/toolChest/ui/selectionSaveDialog.ts", "toolchest-selection-kinds"],
