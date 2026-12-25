@@ -198,6 +198,35 @@ describe("V5 dialog CSS contracts (#649)", () => {
     expect(preflightSource).toContain("preflight-action");
     expect(preflightSource).toContain("preflight-document");
     expect(preflightSource).not.toContain("preflight-document-head");
+    expect(files).toContain(".package-destination-window .package-destination");
+    expect(legacyDialogs).not.toContain(".package-destination {");
+    expect(legacyDialogs).not.toContain(".package-progress-bar");
+    expect(legacyDialogs).not.toContain(".package-progress-file");
+  });
+
+  it("scopes project doctor cards, table and load rows to the V5 L4 pieces", () => {
+    const pieces = read("src/styles/dialogL4Pieces.css");
+    expect(block(pieces, ".doctor-sources-wrap")).toContain("overflow-x: auto;");
+    expect(block(pieces, ".doctor-sources-wrap")).toContain("overflow-wrap: anywhere;");
+    expect(block(pieces, ".doctor-orphan-row")).toContain("overflow-wrap: anywhere;");
+    expect(block(pieces, ".doctor-issue-thumb.is-error")).toContain(
+      "background: var(--dialog-danger-soft);",
+    );
+    expect(block(pieces, ".doctor-load-thumb.is-success")).toContain(
+      "color: var(--dialog-success);",
+    );
+    const doctorSource = read("src/features/projectIntegrity/ui.ts");
+    expect(doctorSource).toContain("d-card doctor-issue-card");
+    expect(doctorSource).toContain("d-card doctor-load-list");
+    const sourcesSource = read("src/features/projectIntegrity/sourceUi.ts");
+    expect(sourcesSource).toContain("d-table doctor-sources-table");
+    expect(sourcesSource).toContain("doctor-source-name");
+    const repairSource = read("src/features/projectIntegrity/repairUi.ts");
+    expect(repairSource).toContain("d-card doctor-issue-list");
+    expect(repairSource).toContain("d-row doctor-change-row");
+    const packageSource = read("src/features/projectPackage/ui.ts");
+    expect(packageSource).toContain("d-card package-contents-card");
+    expect(packageSource).toContain("package-local-home");
   });
 
   it("keeps the line-type table/editor and I/O rail layouts scoped and token-only", () => {

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest";
+import { t } from "../src/i18n";
 import {
   packageDestinationDialog,
   packageOptionsDialog,
@@ -20,6 +21,12 @@ afterEach(() => {
 describe("project package dialogs", () => {
   it("keeps every optional feature off until the user selects it", async () => {
     const pending = packageOptionsDialog(2, 1, true);
+    const card = document.querySelector(".package-options-window .package-contents-card");
+    expect(card?.classList.contains("d-card")).toBe(true);
+    expect(card?.querySelector(".d-card-head")?.textContent).toBe(t("package.contentsTitle"));
+    expect(document.querySelector(".package-options-window .d-notice")?.textContent).toBe(
+      t("package.localOnlyNotice"),
+    );
     const checkboxes = document.querySelectorAll<HTMLInputElement>('input[type="checkbox"]');
     expect(checkboxes).toHaveLength(3);
     expect([...checkboxes].every((input) => !input.checked)).toBe(true);
@@ -84,6 +91,11 @@ describe("project package dialogs", () => {
   it("shows the uncompressed size before extraction", async () => {
     const pending = packageDestinationDialog("Plan", "/tmp/Plan", false, 5 * 1024 * 1024);
     expect(document.body.textContent).toContain("Uncompressed size: 5.0 MB");
+    const card = document.querySelector(".package-destination-card");
+    expect(card?.classList.contains("d-card")).toBe(true);
+    expect(card?.querySelector(".d-card-head")?.textContent).toBe(t("package.destinationFolder"));
+    expect(card?.querySelector(".package-destination")?.textContent).toBe("/tmp/Plan");
+    expect(document.querySelector(".package-destination-size")?.textContent).toContain("5.0 MB");
     button("Extract here")?.click();
     await expect(pending).resolves.toBe("extract");
   });
@@ -122,12 +134,22 @@ describe("project package dialogs", () => {
     expect(document.body.textContent).toContain("Site tools");
     expect(document.body.textContent).toContain("1 tool");
     expect(document.body.textContent).not.toContain("template references will be skipped");
+    const localRow = document.querySelector(".package-local-set-row");
+    expect(localRow?.querySelector(".package-local-home")?.textContent).toContain(
+      t("toolChest.sources.local"),
+    );
+    expect(localRow?.querySelector(".package-local-home svg")).not.toBeNull();
     const checkbox = document.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')[3];
     checkbox.checked = true;
     checkbox.dispatchEvent(new Event("change"));
     expect(document.body.textContent).toContain(
       "2 template references will be skipped — templates are stored separately.",
     );
+    const skipped = document.querySelector<HTMLElement>(".package-tool-skipped");
+    expect(skipped?.classList.contains("d-notice")).toBe(true);
+    expect(skipped?.classList.contains("is-warn")).toBe(true);
+    expect(skipped?.hidden).toBe(false);
+    expect(skipped?.getAttribute("role")).toBe("status");
     button("Create package")?.click();
     await expect(pending).resolves.toEqual({
       includeQuantityExports: false,
@@ -177,6 +199,10 @@ describe("project package dialogs", () => {
     );
 
     expect(document.body.textContent).toContain("Starting");
+    const progressCard = document.querySelector(".package-progress-window .package-progress-card");
+    expect(progressCard?.classList.contains("d-card")).toBe(true);
+    expect(progressCard?.querySelector(".package-progress-status")?.textContent).toBe("Starting…");
+    expect(progressCard?.querySelector(".d-progress")).not.toBeNull();
     button("Cancel")?.click();
     const outcome = await pending;
 
@@ -200,6 +226,10 @@ describe("package size warnings", () => {
     localCheck.dispatchEvent(new Event("change"));
     expect(document.body.textContent).toContain("Uncompressed package content exceeds 100.0 MB.");
     expect(document.body.textContent).toContain("Local set “Large set” exceeds 50.0 MB.");
+    const warning = document.querySelector<HTMLElement>(".package-size-warning");
+    expect(warning?.classList.contains("d-notice")).toBe(true);
+    expect(warning?.classList.contains("is-warn")).toBe(true);
+    expect(warning?.getAttribute("role")).toBe("status");
     button("Create package")?.click();
     await expect(pending).resolves.toMatchObject({
       includeLocalToolSets: true,

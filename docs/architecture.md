@@ -35,7 +35,7 @@ src/
   features/countTypes/ui.ts counted-object V5 rows: rename, glyph, usage, compact edit row and delete request
   features/projectPackage/model.ts package manifest validation, safe archive names and portable project paths
   features/projectPackage/controller.ts package creation and open-package flows, checksums and progress
-  features/projectPackage/ui.ts package options, destination and progress dialogs
+  features/projectPackage/ui.ts V5 package contents, destination and progress dialogs
   features/projectPackage/ipc.ts Tauri package command wrappers and progress channels
   features/projectImport/model.ts source-page inspection, import planning and commit
   features/projectImport/merge.ts category, count-type, line-type, asset and document merge helpers
@@ -50,10 +50,10 @@ src/
   features/projectIntegrity/ shared validator, doctor loop, load report, source availability and unused-copy cleanup
   features/projectIntegrity/repairPlan.ts repair planner: the concrete change plan the preview and the copy share
   features/projectIntegrity/repairFilter.ts pure severity, entity-kind and repair-availability filters
-  features/projectIntegrity/repairUi.ts localized repair filters, selection and before/after preview
+  features/projectIntegrity/repairUi.ts V5 repair cards, filters, selection and before/after preview
   features/projectIntegrity/sourceModel.ts pure source snapshot and canonical referenced/orphan classification
   features/projectIntegrity/sourceAvailability.ts source checks, doctor source actions and verified unused-copy removal
-  features/projectIntegrity/sourceUi.ts localized doctor source rows, orphan selection and cleanup request
+  features/projectIntegrity/sourceUi.ts localized doctor source table, orphan selection and cleanup request
   features/pageReorder/ page-card drag, multi-selection, document drop plan and keyboard reorder
   features/pageFileDrop/model.ts Pages-panel file-drop target classification and pointer rules
   features/pageFileDrop/controller.ts Pages-panel PDF/TIF drop listeners, shared drop line and rejection messages
@@ -258,10 +258,10 @@ src/
   styles/dialogL3.css    V5 L3 form, register, editor and file-flow layouts
   styles/dialogL3Pieces.css V5 L3 icon pickers, sheet grids, progress and previews
   styles/dialogL3Schematics.css V5 L3 line-type table/editor and I/O rail dialog layouts
-  styles/dialogL3Files.css V5 L3a/L3b drawing export and import preflight dialog layouts
+  styles/dialogL3Files.css V5 L3a/L3b drawing export and import preflight layouts and package destination path
   styles/dialogL3Compat.css V5 L3 legacy-class compatibility overrides after all dialog/feature styles (chrome/status/perf/responsive follow)
   styles/dialogL4.css    V5 L4 prompts, recovery/backup tables, Help rail and report-problem layout
-  styles/dialogL4Pieces.css V5 L4 Help markdown/About prose and project doctor repair/source sections
+  styles/dialogL4Pieces.css V5 L4 Help markdown/About prose and project doctor cards, source table, load rows and repair/source sections
   styles/projectImport.css project page import picker and source-document groups
   styles/markups.css     Markups panel, revision compare and text search
   styles/help.css        help image lightbox (dialog layout lives in dialogL4.css)

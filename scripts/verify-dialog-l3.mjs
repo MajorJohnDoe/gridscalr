@@ -212,6 +212,21 @@ async function runThemeScale(page, theme, scale) {
     ".package-options-window",
     `${theme} ${scale}x package options`,
   );
+  assert.equal(
+    await page.locator(".package-options-window .package-contents-card.d-card").count(),
+    1,
+    `${theme} ${scale}x package contents card`,
+  );
+  assert.equal(
+    await page.locator(".package-options-window .package-contents-card .d-check").count(),
+    3,
+    `${theme} ${scale}x package contents checks`,
+  );
+  assert.equal(
+    await page.locator(".package-options-window .d-notice.is-danger").count(),
+    1,
+    `${theme} ${scale}x package desktop-only notice`,
+  );
   await dismiss(page, ".package-options-window", `${theme} ${scale}x package options`);
 
   await page.evaluate(() => {

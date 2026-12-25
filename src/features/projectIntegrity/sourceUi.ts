@@ -3,7 +3,7 @@ import { formatBytes } from "../../io/platform";
 import type { SourceFileStatus } from "../../source/sourceStatus";
 import { el } from "../../ui/dom";
 import { icon } from "../../ui/icons";
-import { v5Button, v5Notice } from "../dialogHost";
+import { v5Button, v5Notice, v5Pill, v5TableHead } from "../dialogHost";
 import type { DoctorSourceCleanupResult } from "./sourceAvailability";
 import type { ManagedCopyEntry } from "./sourceFiles";
 import type { DoctorSourceSnapshot } from "./sourceModel";
@@ -21,15 +21,18 @@ const STATE_KEYS: Record<SourceFileStatus["state"], MessageKey> = {
   changed: "projectIntegrity.sources.state.changed",
 };
 
-function statusLine(status: SourceFileStatus): string {
-  return t("projectIntegrity.sources.row", {
-    name: status.name,
-    storage:
-      status.storage === "managed"
-        ? t("projectIntegrity.sources.storage.managed")
-        : t("projectIntegrity.sources.storage.reference"),
-    state: t(STATE_KEYS[status.state]),
-  });
+const STATE_PILL: Record<SourceFileStatus["state"], "success" | "warn"> = {
+  ok: "success",
+  missing: "warn",
+  changed: "warn",
+};
+
+function storageLabel(storage: SourceFileStatus["storage"]): string {
+  return t(
+    storage === "managed"
+      ? "projectIntegrity.sources.storage.managed"
+      : "projectIntegrity.sources.storage.reference",
+  );
 }
 
 function sourceRow(
@@ -39,12 +42,21 @@ function sourceRow(
     canCopy: boolean;
     request: (request: DoctorSourceRequest) => void;
   },
-): HTMLElement {
-  const row = el("div", "d-list-row doctor-source-row");
-  const thumb = el("span", "d-thumb");
-  thumb.setAttribute("aria-hidden", "true");
-  thumb.innerHTML = icon("file", 16);
-  const label = el("span", "d-grow doctor-source-name", statusLine(status));
+): HTMLTableRowElement {
+  const row = el("tr", "doctor-source-row") as HTMLTableRowElement;
+  row.dataset.state = status.state;
+  row.dataset.storage = status.storage;
+  const sourceCell = el("td");
+  const main = el("span", "cell-main");
+  const mark = el("span", "doctor-source-icon");
+  mark.setAttribute("aria-hidden", "true");
+  mark.innerHTML = icon("file", 14);
+  main.append(mark, el("strong", "doctor-source-name", status.name));
+  sourceCell.append(main);
+  const storage = el("td", "doctor-source-storage", storageLabel(status.storage));
+  const stateCell = el("td");
+  stateCell.append(v5Pill(t(STATE_KEYS[status.state]), STATE_PILL[status.state]));
+  const actionsCell = el("td", "actions");
   const actions = el("span", "d-row-actions doctor-source-actions");
   const wantsRelink = status.state === "missing" || status.state === "changed";
   if (wantsRelink && options.canRelink) {
@@ -70,7 +82,8 @@ function sourceRow(
     );
     actions.append(copy);
   }
-  row.append(thumb, label, actions);
+  actionsCell.append(actions);
+  row.append(sourceCell, storage, stateCell, actionsCell);
   return row;
 }
 
@@ -149,23 +162,29 @@ export function addDoctorSources(
 ): void {
   const snapshot = options.snapshot;
   if (!snapshot) return;
-  body.append(el("h3", "d-section-title", t("projectIntegrity.sources.title")));
+  const head = el("div", "d-head-row doctor-head-row");
+  const titles = el("div");
+  titles.append(el("h3", "d-section-title", t("projectIntegrity.sources.title")));
+  if (snapshot.checked) {
+    titles.append(
+      el(
+        "p",
+        "d-lead",
+        t("projectIntegrity.sources.summary", {
+          missing: snapshot.missing,
+          changed: snapshot.changed,
+          managed: snapshot.managed.length,
+          unused: snapshot.orphans.length,
+        }),
+      ),
+    );
+  }
+  head.append(titles);
+  body.append(head);
   if (!snapshot.checked) {
     body.append(el("p", "d-copy", t("projectIntegrity.sources.unchecked")));
     return;
   }
-  body.append(
-    el(
-      "p",
-      "d-lead",
-      t("projectIntegrity.sources.summary", {
-        missing: snapshot.missing,
-        changed: snapshot.changed,
-        managed: snapshot.managed.length,
-        unused: snapshot.orphans.length,
-      }),
-    ),
-  );
   if (snapshot.listingFailed) {
     const failed = el("p", "d-error", t("projectIntegrity.sources.listingFailed"));
     failed.setAttribute("role", "alert");
@@ -204,9 +223,20 @@ export function addDoctorSources(
   if (!snapshot.statuses.length) {
     body.append(el("p", "d-hint", t("projectIntegrity.sources.none")));
   } else {
-    const list = el("div", "d-list doctor-source-list");
+    const wrap = el("div", "d-table-wrap doctor-sources-wrap");
+    const table = el("table", "d-table doctor-sources-table");
+    const thead = el("thead");
+    const headRow = v5TableHead([
+      t("projectIntegrity.sources.colSource"),
+      t("projectIntegrity.sources.colStorage"),
+      t("projectIntegrity.sources.colStatus"),
+      t("projectIntegrity.sources.colActions"),
+    ]);
+    headRow.lastElementChild?.classList.add("actions");
+    thead.append(headRow);
+    const tbody = el("tbody");
     for (const status of snapshot.statuses) {
-      list.append(
+      tbody.append(
         sourceRow(status, {
           canRelink: options.canRelink,
           canCopy: options.canCopy,
@@ -214,7 +244,9 @@ export function addDoctorSources(
         }),
       );
     }
-    body.append(list);
+    table.append(thead, tbody);
+    wrap.append(table);
+    body.append(wrap);
   }
   addOrphans(body, snapshot, options.canChange, options.request);
 }

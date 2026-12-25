@@ -3,6 +3,7 @@ import type { ProjectIssue } from "../../model/integrity";
 import type { Project } from "../../model/types";
 import { confirmDialog } from "../../ui/dialogs";
 import { el } from "../../ui/dom";
+import { icon } from "../../ui/icons";
 import { openDlg, v5Notice, type DlgSection } from "../dialogHost";
 import type { DoctorLoadReport } from "./doctor";
 import { issueMessage, repairLabel } from "./issueText";
@@ -42,14 +43,18 @@ function totalItems(project: Project): number {
 
 function addIssueGroup(body: HTMLElement, title: string, issues: readonly ProjectIssue[]): void {
   if (!issues.length) return;
-  body.append(el("h4", "d-section-title", title));
-  const list = el("div", "d-list");
+  body.append(el("h4", "d-section-title doctor-group-title", title));
+  const card = el("div", "d-card doctor-issue-card");
   for (const issue of issues) {
-    const row = el("div", "d-list-row");
-    row.append(el("span", "d-grow", issueMessage(issue)));
-    list.append(row);
+    const row = el("div", "d-row doctor-issue-row");
+    row.dataset.issueCode = issue.code;
+    const thumb = el("span", `d-thumb doctor-issue-thumb is-${issue.severity}`);
+    thumb.setAttribute("aria-hidden", "true");
+    thumb.innerHTML = icon("warning", 18);
+    row.append(thumb, el("span", "d-row-text doctor-issue-message", issueMessage(issue)));
+    card.append(row);
   }
-  body.append(list);
+  body.append(card);
 }
 
 function addLoadReport(body: HTMLElement, report: DoctorLoadReport): void {
@@ -57,30 +62,27 @@ function addLoadReport(body: HTMLElement, report: DoctorLoadReport): void {
     body.append(el("p", "d-hint", t("projectIntegrity.load.empty")));
     return;
   }
-  body.append(el("h3", "d-section-title", t("projectIntegrity.load.title")));
-  const lines = el("div", "d-stack");
-  for (const key of report.warnings) {
-    lines.append(el("p", "d-hint", t(key as MessageKey)));
-  }
+  const card = el("div", "d-card doctor-load-list");
+  const addRow = (kind: "warn" | "success", text: string): void => {
+    const row = el("div", `d-row doctor-load-row is-${kind}`);
+    row.dataset.loadKind = kind;
+    const thumb = el("span", `d-thumb doctor-load-thumb is-${kind}`);
+    thumb.setAttribute("aria-hidden", "true");
+    thumb.innerHTML = icon(kind === "warn" ? "warning" : "check", 18);
+    row.append(thumb, el("span", "d-row-text doctor-load-message", text));
+    card.append(row);
+  };
+  for (const key of report.warnings) addRow("warn", t(key as MessageKey));
   for (const entry of report.dropped) {
-    lines.append(
-      el(
-        "p",
-        "d-hint",
-        t("projectIntegrity.load.dropped", { count: entry.count, code: entry.code }),
-      ),
-    );
+    addRow("warn", t("projectIntegrity.load.dropped", { count: entry.count, code: entry.code }));
   }
   for (const entry of report.repaired) {
-    lines.append(
-      el(
-        "p",
-        "d-hint",
-        t("projectIntegrity.load.repaired", { count: entry.count, code: entry.code }),
-      ),
+    addRow(
+      "success",
+      t("projectIntegrity.load.repaired", { count: entry.count, code: entry.code }),
     );
   }
-  body.append(lines);
+  body.append(card);
 }
 
 /** One doctor view. The controller reopens it after every explicit repair. */
@@ -97,11 +99,13 @@ export async function projectDoctorDialog(
   };
 
   const projectPanel = el("section", "d-stack doctor-panel");
-  projectPanel.append(
+  const projectHead = el("div", "d-head-row doctor-head-row");
+  const projectTitles = el("div");
+  projectTitles.append(
     el("h3", "d-section-title", t("projectIntegrity.doctor.tabProject")),
     el(
       "p",
-      "d-copy",
+      "d-lead",
       t("projectIntegrity.doctor.summary", {
         errors: errors.length,
         warnings: warnings.length,
@@ -110,6 +114,8 @@ export async function projectDoctorDialog(
       }),
     ),
   );
+  projectHead.append(projectTitles);
+  projectPanel.append(projectHead);
   if (options.notice) {
     projectPanel.append(
       v5Notice(
@@ -140,20 +146,24 @@ export async function projectDoctorDialog(
       request,
     });
   } else {
-    sourcesPanel.append(
+    const sourcesHead = el("div", "d-head-row doctor-head-row");
+    const sourcesTitles = el("div");
+    sourcesTitles.append(
       el("h3", "d-section-title", t("projectIntegrity.sources.title")),
       el("p", "d-hint", t("projectIntegrity.sources.unchecked")),
     );
+    sourcesHead.append(sourcesTitles);
+    sourcesPanel.append(sourcesHead);
   }
 
   const loadPanel = el("section", "d-stack doctor-panel");
+  const loadHead = el("div", "d-head-row doctor-head-row");
+  loadHead.append(el("h3", "d-section-title", t("projectIntegrity.load.title")));
+  loadPanel.append(loadHead);
   if (options.loadReport) {
     addLoadReport(loadPanel, options.loadReport);
   } else {
-    loadPanel.append(
-      el("h3", "d-section-title", t("projectIntegrity.load.title")),
-      el("p", "d-hint", t("projectIntegrity.load.empty")),
-    );
+    loadPanel.append(el("p", "d-hint", t("projectIntegrity.load.empty")));
   }
 
   const repairsPanel = el("section", "d-stack doctor-panel");
@@ -166,10 +176,14 @@ export async function projectDoctorDialog(
       request,
     });
   } else {
-    repairsPanel.append(
+    const repairsHead = el("div", "d-head-row doctor-head-row");
+    const repairsTitles = el("div");
+    repairsTitles.append(
       el("h3", "d-section-title", t("projectIntegrity.doctor.tabRepairs")),
       el("p", "d-hint", t("projectIntegrity.repair.none")),
     );
+    repairsHead.append(repairsTitles);
+    repairsPanel.append(repairsHead);
   }
 
   const sourceCount = options.sources

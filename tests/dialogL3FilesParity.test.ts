@@ -242,7 +242,14 @@ describe("L3 file-flow V5 parity (#649)", () => {
       footer: 2,
     });
     expect(button(optionsRoot, t("package.createAction"))?.disabled).toBe(true);
-    expect(optionsRoot.textContent).toContain(t("package.desktopOnly"));
+    expect(
+      optionsRoot.querySelector(".package-contents-card.d-card .d-card-head")?.textContent,
+    ).toBe(t("package.contentsTitle"));
+    expect(optionsRoot.querySelectorAll(".package-contents-card .d-check")).toHaveLength(3);
+    expect(optionsRoot.querySelector(".d-notice.is-danger")?.textContent).toContain(
+      t("package.desktopOnly"),
+    );
+    expect(optionsRoot.textContent).toContain(t("package.localOnlyNotice"));
     button(optionsRoot, t("common.cancel"))!.click();
     await expect(options).resolves.toBeNull();
 
@@ -254,6 +261,7 @@ describe("L3 file-flow V5 parity (#649)", () => {
     });
     expect(destinationRoot.textContent).toContain("/tmp/Plan");
     expect(destinationRoot.textContent).toContain("5.0 MB");
+    expect(destinationRoot.querySelector(".package-destination-card.d-card")).not.toBeNull();
     expect(destinationRoot.querySelector(".d-notice.is-warn")).not.toBeNull();
     expect(
       button(destinationRoot, t("package.replaceFolder"))?.classList.contains("is-danger"),
@@ -279,6 +287,7 @@ describe("L3 file-flow V5 parity (#649)", () => {
       archetype: "a-form",
       footer: 1,
     });
+    expect(progressRoot.querySelector(".package-progress-card.d-card .d-progress")).not.toBeNull();
     const cancel = button(progressRoot, t("common.cancel"))!;
     cancel.click();
     expect(cancelled).toBe(1);
