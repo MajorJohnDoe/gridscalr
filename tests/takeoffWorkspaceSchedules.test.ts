@@ -147,6 +147,8 @@ describe("takeoff workspace Mängdscheman", () => {
     expect(text(".schedules-table thead")).toContain(t("schedules.field.label"));
     view().querySelector<HTMLButtonElement>(".schedules-row-link")!.click();
     expect(navigateToItem).toHaveBeenCalledWith(pageIdFor(1), layer.id, "item_wall");
+    expect(mounted.host.hidden).toBe(true);
+    expect(openTakeoffWorkspace()).toBe(true);
     rail()[1].focus();
     rail()[1].click();
     expect(mounted.controller.session.selectedScheduleId).toBe("sched_spaces");
@@ -156,6 +158,8 @@ describe("takeoff workspace Mängdscheman", () => {
     expect(text(".tws-sched-source")).toBe(spaces);
     view().querySelector<HTMLButtonElement>(".schedules-row-link")!.click();
     expect(goToPage).toHaveBeenCalledWith(1);
+    expect(mounted.host.hidden).toBe(true);
+    expect(openTakeoffWorkspace()).toBe(true);
     (tws(mounted.host).querySelector(".tws-back") as HTMLButtonElement).click();
     expect(mounted.host.hidden).toBe(true);
     expect(openTakeoffWorkspace()).toBe(true);
@@ -321,6 +325,8 @@ describe("takeoff workspace Mängdscheman", () => {
     expect(view().querySelector(".schedules-table")).toBeTruthy();
     view().querySelector<HTMLButtonElement>(".schedules-row-link")!.click();
     expect(navigateToItem).toHaveBeenCalled();
+    expect(mounted.host.hidden).toBe(true);
+    expect(openTakeoffWorkspace()).toBe(true);
     header("tws-sched-more").click();
     expect(popItem("tws-sched-action-export").disabled).toBe(false);
     popItem("tws-sched-action-export").click();

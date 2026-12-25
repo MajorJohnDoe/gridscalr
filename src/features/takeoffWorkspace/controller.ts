@@ -78,11 +78,8 @@ function captureFocusIdentity(active: HTMLElement): FocusIdentity | null {
 
 function findFocusTarget(root: HTMLElement, identity: FocusIdentity | null): HTMLElement | null {
   if (!identity) return null;
-  const elements = [
-    ...root.querySelectorAll<HTMLElement>(
-      "[id], [data-tws-tab], [data-tws-focus], [data-defs-section]",
-    ),
-  ];
+  const selector = "[id], [data-tws-tab], [data-tws-focus], [data-defs-section]";
+  const elements = [...root.querySelectorAll<HTMLElement>(selector)];
   if (identity.id) {
     const byId = elements.find((node) => node.id === identity.id);
     if (byId) return byId;
@@ -121,10 +118,8 @@ class Controller implements TakeoffWorkspaceController {
 
   constructor(private readonly options: TakeoffWorkspaceHost) {
     options.host.hidden = true;
-    this.state = syncTakeoffWorkspaceSession(
-      this.state,
-      takeoffWorkspaceProjectIdentity(store.project),
-    );
+    const identity = takeoffWorkspaceProjectIdentity(store.project);
+    this.state = syncTakeoffWorkspaceSession(this.state, identity);
     this.unsubscribe = store.subscribe(() => this.onStoreChange());
     this.languageListener = () => this.onLanguageChanged();
     window.addEventListener(LANGUAGE_CHANGED_EVENT, this.languageListener);
@@ -256,8 +251,14 @@ class Controller implements TakeoffWorkspaceController {
       onRefreshDefinitions: () => this.refresh(),
       onSelectSchedule: (scheduleId) => this.selectSchedule(scheduleId),
       onRefresh: () => this.refresh(),
-      navigateToItem: this.options.navigateToItem,
-      goToPage: this.options.goToPage,
+      navigateToItem: (pageId, layerId, itemId) => {
+        this.close();
+        this.options.navigateToItem?.(pageId, layerId, itemId);
+      },
+      goToPage: (page) => {
+        this.close();
+        this.options.goToPage?.(page);
+      },
       pageSize: this.options.pageSize,
       exportScheduleCsv: this.options.exportScheduleCsv,
       importScheduleCsv: this.options.importScheduleCsv,
