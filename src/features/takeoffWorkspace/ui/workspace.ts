@@ -16,9 +16,11 @@ import { takeoffWorkspaceProjectSummary } from "../model/summary";
 import { createDefinitionerView } from "./definitioner";
 import { focusWorkspaceTarget } from "./focus";
 import { createHelpPopover } from "./help";
+import { createOrderView } from "./order";
 import { buildPrimaryPanel } from "./primaryViews";
 import { createSchedulesView } from "./schedules";
 import { createTabs } from "./tabs";
+import type { TakeoffQuantityExportKind } from "../model/order";
 
 /**
  * Full-window shell of the takeoff workspace. It owns the app-chrome view
@@ -41,6 +43,8 @@ export interface WorkspaceShellCallbacks {
   pageSize?: (page: number) => PageSize | undefined;
   exportScheduleCsv?: (scheduleId: string) => void;
   importScheduleCsv?: (scheduleId: string) => void;
+  exportQuantity?: (kind: TakeoffQuantityExportKind) => void;
+  onShowTakeoffExcluded?: () => void;
 }
 
 export interface WorkspaceRenderState {
@@ -58,6 +62,7 @@ export interface WorkspaceShell {
   updateSummary: () => void;
   focusActiveTab: () => void;
   closeHelp: () => void;
+  deactivate: () => void;
   dispose: () => void;
 }
 
@@ -120,7 +125,11 @@ export function createWorkspaceShell(callbacks: WorkspaceShellCallbacks): Worksp
     exportScheduleCsv: callbacks.exportScheduleCsv,
     importScheduleCsv: callbacks.importScheduleCsv,
   });
-  headActions.append(schedulesView.headActions);
+  const orderView = createOrderView({
+    exportQuantity: callbacks.exportQuantity,
+    onShowTakeoffExcluded: callbacks.onShowTakeoffExcluded,
+  });
+  headActions.append(schedulesView.headActions, orderView.headActions);
 
   const viewOnlyHost = el("div", "tws-viewonly");
   viewOnlyHost.hidden = true;
@@ -135,6 +144,9 @@ export function createWorkspaceShell(callbacks: WorkspaceShellCallbacks): Worksp
     if (view === "schedules") {
       body.append(schedulesView.panel);
       panels.set(view, schedulesView.panel);
+    } else if (view === "order") {
+      body.append(orderView.panel);
+      panels.set(view, orderView.panel);
     } else if (view === "definitions") {
       const panel = el("section", "tws-view tws-view-definitions") as HTMLElement;
       panel.id = `tws-view-${view}`;
@@ -225,15 +237,20 @@ export function createWorkspaceShell(callbacks: WorkspaceShellCallbacks): Worksp
       panel.hidden = !active;
     }
     const definitionsActive = state.view === "definitions";
+    const schedulesActive = state.view === "schedules";
+    const orderActive = state.view === "order";
     gear.classList.toggle("is-active", definitionsActive);
     gear.setAttribute("aria-pressed", String(definitionsActive));
-    headActions.hidden = state.view !== "schedules";
-    if (state.view === "schedules") {
+    headActions.hidden = !schedulesActive && !orderActive;
+    schedulesView.headActions.hidden = !schedulesActive;
+    orderView.headActions.hidden = !orderActive;
+    if (schedulesActive) {
       schedulesView.render({
         selectedScheduleId: state.selectedScheduleId,
         readOnly: state.readOnly,
       });
     }
+    orderView.render({ active: orderActive });
     if (definitionsActive) {
       definitionerView!.setSection(state.section, {
         target: state.target ?? null,
@@ -257,11 +274,13 @@ export function createWorkspaceShell(callbacks: WorkspaceShellCallbacks): Worksp
     updateSummary,
     focusActiveTab,
     closeHelp: () => help.close(),
+    deactivate: () => orderView.deactivate(),
     dispose: () => {
       disposed = true;
       clearPulse();
       help.dispose();
       schedulesView.dispose();
+      orderView.dispose();
       definitionerView?.dispose();
       clear(root);
     },

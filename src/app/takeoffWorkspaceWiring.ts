@@ -1,5 +1,6 @@
 import {
   attachTakeoffWorkspace,
+  type TakeoffQuantityExportKind,
   type TakeoffWorkspaceController,
   type TakeoffWorkspaceHostActions,
 } from "../features/takeoffWorkspace";
@@ -14,7 +15,13 @@ import type { ShellRefs } from "../ui/shell";
 
 export type TakeoffWorkspaceWiringActions = Pick<
   PanelActions,
-  "navigateToItem" | "goToPage" | "getPageSize" | "exportScheduleCsv" | "importScheduleCsv"
+  | "navigateToItem"
+  | "goToPage"
+  | "getPageSize"
+  | "exportAs"
+  | "exportScheduleCsv"
+  | "importScheduleCsv"
+  | "showTakeoffExcludedMarkups"
 >;
 
 let active: TakeoffWorkspaceController | null = null;
@@ -29,6 +36,10 @@ export function attach(
     pageSize: actions.getPageSize,
     exportScheduleCsv: actions.exportScheduleCsv,
     importScheduleCsv: actions.importScheduleCsv,
+    exportQuantity: actions.exportAs
+      ? (kind: TakeoffQuantityExportKind) => actions.exportAs?.(kind)
+      : undefined,
+    showTakeoffExcludedMarkups: actions.showTakeoffExcludedMarkups,
   };
   active?.dispose();
   active = attachTakeoffWorkspace({

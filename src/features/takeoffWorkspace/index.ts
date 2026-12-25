@@ -60,6 +60,7 @@ export {
   type TakeoffWorkspaceDefinitionsCounts,
   type TakeoffWorkspaceProjectSummary,
 } from "./model/summary";
+export { TAKEOFF_QUANTITY_EXPORT_KINDS, type TakeoffQuantityExportKind } from "./model/order";
 export {
   attachTakeoffWorkspace,
   closeTakeoffWorkspace,

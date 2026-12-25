@@ -5,8 +5,8 @@ import type { TakeoffPrimaryView } from "../model/navigation";
 import { TAB_ICONS, TAB_LABEL_KEYS } from "./tabs";
 
 /**
- * Primary view mount points: rail, center and inspector slots for the later
- * L3a/L3b hosts, with a neutral heading and placeholder until then.
+ * Primary view mount points: rail, center and inspector slots for the L3b2
+ * host, with a neutral heading and placeholder until then.
  */
 export function buildPrimaryPanel(view: TakeoffPrimaryView): HTMLElement {
   const panel = el("section", "tws-view") as HTMLElement;

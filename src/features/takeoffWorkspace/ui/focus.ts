@@ -8,6 +8,58 @@ import {
  * cards own their row focus through the shared builders; this helper handles
  * controls, cross-section rows, heading fallbacks and the short pulse.
  */
+export type WorkspaceFocusMode = "target" | "tab" | "none";
+
+export interface WorkspaceFocusIdentity {
+  id?: string;
+  tab?: string;
+  marker?: string;
+  defsSection?: string;
+}
+
+/** Captures the stable DOM identity of a focused control across shell relabels. */
+export function captureWorkspaceFocusIdentity(active: HTMLElement): WorkspaceFocusIdentity | null {
+  const identity: WorkspaceFocusIdentity = {};
+  if (active.id) identity.id = active.id;
+  if (active.dataset.twsTab) identity.tab = active.dataset.twsTab;
+  if (active.dataset.twsFocus) identity.marker = active.dataset.twsFocus;
+  if (active.dataset.defsSection) identity.defsSection = active.dataset.defsSection;
+  return Object.keys(identity).length > 0 ? identity : null;
+}
+
+export function findWorkspaceFocusTarget(
+  root: HTMLElement,
+  identity: WorkspaceFocusIdentity | null,
+): HTMLElement | null {
+  if (!identity) return null;
+  const selector = "[id], [data-tws-tab], [data-tws-focus], [data-defs-section]";
+  const elements = [...root.querySelectorAll<HTMLElement>(selector)];
+  if (identity.id) {
+    const byId = elements.find((node) => node.id === identity.id);
+    if (byId) return byId;
+  }
+  if (identity.tab) {
+    const byTab = elements.find((node) => node.dataset.twsTab === identity.tab);
+    if (byTab) return byTab;
+  }
+  if (identity.marker) {
+    const byMarker = elements.find((node) => node.dataset.twsFocus === identity.marker);
+    if (byMarker) return byMarker;
+  }
+  if (identity.defsSection) {
+    const bySection = elements.find((node) => node.dataset.defsSection === identity.defsSection);
+    if (bySection) return bySection;
+  }
+  return null;
+}
+
+export function focusWorkspaceNodeIfPossible(node: HTMLElement | null): boolean {
+  if (!node || !node.isConnected) return false;
+  if ("disabled" in node && (node as HTMLButtonElement).disabled) return false;
+  node.focus({ preventScroll: true });
+  return document.activeElement === node;
+}
+
 export interface WorkspaceFocusContext {
   panelFor: (view: TakeoffWorkspaceView) => HTMLElement | null;
   definitionsSection: () => HTMLElement | null;
