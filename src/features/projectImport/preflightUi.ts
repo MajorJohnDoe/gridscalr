@@ -263,7 +263,7 @@ export async function projectImportPreflightDialog(
       const info = summarizeImportPreflight(current, confirmed, acceptedSkips);
       const text = el("span", "preflight-attention-text");
       text.append(el("strong", "", t("projectImport.preflight.noticeHeading", { count: open })));
-      if (info.pendingMissingDocuments > 0) {
+      if (info.pendingMissingDocuments > 0 && info.pages > 0) {
         text.append(el("span", "", t("projectImport.preflight.skipHint")));
       }
       if (info.unconfirmedDocuments > 0) {

@@ -1472,19 +1472,21 @@ historical records stay as they are.
   `docs/workflows.md` and `docs/workflows.sv.md` now call the **Source files** /
   **Källfiler** surface a table. No committed en/sv docs screenshot covers the
   import preflight (manifest checked), so no screenshot changed.
-- **Verification:** focused Vitest 8 files / 51 tests pass
+- **Verification:** focused Vitest 8 files / 52 tests pass
   (`projectImportPreflightUi`, `dialogCssContract`, `dialogDesignLanguage`,
   `dialogL3CompatAudit`, `dialogPresentation`, `dialogL3ImportParity`,
   `projectImportRelink`, `projectImportHistory`); `node
   scripts/verify-dialog-l3.mjs` verified 16 surfaces in Steel dark and Light
   Green at 100/150/200 % with preflight 720 px table/counts-pill/verified-pill
   assertions; `npm run test:import` passed after disambiguating the exact
-  Verified row status; `check:local` 18/18 (unit 351 files / 4180 tests,
+  Verified row status; `check:local` 18/18 (unit 351 files / 4181 tests,
   robustness 6 files / 120 tests, build); `check:affected` 16/16 (robustness,
   browser smoke/tabs/import/canvas/count/touch/CSP, a11y, touch targets, UI
   scale, visual, docs dry run, Rust 226 tests); `check:full` 34/34 (coverage
-  351 files / 4180 tests, dependency audit 4 accepted / 0 unaccepted,
+  351 files / 4181 tests, dependency audit 4 accepted / 0 unaccepted,
   performance budget, browser/a11y/touch/ui-scale/visual, Rust 226 tests).
-  Reliability checklist reports `ui-dialog-theme` and `agent-workflow-gates`,
-  both covered by the gates. Machine-readable evidence lines are in the head
-  commit/PR.
+  Review fix: the attention notice gates the skip hint on importable pages
+  (`info.pages > 0`), matching the Skip button condition, with a zero-importable
+  missing-source regression test. Reliability checklist reports
+  `ui-dialog-theme` and `agent-workflow-gates`, both covered by the gates.
+  Machine-readable evidence lines are in the head commit/PR.

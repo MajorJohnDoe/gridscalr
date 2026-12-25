@@ -234,6 +234,9 @@ describe("import preflight relink dialog", () => {
     expect(document.body.textContent).toContain("File missing");
     expect(summary()).toContain("needs a relink or an explicit skip");
     expect(footerButton("Import")?.disabled).toBe(true);
+    expect(document.querySelector(".preflight-attention .d-notice")?.textContent).toContain(
+      t("projectImport.preflight.skipHint"),
+    );
 
     // The skip is explicit and reversible.
     action("skip")?.click();
@@ -256,6 +259,33 @@ describe("import preflight relink dialog", () => {
     // The dialog only reports a decision; filtering happened before it opened.
     expect(JSON.stringify(destination)).toBe(destinationBefore);
     expect(JSON.stringify(source)).toBe(sourceBefore);
+  });
+
+  it("omits the skip hint while no importable page renders a Skip button", async () => {
+    const destination = destinationProject();
+    const source = sourceProject();
+    const missingOnly = snapshot(destination, source, {
+      importPages: [],
+      skipped: [1, 2, 3],
+      pageCounts: new Map(),
+      mismatches: [],
+    });
+    const host: ImportPreflightRelinkHost = {
+      relink: vi.fn(async () => missingOnly),
+      unrelink: vi.fn(async () => missingOnly),
+    };
+    const result = projectImportPreflightDialog(missingOnly, host);
+    await nextFrame();
+
+    expect(document.querySelectorAll('.preflight-action[data-action="skip"]')).toHaveLength(0);
+    expect(action("relink")).toBeDefined();
+    const notice = document.querySelector(".preflight-attention .d-notice");
+    expect(notice?.textContent).toContain(t("projectImport.preflight.noticeHeading", { count: 1 }));
+    expect(notice?.textContent).not.toContain(t("projectImport.preflight.skipHint"));
+    expect(notice?.textContent).not.toContain(t("projectImport.preflight.blockedHint"));
+    expect(summary()).toContain(t("projectImport.preflight.summaryNothing"));
+    footerButton("Cancel")?.click();
+    await expect(result).resolves.toEqual({ confirmed: false, clearUnresolved: false });
   });
 
   it("offers an opt-in clear for unresolved references and keeps it off by default", async () => {
