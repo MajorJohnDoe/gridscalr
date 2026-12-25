@@ -1,8 +1,14 @@
 import { t } from "../../i18n";
-import { openDlg, v5Check, v5Pill } from "../dialogHost";
+import { openDlg, v5Check, v5Notice, v5Pill, v5Stack } from "../dialogHost";
 import { el } from "../../ui/dom";
+import {
+  preflightCountsCard,
+  preflightSourcesTable,
+  preflightSourceRow,
+  type PreflightSourceAction,
+} from "./preflightTable";
 import { sourceNeedsConfirmation, summarizeImportPreflight } from "./relink";
-import type { ImportPreflightSnapshot, ImportSourceState } from "./relink";
+import type { ImportPreflightSnapshot } from "./relink";
 import { hasUnresolvedImport } from "./unresolved";
 
 /** The dialog reports the import decision and the explicit clear choice. */
@@ -19,27 +25,6 @@ export interface ImportPreflightDecision {
 export interface ImportPreflightRelinkHost {
   relink(documentId: string): Promise<ImportPreflightSnapshot | null>;
   unrelink(documentId: string): Promise<ImportPreflightSnapshot>;
-}
-
-function countRow(label: string, count: number): HTMLElement {
-  const row = el("div", "d-hair-row preflight-count");
-  row.append(el("span", "d-hair-label", label), el("strong", "d-strong", `: ${count}`));
-  return row;
-}
-
-function statusLabel(state: ImportSourceState, confirmed: boolean, skipped: boolean): string {
-  if (state.missing) {
-    return skipped
-      ? t("projectImport.preflight.statusSkipped")
-      : t("projectImport.preflight.statusSourceMissing");
-  }
-  if (confirmed) return t("projectImport.preflight.statusConfirmed");
-  if (state.checksumChanged && state.pageCountChanged) {
-    return t("projectImport.preflight.statusChanged");
-  }
-  if (state.checksumChanged) return t("projectImport.preflight.statusChecksum");
-  if (state.pageCountChanged) return t("projectImport.preflight.statusPageCount");
-  return t("projectImport.preflight.statusReady");
 }
 
 /**
@@ -63,25 +48,40 @@ export async function projectImportPreflightDialog(
   /** Missing sources whose selected pages the user agreed to drop. */
   const acceptedSkips = new Set<string>();
 
+  const sourcesTable = preflightSourcesTable();
+  const attention = el("div", "preflight-attention");
+  attention.hidden = true;
+  const sourcesSection = el("section", "preflight-sources-section");
+  const sourcesHead = el("div", "d-head-row preflight-sources-head");
+  sourcesHead.append(
+    el("h3", "d-section-title", t("projectImport.preflight.sourcesTitle")),
+    sourcesTable.pill,
+  );
+  sourcesSection.append(sourcesHead, sourcesTable.element, attention);
+  const notes = v5Stack("preflight-notes");
   const counts = el("div", "preflight-counts");
-  const sources = el("div", "preflight-sources");
-  const notes = el("div", "preflight-notes d-stack");
   const summary = el("div", "preflight-summary d-footer-note");
   summary.setAttribute("role", "status");
   summary.setAttribute("aria-live", "polite");
-  const body = el("div", "d-stack");
-  body.append(el("p", "d-lead", t("projectImport.preflight.intro")), counts, sources, notes);
+  const body = v5Stack("preflight-body");
+  body.append(sourcesSection, notes, counts);
+
+  const subtitleText = (): string =>
+    t("projectImport.preflight.subtitle", {
+      pages: current.preflight.pages,
+      source: current.preflight.sourceName,
+    });
+  const countOpenIssues = (): number =>
+    current.sources.filter(
+      (state) =>
+        (state.missing && !acceptedSkips.has(state.documentId)) ||
+        (sourceNeedsConfirmation(state) && !confirmed.has(state.documentId)),
+    ).length;
+  const countIssues = (): number =>
+    current.sources.filter((state) => state.missing || sourceNeedsConfirmation(state)).length;
 
   const renderCounts = (): void => {
-    counts.replaceChildren(
-      countRow(t("projectImport.preflight.pages"), current.preflight.pages),
-      countRow(t("projectImport.preflight.items"), current.preflight.items),
-      countRow(t("projectImport.preflight.documents"), current.preflight.documents),
-      countRow(t("projectImport.preflight.categories"), current.preflight.categories),
-      countRow(t("projectImport.preflight.countTypes"), current.preflight.countTypes),
-      countRow(t("projectImport.preflight.lineTypes"), current.preflight.lineTypes),
-      countRow(t("projectImport.preflight.assets"), current.preflight.assets),
-    );
+    counts.replaceChildren(preflightCountsCard(current.preflight));
   };
 
   const renderNotes = (): void => {
@@ -90,7 +90,7 @@ export async function projectImportPreflightDialog(
       notes.append(
         el(
           "p",
-          "d-hint",
+          "d-hint preflight-note",
           t("projectImport.preflight.skippedPages", {
             pages: current.preflight.skippedPages.join(", "),
           }),
@@ -101,7 +101,7 @@ export async function projectImportPreflightDialog(
       notes.append(
         el(
           "p",
-          "d-hint",
+          "d-hint preflight-note",
           t("projectImport.preflight.importWarnings", {
             count: current.preflight.warnings.length,
           }),
@@ -140,12 +140,20 @@ export async function projectImportPreflightDialog(
     }
     if (hasUnresolvedImport(unresolved)) {
       notes.append(
-        v5Check(t("projectImport.preflight.clearUnresolved"), clearUnresolved, (checked) => {
-          clearUnresolved = checked;
-        }).element,
-        el("p", "d-hint", t("projectImport.preflight.clearUnresolvedNote")),
+        v5Check(
+          t("projectImport.preflight.clearUnresolved"),
+          clearUnresolved,
+          (checked) => {
+            clearUnresolved = checked;
+          },
+          {
+            help: t("projectImport.preflight.clearUnresolvedNote"),
+            className: "preflight-clear-unresolved",
+          },
+        ).element,
       );
     }
+    notes.hidden = notes.childElementCount === 0;
   };
 
   const updateFooter = (): void => {
@@ -169,6 +177,8 @@ export async function projectImportPreflightDialog(
       summary.textContent = t("projectImport.preflight.summaryReady", { pages: info.pages });
     }
     if (primary) primary.disabled = busy || info.blocked;
+    const sub = modal?.querySelector<HTMLElement>(".dlg-sub");
+    if (sub) sub.textContent = subtitleText();
   };
 
   const setBusy = (value: boolean): void => {
@@ -223,127 +233,83 @@ export async function projectImportPreflightDialog(
     }
   };
 
-  const actionButton = (
-    label: string,
-    documentId: string,
-    kind: "relink" | "unrelink" | "confirm" | "skip",
-    onClick: () => void,
-  ): HTMLButtonElement => {
-    const button = el("button", "d-btn is-small is-ghost preflight-action", label);
-    button.type = "button";
-    button.dataset.document = documentId;
-    button.dataset.action = kind;
-    button.dataset.focus = `${documentId}:${kind}`;
-    button.addEventListener("click", onClick);
-    return button;
-  };
-
-  const sourceRow = (state: ImportSourceState): HTMLElement => {
-    const accepted = confirmed.has(state.documentId);
-    const skipped = acceptedSkips.has(state.documentId);
-    const row = el("div", "d-card d-card-pad preflight-document");
-    row.dataset.document = state.documentId;
-    row.classList.toggle("is-missing", state.missing);
-    row.classList.toggle("is-changed", sourceNeedsConfirmation(state) && !accepted);
-
-    const head = el("div", "preflight-document-head");
-    const changed = sourceNeedsConfirmation(state) && !accepted;
-    const pillKind = state.missing || changed ? "warn" : accepted ? "success" : "neutral";
-    const status = v5Pill(statusLabel(state, accepted, skipped), pillKind);
-    status.classList.add("preflight-status");
-    if (state.missing) status.classList.add("is-missing");
-    head.append(el("strong", "", state.name || t("projectImport.unknownDocument")), status);
-    row.append(head);
-
-    if (state.pageCountChanged && state.actualPageCount !== null) {
-      row.append(
-        el(
-          "p",
-          "d-hint",
-          t("projectImport.preflight.sourcePageCountChanged", {
-            actual: state.actualPageCount,
-            expected: state.expectedPageCount,
-          }),
+  const renderSourceStatus = (): void => {
+    const total = current.sources.length;
+    sourcesSection.hidden = total === 0;
+    attention.replaceChildren();
+    if (total === 0) {
+      sourcesTable.pill.replaceChildren();
+      attention.hidden = true;
+      return;
+    }
+    const open = countOpenIssues();
+    if (open > 0) {
+      sourcesTable.pill.replaceChildren(
+        v5Pill(t("projectImport.preflight.attentionCount", { count: open, total }), "warn"),
+      );
+    } else if (countIssues() > 0) {
+      sourcesTable.pill.replaceChildren(
+        v5Pill(
+          t("projectImport.preflight.deviationsResolved", { count: countIssues() }),
+          "success",
         ),
       );
+    } else {
+      sourcesTable.pill.replaceChildren(
+        v5Pill(t("projectImport.preflight.allVerified"), "success"),
+      );
     }
-    row.append(
-      el(
-        "p",
-        "d-hint",
-        state.missing
-          ? t("projectImport.preflight.sourcePagesMissing", { count: state.selectedPages })
-          : t("projectImport.preflight.sourcePages", {
-              importable: state.importablePages,
-              selected: state.selectedPages,
-            }),
-      ),
-    );
-
-    const actions = el("div", "d-inline preflight-document-actions");
-    if (host && state.kind === "pdf") {
-      if (state.missing || sourceNeedsConfirmation(state) || relinked.has(state.documentId)) {
-        actions.append(
-          actionButton(t("projectImport.preflight.relink"), state.documentId, "relink", () => {
-            void runAction(state.documentId, "relink", () => host.relink(state.documentId));
-          }),
-        );
+    if (open > 0) {
+      const info = summarizeImportPreflight(current, confirmed, acceptedSkips);
+      const text = el("span", "preflight-attention-text");
+      text.append(el("strong", "", t("projectImport.preflight.noticeHeading", { count: open })));
+      if (info.pendingMissingDocuments > 0 && info.pages > 0) {
+        text.append(el("span", "", t("projectImport.preflight.skipHint")));
       }
-      if (relinked.has(state.documentId)) {
-        actions.append(
-          actionButton(t("projectImport.preflight.unrelink"), state.documentId, "unrelink", () => {
-            void runAction(state.documentId, "unrelink", () => host.unrelink(state.documentId));
-          }),
-        );
+      if (info.unconfirmedDocuments > 0) {
+        text.append(el("span", "", t("projectImport.preflight.blockedHint")));
       }
+      attention.append(v5Notice("warn", text, "preflight-attention-notice"));
     }
-    // A missing source is never skipped silently: its selected pages can be
-    // committed only after a relink or an explicit skip. Skipping only matters
-    // while another document still contributes an importable page.
-    if (state.missing && current.preflight.pages > 0) {
-      actions.append(
-        actionButton(
-          skipped
-            ? t("projectImport.preflight.unskipMissing")
-            : t("projectImport.preflight.skipMissing"),
-          state.documentId,
-          "skip",
-          () => {
-            if (acceptedSkips.has(state.documentId)) acceptedSkips.delete(state.documentId);
-            else acceptedSkips.add(state.documentId);
-            renderSources();
-            updateFooter();
-            focusAction(state.documentId, "skip");
-          },
-        ),
-      );
-    }
-    if (sourceNeedsConfirmation(state) && !accepted) {
-      actions.append(
-        actionButton(
-          t("projectImport.preflight.confirmChanged"),
-          state.documentId,
-          "confirm",
-          () => {
-            confirmed.add(state.documentId);
-            renderSources();
-            updateFooter();
-            focusDocument(state.documentId, "import");
-          },
-        ),
-      );
-    }
-    if (actions.childElementCount) row.append(actions);
-    return row;
+    attention.hidden = open === 0;
   };
 
   const renderSources = (): void => {
-    sources.replaceChildren();
-    if (!current.sources.length) return;
-    sources.append(
-      el("p", "d-label preflight-section-title", t("projectImport.preflight.sourcesTitle")),
+    sourcesTable.body.replaceChildren(
+      ...current.sources.map((state) =>
+        preflightSourceRow(state, {
+          hasHost: Boolean(host),
+          importablePages: current.preflight.pages,
+          confirmed: confirmed.has(state.documentId),
+          relinked: relinked.has(state.documentId),
+          skipped: acceptedSkips.has(state.documentId),
+          onAction: handleSourceAction,
+        }),
+      ),
     );
-    for (const state of current.sources) sources.append(sourceRow(state));
+    renderSourceStatus();
+  };
+
+  const handleSourceAction = (kind: PreflightSourceAction, documentId: string): void => {
+    if (kind === "relink" || kind === "unrelink") {
+      if (!host) return;
+      void runAction(documentId, kind, () =>
+        kind === "relink" ? host.relink(documentId) : host.unrelink(documentId),
+      );
+      return;
+    }
+    if (kind === "confirm") {
+      confirmed.add(documentId);
+      renderSources();
+      updateFooter();
+      focusDocument(documentId, "import");
+      return;
+    }
+    if (acceptedSkips.has(documentId)) acceptedSkips.delete(documentId);
+    else acceptedSkips.add(documentId);
+    renderSources();
+    updateFooter();
+    focusAction(documentId, "skip");
   };
 
   renderCounts();
@@ -352,8 +318,8 @@ export async function projectImportPreflightDialog(
 
   const value = await openDlg({
     title: t("projectImport.preflight.title"),
-    subtitle: current.preflight.sourceName,
-    icon: "pages",
+    subtitle: subtitleText(),
+    icon: "check",
     archetype: "standard",
     className: "project-import-preflight-window",
     body,

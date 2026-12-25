@@ -995,7 +995,7 @@ screenshots for migrated dialogs are owned by L4.**
 | 4.4 Nytt projekt / Lägg till sida | `.sheet-source-window` = `.dlg.a-form` 540, `.source-options` choice cards with file/clipboard/layout/folder icons and `.source-fields` conditional section | New project has four source choices and add-page three; conditional template/paper/name fields, localized default name, primary label per mode/file/blank/sheet, required-name validation, read-only/closed guards and no source write preserved. Project-creation fields remain in their existing callers. | `dialogL3ImportParity.test.ts`, `schedulesUi.test.ts`, `sheetDocument.test.ts`; browser smoke/a11y/touch/ui-scale/verify |
 | 4.5 Välj sidor / Lägg till sidor | `.page-import-window` = `.dlg.a-std` 720 with `.d-thumb-grid`, `.d-thumb-card` checkbox tiles, summary and `Välj alla`/`Rensa` | All-selected initial state, new/add/after/drop insertion notes, lazy thumbnail observer/placeholders/missing preview, selected/total summary, disabled clear/primary states, new-project vs add/one/count primary labels, validation no pages, cancel null and no source modification preserved. No phantom range input was added. | `dialogL3ImportParity.test.ts`, `droppedDrawingImport.test.ts`, `pageFileDrop.test.ts`; browser a11y/touch/verify |
 | 4.6 Importera sidor från projekt | `.project-import-window` = `.dlg.a-std` 720, `.d-thumb-grid` page tiles and grouped document sections | Source name/file summary, per-document kind/count groups, page tiles name/location/itemCount, missing-source tiles and Lokalisera/relink busy behavior, lazy thumbnails, select-all/clear sync, destination/missing notes, validation, import count label and cancel preserved. No segmented document tabs/content checkboxes were invented; preflight holds the plan choices. | `dialogL3ImportParity.test.ts`, `projectImportUi.test.ts`, `projectImport.test.ts`; browser a11y/touch/verify |
-| 4.7 Förhandsgranskning av import | `.project-import-preflight-window` = `.dlg.a-std` 720 with `.d-pill` states, `.preflight-document` cards/actions and footer summary `.d-footer-note` | Counts rows, source states/missing/checksum/page-count, relink/unrelink with busy disabling and focus restoration, skip/unskip missing pages, clear-unresolved confirmation checkbox/note, warnings/counts, live footer status/blocked primary and cancel false preserved. | `projectImportPreflightUi.test.ts`, `projectImportHistory.test.ts`, `projectImportRelink.test.ts`; browser a11y/touch/verify |
+| 4.7 Förhandsgranskning av import | `.project-import-preflight-window` = `.dlg.a-std` 720 with `.preflight-sources-table` (`.d-table-wrap`/`.d-table`, columns File/Status/Pages/Actions) in `.preflight-sources-section`, live `.preflight-sources-pill`, `.preflight-attention .d-notice.is-warn`, `.d-check` confirmation rows and `.preflight-counts-card .d-card` pills; footer `.preflight-summary .d-footer-note` | V5 phase 8 L3b layout: every real control and behavior preserved: source states missing/checksum/page-count, verified/skipped/confirmed status pills, page counts and page-count-change hint, relink/unrelink with busy disabling and focus restoration, skip/unskip missing pages, Use anyway confirmation, skipped-page/warning/unresolved counts, opt-in Clear unresolved links check with note, live footer status/blocked primary and cancel false. Counts card maps all seven real counts as pills; head pill reflects open attention, resolved deviations or all verified. **Intentional preservation:** primary label stays Import pages (documented and scripted) while footer summary names the count. **Remaining model gaps:** the mockup's checksum hash column, per-row Show/Compare links and "Show what will be created" action have no model support and were not invented. Dead legacy preflight CSS removed with grep proof while live `.preflight-document`/`.preflight-action`/`.preflight-summary` hooks stay. | `projectImportPreflightUi.test.ts`, `projectImportRelink.test.ts`, `projectImportHistory.test.ts`, `dialogCssContract.test.ts`, `dialogDesignLanguage.test.ts`; browser verify-dialog-l3.mjs (preflight 720 px Steel/Light Green 100/150/200 %), project-import-ui/import/a11y/touch/verify |
 | 4.8 Byt källritning | `.replace-source-window` = `.dlg.a-form` 540 with `.replace-row` mapping rows, `.d-pill` calibrated/locked badges and lazy previews | Per-old-page select keep-superseded or map 1..new count, default mappings, calibrated/scale-locked/page-count/page-size warnings, lazy preview and aria labels, cancel null no change, apply returning mappings only and never touching sources/stable page ids preserved. | `dialogL3ImportParity.test.ts`, `pageReplacement.test.ts`, `tiffReplaceSource.test.ts`, `robustness/sourceStorage.test.ts`; browser a11y/touch/verify |
 
 ### L3 verification evidence
@@ -1453,3 +1453,40 @@ and stays at its current baseline here.
   refreshed. The local, affected and full gates plus the reliability checklist
   run on the final L3a tree; machine-readable evidence lines are in the head
   commit/PR.
+
+### Dialog V5 follow-up phase 8 L3b (#679) — 4.7 Förhandsgranskning av import
+
+**Status:** 2026-12-25 · branch `feat/dialog-v5-phase8-l3b` · base `origin/main`
+`4eae888d` (L3a merged) · no schema, model, project-file, default, save, source
+or undo semantics changed. Row 4.7 is updated with this L3b record; earlier
+historical records stay as they are.
+
+| Pair | V5 surface | Preserved baseline and intentional transformation | Evidence |
+| --- | --- | --- | --- |
+| 4.7 Förhandsgranskning av import | `.project-import-preflight-window` = `.dlg.a-std` 720 with `.preflight-body`, `.preflight-sources-section` (`.d-head-row` + live `.preflight-sources-pill`, `.d-table-wrap`/`.d-table.preflight-sources-table` with File/Status/Pages/Actions columns, file icon and status pills), `.preflight-attention` `.d-notice.is-warn`, `.preflight-notes` with `.d-check.preflight-clear-unresolved`, and `.preflight-counts-card` `.d-card` pills; footer `.preflight-summary .d-footer-note`. Header icon uses the V5 check tile and the subtitle names pages, source and that nothing changes until import. | V5 phase 8 L3b layout: all existing controls, states and behavior preserved: source states missing/checksum/page-count, verified/skipped/confirmed status pills, per-row page counts and page-count-change hint, relink/unrelink with busy disabling and focus restoration, skip/unskip missing pages, Use anyway confirmation, skipped-page/warning/unresolved notes, opt-in Clear unresolved links check with help text, live footer summary/blocked primary and cancel false. Counts card maps the real pages/items/documents/categories/count types/line types/image assets counts into pills; table wrapper scrolls horizontally on narrow widths; head pill reflects open attention, resolved deviations or all verified. **Intentional preservation:** primary label stays Import pages (documented/scripted) while footer summary names the count. **Remaining model gaps:** mockup checksum hash column, per-row Show/Compare links and "Show what will be created" action have no real model support and were not invented. Dead legacy preflight CSS (preflight-counts/sources/document-head/summary in projectImport.css, preflight-document/section-title compatibility in dialogL3Compat.css) removed with grep proof; live `.preflight-document`/`.preflight-action`/`.preflight-summary` hooks stay. | `projectImportPreflightUi.test.ts`, `projectImportRelink.test.ts`, `projectImportHistory.test.ts`, `dialogCssContract.test.ts`, `dialogDesignLanguage.test.ts`; browser `verify-dialog-l3.mjs` (preflight 720 px Steel/Light Green 100/150/200 %), project-import-ui/import/a11y/touch/verify |
+
+- **Docs and screenshots:** `docs/architecture.md` records
+  `features/projectImport/preflightUi.ts`, `features/projectImport/preflightTable.ts`
+  and the updated `styles/dialogL3Files.css` scope; `docs/dialog-guidelines.md`
+  already lists the stylesheet. `docs/user-guide.md`, `docs/user-guide.sv.md`,
+  `docs/workflows.md` and `docs/workflows.sv.md` now call the **Source files** /
+  **Källfiler** surface a table. No committed en/sv docs screenshot covers the
+  import preflight (manifest checked), so no screenshot changed.
+- **Verification:** focused Vitest 8 files / 52 tests pass
+  (`projectImportPreflightUi`, `dialogCssContract`, `dialogDesignLanguage`,
+  `dialogL3CompatAudit`, `dialogPresentation`, `dialogL3ImportParity`,
+  `projectImportRelink`, `projectImportHistory`); `node
+  scripts/verify-dialog-l3.mjs` verified 16 surfaces in Steel dark and Light
+  Green at 100/150/200 % with preflight 720 px table/counts-pill/verified-pill
+  assertions; `npm run test:import` passed after disambiguating the exact
+  Verified row status; `check:local` 18/18 (unit 351 files / 4181 tests,
+  robustness 6 files / 120 tests, build); `check:affected` 16/16 (robustness,
+  browser smoke/tabs/import/canvas/count/touch/CSP, a11y, touch targets, UI
+  scale, visual, docs dry run, Rust 226 tests); `check:full` 34/34 (coverage
+  351 files / 4181 tests, dependency audit 4 accepted / 0 unaccepted,
+  performance budget, browser/a11y/touch/ui-scale/visual, Rust 226 tests).
+  Review fix: the attention notice gates the skip hint on importable pages
+  (`info.pages > 0`), matching the Skip button condition, with a zero-importable
+  missing-source regression test. Reliability checklist reports
+  `ui-dialog-theme` and `agent-workflow-gates`, both covered by the gates.
+  Machine-readable evidence lines are in the head commit/PR.

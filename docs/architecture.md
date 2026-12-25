@@ -40,6 +40,8 @@ src/
   features/projectImport/model.ts source-page inspection, import planning and commit
   features/projectImport/merge.ts category, count-type, line-type, asset and document merge helpers
   features/projectImport/ui.ts graphical source-page picker with lazy previews
+  features/projectImport/preflightUi.ts movable V5 import preflight dialog, relinking and explicit confirmation
+  features/projectImport/preflightTable.ts V5 preflight source table, status pills and counts card
   features/listInteraction/ shared list selection, drag, drop line, keyboard move, filter and collapse rules
   features/importProvenance/ read-only provenance summary, Properties block and conditional Markups column
   features/measurementFlyout/model.ts pure capability, page-scoped target-layer and summary rules
@@ -256,7 +258,7 @@ src/
   styles/dialogL3.css    V5 L3 form, register, editor and file-flow layouts
   styles/dialogL3Pieces.css V5 L3 icon pickers, sheet grids, progress and previews
   styles/dialogL3Schematics.css V5 L3 line-type table/editor and I/O rail dialog layouts
-  styles/dialogL3Files.css V5 L3a drawing export dialog layout
+  styles/dialogL3Files.css V5 L3a/L3b drawing export and import preflight dialog layouts
   styles/dialogL3Compat.css V5 L3 legacy-class compatibility overrides after all dialog/feature styles (chrome/status/perf/responsive follow)
   styles/dialogL4.css    V5 L4 prompts, recovery/backup tables, Help rail and report-problem layout
   styles/dialogL4Pieces.css V5 L4 Help markdown/About prose and project doctor repair/source sections
