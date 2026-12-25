@@ -8,6 +8,7 @@ import { closeAllDialogs } from "../src/features/dialogHost";
 import { isSummaryOpen, setSummaryOpen } from "../src/features/schedules";
 import { isTakeoffWorkspaceOpen } from "../src/features/takeoffWorkspace";
 import { currentLocale, setLanguagePreference, t } from "../src/i18n";
+import type { ScheduleDefinition } from "../src/model/types";
 import { store } from "../src/state/store";
 import { renderInspector } from "../src/ui/inspector";
 import type { PanelActions } from "../src/ui/panels";
@@ -294,6 +295,77 @@ describe("takeoff workspace legacy dock and menu cutover", () => {
     expect(document.querySelectorAll(".toast-stack *")).toHaveLength(0);
     expect(oldShellPresent()).toBe(false);
     back(mounted.host);
+  });
+
+  it("repaints the dock preview through renderInspector when the schedule selector changes", () => {
+    const project = makeWorkspaceProject();
+    const first = project.schedules[0];
+    const measureLayer = project.layers.find(
+      (layer) => layer.kind === "measure" && layer.items.length > 0,
+    )!;
+    const template = measureLayer.items[0];
+    const wallId = template.categoryId!;
+    const floorId = project.categories.find((category) => category.id !== wallId)!.id;
+    template.label = "Wall row";
+    measureLayer.items.push({
+      ...template,
+      id: "item_floor",
+      label: "Floor row",
+      categoryId: floorId,
+    });
+    const second: ScheduleDefinition = {
+      id: "sched_second",
+      name: "Floor table",
+      source: "measurements",
+      rowMode: "items",
+      columns: [
+        { id: "s_floor_1", field: "label", visible: true },
+        { id: "s_floor_2", field: "value", visible: true },
+      ],
+      filters: { categoryIds: [floorId] },
+      createdAt: first.createdAt,
+      updatedAt: first.updatedAt,
+    };
+    project.schedules.push(second);
+    store.setProject(project, null);
+    const before = {
+      revision: store.revision,
+      dirty: store.dirty,
+      project: JSON.stringify(store.project),
+    };
+
+    setSummaryOpen(true);
+    const inspector = document.createElement("aside");
+    document.body.append(inspector);
+    const actions: PanelActions = menuActions({
+      refresh: () => renderInspector({ inspector } as unknown as ShellRefs, actions),
+    });
+    renderInspector({ inspector } as unknown as ShellRefs, actions);
+
+    const rows = () => [
+      ...inspector.querySelectorAll<HTMLElement>(".schedules-dock-table tbody tr.schedules-row"),
+    ];
+    expect(rows()).toHaveLength(2);
+    expect(rows().map((row) => row.textContent)).toEqual([
+      expect.stringContaining("Wall row"),
+      expect.stringContaining("Floor row"),
+    ]);
+    const select = inspector.querySelector<HTMLSelectElement>(".schedules-schedule-select")!;
+    expect(select.value).toBe("sched_hub");
+    select.value = "sched_second";
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+
+    expect(inspector.querySelector<HTMLSelectElement>(".schedules-schedule-select")?.value).toBe(
+      "sched_second",
+    );
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0].textContent).toContain("Floor row");
+    expect(rows()[0].textContent).not.toContain("Wall row");
+    expect(inspector.querySelector(".schedules-dock-hint")?.textContent).toBe(
+      t("schedules.dock.hint"),
+    );
+    expect([store.revision, store.dirty]).toEqual([before.revision, before.dirty]);
+    expect(JSON.stringify(store.project)).toBe(before.project);
   });
 
   it("closes an open workspace before toggling the dock tab from Ctrl+Alt+S", () => {

@@ -97,6 +97,7 @@ export function renderInspector(refs: ShellRefs, actions: PanelActions): void {
     refs.inspector.setAttribute("aria-label", t("schedules.title"));
     const panel = renderSummaryPanel(
       {
+        refresh: actions.refresh,
         openTakeoffSettings: (tab, focusId) => {
           openTakeoffWorkspace(legacyTakeoffSettingsTarget({ tab, focusId }));
         },
