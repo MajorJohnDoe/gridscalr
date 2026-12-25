@@ -142,6 +142,10 @@ function buildMenus(actions: PanelActions): MenuDefinition[] {
           shortcut: APP_SHORTCUTS.toolChest,
           checked: store.ui.leftTab === "toolchest",
         }),
+        action(t("menu.view.workspace"), actions.openWorkspace, {
+          shortcut: APP_SHORTCUTS.workspace,
+          disabled: !hasProject,
+        }),
         action(t("menu.view.quantities"), actions.openQuantities, {
           shortcut: APP_SHORTCUTS.quantities,
           disabled: !hasProject,

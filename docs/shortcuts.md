@@ -155,10 +155,13 @@ ancestor path of every hit.
 | Open Markups list | `Ctrl+L` |
 | Toggle reference view | `Ctrl+Shift+2` |
 | Search drawing text | `Ctrl+Shift+F` |
+| Open Takeoff workspace | `Ctrl+Alt+W` |
 | Open Order | `Ctrl+Alt+Q` |
 | Open Takeoff | `Ctrl+Alt+S` |
 | Open space register | `Ctrl+Alt+R` |
 | Open Tool Chest | `Ctrl+Alt+T` |
+
+`Ctrl+Alt+W` opens the takeoff workspace.
 
 A wheel over the **Open** row scrolls the tabs sideways; a horizontal wheel or
 `Shift`+wheel scrolls directly. The wheel never zooms or pans the drawing.

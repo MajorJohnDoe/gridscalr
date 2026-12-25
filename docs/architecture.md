@@ -529,7 +529,7 @@ src/
   features/transientOverlay/model.ts pure monotonic transient order above the dialog band
   features/transientOverlay/controller.ts one Escape route and z-index assignment for every transient surface
   app/summaryFlow.ts     Ctrl+Alt+S and the View → Takeoff action
-  app/altShortcuts.ts    Ctrl+Alt+Q and Ctrl+Alt+R window shortcuts
+  app/altShortcuts.ts    Ctrl+Alt+W/Q/R workspace and window shortcuts
   io/platform.ts         Tauri/browser file I/O, dialogs, recents, SHA-256 entry point
   io/platformError.ts    Rust command error codes to localized messages
   io/writeGuard.ts       conservative source-path matching for every save and export

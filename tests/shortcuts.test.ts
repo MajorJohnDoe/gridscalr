@@ -35,6 +35,7 @@ describe("shortcut definitions", () => {
     const calls: string[] = [];
     const prevented: string[] = [];
     const actions = {
+      openWorkspace: () => calls.push("workspace"),
       openQuantities: () => calls.push("quantities"),
       openSpaces: () => calls.push("spaces"),
     };
@@ -45,11 +46,13 @@ describe("shortcut definitions", () => {
         preventDefault: () => prevented.push(code),
       }) as unknown as KeyboardEvent;
 
+    expect(altShortcut(event("KeyW"), actions)).toBe(true);
     expect(altShortcut(event("KeyR"), actions)).toBe(true);
     expect(altShortcut(event("KeyQ"), actions)).toBe(true);
     expect(altShortcut(event("KeyX"), actions)).toBe(false);
+    expect(altShortcut(event("KeyW", false), actions)).toBe(false);
     expect(altShortcut(event("KeyR", false), actions)).toBe(false);
-    expect(calls).toEqual(["spaces", "quantities"]);
-    expect(prevented).toEqual(["KeyR", "KeyQ"]);
+    expect(calls).toEqual(["workspace", "spaces", "quantities"]);
+    expect(prevented).toEqual(["KeyW", "KeyR", "KeyQ"]);
   });
 });
