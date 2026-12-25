@@ -94,6 +94,8 @@ describe("takeoff workspace shell", () => {
       if (view === "schedules") {
         expect(viewPanel.querySelector(".tws-sched-rail")).toBeTruthy();
         expect(viewPanel.textContent).not.toContain(t("takeoffWorkspace.view.placeholder"));
+      } else if (view === "order") {
+        expect(viewPanel.textContent).not.toContain(t("takeoffWorkspace.view.placeholder"));
       } else {
         expect(viewPanel.textContent).toContain(t("takeoffWorkspace.view.placeholder"));
       }
@@ -110,6 +112,7 @@ describe("takeoff workspace shell", () => {
 
     // Switching views and explicit targets is session-only and never mutates the project.
     tab(mounted.host, "order").click();
+    expect(panel(mounted.host, "order").querySelector(".quantity-panel")).toBeTruthy();
     tab(mounted.host, "definitions").click();
     expect(panel(mounted.host, "definitions").hidden).toBe(false);
     openTakeoffWorkspace({ view: "definitions", section: "fields" });
