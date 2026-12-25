@@ -34,6 +34,8 @@ import "./styles/schedules.css";
 import "./styles/scheduleBuilder.css";
 import "./styles/takeoffSettings.css";
 import "./styles/takeoffDialog.css";
+import "./styles/takeoff-workspace.css";
+import "./styles/takeoff-workspace-views.css";
 import "./styles/takeoffTemplates.css";
 import "./styles/settings.css";
 import "./styles/projectImport.css";
@@ -87,6 +89,7 @@ import { sourceStatus } from "./source/sourceStatus";
 import { setSnapshotPerfSpan } from "./state/snapshot";
 import { store } from "./state/store";
 import { applyTheme, currentThemePreference, watchSystemTheme } from "./theme/theme";
+import { openTakeoffWorkspace } from "./features/takeoffWorkspace";
 
 const root = document.getElementById("app");
 
@@ -192,6 +195,7 @@ try {
           app: App;
           canvas: ReturnType<App["getCanvasTestApi"]>;
           setLanguage: typeof setLanguagePreference;
+          openTakeoffWorkspace: typeof openTakeoffWorkspace;
         };
       }
     ).__gridscalr = {
@@ -199,6 +203,7 @@ try {
       app,
       canvas: app.getCanvasTestApi(),
       setLanguage: setLanguagePreference,
+      openTakeoffWorkspace,
     };
   }
 

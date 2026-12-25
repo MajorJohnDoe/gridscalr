@@ -12,8 +12,8 @@ import {
 /**
  * Pure session state for workspace navigation and selection. Nothing here is
  * persisted: the workspace resets its view, section and selection whenever the
- * project identity changes. Later layers own the single mutable instance and
- * controller wiring.
+ * project identity changes. The workspace controller owns the single mutable
+ * instance and side effects.
  */
 
 export interface TakeoffWorkspaceSessionState {

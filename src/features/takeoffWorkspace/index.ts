@@ -1,9 +1,9 @@
 /**
  * Public surface of the unified takeoff workspace foundation. The workspace is
  * one window with Mängdscheman, Beställning and Utrymmen plus the secondary
- * Definitioner area (Objekt, Fält, Nyckeltal; no Schema tab). This layer is the
- * pure navigation, legacy-alias and session-state model; UI and controller
- * layers import only this index.
+ * Definitioner area (Objekt, Fält, Nyckeltal; no Schema tab). This layer owns
+ * the pure navigation, alias and session model plus the full-window shell and
+ * controller; UI and controller layers import only this index.
  */
 export {
   DEFAULT_TAKEOFF_DEFINITIONS_SECTION,
@@ -52,3 +52,15 @@ export {
   type TakeoffWorkspaceProjectIdentitySource,
   type TakeoffWorkspaceSessionState,
 } from "./model/session";
+export {
+  takeoffWorkspaceProjectSummary,
+  type TakeoffWorkspaceProjectSummary,
+} from "./model/summary";
+export {
+  attachTakeoffWorkspace,
+  closeTakeoffWorkspace,
+  isTakeoffWorkspaceOpen,
+  openTakeoffWorkspace,
+  type TakeoffWorkspaceController,
+  type TakeoffWorkspaceHost,
+} from "./controller";

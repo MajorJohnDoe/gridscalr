@@ -126,6 +126,7 @@ import type { SessionRecoveryController } from "../features/sessionRecovery";
 import { openLineTypeDialog, openRailDialog, openSheetFieldsDialog } from "../features/schematics";
 import { LANGUAGE_CHANGED_EVENT } from "../i18n";
 import * as toolChest from "../features/toolChest";
+import * as takeoffWorkspaceWiring from "./takeoffWorkspaceWiring";
 
 interface SizeTask {
   page: number;
@@ -176,6 +177,7 @@ export class App {
       destroyRenderer: () => this.destroyRenderer(),
     });
     this.refs = createShell(root);
+    takeoffWorkspaceWiring.attach(this.refs);
     this.session = new ProjectSession({
       resetProject: () => resetProjectFlow(this.hosts.pageFlowHost()),
       loadNewPdf: (bytes, name, path) =>
@@ -957,19 +959,17 @@ export class App {
    * forwarded. Only the first supported path opens; GridScalr keeps one project
    * per window.
    */
-
   addPageFlow(): void {
     void addPageFlowModule(this.hosts.sheetFlowHost());
   }
-
   /** Dev-only test bridge consumed by the Playwright suite. */
   getCanvasTestApi(): CanvasTestApi {
     return this.canvas.getTestApi();
   }
-
   dispose(): void {
     this.disposed = true;
     disposeShellRender(this.refs.root);
+    takeoffWorkspaceWiring.dispose();
     this.openPages.stop();
     this.sourceStorage.dispose();
     this.recovery.dispose();
