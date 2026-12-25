@@ -41,6 +41,48 @@ interface RenderOptions {
   focus?: "tab" | "none";
 }
 
+interface FocusIdentity {
+  id?: string;
+  tab?: string;
+  marker?: string;
+}
+
+function captureFocusIdentity(root: HTMLElement): FocusIdentity | null {
+  const active = document.activeElement;
+  if (!(active instanceof HTMLElement) || !root.contains(active)) return null;
+  const identity: FocusIdentity = {};
+  if (active.id) identity.id = active.id;
+  if (active.dataset.twsTab) identity.tab = active.dataset.twsTab;
+  if (active.dataset.twsFocus) identity.marker = active.dataset.twsFocus;
+  return Object.keys(identity).length > 0 ? identity : null;
+}
+
+function findFocusTarget(root: HTMLElement, identity: FocusIdentity | null): HTMLElement | null {
+  if (!identity) return null;
+  const elements = [
+    ...root.querySelectorAll<HTMLElement>("[id], [data-tws-tab], [data-tws-focus]"),
+  ];
+  if (identity.id) {
+    const byId = elements.find((node) => node.id === identity.id);
+    if (byId) return byId;
+  }
+  if (identity.tab) {
+    const byTab = elements.find((node) => node.dataset.twsTab === identity.tab);
+    if (byTab) return byTab;
+  }
+  if (identity.marker) {
+    const byMarker = elements.find((node) => node.dataset.twsFocus === identity.marker);
+    if (byMarker) return byMarker;
+  }
+  return null;
+}
+
+function focusIfPossible(node: HTMLElement | null): boolean {
+  if (!node || node.hasAttribute("disabled") || !node.isConnected) return false;
+  node.focus({ preventScroll: true });
+  return document.activeElement === node;
+}
+
 class Controller implements TakeoffWorkspaceController {
   private state = createTakeoffWorkspaceSessionState();
   private opened = false;
@@ -182,10 +224,15 @@ class Controller implements TakeoffWorkspaceController {
   private onLanguageChanged(): void {
     if (this.disposed || !this.shell) return;
     const previous = this.shell;
-    this.shell = this.buildShell();
-    this.options.host.replaceChildren(this.shell.root);
+    const focusIdentity = this.opened ? captureFocusIdentity(previous.root) : null;
+    const next = this.buildShell();
+    this.shell = next;
+    this.options.host.replaceChildren(next.root);
     previous.dispose();
-    if (this.opened) this.render();
+    if (!this.opened) return;
+    this.render();
+    const target = findFocusTarget(next.root, focusIdentity);
+    if (!focusIfPossible(target)) next.focusActiveTab();
   }
 
   private render(options: RenderOptions = {}): void {

@@ -4026,6 +4026,8 @@ export type MessageKey =
   | "takeoffWorkspace.tab.spaces"
   | "takeoffWorkspace.tab.definitions"
   | "takeoffWorkspace.view.placeholder"
+  | "takeoffWorkspace.railAria"
+  | "takeoffWorkspace.inspectorAria"
   | "takeoffTemplates.wizard.open"
   | "takeoffTemplates.wizard.title"
   | "takeoffTemplates.wizard.subtitle"

@@ -17,14 +17,15 @@ export function buildPrimaryPanel(view: TakeoffPrimaryView): HTMLElement {
   panel.tabIndex = 0;
   panel.hidden = true;
 
+  const label = t(TAB_LABEL_KEYS[view]);
   const rail = el("aside", "tws-rail");
-  rail.setAttribute("aria-label", t(TAB_LABEL_KEYS[view]));
+  rail.setAttribute("aria-label", t("takeoffWorkspace.railAria", { view: label }));
   rail.dataset.twsMount = `${view}-rail`;
 
   const center = el("div", "tws-center");
   center.dataset.twsMount = `${view}-center`;
   const viewbar = el("div", "tws-viewbar");
-  const heading = el("h2", "tws-viewbar-title", t(TAB_LABEL_KEYS[view]));
+  const heading = el("h2", "tws-viewbar-title", label);
   heading.id = `tws-heading-${view}`;
   heading.dataset.twsViewHeading = view;
   heading.tabIndex = -1;
@@ -38,7 +39,7 @@ export function buildPrimaryPanel(view: TakeoffPrimaryView): HTMLElement {
   center.append(viewbar, placeholder);
 
   const inspector = el("aside", "tws-inspector");
-  inspector.setAttribute("aria-label", t(TAB_LABEL_KEYS[view]));
+  inspector.setAttribute("aria-label", t("takeoffWorkspace.inspectorAria", { view: label }));
   inspector.dataset.twsMount = `${view}-inspector`;
 
   panel.append(rail, center, inspector);

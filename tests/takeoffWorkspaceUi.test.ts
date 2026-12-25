@@ -75,9 +75,21 @@ describe("takeoff workspace shell", () => {
     expect(document.activeElement).toBe(tab(mounted.host, "schedules"));
     for (const view of ["schedules", "order", "spaces"]) {
       const viewPanel = panel(mounted.host, view);
-      expect(viewPanel.querySelector(`[data-tws-mount="${view}-rail"]`)).toBeTruthy();
+      const rail = viewPanel.querySelector<HTMLElement>(`[data-tws-mount="${view}-rail"]`);
+      const inspector = viewPanel.querySelector<HTMLElement>(
+        `[data-tws-mount="${view}-inspector"]`,
+      );
+      expect(rail).toBeTruthy();
+      expect(inspector).toBeTruthy();
       expect(viewPanel.querySelector(`[data-tws-mount="${view}-center"]`)).toBeTruthy();
-      expect(viewPanel.querySelector(`[data-tws-mount="${view}-inspector"]`)).toBeTruthy();
+      const label = tab(mounted.host, view).querySelector("span")?.textContent ?? "";
+      expect(rail?.getAttribute("aria-label")).toBe(
+        t("takeoffWorkspace.railAria", { view: label }),
+      );
+      expect(inspector?.getAttribute("aria-label")).toBe(
+        t("takeoffWorkspace.inspectorAria", { view: label }),
+      );
+      expect(rail?.getAttribute("aria-label")).not.toBe(inspector?.getAttribute("aria-label"));
       expect(viewPanel.textContent).toContain(t("takeoffWorkspace.view.placeholder"));
     }
     const definitionsPanel = panel(mounted.host, "definitions");
@@ -87,6 +99,7 @@ describe("takeoff workspace shell", () => {
     expect(definitionsPanel.textContent).toContain(t("takeoffWorkspace.view.placeholder"));
     expect(root.querySelector(".takeoff-objects")).toBeNull();
     expect(root.querySelector('[data-tws-tab="tables"]')).toBeNull();
+    expect(root.querySelector(".tws-tabs")?.textContent).not.toContain("Schema");
 
     // Switching views and explicit targets is session-only and never mutates the project.
     tab(mounted.host, "order").click();

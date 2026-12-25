@@ -4024,6 +4024,8 @@
   "takeoffWorkspace.tab.spaces": "Utrymmen",
   "takeoffWorkspace.tab.definitions": "Definitioner",
   "takeoffWorkspace.view.placeholder": "Den här vyn kopplas in i ett senare lager.",
+  "takeoffWorkspace.railAria": "{view} – navigering",
+  "takeoffWorkspace.inspectorAria": "{view} – detaljer",
   "takeoffTemplates.wizard.open": "Nytt mängdjobb…",
   "takeoffTemplates.wizard.title": "Nytt mängdjobb",
   "takeoffTemplates.wizard.subtitle": "Välj en mall, lägg gärna till egna saker och tryck sedan Starta. Ingenting skrivs förrän du trycker Starta.",

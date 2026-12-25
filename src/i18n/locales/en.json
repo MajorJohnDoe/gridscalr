@@ -4024,6 +4024,8 @@
   "takeoffWorkspace.tab.spaces": "Spaces",
   "takeoffWorkspace.tab.definitions": "Definitions",
   "takeoffWorkspace.view.placeholder": "This view is connected in a later layer.",
+  "takeoffWorkspace.railAria": "{view} – navigation",
+  "takeoffWorkspace.inspectorAria": "{view} – details",
   "takeoffTemplates.wizard.open": "New takeoff job…",
   "takeoffTemplates.wizard.title": "New takeoff job",
   "takeoffTemplates.wizard.subtitle": "Choose a template, add your own things if you like, then Start. Nothing is written until Start.",

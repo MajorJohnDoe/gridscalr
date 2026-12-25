@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest";
+import * as takeoffWorkspaceWiring from "../src/app/takeoffWorkspaceWiring";
 import {
-  attachTakeoffWorkspace,
   openTakeoffWorkspace,
   isTakeoffWorkspaceOpen,
   legacyOrderTarget,
@@ -9,7 +9,6 @@ import {
   legacyTakeoffSettingsTarget,
   legacyWorkspaceTarget,
   takeoffWorkspaceProjectSummary,
-  type TakeoffWorkspaceController,
 } from "../src/features/takeoffWorkspace";
 import { currentLocale, setLanguagePreference, t } from "../src/i18n";
 import { store } from "../src/state/store";
@@ -31,13 +30,11 @@ class ResizeObserverStub {
 globalThis.ResizeObserver = ResizeObserverStub as unknown as typeof ResizeObserver;
 
 let mounted: MountedWorkspace | null = null;
-let shellController: TakeoffWorkspaceController | null = null;
 
 afterEach(async () => {
+  takeoffWorkspaceWiring.dispose();
   mounted?.controller.dispose();
   mounted = null;
-  shellController?.dispose();
-  shellController = null;
   store.setReadOnly(false);
   store.closeProject();
   for (const child of [...document.body.children]) {
@@ -107,12 +104,13 @@ describe("takeoff workspace controller", () => {
     expect(takeoffWorkspaceProjectSummary(null)).toBeNull();
   });
 
-  it("relabels the open workspace on language change", async () => {
+  it("relabels the open workspace on language change and preserves focus", async () => {
     const project = makeWorkspaceProject();
     store.setProject(project, null);
     mounted = mountWorkspace();
     openTakeoffWorkspace({ view: "definitions", section: "objects" });
     expect(tws(mounted.host).querySelector("#tws-title")?.textContent).toBe("Takeoff workspace");
+    expect(document.activeElement).toBe(tab(mounted.host, "definitions"));
 
     await setLanguagePreference("sv");
     const root = tws(mounted.host);
@@ -123,21 +121,27 @@ describe("takeoff workspace controller", () => {
     expect(root.querySelector(".tws-gear")?.getAttribute("aria-label")).toBe("Definitioner");
     expect(root.querySelector("#tws-heading-definitions")?.textContent).toBe("Definitioner");
     expect(root.querySelector(".tws-subtitle")?.textContent).toContain("2 sidor");
+    expect(document.activeElement).toBe(tab(mounted.host, "definitions"));
+    expect(document.activeElement).not.toBe(document.body);
     expect(mounted.controller.session.view).toBe("definitions");
     expect(mounted.controller.session.definitionsSection).toBe("objects");
     expect(root.textContent).toContain(t("takeoffWorkspace.view.placeholder"));
+
+    // An element without a stable identity falls back to the active tab.
+    root.querySelector<HTMLButtonElement>(".tws-gear")!.focus();
+    await setLanguagePreference("en");
+    expect(document.activeElement).toBe(tab(mounted.host, "definitions"));
+    expect(document.activeElement).not.toBe(document.body);
+    expect(tws(mounted.host).querySelector("#tws-title")?.textContent).toBe("Takeoff workspace");
   });
 
-  it("mounts into the shell's top-level host and toggles the drawing workspace class", () => {
+  it("mounts through production wiring into the shell's top-level host and toggles the drawing workspace class", () => {
     const project = makeWorkspaceProject();
     store.setProject(project, null);
     const root = document.createElement("div");
     document.body.append(root);
     const refs = createShell(root);
-    shellController = attachTakeoffWorkspace({
-      host: refs.takeoffWorkspaceHost,
-      onOpenChange: (open) => root.classList.toggle("is-takeoff-workspace", open),
-    });
+    takeoffWorkspaceWiring.attach(refs);
     expect(refs.takeoffWorkspaceHost.hidden).toBe(true);
     expect(refs.takeoffWorkspaceHost.closest(".app-shell")).toBeTruthy();
     expect(openTakeoffWorkspace()).toBe(true);
@@ -148,5 +152,8 @@ describe("takeoff workspace controller", () => {
     (refs.takeoffWorkspaceHost.querySelector(".tws-back") as HTMLButtonElement).click();
     expect(root.classList.contains("is-takeoff-workspace")).toBe(false);
     expect(refs.takeoffWorkspaceHost.hidden).toBe(true);
+    takeoffWorkspaceWiring.dispose();
+    expect(refs.takeoffWorkspaceHost.hidden).toBe(true);
+    expect(root.classList.contains("is-takeoff-workspace")).toBe(false);
   });
 });
