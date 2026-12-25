@@ -2,6 +2,7 @@ import { mkdir } from "node:fs/promises";
 import { resolve } from "node:path";
 import { captureLabels } from "./docs-capture-labels.mjs";
 import {
+  closeTakeoffWorkspace,
   launchBrowser,
   openDemoProject,
   openSummaryTab,
@@ -16,7 +17,9 @@ import {
 /**
  * Captures the Swedish built-guide screenshots (#552) from the real browser
  * app, walking the beginner journey: wizard -> measure -> room chip ->
- * Markups exclusion -> Mängd lenses -> trace -> placed table.
+ * Markups exclusion -> workspace Mängdscheman/Definitioner/Beställning ->
+ * placed table. Trace capture and the final guide screenshot refresh are
+ * deferred to L4b/L5.
  * `npm run guide:capture` (sv) or `--locale en --out <dir>` for loop runs.
  * Drawing uses real pointer gestures; store writes are only the docs
  * capture's setup writes (snap off, framing). Each step logs visible text.
@@ -64,6 +67,30 @@ async function main() {
     } catch {
       return "(not visible)";
     }
+  };
+  const openWorkspace = async () => {
+    const summary = await openSummaryTab(page);
+    await summary.locator(".schedules-takeoff-workspace").click();
+    const workspace = page.locator(".tws");
+    await workspace.waitFor({ state: "visible" });
+    return workspace;
+  };
+  const selectWorkspaceTab = async (workspace, view) => {
+    await workspace.locator(`#tws-tab-${view}`).click();
+    await workspace.locator(`[data-tws-view="${view}"]`).waitFor({ state: "visible" });
+  };
+  const selectDefinitions = async (workspace, section) => {
+    if (!(await workspace.locator(".tws-view-definitions").isVisible())) {
+      await selectWorkspaceTab(workspace, "definitions");
+    }
+    await workspace.locator(`[data-defs-section="${section}"]`).click();
+    await workspace.locator(`.takeoff-${section}`).waitFor({ state: "visible" });
+  };
+  const closeWorkspace = async (workspace) => {
+    if (!(await closeTakeoffWorkspace(page))) {
+      throw new Error("workspace Back control should be available");
+    }
+    await workspace.waitFor({ state: "hidden" });
   };
   const items = () =>
     page.evaluate(() =>
@@ -253,69 +280,49 @@ async function main() {
   await page.keyboard.press("Control+l");
   await markups.waitFor({ state: "hidden" }).catch(() => undefined);
 
-  // 4) The unified Mängd dialog: overview, lenses, trace.
-  const summary2 = await openSummaryTab(page);
-  await summary2.locator(".schedules-takeoff-workspace").click();
-  const dialog = page.locator(".takeoff-dialog-window");
-  await dialog.waitFor();
+  // 4) The unified workspace: Mängdscheman, Definitioner and Beställning.
+  //    Row-basis trace capture is deferred to L4b.
+  const workspace = await openWorkspace();
   await page.waitForTimeout(400);
-  logStep("mangd overview", await textOf(dialog));
-  await shot("07-mangd-overview.png", dialog);
-  for (const [lens, file] of [
-    ["objects", "08-mangd-objects.png"],
-    ["fields", "09-mangd-fields.png"],
-    ["tables", "10-mangd-tables.png"],
-    ["cards", "18-mangd-cards-custom.png"],
-  ]) {
-    await dialog.locator(`.dlg-tab[data-section="${lens}"]`).click();
-    await page.waitForTimeout(350);
-    if (lens === "cards") {
-      await dialog.locator(".takeoff-custom-card-name").fill("Fönster test");
-      await dialog.locator(".takeoff-custom-card-source").selectOption("window");
-      await dialog.locator(".takeoff-custom-card-add").click();
-      await page.waitForTimeout(350);
-    }
-    logStep(`mangd ${lens}`, await textOf(dialog));
-    await shot(file, dialog);
-  }
-  await dialog.locator('.dlg-tab[data-section="overview"]').click();
-  await page.waitForTimeout(400);
-  logStep("mangd overview with custom card", await textOf(dialog));
-  await shot("19-mangd-overview-custom.png", dialog);
-  await dialog.locator('.dlg-tab[data-section="order"]').click();
-  await page.waitForTimeout(400);
-  logStep("mangd order", await textOf(dialog));
-  await shot("11-mangd-order.png", dialog);
+  logStep("mangd workspace (Mängdscheman)", await textOf(workspace));
+  await shot("07-mangd-overview.png", workspace);
 
-  // Trace the roomless Floor row: its excluded group shows the reasons.
-  const floorTraceIndex = await page.locator(".quantity-order-trace").evaluateAll((buttons) => {
-    const rowText = (button) => button.closest("tr")?.textContent ?? "";
-    const roomless = buttons.findIndex(
-      (button) =>
-        rowText(button).includes("Floor") &&
-        (rowText(button).includes("Inget rum") || rowText(button).includes("No room")),
-    );
-    if (roomless >= 0) return roomless;
-    const floor = buttons.findIndex((button) => rowText(button).includes("Floor"));
-    return floor >= 0 ? floor : 0;
-  });
-  await page.locator(".quantity-order-trace").nth(floorTraceIndex).click();
-  await page.waitForTimeout(500);
-  const traceRegion = page.locator(".takeoff-trace-region");
-  logStep("trace region", await textOf(traceRegion));
-  await shot("12-trace-reasons.png", traceRegion);
-  const breakdown = page.locator(".takeoff-trace-breakdown").first();
-  if ((await breakdown.count()) > 0) {
-    logStep("trace breakdown", await textOf(breakdown));
-    await shot("13-order-breakdown.png", breakdown);
-  } else {
-    console.log("FRICTION: trace has no breakdown line for the clicked row");
-  }
-  await page.keyboard.press("Escape");
-  await dialog.waitFor({ state: "detached" }).catch(() => undefined);
+  await selectDefinitions(workspace, "objects");
+  await page.waitForTimeout(350);
+  logStep("mangd definitions objects", await textOf(workspace));
+  await shot("08-mangd-objects.png", workspace);
+
+  await selectDefinitions(workspace, "fields");
+  await page.waitForTimeout(350);
+  logStep("mangd definitions fields", await textOf(workspace));
+  await shot("09-mangd-fields.png", workspace);
+
+  await selectWorkspaceTab(workspace, "schedules");
+  await page.waitForTimeout(350);
+  logStep("mangd schedules (legacy tables)", await textOf(workspace));
+  await shot("10-mangd-tables.png", workspace);
+
+  await selectDefinitions(workspace, "cards");
+  await workspace.locator(".takeoff-custom-card-name").fill("Fönster test");
+  await workspace.locator(".takeoff-custom-card-source").selectOption("window");
+  await workspace.locator(".takeoff-custom-card-add").click();
+  await page.waitForTimeout(350);
+  logStep("mangd definitions key figures with custom card", await textOf(workspace));
+  await shot("18-mangd-cards-custom.png", workspace);
+  await page.waitForTimeout(350);
+  await shot("19-mangd-overview-custom.png", workspace);
+
+  await selectWorkspaceTab(workspace, "order");
+  await page.waitForTimeout(400);
+  logStep("mangd order", await textOf(workspace));
+  await shot("11-mangd-order.png", workspace);
+
+  console.log(
+    "Trace capture (12-trace-reasons.png, 13-order-breakdown.png, 14-trace-selection.png) is deferred to L4b; skipping.",
+  );
+  await closeWorkspace(workspace);
   await page.keyboard.press("Control+0");
   await page.waitForTimeout(300);
-  await shot("14-trace-selection.png");
 
   // 5) Place the template's table on the drawing (prefilled width).
   const summary3 = await openSummaryTab(page);
@@ -394,24 +401,20 @@ async function main() {
   // 5b) Steel "after" proof of readable dialog tables and borders (#557):
   //     the Objekt lens (the bad example before the fix), Beställning and the
   //     Översikt cards, still in the default Steel theme.
-  const summarySteelAfter = await openSummaryTab(page);
-  await summarySteelAfter.locator(".schedules-takeoff-workspace").click();
-  const steelAfterDialog = page.locator(".takeoff-dialog-window");
-  await steelAfterDialog.waitFor();
-  await steelAfterDialog.locator('.dlg-tab[data-section="objects"]').click();
+  const steelAfterWorkspace = await openWorkspace();
+  await selectDefinitions(steelAfterWorkspace, "objects");
   await page.waitForTimeout(400);
-  logStep("mangd objects (steel, after)", await textOf(steelAfterDialog));
-  await shot("25-mangd-objects-after-steel.png", steelAfterDialog);
-  await steelAfterDialog.locator('.dlg-tab[data-section="order"]').click();
+  logStep("mangd objects (steel, after)", await textOf(steelAfterWorkspace));
+  await shot("25-mangd-objects-after-steel.png", steelAfterWorkspace);
+  await selectWorkspaceTab(steelAfterWorkspace, "order");
   await page.waitForTimeout(400);
-  logStep("mangd order (steel, after)", await textOf(steelAfterDialog));
-  await shot("26-mangd-order-after-steel.png", steelAfterDialog);
-  await steelAfterDialog.locator('.dlg-tab[data-section="overview"]').click();
+  logStep("mangd order (steel, after)", await textOf(steelAfterWorkspace));
+  await shot("26-mangd-order-after-steel.png", steelAfterWorkspace);
+  await selectWorkspaceTab(steelAfterWorkspace, "schedules");
   await page.waitForTimeout(400);
-  logStep("mangd overview (steel, after)", await textOf(steelAfterDialog));
-  await shot("27-mangd-overview-after-steel.png", steelAfterDialog);
-  await page.keyboard.press("Escape");
-  await steelAfterDialog.waitFor({ state: "detached" }).catch(() => undefined);
+  logStep("mangd schedules (steel, after)", await textOf(steelAfterWorkspace));
+  await shot("27-mangd-overview-after-steel.png", steelAfterWorkspace);
+  await closeWorkspace(steelAfterWorkspace);
 
   // 6) Light-theme proof of the dialog surface hierarchy (#554): the same
   //    Mängd dialog in Light Green, after the Preferences theme switch.
@@ -424,19 +427,15 @@ async function main() {
   logStep("preferences in light-green", await textOf(preferences));
   await page.keyboard.press("Escape");
   await preferences.waitFor({ state: "detached" }).catch(() => undefined);
-  const summaryLight = await openSummaryTab(page);
-  await summaryLight.locator(".schedules-takeoff-workspace").click();
-  const lightDialog = page.locator(".takeoff-dialog-window");
-  await lightDialog.waitFor();
+  const lightWorkspace = await openWorkspace();
   await page.waitForTimeout(400);
-  logStep("mangd overview (light-green)", await textOf(lightDialog));
-  await shot("20-mangd-overview-light.png", lightDialog);
-  await lightDialog.locator('.dlg-tab[data-section="order"]').click();
+  logStep("mangd schedules (light-green)", await textOf(lightWorkspace));
+  await shot("20-mangd-overview-light.png", lightWorkspace);
+  await selectWorkspaceTab(lightWorkspace, "order");
   await page.waitForTimeout(400);
-  logStep("mangd order (light-green)", await textOf(lightDialog));
-  await shot("21-mangd-order-light.png", lightDialog);
-  await page.keyboard.press("Escape");
-  await lightDialog.waitFor({ state: "detached" }).catch(() => undefined);
+  logStep("mangd order (light-green)", await textOf(lightWorkspace));
+  await shot("21-mangd-order-light.png", lightWorkspace);
+  await closeWorkspace(lightWorkspace);
 
   // 7) Navy proof of the shared fixed dark dialog ramp (#556): the same
   //    Mängd dialog and the Markups panel in Navy, after the Preferences
@@ -450,19 +449,15 @@ async function main() {
   logStep("preferences in navy", await textOf(navyPreferences));
   await page.keyboard.press("Escape");
   await navyPreferences.waitFor({ state: "detached" }).catch(() => undefined);
-  const summaryNavy = await openSummaryTab(page);
-  await summaryNavy.locator(".schedules-takeoff-workspace").click();
-  const navyDialog = page.locator(".takeoff-dialog-window");
-  await navyDialog.waitFor();
+  const navyWorkspace = await openWorkspace();
   await page.waitForTimeout(400);
-  logStep("mangd overview (navy)", await textOf(navyDialog));
-  await shot("22-mangd-overview-navy.png", navyDialog);
-  await navyDialog.locator('.dlg-tab[data-section="order"]').click();
+  logStep("mangd schedules (navy)", await textOf(navyWorkspace));
+  await shot("22-mangd-overview-navy.png", navyWorkspace);
+  await selectWorkspaceTab(navyWorkspace, "order");
   await page.waitForTimeout(400);
-  logStep("mangd order (navy)", await textOf(navyDialog));
-  await shot("23-mangd-order-navy.png", navyDialog);
-  await page.keyboard.press("Escape");
-  await navyDialog.waitFor({ state: "detached" }).catch(() => undefined);
+  logStep("mangd order (navy)", await textOf(navyWorkspace));
+  await shot("23-mangd-order-navy.png", navyWorkspace);
+  await closeWorkspace(navyWorkspace);
   await page.keyboard.press("Control+l");
   const navyMarkups = page.locator(".markups-panel");
   await navyMarkups.waitFor({ state: "visible" });
@@ -473,24 +468,20 @@ async function main() {
   // 8) Navy and Slate "after" proof of readable dialog tables and borders
   //    (#557): the same three Mängd views in Navy (ramp still active), then
   //    in Slate, where the card/box border lines were barely visible.
-  const summaryNavyAfter = await openSummaryTab(page);
-  await summaryNavyAfter.locator(".schedules-takeoff-workspace").click();
-  const navyAfterDialog = page.locator(".takeoff-dialog-window");
-  await navyAfterDialog.waitFor();
-  await navyAfterDialog.locator('.dlg-tab[data-section="objects"]').click();
+  const navyAfterWorkspace = await openWorkspace();
+  await selectDefinitions(navyAfterWorkspace, "objects");
   await page.waitForTimeout(400);
-  logStep("mangd objects (navy, after)", await textOf(navyAfterDialog));
-  await shot("28-mangd-objects-after-navy.png", navyAfterDialog);
-  await navyAfterDialog.locator('.dlg-tab[data-section="order"]').click();
+  logStep("mangd objects (navy, after)", await textOf(navyAfterWorkspace));
+  await shot("28-mangd-objects-after-navy.png", navyAfterWorkspace);
+  await selectWorkspaceTab(navyAfterWorkspace, "order");
   await page.waitForTimeout(400);
-  logStep("mangd order (navy, after)", await textOf(navyAfterDialog));
-  await shot("29-mangd-order-after-navy.png", navyAfterDialog);
-  await navyAfterDialog.locator('.dlg-tab[data-section="overview"]').click();
+  logStep("mangd order (navy, after)", await textOf(navyAfterWorkspace));
+  await shot("29-mangd-order-after-navy.png", navyAfterWorkspace);
+  await selectWorkspaceTab(navyAfterWorkspace, "schedules");
   await page.waitForTimeout(400);
-  logStep("mangd overview (navy, after)", await textOf(navyAfterDialog));
-  await shot("30-mangd-overview-after-navy.png", navyAfterDialog);
-  await page.keyboard.press("Escape");
-  await navyAfterDialog.waitFor({ state: "detached" }).catch(() => undefined);
+  logStep("mangd schedules (navy, after)", await textOf(navyAfterWorkspace));
+  await shot("30-mangd-overview-after-navy.png", navyAfterWorkspace);
+  await closeWorkspace(navyAfterWorkspace);
 
   await page.locator('.menu-trigger[data-menu="settings"]').click();
   await page.getByRole("menuitem", { name: labels.preferencesMenuItem, exact: true }).click();
@@ -501,24 +492,20 @@ async function main() {
   logStep("preferences in slate", await textOf(slatePreferences));
   await page.keyboard.press("Escape");
   await slatePreferences.waitFor({ state: "detached" }).catch(() => undefined);
-  const summarySlate = await openSummaryTab(page);
-  await summarySlate.locator(".schedules-takeoff-workspace").click();
-  const slateDialog = page.locator(".takeoff-dialog-window");
-  await slateDialog.waitFor();
-  await slateDialog.locator('.dlg-tab[data-section="objects"]').click();
+  const slateWorkspace = await openWorkspace();
+  await selectDefinitions(slateWorkspace, "objects");
   await page.waitForTimeout(400);
-  logStep("mangd objects (slate, after)", await textOf(slateDialog));
-  await shot("31-mangd-objects-after-slate.png", slateDialog);
-  await slateDialog.locator('.dlg-tab[data-section="order"]').click();
+  logStep("mangd objects (slate, after)", await textOf(slateWorkspace));
+  await shot("31-mangd-objects-after-slate.png", slateWorkspace);
+  await selectWorkspaceTab(slateWorkspace, "order");
   await page.waitForTimeout(400);
-  logStep("mangd order (slate, after)", await textOf(slateDialog));
-  await shot("32-mangd-order-after-slate.png", slateDialog);
-  await slateDialog.locator('.dlg-tab[data-section="overview"]').click();
+  logStep("mangd order (slate, after)", await textOf(slateWorkspace));
+  await shot("32-mangd-order-after-slate.png", slateWorkspace);
+  await selectWorkspaceTab(slateWorkspace, "schedules");
   await page.waitForTimeout(400);
-  logStep("mangd overview (slate, after)", await textOf(slateDialog));
-  await shot("33-mangd-overview-after-slate.png", slateDialog);
-  await page.keyboard.press("Escape");
-  await slateDialog.waitFor({ state: "detached" }).catch(() => undefined);
+  logStep("mangd schedules (slate, after)", await textOf(slateWorkspace));
+  await shot("33-mangd-overview-after-slate.png", slateWorkspace);
+  await closeWorkspace(slateWorkspace);
 
   console.log(`\nCapture complete: ${outputDir}`);
 }

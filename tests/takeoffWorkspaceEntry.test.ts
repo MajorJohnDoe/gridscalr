@@ -16,8 +16,8 @@ import { closeMenus, createMenuBar, setMenuActions } from "../src/ui/topMenu";
 import {
   makeWorkspaceProject,
   mountWorkspace,
-  nextFrame,
   panel,
+  sectionButton,
   tab,
   tws,
   type MountedWorkspace,
@@ -143,8 +143,7 @@ describe("takeoff workspace entry", () => {
     const item = menuItem("Mängdningsarbetsyta");
     expect(item.querySelector(".menu-shortcut")?.textContent).toBe("Ctrl+Alt+W");
     expect(item.disabled).toBe(false);
-    // Legacy settings keeps its view-only refusal in this layer.
-    expect(menuItem("Mängdning – inställningar…").disabled).toBe(true);
+    expect(menuItem("Mängdning – inställningar…").disabled).toBe(false);
     item.click();
 
     expect(isTakeoffWorkspaceOpen()).toBe(true);
@@ -157,6 +156,23 @@ describe("takeoff workspace entry", () => {
     expect(store.dirty).toBe(false);
     expect(oldShellPresent()).toBe(false);
 
+    (tws(mounted.host).querySelector(".tws-back") as HTMLButtonElement).click();
+    expect(isTakeoffWorkspaceOpen()).toBe(false);
+
+    // Legacy settings is a workspace alias in view-only, readable without refusal.
+    openViewMenu(bar);
+    const settings = menuItem("Mängdning – inställningar…");
+    expect(settings.disabled).toBe(false);
+    settings.click();
+    expect(isTakeoffWorkspaceOpen()).toBe(true);
+    expect(tab(mounted.host, "definitions").getAttribute("aria-selected")).toBe("true");
+    expect(sectionButton(mounted.host, "objects").getAttribute("aria-pressed")).toBe("true");
+    expect(tws(mounted.host).querySelector<HTMLElement>(".tws-viewonly")!.hidden).toBe(false);
+    expect(tws(mounted.host).querySelector(".view-only-note")?.textContent).toBe(
+      t("viewOnly.panelNote"),
+    );
+    expect(document.querySelectorAll(".toast-stack *")).toHaveLength(0);
+    expect(oldShellPresent()).toBe(false);
     (tws(mounted.host).querySelector(".tws-back") as HTMLButtonElement).click();
     expect(isTakeoffWorkspaceOpen()).toBe(false);
 
@@ -175,6 +191,7 @@ describe("takeoff workspace entry", () => {
     // Reopening from the menu restores the same read-only entry.
     openViewMenu(bar);
     expect(menuItem("Mängdningsarbetsyta").disabled).toBe(false);
+    expect(menuItem("Mängdning – inställningar…").disabled).toBe(false);
   });
 
   it("routes Ctrl+Alt+W from the drawing and workspace while legacy shortcuts stay unchanged", () => {
@@ -239,7 +256,7 @@ describe("takeoff workspace entry", () => {
     expect(menuItem("Takeoff workspace").disabled).toBe(true);
   });
 
-  it("keeps legacy View entries on their old callbacks and dialogs in this layer", async () => {
+  it("routes legacy settings and workspace entries to the workspace, leaving Order… and Spaces… old", async () => {
     store.setProject(makeWorkspaceProject(), null);
     mounted = mountWorkspace();
     const openQuantities = vi.fn();
@@ -259,6 +276,25 @@ describe("takeoff workspace entry", () => {
     expect(menuItem("Order…").querySelector(".menu-shortcut")?.textContent).toBe("Ctrl+Alt+Q");
     expect(menuItem("Spaces…").querySelector(".menu-shortcut")?.textContent).toBe("Ctrl+Alt+R");
 
+    menuItem("Takeoff settings…").click();
+    expect(isTakeoffWorkspaceOpen()).toBe(true);
+    expect(tab(mounted.host, "definitions").getAttribute("aria-selected")).toBe("true");
+    expect(sectionButton(mounted.host, "objects").getAttribute("aria-pressed")).toBe("true");
+    expect(document.querySelector(".takeoff-settings-window")).toBeNull();
+    expect(document.querySelector(".takeoff-dialog-window")).toBeNull();
+    (tws(mounted.host).querySelector(".tws-back") as HTMLButtonElement).click();
+    expect(isTakeoffWorkspaceOpen()).toBe(false);
+
+    openViewMenu(bar);
+    menuItem("Open takeoff workspace…").click();
+    expect(isTakeoffWorkspaceOpen()).toBe(true);
+    expect(tab(mounted.host, "schedules").getAttribute("aria-selected")).toBe("true");
+    expect(document.querySelector(".takeoff-settings-window")).toBeNull();
+    expect(document.querySelector(".takeoff-dialog-window")).toBeNull();
+    (tws(mounted.host).querySelector(".tws-back") as HTMLButtonElement).click();
+    expect(isTakeoffWorkspaceOpen()).toBe(false);
+
+    openViewMenu(bar);
     menuItem("Order…").click();
     expect(openQuantities).toHaveBeenCalledTimes(1);
     expect(openWorkspace).not.toHaveBeenCalled();
@@ -270,21 +306,6 @@ describe("takeoff workspace entry", () => {
     expect(openSpaces).toHaveBeenCalledTimes(1);
     expect(openWorkspace).not.toHaveBeenCalled();
     expect(isTakeoffWorkspaceOpen()).toBe(false);
-
-    openViewMenu(bar);
-    menuItem("Takeoff settings…").click();
-    await nextFrame();
-    expect(document.querySelector(".takeoff-settings-window")).toBeTruthy();
-    expect(isTakeoffWorkspaceOpen()).toBe(false);
-    expect(document.querySelector(".tws")).toBeNull();
-    closeAllDialogs();
-
-    openViewMenu(bar);
-    menuItem("Open takeoff workspace…").click();
-    await nextFrame();
-    expect(document.querySelector(".takeoff-dialog-window")).toBeTruthy();
-    expect(isTakeoffWorkspaceOpen()).toBe(false);
-    expect(document.querySelector(".tws")).toBeNull();
-    closeAllDialogs();
+    expect(oldShellPresent()).toBe(false);
   });
 });

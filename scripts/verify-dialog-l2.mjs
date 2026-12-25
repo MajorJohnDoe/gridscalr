@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import {
+  closeTakeoffWorkspace,
   launchBrowser,
   openDemoProject,
   openTakeoffDialog,
@@ -60,6 +61,47 @@ async function assertDialogWithinViewport(page, selector, label) {
   assert.ok(report.bodyOverflow <= 1, `${label}: body overflows ${report.bodyOverflow}px`);
   assert.equal(report.selected, 1, `${label}: one active tab`);
   assert.equal(report.visiblePanels, 1, `${label}: one visible tabpanel`);
+  return report;
+}
+
+async function assertWorkspaceWithinViewport(page, label) {
+  await settlePage(page);
+  const report = await page.evaluate(() => {
+    const root = document.querySelector(".tws");
+    if (!root) return { error: "missing workspace root" };
+    if (document.querySelector(".takeoff-dialog-window, .takeoff-settings-window")) {
+      return { error: "legacy takeoff dialog or settings hub shell is still present" };
+    }
+    if (root.querySelector(".modal")) return { error: "legacy .modal DOM inside workspace" };
+    const rect = root.getBoundingClientRect();
+    const body = root.querySelector(".tws-body");
+    return {
+      left: Math.round(rect.left),
+      top: Math.round(rect.top),
+      right: Math.round(rect.right),
+      bottom: Math.round(rect.bottom),
+      bodyOverflow: body ? body.scrollWidth - body.clientWidth : 0,
+      tabs: root.querySelectorAll('.tws-tabs [role="tab"]').length,
+      selected: root.querySelectorAll('.tws-tabs [role="tab"][aria-selected="true"]').length,
+      visiblePanels: root.querySelectorAll("[data-tws-view]:not([hidden])").length,
+    };
+  });
+  assert.ok(!report.error, `${label}: ${report.error}`);
+  const viewport = page.viewportSize();
+  assert.ok(
+    report.left >= 0 &&
+      report.top >= 0 &&
+      report.right <= viewport.width &&
+      report.bottom <= viewport.height,
+    `${label}: outside viewport (${report.left},${report.top} → ${report.right},${report.bottom})`,
+  );
+  assert.ok(
+    report.bodyOverflow <= 1,
+    `${label}: workspace body overflows ${report.bodyOverflow}px`,
+  );
+  assert.equal(report.tabs, 4, `${label}: four workspace tabs`);
+  assert.equal(report.selected, 1, `${label}: one active workspace tab`);
+  assert.equal(report.visiblePanels, 1, `${label}: one visible workspace panel`);
   return report;
 }
 
@@ -199,56 +241,87 @@ try {
       await closeDialog(page, ".project-settings-window");
 
       await openTakeoffSettings(page, 0);
-      const hubReport = await assertDialogWithinViewport(
+      const workspaceReport = await assertWorkspaceWithinViewport(
         page,
-        ".takeoff-settings-window",
-        `${theme} ${scale}x Takeoff settings`,
+        `${theme} ${scale}x Takeoff workspace Definitioner`,
       );
-      assert.equal(hubReport.tabs, 4);
-      const counts = await page.evaluate(() =>
-        [...document.querySelectorAll(".takeoff-settings-window .dlg-tab .dlg-count")].map(
+      const workspaceCounts = await page.evaluate(() => ({
+        tabs: [...document.querySelectorAll(".tws .tws-tab-count")].map((node) => node.textContent),
+        sections: [...document.querySelectorAll(".tws .defs-nav-meta")].map(
           (node) => node.textContent,
         ),
+      }));
+      assert.equal(workspaceCounts.tabs.length, 2, `${theme} ${scale}x workspace tab counts`);
+      for (const value of workspaceCounts.tabs) assert.match(value ?? "", /^\d+$/);
+      assert.equal(
+        workspaceCounts.sections.length,
+        3,
+        `${theme} ${scale}x workspace definitions section counts`,
       );
-      assert.equal(counts.length, 4);
-      for (const value of counts) assert.match(value ?? "", /^\d+$/);
-      for (const section of ["fields", "tables", "cards", "objects"]) {
-        await page.locator(`.takeoff-settings-window [data-section="${section}"]`).click();
-        await page.locator(`.takeoff-settings-window [data-tab-panel="${section}"]`).waitFor({
-          state: "visible",
-        });
+      for (const value of workspaceCounts.sections) {
+        assert.match(
+          value ?? "",
+          /\d/,
+          `${theme} ${scale}x definitions count should include a number`,
+        );
       }
-      await closeDialog(page, ".takeoff-settings-window");
+      const sections = await page.evaluate(() =>
+        [...document.querySelectorAll(".tws [data-defs-section]")].map(
+          (node) => node.dataset.defsSection,
+        ),
+      );
+      assert.deepEqual(sections, ["objects", "fields", "cards"]);
+      for (const [section, selector] of [
+        ["fields", ".takeoff-fields"],
+        ["cards", ".takeoff-cards"],
+        ["objects", ".takeoff-objects"],
+      ]) {
+        await page.locator(`.tws [data-defs-section="${section}"]`).click();
+        await page.locator(`.tws [data-defs-section="${section}"][aria-pressed="true"]`).waitFor();
+        await page.locator(`.tws ${selector}`).waitFor({ state: "visible" });
+      }
+      await page.locator("#tws-tab-schedules").click();
+      await page.locator('.tws [data-tws-view="schedules"]').waitFor({ state: "visible" });
+      await assertWorkspaceWithinViewport(page, `${theme} ${scale}x workspace Mängdscheman`);
+      assert.equal(
+        await closeTakeoffWorkspace(page),
+        true,
+        `${theme} ${scale}x workspace should close through Back`,
+      );
+      assert.equal(await page.locator(".tws").isVisible(), false);
 
       await openTakeoffDialog(page);
-      const takeoff = await assertDialogWithinViewport(
+      const takeoff = await assertWorkspaceWithinViewport(
         page,
-        ".takeoff-dialog-window",
-        `${theme} ${scale}x Mängd`,
+        `${theme} ${scale}x workspace dock entry`,
       );
-      assert.equal(takeoff.tabs, 6);
-      await page.locator('.takeoff-dialog-window [data-section="order"]').click();
-      await page.locator('.takeoff-dialog-window [data-lens-panel="order"]').waitFor({
-        state: "visible",
-      });
-      await page.locator('.takeoff-dialog-window [data-section="overview"]').click();
-      await page.locator('.takeoff-dialog-window [data-lens-panel="overview"]').waitFor({
-        state: "visible",
-      });
-      await assertDialogWithinViewport(
-        page,
-        ".takeoff-dialog-window",
-        `${theme} ${scale}x Mängd after lens switch`,
+      await page.locator("#tws-tab-order").click();
+      await page.locator('.tws [data-tws-view="order"]').waitFor({ state: "visible" });
+      await page.locator(".tws #tws-heading-order").waitFor({ state: "visible" });
+      await assertWorkspaceWithinViewport(page, `${theme} ${scale}x workspace Beställning`);
+      await page.locator("#tws-tab-spaces").click();
+      await page.locator('.tws [data-tws-view="spaces"]').waitFor({ state: "visible" });
+      await assertWorkspaceWithinViewport(page, `${theme} ${scale}x workspace Utrymmen`);
+      await page.locator("#tws-tab-definitions").click();
+      await page.locator(".tws .tws-view-definitions").waitFor({ state: "visible" });
+      await page.locator('.tws [data-defs-section="objects"]').click();
+      await page.locator(".tws .takeoff-objects").waitFor({ state: "visible" });
+      await assertWorkspaceWithinViewport(page, `${theme} ${scale}x workspace Definitioner again`);
+      assert.equal(
+        await closeTakeoffWorkspace(page),
+        true,
+        `${theme} ${scale}x workspace should close through Back`,
       );
-      await closeDialog(page, ".takeoff-dialog-window");
+      assert.equal(await page.locator(".tws").isVisible(), false);
 
       assert.deepEqual(pageErrors, [], `${theme} ${scale}x page errors`);
       console.log(
         `verify-l2: theme=${theme} scale=${Math.round(scale * 100)}% viewport=${viewport.width}x${viewport.height} ` +
-          `surfaces=4 prefsTabs=${prefsReport.tabs} projectTabs=${settingsReport.tabs} hubTabs=${hubReport.tabs} ` +
+          `surfaces=4 prefsTabs=${prefsReport.tabs} projectTabs=${settingsReport.tabs} ` +
+          `workspaceTabs=${workspaceReport.tabs} defsSections=${sections.length} ` +
           `takeoffTabs=${takeoff.tabs} dataSwitches=${formatBoxes(data.switchSizes)} ` +
           `dataSegmented=${formatBoxes(data.segmentedSizes)} checkbox=${checkboxes[0].width}x${checkboxes[0].height} ` +
-          `accent=${checkboxes[0].accent} counts=${counts.join(",")}`,
+          `accent=${checkboxes[0].accent} tabCounts=${workspaceCounts.tabs.join(",")}`,
       );
       await context.close();
     }

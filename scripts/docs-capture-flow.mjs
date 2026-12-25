@@ -5,6 +5,7 @@ import { inspectionPhotoDataUrl } from "./docs-capture-photo.mjs";
 import {
   clearSchedules,
   closeReopenedSettings,
+  closeTakeoffWorkspace,
   DEMO_MEASURE_SCHEDULE_ID,
   HARNESS_SPACE_SCHEDULE_ID,
   makeReferenceProject,
@@ -157,18 +158,17 @@ export async function captureDocumentation(page, { outputDir, base, locale = "en
 
   await page.getByRole("menuitem", { name: labels.viewMenu }).click();
   await page.getByRole("menuitem", { name: labels.takeoffSettingsMenuItem }).click();
-  const hub = page.getByRole("dialog", { name: labels.takeoffSettingsDialog });
-  await hub.waitFor();
-  await hub.getByLabel(labels.newObjectName).waitFor();
-  await hub.getByLabel(labels.newObjectName).fill("Socket");
-  await hub.getByLabel(labels.objectType).selectOption("count");
-  await hub.getByRole("button", { name: labels.addObject, exact: true }).click();
-  await hub.getByLabel(labels.countTypeNameFor("Socket")).waitFor();
-  await hub.getByLabel(labels.countTypeNameFor("Socket")).scrollIntoViewIfNeeded();
+  const workspace = page.locator(".tws");
+  await workspace.waitFor({ state: "visible" });
+  await workspace.getByLabel(labels.newObjectName).waitFor();
+  await workspace.getByLabel(labels.newObjectName).fill("Socket");
+  await workspace.getByLabel(labels.objectType).selectOption("count");
+  await workspace.getByRole("button", { name: labels.addObject, exact: true }).click();
+  await workspace.getByLabel(labels.countTypeNameFor("Socket")).waitFor();
+  await workspace.getByLabel(labels.countTypeNameFor("Socket")).scrollIntoViewIfNeeded();
   await page.waitForTimeout(300);
   await capture("takeoff-settings-objects.png");
-  await page.keyboard.press("Escape");
-  await hub.waitFor({ state: "detached" });
+  await closeTakeoffWorkspace(page);
 
   await page.getByRole("menuitem", { name: labels.fileMenu }).click();
   await page.getByRole("menuitem", { name: labels.exportGroupPattern }).click();
@@ -461,23 +461,20 @@ export async function captureDocumentation(page, { outputDir, base, locale = "en
   await page.keyboard.press("Escape");
   await builder.waitFor({ state: "detached" });
 
-  const fieldsHub = await openTakeoffSettings(page, 1);
+  await openTakeoffSettings(page, 1);
   await page.waitForTimeout(250);
   await capture("takeoff-settings-fields.png");
-  await page.keyboard.press("Escape");
-  await fieldsHub.waitFor({ state: "detached" });
+  await closeTakeoffWorkspace(page);
 
-  const tablesHub = await openTakeoffSettings(page, 2);
+  await openTakeoffSettings(page, 2);
   await page.waitForTimeout(250);
   await capture("takeoff-settings-tables.png");
-  await page.keyboard.press("Escape");
-  await tablesHub.waitFor({ state: "detached" });
+  await closeTakeoffWorkspace(page);
 
-  const cardsHub = await openTakeoffSettings(page, 3);
+  await openTakeoffSettings(page, 3);
   await page.waitForTimeout(250);
   await capture("takeoff-settings-cards.png");
-  await page.keyboard.press("Escape");
-  await cardsHub.waitFor({ state: "detached" });
+  await closeTakeoffWorkspace(page);
 
   await openPlacedTableInspector(page);
   await page.evaluate(() => {

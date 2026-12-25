@@ -1,0 +1,283 @@
+// @vitest-environment jsdom
+import "fake-indexeddb/auto";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { altShortcut } from "../src/app/altShortcuts";
+import { closeAllDialogs } from "../src/features/dialogHost";
+import { setSummaryOpen } from "../src/features/schedules";
+import { isTakeoffWorkspaceOpen } from "../src/features/takeoffWorkspace";
+import { currentLocale, setLanguagePreference, t } from "../src/i18n";
+import { store } from "../src/state/store";
+import { renderInspector } from "../src/ui/inspector";
+import type { PanelActions } from "../src/ui/panels";
+import type { ShellRefs } from "../src/ui/shell";
+import { closeMenus, createMenuBar, setMenuActions } from "../src/ui/topMenu";
+import {
+  makeWorkspaceProject,
+  mountWorkspace,
+  sectionButton,
+  tab,
+  tws,
+  type MountedWorkspace,
+} from "./helpers/takeoffWorkspace";
+
+class ResizeObserverStub {
+  observe(): void {}
+  unobserve(): void {}
+  disconnect(): void {}
+}
+globalThis.ResizeObserver = ResizeObserverStub as unknown as typeof ResizeObserver;
+
+let mounted: MountedWorkspace | null = null;
+
+function keyEvent(code: string): KeyboardEvent {
+  return { altKey: true, code, preventDefault: vi.fn() } as unknown as KeyboardEvent;
+}
+
+function menuActions(overrides: Partial<PanelActions> = {}): PanelActions {
+  const implemented: Record<string, unknown> = {
+    openWorkspace: vi.fn(),
+    openQuantities: vi.fn(),
+    openSpaces: vi.fn(),
+    isSplitViewOpen: () => false,
+    hasReferenceSession: () => false,
+    ...overrides,
+  };
+  return new Proxy(implemented, {
+    get(target, property) {
+      return property in target ? target[property as string] : vi.fn(() => false);
+    },
+  }) as unknown as PanelActions;
+}
+
+function openViewMenu(bar: HTMLElement): void {
+  closeMenus();
+  bar.querySelector<HTMLButtonElement>('[data-menu="view"]')!.click();
+}
+
+function menuItem(label: string): HTMLButtonElement {
+  const item = [...document.querySelectorAll<HTMLButtonElement>(".menu-panel .menu-item")].find(
+    (node) => node.querySelector(".menu-label")?.textContent === label,
+  );
+  if (!item) throw new Error(`missing View menu item ${label}`);
+  return item;
+}
+
+function openViewBar(actions: PanelActions): HTMLElement {
+  const bar = createMenuBar();
+  document.body.append(bar);
+  setMenuActions(actions);
+  openViewMenu(bar);
+  return bar;
+}
+
+function oldShellPresent(): boolean {
+  return Boolean(
+    document.querySelector(
+      ".takeoff-dialog-window, .takeoff-settings-window, .spaces-window, .quantity-dialog, .modal",
+    ),
+  );
+}
+
+function back(host: HTMLElement): void {
+  (tws(host).querySelector(".tws-back") as HTMLButtonElement).click();
+  expect(isTakeoffWorkspaceOpen()).toBe(false);
+}
+
+function mountDock(actions: PanelActions): HTMLElement {
+  setSummaryOpen(true);
+  const inspector = document.createElement("aside");
+  document.body.append(inspector);
+  renderInspector({ inspector } as unknown as ShellRefs, actions);
+  return inspector;
+}
+
+function openOverflow(inspector: HTMLElement): HTMLButtonElement {
+  inspector.querySelector<HTMLButtonElement>(".schedules-more")!.click();
+  const settings = document.querySelector<HTMLButtonElement>(".popover .schedules-settings");
+  if (!settings) throw new Error("missing dock settings alias");
+  return settings;
+}
+
+afterEach(async () => {
+  closeMenus();
+  closeAllDialogs();
+  setSummaryOpen(false);
+  mounted?.controller.dispose();
+  mounted = null;
+  store.setReadOnly(false);
+  store.closeProject();
+  document.querySelectorAll(".popover, .dialog-layer, .menu-root").forEach((node) => node.remove());
+  for (const child of [...document.body.children]) {
+    if (child.classList.contains("toast-stack")) child.replaceChildren();
+    else child.remove();
+  }
+  if (currentLocale() !== "en") await setLanguagePreference("en");
+});
+
+describe("takeoff workspace legacy dock and menu cutover", () => {
+  it("routes the View settings and workspace aliases to workspace and leaves Order/Spaces old", async () => {
+    const project = makeWorkspaceProject();
+    store.setProject(project, null);
+    const before = { revision: store.revision, dirty: store.dirty };
+    const projectJson = JSON.stringify(project);
+    mounted = mountWorkspace();
+    const openQuantities = vi.fn();
+    const openSpaces = vi.fn();
+    const openWorkspace = vi.fn();
+    const bar = openViewBar(menuActions({ openQuantities, openSpaces, openWorkspace }));
+
+    expect(menuItem("Takeoff settings…").disabled).toBe(false);
+    expect(menuItem("Open takeoff workspace…").disabled).toBe(false);
+    menuItem("Takeoff settings…").click();
+    expect(isTakeoffWorkspaceOpen()).toBe(true);
+    expect(tab(mounted.host, "definitions").getAttribute("aria-selected")).toBe("true");
+    expect(sectionButton(mounted.host, "objects").getAttribute("aria-pressed")).toBe("true");
+    expect(oldShellPresent()).toBe(false);
+    back(mounted.host);
+
+    openViewMenu(bar);
+    menuItem("Open takeoff workspace…").click();
+    expect(isTakeoffWorkspaceOpen()).toBe(true);
+    expect(tab(mounted.host, "schedules").getAttribute("aria-selected")).toBe("true");
+    expect(oldShellPresent()).toBe(false);
+    back(mounted.host);
+
+    openViewMenu(bar);
+    expect(menuItem("Order…").querySelector(".menu-shortcut")?.textContent).toBe("Ctrl+Alt+Q");
+    expect(menuItem("Spaces…").querySelector(".menu-shortcut")?.textContent).toBe("Ctrl+Alt+R");
+    menuItem("Order…").click();
+    expect(openQuantities).toHaveBeenCalledTimes(1);
+    expect(openWorkspace).not.toHaveBeenCalled();
+    expect(isTakeoffWorkspaceOpen()).toBe(false);
+
+    openViewMenu(bar);
+    menuItem("Spaces…").click();
+    expect(openSpaces).toHaveBeenCalledTimes(1);
+    expect(openWorkspace).not.toHaveBeenCalled();
+    expect(isTakeoffWorkspaceOpen()).toBe(false);
+    expect(oldShellPresent()).toBe(false);
+    expect([store.revision, store.dirty]).toEqual([before.revision, before.dirty]);
+    expect(JSON.stringify(store.project)).toBe(projectJson);
+
+    await setLanguagePreference("sv");
+    const svOpenQuantities = vi.fn();
+    const svOpenSpaces = vi.fn();
+    const svActions = menuActions({
+      openQuantities: svOpenQuantities,
+      openSpaces: svOpenSpaces,
+    });
+    const svBar = openViewBar(svActions);
+    expect(menuItem("Mängdning – inställningar…").disabled).toBe(false);
+    expect(menuItem("Öppna mängdytan…").disabled).toBe(false);
+    menuItem("Mängdning – inställningar…").click();
+    expect(isTakeoffWorkspaceOpen()).toBe(true);
+    expect(tab(mounted.host, "definitions").getAttribute("aria-selected")).toBe("true");
+    expect(sectionButton(mounted.host, "objects").getAttribute("aria-pressed")).toBe("true");
+    expect(oldShellPresent()).toBe(false);
+    back(mounted.host);
+
+    openViewMenu(svBar);
+    menuItem("Öppna mängdytan…").click();
+    expect(isTakeoffWorkspaceOpen()).toBe(true);
+    expect(tab(mounted.host, "schedules").getAttribute("aria-selected")).toBe("true");
+    back(mounted.host);
+
+    const shortcutWorkspace = vi.fn();
+    const shortcutActions = menuActions({
+      openWorkspace: shortcutWorkspace,
+      openQuantities: svOpenQuantities,
+      openSpaces: svOpenSpaces,
+    });
+    expect(altShortcut(keyEvent("KeyQ"), shortcutActions)).toBe(true);
+    expect(altShortcut(keyEvent("KeyR"), shortcutActions)).toBe(true);
+    expect(svOpenQuantities).toHaveBeenCalledTimes(1);
+    expect(svOpenSpaces).toHaveBeenCalledTimes(1);
+    expect(shortcutWorkspace).not.toHaveBeenCalled();
+  });
+
+  it("opens workspace from the dock overflow settings alias and Takeoff workspace button", () => {
+    const project = makeWorkspaceProject();
+    const layer = project.layers.find((entry) => entry.items.length > 0)!;
+    const item = layer.items[0];
+    store.setProject(project, null);
+    store.setPage(2);
+    store.setSelection({ layerId: layer.id, itemId: item.id });
+    const before = {
+      revision: store.revision,
+      dirty: store.dirty,
+      page: store.ui.page,
+      selection: store.ui.selection.map((ref) => ({ ...ref })),
+      project: JSON.stringify(project),
+    };
+    mounted = mountWorkspace();
+    const inspector = mountDock(menuActions());
+
+    inspector.querySelector<HTMLButtonElement>(".schedules-takeoff-workspace")!.click();
+    expect(isTakeoffWorkspaceOpen()).toBe(true);
+    expect(tab(mounted.host, "schedules").getAttribute("aria-selected")).toBe("true");
+    expect(oldShellPresent()).toBe(false);
+    back(mounted.host);
+
+    const settings = openOverflow(inspector);
+    expect(settings.disabled).toBe(false);
+    expect(settings.title).toBe(t("takeoffSettings.openTitle"));
+    settings.click();
+    expect(isTakeoffWorkspaceOpen()).toBe(true);
+    expect(tab(mounted.host, "definitions").getAttribute("aria-selected")).toBe("true");
+    expect(sectionButton(mounted.host, "objects").getAttribute("aria-pressed")).toBe("true");
+    expect(oldShellPresent()).toBe(false);
+    back(mounted.host);
+    expect(store.ui.page).toBe(before.page);
+    expect(store.ui.selection).toEqual(before.selection);
+    expect([store.revision, store.dirty]).toEqual([before.revision, before.dirty]);
+    expect(JSON.stringify(store.project)).toBe(before.project);
+  });
+
+  it("keeps both dock workspace entries usable read-only with no refusal toast or old shell", () => {
+    store.setProject(makeWorkspaceProject(), null);
+    store.setReadOnly(true);
+    mounted = mountWorkspace();
+    const inspector = mountDock(menuActions());
+
+    const workspaceButton = inspector.querySelector<HTMLButtonElement>(
+      ".schedules-takeoff-workspace",
+    )!;
+    expect(workspaceButton.disabled).toBe(false);
+    workspaceButton.click();
+    expect(isTakeoffWorkspaceOpen()).toBe(true);
+    expect(tab(mounted.host, "schedules").getAttribute("aria-selected")).toBe("true");
+    expect(tws(mounted.host).querySelector<HTMLElement>(".tws-viewonly")!.hidden).toBe(false);
+    expect(document.querySelectorAll(".toast-stack *")).toHaveLength(0);
+    expect(oldShellPresent()).toBe(false);
+    back(mounted.host);
+
+    const settings = openOverflow(inspector);
+    expect(settings.disabled).toBe(false);
+    expect(settings.title).toBe(t("takeoffSettings.openTitle"));
+    settings.click();
+    expect(isTakeoffWorkspaceOpen()).toBe(true);
+    expect(tab(mounted.host, "definitions").getAttribute("aria-selected")).toBe("true");
+    expect(sectionButton(mounted.host, "objects").getAttribute("aria-pressed")).toBe("true");
+    expect(tws(mounted.host).querySelector<HTMLElement>(".tws-viewonly")!.hidden).toBe(false);
+    expect(tws(mounted.host).querySelector(".view-only-note")?.textContent).toBe(
+      t("viewOnly.panelNote"),
+    );
+    expect(document.querySelectorAll(".toast-stack *")).toHaveLength(0);
+    expect(oldShellPresent()).toBe(false);
+    back(mounted.host);
+  });
+
+  it("disables View legacy entries without a project and never opens the workspace", () => {
+    mounted = mountWorkspace();
+    const bar = openViewBar(menuActions());
+    expect(menuItem("Takeoff settings…").disabled).toBe(true);
+    expect(menuItem("Open takeoff workspace…").disabled).toBe(true);
+    menuItem("Takeoff settings…").click();
+    menuItem("Open takeoff workspace…").click();
+    expect(isTakeoffWorkspaceOpen()).toBe(false);
+    expect(mounted.host.hidden).toBe(true);
+    openViewMenu(bar);
+    expect(menuItem("Order…").disabled).toBe(true);
+    expect(menuItem("Spaces…").disabled).toBe(true);
+  });
+});

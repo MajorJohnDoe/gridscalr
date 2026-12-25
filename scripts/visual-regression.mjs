@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import {
+  closeTakeoffWorkspace,
   launchBrowser,
   openDemoProject,
   openMarkupsItem,
@@ -243,16 +244,21 @@ try {
   await page.keyboard.press("Control+Alt+s");
   await page.locator(".schedules-more").click();
   await page.locator(".schedules-settings").click();
-  const hub = page.getByRole("dialog", { name: "Takeoff settings" });
-  await hub.waitFor();
-  await hub.getByLabel("New object name").fill("Socket");
-  await hub.getByLabel("Object type").selectOption("count");
-  await hub.getByRole("button", { name: "Add object", exact: true }).click();
-  await hub.getByLabel("Count type name: Socket").waitFor();
+  const workspace = page.locator(".tws");
+  await workspace.waitFor({ state: "visible" });
+  assert.equal(
+    await page.locator(".takeoff-dialog-window, .takeoff-settings-window").count(),
+    0,
+    "the workspace should replace the old takeoff dialog and settings hub",
+  );
+  await workspace.getByLabel("New object name").fill("Socket");
+  await workspace.getByLabel("Object type").selectOption("count");
+  await workspace.getByRole("button", { name: "Add object", exact: true }).click();
+  await workspace.getByLabel("Count type name: Socket").waitFor();
   await page.waitForTimeout(300);
   await capture("count-types.png");
-  await page.keyboard.press("Escape");
-  await hub.waitFor({ state: "detached" });
+  await closeTakeoffWorkspace(page);
+  assert.equal(await workspace.isVisible(), false, "Back should return to the drawing");
 
   await seedToolChest(page);
   await page.locator("[data-toolchest-btn]").click();

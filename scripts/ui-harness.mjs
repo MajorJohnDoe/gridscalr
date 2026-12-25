@@ -844,7 +844,11 @@ export async function openTakeoffTemplateWizard(page) {
   return dialog;
 }
 
-/** Opens the unified takeoff workspace dialog from the Takeoff tab head. */
+/**
+ * Opens the unified takeoff workspace (Mängdscheman) from the dock Takeoff tab
+ * head and returns its `.tws` root. The full-window workspace replaces the old
+ * takeoff dialog; there is no `.takeoff-dialog-window` shell.
+ */
 export async function openTakeoffDialog(page) {
   const summary = page.locator(".schedules-panel");
   if (!(await summary.isVisible())) {
@@ -852,9 +856,9 @@ export async function openTakeoffDialog(page) {
     await summary.waitFor({ state: "visible" });
   }
   await summary.getByRole("button", { name: /Open takeoff workspace/ }).click();
-  const dialog = page.locator(".takeoff-dialog-window");
-  await dialog.waitFor();
-  return dialog;
+  const workspace = page.locator(".tws");
+  await workspace.waitFor({ state: "visible" });
+  return workspace;
 }
 
 /**
@@ -870,39 +874,54 @@ export async function openSummaryTab(page) {
 }
 
 /**
- * Closes the Takeoff settings hub after a nested field or table editor reopens
- * it. Tolerates no dialog, so it is safe after a direct close.
+ * Closes the full-window workspace through its Back button and waits until it
+ * is hidden. Escape does not close the workspace. Returns false when no
+ * workspace is visible so callers can tolerate an already closed parent.
+ */
+export async function closeTakeoffWorkspace(page) {
+  const workspace = page.locator(".tws");
+  if (!(await workspace.isVisible().catch(() => false))) return false;
+  await page.locator(".tws-back").click();
+  await workspace.waitFor({ state: "hidden" });
+  return true;
+}
+
+/**
+ * Closes the workspace that a nested editor returned to (the old settings hub
+ * used to reopen). Nested fields/table editors close themselves and refresh the
+ * workspace in place, so after their dialog is gone this closes any open
+ * workspace through Back; it tolerates no open workspace.
  */
 export async function closeReopenedTakeoffSettings(page) {
-  const hub = page.locator(".takeoff-settings-window");
-  try {
-    await hub.waitFor({ state: "visible", timeout: 3000 });
-  } catch {
-    return false;
-  }
-  await page.keyboard.press("Escape");
-  await hub.waitFor({ state: "detached" });
-  return true;
+  return closeTakeoffWorkspace(page);
 }
 
 /** Kept as the previous name for call sites that close a reopened editor. */
 export const closeReopenedSettings = closeReopenedTakeoffSettings;
 
 /**
- * Opens the Takeoff settings hub from the Takeoff tab gear and selects a tab by
- * index (0 Objects, 1 Fields, 2 Tables, 3 Cards). The index keeps the helper
- * locale-independent for the Swedish gate passes.
+ * Opens the Takeoff workspace from the Trace (Takeoff) dock overflow settings
+ * alias and navigates by index, returning the `.tws` workspace locator:
+ *   0 Definitioner · Objects (default)
+ *   1 Definitioner · Fields
+ *   2 Mängdscheman (the legacy Tables alias; there is no Schema tab)
+ *   3 Definitioner · Nyckeltal
+ * The index keeps the helper locale-independent for the Swedish gate passes.
  */
 export async function openTakeoffSettings(page, tabIndex = 0) {
   const summary = await openSummaryTab(page);
   await summary.locator(".schedules-more").click();
   await page.locator(".schedules-settings").click();
-  const dialog = page.locator(".takeoff-settings-window");
-  await dialog.waitFor();
-  if (tabIndex > 0) {
-    await dialog.locator('.dlg-tab[role="tab"]').nth(tabIndex).click();
+  const workspace = page.locator(".tws");
+  await workspace.waitFor({ state: "visible" });
+  if (tabIndex === 1) {
+    await workspace.locator('[data-defs-section="fields"]').click();
+  } else if (tabIndex === 2) {
+    await workspace.locator('[data-tws-tab="schedules"]').click();
+  } else if (tabIndex === 3) {
+    await workspace.locator('[data-defs-section="cards"]').click();
   }
-  return dialog;
+  return workspace;
 }
 
 /** Switches the interface language through the app's own preference setter. */
@@ -911,14 +930,18 @@ export async function setLanguage(page, language) {
   await settlePage(page);
 }
 
-/** Opens the hub's Fields tab → Manage fields… and returns the dialog. */
+/**
+ * Opens the legacy View → Takeoff settings alias (Definitioner · Objects),
+ * switches to the Fält section, clicks Manage fields and returns the nested
+ * custom fields editor dialog. The workspace stays open behind the dialog.
+ */
 export async function openCustomFieldsDialog(page, labels = captureLabels("en")) {
   await page.getByRole("menuitem", { name: labels.viewMenu }).click();
   await page.getByRole("menuitem", { name: labels.takeoffSettingsMenuItem }).click();
-  const hub = page.locator(".takeoff-settings-window");
-  await hub.waitFor();
-  await hub.locator('.dlg-tab[role="tab"]').nth(1).click();
-  await hub.getByRole("button", { name: labels.manageFieldsPattern }).click();
+  const workspace = page.locator(".tws");
+  await workspace.waitFor({ state: "visible" });
+  await workspace.locator('[data-defs-section="fields"]').click();
+  await workspace.getByRole("button", { name: labels.manageFieldsPattern }).click();
   const dialog = page.getByRole("dialog", { name: labels.customFieldsDialog });
   await dialog.waitFor();
   return dialog;
