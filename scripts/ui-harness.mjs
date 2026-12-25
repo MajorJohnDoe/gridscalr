@@ -761,27 +761,69 @@ export async function clearSchedules(page) {
 }
 
 /**
- * Opens the Place takeoff table dialog from the Takeoff tab with a stored schedule
- * selected, so the placement dialog is inspectable in the browser gates.
+ * Opens the unified takeoff workspace on its Mängdscheman view and returns the
+ * `.tws` root. From the dock it clicks the stable `.schedules-takeoff-workspace`
+ * class (its localized label changes to "Open workspace" in L3c2b, so do not
+ * match the label). An already-open workspace is reused and switched to the
+ * schedules view so nested-dialog helpers stay deterministic.
+ */
+export async function openWorkspaceSchedules(page) {
+  const workspace = page.locator(".tws");
+  if (await workspace.isVisible().catch(() => false)) {
+    const schedulesView = workspace.locator("#tws-view-schedules");
+    if (!(await schedulesView.isVisible().catch(() => false))) {
+      await workspace.locator('[data-tws-tab="schedules"]').click();
+    }
+    await schedulesView.waitFor({ state: "visible" });
+    return workspace;
+  }
+  const summary = await openSummaryTab(page);
+  await summary.locator(".schedules-takeoff-workspace").click();
+  await workspace.waitFor({ state: "visible" });
+  await workspace.locator("#tws-view-schedules").waitFor({ state: "visible" });
+  return workspace;
+}
+
+/**
+ * Opens the workspace Mängdscheman view with one saved schedule selected in
+ * the rail. Callers dismiss any nested dialog and then close the workspace
+ * with `closeTakeoffWorkspace`; helpers never background-close it.
+ */
+export async function openWorkspaceSchedule(page, scheduleId) {
+  const workspace = await openWorkspaceSchedules(page);
+  const scheduleItem = workspace.locator(
+    `.tws-sched-item[data-schedule-id=${JSON.stringify(scheduleId)}]`,
+  );
+  await scheduleItem.waitFor({ state: "visible" });
+  if ((await scheduleItem.getAttribute("aria-pressed")) !== "true") {
+    await scheduleItem.click();
+  }
+  await workspace
+    .locator(`.tws-sched-item[data-schedule-id=${JSON.stringify(scheduleId)}][aria-pressed="true"]`)
+    .waitFor({ state: "visible" });
+  return workspace;
+}
+
+/**
+ * Opens the Place takeoff table dialog over the workspace Mängdscheman view
+ * with the demo measurement schedule selected. Callers dismiss the dialog and
+ * then close the workspace with `closeTakeoffWorkspace`.
  */
 export async function openSchedulePlacementDialog(page) {
-  const summary = await openSummaryTab(page);
-  await summary.locator(".schedules-schedule-select").selectOption(DEMO_MEASURE_SCHEDULE_ID);
-  await summary.getByRole("button", { name: "Place on drawing…" }).click();
+  const workspace = await openWorkspaceSchedule(page, DEMO_MEASURE_SCHEDULE_ID);
+  await workspace.locator("#tws-sched-place").click();
   const dialog = page.getByRole("dialog", { name: "Place takeoff table on drawing" });
   await dialog.waitFor();
   return dialog;
 }
 
 /**
- * Opens the schedule CSV import dialog through the real file picker with one
- * changed label. The dry run has a changed row, a preview row and an enabled
- * apply action, so the accessibility, touch-target and UI-scale gates inspect
- * the full dialog rather than a blocked empty state.
+ * Opens the schedule CSV import dialog over the workspace Mängdscheman view
+ * through its overflow action and the real file picker with one changed label.
+ * Callers dismiss the dialog and then close the workspace.
  */
 export async function openScheduleCsvImport(page, labels = captureLabels("en")) {
-  const summary = await openSummaryTab(page);
-  await summary.locator(".schedules-schedule-select").selectOption(DEMO_MEASURE_SCHEDULE_ID);
+  const workspace = await openWorkspaceSchedule(page, DEMO_MEASURE_SCHEDULE_ID);
   const itemId = await page.evaluate(() => {
     const project = window.__gridscalr?.store.project;
     if (!project) return "";
@@ -794,8 +836,8 @@ export async function openScheduleCsvImport(page, labels = captureLabels("en")) 
   if (!itemId) throw new Error("the demo project has no measurement for the CSV import");
   const csv = `ID;Typ;Label [label]\r\n${itemId};item;Imported label\r\n`;
   const chooserPromise = page.waitForEvent("filechooser");
-  await summary.locator(".schedules-more").click();
-  await page.getByRole("button", { name: labels.importCsvButton }).click();
+  await workspace.locator("#tws-sched-more").click();
+  await page.locator(".tws-sched-action-import").click();
   const chooser = await chooserPromise;
   await chooser.setFiles({
     name: "schedule.csv",
@@ -832,30 +874,26 @@ export async function openPlacedTableInspector(page) {
 }
 
 /**
- * Opens the takeoff table builder from the Takeoff tab and returns the dialog.
+ * Opens the new-takeoff-table builder over the workspace Mängdscheman view.
+ * The returned locator is the builder dialog (role dialog + stable class), so
+ * it works in any active locale. Callers dismiss the dialog and then close the
+ * workspace.
  */
 export async function openScheduleBuilder(page) {
-  const summary = page.locator(".schedules-panel");
-  if (!(await summary.isVisible())) {
-    await page.keyboard.press("Control+Alt+s");
-    await summary.waitFor({ state: "visible" });
-  }
-  // The head button's visible label is the short "+ Ny"; its accessible name
-  // is the full "New takeoff table".
-  await summary.getByRole("button", { name: "New takeoff table" }).click();
-  const dialog = page.getByRole("dialog", { name: "New takeoff table" });
-  await dialog.waitFor();
+  const workspace = await openWorkspaceSchedules(page);
+  await workspace.locator("#tws-sched-new").click();
+  const dialog = page.locator('[role="dialog"].schedules-builder-window');
+  await dialog.waitFor({ state: "visible" });
   return dialog;
 }
 
-/** Opens the "New takeoff job" template wizard from the Takeoff tab head. */
+/**
+ * Opens the "New takeoff job" template wizard from the workspace
+ * Mängdscheman view. Callers dismiss the wizard and then close the workspace.
+ */
 export async function openTakeoffTemplateWizard(page) {
-  const summary = page.locator(".schedules-panel");
-  if (!(await summary.isVisible())) {
-    await page.keyboard.press("Control+Alt+s");
-    await summary.waitFor({ state: "visible" });
-  }
-  await summary.getByRole("button", { name: "New takeoff job" }).click();
+  const workspace = await openWorkspaceSchedules(page);
+  await workspace.locator("#tws-sched-wizard").click();
   const dialog = page.locator(".takeoff-template-wizard-modal");
   await dialog.waitFor();
   return dialog;
@@ -863,25 +901,24 @@ export async function openTakeoffTemplateWizard(page) {
 
 /**
  * Opens the unified takeoff workspace (Mängdscheman) from the dock Takeoff tab
- * head and returns its `.tws` root. The full-window workspace replaces the old
- * takeoff dialog; there is no `.takeoff-dialog-window` shell.
+ * entry and returns its `.tws` root. The entry button class is stable across
+ * the compact-dock migration (its localized label becomes "Open workspace").
+ * An already-open workspace is reused on the schedules view.
  */
 export async function openTakeoffDialog(page) {
-  const summary = page.locator(".schedules-panel");
-  if (!(await summary.isVisible())) {
-    await page.keyboard.press("Control+Alt+s");
-    await summary.waitFor({ state: "visible" });
-  }
-  await summary.getByRole("button", { name: /Open takeoff workspace/ }).click();
-  const workspace = page.locator(".tws");
-  await workspace.waitFor({ state: "visible" });
-  return workspace;
+  return openWorkspaceSchedules(page);
 }
 
 /**
  * Opens the Takeoff tab through the documented shortcut and returns the panel.
+ * If the full-window workspace currently covers the dock, it is closed first
+ * so the dock panel is visible and the helper never waits on a hidden panel.
  */
 export async function openSummaryTab(page) {
+  const workspace = page.locator(".tws");
+  if (await workspace.isVisible().catch(() => false)) {
+    await closeTakeoffWorkspace(page);
+  }
   const panel = page.locator(".schedules-panel");
   if (!(await panel.isVisible())) {
     await page.keyboard.press("Control+Alt+s");
@@ -917,26 +954,49 @@ export async function closeReopenedTakeoffSettings(page) {
 export const closeReopenedSettings = closeReopenedTakeoffSettings;
 
 /**
- * Opens the Takeoff workspace from the Trace (Takeoff) dock overflow settings
- * alias and navigates by index, returning the `.tws` workspace locator:
+ * Opens the Takeoff workspace from the dock settings entry and navigates by
+ * index, returning the `.tws` workspace locator:
  *   0 Definitioner · Objects (default)
  *   1 Definitioner · Fields
  *   2 Mängdscheman (the legacy Tables alias; there is no Schema tab)
  *   3 Definitioner · Nyckeltal
- * The index keeps the helper locale-independent for the Swedish gate passes.
+ * Works both before and after L3c2b: it prefers the compact dock's
+ * `.schedules-dock-settings` gear button and falls back to the old dock
+ * overflow `.schedules-more` → `.schedules-settings` entry. The index keeps
+ * the helper locale-independent for the Swedish gate passes.
  */
 export async function openTakeoffSettings(page, tabIndex = 0) {
-  const summary = await openSummaryTab(page);
-  await summary.locator(".schedules-more").click();
-  await page.locator(".schedules-settings").click();
   const workspace = page.locator(".tws");
-  await workspace.waitFor({ state: "visible" });
+  if (!(await workspace.isVisible().catch(() => false))) {
+    const summary = await openSummaryTab(page);
+    const dockSettings = summary.locator(".schedules-dock-settings");
+    if ((await dockSettings.count()) > 0) {
+      await dockSettings.click();
+    } else {
+      await summary.locator(".schedules-more").click();
+      await page.locator(".schedules-settings").click();
+    }
+    await workspace.waitFor({ state: "visible" });
+  }
+  if (tabIndex === 2) {
+    await workspace.locator('[data-tws-tab="schedules"]').click();
+    await workspace.locator("#tws-view-schedules").waitFor({ state: "visible" });
+    return workspace;
+  }
+  const definitionsView = workspace.locator("#tws-view-definitions");
+  if (!(await definitionsView.isVisible().catch(() => false))) {
+    await workspace.locator('[data-tws-tab="definitions"]').click();
+    await definitionsView.waitFor({ state: "visible" });
+  }
   if (tabIndex === 1) {
     await workspace.locator('[data-defs-section="fields"]').click();
-  } else if (tabIndex === 2) {
-    await workspace.locator('[data-tws-tab="schedules"]').click();
   } else if (tabIndex === 3) {
     await workspace.locator('[data-defs-section="cards"]').click();
+  } else {
+    const objects = workspace.locator('[data-defs-section="objects"]');
+    if ((await objects.getAttribute("aria-pressed")) !== "true") {
+      await objects.click();
+    }
   }
   return workspace;
 }

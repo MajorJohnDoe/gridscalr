@@ -6,11 +6,13 @@ import { PDFDocument } from "pdf-lib";
 import {
   closeTakeoffWorkspace,
   createTwoOpenPages,
+  DEMO_MEASURE_SCHEDULE_ID,
   launchBrowser,
   makeReferenceProject,
   openCompareProject,
   openDemoProject,
   openFileSubmenu,
+  openWorkspaceSchedule,
   repoRoot,
   startVite,
   waitForApp,
@@ -1203,7 +1205,7 @@ try {
       await page.getByRole("button", { name: "Takeoff", exact: true }).click();
       await schedulesPanel.waitFor({ state: "visible" });
     }
-    await schedulesPanel.getByRole("button", { name: /Open takeoff workspace/ }).click();
+    await schedulesPanel.locator(".schedules-takeoff-workspace").click();
     const workspace = page.locator(".tws");
     await workspace.waitFor({ state: "visible" });
     const schedulesView = workspace.locator('[data-tws-view="schedules"]');
@@ -1383,12 +1385,8 @@ try {
 
   // The takeoff builder column list shares the same feedback. It draws the line
   // at the position the column will take, and holds the grabbed column.
-  await page.getByRole("button", { name: "Takeoff", exact: true }).click();
-  await page.waitForTimeout(200);
-  await page.locator(".schedules-schedule-select").selectOption({ index: 1 });
-  await page.waitForTimeout(200);
-  await page.locator(".schedules-panel .schedules-more").click();
-  await page.getByRole("button", { name: "Edit takeoff table…" }).click();
+  const builderWorkspace = await openWorkspaceSchedule(page, DEMO_MEASURE_SCHEDULE_ID);
+  await builderWorkspace.locator("#tws-sched-edit").click();
   const builderDialog = page.getByRole("dialog", { name: "Edit takeoff table" });
   await builderDialog.waitFor();
   const builderColumns = builderDialog.locator(".schedules-builder-column");
@@ -1433,6 +1431,8 @@ try {
   await page.waitForTimeout(250);
   await builderDialog.locator(".dlg-foot").getByRole("button", { name: "Close" }).click();
   await builderDialog.waitFor({ state: "detached" });
+  await closeTakeoffWorkspace(page);
+  await builderWorkspace.waitFor({ state: "hidden" });
   // A dialog opened from the workspace must paint above the window that opened
   // it (F-143 / #338). The workspace is the parent and the builder is the
   // child, so the shared dialog layer must stack above the workspace content.

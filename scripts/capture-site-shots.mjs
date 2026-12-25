@@ -21,6 +21,7 @@ import {
   launchBrowser,
   openDemoProject,
   openOrderWorkspace,
+  openWorkspaceSchedule,
   settlePage,
   setLanguage,
   startVite,
@@ -219,22 +220,21 @@ async function captureSet(page, locale, outDir) {
   await closeTakeoffWorkspace(page);
   await order.waitFor({ state: "hidden" });
 
-  // 4. Quantity table on the mezzanine page.
-  await page.keyboard.press("Control+Alt+s");
-  const panel = page.locator(".schedules-panel");
-  await panel.waitFor({ state: "visible" });
-  await panel.locator(".schedules-schedule-select").selectOption(DEMO_MEASURE_SCHEDULE_ID);
+  // 4. Quantity table in the workspace Mängdscheman view on the mezzanine page.
+  const tableWorkspace = await openWorkspaceSchedule(page, DEMO_MEASURE_SCHEDULE_ID);
   await wait(page, 500);
   await setPage(page, 2);
   await focusItem(page, "item_floor_mezz", 0.86);
   await page.evaluate(() => {
-    const wrap = document.querySelector(".schedules-panel .schedules-table-wrap");
+    const wrap = document.querySelector(".tws-view-schedules .schedules-table-wrap");
     if (wrap) wrap.scrollTop = wrap.scrollHeight * 0.35;
   });
   await wait(page, 400);
   await shoot("table.png");
+  await closeTakeoffWorkspace(page);
+  await tableWorkspace.waitFor({ state: "hidden" });
   await page.keyboard.press("Control+Alt+s");
-  await panel.waitFor({ state: "detached" });
+  await page.locator(".schedules-panel").waitFor({ state: "detached" });
 
   // 5. Operation card with the Layers panel.
   await setPage(page, 4);
