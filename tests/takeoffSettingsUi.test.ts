@@ -10,6 +10,7 @@ import {
 } from "../src/features/takeoffSettings";
 import { renderSummaryPanel } from "../src/features/schedules";
 import type { SummaryPanelHost } from "../src/features/schedules";
+import { attachTakeoffWorkspace } from "../src/features/takeoffWorkspace";
 import { appendMeasurement } from "../src/ui/inspector/measurement";
 import type { InspectorContext } from "../src/ui/inspector/context";
 import { closeActiveModal } from "../src/ui/dialogs";
@@ -1014,10 +1015,27 @@ describe("takeoff settings deep links", () => {
     const edit = [...section.querySelectorAll<HTMLButtonElement>("button")].find((entry) =>
       entry.getAttribute("aria-label")?.includes("Edit object"),
     )!;
-    edit.click();
-    await nextFrame();
-    expect(tab("Objects").getAttribute("aria-selected")).toBe("true");
-    expect(document.activeElement?.getAttribute("aria-label")).toBe("Category name: Wall");
+    const host = document.createElement("div");
+    document.body.append(host);
+    const controller = attachTakeoffWorkspace({ host });
+    try {
+      edit.click();
+      await nextFrame();
+      expect(host.hidden).toBe(false);
+      expect(
+        host
+          .querySelector<HTMLButtonElement>('[data-tws-tab="definitions"]')
+          ?.getAttribute("aria-selected"),
+      ).toBe("true");
+      expect(host.querySelector<HTMLElement>(".tws-view-definitions")?.hidden).toBe(false);
+      expect(
+        host.querySelector('[data-defs-section="objects"]')?.getAttribute("aria-pressed"),
+      ).toBe("true");
+      expect(document.querySelector(".takeoff-settings-window")).toBeNull();
+      expect(document.activeElement?.getAttribute("aria-label")).toBe("Category name: Wall");
+    } finally {
+      controller.dispose();
+    }
   });
 });
 

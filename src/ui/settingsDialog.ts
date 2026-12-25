@@ -9,8 +9,8 @@ import { labelsSection } from "./settings/labels";
 import { displaySection } from "./settings/display";
 import { stampsSection } from "./settings/stamps";
 import { clear, el } from "./dom";
-import { openDlg, type DlgSection } from "../features/dialogHost";
-import { openTakeoffSettingsDialog } from "../features/takeoffSettings";
+import { closeTopDialog, openDlg, type DlgSection } from "../features/dialogHost";
+import { legacyTakeoffSettingsTarget, openTakeoffWorkspace } from "../features/takeoffWorkspace";
 
 type SettingsCategory = "project" | "report" | "measurements" | "display" | "stamps";
 
@@ -46,7 +46,11 @@ export function openSettingsDialog(initialCategory: SettingsCategory = "project"
       id: "display",
       label: t("settings.navDisplay"),
       icon: "eye",
-      render: () => displaySection(() => void openTakeoffSettingsDialog()),
+      render: () =>
+        displaySection(() => {
+          closeTopDialog();
+          openTakeoffWorkspace(legacyTakeoffSettingsTarget());
+        }),
     },
     {
       id: "stamps",

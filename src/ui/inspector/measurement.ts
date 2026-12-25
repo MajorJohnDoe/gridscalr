@@ -17,7 +17,7 @@ import type { AreaMode, CountType, MarkupItem } from "../../model/types";
 import { formatNumber } from "../../model/units";
 import { store } from "../../state/store";
 import { appendSpaceSuggestionChip } from "../../features/spaces";
-import { openTakeoffSettingsDialog } from "../../features/takeoffSettings";
+import { legacyTakeoffSettingsTarget, openTakeoffWorkspace } from "../../features/takeoffWorkspace";
 import { el, option } from "../dom";
 import { toast } from "../toast";
 import type { InspectorContext } from "./context";
@@ -212,7 +212,9 @@ export function appendMeasurementQuantities(
           name: countTypeLabel(project, item.countType),
         }),
         () => {
-          void openTakeoffSettingsDialog({ tab: "objects", focusId: item.countType ?? "other" });
+          openTakeoffWorkspace(
+            legacyTakeoffSettingsTarget({ tab: "objects", focusId: item.countType ?? "other" }),
+          );
         },
       ),
     );
@@ -268,7 +270,9 @@ export function appendMeasurementQuantities(
       }),
       () => {
         if (!currentCategory) return;
-        void openTakeoffSettingsDialog({ tab: "objects", focusId: currentCategory.id });
+        openTakeoffWorkspace(
+          legacyTakeoffSettingsTarget({ tab: "objects", focusId: currentCategory.id }),
+        );
       },
     ),
   );
