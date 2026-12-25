@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PDFDocument } from "pdf-lib";
 import {
+  closeTakeoffWorkspace,
   createTwoOpenPages,
   launchBrowser,
   makeReferenceProject,
@@ -1192,8 +1193,8 @@ try {
   await markupsPanel.getByRole("searchbox", { name: "Filter markups" }).fill("");
   await page.waitForTimeout(200);
 
-  // Trace: a card total in the takeoff workspace selects its counted
-  // sources on the canvas and explains the number in the live region.
+  // The unified takeoff workspace opens from the dock Takeoff tab head into
+  // its Mängdscheman view (trace coverage arrives with L4b).
   {
     const schedulesPanel = page.locator(".schedules-panel");
     if (!(await schedulesPanel.isVisible())) {
@@ -1201,22 +1202,26 @@ try {
       await schedulesPanel.waitFor({ state: "visible" });
     }
     await schedulesPanel.getByRole("button", { name: /Open takeoff workspace/ }).click();
-    const workspace = page.locator(".takeoff-dialog-window");
-    await workspace.waitFor();
-    const doorsTrace = workspace.getByRole("button", { name: /Order area .*trace sources/ });
-    await doorsTrace.waitFor();
-    await doorsTrace.click();
-    const traceRegion = workspace.locator(".takeoff-trace-region");
-    await traceRegion.waitFor({ state: "visible" });
-    assert.match(
-      await traceRegion.innerText(),
-      /measurements? counted|mätningar? räknades/i,
-      "the trace region should name the counted sources",
+    const workspace = page.locator(".tws");
+    await workspace.waitFor({ state: "visible" });
+    const schedulesView = workspace.locator('[data-tws-view="schedules"]');
+    await schedulesView.waitFor({ state: "visible" });
+    assert.equal(
+      await workspace.locator("button.tws-back").count(),
+      1,
+      "the workspace should have one Back control",
     );
-    const selected = await page.evaluate(() => window.__gridscalr.store.ui.selection.length);
-    assert.ok(selected > 0, "tracing the order area should select its counted sources");
-    await page.keyboard.press("Escape");
-    await workspace.waitFor({ state: "detached" });
+    assert.ok(
+      (await workspace.locator(".tws-sched-rail .tws-sched-item").count()) >= 1,
+      "the demo schedule should be listed in the workspace schedules rail",
+    );
+    assert.equal(
+      await page.locator(".takeoff-dialog-window").count(),
+      0,
+      "the old takeoff dialog shell must not open",
+    );
+    await closeTakeoffWorkspace(page);
+    assert.equal(await workspace.isVisible(), false, "Back should return to the drawing");
   }
 
   // Layers: search, expand-all and a keyboard move inside the kind group.
@@ -1426,21 +1431,20 @@ try {
   await page.waitForTimeout(250);
   await builderDialog.locator(".dlg-foot").getByRole("button", { name: "Close" }).click();
   await builderDialog.waitFor({ state: "detached" });
-  // A dialog opened from a dialog must paint above the window that opened it
-  // (F-143 / #338). The hub is the parent and the builder is the child, and the
-  // child is inserted first in the document, so only the stack level can put it
-  // on top.
+  // A dialog opened from the workspace must paint above the window that opened
+  // it (F-143 / #338). The workspace is the parent and the builder is the
+  // child, so the shared dialog layer must stack above the workspace content.
   await page.getByRole("menuitem", { name: "View" }).click();
   await page.getByRole("menuitem", { name: "Takeoff settings…" }).click();
-  const hub = page.getByRole("dialog", { name: "Takeoff settings" });
-  await hub.waitFor();
-  await hub.locator('.dlg-tab[data-section="tables"]').click();
-  await hub.getByRole("button", { name: "Edit takeoff table…" }).click();
+  const settingsWorkspace = page.locator(".tws");
+  await settingsWorkspace.waitFor({ state: "visible" });
+  await settingsWorkspace.locator('[data-tws-tab="schedules"]').click();
+  await settingsWorkspace.getByRole("button", { name: "Edit takeoff table…" }).click();
   const nestedBuilder = page.getByRole("dialog", { name: "Edit takeoff table" });
   await nestedBuilder.waitFor();
   await page.waitForTimeout(250);
   const nesting = await page.evaluate(() => {
-    const info = [...document.querySelectorAll(".dialog-layer")].map((layer) => {
+    const layers = [...document.querySelectorAll(".dialog-layer")].map((layer) => {
       const dialog = layer.querySelector(".modal, .dlg");
       const rect = dialog?.getBoundingClientRect();
       return {
@@ -1450,20 +1454,22 @@ try {
         rect: rect ? { left: rect.left, top: rect.top } : null,
       };
     });
-    const child = info.find((entry) => entry.title === "Edit takeoff table");
+    const workspace = document.querySelector(".takeoff-workspace-host:not([hidden]) .tws");
+    const workspaceZ = workspace ? Number(getComputedStyle(workspace).zIndex) || 0 : 0;
+    const child = layers.find((entry) => entry.title === "Edit takeoff table");
     const hit = child?.rect && document.elementFromPoint(child.rect.left + 40, child.rect.top + 30);
     return {
       childZ: child?.z ?? 0,
-      parentZ: info.find((entry) => entry.title === "Takeoff settings")?.z ?? 0,
-      levelMatches: info.every((entry) => entry.z === entry.level),
+      workspaceZ,
+      levelMatches: layers.every((entry) => entry.z === entry.level),
       hitTitle:
         hit?.closest(".modal, .dlg")?.querySelector(".modal-titles h2, .dlg-titles h2")
           ?.textContent ?? null,
     };
   });
   assert.ok(
-    nesting.childZ > nesting.parentZ,
-    `the nested window should paint above its parent (${nesting.childZ} vs ${nesting.parentZ})`,
+    nesting.childZ > nesting.workspaceZ,
+    `the nested dialog should paint above the workspace (${nesting.childZ} vs ${nesting.workspaceZ})`,
   );
   assert.equal(nesting.levelMatches, true, "every layer should apply its stack level as z-index");
   assert.equal(
@@ -1473,8 +1479,8 @@ try {
   );
   await page.keyboard.press("Escape");
   await nestedBuilder.waitFor({ state: "detached" });
-  await hub.locator(".dlg-foot").getByRole("button", { name: "Close" }).click();
-  await hub.waitFor({ state: "detached" });
+  await closeTakeoffWorkspace(page);
+  assert.equal(await settingsWorkspace.isVisible(), false, "Back should close the workspace");
 
   await page.getByRole("button", { name: "Properties", exact: true }).click();
   await page.waitForTimeout(200);

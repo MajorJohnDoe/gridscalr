@@ -12,6 +12,7 @@ import {
 } from "./accessibility-rules.mjs";
 import {
   closeReopenedSettings,
+  closeTakeoffWorkspace,
   createTwoOpenPages,
   launchBrowser,
   openCustomFieldsDialog,
@@ -127,6 +128,31 @@ async function expectFocusInside(page, selector, check) {
     inside,
     true,
     `${check.themeLabel} ${check.surfaceLabel}: focus should move into the dialog when it opens`,
+  );
+}
+
+/** The old takeoff dialog and settings hub shells are replaced by `.tws`. */
+async function assertNoOldTakeoffShells(page, label) {
+  assert.equal(
+    await page.locator(".takeoff-dialog-window, .takeoff-settings-window").count(),
+    0,
+    `${label}: the old takeoff dialog/hub shell must not open`,
+  );
+}
+
+/** Asserts the workspace shows the view/section selected through the helper index. */
+async function assertHubSurface(page, index, label) {
+  const selectors = [
+    ".tws-view-definitions .takeoff-objects",
+    ".tws-view-definitions .takeoff-fields",
+    ".tws-view-schedules:not([hidden])",
+    ".tws-view-definitions .takeoff-cards",
+  ];
+  const selector = selectors[index];
+  assert.equal(
+    await page.locator(`.tws ${selector}`).first().isVisible(),
+    true,
+    `${label}: workspace surface ${selector} should be visible`,
   );
 }
 
@@ -385,7 +411,8 @@ try {
     await page.keyboard.press("Escape");
     await spaces.waitFor({ state: "detached" });
 
-    // Custom fields editor, reached through Project settings → Fields.
+    // Custom fields editor, reached through View → Takeoff settings →
+    // Definitioner · Fields → Manage fields….
     const fields = await openCustomFieldsDialog(page);
     const fieldsCheck = checkFor(theme, "fields");
     await expectFocusInside(page, ".fields-dialog", fieldsCheck);
@@ -393,6 +420,7 @@ try {
     await page.keyboard.press("Escape");
     await fields.waitFor({ state: "detached" });
     await closeReopenedSettings(page);
+    await assertNoOldTakeoffShells(page, `${theme.label} fields`);
 
     // The same field rendered in Properties for the selected measurement.
     // Escape closes a modal and clears the canvas selection, so the item is
@@ -443,30 +471,33 @@ try {
     await page.keyboard.press("Escape");
     await wizard.waitFor({ state: "detached" });
 
-    // The unified takeoff workspace, Overview lens over the demo project.
-    const takeoffDialog = await openTakeoffDialog(page);
-    // Open a trace so the live region is populated in the gate mount.
-    await takeoffDialog.locator(".schedules-card-doors .schedules-card-trace").click();
-    await takeoffDialog.locator(".takeoff-trace-region").waitFor({ state: "visible" });
-    const takeoffDialogCheck = checkFor(theme, "takeoff-dialog");
-    await expectFocusInside(page, ".takeoff-dialog-window", takeoffDialogCheck);
-    await analyze(page, takeoffDialogCheck, ".takeoff-dialog-window");
-    await page.keyboard.press("Escape");
-    await takeoffDialog.waitFor({ state: "detached" });
+    // The unified takeoff workspace, Mängdscheman over the demo project.
+    const workspace = await openTakeoffDialog(page);
+    await workspace
+      .locator(".tws-sched-rail .tws-sched-item")
+      .first()
+      .waitFor({ state: "visible" });
+    const workspaceCheck = checkFor(theme, "takeoff-dialog");
+    await expectFocusInside(page, ".tws", workspaceCheck);
+    await analyze(page, workspaceCheck, ".tws");
+    await assertNoOldTakeoffShells(page, `${theme.label} takeoff workspace`);
+    await closeTakeoffWorkspace(page);
 
     await openPlacedTableInspector(page);
     await analyze(page, checkFor(theme, "schedule-inspector"), ".selection-section");
 
-    // The Takeoff settings hub, one tab at a time.
+    // Definitioner Objects/Fields/Key figures plus Mängdscheman (the legacy
+    // Tables mapping), one surface at a time through the dock overflow alias.
     for (const entry of HUB_TABS) {
-      const hub = await openTakeoffSettings(page, entry.index);
+      await openTakeoffSettings(page, entry.index);
       const check = checkFor(theme, entry.id);
-      await expectFocusInside(page, ".takeoff-settings-window", check);
-      await analyze(page, check, ".takeoff-settings-window");
-      await page.keyboard.press("Escape");
-      await hub.waitFor({ state: "detached" });
+      await assertHubSurface(page, entry.index, `${theme.label} ${entry.label}`);
+      await expectFocusInside(page, ".tws", check);
+      await analyze(page, check, ".tws");
+      await assertNoOldTakeoffShells(page, `${theme.label} ${entry.label}`);
+      await closeTakeoffWorkspace(page);
     }
-    // The hub is opened from the Takeoff tab; return the inspector to
+    // The workspace is opened from the Takeoff tab; return the inspector to
     // Properties so the next theme starts from the same state.
     await openPlacedTableInspector(page);
   }
@@ -495,11 +526,12 @@ try {
       continue;
     }
     const entry = HUB_TABS.find((tab) => tab.id === check.surface);
-    const hub = await openTakeoffSettings(page, entry.index);
-    await expectFocusInside(page, ".takeoff-settings-window", check);
-    await analyze(page, check, ".takeoff-settings-window");
-    await page.keyboard.press("Escape");
-    await hub.waitFor({ state: "detached" });
+    await openTakeoffSettings(page, entry.index);
+    await assertHubSurface(page, entry.index, `Swedish ${entry.label}`);
+    await expectFocusInside(page, ".tws", check);
+    await analyze(page, check, ".tws");
+    await assertNoOldTakeoffShells(page, `Swedish ${entry.label}`);
+    await closeTakeoffWorkspace(page);
   }
   await setLanguage(page, "en");
 

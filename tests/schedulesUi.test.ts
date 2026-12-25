@@ -1048,16 +1048,23 @@ describe("takeoff settings in the overflow menu", () => {
     expect(calls).toEqual([["objects", undefined]]);
   });
 
-  it("disables the settings item in a view-only session", () => {
+  it("keeps the settings alias available in a view-only session", () => {
     const project = makeProject();
     store.setProject(project, null);
     store.setReadOnly(true);
+    const calls: Array<[string, string | undefined]> = [];
     try {
-      const { container } = mountPanel();
+      const { container } = mountPanel({
+        openTakeoffSettings: (tab, focusId) => {
+          calls.push([tab, focusId]);
+        },
+      });
       openMoreMenu(container);
       const settings = document.querySelector<HTMLButtonElement>(".schedules-settings")!;
-      expect(settings.disabled).toBe(true);
-      expect(settings.title).toBe("Editing disabled (view-only)");
+      expect(settings.disabled).toBe(false);
+      expect(settings.title).toBe("Takeoff settings");
+      settings.click();
+      expect(calls).toEqual([["objects", undefined]]);
     } finally {
       store.setReadOnly(false);
     }

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import {
+  closeTakeoffWorkspace,
   launchBrowser,
   openDemoProject,
   startVite,
@@ -24,15 +25,15 @@ try {
   page.on("pageerror", (error) => pageErrors.push(error.message));
   await openDemoProject(page, { base: vite.base });
 
-  // Add a project count type through the real Takeoff settings workflow.
+  // Add a project count type through the real workspace Definitioner Objects view.
   await page.getByRole("menuitem", { name: "View" }).click();
   await page.getByRole("menuitem", { name: "Takeoff settings…" }).click();
-  const hub = page.getByRole("dialog", { name: "Takeoff settings" });
-  await hub.waitFor();
-  await hub.getByLabel("New object name").waitFor();
-  await hub.getByLabel("New object name").fill("Socket");
-  await hub.getByLabel("Object type").selectOption("count");
-  const addButton = hub.getByRole("button", { name: "Add object", exact: true });
+  const workspace = page.locator(".tws");
+  await workspace.waitFor({ state: "visible" });
+  await workspace.getByLabel("New object name").waitFor();
+  await workspace.getByLabel("New object name").fill("Socket");
+  await workspace.getByLabel("Object type").selectOption("count");
+  const addButton = workspace.getByRole("button", { name: "Add object", exact: true });
   await addButton.click();
   const socketInProject = () =>
     page.waitForFunction(
@@ -46,7 +47,7 @@ try {
   if (!added) {
     // A rare click can be lost on a busy CI runner. Refill and retry once;
     // the store check above tells us whether the first click landed.
-    await hub.getByLabel("New object name").fill("Socket");
+    await workspace.getByLabel("New object name").fill("Socket");
     await addButton.click();
   }
   await page.waitForFunction(
@@ -54,20 +55,20 @@ try {
     null,
     { timeout: 30000 },
   );
-  await hub.getByLabel("Glyph for Socket").selectOption("fixture");
-  const socketName = hub.getByLabel("Count type name: Socket");
+  await workspace.getByLabel("Glyph for Socket").selectOption("fixture");
+  const socketName = workspace.getByLabel("Count type name: Socket");
   await socketName.waitFor();
   await socketName.fill("Power socket");
   await socketName.press("Enter");
-  await hub.getByLabel("Count type name: Power socket").waitFor();
+  await workspace.getByLabel("Count type name: Power socket").waitFor();
 
   const customType = await page.evaluate(() =>
     window.__gridscalr.store.project.countTypes.find((entry) => entry.label === "Power socket"),
   );
   assert.ok(customType, "the custom count type should be stored in the project");
   assert.equal(customType.glyph, "fixture", "the selected glyph should be stored");
-  await page.keyboard.press("Escape");
-  await hub.waitFor({ state: "detached" });
+  await closeTakeoffWorkspace(page);
+  assert.equal(await workspace.isVisible(), false, "Back should return to the drawing");
 
   // Place two counts on a dedicated room so the quantity report is unambiguous.
   await page.keyboard.press("c");

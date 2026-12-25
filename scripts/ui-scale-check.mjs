@@ -6,6 +6,7 @@ import {
 } from "./accessibility-rules.mjs";
 import {
   closeReopenedSettings,
+  closeTakeoffWorkspace,
   launchBrowser,
   openCustomFieldsDialog,
   openDemoProject,
@@ -188,6 +189,36 @@ async function assertObjectsActionsReachable(page, label) {
   assert.deepEqual(report.problems, [], `${label}: ${report.problems.join("; ")}`);
 }
 
+async function assertWorkspaceFits(page, label, open) {
+  await open();
+  const workspace = page.locator(".tws");
+  await workspace.waitFor({ state: "visible" });
+  await settlePage(page);
+  const box = await workspace.evaluate((node) => {
+    const rect = node.getBoundingClientRect();
+    return {
+      left: Math.round(rect.left),
+      top: Math.round(rect.top),
+      right: Math.round(rect.right),
+      bottom: Math.round(rect.bottom),
+      overflow: node.scrollWidth - node.clientWidth,
+    };
+  });
+  const viewport = page.viewportSize();
+  assert.ok(
+    box.left >= 0 && box.top >= 0 && box.right <= viewport.width && box.bottom <= viewport.height,
+    `${label}: the workspace sits outside the window (${box.left},${box.top} → ${box.right},${box.bottom})`,
+  );
+  assert.ok(box.overflow <= 1, `${label}: the workspace clips ${box.overflow}px horizontally`);
+  assert.equal(
+    await page.locator(".takeoff-dialog-window, .takeoff-settings-window").count(),
+    0,
+    `${label}: the old takeoff dialog/hub shell must not open`,
+  );
+  await closeTakeoffWorkspace(page);
+  return box;
+}
+
 async function assertDialogFits(page, label, open, name) {
   await open();
   const dialog = name ? page.getByRole("dialog", { name }) : page.getByRole("dialog");
@@ -357,27 +388,28 @@ try {
       () => openScheduleCsvImport(page),
       "Import takeoff table CSV",
     );
-    // The Takeoff settings hub in both locales; the tab is selected by index so
-    // the check does not depend on a translated label.
-    for (const [index, name] of ["Objects", "Fields", "Tables", "Key figures"].entries()) {
-      await assertDialogFits(page, `${viewport.label} Takeoff settings ${name}`, () =>
+    // The unified takeoff workspace views in both locales; the view is
+    // selected by helper index so the check does not depend on translated labels.
+    for (const [index, name] of ["Objects", "Fields", "Schedules", "Key figures"].entries()) {
+      await assertWorkspaceFits(page, `${viewport.label} Takeoff workspace ${name}`, () =>
         openTakeoffSettings(page, index),
       );
     }
     await openTakeoffSettings(page, 0);
-    await assertObjectsActionsReachable(page, `${viewport.label} Takeoff settings Objects (en)`);
-    await page.keyboard.press("Escape");
-    // The same four tabs with the Swedish catalog active. The tab is selected
-    // by index so no translated label is duplicated in the script.
+    await assertObjectsActionsReachable(page, `${viewport.label} Takeoff workspace Objects (en)`);
+    await closeTakeoffWorkspace(page);
+    // The same four views with the Swedish catalog active.
     await setLanguage(page, "sv");
     for (let index = 0; index < 4; index += 1) {
-      await assertDialogFits(page, `${viewport.label} Takeoff settings tab ${index + 1} (sv)`, () =>
-        openTakeoffSettings(page, index),
+      await assertWorkspaceFits(
+        page,
+        `${viewport.label} Takeoff workspace view ${index + 1} (sv)`,
+        () => openTakeoffSettings(page, index),
       );
     }
     await openTakeoffSettings(page, 0);
-    await assertObjectsActionsReachable(page, `${viewport.label} Takeoff settings Objects (sv)`);
-    await page.keyboard.press("Escape");
+    await assertObjectsActionsReachable(page, `${viewport.label} Takeoff workspace Objects (sv)`);
+    await closeTakeoffWorkspace(page);
     await setLanguage(page, "en");
     await openSummaryTab(page);
     const summaryShell = await readShell(page, `${viewport.label} Takeoff tab`);

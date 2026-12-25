@@ -135,8 +135,7 @@ export function scheduleActionsHead(options: ScheduleActionsOptions): HTMLElemen
         label: t("menu.view.takeoffSettings"),
         icon: "settings",
         className: "schedules-settings",
-        disabled: store.readOnly,
-        title: store.readOnly ? t("viewOnly.disabled") : t("takeoffSettings.openTitle"),
+        title: t("takeoffSettings.openTitle"),
         action: () =>
           void Promise.resolve(host.openTakeoffSettings?.("objects")).then(() => refresh()),
       },

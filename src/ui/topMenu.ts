@@ -20,8 +20,11 @@ import {
   registerTransientOverlay,
   type TransientOverlayHandle,
 } from "../features/transientOverlay";
-import { openTakeoffSettingsDialog } from "../features/takeoffSettings";
-import { openTakeoffDialog } from "../features/takeoffDialog";
+import {
+  legacyTakeoffSettingsTarget,
+  legacyWorkspaceTarget,
+  openTakeoffWorkspace,
+} from "../features/takeoffWorkspace";
 import { APP_SHORTCUTS } from "./shortcuts";
 import { t } from "../i18n";
 import { fileMenu } from "./menus/fileMenu";
@@ -155,19 +158,20 @@ function buildMenus(actions: PanelActions): MenuDefinition[] {
           disabled: !hasProject,
           checked: isSummaryOpen(),
         }),
-        action(t("menu.view.takeoffSettings"), () => void openTakeoffSettingsDialog(), {
-          disabled: !hasProject || viewOnly,
-        }),
+        action(
+          t("menu.view.takeoffSettings"),
+          () => {
+            openTakeoffWorkspace(legacyTakeoffSettingsTarget());
+          },
+          { disabled: !hasProject },
+        ),
         // The unified workspace opens read-only in a view-only session, so
         // only a missing project disables it.
         action(
           t("takeoffDialog.open"),
-          () =>
-            void openTakeoffDialog({
-              openSpaces: actions.openSpaces,
-              onShowTakeoffExcluded: actions.showTakeoffExcludedMarkups,
-              refresh: actions.refresh,
-            }),
+          () => {
+            openTakeoffWorkspace(legacyWorkspaceTarget());
+          },
           {
             disabled: !hasProject,
           },

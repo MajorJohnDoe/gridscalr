@@ -7,6 +7,7 @@ import {
 } from "./accessibility-rules.mjs";
 import {
   closeReopenedSettings,
+  closeTakeoffWorkspace,
   createTwoOpenPages,
   launchBrowser,
   openCustomFieldsDialog,
@@ -234,17 +235,15 @@ try {
 
   const HUB_TABS = ["takeoff-objects", "takeoff-fields", "takeoff-tables", "takeoff-cards"];
   for (const [index, surface] of HUB_TABS.entries()) {
-    const hub = await openTakeoffSettings(page, index);
-    await collect(surface, ".takeoff-settings-window");
-    await page.keyboard.press("Escape");
-    await hub.waitFor({ state: "detached" });
+    await openTakeoffSettings(page, index);
+    await collect(surface, ".tws");
+    await closeTakeoffWorkspace(page);
   }
   await setLanguage(page, "sv");
   for (const [index, surface] of HUB_TABS.entries()) {
-    const hub = await openTakeoffSettings(page, index);
-    await collect(`${surface}-sv`, ".takeoff-settings-window");
-    await page.keyboard.press("Escape");
-    await hub.waitFor({ state: "detached" });
+    await openTakeoffSettings(page, index);
+    await collect(`${surface}-sv`, ".tws");
+    await closeTakeoffWorkspace(page);
   }
   await setLanguage(page, "en");
 

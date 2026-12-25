@@ -9,8 +9,11 @@ import { store } from "../state/store";
 import { pageIdAt } from "../model/pages";
 import { pageProvenanceSection, pageProvenanceSummary } from "../features/importProvenance";
 import { isSummaryOpen, renderSummaryPanel, setSummaryOpen } from "../features/schedules";
-import { openTakeoffSettingsDialog } from "../features/takeoffSettings";
-import { openTakeoffDialog } from "../features/takeoffDialog";
+import {
+  legacyTakeoffSettingsTarget,
+  legacyWorkspaceTarget,
+  openTakeoffWorkspace,
+} from "../features/takeoffWorkspace";
 import { clear, el } from "./dom";
 import { icon } from "./icons";
 import type { PanelActions } from "./panels";
@@ -101,14 +104,12 @@ export function renderInspector(refs: ShellRefs, actions: PanelActions): void {
         refresh: actions.refresh,
         exportScheduleCsv: actions.exportScheduleCsv,
         importScheduleCsv: actions.importScheduleCsv,
-        openTakeoffSettings: (tab, focusId) =>
-          openTakeoffSettingsDialog({ tab, focusId }).then(() => actions.refresh()),
-        openTakeoffDialog: () =>
-          openTakeoffDialog({
-            openSpaces: actions.openSpaces,
-            onShowTakeoffExcluded: actions.showTakeoffExcludedMarkups,
-            refresh: actions.refresh,
-          }).then(() => actions.refresh()),
+        openTakeoffSettings: (tab, focusId) => {
+          openTakeoffWorkspace(legacyTakeoffSettingsTarget({ tab, focusId }));
+        },
+        openTakeoffDialog: () => {
+          openTakeoffWorkspace(legacyWorkspaceTarget());
+        },
       },
       previousScroll,
     );

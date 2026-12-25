@@ -20,6 +20,45 @@
 }
 
 .tws {
+  /* Local semantic aliases keep shared builders on the V5 dialog ramp, as .dlg
+     does for dialogs. Muted text over the workspace panel/row washes otherwise
+     falls below AA in Dark Gray and Navy. */
+  --text: var(--dialog-text-2);
+  --text-strong: var(--dialog-text);
+  --text-primary: var(--dialog-text);
+  --text-muted: var(--dialog-text-2);
+  --text-subtle: var(--dialog-text-3);
+  --muted: var(--dialog-text-3);
+  --muted-2: var(--dialog-text-3);
+  --panel: var(--dialog-panel);
+  --panel-raised: var(--dialog-panel);
+  --panel-hover: var(--dialog-head);
+  --border: var(--dialog-border);
+  --border-soft: var(--dialog-border);
+  --border-hover: var(--dialog-border-strong);
+  --border-default: var(--dialog-border);
+  --bg-deep: var(--dialog-inset);
+  --input-sunken: var(--dialog-inset);
+  --jade: var(--dialog-accent);
+  --jade-bright: var(--dialog-accent-hover);
+  --jade-dim: var(--dialog-accent-soft);
+  --on-accent: var(--dialog-accent-ink);
+  --text-on-accent: var(--dialog-accent-ink);
+  --accent: var(--dialog-accent);
+  --accent-strong: var(--dialog-accent-hover);
+  --accent-soft: var(--dialog-accent-soft);
+  --danger: var(--dialog-danger);
+  --warning: var(--dialog-warn);
+  --status-danger: var(--dialog-danger);
+  --status-warning: var(--dialog-warn);
+  --status-success: var(--dialog-success);
+  --focus-ring: var(--dialog-accent);
+  --hover-soft: var(--dialog-hover);
+  --hover-strong: var(--dialog-hover-strong);
+  --shadow-pop: var(--dialog-shadow);
+  --scrollbar: var(--dialog-scroll);
+  --scrollbar-hover: var(--dialog-scroll-hover);
+
   flex: 1;
   min-width: 0;
   min-height: 0;
