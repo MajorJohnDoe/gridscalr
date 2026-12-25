@@ -17,6 +17,7 @@ import {
   makeWorkspaceProject,
   mountWorkspace,
   panel,
+  sectionButton,
   tab,
   tws,
   type MountedWorkspace,
@@ -110,7 +111,9 @@ describe("takeoff workspace controller", () => {
     mounted = mountWorkspace();
     openTakeoffWorkspace({ view: "definitions", section: "objects" });
     expect(tws(mounted.host).querySelector("#tws-title")?.textContent).toBe("Takeoff workspace");
-    expect(document.activeElement).toBe(tab(mounted.host, "definitions"));
+    expect(document.activeElement).toBe(
+      tws(mounted.host).querySelector<HTMLElement>(".takeoff-objects h3"),
+    );
 
     await setLanguagePreference("sv");
     const root = tws(mounted.host);
@@ -118,14 +121,18 @@ describe("takeoff workspace controller", () => {
     expect(tab(mounted.host, "schedules").querySelector("span")?.textContent).toBe("Mängdscheman");
     expect(tab(mounted.host, "definitions").getAttribute("aria-selected")).toBe("true");
     expect(root.querySelector(".tws-tabs")?.getAttribute("aria-label")).toBe("Arbetsytevyer");
-    expect(root.querySelector(".tws-gear")?.getAttribute("aria-label")).toBe("Definitioner");
-    expect(root.querySelector("#tws-heading-definitions")?.textContent).toBe("Definitioner");
+    expect(root.querySelector(".tws-gear")?.getAttribute("aria-label")).toBe(
+      t("takeoffWorkspace.openDefinitions"),
+    );
     expect(root.querySelector(".tws-subtitle")?.textContent).toContain("2 sidor");
+    expect(
+      sectionButton(mounted.host, "objects").querySelector(".defs-nav-title")?.textContent,
+    ).toBe("Objekt");
     expect(document.activeElement).toBe(tab(mounted.host, "definitions"));
     expect(document.activeElement).not.toBe(document.body);
     expect(mounted.controller.session.view).toBe("definitions");
     expect(mounted.controller.session.definitionsSection).toBe("objects");
-    expect(root.textContent).toContain(t("takeoffWorkspace.view.placeholder"));
+    expect(root.querySelector(".takeoff-objects")).toBeTruthy();
 
     // An element without a stable identity falls back to the active tab.
     root.querySelector<HTMLButtonElement>(".tws-gear")!.focus();

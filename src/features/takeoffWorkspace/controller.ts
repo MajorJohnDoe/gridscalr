@@ -1,6 +1,13 @@
 import { LANGUAGE_CHANGED_EVENT } from "../../i18n";
 import { store } from "../../state/store";
 import {
+  normalizeTakeoffWorkspaceTarget,
+  type TakeoffDefinitionsSection,
+  type TakeoffWorkspaceTarget,
+  type TakeoffWorkspaceTargetInput,
+  type TakeoffWorkspaceView,
+} from "./model/navigation";
+import {
   applyTakeoffWorkspaceTarget,
   cloneTakeoffWorkspaceSessionState,
   createTakeoffWorkspaceSessionState,
@@ -8,17 +15,13 @@ import {
   takeoffWorkspaceProjectIdentity,
   type TakeoffWorkspaceSessionState,
 } from "./model/session";
-import {
-  DEFAULT_TAKEOFF_DEFINITIONS_SECTION,
-  type TakeoffDefinitionsSection,
-  type TakeoffWorkspaceView,
-} from "./model/navigation";
 import { createWorkspaceShell, type WorkspaceShell } from "./ui/workspace";
 
 /**
  * Controller of the full-window Mängdningsarbetsyta. It owns the open/closed
- * mode, the session-only navigation state and the project-sync lifecycle;
- * rendering and DOM live in `ui/`, and nothing here writes project data.
+ * mode, the session-only navigation state, deep links and the project-sync
+ * lifecycle; rendering and DOM live in `ui/`, and nothing here writes project
+ * data.
  */
 
 export interface TakeoffWorkspaceHost {
@@ -34,17 +37,22 @@ export interface TakeoffWorkspaceController {
   close: () => void;
   selectView: (view: TakeoffWorkspaceView) => void;
   selectDefinitionsSection: (section: TakeoffDefinitionsSection) => void;
+  refresh: () => void;
   dispose: () => void;
 }
 
+type FocusMode = "target" | "tab" | "none";
+
 interface RenderOptions {
-  focus?: "tab" | "none";
+  target?: TakeoffWorkspaceTarget | null;
+  focus?: FocusMode;
 }
 
 interface FocusIdentity {
   id?: string;
   tab?: string;
   marker?: string;
+  defsSection?: string;
 }
 
 function captureFocusIdentity(active: HTMLElement): FocusIdentity | null {
@@ -52,13 +60,16 @@ function captureFocusIdentity(active: HTMLElement): FocusIdentity | null {
   if (active.id) identity.id = active.id;
   if (active.dataset.twsTab) identity.tab = active.dataset.twsTab;
   if (active.dataset.twsFocus) identity.marker = active.dataset.twsFocus;
+  if (active.dataset.defsSection) identity.defsSection = active.dataset.defsSection;
   return Object.keys(identity).length > 0 ? identity : null;
 }
 
 function findFocusTarget(root: HTMLElement, identity: FocusIdentity | null): HTMLElement | null {
   if (!identity) return null;
   const elements = [
-    ...root.querySelectorAll<HTMLElement>("[id], [data-tws-tab], [data-tws-focus]"),
+    ...root.querySelectorAll<HTMLElement>(
+      "[id], [data-tws-tab], [data-tws-focus], [data-defs-section]",
+    ),
   ];
   if (identity.id) {
     const byId = elements.find((node) => node.id === identity.id);
@@ -72,11 +83,16 @@ function findFocusTarget(root: HTMLElement, identity: FocusIdentity | null): HTM
     const byMarker = elements.find((node) => node.dataset.twsFocus === identity.marker);
     if (byMarker) return byMarker;
   }
+  if (identity.defsSection) {
+    const bySection = elements.find((node) => node.dataset.defsSection === identity.defsSection);
+    if (bySection) return bySection;
+  }
   return null;
 }
 
 function focusIfPossible(node: HTMLElement | null): boolean {
-  if (!node || node.hasAttribute("disabled") || !node.isConnected) return false;
+  if (!node || !node.isConnected) return false;
+  if ("disabled" in node && (node as HTMLButtonElement).disabled) return false;
   node.focus({ preventScroll: true });
   return document.activeElement === node;
 }
@@ -87,6 +103,7 @@ class Controller implements TakeoffWorkspaceController {
   private shell: WorkspaceShell | null = null;
   private unsubscribe: () => void;
   private languageListener: () => void;
+  private renderedReadOnly: boolean | null = null;
   private disposed = false;
 
   constructor(private readonly options: TakeoffWorkspaceHost) {
@@ -116,21 +133,31 @@ class Controller implements TakeoffWorkspaceController {
     }
     this.syncState();
     const explicit = target !== undefined;
-    if (explicit) this.state = applyTakeoffWorkspaceTarget(this.state, target);
+    let normalized: TakeoffWorkspaceTarget | null = null;
+    if (explicit) {
+      normalized = normalizeTakeoffWorkspaceTarget(target);
+      this.state = applyTakeoffWorkspaceTarget(this.state, normalized);
+    }
     const wasOpen = this.opened;
-    this.ensureShell();
+    const shell = this.ensureShell();
     this.show();
-    this.render({ focus: explicit || !wasOpen ? "tab" : "none" });
+    shell.closeHelp();
+    this.render({
+      target: normalized,
+      focus: explicit ? "target" : wasOpen ? "none" : "tab",
+    });
     return true;
   }
 
   close(): void {
     if (this.disposed) return;
+    this.shell?.closeHelp();
     if (!this.opened) {
       this.options.host.hidden = true;
       return;
     }
     this.opened = false;
+    this.renderedReadOnly = null;
     this.options.host.hidden = true;
     this.options.onOpenChange?.(false);
   }
@@ -147,7 +174,8 @@ class Controller implements TakeoffWorkspaceController {
         : applyTakeoffWorkspaceTarget(this.state, { view });
     if (next.view === this.state.view) return;
     this.state = next;
-    this.render();
+    this.shell.closeHelp();
+    this.render({ focus: "none" });
   }
 
   selectDefinitionsSection(section: TakeoffDefinitionsSection): void {
@@ -155,7 +183,24 @@ class Controller implements TakeoffWorkspaceController {
     this.syncState();
     if (this.state.view === "definitions" && this.state.definitionsSection === section) return;
     this.state = applyTakeoffWorkspaceTarget(this.state, { view: "definitions", section });
-    this.render();
+    this.shell.closeHelp();
+    this.render({ focus: "none" });
+  }
+
+  refresh(): void {
+    if (this.disposed || !this.opened || !store.project) return;
+    this.syncState();
+    const target =
+      this.state.view === "definitions"
+        ? normalizeTakeoffWorkspaceTarget({
+            view: "definitions",
+            section: this.state.definitionsSection,
+            ...(this.state.definitionsSection === "fields"
+              ? { focusControl: "manageFields" as const }
+              : {}),
+          })
+        : null;
+    this.render({ target, focus: target ? "target" : "none" });
   }
 
   dispose(): void {
@@ -178,8 +223,9 @@ class Controller implements TakeoffWorkspaceController {
     return createWorkspaceShell({
       onBack: () => this.close(),
       onSelectView: (view) => this.selectView(view),
-      onOpenDefinitions: () =>
-        this.open({ view: "definitions", section: DEFAULT_TAKEOFF_DEFINITIONS_SECTION }),
+      onSelectSection: (section) => this.selectDefinitionsSection(section),
+      onNavigate: (target) => this.navigate(target),
+      onRefreshDefinitions: () => this.refresh(),
     });
   }
 
@@ -198,6 +244,17 @@ class Controller implements TakeoffWorkspaceController {
     this.options.onOpenChange?.(true);
   }
 
+  private navigate(target: TakeoffWorkspaceTargetInput): void {
+    if (this.disposed || !store.project) return;
+    this.syncState();
+    const normalized = normalizeTakeoffWorkspaceTarget(target);
+    this.state = applyTakeoffWorkspaceTarget(this.state, normalized);
+    const shell = this.ensureShell();
+    this.show();
+    shell.closeHelp();
+    this.render({ target: normalized, focus: "target" });
+  }
+
   private syncState(): boolean {
     const identity = takeoffWorkspaceProjectIdentity(store.project);
     if (identity === this.state.projectIdentity) return false;
@@ -209,13 +266,15 @@ class Controller implements TakeoffWorkspaceController {
     if (this.disposed) return;
     if (!store.project) {
       this.state = syncTakeoffWorkspaceSession(this.state, "");
+      this.renderedReadOnly = null;
       if (this.opened) this.close();
       else this.shell?.updateSummary();
       return;
     }
     const changed = this.syncState();
     if (!this.opened || !this.shell) return;
-    if (changed) this.render();
+    const readOnlyChanged = this.renderedReadOnly !== store.readOnly;
+    if (changed || readOnlyChanged) this.render({ focus: "none" });
     else this.shell.updateSummary();
   }
 
@@ -230,7 +289,7 @@ class Controller implements TakeoffWorkspaceController {
     this.options.host.replaceChildren(next.root);
     previous.dispose();
     if (!this.opened) return;
-    this.render();
+    this.render({ focus: "none" });
     if (!focusInside) return;
     const target = findFocusTarget(next.root, focusIdentity);
     if (!focusIfPossible(target)) next.focusActiveTab();
@@ -240,8 +299,12 @@ class Controller implements TakeoffWorkspaceController {
     const shell = this.shell;
     if (this.disposed || !store.project || !shell) return;
     this.syncState();
+    this.renderedReadOnly = store.readOnly;
     shell.render({
       view: this.state.view,
+      section: this.state.definitionsSection,
+      readOnly: store.readOnly,
+      target: options.target ?? null,
       focus: options.focus ?? "none",
     });
   }

@@ -9,6 +9,7 @@ import {
   makeWorkspaceProject,
   mountWorkspace,
   panel,
+  sectionButton,
   tab,
   tws,
   type MountedWorkspace,
@@ -96,7 +97,8 @@ describe("takeoff workspace shell", () => {
     expect(definitionsPanel.hidden).toBe(true);
     expect(definitionsPanel.querySelector('[data-tws-mount="definitions-rail"]')).toBeTruthy();
     expect(definitionsPanel.querySelector('[data-tws-mount="definitions-center"]')).toBeTruthy();
-    expect(definitionsPanel.textContent).toContain(t("takeoffWorkspace.view.placeholder"));
+    expect(definitionsPanel.textContent).toContain(t("takeoffWorkspace.tab.definitions"));
+    expect(definitionsPanel.textContent).not.toContain(t("takeoffWorkspace.view.placeholder"));
     expect(root.querySelector(".takeoff-objects")).toBeNull();
     expect(root.querySelector('[data-tws-tab="tables"]')).toBeNull();
     expect(root.querySelector(".tws-tabs")?.textContent).not.toContain("Schema");
@@ -166,32 +168,34 @@ describe("takeoff workspace shell", () => {
     expect(tab(mounted.host, "definitions").getAttribute("aria-selected")).toBe("true");
     expect(panel(mounted.host, "definitions").hidden).toBe(false);
     expect(gear.getAttribute("aria-pressed")).toBe("true");
-    expect(root.querySelector("#tws-heading-definitions")?.textContent).toBe(
-      t("takeoffWorkspace.tab.definitions"),
-    );
-    expect(root.querySelector(".takeoff-objects")).toBeNull();
-    expect(root.querySelector("[data-defs-section]")).toBeNull();
+    expect(sectionButton(mounted.host, "objects").getAttribute("aria-pressed")).toBe("true");
+    expect(root.querySelector(".takeoff-objects")).toBeTruthy();
+    expect(root.querySelectorAll("[data-defs-section]")).toHaveLength(3);
+    expect(document.activeElement).toBe(root.querySelector<HTMLElement>(".takeoff-objects h3"));
     expect(mounted.controller.session.definitionsSection).toBe("objects");
-    expect(document.activeElement).toBe(tab(mounted.host, "definitions"));
 
     // The gear always opens Definitioner · Objekt, including from another section.
     openTakeoffWorkspace({ view: "definitions", section: "fields" });
-    expect(mounted.controller.session.definitionsSection).toBe("fields");
+    expect(sectionButton(mounted.host, "fields").getAttribute("aria-pressed")).toBe("true");
     gear.click();
-    expect(mounted.controller.session.definitionsSection).toBe("objects");
+    expect(sectionButton(mounted.host, "objects").getAttribute("aria-pressed")).toBe("true");
   });
 
-  it("applies an explicit view target and focuses the active tab", () => {
+  it("applies an explicit view target and falls back to the destination heading", () => {
     const project = makeWorkspaceProject();
     store.setProject(project, null);
     mounted = mountWorkspace();
     expect(openTakeoffWorkspace({ view: "spaces" })).toBe(true);
     expect(tab(mounted.host, "spaces").getAttribute("aria-selected")).toBe("true");
     expect(panel(mounted.host, "spaces").hidden).toBe(false);
-    expect(document.activeElement).toBe(tab(mounted.host, "spaces"));
+    expect(document.activeElement).toBe(
+      tws(mounted.host).querySelector<HTMLElement>("#tws-heading-spaces"),
+    );
     expect(mounted.controller.session.view).toBe("spaces");
     openTakeoffWorkspace({ view: "order", focusId: "missing", pulse: true });
     expect(tab(mounted.host, "order").getAttribute("aria-selected")).toBe("true");
-    expect(document.activeElement).toBe(tab(mounted.host, "order"));
+    const heading = tws(mounted.host).querySelector<HTMLElement>("#tws-heading-order")!;
+    expect(document.activeElement).toBe(heading);
+    expect(heading.classList.contains("defs-attention")).toBe(true);
   });
 });
