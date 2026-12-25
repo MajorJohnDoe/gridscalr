@@ -1,14 +1,17 @@
 import { importScheduleCsvFlow, isSummaryOpen, setSummaryOpen } from "../features/schedules";
+import { closeTakeoffWorkspace, isTakeoffWorkspaceOpen } from "../features/takeoffWorkspace";
 import { store } from "../state/store";
 import { setInspectorCollapsed } from "../ui/sidebar";
 
 /**
  * View → Takeoff and Ctrl+Alt+S. The panel lives in the right dock, so
- * opening it also expands the inspector. One repaint follows the change; no
- * project data is touched.
+ * opening it also expands the inspector. If the full-window workspace is
+ * open, it closes first (returning to the drawing) before the dock tab
+ * toggles. One repaint follows the change; no project data is touched.
  */
 export function toggleSummaryFlow(refresh: () => void): void {
   if (!store.project) return;
+  if (isTakeoffWorkspaceOpen()) closeTakeoffWorkspace();
   const open = !isSummaryOpen();
   setSummaryOpen(open);
   if (open) setInspectorCollapsed(false);

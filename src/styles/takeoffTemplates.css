@@ -1,15 +1,5 @@
 /* Takeoff template wizard (phase 3) and the save-as-template dialog. */
 
-.schedules-head-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.schedules-new-job {
-  width: 100%;
-}
-
 .takeoff-wizard-conflict legend {
   font-weight: 700;
   padding: 0 4px;

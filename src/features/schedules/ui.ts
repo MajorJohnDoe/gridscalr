@@ -33,4 +33,5 @@ export {
   syncSummaryProject,
   toggleSummary,
 } from "./ui/state";
+export { DOCK_PREVIEW_ROW_LIMIT } from "./ui/panel";
 export type { SummaryPanelFilters } from "./ui/state";

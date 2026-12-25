@@ -17,6 +17,7 @@ import { openTakeoffSettingsDialog } from "../src/features/takeoffSettings";
 import { closeActiveModal } from "../src/ui/dialogs";
 import { addItem, createProject, defaultDocument, layersForKind } from "../src/model/layers";
 import type { MarkupItem, Project, ScheduleDefinition } from "../src/model/types";
+import { t } from "../src/i18n";
 import { store } from "../src/state/store";
 import { pageIdFor, withTestPageIds } from "./helpers/pages";
 
@@ -81,17 +82,6 @@ function savedSchedule(project: Project): ScheduleDefinition {
 function button(label: string, root: ParentNode = document): HTMLButtonElement | undefined {
   return [...root.querySelectorAll<HTMLButtonElement>("button")].find(
     (node) => node.textContent?.trim() === label || node.getAttribute("aria-label") === label,
-  );
-}
-
-/** Opens the overflow menu; its items live in the body-level popover. */
-function openMoreMenu(container: HTMLElement): void {
-  container.querySelector<HTMLButtonElement>('[data-summary-focus="more"]')!.click();
-}
-
-function menuButton(label: string): HTMLButtonElement | undefined {
-  return [...document.querySelectorAll<HTMLButtonElement>(".popover-item")].find(
-    (node) => node.textContent?.trim() === label,
   );
 }
 
@@ -200,7 +190,7 @@ describe("standard takeoff table factory", () => {
 });
 
 describe("no table preview", () => {
-  it("writes nothing when the tab is opened", () => {
+  it("shows the compact preview without writing when the tab is opened", () => {
     const project = makeProject();
     lengthItem(project, "Wall A");
     store.setProject(project, null);
@@ -208,7 +198,20 @@ describe("no table preview", () => {
     const revision = store.revision;
     const { container } = mountPanel();
 
-    expect(container.querySelector(".schedules-preview")).toBeTruthy();
+    expect(container.querySelector(".schedules-panel")).toBeTruthy();
+    const picker = container.querySelector<HTMLSelectElement>(".schedules-schedule-select")!;
+    expect(picker.disabled).toBe(true);
+    expect([...picker.options].map((entry) => entry.textContent)).toEqual([
+      t("schedules.dock.noSchedules"),
+    ]);
+    expect(container.querySelector(".schedules-built-in")).toBeTruthy();
+    expect(container.querySelector(".schedules-preview")).toBeNull();
+    expect(container.querySelector(".schedules-preview-title")).toBeNull();
+    expect(container.querySelector('[data-summary-focus="preview-create"]')).toBeNull();
+    expect(container.querySelector('[data-summary-focus="preview-create-place"]')).toBeNull();
+    expect(container.querySelector(".schedules-dock-hint")?.textContent).toBe(
+      t("schedules.dock.previewHint"),
+    );
     expect(store.project!.schedules).toHaveLength(0);
     expect(JSON.stringify(store.project)).toBe(before);
     expect(store.revision).toBe(revision);
@@ -216,51 +219,29 @@ describe("no table preview", () => {
     expect(store.canUndo).toBe(false);
   });
 
-  it("renders both actions with an explanation", () => {
-    const project = makeProject();
-    lengthItem(project, "Wall A");
-    store.setProject(project, null);
-    const { container } = mountPanel();
-    const preview = container.querySelector<HTMLElement>(".schedules-preview")!;
-    expect(preview.querySelector(".schedules-preview-title")?.textContent).toBe(
-      "Preview – cannot be placed",
-    );
-    expect(preview.querySelector(".schedules-preview-hint")?.textContent).toContain(
-      "Create a takeoff table",
-    );
-    const create = preview.querySelector<HTMLButtonElement>(
-      '[data-summary-focus="preview-create"]',
-    )!;
-    const createPlace = preview.querySelector<HTMLButtonElement>(
-      '[data-summary-focus="preview-create-place"]',
-    )!;
-    expect(create.textContent).toBe("Create takeoff table");
-    expect(createPlace.textContent).toBe("Create takeoff table and place…");
-    expect(create.type).toBe("button");
-    expect(createPlace.type).toBe("button");
-    expect(create.disabled).toBe(false);
-    expect(createPlace.disabled).toBe(false);
-  });
-
-  it("disables both actions with a reason in a view-only session", () => {
+  it("keeps the compact preview navigable and read-only in a view-only session", () => {
     const project = makeProject();
     lengthItem(project, "Wall A");
     store.setProject(project, null);
     store.setReadOnly(true);
-    const { container } = mountPanel();
-    const create = container.querySelector<HTMLButtonElement>(
-      '[data-summary-focus="preview-create"]',
-    )!;
-    const createPlace = container.querySelector<HTMLButtonElement>(
-      '[data-summary-focus="preview-create-place"]',
-    )!;
-    expect(create.disabled).toBe(true);
-    expect(createPlace.disabled).toBe(true);
-    expect(create.title).toBe(
-      "The session is read-only, so editing, placing and importing are unavailable.",
-    );
-    expect(createPlace.getAttribute("aria-describedby")).toBe("schedules-action-reason");
-    expect(store.project!.schedules).toHaveLength(0);
+    try {
+      const { container } = mountPanel();
+      const picker = container.querySelector<HTMLSelectElement>(".schedules-schedule-select")!;
+      expect(picker.disabled).toBe(true);
+      expect(container.querySelector(".schedules-built-in")).toBeTruthy();
+      expect(container.querySelector<HTMLButtonElement>(".schedules-dock-settings")!.disabled).toBe(
+        false,
+      );
+      expect(
+        container.querySelector<HTMLButtonElement>(".schedules-takeoff-workspace")!.disabled,
+      ).toBe(false);
+      expect(container.querySelector(".schedules-card-configure")).toBeNull();
+      expect(container.querySelector(".schedules-preview")).toBeNull();
+      expect(store.project!.schedules).toHaveLength(0);
+      expect(document.querySelectorAll(".toast-stack *")).toHaveLength(0);
+    } finally {
+      store.setReadOnly(false);
+    }
   });
 
   it("selects the first saved table instead of the no-table preview", () => {
@@ -270,25 +251,28 @@ describe("no table preview", () => {
     store.setProject(project, null);
     const before = JSON.stringify(store.project);
     const revision = store.revision;
-    const { container } = mountPanel({
-      exportScheduleCsv: () => undefined,
-      importScheduleCsv: () => undefined,
-    });
+    const { container } = mountPanel();
 
     const picker = container.querySelector<HTMLSelectElement>(".schedules-schedule-select")!;
     expect(picker.value).toBe(saved.id);
     expect(container.querySelector(".schedules-preview")).toBeNull();
     expect(container.querySelector(".schedules-built-in")).toBeNull();
-    expect(container.querySelectorAll(".schedules-row-link")).toHaveLength(1);
+    expect(container.querySelectorAll(".schedules-row-link")).toHaveLength(0);
+    const rows = [...container.querySelectorAll(".schedules-dock-table tbody tr.schedules-row")];
+    expect(rows).toHaveLength(1);
+    expect(rows[0].textContent).toContain("Wall A");
     expect(container.querySelector(".schedules-action-reason")).toBeNull();
-    expect(
-      container.querySelector<HTMLButtonElement>('[data-summary-focus="place"]')?.disabled,
-    ).toBe(false);
-    openMoreMenu(container);
-    for (const label of ["Edit takeoff table…", "Export CSV…", "Import CSV…"]) {
-      expect(menuButton(label)?.disabled).toBe(false);
+    expect(container.querySelector(".schedules-dock-hint")?.textContent).toBe(
+      t("schedules.dock.hint"),
+    );
+    for (const selector of [
+      ".schedules-more",
+      ".schedules-new-schedule",
+      ".schedules-place",
+      ".schedules-chips",
+    ]) {
+      expect(container.querySelector(selector), selector).toBeNull();
     }
-    menuButton("Export CSV…")?.click();
     // Session selection only: the project is byte-identical and not dirty.
     expect(JSON.stringify(store.project)).toBe(before);
     expect(store.revision).toBe(revision);
@@ -296,100 +280,52 @@ describe("no table preview", () => {
     expect(store.canUndo).toBe(false);
   });
 
-  it("keeps the built-in preview selectable without a create block", () => {
+  it("does not offer the built-in preview once saved schedules exist", () => {
     const project = makeProject();
     lengthItem(project, "Wall A");
     savedSchedule(project);
     store.setProject(project, null);
     const before = JSON.stringify(store.project);
-    const { container } = mountPanel({
-      exportScheduleCsv: () => undefined,
-      importScheduleCsv: () => undefined,
-    });
-    const picker = container.querySelector<HTMLSelectElement>(".schedules-schedule-select")!;
-    picker.value = "";
-    picker.dispatchEvent(new Event("change", { bubbles: true }));
+    const { container } = mountPanel();
 
-    const current = container.querySelector<HTMLSelectElement>(".schedules-schedule-select")!;
-    expect(current.value).toBe("");
-    expect(container.querySelector(".schedules-preview")).toBeNull();
+    const picker = container.querySelector<HTMLSelectElement>(".schedules-schedule-select")!;
+    expect([...picker.options].map((entry) => entry.value)).toEqual(["sched_saved"]);
+    expect(container.querySelector(".schedules-built-in")).toBeNull();
     expect(container.querySelector('[data-summary-focus="preview-create"]')).toBeNull();
     expect(container.querySelector('[data-summary-focus="preview-create-place"]')).toBeNull();
-    expect(container.querySelector(".schedules-built-in")).toBeTruthy();
-    const reason = container.querySelector(".schedules-action-reason")!;
-    expect(reason.textContent).toBe(
-      "Select a saved takeoff table to edit, place, export or import it.",
-    );
-    const place = container.querySelector<HTMLButtonElement>('[data-summary-focus="place"]')!;
-    expect(place.disabled).toBe(true);
-    expect(place.getAttribute("aria-describedby")).toBe(reason.id);
+    expect(container.querySelector(".schedules-action-reason")).toBeNull();
     expect(JSON.stringify(store.project)).toBe(before);
   });
 
-  it("creates and selects the standard table in one undo step", () => {
+  it("creates the standard table in one undo step through the exported action", () => {
     const project = makeProject();
     lengthItem(project, "Wall A");
     store.setProject(project, null);
-    const exportCsv = () => undefined;
-    const importCsv = () => undefined;
-    const { container } = mountPanel({
-      exportScheduleCsv: exportCsv,
-      importScheduleCsv: importCsv,
-    });
-
-    container.querySelector<HTMLButtonElement>('[data-summary-focus="preview-create"]')!.click();
+    const created = createStandardSchedule();
+    expect(created).toBeTruthy();
     expect(store.project!.schedules).toHaveLength(1);
-    const created = store.project!.schedules[0];
-    expect(created.source).toBe("measurements");
-    expect(created.rowMode).toBe("items");
-    expect(created.columns.map((column) => column.field)).toEqual([
+    expect(created!.source).toBe("measurements");
+    expect(created!.rowMode).toBe("items");
+    expect(created!.columns.map((column) => column.field)).toEqual([
       "label",
       "countQuantity",
       "unit",
       "value",
     ]);
-    expect(created.filters).toEqual({});
+    expect(created!.filters).toEqual({});
     expect(store.canUndo).toBe(true);
     expect(store.dirty).toBe(true);
-    expect(toastText()).toContain("Takeoff table “Standard” created.");
 
+    const container = document.createElement("div");
+    document.body.append(container);
+    container.append(renderSummaryPanel({}));
     const picker = container.querySelector<HTMLSelectElement>(".schedules-schedule-select")!;
-    expect(picker.value).toBe(created.id);
-    expect(container.querySelector(".schedules-action-reason")).toBeNull();
-    expect(
-      container.querySelector<HTMLButtonElement>('[data-summary-focus="place"]')?.disabled,
-    ).toBe(false);
-    openMoreMenu(container);
-    expect(menuButton("Edit takeoff table…")?.disabled).toBe(false);
-    expect(menuButton("Export CSV…")?.disabled).toBe(false);
-    expect(menuButton("Import CSV…")?.disabled).toBe(false);
-    menuButton("Import CSV…")?.click();
+    expect(picker.value).toBe(created!.id);
+    expect(container.querySelector(".schedules-row-link")).toBeNull();
 
     store.undo();
     expect(store.project!.schedules).toHaveLength(0);
     expect(store.canRedo).toBe(true);
-  });
-
-  it("keeps Import CSV to the existing row-mode rule", () => {
-    const project = makeProject();
-    lengthItem(project, "Wall A");
-    store.setProject(project, null);
-    const { container, paint } = mountPanel({ importScheduleCsv: () => undefined });
-    container.querySelector<HTMLButtonElement>('[data-summary-focus="preview-create"]')!.click();
-    const schedule = store.project!.schedules[0] as ScheduleDefinition;
-    openMoreMenu(container);
-    expect(menuButton("Import CSV…")?.disabled).toBe(false);
-    menuButton("Import CSV…")?.click();
-
-    store.mutate((current) => {
-      current.schedules[0].rowMode = "grouped";
-    }, "change");
-    paint();
-    openMoreMenu(container);
-    const importCsv = menuButton("Import CSV…")!;
-    expect(store.project!.schedules[0].id).toBe(schedule.id);
-    expect(importCsv.disabled).toBe(true);
-    expect(importCsv.title).toBe("Grouped takeoff tables export read-only and cannot be imported.");
   });
 });
 
@@ -400,13 +336,11 @@ describe("create and place", () => {
     store.setProject(project, null);
     const before = JSON.stringify(store.project);
     const revision = store.revision;
-    const { container } = mountPanel();
-    container
-      .querySelector<HTMLButtonElement>('[data-summary-focus="preview-create-place"]')!
-      .click();
+    const done = createAndPlaceStandardSchedule();
     const dialog = document.querySelector<HTMLElement>(".dlg .schedules-placement");
     expect(dialog).toBeTruthy();
     button("Cancel")!.click();
+    await done;
     await tick();
     expect(JSON.stringify(store.project)).toBe(before);
     expect(store.revision).toBe(revision);
@@ -421,11 +355,9 @@ describe("create and place", () => {
     // The active layer of a new project is a measurement layer.
     const active = store.project!.layers.find((layer) => layer.id === store.project!.activeLayerId);
     expect(active?.kind).toBe("measure");
-    const { container } = mountPanel();
-    container
-      .querySelector<HTMLButtonElement>('[data-summary-focus="preview-create-place"]')!
-      .click();
+    const done = createAndPlaceStandardSchedule();
     button("Place")!.click();
+    await done;
     await tick();
 
     expect(store.project!.schedules).toHaveLength(1);
@@ -437,8 +369,6 @@ describe("create and place", () => {
     expect(layer.kind).toBe("draw");
     expect(store.project!.layers.filter((entry) => entry.kind === "measure")).not.toContain(layer);
     expect(store.ui.selection).toEqual([{ layerId: layer.id, itemId: placed.id }]);
-    const picker = container.querySelector<HTMLSelectElement>(".schedules-schedule-select")!;
-    expect(picker.value).toBe(created.id);
     expect(toastText()).toContain("Standard takeoff table created.");
     expect(store.canUndo).toBe(true);
 

@@ -311,8 +311,7 @@
 /* Card surfaces inside dialogs sit on the raised dialog step, not the
    palette's --surface-raised, so the ramp holds inside every dialog. */
 :root:not([data-theme="light-green"]):not([data-theme="light-grey"]) .modal .schedules-card,
-:root:not([data-theme="light-green"]):not([data-theme="light-grey"]) .modal .takeoff-card,
-:root:not([data-theme="light-green"]):not([data-theme="light-grey"]) .modal .schedules-preview {
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"]) .modal .takeoff-card {
   background: var(--dialog-panel);
 }
 

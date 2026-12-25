@@ -13,8 +13,8 @@
 .schedules-panel {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 12px;
+  gap: 8px;
+  padding: 10px 11px;
   min-width: 0;
 }
 
@@ -23,7 +23,7 @@
 .schedules-cards {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  gap: 6px;
 }
 
 .schedules-card {
@@ -31,7 +31,7 @@
   flex-direction: column;
   gap: 2px;
   min-width: 0;
-  padding: 6px 9px;
+  padding: 6px 8px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface-raised);
@@ -43,6 +43,9 @@
   letter-spacing: 0.5px;
   text-transform: uppercase;
   color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .schedules-card-value-row {
@@ -53,7 +56,7 @@
 }
 
 .schedules-card-value {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 650;
   color: var(--text-strong);
   font-variant-numeric: tabular-nums;
@@ -64,7 +67,7 @@
 }
 
 .schedules-card-unit {
-  font-size: 11px;
+  font-size: 10px;
   color: var(--muted);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -73,7 +76,7 @@
 
 .schedules-card-note {
   margin: 2px 0 0;
-  font-size: 11px;
+  font-size: 10.5px;
   line-height: 1.3;
   color: var(--warning);
 }
@@ -83,13 +86,53 @@
   margin-top: 3px;
 }
 
-/* ---------- Toolbar and chips ---------- */
+/* ---------- Compact dock header, selector and notes ---------- */
 
-.schedules-head {
+.schedules-dock-header {
   display: flex;
-  flex-wrap: nowrap;
-  gap: 6px;
   align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.schedules-dock-title {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--text-strong);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.schedules-dock-spacer {
+  flex: 1 1 auto;
+}
+
+.schedules-dock-settings {
+  flex: none;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0;
+}
+
+.schedules-takeoff-workspace {
+  flex: none;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.schedules-dock-open-icon {
+  display: inline-flex;
+  align-items: center;
+}
+
+.schedules-dock-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
 }
 
 .schedules-schedule-select {
@@ -99,20 +142,19 @@
   font-size: 11px;
 }
 
-.schedules-new-schedule {
-  flex: none;
-  white-space: nowrap;
+.schedules-dock-limit,
+.schedules-dock-hint {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.4;
 }
 
-.schedules-place,
-.schedules-more {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 24px;
-  min-height: 24px;
-  padding: 3px 6px;
+.schedules-dock-limit {
+  font-size: 10px;
+}
+
+.schedules-dock-hint {
+  font-size: 10.5px;
 }
 
 .schedules-mixed-warning {
@@ -124,75 +166,6 @@
   color: var(--warning);
   font-size: 11px;
   line-height: 1.35;
-}
-
-.schedules-action-reason {
-  margin: 0;
-  font-size: 11px;
-  line-height: 1.35;
-  color: var(--muted);
-}
-
-.schedules-preview {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 10px;
-  border: 1px dashed var(--border);
-  border-radius: var(--radius);
-  background: var(--surface-raised);
-}
-
-.schedules-preview-text {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.schedules-preview-title {
-  margin: 0;
-  font-weight: 650;
-  color: var(--text-strong);
-}
-
-.schedules-preview-hint {
-  margin: 0;
-  font-size: 11px;
-  line-height: 1.35;
-  color: var(--muted);
-}
-
-.schedules-preview-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.schedules-chips {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.schedules-chip {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-}
-
-.schedules-chip-label {
-  flex: 0 0 74px;
-  font-size: 11px;
-  color: var(--muted);
-}
-
-.schedules-chip-select {
-  flex: 1 1 auto;
-  min-width: 0;
-  height: 24px;
-  font-size: 11px;
 }
 
 /*
@@ -381,6 +354,36 @@
   white-space: normal;
 }
 
+/* ---------- Compact dock table ---------- */
+
+.schedules-dock-table-wrap {
+  max-height: 34vh;
+  min-height: 0;
+}
+
+.schedules-dock-table {
+  font-size: 10.5px;
+}
+
+.schedules-dock-table th,
+.schedules-dock-table td {
+  padding: 5px 7px;
+}
+
+.schedules-dock-table thead th {
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.schedules-dock-table tbody tr:hover {
+  background: transparent;
+}
+
 .schedules-foot {
   display: flex;
   flex-wrap: wrap;
@@ -399,19 +402,26 @@
 }
 
 .schedules-empty {
-  padding: 18px 8px;
+  padding: 16px 8px;
   text-align: center;
+}
+
+.schedules-panel .schedules-empty {
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
 }
 
 .schedules-empty-title {
   margin: 0;
+  font-size: 11.5px;
   font-weight: 650;
   color: var(--text-strong);
 }
 
 .schedules-empty-hint {
-  margin: 4px 0 10px;
-  font-size: 12px;
+  margin: 4px 0 0;
+  font-size: 10.5px;
+  line-height: 1.4;
   color: var(--muted);
 }
 
@@ -463,6 +473,11 @@
   .schedules-cards {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* The compact dock keeps its two-column KPI grid at every window width. */
+.schedules-panel .schedules-cards {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 /* ---------- Placed table ---------- */

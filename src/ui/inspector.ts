@@ -28,7 +28,7 @@ import { disableEditingControls, viewOnlyPanelNote } from "../features/viewOnly"
 
 export function renderInspector(refs: ShellRefs, actions: PanelActions): void {
   const previousScroll =
-    refs.inspector.querySelector<HTMLElement>(".schedules-table-wrap")?.scrollTop ?? 0;
+    refs.inspector.querySelector<HTMLElement>(".schedules-dock-table-wrap")?.scrollTop ?? 0;
   // The Takeoff toolbar is rebuilt with the panel, so remember which control
   // had focus before clearing it. Without this, choosing a schedule, changing a
   // filter or closing the roles/builder dialog drops focus to the page body.
@@ -97,13 +97,6 @@ export function renderInspector(refs: ShellRefs, actions: PanelActions): void {
     refs.inspector.setAttribute("aria-label", t("schedules.title"));
     const panel = renderSummaryPanel(
       {
-        navigateToItem: actions.navigateToItem,
-        goToPage: (page) => actions.goToPage(page, true),
-        openSpaces: actions.openSpaces,
-        pageSize: actions.getPageSize,
-        refresh: actions.refresh,
-        exportScheduleCsv: actions.exportScheduleCsv,
-        importScheduleCsv: actions.importScheduleCsv,
         openTakeoffSettings: (tab, focusId) => {
           openTakeoffWorkspace(legacyTakeoffSettingsTarget({ tab, focusId }));
         },
