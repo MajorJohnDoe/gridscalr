@@ -203,3 +203,11 @@
   flex-wrap: wrap;
   margin-top: 8px;
 }
+
+@media (pointer: coarse) {
+  .tws .space-row-actions .d-link,
+  .tws .space-row-actions .d-iconbtn {
+    min-width: 24px;
+    min-height: 24px;
+  }
+}

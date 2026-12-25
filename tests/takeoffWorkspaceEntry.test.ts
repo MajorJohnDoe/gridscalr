@@ -194,17 +194,14 @@ describe("takeoff workspace entry", () => {
     expect(menuItem("Mängdning – inställningar…").disabled).toBe(false);
   });
 
-  it("routes Ctrl+Alt+W from the drawing and workspace while legacy shortcuts stay unchanged", () => {
+  it("routes Ctrl+Alt+W, Q and R from the drawing and workspace to workspace views", () => {
     store.setProject(makeWorkspaceProject(), null);
     mounted = mountWorkspace();
     const calls: string[] = [];
     const actions = {
-      openWorkspace: () => {
-        calls.push("workspace");
-        openTakeoffWorkspace(legacyWorkspaceTarget());
-      },
-      openQuantities: () => calls.push("quantities"),
-      openSpaces: () => calls.push("spaces"),
+      openWorkspace: openWorkspaceAction(),
+      openQuantities: takeoffWorkspaceWiring.openOrder,
+      openSpaces: takeoffWorkspaceWiring.openSpaces,
       toggleToolChest: () => calls.push("toolchest"),
     };
 
@@ -220,9 +217,14 @@ describe("takeoff workspace entry", () => {
     expect(tab(mounted.host, "schedules").getAttribute("aria-selected")).toBe("true");
 
     expect(altShortcut(keyEvent("KeyQ"), actions)).toBe(true);
+    expect(tab(mounted.host, "order").getAttribute("aria-selected")).toBe("true");
+    expect(panel(mounted.host, "order").hidden).toBe(false);
     expect(altShortcut(keyEvent("KeyR"), actions)).toBe(true);
+    expect(tab(mounted.host, "spaces").getAttribute("aria-selected")).toBe("true");
+    expect(panel(mounted.host, "spaces").hidden).toBe(false);
     expect(altShortcut(keyEvent("KeyT"), actions)).toBe(true);
-    expect(calls).toEqual(["workspace", "workspace", "quantities", "spaces", "toolchest"]);
+    expect(calls).toEqual(["toolchest"]);
+    expect(oldShellPresent()).toBe(false);
 
     const plain = keyEvent("KeyW", false);
     expect(altShortcut(plain, actions)).toBe(false);
@@ -256,12 +258,20 @@ describe("takeoff workspace entry", () => {
     expect(menuItem("Takeoff workspace").disabled).toBe(true);
   });
 
-  it("routes legacy settings and workspace entries to the workspace, leaving Order… and Spaces… old", async () => {
-    store.setProject(makeWorkspaceProject(), null);
+  it("routes legacy settings, workspace, Order and Spaces entries to the workspace", async () => {
+    const project = makeWorkspaceProject();
+    store.setProject(project, null);
+    store.setPage(2);
+    const before = {
+      revision: store.revision,
+      dirty: store.dirty,
+      page: store.ui.page,
+      project: JSON.stringify(project),
+    };
     mounted = mountWorkspace();
-    const openQuantities = vi.fn();
-    const openSpaces = vi.fn();
-    const openWorkspace = vi.fn(openWorkspaceAction());
+    const openQuantities = vi.fn(takeoffWorkspaceWiring.openOrder);
+    const openSpaces = vi.fn(takeoffWorkspaceWiring.openSpaces);
+    const openWorkspace = vi.fn(takeoffWorkspaceWiring.openWorkspace);
     const bar = openViewBar(menuActions({ openQuantities, openSpaces, openWorkspace }));
 
     for (const label of [
@@ -297,15 +307,49 @@ describe("takeoff workspace entry", () => {
     openViewMenu(bar);
     menuItem("Order…").click();
     expect(openQuantities).toHaveBeenCalledTimes(1);
-    expect(openWorkspace).not.toHaveBeenCalled();
+    expect(isTakeoffWorkspaceOpen()).toBe(true);
+    expect(tab(mounted.host, "order").getAttribute("aria-selected")).toBe("true");
+    expect(oldShellPresent()).toBe(false);
+    (tws(mounted.host).querySelector(".tws-back") as HTMLButtonElement).click();
     expect(isTakeoffWorkspaceOpen()).toBe(false);
-    expect(document.querySelector(".quantity-dialog")).toBeNull();
 
     openViewMenu(bar);
     menuItem("Spaces…").click();
     expect(openSpaces).toHaveBeenCalledTimes(1);
-    expect(openWorkspace).not.toHaveBeenCalled();
-    expect(isTakeoffWorkspaceOpen()).toBe(false);
+    expect(isTakeoffWorkspaceOpen()).toBe(true);
+    expect(tab(mounted.host, "spaces").getAttribute("aria-selected")).toBe("true");
+    expect(document.querySelector(".spaces-window")).toBeNull();
     expect(oldShellPresent()).toBe(false);
+    (tws(mounted.host).querySelector(".tws-back") as HTMLButtonElement).click();
+    expect(isTakeoffWorkspaceOpen()).toBe(false);
+    expect(store.ui.page).toBe(before.page);
+    expect([store.revision, store.dirty]).toEqual([before.revision, before.dirty]);
+    expect(JSON.stringify(store.project)).toBe(before.project);
+
+    await setLanguagePreference("sv");
+    const svBar = openViewBar(
+      menuActions({
+        openQuantities: takeoffWorkspaceWiring.openOrder,
+        openSpaces: takeoffWorkspaceWiring.openSpaces,
+        openWorkspace: takeoffWorkspaceWiring.openWorkspace,
+      }),
+    );
+    openViewMenu(svBar);
+    expect(menuItem("Beställning…").querySelector(".menu-shortcut")?.textContent).toBe(
+      "Ctrl+Alt+Q",
+    );
+    expect(menuItem("Utrymmen…").querySelector(".menu-shortcut")?.textContent).toBe("Ctrl+Alt+R");
+    menuItem("Beställning…").click();
+    expect(isTakeoffWorkspaceOpen()).toBe(true);
+    expect(tab(mounted.host, "order").getAttribute("aria-selected")).toBe("true");
+    expect(oldShellPresent()).toBe(false);
+    (tws(mounted.host).querySelector(".tws-back") as HTMLButtonElement).click();
+    openViewMenu(svBar);
+    menuItem("Utrymmen…").click();
+    expect(tab(mounted.host, "spaces").getAttribute("aria-selected")).toBe("true");
+    expect(oldShellPresent()).toBe(false);
+    (tws(mounted.host).querySelector(".tws-back") as HTMLButtonElement).click();
+    expect(isTakeoffWorkspaceOpen()).toBe(false);
+    expect(JSON.stringify(store.project)).toBe(before.project);
   });
 });

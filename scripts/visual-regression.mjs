@@ -234,12 +234,20 @@ try {
   await page.keyboard.press("v");
 
   await page.keyboard.press("Control+Alt+q");
-  await page.getByRole("dialog").waitFor();
-  await page.getByLabel("Filter quantities by page").selectOption("all");
+  const orderWorkspace = page.locator(".tws");
+  await orderWorkspace.waitFor({ state: "visible" });
+  const orderView = page.locator("#tws-view-order");
+  await orderView.waitFor({ state: "visible" });
+  await orderView.getByLabel("Filter quantities by page").selectOption("all");
   await page.waitForTimeout(150);
+  assert.equal(
+    await page.locator(".quantity-dialog, .modal").count(),
+    0,
+    "the old order dialog shell must not open",
+  );
   await capture("quantities.png");
-  await page.keyboard.press("Escape");
-  await page.getByRole("dialog").waitFor({ state: "detached" });
+  await closeTakeoffWorkspace(page);
+  await orderWorkspace.waitFor({ state: "hidden" });
 
   await page.keyboard.press("Control+Alt+s");
   await page.locator(".schedules-more").click();

@@ -13,6 +13,7 @@ import {
   openCustomFieldsDialog,
   openDemoProject,
   openMarkupsItem,
+  openOrderWorkspace,
   openPlacedTableInspector,
   openProjectDoctorDialog,
   openRawSvgFallbackResultDialog,
@@ -208,10 +209,11 @@ try {
   await fieldsDialog.waitFor({ state: "detached" });
   await closeReopenedSettings(page);
 
-  const spacesDialog = await openSpacesRegister(page);
-  await collect("spaces", ".spaces-window");
-  await page.keyboard.press("Escape");
-  await spacesDialog.waitFor({ state: "detached" });
+  const spacesWorkspace = await openSpacesRegister(page);
+  await spacesWorkspace.locator("#tws-view-spaces").waitFor({ state: "visible" });
+  await collect("spaces", ".tws");
+  await closeTakeoffWorkspace(page);
+  await spacesWorkspace.waitFor({ state: "hidden" });
 
   await openMarkupsItem(page, "item_floor_living");
   await collect("fields-inspector", ".selection-section");
@@ -319,12 +321,10 @@ try {
   await page.keyboard.press("Escape");
   await doctor.waitFor({ state: "detached" });
 
-  await page.keyboard.press("Control+Alt+q");
-  const quantities = page.getByRole("dialog");
-  await quantities.waitFor();
-  await collect("quantities", ".modal");
-  await page.keyboard.press("Escape");
-  await quantities.waitFor({ state: "detached" });
+  const orderWorkspace = await openOrderWorkspace(page);
+  await collect("quantities", ".tws");
+  await closeTakeoffWorkspace(page);
+  await orderWorkspace.waitFor({ state: "hidden" });
 
   assert.deepEqual(pageErrors, [], "the touch-target run should not raise page errors");
 

@@ -100,8 +100,6 @@ import { createShell, disposeShellRender, relabelShell, type ShellRefs } from ".
 import { openHelp } from "../ui/helpDialog";
 import { applyBuiltInTakeoffExcludedView, isMarkupsOpen, setMarkupsOpen } from "../ui/markupsPanel";
 import { updatePageSizeLabel } from "../ui/pageList";
-import { openQuantitiesDialog } from "../ui/quantityDialog";
-import { openSpacesDialog } from "../features/spaces";
 import { importScheduleCsv, summaryShortcut, toggleSummaryFlow } from "./summaryFlow";
 import { altShortcut } from "./altShortcuts";
 import { updateWindowTitle } from "./windowTitle";
@@ -265,13 +263,13 @@ export class App {
       openDrawingReference: () => void this.reference.openDrawingReference(),
       openSearch: () => this.search.open(),
       openWorkspace: takeoffWorkspaceWiring.openWorkspace,
-      openQuantities: () => openQuantitiesDialog(this.actions),
+      openQuantities: takeoffWorkspaceWiring.openOrder,
       toggleSummary: () => toggleSummaryFlow(this.actions.refresh),
       exportScheduleCsv: (scheduleId) => void exportScheduleCsvFlow(scheduleId),
       importScheduleCsv: (scheduleId) => importScheduleCsv(scheduleId, this.actions.refresh),
-      // The register reveals a linked measurement through the same navigation
-      // the Markups list uses.
-      openSpaces: () => void openSpacesDialog({ revealItem: this.actions.navigateToItem }),
+      // The workspace Utrymmen view reveals a linked measurement through the
+      // same navigation the Markups list uses.
+      openSpaces: takeoffWorkspaceWiring.openSpaces,
       startCalibration: () => startCalibrationFlow(),
       clearCalibration: () => void clearCalibrationFlow(),
       openManualScale: () => void openManualScaleFlow(),

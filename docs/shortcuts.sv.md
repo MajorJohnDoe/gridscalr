@@ -168,7 +168,7 @@ befintliga platser, och en sökning öppnar förfadersvägen för varje träff.
 | Öppna utrymmesregistret         | `Ctrl+Alt+R` |
 | Öppna verktygslådan             | `Ctrl+Alt+T` |
 
-`Ctrl+Alt+W` öppnar mängdningsarbetsytan.
+`Ctrl+Alt+W` öppnar mängdningsarbetsytan. `Ctrl+Alt+Q` och `Ctrl+Alt+R` öppnar arbetsytans vyer Beställning och Utrymmen; de äldre menyvalen **Visa → Beställning…** och **Visa → Utrymmen…** är alias till samma vyer. `Ctrl+Alt+S` växlar fortfarande Mängdning-fliken i dockan i ritningen.
 
 Ett hjul över raden **Öppna** rullar flikarna i sidled; ett horisontellt hjul
 eller `Shift`+hjul rullar direkt. Hjulet zoomar eller panorerar aldrig

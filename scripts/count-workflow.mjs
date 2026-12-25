@@ -3,6 +3,7 @@ import {
   closeTakeoffWorkspace,
   launchBrowser,
   openDemoProject,
+  openOrderWorkspace,
   startVite,
   waitForApp,
   waitForToastsGone,
@@ -155,9 +156,8 @@ try {
   await markups.waitFor({ state: "hidden" });
 
   // The quantity report must sum the pieces for the dedicated room.
-  await page.keyboard.press("Control+Alt+q");
-  const quantities = page.getByRole("dialog");
-  await quantities.waitFor();
+  await openOrderWorkspace(page);
+  const quantities = page.locator("#tws-view-order");
   const countRow = quantities
     .locator(".quantity-table tbody tr")
     .filter({ hasText: "Count test" })
@@ -170,8 +170,13 @@ try {
   );
   const net = countRow.locator("td.is-net");
   assert.equal((await net.textContent())?.trim(), "4", "the room should report 3 + 1 pieces");
-  await page.keyboard.press("Escape");
-  await quantities.waitFor({ state: "detached" });
+  assert.equal(
+    await page.locator(".quantity-dialog, .modal").count(),
+    0,
+    "the old order dialog shell must not open",
+  );
+  await closeTakeoffWorkspace(page);
+  await page.locator(".tws").waitFor({ state: "hidden" });
 
   // Save the current count settings as a reusable preset and apply it again.
   await page.keyboard.press("c");

@@ -14,6 +14,7 @@ import {
   openDemoProject,
   openFileSubmenu,
   openMarkupsItem,
+  openOrderWorkspace,
   openPlacedTableInspector,
   openScheduleCsvImport,
   openSpacesRegister,
@@ -148,13 +149,13 @@ export async function captureDocumentation(page, { outputDir, base, locale = "en
   await measureLayer.getByRole("button", { name: labels.collapseMeasurementsPattern }).click();
   await page.keyboard.press("v");
 
-  await page.keyboard.press("Control+Alt+q");
-  await page.getByRole("dialog").waitFor();
-  await page.getByLabel(labels.filterQuantitiesByPage).selectOption("all");
+  await openOrderWorkspace(page);
+  const orderView = page.locator("#tws-view-order");
+  await orderView.getByLabel(labels.filterQuantitiesByPage).selectOption("all");
   await page.waitForTimeout(150);
   await capture("quantities.png");
-  await page.keyboard.press("Escape");
-  await page.getByRole("dialog").waitFor({ state: "detached" });
+  await closeTakeoffWorkspace(page);
+  await page.locator(".tws").waitFor({ state: "hidden" });
 
   await page.getByRole("menuitem", { name: labels.viewMenu }).click();
   await page.getByRole("menuitem", { name: labels.takeoffSettingsMenuItem }).click();
@@ -438,11 +439,12 @@ export async function captureDocumentation(page, { outputDir, base, locale = "en
   await capture("fields-inspector.png");
   await waitForToastsGone(page);
 
-  const spacesDialog = await openSpacesRegister(page, labels);
+  const spacesWorkspace = await openSpacesRegister(page, labels);
+  await spacesWorkspace.locator("#tws-view-spaces").waitFor({ state: "visible" });
   await page.waitForTimeout(250);
   await capture("spaces.png");
-  await page.keyboard.press("Escape");
-  await spacesDialog.waitFor({ state: "detached" });
+  await closeTakeoffWorkspace(page);
+  await spacesWorkspace.waitFor({ state: "hidden" });
 
   const summary = await openSummaryTab(page);
   await summary.locator(".schedules-schedule-select").selectOption(HARNESS_SPACE_SCHEDULE_ID);

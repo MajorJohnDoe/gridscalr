@@ -161,7 +161,7 @@ ancestor path of every hit.
 | Open space register | `Ctrl+Alt+R` |
 | Open Tool Chest | `Ctrl+Alt+T` |
 
-`Ctrl+Alt+W` opens the takeoff workspace.
+`Ctrl+Alt+W` opens the takeoff workspace. `Ctrl+Alt+Q` and `Ctrl+Alt+R` open the workspace's Order and Spaces views; the legacy **View → Order…** and **View → Spaces…** entries are aliases for those views. `Ctrl+Alt+S` still toggles the Takeoff dock tab in the drawing.
 
 A wheel over the **Open** row scrolls the tabs sideways; a horizontal wheel or
 `Shift`+wheel scrolls directly. The wheel never zooms or pans the drawing.

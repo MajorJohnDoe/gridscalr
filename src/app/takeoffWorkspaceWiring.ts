@@ -1,5 +1,7 @@
 import {
   attachTakeoffWorkspace,
+  legacyOrderTarget,
+  legacySpacesTarget,
   legacyWorkspaceTarget,
   openTakeoffWorkspace,
   type TakeoffQuantityExportKind,
@@ -56,6 +58,16 @@ export function attach(
 /** Opens the workspace at its default Mängdscheman view; host entry wiring. */
 export function openWorkspace(): void {
   openTakeoffWorkspace(legacyWorkspaceTarget());
+}
+
+/** Legacy Order/Beställning alias: opens the workspace Beställning view. */
+export function openOrder(): void {
+  openTakeoffWorkspace(legacyOrderTarget());
+}
+
+/** Legacy Spaces/Utrymmen alias: opens the workspace Utrymmen view. */
+export function openSpaces(): void {
+  openTakeoffWorkspace(legacySpacesTarget());
 }
 
 export function dispose(): void {
