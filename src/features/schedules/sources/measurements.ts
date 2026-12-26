@@ -149,10 +149,11 @@ export function measurementRows(
   project: Project,
   definition: ScheduleDefinition,
   extra?: ScheduleFilter,
+  extraRefs?: ReadonlySet<string> | readonly string[],
 ): ScheduleRow[] {
   const hierarchy = buildLayerHierarchy(project.layers);
   const context = scheduleFilterContext(project);
-  const refs = scheduleRefs(definition);
+  const refs = [...new Set([...scheduleRefs(definition), ...(extraRefs ?? [])])];
   const rows: ScheduleRow[] = [];
   for (const layer of project.layers) {
     for (const item of layer.items) {

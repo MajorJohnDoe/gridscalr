@@ -43,17 +43,24 @@ export {
 } from "./model/aliases";
 export {
   activeTakeoffWorkspaceTarget,
+  applyTakeoffScheduleSessionChange,
   applyTakeoffWorkspaceTarget,
   cloneTakeoffWorkspaceSessionState,
   createTakeoffWorkspaceSessionState,
+  resetTakeoffWorkspaceScheduleView,
   resolveTakeoffWorkspaceScheduleSelection,
   selectTakeoffWorkspaceRows,
   selectTakeoffWorkspaceSchedule,
+  setTakeoffWorkspaceRailSearch,
+  setTakeoffWorkspaceScheduleView,
   syncTakeoffWorkspaceSession,
   takeoffWorkspaceProjectIdentity,
+  toggleTakeoffWorkspaceCollapsedGroup,
+  type TakeoffScheduleSessionChange,
   type TakeoffWorkspaceProjectIdentitySource,
   type TakeoffWorkspaceSessionState,
 } from "./model/session";
+export type { ScheduleViewFilterKey, ScheduleViewState } from "../../model/scheduleView";
 export {
   takeoffWorkspaceDefinitionsCounts,
   takeoffWorkspaceProjectSummary,

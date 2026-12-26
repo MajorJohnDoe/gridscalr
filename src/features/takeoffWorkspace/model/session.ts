@@ -1,3 +1,4 @@
+import { cloneScheduleViewState, type ScheduleViewState } from "../../../model/scheduleView";
 import {
   DEFAULT_TAKEOFF_DEFINITIONS_SECTION,
   DEFAULT_TAKEOFF_WORKSPACE_VIEW,
@@ -27,6 +28,12 @@ export interface TakeoffWorkspaceSessionState {
   selectedScheduleId: string | null;
   /** Selected row ids in the active view, in selection order. */
   selectedRowIds: string[];
+  /** Session-only search in the saved-schedule rail. */
+  scheduleRailSearch: string;
+  /** Session-only view overlays per saved schedule id. */
+  scheduleViews: Record<string, ScheduleViewState>;
+  /** Session-collapsed group keys per saved schedule id. */
+  collapsedGroups: Record<string, string[]>;
 }
 
 /** The minimum project shape needed to derive the session identity key. */
@@ -72,6 +79,42 @@ function sanitizeScheduleId(value: unknown): string | null {
   return id ? id : null;
 }
 
+function emptyRecord<T>(): Record<string, T> {
+  return Object.create(null) as Record<string, T>;
+}
+
+function ownValue<T>(record: Record<string, T>, key: string): T | undefined {
+  return Object.hasOwn(record, key) ? record[key] : undefined;
+}
+
+function sanitizeScheduleViews(value: unknown): Record<string, ScheduleViewState> {
+  const result = emptyRecord<ScheduleViewState>();
+  if (!value || typeof value !== "object") return result;
+  for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
+    const id = sanitizeScheduleId(key);
+    if (!id || !entry || typeof entry !== "object") continue;
+    result[id] = cloneScheduleViewState(entry);
+  }
+  return result;
+}
+
+function sanitizeCollapsedGroups(value: unknown): Record<string, string[]> {
+  const result = emptyRecord<string[]>();
+  if (!value || typeof value !== "object") return result;
+  for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
+    const id = sanitizeScheduleId(key);
+    if (!id || !Array.isArray(entry)) continue;
+    const groups: string[] = [];
+    for (const group of entry) {
+      if (typeof group !== "string") continue;
+      const trimmed = group.trim();
+      if (trimmed && !groups.includes(trimmed)) groups.push(trimmed);
+    }
+    if (groups.length) result[id] = groups;
+  }
+  return result;
+}
+
 /** Fresh default session state; no shared arrays or objects. */
 export function createTakeoffWorkspaceSessionState(
   projectIdentity: unknown = "",
@@ -82,6 +125,9 @@ export function createTakeoffWorkspaceSessionState(
     definitionsSection: DEFAULT_TAKEOFF_DEFINITIONS_SECTION,
     selectedScheduleId: null,
     selectedRowIds: [],
+    scheduleRailSearch: "",
+    scheduleViews: emptyRecord<ScheduleViewState>(),
+    collapsedGroups: emptyRecord<string[]>(),
   };
 }
 
@@ -98,6 +144,10 @@ export function cloneTakeoffWorkspaceSessionState(
       : DEFAULT_TAKEOFF_DEFINITIONS_SECTION,
     selectedScheduleId: sanitizeScheduleId(state.selectedScheduleId),
     selectedRowIds: sanitizeRowIds(state.selectedRowIds),
+    scheduleRailSearch:
+      typeof state.scheduleRailSearch === "string" ? state.scheduleRailSearch : "",
+    scheduleViews: sanitizeScheduleViews(state.scheduleViews),
+    collapsedGroups: sanitizeCollapsedGroups(state.collapsedGroups),
   };
 }
 
@@ -186,4 +236,83 @@ export function selectTakeoffWorkspaceRows(
   const next = cloneTakeoffWorkspaceSessionState(state);
   next.selectedRowIds = sanitizeRowIds(rowIds);
   return next;
+}
+
+/** Session UI action forwarded from Mängdscheman to the controller. */
+export type TakeoffScheduleSessionChange =
+  | { type: "railSearch"; search: string }
+  | { type: "view"; scheduleId: string; view: ScheduleViewState }
+  | { type: "resetView"; scheduleId: string }
+  | { type: "toggleGroup"; scheduleId: string; groupKey: string };
+
+/** Session-only rail search; never persisted or written to the project. */
+export function setTakeoffWorkspaceRailSearch(
+  state: TakeoffWorkspaceSessionState | Partial<TakeoffWorkspaceSessionState> | null | undefined,
+  search: unknown,
+): TakeoffWorkspaceSessionState {
+  const next = cloneTakeoffWorkspaceSessionState(state);
+  next.scheduleRailSearch = typeof search === "string" ? search : "";
+  return next;
+}
+
+/** Stores one schedule's session view overlays without touching the definition. */
+export function setTakeoffWorkspaceScheduleView(
+  state: TakeoffWorkspaceSessionState | Partial<TakeoffWorkspaceSessionState> | null | undefined,
+  scheduleId: unknown,
+  view: Partial<ScheduleViewState> | null | undefined,
+): TakeoffWorkspaceSessionState {
+  const next = cloneTakeoffWorkspaceSessionState(state);
+  const id = sanitizeScheduleId(scheduleId);
+  if (!id) return next;
+  next.scheduleViews[id] = cloneScheduleViewState(view);
+  return next;
+}
+
+/** Resets one schedule's session overlays to the saved definition values. */
+export function resetTakeoffWorkspaceScheduleView(
+  state: TakeoffWorkspaceSessionState | Partial<TakeoffWorkspaceSessionState> | null | undefined,
+  scheduleId: unknown,
+): TakeoffWorkspaceSessionState {
+  const next = cloneTakeoffWorkspaceSessionState(state);
+  const id = sanitizeScheduleId(scheduleId);
+  if (id && Object.hasOwn(next.scheduleViews, id)) delete next.scheduleViews[id];
+  return next;
+}
+
+/** Toggles one collapsed group key for a schedule in this session. */
+export function toggleTakeoffWorkspaceCollapsedGroup(
+  state: TakeoffWorkspaceSessionState | Partial<TakeoffWorkspaceSessionState> | null | undefined,
+  scheduleId: unknown,
+  groupKey: unknown,
+): TakeoffWorkspaceSessionState {
+  const next = cloneTakeoffWorkspaceSessionState(state);
+  const id = sanitizeScheduleId(scheduleId);
+  const key = typeof groupKey === "string" ? groupKey.trim() : "";
+  if (!id || !key) return next;
+  const current = ownValue(next.collapsedGroups, id) ?? [];
+  if (current.includes(key)) {
+    const remaining = current.filter((entry) => entry !== key);
+    if (remaining.length) next.collapsedGroups[id] = remaining;
+    else if (Object.hasOwn(next.collapsedGroups, id)) delete next.collapsedGroups[id];
+  } else {
+    next.collapsedGroups[id] = [...current, key];
+  }
+  return next;
+}
+
+/** Applies one Mängdscheman session action without touching the project. */
+export function applyTakeoffScheduleSessionChange(
+  state: TakeoffWorkspaceSessionState | Partial<TakeoffWorkspaceSessionState> | null | undefined,
+  change: TakeoffScheduleSessionChange,
+): TakeoffWorkspaceSessionState {
+  switch (change.type) {
+    case "railSearch":
+      return setTakeoffWorkspaceRailSearch(state, change.search);
+    case "view":
+      return setTakeoffWorkspaceScheduleView(state, change.scheduleId, change.view);
+    case "resetView":
+      return resetTakeoffWorkspaceScheduleView(state, change.scheduleId);
+    case "toggleGroup":
+      return toggleTakeoffWorkspaceCollapsedGroup(state, change.scheduleId, change.groupKey);
+  }
 }

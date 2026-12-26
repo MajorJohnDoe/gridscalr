@@ -40,18 +40,34 @@ export function createKeyCache<T>(max = 24): KeyCache<T> {
 
 const scheduleCache = createKeyCache<ScheduleResult>(24);
 
+function viewOptionsSignature(options: ComputeScheduleOptions): string {
+  const groupBy =
+    options.groupBy === undefined
+      ? ["saved"]
+      : options.groupBy === null
+        ? ["none"]
+        : ["field", options.groupBy];
+  const hidden = [...(options.hiddenColumnIds ?? [])].sort();
+  const fieldFilters = Object.entries(options.fieldFilters ?? {}).sort(([left], [right]) =>
+    left < right ? -1 : left > right ? 1 : 0,
+  );
+  const search = options.search ?? "";
+  return JSON.stringify([groupBy, hidden, fieldFilters, search]);
+}
+
 export function scheduleCacheKey(
   revision: number,
   scheduleId: string,
   options: ComputeScheduleOptions = {},
 ): string {
-  return [
+  return JSON.stringify([
     revision,
     scheduleId,
     currentLocale(),
-    options.limit ?? "",
+    options.limit ?? null,
     filterSignature(options.extra),
-  ].join(":");
+    viewOptionsSignature(options),
+  ]);
 }
 
 /** Cached schedule computation; a new revision or locale computes afresh. */
