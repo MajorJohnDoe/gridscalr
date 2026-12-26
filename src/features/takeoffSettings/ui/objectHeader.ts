@@ -4,24 +4,15 @@ import { t } from "../../../i18n";
 import { helpTip } from "../../helpTip";
 
 /** Shared V5 Objects head, search placement, New object and add row. */
-export function objectHead(
-  layout: "lens" | "settings",
-  searchElement: HTMLElement,
-): { nodes: HTMLElement[]; newButton: HTMLButtonElement } {
+export function objectHead(searchElement: HTMLElement): {
+  nodes: HTMLElement[];
+  newButton: HTMLButtonElement;
+} {
   const newButton = el("button", "d-btn is-small is-primary takeoff-object-new");
   newButton.type = "button";
   newButton.innerHTML = `${icon("plus", 14)}<span>${t("takeoffSettings.objects.newObject")}</span>`;
-  const lead =
-    layout === "lens"
-      ? el("p", "d-lead", t("takeoffSettings.objects.intro"))
-      : el("p", "settings-note d-settings-desc", t("takeoffSettings.objects.settingsIntro"));
+  const lead = el("p", "settings-note d-settings-desc", t("takeoffSettings.objects.settingsIntro"));
   const head = el("div", "d-head-row takeoff-object-head");
-  if (layout === "lens") {
-    const titles = el("div", "takeoff-object-head-text");
-    titles.append(el("h3", "d-section-title", t("takeoffSettings.objects.title")), lead);
-    head.append(titles, newButton);
-    return { nodes: [head], newButton };
-  }
   const title = el("h3", "d-section-title", t("takeoffSettings.objects.title"));
   title.append(helpTip(t("takeoffSettings.objects.title"), t("takeoffDialog.help.objects")));
   const actions = el("div", "d-inline takeoff-object-head-actions");

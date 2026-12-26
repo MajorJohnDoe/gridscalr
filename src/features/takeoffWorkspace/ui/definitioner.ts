@@ -143,7 +143,7 @@ export function createDefinitionerView(options: DefinitionerViewOptions): Defini
           : undefined;
     let sectionRoot: HTMLElement;
     if (section === "objects") {
-      sectionRoot = objectsSection(builderFocus, "settings", rowOnly ? "row" : "name");
+      sectionRoot = objectsSection(builderFocus, rowOnly ? "row" : "name");
     } else if (section === "fields") {
       sectionRoot = fieldsSection(() => options.onReturn());
     } else {

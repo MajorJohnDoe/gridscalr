@@ -129,7 +129,7 @@ export function mountLens(
             : focusSelector?.includes(".category-override-input")
               ? "waste"
               : "name";
-      container.append(focusableHeading(objectsSection(focusId, "lens", focusControl)));
+      container.append(focusableHeading(objectsSection(focusId, focusControl)));
       applyViewOnlyToLens(container, reasonId);
       break;
     }
