@@ -1393,14 +1393,17 @@ try {
     assert.deepEqual(await spacesInspector.locator(".tws-spaces-insp-row-label").allInnerTexts(), [
       "Warehouse floor",
     ]);
-    const pickerToggle = spacesInspector.locator(".tws-spaces-insp-picker-toggle");
-    await pickerToggle.click();
+    await spacesInspector.locator(".tws-spaces-insp-picker-toggle").click();
     const pickerMenu = spacesInspector.locator(".tws-spaces-insp-picker-menu");
-    assert.ok(
-      (await pickerMenu.isVisible()) &&
-        (await pickerMenu.locator(".tws-spaces-insp-option").count()) >= 1,
-      "Link measurement should open the candidate picker",
-    );
+    await pickerMenu.waitFor({ state: "visible" });
+    const box = await pickerMenu.boundingBox();
+    const host = await spacesInspector.boundingBox();
+    assert.ok(box && host, "open picker and inspector should have bounds");
+    assert.ok(box.x >= host.x && box.x + box.width <= host.x + host.width);
+    assert.ok(box.y >= host.y && box.y + box.height <= host.y + host.height);
+    assert.ok(await pickerMenu.evaluate((menu) => menu.scrollWidth <= menu.clientWidth + 1));
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth <= 1));
+    assert.ok((await pickerMenu.locator(".tws-spaces-insp-option").count()) >= 1);
     await page.keyboard.press("Escape");
     assert.equal(await pickerMenu.isHidden(), true, "Escape should close the candidate picker");
     const revisionBeforeDraft = await page.evaluate(() => window.__gridscalr.store.revision);
