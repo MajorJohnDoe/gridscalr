@@ -6,11 +6,12 @@ import { mountQuantities, unmountQuantities } from "../../quantities";
 import type { TakeoffQuantityExportKind } from "../model/order";
 
 /**
- * Beställning host of the takeoff workspace. The center mounts the existing
- * quantities panel and its single state/engine, and the header forwards the
- * three existing quantity report export kinds to the host. The filter rail,
- * inspector/trace and prototype refinements belong to L4b; the empty rail and
- * inspector stay present as hidden mount points until then.
+ * Beställning host of the takeoff workspace. The left rail mounts the existing
+ * production quantity filters into the shared quantities panel state and
+ * engine, and the center mounts its live KPIs, notices and summary table. The
+ * header forwards the three existing quantity report export kinds to the host.
+ * Row selection/trace inspector belongs to L4b1b; the empty inspector stays a
+ * hidden mount point until then.
  */
 
 interface OrderExportAction {
@@ -70,10 +71,22 @@ export function createOrderView(options: OrderViewOptions = {}): OrderView {
   panel.hidden = true;
 
   const label = t("takeoffWorkspace.tab.order");
-  const rail = el("aside", "tws-rail");
-  rail.setAttribute("aria-label", t("takeoffWorkspace.railAria", { view: label }));
+  const rail = el("aside", "tws-rail tws-order-rail") as HTMLElement;
+  rail.setAttribute("aria-label", t("takeoffWorkspace.order.filtersAria"));
   rail.dataset.twsMount = "order-rail";
-  rail.hidden = true;
+  const railPad = el("div", "rail-pad tws-order-rail-pad");
+  const railTitleRow = el("div", "rail-title-row");
+  const railTitle = el("h2", "", t("takeoffWorkspace.order.filtersTitle"));
+  railTitleRow.append(railTitle);
+  const filterHost = el("div", "tws-order-rail-filters");
+  filterHost.dataset.twsMount = "order-rail-filters";
+  railPad.append(
+    railTitleRow,
+    filterHost,
+    el("div", "rail-spacer"),
+    el("p", "rail-note", t("takeoffWorkspace.order.railNote")),
+  );
+  rail.append(railPad);
 
   const center = el("div", "tws-center tws-order-center");
   center.dataset.twsMount = "order-center";
@@ -116,10 +129,12 @@ export function createOrderView(options: OrderViewOptions = {}): OrderView {
   let renderedPage: number | null = null;
 
   const mount = (): void => {
-    mountQuantities(
-      host,
-      options.onShowTakeoffExcluded ? { onShowTakeoffExcluded: options.onShowTakeoffExcluded } : {},
-    );
+    mountQuantities(host, {
+      rail: filterHost,
+      ...(options.onShowTakeoffExcluded
+        ? { onShowTakeoffExcluded: options.onShowTakeoffExcluded }
+        : {}),
+    });
     mounted = true;
     renderedRevision = store.revision;
     renderedPage = store.ui.page;
