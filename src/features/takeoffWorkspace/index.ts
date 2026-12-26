@@ -49,6 +49,7 @@ export {
   createTakeoffWorkspaceSessionState,
   resetTakeoffWorkspaceScheduleView,
   resolveTakeoffWorkspaceScheduleSelection,
+  selectTakeoffWorkspaceRow,
   selectTakeoffWorkspaceRows,
   selectTakeoffWorkspaceSchedule,
   setTakeoffWorkspaceRailSearch,
@@ -60,6 +61,10 @@ export {
   type TakeoffWorkspaceProjectIdentitySource,
   type TakeoffWorkspaceSessionState,
 } from "./model/session";
+export {
+  resolveTakeoffWorkspaceRowSelection,
+  takeoffWorkspaceSelectableRowIds,
+} from "./model/selection";
 export type { ScheduleViewFilterKey, ScheduleViewState } from "../../model/scheduleView";
 export { SCHEDULE_VIEW_MISSING_SPACE } from "../../model/scheduleView";
 export {

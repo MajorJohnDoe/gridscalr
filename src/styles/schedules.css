@@ -258,24 +258,27 @@
   font-variant-numeric: tabular-nums;
 }
 
-.schedules-row-link {
-  max-width: 100%;
-  min-height: 24px;
-  margin-block: -4px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--accent-strong);
-  font: inherit;
-  text-align: left;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.schedules-table tbody tr.schedules-row.is-interactive {
+  height: 24px;
   cursor: pointer;
 }
 
-.schedules-row-link:hover {
-  text-decoration: underline;
+.schedules-table tbody tr.schedules-row.is-interactive:hover {
+  background: var(--dialog-hover);
+}
+
+.schedules-table tbody tr.schedules-row.is-selected,
+.schedules-table tbody tr.schedules-row.is-selected:hover {
+  background: var(--dialog-accent-soft);
+}
+
+.schedules-table tbody tr.schedules-row.is-selected td:first-child {
+  box-shadow: inset 2px 0 0 var(--dialog-accent);
+}
+
+.schedules-table tbody tr.schedules-row.is-interactive:focus-visible {
+  outline: 2px solid var(--dialog-accent);
+  outline-offset: -2px;
 }
 
 .schedules-group-row td {

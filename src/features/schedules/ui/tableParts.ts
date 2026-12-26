@@ -12,8 +12,9 @@ import { expandedDisplayTotals } from "./panelTotals";
 
 /**
  * Table pieces shared by the live panel and the builder preview, so the two
- * cannot drift. Headers are real `th` cells, group rows name their subtotal and
- * a row that can be revealed carries a real button instead of a clickable `tr`.
+ * cannot drift. Headers are real `th` cells and group rows name their subtotal.
+ * Interactive workspace rows are focusable table rows with `aria-selected`;
+ * dock and builder previews pass no interaction options and stay read-only.
  */
 
 export function scheduleCaption(text: string): HTMLTableCaptionElement {
@@ -40,39 +41,76 @@ function cellText(cell: ScheduleRow["cells"][number] | undefined): string {
   return cell?.text ?? "";
 }
 
-function firstCell(
-  row: ScheduleRow,
-  columns: readonly ScheduleColumnView[],
-  onNavigate?: (row: ScheduleRow) => void,
-): HTMLTableCellElement {
-  const cell = el("td", "schedules-first-cell");
-  const text = cellText(row.cells[0]);
-  if (onNavigate) {
-    const button = el("button", "schedules-row-link", text || t("schedules.table.reveal"));
-    button.type = "button";
-    button.title = text || t("schedules.table.reveal");
-    button.addEventListener("click", () => onNavigate(row));
-    cell.append(button);
-  } else {
-    cell.textContent = text;
-  }
+function firstCell(row: ScheduleRow, columns: readonly ScheduleColumnView[]): HTMLTableCellElement {
+  const cell = el("td", "schedules-first-cell", cellText(row.cells[0]));
   if (columns[0]?.invalid) cell.classList.add("is-invalid");
   return cell;
+}
+
+export interface ScheduleRowInteraction {
+  selected?: boolean;
+  /** Single click, Enter or Space selects the row only (no navigation). */
+  onSelect?: () => void;
+  /** Double-click activates the row using the existing navigation target. */
+  onActivate?: () => void;
+}
+
+function isControlTarget(target: EventTarget | null): boolean {
+  return target instanceof Element && Boolean(target.closest("button, a, input, select, textarea"));
+}
+
+function applyRowInteraction(
+  element: HTMLTableRowElement,
+  row: ScheduleRow,
+  options: ScheduleRowInteraction,
+): void {
+  const selectable = Boolean(options.onSelect || options.onActivate);
+  if (!selectable) return;
+  element.classList.add("is-interactive");
+  if (options.selected) element.classList.add("is-selected");
+  element.dataset.rowId = row.rowId;
+  element.tabIndex = 0;
+  element.setAttribute("role", "row");
+  element.setAttribute("aria-selected", String(Boolean(options.selected)));
+  if (options.onSelect) {
+    const select = (): void => {
+      element.focus({ preventScroll: true });
+      options.onSelect?.();
+    };
+    element.addEventListener("click", (event) => {
+      if (isControlTarget(event.target)) return;
+      select();
+    });
+    element.addEventListener("keydown", (event) => {
+      if (event.target !== element) return;
+      if (event.key !== "Enter" && event.key !== " " && event.key !== "Spacebar") return;
+      event.preventDefault();
+      select();
+    });
+  }
+  if (options.onActivate) {
+    element.addEventListener("dblclick", (event) => {
+      if (isControlTarget(event.target)) return;
+      event.preventDefault();
+      options.onActivate?.();
+    });
+  }
 }
 
 export function scheduleRowElement(
   row: ScheduleRow,
   columns: readonly ScheduleColumnView[],
-  onNavigate?: (row: ScheduleRow) => void,
+  options: ScheduleRowInteraction = {},
 ): HTMLTableRowElement {
   const element = el("tr", "schedules-row");
-  element.append(firstCell(row, columns, onNavigate));
+  element.append(firstCell(row, columns));
   for (let index = 1; index < columns.length; index += 1) {
     const cell = el("td", columns[index].numeric ? "is-numeric" : "");
     cell.textContent = cellText(row.cells[index]);
     if (columns[index].invalid) cell.classList.add("is-invalid");
     element.append(cell);
   }
+  applyRowInteraction(element, row, options);
   return element;
 }
 

@@ -219,7 +219,9 @@ describe("takeoff workspace controller", () => {
       refs.takeoffWorkspaceHost.querySelector<HTMLElement>('[data-tws-view="schedules"]')!;
     expect(openTakeoffWorkspace()).toBe(true);
     expect(closed()).toEqual([true, false]);
-    view().querySelector<HTMLButtonElement>(".schedules-row-link")!.click();
+    const row = view().querySelector<HTMLElement>(".schedules-row[data-row-id]")!;
+    expect(row.classList.contains("is-selected")).toBe(true);
+    row.dispatchEvent(new MouseEvent("dblclick", { bubbles: true, cancelable: true }));
     expect(calls).toEqual([
       [
         "item",
@@ -235,7 +237,9 @@ describe("takeoff workspace controller", () => {
     refs.takeoffWorkspaceHost
       .querySelector<HTMLButtonElement>('[data-schedule-id="sched_spaces"]')!
       .click();
-    view().querySelector<HTMLButtonElement>(".schedules-row-link")!.click();
+    view()
+      .querySelector<HTMLElement>(".schedules-row[data-row-id]")!
+      .dispatchEvent(new MouseEvent("dblclick", { bubbles: true, cancelable: true }));
     expect(calls[1]).toEqual(["page", [1], true, true, false]);
     expect(closed()).toEqual([false, true]);
   });

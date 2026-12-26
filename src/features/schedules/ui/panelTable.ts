@@ -51,8 +51,14 @@ export interface PanelTableOptions {
   entries: readonly ScheduleDisplayEntry[];
   totals: readonly ScheduleTotalValue[];
   caption: string;
-  onNavigate?: (row: ScheduleRow) => void;
+  /** Session-selected data row id (workspace table only). */
+  selectedRowId?: string | null;
+  /** Single click, Enter or Space selects a data row without navigating. */
+  onSelectRow?: (row: ScheduleRow) => void;
+  /** Double-click activates a data row using the existing navigation target. */
+  onActivateRow?: (row: ScheduleRow) => void;
   previousScroll?: number;
+  previousScrollLeft?: number;
   /** Empty-state text when the entries are empty. */
   emptyText?: string;
   /** Every result row, for the per-unit footer split; entries are a fallback. */
@@ -74,7 +80,7 @@ function spacer(columnCount: number, height: number): HTMLTableRowElement {
 }
 
 export function panelTable(options: PanelTableOptions): HTMLElement {
-  const { totals, onNavigate } = options;
+  const { totals } = options;
   let entries = [...options.entries];
   if (options.collapsedGroups) {
     const visible: ScheduleDisplayEntry[] = [];
@@ -142,6 +148,18 @@ export function panelTable(options: PanelTableOptions): HTMLElement {
   let frame = 0;
   let renderedStart = -1;
   let renderedEnd = -1;
+  let selectedRowId = options.selectedRowId ?? null;
+  const renderedRows = new Map<string, HTMLTableRowElement>();
+
+  const selectRow = (row: ScheduleRow): void => {
+    selectedRowId = row.rowId;
+    for (const [id, rowElement] of renderedRows) {
+      const selected = id === row.rowId;
+      rowElement.classList.toggle("is-selected", selected);
+      rowElement.setAttribute("aria-selected", String(selected));
+    }
+    options.onSelectRow?.(row);
+  };
 
   const renderWindow = () => {
     const scrollTop = wrap.scrollTop;
@@ -151,6 +169,7 @@ export function panelTable(options: PanelTableOptions): HTMLElement {
     renderedStart = start;
     renderedEnd = end;
     clear(tbody);
+    renderedRows.clear();
     if (start > 0) tbody.append(spacer(columnCount, start * SCHEDULE_ROW_HEIGHT));
     for (const entry of entries.slice(start, end)) {
       if (entry.type === "group") {
@@ -164,7 +183,14 @@ export function panelTable(options: PanelTableOptions): HTMLElement {
         groupRow.dataset.groupKey = entry.group.key;
         tbody.append(groupRow);
       } else {
-        tbody.append(scheduleRowElement(displayRow(entry.row), columns, onNavigate));
+        const sourceRow = entry.row;
+        const rowElement = scheduleRowElement(displayRow(sourceRow), columns, {
+          selected: sourceRow.rowId === selectedRowId,
+          onSelect: options.onSelectRow ? () => selectRow(sourceRow) : undefined,
+          onActivate: options.onActivateRow ? () => options.onActivateRow?.(sourceRow) : undefined,
+        });
+        renderedRows.set(sourceRow.rowId, rowElement);
+        tbody.append(rowElement);
       }
     }
     if (end < entries.length) {
@@ -185,8 +211,9 @@ export function panelTable(options: PanelTableOptions): HTMLElement {
     },
     { passive: true },
   );
-  renderWindow();
   if (options.previousScroll) wrap.scrollTop = options.previousScroll;
+  if (options.previousScrollLeft) wrap.scrollLeft = options.previousScrollLeft;
+  renderWindow();
   requestAnimationFrame(renderWindow);
   return wrap;
 }

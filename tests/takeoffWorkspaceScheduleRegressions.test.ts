@@ -84,7 +84,7 @@ describe("Mängdscheman view regression guards", () => {
     boxes[2].click();
     expect(headers().map((cell) => cell.textContent)).toEqual([t("schedules.field.category")]);
     expect(rows()).toHaveLength(1);
-    expect(view().querySelector(".schedules-row-link")).toBeTruthy();
+    expect(view().querySelector(".schedules-row[data-row-id]")).toBeTruthy();
 
     boxes[1].click();
     expect(boxes[1].checked).toBe(true);

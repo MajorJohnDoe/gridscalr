@@ -203,7 +203,9 @@ export function selectTakeoffWorkspaceSchedule(
   scheduleId: unknown,
 ): TakeoffWorkspaceSessionState {
   const next = cloneTakeoffWorkspaceSessionState(state);
-  next.selectedScheduleId = sanitizeScheduleId(scheduleId);
+  const id = sanitizeScheduleId(scheduleId);
+  if (next.selectedScheduleId !== id) next.selectedRowIds = [];
+  next.selectedScheduleId = id;
   return next;
 }
 
@@ -238,12 +240,30 @@ export function selectTakeoffWorkspaceRows(
   return next;
 }
 
+/**
+ * Selects one row of the active schedule, or clears the row selection. A stale
+ * schedule id never changes the selection.
+ */
+export function selectTakeoffWorkspaceRow(
+  state: TakeoffWorkspaceSessionState | Partial<TakeoffWorkspaceSessionState> | null | undefined,
+  scheduleId: unknown,
+  rowId: unknown,
+): TakeoffWorkspaceSessionState {
+  const next = cloneTakeoffWorkspaceSessionState(state);
+  const schedule = sanitizeScheduleId(scheduleId);
+  if (!schedule || next.selectedScheduleId !== schedule) return next;
+  const row = typeof rowId === "string" ? rowId.trim() : "";
+  next.selectedRowIds = row ? [row] : [];
+  return next;
+}
+
 /** Session UI action forwarded from Mängdscheman to the controller. */
 export type TakeoffScheduleSessionChange =
   | { type: "railSearch"; search: string }
   | { type: "view"; scheduleId: string; view: ScheduleViewState }
   | { type: "resetView"; scheduleId: string }
-  | { type: "toggleGroup"; scheduleId: string; groupKey: string };
+  | { type: "toggleGroup"; scheduleId: string; groupKey: string }
+  | { type: "selectRow"; scheduleId: string; rowId: string | null };
 
 /** Session-only rail search; never persisted or written to the project. */
 export function setTakeoffWorkspaceRailSearch(
@@ -314,5 +334,7 @@ export function applyTakeoffScheduleSessionChange(
       return resetTakeoffWorkspaceScheduleView(state, change.scheduleId);
     case "toggleGroup":
       return toggleTakeoffWorkspaceCollapsedGroup(state, change.scheduleId, change.groupKey);
+    case "selectRow":
+      return selectTakeoffWorkspaceRow(state, change.scheduleId, change.rowId);
   }
 }
