@@ -306,6 +306,148 @@
   line-height: 1.5;
   text-align: center;
 }
+/* ---------- Row space link picker (L4a3) ---------- */
+.tws-sched-inspector .tws-space-link-picker {
+  position: relative;
+  display: block;
+  margin-top: 6px;
+}
+.tws-sched-inspector .tws-space-link-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+.tws-sched-inspector .tws-space-link-toggle-icon {
+  display: inline-flex;
+  flex: none;
+}
+.tws-sched-inspector .tws-space-link-toggle-icon .icon {
+  width: 14px;
+  height: 14px;
+}
+.tws-sched-inspector .tws-space-link-reason {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+.tws-sched-inspector .tws-space-link-menu {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 0;
+  width: min(252px, calc(100vw - 40px));
+  max-height: 260px;
+  overflow: auto;
+  padding: 5px;
+  border: 1px solid var(--dialog-border-strong);
+  border-radius: var(--radius-card);
+  background: var(--dialog-pop);
+  box-shadow: var(--dialog-shadow);
+  z-index: 75;
+}
+.tws-sched-inspector .tws-space-link-menu[hidden] {
+  display: none;
+}
+.tws-sched-inspector .tws-space-link-menu .pick-title {
+  padding: 2px 7px 5px;
+  color: var(--dialog-text-3);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.tws-sched-inspector .tws-space-link-option {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 7px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--dialog-text-2);
+  font-family: inherit;
+  font-size: 11px;
+  text-align: left;
+  cursor: pointer;
+}
+.tws-sched-inspector .tws-space-link-option:hover,
+.tws-sched-inspector .tws-space-link-option:focus-visible {
+  background: var(--dialog-hover);
+  color: var(--dialog-text);
+}
+.tws-sched-inspector .tws-space-link-option[aria-current="true"] {
+  background: var(--dialog-accent-soft);
+  color: var(--dialog-text);
+}
+.tws-sched-inspector .tws-space-link-option-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  text-align: left;
+}
+.tws-sched-inspector .tws-space-link-option-icon {
+  display: inline-flex;
+  flex: none;
+  margin-top: 1px;
+  color: var(--dialog-text-3);
+}
+.tws-sched-inspector .tws-space-link-option-icon .icon {
+  width: 14px;
+  height: 14px;
+}
+.tws-sched-inspector .tws-space-link-option-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.tws-sched-inspector .tws-space-link-option-label {
+  color: var(--dialog-text-2);
+  font-size: 11px;
+  font-weight: 550;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.tws-sched-inspector .tws-space-link-option[aria-current="true"] .tws-space-link-option-label {
+  color: var(--dialog-text);
+}
+.tws-sched-inspector .tws-space-link-option-context {
+  color: var(--dialog-text-3);
+  font-size: 10px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.tws-sched-inspector .tws-space-link-current {
+  flex: 0 0 auto;
+  color: var(--dialog-accent);
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.tws-sched-inspector .tws-space-link-option.is-unlink {
+  margin-top: 3px;
+  border-top: 1px solid var(--dialog-border);
+  border-radius: 0 0 var(--radius-control) var(--radius-control);
+}
+.tws-sched-inspector .tws-space-link-option.is-unlink .tws-space-link-option-icon {
+  color: var(--dialog-warn);
+}
+.tws-sched-inspector .tws-space-link-empty {
+  margin: 4px 7px 6px;
+  color: var(--dialog-text-3);
+  font-size: 10.5px;
+  line-height: 1.45;
+}
 @media (max-width: 1439px) {
   .tws-sched-inspector .kv {
     grid-template-columns: 78px minmax(0, 1fr);

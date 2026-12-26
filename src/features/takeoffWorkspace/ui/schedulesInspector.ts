@@ -20,6 +20,7 @@ import {
 } from "./underlagCopy";
 import { underlagNoticeLines, underlagSpaceAreaSummary } from "./underlagNotices";
 import { renderUnderlagActions, type UnderlagActionHandlers } from "./underlagActions";
+import { disposeSpaceLinkPicker, renderSpaceLinkPicker } from "./spaceLinkPicker";
 import type { TakeoffRowUnderlag, TakeoffRowUnderlagExcludedGroup } from "../model/underlag";
 
 /**
@@ -35,9 +36,12 @@ export interface SchedulesInspectorState {
   view?: ResolvedScheduleView | Partial<ScheduleViewState> | null;
   result?: ScheduleResult | null;
   rowId: string | null;
+  readOnly?: boolean;
+  reasonId?: string;
   onReveal?: UnderlagActionHandlers["onReveal"];
   onOpenProperties?: UnderlagActionHandlers["onOpenProperties"];
   onOpenSpace?: UnderlagActionHandlers["onOpenSpace"];
+  onRowSpaceLink?: (rowId: string, targetSpaceId: string | null) => void;
 }
 
 function appendEmpty(container: HTMLElement, text: string): void {
@@ -203,6 +207,7 @@ export function renderSchedulesInspector(
   container: HTMLElement,
   state: SchedulesInspectorState,
 ): void {
+  disposeSpaceLinkPicker(container);
   clear(container);
   container.append(
     el("div", "insp-overline tws-underlag-overline", t("takeoffWorkspace.help.rowTrace")),
@@ -244,9 +249,27 @@ export function renderSchedulesInspector(
   appendExcluded(container, underlag);
   appendSpaceArea(container, underlag);
   renderUnderlagActions(container, underlag, {
-    onReveal: state.onReveal,
-    onOpenProperties: state.onOpenProperties,
-    onOpenSpace: state.onOpenSpace,
+    onReveal: (target) => {
+      disposeSpaceLinkPicker(container);
+      state.onReveal?.(target);
+    },
+    onOpenProperties: (target) => {
+      disposeSpaceLinkPicker(container);
+      state.onOpenProperties?.(target);
+    },
+    onOpenSpace: (target) => {
+      disposeSpaceLinkPicker(container);
+      state.onOpenSpace?.(target);
+    },
+  });
+  renderSpaceLinkPicker(container, {
+    project: state.project,
+    source: underlag.source,
+    link: underlag.link,
+    rowId: underlag.rowId,
+    readOnly: state.readOnly,
+    reasonId: state.reasonId,
+    onChoose: state.onRowSpaceLink,
   });
   container.append(
     el("p", "insp-footnote tws-underlag-footnote", underlagFootnote(underlag.source)),

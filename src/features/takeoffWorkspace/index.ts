@@ -94,6 +94,19 @@ export {
 } from "./model/underlagActions";
 export type * from "./model/underlag";
 export {
+  applyTakeoffRowSpaceLink,
+  applyTakeoffRowSpaceLinkPlan,
+  planTakeoffRowSpaceLink,
+  takeoffRowSpaceLinkControl,
+  takeoffRowSpaceLinkOptions,
+  type TakeoffRowSpaceLinkApplyOutcome,
+  type TakeoffRowSpaceLinkControl,
+  type TakeoffRowSpaceLinkInput,
+  type TakeoffRowSpaceLinkPlan,
+  type TakeoffRowSpaceLinkRefusalReason,
+  type TakeoffSpaceLinkOption,
+} from "./model/underlagSpaceLink";
+export {
   attachTakeoffWorkspace,
   closeTakeoffWorkspace,
   isTakeoffWorkspaceOpen,
