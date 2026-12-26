@@ -21,7 +21,11 @@ export type {
   SpacesRegisterOptions,
 } from "./ui";
 export type { SpaceFormOptions } from "./ui/form";
-export type { RoomTextResult, SpaceDraftApplyResult } from "./ui/registerActions";
+export type {
+  RoomTextResult,
+  SpaceDraftApplyFailure,
+  SpaceDraftApplyResult,
+} from "./ui/registerActions";
 export {
   canReparent,
   createRoomsFromText,

@@ -5,6 +5,7 @@ import {
   createSpace,
   emptySpaceDraft,
   openSpacesDialog,
+  saveSpaceDraft,
   spaceDraftFor,
 } from "../src/features/spaces";
 import { createField as createCustomField, emptyFieldDraft } from "../src/features/fields";
@@ -678,11 +679,13 @@ describe("space register", () => {
       name: "Hall",
       kind: "room",
     });
+    expect(created.applied).toBe(true);
     expect(created.problems).toEqual([]);
     expect(created.space).toMatchObject({ name: "Hall", kind: "room" });
     expect(store.revision).toBe(revision + 1);
 
     const updated = applySpaceDraft({ ...spaceDraftFor(kitchen), name: "Store" });
+    expect(updated.applied).toBe(true);
     expect(updated.problems).toEqual([]);
     expect(updated.space?.id).toBe(kitchen.id);
     expect(
@@ -696,15 +699,45 @@ describe("space register", () => {
       id: "space_missing",
       name: "Gone",
     });
-    expect(stale).toEqual({ problems: [{ code: "spaceNotFound" }] });
+    expect(stale).toEqual({ applied: false, problems: [{ code: "spaceNotFound" }] });
     expect(store.revision).toBe(staleRevision);
 
     const invalid = applySpaceDraft({
       ...emptySpaceDraft(store.project!.spaces),
       name: " ",
     });
-    expect(invalid.problems).toEqual([{ code: "missingSpaceName", property: "name" }]);
+    expect(invalid).toEqual({
+      applied: false,
+      problems: [{ code: "missingSpaceName", property: "name" }],
+    });
     expect(store.revision).toBe(staleRevision);
+  });
+
+  it("refuses applySpaceDraft in view-only with an explicit non-success result", () => {
+    const project = makeProject();
+    addSpace(project, "Kitchen", "room");
+    store.setProject(project, null);
+    store.setReadOnly(true);
+    try {
+      const before = {
+        revision: store.revision,
+        canUndo: store.canUndo,
+        dirty: store.dirty,
+        project: JSON.stringify(store.project),
+      };
+      const draft = { ...emptySpaceDraft(project.spaces, { kind: "room" }), name: "Attic" };
+      const result = applySpaceDraft(draft);
+      expect(result).toEqual({ applied: false, failure: "viewOnly", problems: [] });
+      expect(result.space).toBeUndefined();
+      expect(saveSpaceDraft(draft)).toEqual([]);
+      expect(store.revision).toBe(before.revision);
+      expect(store.canUndo).toBe(before.canUndo);
+      expect(store.dirty).toBe(before.dirty);
+      expect(store.project?.spaces).toHaveLength(1);
+      expect(JSON.stringify(store.project)).toBe(before.project);
+    } finally {
+      store.setReadOnly(false);
+    }
   });
 
   it("disables mutations in read-only while keeping edit and reveal available", async () => {

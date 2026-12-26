@@ -95,7 +95,12 @@ export function unlinkSpaceSelection(space: Space): boolean {
   toast(t("spaces.unlinkDone", { count: unlinked }), "success");
   return true;
 }
+export type SpaceDraftApplyFailure = "viewOnly";
+
 export interface SpaceDraftApplyResult {
+  /** True only when this call created or updated a space. */
+  applied: boolean;
+  failure?: SpaceDraftApplyFailure;
   problems: SpaceProblem[];
   /** Created or updated space when the draft was applied. */
   space?: Space;
@@ -105,24 +110,30 @@ export interface SpaceDraftApplyResult {
  * Validates and applies one space draft in a single caller-owned mutation.
  * An existing space is revalidated by stable id before anything is written, so
  * a stale draft never adds an empty undo step or writes to a deleted entity.
+ * View-only is refused explicitly and never looks like a successful no-op.
  */
 export function applySpaceDraft(draft: SpaceDraft): SpaceDraftApplyResult {
   const current = store.project;
-  if (!current) return { problems: [{ code: "spaceNotFound" }] };
+  if (!current) return { applied: false, problems: [{ code: "spaceNotFound" }] };
+  if (store.readOnly) return { applied: false, failure: "viewOnly", problems: [] };
   if (draft.id && !current.spaces.some((space) => space.id === draft.id)) {
-    return { problems: [{ code: "spaceNotFound" }] };
+    return { applied: false, problems: [{ code: "spaceNotFound" }] };
   }
   // A rejected save must not create an undo step or mark the project dirty.
   const problems = validateSpaceDraft(current, draft);
-  if (problems.length) return { problems };
-  let applied: SpaceProblem[] = [];
+  if (problems.length) return { applied: false, problems };
+  let appliedProblems: SpaceProblem[] = [];
   let space: Space | undefined;
   store.mutate((project) => {
     const result = draft.id ? updateSpace(project, draft) : createSpace(project, draft);
-    applied = result.problems;
+    appliedProblems = result.problems;
     space = result.space;
   }, "change");
-  return { problems: applied, ...(space ? { space } : {}) };
+  return {
+    applied: Boolean(space) && appliedProblems.length === 0,
+    problems: appliedProblems,
+    ...(space ? { space } : {}),
+  };
 }
 
 export function saveSpaceDraft(draft: SpaceDraft): SpaceProblem[] {
