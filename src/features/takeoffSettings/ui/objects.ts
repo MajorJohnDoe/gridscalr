@@ -24,15 +24,11 @@ import {
   type ObjectKindFilter,
 } from "../model";
 
-/** Shared V5 Objects view for the Mängd lens (5 columns) and settings tab (6). */
+/** Shared V5 Objects view: one canonical 6-column table on every surface. */
 
 let sectionSequence = 0;
 
-export function objectsSection(
-  focusId?: string,
-  layout: "lens" | "settings" = "settings",
-  focusControl = "name",
-): HTMLElement {
+export function objectsSection(focusId?: string, focusControl = "name"): HTMLElement {
   const root = el("section", "settings-section d-settings-section takeoff-objects");
   const idPrefix = `takeoff-objects-${++sectionSequence}`;
   const editing = new Set<string>();
@@ -79,13 +75,12 @@ export function objectsSection(
     }
   };
 
-  const { nodes, newButton } = objectHead(layout, searchControl.element);
+  const { nodes, newButton } = objectHead(searchControl.element);
   root.append(...nodes);
   const { add, addName, addKind, addButton, setAddOpen } = objectAddForm(idPrefix, newButton);
   root.append(add);
 
   const toolbar = el("div", "takeoff-object-toolbar d-inline");
-  if (layout === "lens") toolbar.append(searchControl.element);
   toolbar.append(segment.element);
   root.append(toolbar);
 
@@ -94,17 +89,14 @@ export function objectsSection(
 
   const tableWrap = el("div", "takeoff-object-table-wrap d-table-wrap");
   const table = el("table", "takeoff-object-table d-table");
-  const columnKeys =
-    layout === "settings"
-      ? ([
-          "nameColumn",
-          "kindColumn",
-          "unitColumn",
-          "standardColumn",
-          "usageColumn",
-          "actionsColumn",
-        ] as const)
-      : (["nameColumn", "kindColumn", "standardColumn", "appliesColumn", "actionsColumn"] as const);
+  const columnKeys = [
+    "nameColumn",
+    "kindColumn",
+    "unitColumn",
+    "standardColumn",
+    "usageColumn",
+    "actionsColumn",
+  ] as const;
   const columns = columnKeys.length;
   const headRow = el("tr");
   for (const key of columnKeys) {
@@ -170,7 +162,6 @@ export function objectsSection(
     else editing.delete(id);
   };
   const install = {
-    layout,
     idPrefix,
     editing: (id: string) => editing.has(id),
     onEditingChange,

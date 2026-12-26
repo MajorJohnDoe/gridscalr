@@ -20,12 +20,11 @@ import { t } from "../../i18n";
 /**
  * The counted-object rows of the shared V5 Objects view. The rules stay in
  * `src/model/countTypes.ts`; this module owns only the row presentation for
- * the 5-column Mängd lens and 6-column settings tab, so both mount the same
+ * the canonical 6-column Objects table, so every surface mounts the same
  * editor and aria labels.
  */
 
 export interface CountTypeRowOptions {
-  layout: "lens" | "settings";
   idPrefix: string;
   editing: (id: string) => boolean;
   onEditingChange: (id: string, open: boolean) => void;
@@ -167,7 +166,7 @@ function actionsCell(
 export function countTypeObjectRows(options: CountTypeRowOptions): HTMLTableRowElement[] {
   const project = store.project;
   if (!project) return [];
-  const columns = options.layout === "settings" ? 6 : 5;
+  const columns = 6;
   return project.countTypes.flatMap((type) => {
     const label = countTypeLabel(project, type.id);
     if (options.nameMatches && !options.nameMatches(label)) return [];
@@ -176,25 +175,14 @@ export function countTypeObjectRows(options: CountTypeRowOptions): HTMLTableRowE
     const labels = options.appliesTo(type.id);
 
     const meta: HTMLElement[] = [];
-    if (options.layout === "lens") {
-      const status = builtIn
-        ? usage > 0
-          ? t("countTypeUi.builtInUsage", { count: usage })
-          : t("countTypeUi.builtIn")
-        : usage > 0
-          ? t("countTypeUi.usage", { count: usage })
-          : t("countTypeUi.unused");
-      meta.push(el("span", "", `${t("takeoffSettings.objects.countTypeKind")} · ${status}`));
-    } else {
-      if (builtIn) meta.push(el("span", "", t("countTypeUi.builtIn")));
-      meta.push(
-        el(
-          "span",
-          "takeoff-object-applies",
-          labels.length ? labels.join(", ") : t("takeoffSettings.objects.appliesAll"),
-        ),
-      );
-    }
+    if (builtIn) meta.push(el("span", "", t("countTypeUi.builtIn")));
+    meta.push(
+      el(
+        "span",
+        "takeoff-object-applies",
+        labels.length ? labels.join(", ") : t("takeoffSettings.objects.appliesAll"),
+      ),
+    );
 
     const row = el("tr", "takeoff-object-row takeoff-object-counted");
     row.dataset.objectId = type.id;
@@ -215,15 +203,7 @@ export function countTypeObjectRows(options: CountTypeRowOptions): HTMLTableRowE
 
     const kindCell = el("td", "takeoff-object-kind");
     kindCell.append(
-      el(
-        "span",
-        "d-pill takeoff-object-type",
-        t(
-          options.layout === "settings"
-            ? "takeoffSettings.objects.countTypeKind"
-            : "takeoffSettings.objects.counted",
-        ),
-      ),
+      el("span", "d-pill takeoff-object-type", t("takeoffSettings.objects.countTypeKind")),
     );
 
     const standardCell = el("td", "takeoff-object-standard");
@@ -232,31 +212,19 @@ export function countTypeObjectRows(options: CountTypeRowOptions): HTMLTableRowE
       el("span", "takeoff-object-standard-hint", t("takeoffSettings.objects.piecesHint")),
     );
 
-    const cells: HTMLElement[] = [nameCell, kindCell];
-    if (options.layout === "settings") {
-      cells.push(
-        el("td", "takeoff-object-unit", t("unit.pcs")),
-        standardCell,
-        el(
-          "td",
-          "takeoff-object-usage",
-          usage > 0 ? t("countTypeUi.usage", { count: usage }) : t("countTypeUi.unused"),
-        ),
-      );
-    } else {
-      cells.push(
-        standardCell,
-        el(
-          "td",
-          "takeoff-object-applies",
-          labels.length ? labels.join(", ") : t("takeoffSettings.objects.appliesAll"),
-        ),
-      );
-    }
-
     const editRowElement = editRow(type, label, builtIn, options, columns);
-    cells.push(actionsCell(type, label, editRowElement, options));
-    row.append(...cells);
+    row.append(
+      nameCell,
+      kindCell,
+      el("td", "takeoff-object-unit", t("unit.pcs")),
+      standardCell,
+      el(
+        "td",
+        "takeoff-object-usage",
+        usage > 0 ? t("countTypeUi.usage", { count: usage }) : t("countTypeUi.unused"),
+      ),
+      actionsCell(type, label, editRowElement, options),
+    );
     return [row, editRowElement];
   });
 }

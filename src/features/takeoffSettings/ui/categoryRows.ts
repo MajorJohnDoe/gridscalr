@@ -10,10 +10,9 @@ import { toast } from "../../../ui/toast";
 import { t } from "../../../i18n";
 import { effectiveRounding, effectiveWaste } from "../model";
 
-/** Shared V5 measured-object rows for the 5-column lens and 6-column settings tab. */
+/** Shared V5 measured-object rows for the canonical 6-column Objects table. */
 
 export interface CategoryRowOptions {
-  layout: "lens" | "settings";
   idPrefix: string;
   editing: (id: string) => boolean;
   onEditingChange: (id: string, open: boolean) => void;
@@ -239,50 +238,30 @@ function actionsCell(
 export function categoryObjectRows(options: CategoryRowOptions): HTMLTableRowElement[] {
   const project = store.project;
   if (!project) return [];
-  const columns = options.layout === "settings" ? 6 : 5;
+  const columns = 6;
   return project.categories.flatMap((category, index) => {
     if (options.nameMatches && !options.nameMatches(category.name)) return [];
     const usage = store.categoryItemCount(category.id);
     const isDefault = project.settings.quantity.defaultCategoryId === category.id;
     const labels = options.appliesTo(category.id);
     const meta: HTMLElement[] = [];
-    if (options.layout === "lens") {
-      const status = isDefault
-        ? usage > 0
-          ? t("category.defaultWithCount", { count: usage })
-          : t("category.defaultLabel")
-        : usage > 0
-          ? t("category.usage", { count: usage })
-          : t("category.unused");
-      meta.push(el("span", "", `${t("takeoffSettings.objects.categoryKind")} · ${status}`));
-    } else {
-      if (isDefault) meta.push(el("span", "", t("category.defaultLabel")));
-      meta.push(
-        el(
-          "span",
-          "takeoff-object-applies",
-          labels.length ? labels.join(", ") : t("takeoffSettings.objects.appliesAll"),
-        ),
-      );
-    }
+    if (isDefault) meta.push(el("span", "", t("category.defaultLabel")));
+    meta.push(
+      el(
+        "span",
+        "takeoff-object-applies",
+        labels.length ? labels.join(", ") : t("takeoffSettings.objects.appliesAll"),
+      ),
+    );
 
     const row = el("tr", "takeoff-object-row takeoff-object-measured");
     row.dataset.objectId = category.id;
     row.dataset.objectKind = "measured";
     const nameCell = objectNameCell(category, meta);
     const kindCell = el("td", "takeoff-object-kind");
-    const pill = el(
-      "span",
-      options.layout === "lens"
-        ? "d-pill takeoff-object-type is-accent"
-        : "d-pill takeoff-object-type",
-      t(
-        options.layout === "lens"
-          ? "takeoffSettings.objects.measured"
-          : "takeoffSettings.objects.categoryKind",
-      ),
+    kindCell.append(
+      el("span", "d-pill takeoff-object-type", t("takeoffSettings.objects.categoryKind")),
     );
-    kindCell.append(pill);
 
     const waste = formatNumber(effectiveWaste(category, project.settings.quantity), 1);
     const rounding = formatNumber(effectiveRounding(category, project.settings.quantity), 2);
@@ -295,32 +274,20 @@ export function categoryObjectRows(options: CategoryRowOptions): HTMLTableRowEle
       ),
     );
 
-    const cells: HTMLElement[] = [nameCell, kindCell];
-    if (options.layout === "settings") {
-      const unitCell = el(
-        "td",
-        "takeoff-object-unit",
-        `${project.settings.lengthUnit} · ${unitLabel(project.settings.areaUnit)}`,
-      );
-      const usageCell = el(
-        "td",
-        "takeoff-object-usage",
-        usage > 0 ? t("category.usage", { count: usage }) : t("category.unused"),
-      );
-      cells.push(unitCell, standardCell, usageCell);
-    } else {
-      const appliesCell = el(
-        "td",
-        "takeoff-object-applies",
-        labels.length ? labels.join(", ") : t("takeoffSettings.objects.appliesAll"),
-      );
-      cells.push(standardCell, appliesCell);
-    }
+    const unitCell = el(
+      "td",
+      "takeoff-object-unit",
+      `${project.settings.lengthUnit} · ${unitLabel(project.settings.areaUnit)}`,
+    );
+    const usageCell = el(
+      "td",
+      "takeoff-object-usage",
+      usage > 0 ? t("category.usage", { count: usage }) : t("category.unused"),
+    );
 
     const editRowElement = editRow(category, options, columns);
     const actions = actionsCell(category, index, options, editRowElement);
-    cells.push(actions);
-    row.append(...cells);
+    row.append(nameCell, kindCell, unitCell, standardCell, usageCell, actions);
     return [row, editRowElement];
   });
 }

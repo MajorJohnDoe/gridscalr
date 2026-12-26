@@ -158,16 +158,20 @@ describe("takeoff dialog lenses", () => {
       [...modal().querySelectorAll(".takeoff-object-table thead th")].map(
         (node) => node.textContent,
       ),
-    ).toEqual(["Object", "Type", "Standard", "Applies to", "Actions"]);
+    ).toEqual(["Object", "Type", "Unit", "Standard", "Used by", "Actions"]);
     const counted = project.countTypes.find((entry) => entry.id === "door")!;
     const countedRow = modal().querySelector<HTMLElement>(`tr[data-object-id="${counted.id}"]`)!;
-    expect(countedRow.querySelectorAll("td")).toHaveLength(5);
+    expect(countedRow.querySelectorAll("td")).toHaveLength(6);
     expect(countedRow.querySelector("input, select")).toBeNull();
-    expect(countedRow.querySelector(".takeoff-object-type")?.textContent).toBe("Counted");
-    expect(countedRow.querySelector(".takeoff-object-name .takeoff-object-meta")?.textContent).toBe(
-      "Count type · Built-in",
-    );
+    expect(countedRow.querySelector(".takeoff-object-type")?.textContent).toBe("Count type");
+    expect(
+      [...countedRow.querySelectorAll(".takeoff-object-name .takeoff-object-meta")].map(
+        (node) => node.textContent,
+      ),
+    ).toEqual(["Built-in", "All fields"]);
+    expect(countedRow.querySelector(".takeoff-object-unit")?.textContent).toBe("pcs");
     expect(countedRow.querySelector(".takeoff-object-standard-main")?.textContent).toBe("Door");
+    expect(countedRow.querySelector(".takeoff-object-usage")?.textContent).toBe("Unused");
     expect(countedRow.querySelector("button")?.getAttribute("data-object-control")).toBe("edit");
     buttonByAria("Edit Door").click();
     const doorEdit = modal().querySelector<HTMLElement>(`[data-edit-for="${counted.id}"]`)!;
@@ -228,21 +232,26 @@ describe("takeoff dialog lenses", () => {
     );
   });
 
-  it("labels an unused default category as Default and appends the count once used", () => {
+  it("labels the default category and appends its usage count once used", () => {
     const project = makeProject();
     store.setProject(project, null);
     void openTakeoffDialog();
     lensButton("Objects").click();
-    const meta = (id: string) =>
-      modal().querySelector(`tr[data-object-id="${id}"] .takeoff-object-meta`)?.textContent;
-    expect(meta(project.settings.quantity.defaultCategoryId)).toBe("Category · Default");
+    const rowFor = (id: string) =>
+      modal().querySelector<HTMLElement>(`tr[data-object-id="${id}"]`)!;
+    const defaultId = project.settings.quantity.defaultCategoryId;
+    expect(rowFor(defaultId).querySelector(".takeoff-object-meta")?.textContent).toBe("Default");
+    expect(rowFor(defaultId).querySelector(".takeoff-object-usage")?.textContent).toBe("Unused");
     const wall = project.categories.find((entry) => entry.name === "Wall")!;
     project.settings.quantity.defaultCategoryId = wall.id;
     const layer = layersForKind(project, "measure")[0];
     addItem(project, layer.id, lengthItem(project, { categoryId: wall.id }));
     store.setProject(project, null);
     lensButton("Objects").click();
-    expect(meta(wall.id)).toBe("Category · Default · 1");
+    expect(rowFor(wall.id).querySelector(".takeoff-object-meta")?.textContent).toBe("Default");
+    expect(rowFor(wall.id).querySelector(".takeoff-object-usage")?.textContent).toBe(
+      "1 measurement",
+    );
   });
 
   it("deep-links an order total to the Order lens table", () => {

@@ -1,6 +1,6 @@
 /*
- * Takeoff settings hub. Objects (#660) shares the V5 view between the Mängd
- * lens (5 columns) and settings tab (6); `.d-table` owns the table chrome.
+ * Takeoff settings hub. Objects (#660) shares the canonical V5 6-column view
+ * across every surface; `.d-table` owns the table chrome.
  */
 .takeoff-objects .d-head-row {
   align-items: flex-start;
