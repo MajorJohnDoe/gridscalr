@@ -12,6 +12,8 @@ import {
   scheduleDisplayEntries,
   scheduleEmptyState,
   settlePanelTable,
+  type ResolvedScheduleView,
+  type ScheduleResult,
 } from "../../schedules";
 import { createSchedulesActions } from "./schedulesActions";
 import {
@@ -20,6 +22,7 @@ import {
   scheduleMeta,
   scheduleSourceLabel,
 } from "./schedulesChrome";
+import { renderSchedulesInspector } from "./schedulesInspector";
 import { shouldOmitCategoryColumn } from "./schedulesColumns";
 import { renderSchedulesPreview } from "./schedulesPreview";
 import { createSchedulesRail } from "./schedulesRail";
@@ -129,6 +132,20 @@ export function createSchedulesView(options: SchedulesViewOptions): SchedulesVie
   inspector.setAttribute("aria-label", t("takeoffWorkspace.inspectorAria", { view: viewLabel }));
   panel.append(rail.element, center, inspector);
 
+  let inspectorProject: Project | null = null;
+  let inspectorSchedule: ScheduleDefinition | null = null;
+  let inspectorView: ResolvedScheduleView | null = null;
+  let inspectorResult: ScheduleResult | null = null;
+  const renderInspectorFor = (rowId: string | null): void => {
+    renderSchedulesInspector(inspector, {
+      project: inspectorProject,
+      schedule: inspectorSchedule,
+      view: inspectorView,
+      result: inspectorResult,
+      rowId,
+    });
+  };
+
   const renderCenter = (
     project: Project,
     schedule: ScheduleDefinition | undefined,
@@ -157,7 +174,12 @@ export function createSchedulesView(options: SchedulesViewOptions): SchedulesVie
     clear(statusHost);
     clear(tableRegion);
     clear(foot);
+    inspectorProject = project;
     if (!schedule) {
+      inspectorSchedule = null;
+      inspectorView = null;
+      inspectorResult = null;
+      renderInspectorFor(null);
       toolbar.element.hidden = true;
       title.textContent = viewLabel;
       sourcePill.hidden = true;
@@ -182,6 +204,9 @@ export function createSchedulesView(options: SchedulesViewOptions): SchedulesVie
     toolbar.render({ project, schedule, view });
     const label = scheduleSourceLabel(schedule.source);
     const result = cachedSchedule(store.revision, project, schedule, resolved.computeOptions);
+    inspectorSchedule = schedule;
+    inspectorView = resolved;
+    inspectorResult = result;
     title.textContent = schedule.name;
     sourcePill.hidden = false;
     sourcePill.className = `d-pill tws-sched-source ${schedule.source === "spaces" ? "is-local" : "is-accent"}`;
@@ -222,7 +247,10 @@ export function createSchedulesView(options: SchedulesViewOptions): SchedulesVie
           ? (groupKey) => options.onScheduleGroupToggle?.(schedule.id, groupKey)
           : undefined,
         selectedRowId,
-        onSelectRow: (row) => options.onScheduleRowSelect?.(schedule.id, row.rowId),
+        onSelectRow: (row) => {
+          options.onScheduleRowSelect?.(schedule.id, row.rowId);
+          renderInspectorFor(row.rowId);
+        },
         onActivateRow: (row) =>
           navigateScheduleRow(row, result.source, {
             navigateToItem: options.navigateToItem,
@@ -247,6 +275,7 @@ export function createSchedulesView(options: SchedulesViewOptions): SchedulesVie
         fallbackRowId: selectedRowId,
       });
     }
+    renderInspectorFor(selectedRowId);
   };
 
   const render = (state: SchedulesRenderState): void => {
