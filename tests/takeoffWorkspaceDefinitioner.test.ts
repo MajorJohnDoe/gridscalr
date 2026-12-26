@@ -555,4 +555,108 @@ describe("takeoff workspace Definitioner view", () => {
       root.querySelector<HTMLButtonElement>(".takeoff-fields .d-btn.is-primary")!.disabled,
     ).toBe(true);
   });
+  it("re-gates editors after dynamic list, empty-state, filter and defaults rebuilds in view-only", () => {
+    const project = makeWorkspaceProject();
+    const wall = project.categories.find((entry) => entry.name === "Wall")!;
+    store.setProject(project, null);
+    store.setReadOnly(true);
+    mounted = mountWorkspace();
+    openTakeoffWorkspace({ view: "definitions", section: "objects" });
+    const root = tws(mounted.host);
+    const note = root.querySelector<HTMLElement>(".tws-viewonly .view-only-note")!;
+    const search = root.querySelector<HTMLInputElement>(".takeoff-object-search input")!;
+    const reason = t("viewOnly.disabled");
+
+    const assertRowsGated = () => {
+      const rows = [...root.querySelectorAll<HTMLElement>(".takeoff-object-row")];
+      expect(rows.length).toBeGreaterThan(0);
+      for (const row of rows) {
+        const edit = row.querySelector<HTMLButtonElement>('[data-object-control="edit"]')!;
+        const more = row.querySelector<HTMLButtonElement>('[data-object-control="more"]')!;
+        expect(edit.disabled).toBe(true);
+        expect(edit.title).toBe(reason);
+        expect(edit.getAttribute("aria-describedby")).toBe(note.id);
+        expect(more.disabled).toBe(true);
+        expect(more.title).not.toBe("");
+        expect(more.getAttribute("aria-describedby")).toBe(note.id);
+      }
+      for (const editRow of root.querySelectorAll<HTMLElement>("[data-edit-for]")) {
+        const controls = editRow.querySelectorAll<HTMLElement>("input, select, button");
+        expect(controls.length).toBeGreaterThan(0);
+        for (const control of controls) {
+          expect((control as HTMLInputElement).disabled).toBe(true);
+          expect(control.title).not.toBe("");
+          expect(control.getAttribute("aria-describedby")).toBe(note.id);
+        }
+      }
+      const wallName = root.querySelector<HTMLInputElement>(
+        `[data-edit-for="${wall.id}"] [data-object-control="name"]`,
+      );
+      if (wallName) expect(wallName.title).toBe(reason);
+    };
+    const assertDefaultsGated = () => {
+      for (const control of root.querySelectorAll<HTMLElement>(
+        ".takeoff-object-defaults input, .takeoff-object-defaults select",
+      )) {
+        expect((control as HTMLInputElement).disabled).toBe(true);
+        expect(control.title).toBe(reason);
+        expect(control.getAttribute("aria-describedby")).toBe(note.id);
+      }
+      for (const trigger of root.querySelectorAll<HTMLElement>(
+        ".takeoff-object-defaults .help-tip-trigger",
+      )) {
+        expect((trigger as HTMLButtonElement).disabled).toBe(false);
+        expect(trigger.hasAttribute("aria-describedby")).toBe(false);
+      }
+    };
+
+    assertRowsGated();
+    assertDefaultsGated();
+    search.focus();
+    search.value = "wal";
+    search.dispatchEvent(new Event("input", { bubbles: true }));
+    expect(document.activeElement).toBe(search);
+    assertRowsGated();
+    search.value = "zzzz";
+    search.dispatchEvent(new Event("input", { bubbles: true }));
+    const clear = root.querySelector<HTMLButtonElement>(".takeoff-object-clear-filter")!;
+    expect(clear.disabled).toBe(false);
+    expect(clear.hasAttribute("aria-describedby")).toBe(false);
+    clear.click();
+    expect(search.value).toBe("");
+    expect(document.activeElement).toBe(search);
+    assertRowsGated();
+
+    const counted = root.querySelector<HTMLButtonElement>(
+      '.takeoff-object-segment button[data-value="counted"]',
+    )!;
+    counted.focus();
+    counted.click();
+    expect(root.querySelector(".takeoff-object-segment button[data-value='counted']")).toBe(
+      counted,
+    );
+    expect(document.activeElement).toBe(counted);
+    assertRowsGated();
+    const all = root.querySelector<HTMLButtonElement>(
+      '.takeoff-object-segment button[data-value="all"]',
+    )!;
+    all.click();
+    assertRowsGated();
+
+    // Trigger the defaults strip rebuild path (render()) from an inline editor
+    // while view-only stays on: the store rejects the edit, but the handler
+    // still rebuilds rows/defaults, which must be re-gated.
+    const nameInput = root.querySelector<HTMLInputElement>(
+      `[data-edit-for="${wall.id}"] [data-object-control="name"]`,
+    )!;
+    nameInput.value = "Wall revised";
+    nameInput.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(store.project?.categories.find((entry) => entry.id === wall.id)?.name).toBe("Wall");
+    expect(nameInput.isConnected).toBe(false);
+    assertDefaultsGated();
+    assertRowsGated();
+    expect(search.disabled).toBe(false);
+    expect(all.disabled).toBe(false);
+    expect(document.querySelectorAll(".toast-stack *")).toHaveLength(0);
+  });
 });

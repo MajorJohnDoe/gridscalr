@@ -4,7 +4,8 @@ import { el } from "../../../ui/dom";
 import { t } from "../../../i18n";
 import { v5Empty } from "../../dialogHost";
 import { helpTip } from "../../helpTip";
-import type { ObjectKindFilter } from "../model";
+import { disableEditingControls } from "../../viewOnly";
+import { objectKindCounts, type ObjectKindFilter } from "../model";
 
 /**
  * Workspace-only chrome for the canonical Definitioner · Objekt center:
@@ -26,6 +27,8 @@ export interface ObjectsSectionOptions {
   /** Session-only search and type filter seeded from the workspace session. */
   filter?: ObjectFilterValue;
   onFilterChange?: (filter: ObjectFilterValue) => void;
+  /** Reapplies the workspace view-only gate after dynamic rebuilds. */
+  viewOnlyReasonId?: string;
 }
 
 export interface ObjectViewbar {
@@ -42,7 +45,7 @@ export function createObjectViewbar(): ObjectViewbar {
   const meta = el("span", "takeoff-objects-viewbar-meta");
   element.append(title, pill, meta);
   const update = (project: Project) => {
-    const objects = project.categories.length + project.countTypes.length;
+    const objects = objectKindCounts(project).all;
     meta.textContent = t("takeoffSettings.objects.viewbarMeta", {
       objects,
       waste: formatNumber(project.settings.quantity.wastePercent, 1),
@@ -78,7 +81,7 @@ export function createObjectFooter(): ObjectFooter {
   stats.append(title, showing, columns, standard);
   element.append(stats, note);
   const update = (project: Project, visible: number) => {
-    const total = project.categories.length + project.countTypes.length;
+    const total = objectKindCounts(project).all;
     showing.textContent = t("takeoffSettings.objects.footerShowing", { visible, total });
     columns.textContent = t("takeoffSettings.objects.footerColumns");
     standard.textContent = t("takeoffSettings.objects.footerStandard", {
@@ -117,4 +120,31 @@ export function createObjectTableEmptyRow(message: string, columns: number): HTM
   cell.colSpan = columns;
   row.append(cell);
   return row;
+}
+
+/**
+ * Applies the workspace view-only gate to a dynamically rebuilt container:
+ * editors stay disabled with the shared reason while search, type filter,
+ * clear-filter and help tips remain usable.
+ */
+export function applyObjectViewOnly(root: HTMLElement, reasonId: string | undefined): void {
+  if (!reasonId) return;
+  disableEditingControls(root, true);
+  const reason = t("viewOnly.disabled");
+  const controls = root.querySelectorAll<
+    HTMLInputElement | HTMLButtonElement | HTMLSelectElement | HTMLTextAreaElement
+  >("input, select, textarea, button");
+  for (const control of controls) {
+    if (!control.disabled) continue;
+    if (!control.title) control.title = reason;
+    control.setAttribute("aria-describedby", reasonId);
+  }
+  const viewControls = root.querySelectorAll<HTMLElement>(
+    ".takeoff-object-search input, .takeoff-object-segment button, .takeoff-object-clear-filter, .help-tip-trigger",
+  );
+  for (const control of viewControls) {
+    (control as HTMLInputElement).disabled = false;
+    control.removeAttribute("aria-describedby");
+    if (control.title === reason) control.removeAttribute("title");
+  }
 }

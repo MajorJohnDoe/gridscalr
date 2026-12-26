@@ -17,6 +17,7 @@ import { objectDefaultsStrip } from "./objectDefaults";
 import { objectAddForm, objectHead, objectNewButton } from "./objectHeader";
 import { createObjectDeleteActions } from "./objectDelete";
 import {
+  applyObjectViewOnly,
   createObjectEmptyState,
   createObjectFooter,
   createObjectTableEmptyRow,
@@ -280,6 +281,7 @@ export function objectsSection(focusId?: string, options: ObjectsSectionOptions 
     updateSegmentCounts(project);
     viewbar?.update(project);
     footer?.update(project, visible);
+    applyObjectViewOnly(tableWrap, options.viewOnlyReasonId);
   };
 
   const render = (focus?: { id: string; control: string }) => {
@@ -288,6 +290,7 @@ export function objectsSection(focusId?: string, options: ObjectsSectionOptions 
     renderList();
     clear(defaults);
     defaults.append(objectDefaultsStrip(project, () => renderList()));
+    applyObjectViewOnly(defaults, options.viewOnlyReasonId);
     if (focus) focusObjectControl(focus.id, focus.control);
   };
   const deletes = createObjectDeleteActions({
