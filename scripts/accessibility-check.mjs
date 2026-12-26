@@ -133,6 +133,16 @@ async function analyze(page, check, selector) {
   });
 }
 
+async function openOrderWorkspaceWithTrace(page) {
+  const workspace = await openOrderWorkspace(page);
+  const row = workspace.locator("#tws-view-order .quantity-table tbody tr").first();
+  await row.waitFor();
+  await row.focus();
+  await page.keyboard.press("Enter");
+  await workspace.locator(".takeoff-trace-region .tws-order-included").waitFor();
+  return workspace;
+}
+
 async function expectFocusInside(page, selector, check) {
   await settlePage(page);
   const inside = await page.evaluate(
@@ -351,8 +361,8 @@ try {
     await page.keyboard.press("Escape");
     await projectSettings.waitFor({ state: "detached" });
 
-    // Order/Beställning in the unified workspace.
-    const orderWorkspace = await openOrderWorkspace(page);
+    // Order/Beställning in the unified workspace with row selection and trace.
+    const orderWorkspace = await openOrderWorkspaceWithTrace(page);
     const quantitiesCheck = checkFor(theme, "quantities");
     await expectFocusInside(page, ".tws", quantitiesCheck);
     await analyze(page, quantitiesCheck, ".tws");
@@ -549,7 +559,7 @@ try {
       continue;
     }
     if (check.surface === "quantities") {
-      const workspace = await openOrderWorkspace(page);
+      const workspace = await openOrderWorkspaceWithTrace(page);
       await expectFocusInside(page, ".tws", check);
       await analyze(page, check, ".tws");
       await assertNoOldTakeoffShells(page, `Swedish ${check.surfaceLabel}`);

@@ -1173,9 +1173,7 @@ try {
     orderTextBefore,
     "excluding a row should change the Order quantities",
   );
-  const showExcluded = page
-    .locator("#tws-view-order")
-    .getByRole("button", { name: /outside takeoff/i });
+  const showExcluded = page.locator("#tws-view-order .quantity-notice-action");
   await showExcluded.waitFor();
   await showExcluded.click();
   await page.locator(".tws").waitFor({ state: "hidden" });
@@ -1197,8 +1195,20 @@ try {
   await markupsPanel.getByRole("searchbox", { name: "Filter markups" }).fill("");
   await page.waitForTimeout(200);
 
+  // Exclude one of the two Mezzanine-area sources so its Beställning row
+  // keeps an included source and shows the excluded-reason group.
+  await markupsPanel.getByRole("searchbox", { name: "Filter markups" }).fill("Stair void");
+  await page.waitForTimeout(200);
+  const stairVoidRow = markupsPanel.locator('[data-item-id="item_floor_stair_void"]');
+  await stairVoidRow.locator(".markups-item-label").click();
+  await page.waitForTimeout(150);
+  await excludeFromTakeoff.click();
+  await page.waitForTimeout(250);
+  await markupsPanel.getByRole("searchbox", { name: "Filter markups" }).fill("");
+  await page.waitForTimeout(200);
+
   // The unified takeoff workspace opens from the dock Takeoff tab head into
-  // its Mängdscheman view (trace coverage arrives with L4b).
+  // its Mängdscheman view; Beställning has row selection and trace.
   {
     const schedulesPanel = page.locator(".schedules-panel");
     if (!(await schedulesPanel.isVisible())) {
@@ -1224,9 +1234,92 @@ try {
       0,
       "the old takeoff dialog shell must not open",
     );
+    await workspace.locator("#tws-tab-order").click();
+    const orderView = workspace.locator("#tws-view-order");
+    await orderView.waitFor({ state: "visible" });
+    const traceRegions = orderView.locator(".takeoff-trace-region");
+    await traceRegions.first().waitFor();
+    assert.equal(
+      await traceRegions.count(),
+      1,
+      "Beställning should mount exactly one trace region",
+    );
+    assert.ok(
+      (await traceRegions.first().innerText()).length > 0,
+      "the empty Beställning trace inspector should explain what to select",
+    );
+    const orderRows = orderView.locator(".quantity-table tbody tr");
+    assert.ok((await orderRows.count()) >= 1, "Beställning should list quantity rows");
+    await orderRows.first().click();
+    assert.equal(
+      await orderRows.first().getAttribute("aria-selected"),
+      "true",
+      "clicking a Beställning row should select it",
+    );
+    await orderView.locator(".takeoff-trace-breakdown").waitFor();
+    assert.ok(
+      await orderView.locator(".takeoff-trace-included").isVisible(),
+      "the selected row should show its included source count",
+    );
+    if ((await orderRows.count()) > 1) {
+      await orderRows.nth(1).focus();
+      await page.keyboard.press("Enter");
+      assert.equal(
+        await orderRows.nth(1).getAttribute("aria-selected"),
+        "true",
+        "Enter should select a Beställning row",
+      );
+      assert.equal(
+        await orderRows.first().getAttribute("aria-selected"),
+        "false",
+        "selecting another row should replace the selection",
+      );
+    }
+    await orderView.locator('select[aria-label="Filter quantities by page"]').selectOption("all");
+    const excludedRow = orderRows.filter({ hasText: "Mezzanine" }).first();
+    await excludedRow.click();
+    await orderView.locator('.takeoff-trace-group[data-order-reason="excluded"]').waitFor();
+    assert.equal(
+      await orderView.locator('[data-order-action="restore"]').isEnabled(),
+      true,
+      "the excluded reason group should offer restoring the source",
+    );
+    await orderView.locator(".quantity-kpi-trace").first().click();
+    assert.equal(
+      await orderView.locator(".tws-order-title-row h4").innerText(),
+      "Net area",
+      "the KPI trace should render in the same inspector",
+    );
+    await orderView.locator(".quantity-order-trace").first().click();
+    assert.equal(
+      await orderRows.first().getAttribute("aria-selected"),
+      "true",
+      "the row trace button should select its row and clear the KPI trace",
+    );
+    assert.notEqual(
+      await orderView.locator(".tws-order-title-row h4").innerText(),
+      "Net area",
+      "selecting a row should leave the KPI trace",
+    );
+    await workspace.locator("#tws-tab-schedules").click();
+    await schedulesView.waitFor({ state: "visible" });
     await closeTakeoffWorkspace(page);
     assert.equal(await workspace.isVisible(), false, "Back should return to the drawing");
   }
+  await page.getByRole("button", { name: "Undo" }).click();
+  await page.waitForTimeout(250);
+  assert.equal(
+    await page.evaluate(
+      () =>
+        window.__gridscalr.store.project.layers
+          .flatMap((layer) => layer.items)
+          .find((item) => item.id === "item_floor_stair_void")?.excludedFromTakeoff,
+    ),
+    undefined,
+    "one Undo should restore the stair-void area after the trace scenario",
+  );
+  await page.evaluate(() => window.__gridscalr.store.setPage(1));
+  await page.waitForTimeout(150);
 
   // Layers: search, expand-all and a keyboard move inside the kind group.
   await page.locator('.dock-tab[data-tab="layers"]').click();
@@ -1971,9 +2064,31 @@ try {
     4,
     "expected the four order KPIs",
   );
-  assert.ok(
-    (await quantities.locator(".quantity-table tbody tr").count()) >= 1,
-    "expected at least one quantity table row",
+  const orderRows = quantities.locator(".quantity-table tbody tr");
+  assert.ok((await orderRows.count()) >= 1, "expected at least one quantity table row");
+  assert.equal(
+    await quantities.locator(".takeoff-trace-region").count(),
+    1,
+    "Beställning should keep one trace region",
+  );
+  await orderRows.first().click();
+  assert.equal(
+    await orderRows.first().getAttribute("aria-selected"),
+    "true",
+    "the Beställning row should select after the drawing edit flow",
+  );
+  await quantities.locator(".takeoff-trace-breakdown").waitFor();
+  await quantities.locator(".quantity-kpi-trace").first().click();
+  assert.equal(
+    await quantities.locator(".tws-order-title-row h4").innerText(),
+    "Net area",
+    "the KPI trace should render its breakdown in the inspector",
+  );
+  await quantities.locator(".quantity-order-trace").first().click();
+  assert.equal(
+    await orderRows.first().getAttribute("aria-selected"),
+    "true",
+    "the row trace should select its row again",
   );
   await quantities.getByRole("switch", { name: "Include hidden items and layers" }).waitFor();
   await orderWorkspace.getByRole("button", { name: "Export PDF…" }).waitFor();

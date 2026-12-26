@@ -1,7 +1,6 @@
 /*
- * Right trace inspector for Beställning (L4b1b2). Structure and semantics
- * match the approved prototype; semantic tokens only, no palette. Display
- * only: no action controls in this layer.
+ * Right trace inspector for Beställning (L4b1b2/L4b1b3). Structure and
+ * semantics match the approved prototype; semantic tokens only, no palette.
  */
 .tws-order-inspector .takeoff-trace-region {
   margin: 0;
@@ -192,6 +191,52 @@
   font-size: 10px;
   line-height: 1.4;
   overflow-wrap: anywhere;
+}
+
+.tws-order-inspector .tws-order-action-wrap,
+.tws-order-inspector .tws-order-action,
+.tws-order-inspector .tws-order-action-icon {
+  display: inline-flex;
+  align-items: center;
+}
+
+.tws-order-inspector .tws-order-action {
+  gap: 5px;
+  min-width: 0;
+}
+
+.tws-order-inspector .tws-order-action-icon {
+  flex: none;
+}
+
+.tws-order-inspector .tws-order-action-icon .icon {
+  width: 13px;
+  height: 13px;
+}
+
+.tws-order-inspector .tws-order-action-reason {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.tws-order-inspector .tws-order-insp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 14px;
+}
+
+.tws-order-inspector .tws-order-empty-actions {
+  justify-content: center;
+  margin-top: 8px;
 }
 
 .tws-order-inspector .tws-order-source-note {

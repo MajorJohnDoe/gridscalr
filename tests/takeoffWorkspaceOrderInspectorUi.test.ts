@@ -48,21 +48,26 @@ function setRoom(value: string): void {
   input.value = value;
   input.dispatchEvent(new Event("change", { bubbles: true }));
 }
-function expectNoActions(): void {
-  expect(view().querySelector("[data-order-action]")).toBeNull();
-  expect(
-    region().querySelector(".takeoff-trace-action, .tws-order-action, .tws-order-insp-actions"),
-  ).toBeNull();
-  const text = region().textContent ?? "";
-  for (const labelKey of [
-    "takeoffDialog.trace.restore",
-    "takeoffDialog.trace.clearFilters",
-    "takeoffDialog.trace.showInMarkups",
-    "takeoffWorkspace.inspector.actions.reveal",
-    "takeoffWorkspace.inspector.actions.properties",
-  ] as const) {
-    expect(text).not.toContain(t(labelKey));
+function action(name: string): HTMLButtonElement | null {
+  return region().querySelector<HTMLButtonElement>(`[data-order-action="${name}"]`);
+}
+function expectTraceActions(...names: string[]): void {
+  expect(region().querySelector(".tws-order-insp-actions")).toBeTruthy();
+  const buttons = [...region().querySelectorAll<HTMLButtonElement>("[data-order-action]")];
+  expect(buttons.length).toBeGreaterThan(0);
+  for (const button of buttons) {
+    expect(button.type).toBe("button");
+    expect(
+      (button.getAttribute("aria-label") ?? button.textContent ?? "").trim().length,
+    ).toBeGreaterThan(0);
+    if (button.disabled) {
+      expect(button.title.length).toBeGreaterThan(0);
+      const reasonId = button.getAttribute("aria-describedby");
+      expect(reasonId).toBeTruthy();
+      expect(document.getElementById(reasonId!)).toBeTruthy();
+    }
   }
+  for (const name of names) expect(action(name)).toBeTruthy();
 }
 
 afterEach(async () => {
@@ -82,11 +87,14 @@ afterEach(async () => {
 });
 
 describe("Beställning row selection and trace inspector UI", () => {
-  it("selects rows by click/Enter/Space and shows breakdown, reasons and samples without actions", () => {
+  it("selects rows by click/Enter/Space and shows breakdown, reasons, samples and truthful actions", () => {
     const project = makeOrderProject();
     store.setProject(project, null);
     const navigateToItem = vi.fn();
-    mounted = mountWorkspace({ navigateToItem });
+    mounted = mountWorkspace({
+      navigateToItem,
+      showTakeoffExcludedMarkups: vi.fn(),
+    });
     expect(openTakeoffWorkspace({ view: "order" })).toBe(true);
     const before = {
       revision: store.revision,
@@ -146,7 +154,14 @@ describe("Beställning row selection and trace inspector UI", () => {
     expect(text).toContain(
       t("takeoffWorkspace.inspector.excluded.samples", { names: hidden.sampleNames.join(", ") }),
     );
-    expectNoActions();
+    expectTraceActions("reveal", "properties", "edit-object", "restore", "show");
+    expect(action("reveal")!.disabled).toBe(false);
+    expect(action("properties")!.disabled).toBe(false);
+    expect(action("edit-object")!.disabled).toBe(false);
+    expect(action("restore")!.disabled).toBe(false);
+    expect(action("show")!.getAttribute("aria-label")).toBe(
+      t("takeoffDialog.trace.showInMarkupsAria", { count: 1 }),
+    );
     expect(mounted.controller.session.orderSelectedRowKey).toBe(quantityRowKey(wall));
     expect(mounted.controller.session.orderKpiTrace).toBeNull();
     expect(navigateToItem).not.toHaveBeenCalled();
@@ -159,18 +174,24 @@ describe("Beställning row selection and trace inspector UI", () => {
     expect(rows()[1].getAttribute("aria-selected")).toBe("false");
     expect(region().textContent).toContain("Floor · Office");
     expect(region().textContent).toContain(t("takeoffWorkspace.order.inspector.excludedNone"));
+    expectTraceActions("reveal", "properties", "edit-object");
+    expect(action("reveal")!.disabled).toBe(false);
+    expect(action("properties")!.disabled).toBe(false);
+    expect(action("edit-object")!.disabled).toBe(false);
+    expect(action("restore")).toBeNull();
+    expect(action("show")).toBeNull();
     rows()[1].focus();
     key(rows()[1], " ");
     expect(rows()[1].getAttribute("aria-selected")).toBe("true");
     expect(document.activeElement).toBe(rows()[1]);
     expect(navigateToItem).not.toHaveBeenCalled();
-    expectNoActions();
+    expectTraceActions("reveal", "properties", "edit-object", "restore", "show");
     expect(JSON.stringify(store.project)).toBe(before.project);
   });
 
   it("routes KPI and row trace affordances into the single inspector region", () => {
     store.setProject(makeOrderProject(), null);
-    mounted = mountWorkspace();
+    mounted = mountWorkspace({ showTakeoffExcludedMarkups: vi.fn() });
     openTakeoffWorkspace({ view: "order" });
     expect(kpis()).toHaveLength(4);
     expect(view().querySelectorAll(".quantity-order-trace").length).toBeGreaterThan(0);
@@ -185,7 +206,8 @@ describe("Beställning row selection and trace inspector UI", () => {
       t("takeoffWorkspace.order.inspector.includedCount", { count: 1 }),
     );
     expect(mounted.controller.session.orderKpiTrace).toEqual({ kind: "areaNet" });
-    expectNoActions();
+    expectTraceActions("reveal", "properties");
+    expect(action("edit-object")).toBeNull();
 
     rows()[1].click();
     expect(region().textContent).toContain("Wall · Kitchen");
@@ -197,13 +219,15 @@ describe("Beställning row selection and trace inspector UI", () => {
     expect(region().textContent).toContain("Wall · Kitchen");
     expect(region().textContent).not.toContain(t("quantity.kpi.netArea"));
     expect(mounted.controller.session.orderKpiTrace).toBeNull();
+    expectTraceActions("reveal", "properties", "edit-object", "restore", "show");
 
     kpis()[1].click();
     expect(region().textContent).toContain(t("quantity.kpi.orderArea"));
     expect(rows()[1].getAttribute("aria-selected")).toBe("true");
     expect(mounted.controller.session.orderKpiTrace).toEqual({ kind: "areaOrder" });
     expect(view().querySelectorAll(".takeoff-trace-region")).toHaveLength(1);
-    expectNoActions();
+    expectTraceActions("reveal", "properties");
+    expect(action("edit-object")).toBeNull();
   });
 
   it("revalidates selection across filters, preserves focus/scroll and clears stale state", () => {
@@ -235,6 +259,10 @@ describe("Beställning row selection and trace inspector UI", () => {
     expect(view().querySelector(".takeoff-trace-region")!.textContent).toContain(
       t("takeoffWorkspace.order.inspector.emptyFiltered"),
     );
+    expect(action("clear")!.disabled).toBe(false);
+    expect(action("clear")!.getAttribute("aria-label")).toBe(
+      t("takeoffDialog.trace.clearFiltersAria"),
+    );
     setRoom("");
     expect(rows()).toHaveLength(2);
     expect(selectedRows()).toHaveLength(0);
@@ -252,6 +280,11 @@ describe("Beställning row selection and trace inspector UI", () => {
     expect(region().textContent).toContain("Wall · Kitchen");
     expect(region().textContent).toContain(t("takeoffWorkspace.order.inspector.orderTitle"));
     expect(region().textContent).toContain(t("quantity.gross"));
+    expect(region().textContent).toContain(t("takeoffWorkspace.inspector.actions.reveal"));
+    expect(region().textContent).toContain(t("takeoffWorkspace.inspector.actions.properties"));
+    expect(action("restore")!.getAttribute("aria-label")).toBe(
+      t("takeoffDialog.trace.restoreAria", { count: 1 }),
+    );
     expect(tab(mounted.host, "order").getAttribute("aria-selected")).toBe("true");
     expect(quantityPanelState.activeContainer).toBeTruthy();
     await setLanguagePreference("en");

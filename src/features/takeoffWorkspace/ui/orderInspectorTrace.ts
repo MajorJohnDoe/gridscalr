@@ -1,14 +1,21 @@
 import { t, type MessageKey } from "../../../i18n";
 import { formatNumber } from "../../../i18n/format";
 import type { QuantityType } from "../../../model/quantity";
+import type { Project } from "../../../model/types";
 import { el } from "../../../ui/dom";
 import type { TraceReason } from "../../schedules";
 import type { TakeoffOrderTrace } from "../model/order";
+import {
+  appendOrderExcludedActions,
+  renderOrderTraceActions,
+  type OrderTraceActionState,
+} from "./orderInspectorActions";
 
 /**
- * Trace details of the Beställning inspector: breakdown rows and excluded
- * reason groups. All values come from the model trace; this module formats and
- * displays them only. Actions belong to a later layer.
+ * Trace details of the Beställning inspector: breakdown rows, included count
+ * and excluded reason groups. All values come from the model trace; this
+ * module formats and displays them and delegates action controls to
+ * `orderInspectorActions`.
  */
 
 const TRACE_REASON_KEYS: Record<TraceReason, MessageKey> = {
@@ -87,7 +94,11 @@ function appendBreakdown(region: HTMLElement, trace: TakeoffOrderTrace): void {
   region.append(card);
 }
 
-function appendExcluded(region: HTMLElement, trace: TakeoffOrderTrace): void {
+function appendExcluded(
+  region: HTMLElement,
+  trace: TakeoffOrderTrace,
+  state: OrderTraceActionState,
+): void {
   const groups = trace.trace.excluded;
   region.append(el("h5", "takeoff-trace-not-counted", t("takeoffDialog.trace.notCounted")));
   if (!groups.length) {
@@ -124,12 +135,18 @@ function appendExcluded(region: HTMLElement, trace: TakeoffOrderTrace): void {
         ),
       );
     }
+    appendOrderExcludedActions(item, group, state);
     list.append(item);
   }
   region.append(list);
 }
 
-export function renderOrderTraceBody(region: HTMLElement, trace: TakeoffOrderTrace): void {
+export function renderOrderTraceBody(
+  region: HTMLElement,
+  project: Project,
+  trace: TakeoffOrderTrace,
+  state: OrderTraceActionState = {},
+): void {
   appendBreakdown(region, trace);
   const included = el("div", "takeoff-trace-included tws-order-included");
   included.append(
@@ -142,7 +159,8 @@ export function renderOrderTraceBody(region: HTMLElement, trace: TakeoffOrderTra
     ),
   );
   region.append(included);
-  appendExcluded(region, trace);
+  appendExcluded(region, trace, state);
+  renderOrderTraceActions(region, project, trace, state);
   region.append(
     el(
       "p",

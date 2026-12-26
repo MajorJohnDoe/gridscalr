@@ -80,7 +80,9 @@ describe("Beställning trace inspector display states", () => {
     expect(mounted.controller.session.orderKpiTrace).toEqual({ kind: "lengthOrder" });
     expect(region().textContent).toContain(t("quantity.kpi.orderLength"));
     expect(region().textContent).toContain(t("takeoffWorkspace.order.inspector.totalScope"));
-    expect(region().querySelector("[data-order-action]")).toBeNull();
+    expect(region().querySelector('[data-order-action="reveal"]')).toBeTruthy();
+    expect(region().querySelector('[data-order-action="properties"]')).toBeTruthy();
+    expect(region().querySelector('[data-order-action="edit-object"]')).toBeNull();
 
     setRoom("Office");
     expect(mounted.controller.session.orderKpiTrace).toBeNull();
@@ -145,8 +147,21 @@ describe("Beställning trace inspector display states", () => {
       },
     };
     const host = document.createElement("div");
-    renderOrderTraceBody(host, trace);
-    expect(host.querySelector("[data-order-action]")).toBeNull();
+    renderOrderTraceBody(host, project, trace, { readOnly: false });
+    const drawingActions = [
+      ...host.querySelectorAll<HTMLButtonElement>(
+        '[data-order-action="reveal"], [data-order-action="properties"]',
+      ),
+    ];
+    expect(drawingActions.length).toBeGreaterThan(0);
+    for (const button of drawingActions) {
+      expect(button.type).toBe("button");
+      expect(button.disabled).toBe(true);
+      expect(button.title.length).toBeGreaterThan(0);
+      const reasonId = button.getAttribute("aria-describedby")!;
+      expect(host.querySelector(`[id="${reasonId}"]`)?.textContent).toBe(button.title);
+    }
+    expect(host.querySelector('[data-order-action="edit-object"]')).toBeNull();
     expect(host.textContent).toContain(t("takeoffWorkspace.order.inspector.includedNone"));
     expect(host.querySelectorAll(".takeoff-trace-group")).toHaveLength(reasons.length);
     reasons.forEach((reason, index) => {
@@ -165,20 +180,27 @@ describe("Beställning trace inspector display states", () => {
     });
 
     const clean = document.createElement("div");
-    renderOrderTraceBody(clean, {
-      ...trace,
-      includedCount: 1,
-      trace: { ...trace.trace, excluded: [] },
-    });
+    renderOrderTraceBody(
+      clean,
+      project,
+      {
+        ...trace,
+        includedCount: 1,
+        trace: { ...trace.trace, excluded: [] },
+      },
+      { readOnly: false },
+    );
     expect(clean.textContent).toContain(
       t("takeoffWorkspace.order.inspector.includedCount", { count: 1 }),
     );
     expect(clean.textContent).toContain(t("takeoffWorkspace.order.inspector.excludedNone"));
     expect(clean.textContent).toContain(t("takeoffWorkspace.order.inspector.sourceNote"));
-    expect(clean.querySelector("[data-order-action]")).toBeNull();
+    expect(clean.querySelector('[data-order-action="restore"]')).toBeNull();
+    expect(clean.querySelector('[data-order-action="show"]')).toBeNull();
+    expect(clean.querySelector('[data-order-action="clear"]')).toBeNull();
   });
 
-  it("keeps rows selectable and inspector readable in view-only with no actions", () => {
+  it("keeps rows selectable and inspector readable in view-only with truthful disabled restore", () => {
     const project = makeOrderProject("project_order_ro");
     store.setProject(project, null);
     store.setReadOnly(true);
@@ -196,16 +218,29 @@ describe("Beställning trace inspector display states", () => {
     expect(rows()[1].getAttribute("aria-selected")).toBe("true");
     expect(region().textContent).toContain("Wall · Kitchen");
     expect(region().textContent).toContain(t("quantity.gross"));
-    expect(region().querySelector("[data-order-action]")).toBeNull();
-    expect(region().querySelector(".tws-order-insp-actions")).toBeNull();
+    expect(region().querySelector(".tws-order-insp-actions")).toBeTruthy();
+    const restore = region().querySelector<HTMLButtonElement>('[data-order-action="restore"]')!;
+    expect(restore.disabled).toBe(true);
+    expect(restore.title).toBe(t("viewOnly.disabled"));
+    expect(restore.getAttribute("aria-describedby")).toBe("tws-view-only-reason");
+    expect(document.getElementById("tws-view-only-reason")).toBeTruthy();
+    const reveal = region().querySelector<HTMLButtonElement>('[data-order-action="reveal"]')!;
+    expect(reveal.disabled).toBe(false);
+    expect(
+      region().querySelector<HTMLButtonElement>('[data-order-action="edit-object"]')!.disabled,
+    ).toBe(false);
     expect(view().querySelector<HTMLButtonElement>(".quantity-notice-action")!.disabled).toBe(
       false,
     );
+    expect(document.querySelectorAll(".toast-stack .toast")).toHaveLength(0);
 
     setRoom("Kitchen");
     expect(rows()).toHaveLength(1);
     expect(rows()[0].getAttribute("aria-selected")).toBe("true");
     expect(region().textContent).toContain("Wall · Kitchen");
+    expect(
+      region().querySelector<HTMLButtonElement>('[data-order-action="restore"]')!.disabled,
+    ).toBe(true);
     expect(showExcluded).not.toHaveBeenCalled();
     expect([store.revision, store.dirty]).toEqual([before.revision, before.dirty]);
     expect(JSON.stringify(store.project)).toBe(before.project);

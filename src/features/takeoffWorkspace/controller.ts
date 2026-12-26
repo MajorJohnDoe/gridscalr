@@ -8,6 +8,7 @@ import {
   type TakeoffWorkspaceView,
 } from "./model/navigation";
 import { resolveTakeoffWorkspaceSessionSelection } from "./controllerSelection";
+import { createTakeoffOrderShellHandlers } from "./controllerOrder";
 import { takeoffRowSpaceLinkHandler } from "./controllerSpaceLink";
 import {
   applyTakeoffScheduleSessionChange,
@@ -15,7 +16,6 @@ import {
   cloneTakeoffWorkspaceSessionState,
   createTakeoffWorkspaceSessionState,
   selectTakeoffWorkspaceSchedule,
-  setTakeoffWorkspaceOrderSelection,
   syncTakeoffWorkspaceSession,
   takeoffWorkspaceProjectIdentity,
   type TakeoffScheduleSessionChange,
@@ -66,6 +66,13 @@ class Controller implements TakeoffWorkspaceController {
   private renderedRevision: number | null = null;
   private renderedPage: number | null = null;
   private disposed = false;
+  private readonly sessionDeps = {
+    syncState: () => this.syncState(),
+    getState: () => this.state,
+    setState: (state: TakeoffWorkspaceSessionState) => (this.state = state),
+    navigate: (target: TakeoffWorkspaceTargetInput) => this.navigate(target),
+    isDisposed: () => this.disposed,
+  };
 
   constructor(private readonly options: TakeoffWorkspaceHost) {
     options.host.hidden = true;
@@ -205,11 +212,7 @@ class Controller implements TakeoffWorkspaceController {
       onSelectSchedule: (scheduleId) => this.selectSchedule(scheduleId),
       onScheduleSessionChange: (change) => this.changeScheduleSession(change),
       onRowSpaceLink: takeoffRowSpaceLinkHandler(() => this.state),
-      onOrderSessionChange: (selection) => {
-        if (this.disposed || !store.project) return;
-        this.syncState();
-        this.state = setTakeoffWorkspaceOrderSelection(this.state, selection);
-      },
+      ...createTakeoffOrderShellHandlers(this.sessionDeps),
       onRefresh: () => this.refresh(),
       navigateToItem: (pageId, layerId, itemId) => {
         this.close();
@@ -236,10 +239,7 @@ class Controller implements TakeoffWorkspaceController {
         : undefined,
       onReadinessAction: (action) =>
         runTakeoffReadinessAction(action, {
-          syncState: () => this.syncState(),
-          getState: () => this.state,
-          setState: (state: TakeoffWorkspaceSessionState) => (this.state = state),
-          navigate: (target) => this.navigate(target),
+          ...this.sessionDeps,
           focusRoomTextAction: () => this.shell?.focusRoomTextAction() ?? false,
           goToDrawingPage: (page) => this.goToDrawingPage(page),
         }),
