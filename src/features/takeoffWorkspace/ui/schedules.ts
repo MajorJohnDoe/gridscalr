@@ -15,7 +15,13 @@ import {
   scheduleEmptyState,
 } from "../../schedules";
 import { createSchedulesActions } from "./schedulesActions";
-import { createSchedulesToolbar, scheduleMeta, scheduleSourceLabel } from "./schedulesChrome";
+import {
+  createSchedulesToolbar,
+  filteredEmptyState,
+  scheduleMeta,
+  scheduleSourceLabel,
+} from "./schedulesChrome";
+import { shouldOmitCategoryColumn } from "./schedulesColumns";
 import { renderSchedulesPreview } from "./schedulesPreview";
 
 /** Mängdscheman host: saved-schedule rail and selected live table. */
@@ -52,26 +58,6 @@ export interface SchedulesView {
   headActions: HTMLElement;
   render: (state: SchedulesRenderState) => void;
   dispose: () => void;
-}
-
-function filteredEmptyState(onReset: () => void): HTMLElement {
-  const empty = el("div", "d-empty tws-sched-empty tws-sched-filtered-empty");
-  const mark = el("span", "d-empty-icon");
-  mark.innerHTML = icon("search", 18);
-  const reset = el(
-    "button",
-    "d-btn is-primary is-small tws-sched-empty-reset",
-    t("schedules.filter.clear"),
-  ) as HTMLButtonElement;
-  reset.type = "button";
-  reset.addEventListener("click", onReset);
-  empty.append(
-    mark,
-    el("h4", "", t("takeoffWorkspace.schedules.filteredEmptyTitle")),
-    el("p", "", t("takeoffWorkspace.schedules.filteredEmptyHint")),
-    reset,
-  );
-  return empty;
 }
 
 export function createSchedulesView(options: SchedulesViewOptions): SchedulesView {
@@ -319,13 +305,20 @@ export function createSchedulesView(options: SchedulesViewOptions): SchedulesVie
     }
     const entries = scheduleDisplayEntries(result);
     if (!entries.length) {
+      const filterOrSearchActive =
+        Object.keys(resolved.computeOptions.extra ?? {}).length > 0 ||
+        Object.keys(resolved.computeOptions.fieldFilters ?? {}).length > 0 ||
+        Boolean(resolved.computeOptions.search?.trim());
+      const filteredOutRows =
+        filterOrSearchActive && cachedSchedule(store.revision, project, schedule).rowCount > 0;
       tableRegion.append(
-        resolved.active
+        filteredOutRows
           ? filteredEmptyState(() => options.onScheduleViewReset?.(schedule.id))
           : scheduleEmptyState({}, { withCreate: false }),
       );
     } else {
       const collapsed = new Set(collapsedGroups[schedule.id] ?? []);
+      const collapsible = result.rowMode !== "grouped";
       tableRegion.append(
         panelTable({
           columns: result.columns,
@@ -333,9 +326,11 @@ export function createSchedulesView(options: SchedulesViewOptions): SchedulesVie
           totals: result.totals,
           rows: result.rows,
           caption: schedule.name,
-          omitCategoryColumn: resolved.effectiveGroupBy === "category",
-          collapsedGroups: (groupKey) => collapsed.has(groupKey),
-          onToggleGroup: (groupKey) => options.onScheduleGroupToggle?.(schedule.id, groupKey),
+          omitCategoryColumn: shouldOmitCategoryColumn(resolved),
+          collapsedGroups: collapsible ? (groupKey) => collapsed.has(groupKey) : undefined,
+          onToggleGroup: collapsible
+            ? (groupKey) => options.onScheduleGroupToggle?.(schedule.id, groupKey)
+            : undefined,
           onNavigate: (row) =>
             navigateScheduleRow(row, result.source, {
               navigateToItem: options.navigateToItem,

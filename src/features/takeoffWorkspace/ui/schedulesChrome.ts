@@ -4,6 +4,7 @@ import type { Project, ScheduleDefinition } from "../../../model/types";
 import { clear, el, option } from "../../../ui/dom";
 import { icon } from "../../../ui/icons";
 import { resolveScheduleView, scheduleFieldInfo, type ResolvedScheduleView } from "../../schedules";
+import { renderedScheduleColumnIds } from "./schedulesColumns";
 
 /** Session-only toolbar chrome for Mängdscheman. */
 
@@ -31,6 +32,26 @@ export function scheduleMeta(
     rows,
     group: t("schedules.builder.summaryGrouped", { field }),
   });
+}
+
+export function filteredEmptyState(onReset: () => void): HTMLElement {
+  const empty = el("div", "d-empty tws-sched-empty tws-sched-filtered-empty");
+  const mark = el("span", "d-empty-icon");
+  mark.innerHTML = icon("search", 18);
+  const reset = el(
+    "button",
+    "d-btn is-primary is-small tws-sched-empty-reset",
+    t("schedules.filter.clear"),
+  ) as HTMLButtonElement;
+  reset.type = "button";
+  reset.addEventListener("click", onReset);
+  empty.append(
+    mark,
+    el("h4", "", t("takeoffWorkspace.schedules.filteredEmptyTitle")),
+    el("p", "", t("takeoffWorkspace.schedules.filteredEmptyHint")),
+    reset,
+  );
+  return empty;
 }
 
 export interface SchedulesToolbarCallbacks {
@@ -194,19 +215,19 @@ export function createSchedulesToolbar(callbacks: SchedulesToolbarCallbacks): Sc
   const toggleColumn = (columnId: string, checkbox: HTMLInputElement): void => {
     const resolved = currentResolved;
     if (!resolved) return;
-    const visibleCount = resolved.columns.length - resolved.hiddenColumnIds.length;
-    if (!checkbox.checked && visibleCount <= 1) {
+    const hidden = new Set(resolved.hiddenColumnIds);
+    if (checkbox.checked) hidden.delete(columnId);
+    else hidden.add(columnId);
+    const nextHidden = [...hidden];
+    if (!checkbox.checked && renderedScheduleColumnIds(resolved, nextHidden).length === 0) {
       checkbox.checked = true;
       colsNote.textContent = t("takeoffWorkspace.schedules.columnsKeepOne");
       colsNote.hidden = false;
       return;
     }
-    const hidden = new Set(resolved.hiddenColumnIds);
-    if (checkbox.checked) hidden.delete(columnId);
-    else hidden.add(columnId);
     colsNote.hidden = true;
     update((next) => {
-      next.hiddenColumnIds = [...hidden];
+      next.hiddenColumnIds = nextHidden;
     });
   };
 
@@ -258,7 +279,7 @@ export function createSchedulesToolbar(callbacks: SchedulesToolbarCallbacks): Sc
         checkbox.checked = !resolved.hiddenColumnIds.includes(id);
       }
     }
-    if (resolved.columns.length <= 1)
+    if (renderedScheduleColumnIds(resolved).length <= 1)
       colsNote.textContent = t("takeoffWorkspace.schedules.columnsKeepOne");
   };
 
