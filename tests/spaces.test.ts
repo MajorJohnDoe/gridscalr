@@ -320,6 +320,11 @@ describe("space tree", () => {
       .map((node) => node.space.id);
     expect(siblings).toEqual([second.id, first.id]);
     expect(moveSpace(project.spaces, second.id, -1)).toBe(false);
+    expect(moveSpace(project.spaces, second.id, 1)).toBe(true);
+    const restored = spaceTree(project.spaces)
+      .filter((node) => node.depth === 1)
+      .map((node) => node.space.id);
+    expect(restored).toEqual([first.id, second.id]);
   });
 });
 

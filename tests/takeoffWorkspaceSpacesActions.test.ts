@@ -90,9 +90,8 @@ describe("takeoff workspace Utrymmen actions and lifecycle", () => {
     expect(note.textContent).toBe(t("viewOnly.panelNote"));
     expect(root.querySelector<HTMLElement>(".tws-viewonly")!.hidden).toBe(false);
     expect(document.querySelectorAll(".toast-stack *")).toHaveLength(0);
-    for (const label of ["New space", "Create rooms from the room text"]) {
-      expectViewOnlyDisabled(h.buttonIn(label)!, note.id);
-    }
+    expectViewOnlyDisabled(h.buttonIn("New space")!, note.id);
+    expectViewOnlyDisabled(view().querySelector<HTMLButtonElement>(".spaces-room-text")!, note.id);
     expect(h.searchInput().disabled).toBe(false);
     for (const label of [
       "Link selected measurement to Kitchen",

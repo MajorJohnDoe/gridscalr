@@ -240,7 +240,8 @@ describe("takeoff workspace readiness strip", () => {
     )!;
     expect(document.activeElement).toBe(action);
     expect(action.classList.contains("defs-attention")).toBe(true);
-    expect(action.textContent).toBe(t("spaces.roomTextAction"));
+    expect(action.textContent).toBe(`${t("spaces.roomTextAction")} (1)…`);
+    expect(action.title).toBe(t("takeoffWorkspace.spaces.roomTextTitle", { names: "Attic" }));
     expect(lastToast().textContent).toBe(
       t("takeoffWorkspace.readiness.missingNamesHint", { count: 1 }),
     );

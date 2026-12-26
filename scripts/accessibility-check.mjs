@@ -434,6 +434,32 @@ try {
     // Spaces/Utrymmen in the unified workspace, reached through the View alias.
     const spacesWorkspace = await openSpacesRegister(page);
     const spacesCheck = checkFor(theme, "spaces");
+    const spacesRail = spacesWorkspace.locator('[data-tws-mount="spaces-rail"]');
+    await spacesRail.locator('.tws-space-tree[role="tree"]').waitFor({ state: "visible" });
+    await spacesWorkspace
+      .locator('[data-tws-mount="spaces-center"] .spaces-form')
+      .waitFor({ state: "visible" });
+    assert.equal(
+      await spacesWorkspace.locator('[data-tws-mount="spaces-inspector"]').isVisible(),
+      false,
+      `${theme.label} spaces: the inspector placeholder should stay hidden`,
+    );
+    assert.equal(
+      await spacesRail.locator('[role="treeitem"][aria-selected="true"]').count(),
+      1,
+      `${theme.label} spaces: the tree should expose one selected row`,
+    );
+    const spacesSearch = spacesRail.locator(".spaces-search");
+    await spacesSearch.fill("zzz");
+    await settlePage(page);
+    assert.equal(
+      await spacesRail.locator(".tws-spaces-empty-search").isVisible(),
+      true,
+      `${theme.label} spaces: a no-match search should explain and clear itself`,
+    );
+    await spacesRail.locator(".tws-spaces-clear-search").click();
+    await expectFocusInside(page, ".tws", spacesCheck);
+    await spacesSearch.fill("");
     await expectFocusInside(page, ".tws", spacesCheck);
     await analyze(page, spacesCheck, ".tws");
     await assertNoOldTakeoffShells(page, `${theme.label} spaces`);
@@ -569,6 +595,8 @@ try {
     }
     if (check.surface === "spaces") {
       const workspace = await openSpacesRegister(page, captureLabels("sv"));
+      await workspace.locator(".tws-space-tree").waitFor({ state: "visible" });
+      await workspace.locator(".spaces-form").waitFor({ state: "visible" });
       await expectFocusInside(page, ".tws", check);
       await analyze(page, check, ".tws");
       await assertNoOldTakeoffShells(page, `Swedish ${check.surfaceLabel}`);

@@ -1327,6 +1327,143 @@ try {
   await page.evaluate(() => window.__gridscalr.store.setPage(1));
   await page.waitForTimeout(150);
 
+  // Utrymmen workspace: tree rail, always-form center, search/expand/select,
+  // draft validation + save and the explicit room-text action, reverting the
+  // two mutations afterwards so later smoke checks keep the demo baseline.
+  {
+    const previousViewport = page.viewportSize();
+    const initialSpaces = await page.evaluate(() => window.__gridscalr.store.project.spaces.length);
+    await page.keyboard.press("Control+Alt+r");
+    const spacesWorkspace = page.locator(".tws");
+    await spacesWorkspace.waitFor({ state: "visible" });
+    const spacesView = spacesWorkspace.locator("#tws-view-spaces");
+    await spacesView.waitFor({ state: "visible" });
+    const spacesRail = spacesView.locator('[data-tws-mount="spaces-rail"]');
+    const spacesCenter = spacesView.locator('[data-tws-mount="spaces-center"]');
+    assert.equal(await spacesRail.isVisible(), true, "Utrymmen should mount the tree rail");
+    assert.equal(await spacesCenter.isVisible(), true, "Utrymmen should mount the form center");
+    assert.equal(
+      await spacesView.locator('[data-tws-mount="spaces-inspector"]').isVisible(),
+      false,
+      "Utrymmen should keep the inspector placeholder hidden",
+    );
+    const spacesTree = spacesRail.locator('.tws-space-tree[role="tree"]');
+    await spacesTree.waitFor({ state: "visible" });
+    assert.ok(
+      (await spacesTree.locator('[role="treeitem"]').count()) >= 4,
+      "demo spaces should render as accessible tree items",
+    );
+    assert.equal(
+      await spacesTree.locator('[role="treeitem"][aria-selected="true"]').count(),
+      1,
+      "exactly one Utrymmen tree item should be selected",
+    );
+    await spacesRail.locator('[data-tree-toggle="space_demo_floor"]').click();
+    await page.waitForTimeout(150);
+    assert.equal(
+      await spacesTree.locator('[role="treeitem"]').count(),
+      2,
+      "collapsing Ground floor should hide its rooms",
+    );
+    await spacesRail.locator('[data-tree-toggle="space_demo_floor"]').click();
+    await page.waitForTimeout(150);
+    assert.equal(await spacesTree.locator('[role="treeitem"]').count(), 4);
+    const spacesSearch = spacesRail.locator(".spaces-search");
+    await spacesSearch.fill("warehouse");
+    await page.waitForTimeout(150);
+    assert.deepEqual(await spacesRail.locator(".space-name").allInnerTexts(), [
+      "Main building",
+      "Ground floor",
+      "Warehouse",
+    ]);
+    await spacesSearch.fill("zzz");
+    await page.waitForTimeout(150);
+    assert.equal(await spacesRail.locator(".tws-spaces-empty-search").isVisible(), true);
+    await spacesRail.locator(".tws-spaces-clear-search").click();
+    assert.equal(await spacesSearch.inputValue(), "");
+    assert.equal(
+      await spacesSearch.evaluate((node) => document.activeElement === node),
+      true,
+      "clearing search should focus the rail search input",
+    );
+    await spacesRail.locator('[aria-label="Edit Warehouse"]').click();
+    assert.equal(
+      await spacesCenter.locator('input[aria-label="Name"]').inputValue(),
+      "Warehouse",
+      "selecting a tree row should show its production form",
+    );
+    const revisionBeforeDraft = await page.evaluate(() => window.__gridscalr.store.revision);
+    await spacesRail.locator(".spaces-add").click();
+    await spacesCenter.locator(".tws-space-draft-note").waitFor({ state: "visible" });
+    assert.equal(
+      await spacesCenter
+        .locator('input[aria-label="Name"]')
+        .evaluate((node) => document.activeElement === node),
+      true,
+      "New space should focus the draft name field",
+    );
+    await spacesCenter.getByRole("button", { name: "Save space" }).click();
+    assert.equal(
+      await page.evaluate(() => window.__gridscalr.store.revision),
+      revisionBeforeDraft,
+      "an invalid draft save must not add an undo step",
+    );
+    assert.equal(
+      await spacesCenter.locator(".spaces-form .d-error:not([hidden])").isVisible(),
+      true,
+      "an empty draft name should show an inline error",
+    );
+    await spacesCenter.locator('input[aria-label="Name"]').fill("QA room");
+    await spacesCenter.locator('input[aria-label="Name"]').press("Tab");
+    await spacesCenter.getByRole("button", { name: "Save space" }).click();
+    await page.waitForTimeout(200);
+    assert.equal(
+      await page.evaluate(() => window.__gridscalr.store.revision),
+      revisionBeforeDraft + 1,
+      "saving a new space should be one mutation",
+    );
+    assert.ok(
+      (await spacesRail.locator(".space-name").allInnerTexts()).includes("QA room"),
+      "the saved space should appear in the tree",
+    );
+    const roomText = spacesRail.locator(".spaces-room-text");
+    await roomText.waitFor({ state: "visible" });
+    const roomTextLabel = await roomText.innerText();
+    assert.match(roomTextLabel, /^Create rooms from the room text \(\d+\)…?$/);
+    await roomText.click();
+    await page.waitForTimeout(250);
+    assert.equal(
+      (await page.evaluate(() => window.__gridscalr.store.project.spaces.length)) >
+        initialSpaces + 1,
+      true,
+      "room text should create rooms in one mutation",
+    );
+    await spacesRail.locator(".spaces-room-text").waitFor({ state: "detached" });
+    await page.setViewportSize({ width: 1040, height: 680 });
+    await page.waitForTimeout(200);
+    const overflow = await spacesView.evaluate((node) => ({
+      scrollWidth: node.scrollWidth,
+      clientWidth: node.clientWidth,
+    }));
+    assert.ok(
+      overflow.scrollWidth <= overflow.clientWidth + 1,
+      `Utrymmen should not overflow horizontally at 1040x680 (${overflow.scrollWidth} > ${overflow.clientWidth})`,
+    );
+    if (previousViewport) await page.setViewportSize(previousViewport);
+    await closeTakeoffWorkspace(page);
+    await spacesWorkspace.waitFor({ state: "hidden" });
+    const undo = page.getByRole("button", { name: "Undo" });
+    await undo.click();
+    await page.waitForTimeout(200);
+    await undo.click();
+    await page.waitForTimeout(200);
+    assert.equal(
+      await page.evaluate(() => window.__gridscalr.store.project.spaces.length),
+      initialSpaces,
+      "undoing the two smoke mutations should restore the demo spaces",
+    );
+  }
+
   // Layers: search, expand-all and a keyboard move inside the kind group.
   await page.locator('.dock-tab[data-tab="layers"]').click();
   const layerRows = page.locator(".layer-row");
