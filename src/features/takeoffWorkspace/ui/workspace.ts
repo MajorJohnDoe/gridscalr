@@ -44,6 +44,7 @@ export interface WorkspaceShellCallbacks {
   onRefresh: () => void;
   navigateToItem?: (pageId: PageId, layerId: string, itemId: string) => void;
   goToPage?: (page: number) => void;
+  openProperties?: (pageId: PageId, layerId: string, itemId: string) => void;
   pageSize?: (page: number) => PageSize | undefined;
   exportScheduleCsv?: (scheduleId: string) => void;
   importScheduleCsv?: (scheduleId: string) => void;
@@ -147,6 +148,8 @@ export function createWorkspaceShell(callbacks: WorkspaceShellCallbacks): Worksp
     onRefresh: () => callbacks.onRefresh(),
     navigateToItem: callbacks.navigateToItem,
     goToPage: callbacks.goToPage,
+    openProperties: callbacks.openProperties,
+    openSpace: (spaceId) => callbacks.onNavigate({ view: "spaces", focusId: spaceId }),
     pageSize: callbacks.pageSize,
     exportScheduleCsv: callbacks.exportScheduleCsv,
     importScheduleCsv: callbacks.importScheduleCsv,

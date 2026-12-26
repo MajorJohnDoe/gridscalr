@@ -83,6 +83,15 @@ export {
 } from "./model/readiness";
 export { TAKEOFF_QUANTITY_EXPORT_KINDS, type TakeoffQuantityExportKind } from "./model/order";
 export { takeoffRowSpaceLinkEligibility, takeoffWorkspaceRowUnderlag } from "./model/underlag";
+export {
+  takeoffRowUnderlagActions,
+  type TakeoffRowUnderlagAction,
+  type TakeoffRowUnderlagActionDisabledReason,
+  type TakeoffRowUnderlagActionId,
+  type TakeoffRowUnderlagPropertiesAction,
+  type TakeoffRowUnderlagRevealAction,
+  type TakeoffRowUnderlagSpaceAction,
+} from "./model/underlagActions";
 export type * from "./model/underlag";
 export {
   attachTakeoffWorkspace,

@@ -34,6 +34,8 @@ export const NO_SCHEDULE_REASON_ID = "tws-schedules-empty-hint";
 export interface SchedulesViewHost {
   navigateToItem?: (pageId: PageId, layerId: string, itemId: string) => void;
   goToPage?: (page: number) => void;
+  openProperties?: (pageId: PageId, layerId: string, itemId: string) => void;
+  openSpace?: (spaceId: string) => void;
   pageSize?: (page: number) => PageSize | undefined;
   exportScheduleCsv?: (scheduleId: string) => void;
   importScheduleCsv?: (scheduleId: string) => void;
@@ -143,6 +145,16 @@ export function createSchedulesView(options: SchedulesViewOptions): SchedulesVie
       view: inspectorView,
       result: inspectorResult,
       rowId,
+      onReveal: (target) => {
+        if (target.kind === "item") {
+          options.navigateToItem?.(target.pageId, target.layerId, target.itemId);
+        } else {
+          options.goToPage?.(target.page);
+        }
+      },
+      onOpenProperties: (target) =>
+        options.openProperties?.(target.pageId, target.layerId, target.itemId),
+      onOpenSpace: (target) => options.openSpace?.(target.spaceId),
     });
   };
 

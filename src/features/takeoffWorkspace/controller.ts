@@ -207,6 +207,14 @@ class Controller implements TakeoffWorkspaceController {
         this.close();
         this.options.navigateToItem?.(pageId, layerId, itemId);
       },
+      openProperties: (pageId, layerId, itemId) => {
+        this.close();
+        if (this.options.openProperties) {
+          this.options.openProperties(pageId, layerId, itemId);
+        } else {
+          this.options.navigateToItem?.(pageId, layerId, itemId);
+        }
+      },
       goToPage: (page) => this.goToDrawingPage(page),
       pageSize: this.options.pageSize,
       exportScheduleCsv: this.options.exportScheduleCsv,
