@@ -77,6 +77,8 @@ export {
   type TakeoffWorkspaceReadiness,
 } from "./model/readiness";
 export { TAKEOFF_QUANTITY_EXPORT_KINDS, type TakeoffQuantityExportKind } from "./model/order";
+export { takeoffRowSpaceLinkEligibility, takeoffWorkspaceRowUnderlag } from "./model/underlag";
+export type * from "./model/underlag";
 export {
   attachTakeoffWorkspace,
   closeTakeoffWorkspace,
