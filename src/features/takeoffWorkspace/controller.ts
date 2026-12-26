@@ -9,6 +9,7 @@ import {
   type TakeoffWorkspaceView,
 } from "./model/navigation";
 import {
+  applyTakeoffScheduleSessionChange,
   applyTakeoffWorkspaceTarget,
   cloneTakeoffWorkspaceSessionState,
   createTakeoffWorkspaceSessionState,
@@ -16,6 +17,7 @@ import {
   selectTakeoffWorkspaceSchedule,
   syncTakeoffWorkspaceSession,
   takeoffWorkspaceProjectIdentity,
+  type TakeoffScheduleSessionChange,
   type TakeoffWorkspaceSessionState,
 } from "./model/session";
 import type { TakeoffQuantityExportKind } from "./model/order";
@@ -216,6 +218,7 @@ class Controller implements TakeoffWorkspaceController {
       onNavigate: (target) => this.navigate(target),
       onRefreshDefinitions: () => this.refresh(),
       onSelectSchedule: (scheduleId) => this.selectSchedule(scheduleId),
+      onScheduleSessionChange: (change) => this.changeScheduleSession(change),
       onRefresh: () => this.refresh(),
       navigateToItem: (pageId, layerId, itemId) => {
         this.close();
@@ -236,6 +239,17 @@ class Controller implements TakeoffWorkspaceController {
           }
         : undefined,
     });
+  }
+
+  private changeScheduleSession(change: TakeoffScheduleSessionChange): void {
+    if (this.disposed || !store.project) return;
+    const scheduleId = "scheduleId" in change ? change.scheduleId : undefined;
+    if (scheduleId && !store.project.schedules.some((schedule) => schedule.id === scheduleId)) {
+      return;
+    }
+    this.syncState();
+    this.state = applyTakeoffScheduleSessionChange(this.state, change);
+    if (this.opened && this.shell) this.render({ focus: "none" });
   }
 
   private applyTargetSchedule(target: TakeoffWorkspaceTarget | null): void {
@@ -348,6 +362,9 @@ class Controller implements TakeoffWorkspaceController {
       section: this.state.definitionsSection,
       readOnly: store.readOnly,
       selectedScheduleId: this.state.selectedScheduleId,
+      scheduleRailSearch: this.state.scheduleRailSearch,
+      scheduleViews: this.state.scheduleViews,
+      collapsedGroups: this.state.collapsedGroups,
       target: options.target ?? null,
       focus: options.focus ?? "none",
     });
