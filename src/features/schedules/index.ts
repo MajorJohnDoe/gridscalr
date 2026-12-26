@@ -5,6 +5,7 @@
  * table.
  */
 export * from "./model";
+export * from "./model/view";
 export * from "./layout";
 export * from "./placement";
 export * from "./csv";

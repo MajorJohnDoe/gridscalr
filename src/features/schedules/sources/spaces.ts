@@ -55,7 +55,7 @@ function cellFor(
     case "id":
       return textCell(space.id);
     case "kind":
-      return textCell(t(`spaces.kind.${space.kind}` as MessageKey));
+      return textCell(t(`fields.spaceKind.${space.kind}` as MessageKey));
     case "number":
       return textCell(space.number ?? "");
     case "name":
@@ -89,10 +89,11 @@ export function spaceRows(
   project: Project,
   definition: ScheduleDefinition,
   extra?: ScheduleFilter,
+  extraRefs?: ReadonlySet<string> | readonly string[],
 ): ScheduleRow[] {
   const context = scheduleFilterContext(project);
   const areas = spaceAreas(project);
-  const refs = scheduleRefs(definition);
+  const refs = [...new Set([...scheduleRefs(definition), ...(extraRefs ?? [])])];
   const rows: ScheduleRow[] = [];
   for (const space of project.spaces) {
     if (!spaceMatchesFilters(space, context, [definition.filters, extra])) continue;

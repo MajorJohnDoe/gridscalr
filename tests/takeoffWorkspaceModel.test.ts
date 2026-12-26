@@ -397,6 +397,9 @@ describe("takeoff workspace session state", () => {
       definitionsSection: "objects",
       selectedScheduleId: null,
       selectedRowIds: [],
+      scheduleRailSearch: "",
+      scheduleViews: {},
+      collapsedGroups: {},
     });
     expect(createTakeoffWorkspaceSessionState("p1")).toEqual({
       ...state,
@@ -405,6 +408,8 @@ describe("takeoff workspace session state", () => {
     expect(createTakeoffWorkspaceSessionState(42)).toEqual(state);
     const other = createTakeoffWorkspaceSessionState();
     expect(state.selectedRowIds).not.toBe(other.selectedRowIds);
+    expect(state.scheduleViews).not.toBe(other.scheduleViews);
+    expect(state.collapsedGroups).not.toBe(other.collapsedGroups);
     state.selectedRowIds.push("row_a");
     expect(other.selectedRowIds).toEqual([]);
   });
@@ -416,15 +421,36 @@ describe("takeoff workspace session state", () => {
       definitionsSection: "fields",
       selectedScheduleId: "sched_1",
       selectedRowIds: ["row_a", "row_b"],
+      scheduleRailSearch: "wall",
+      scheduleViews: {
+        sched_1: {
+          filters: { categoryId: "cat_wall" },
+          search: "door",
+          groupBy: "category",
+          hiddenColumnIds: ["c2"],
+        },
+      },
+      collapsedGroups: { sched_1: ["category:wall"] },
     };
     const copy = cloneTakeoffWorkspaceSessionState(original);
     expect(copy).toEqual(original);
     expect(copy).not.toBe(original);
     expect(copy.selectedRowIds).not.toBe(original.selectedRowIds);
+    expect(copy.scheduleViews.sched_1).not.toBe(original.scheduleViews.sched_1);
+    expect(copy.scheduleViews.sched_1.hiddenColumnIds).not.toBe(
+      original.scheduleViews.sched_1.hiddenColumnIds,
+    );
+    expect(copy.collapsedGroups.sched_1).not.toBe(original.collapsedGroups.sched_1);
     copy.selectedRowIds.push("row_c");
     copy.selectedScheduleId = "sched_2";
+    copy.scheduleRailSearch = "changed";
+    copy.scheduleViews.sched_1.hiddenColumnIds.push("c3");
+    copy.collapsedGroups.sched_1.push("category:floor");
     expect(original.selectedRowIds).toEqual(["row_a", "row_b"]);
     expect(original.selectedScheduleId).toBe("sched_1");
+    expect(original.scheduleRailSearch).toBe("wall");
+    expect(original.scheduleViews.sched_1.hiddenColumnIds).toEqual(["c2"]);
+    expect(original.collapsedGroups.sched_1).toEqual(["category:wall"]);
     original.selectedRowIds[0] = "changed";
     expect(copy.selectedRowIds[0]).toBe("row_a");
 
@@ -435,6 +461,11 @@ describe("takeoff workspace session state", () => {
         definitionsSection: "tables",
         selectedScheduleId: 7,
         selectedRowIds: [" row_a ", "row_a", "", 7, "row_b"],
+        scheduleRailSearch: 7,
+        scheduleViews: {
+          " sched_1 ": { filters: { pageId: "page_1" }, hiddenColumnIds: [" c1 ", "c1"] },
+        },
+        collapsedGroups: { sched_1: [" a ", "a", 7] },
       } as never),
     ).toEqual({
       projectIdentity: "",
@@ -442,6 +473,11 @@ describe("takeoff workspace session state", () => {
       definitionsSection: "objects",
       selectedScheduleId: null,
       selectedRowIds: ["row_a", "row_b"],
+      scheduleRailSearch: "",
+      scheduleViews: {
+        sched_1: { filters: { pageId: "page_1" }, search: "", hiddenColumnIds: ["c1"] },
+      },
+      collapsedGroups: { sched_1: ["a"] },
     });
     expect(cloneTakeoffWorkspaceSessionState(null)).toEqual(createTakeoffWorkspaceSessionState());
     expect(cloneTakeoffWorkspaceSessionState(undefined)).toEqual(
@@ -456,11 +492,18 @@ describe("takeoff workspace session state", () => {
       definitionsSection: "cards",
       selectedScheduleId: "sched_1",
       selectedRowIds: ["row_a"],
+      scheduleRailSearch: "q",
+      scheduleViews: {
+        sched_1: { filters: {}, search: "x", hiddenColumnIds: ["c1"] },
+      },
+      collapsedGroups: { sched_1: ["category:wall"] },
     };
     const same = syncTakeoffWorkspaceSession(state, "p1\u0000aaa");
     expect(same).toEqual(state);
     expect(same).not.toBe(state);
     expect(same.selectedRowIds).not.toBe(state.selectedRowIds);
+    expect(same.scheduleViews.sched_1).not.toBe(state.scheduleViews.sched_1);
+    expect(same.collapsedGroups.sched_1).not.toBe(state.collapsedGroups.sched_1);
     state.selectedRowIds.push("row_b");
     expect(same.selectedRowIds).toEqual(["row_a"]);
 
@@ -513,6 +556,9 @@ describe("takeoff workspace session state", () => {
       definitionsSection: "fields",
       selectedScheduleId: "sched_1",
       selectedRowIds: ["row_a"],
+      scheduleRailSearch: "",
+      scheduleViews: {},
+      collapsedGroups: {},
     });
     expect(state.view).toBe("schedules");
     expect(state.definitionsSection).toBe("objects");
