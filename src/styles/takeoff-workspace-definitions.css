@@ -1,0 +1,215 @@
+/*
+ * Definitioner · Objekt workspace center (L4c1b): viewbar, toolbar, editable
+ * defaults strip, canonical table region, no-results state and derived footer.
+ * Uses existing V5 classes and dialog tokens only; no palette literals.
+ */
+
+.tws-toolbar {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  padding: 0 16px 10px;
+  min-width: 0;
+}
+
+.tws-toolbar-spacer {
+  flex: 1 1 auto;
+}
+
+.tws-toolbar .d-input {
+  height: 28px;
+  font-size: 11px;
+}
+
+.tws-table-region {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  padding: 12px 16px 10px;
+}
+
+.tws-table-region .d-table-wrap {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.tws-defs-center.is-objects {
+  overflow: hidden;
+  padding: 0;
+}
+
+.tws-defs-center.is-objects .tws-defs-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  gap: 0;
+  overflow: hidden;
+}
+
+.takeoff-objects.is-workspace {
+  flex: 1 1 auto;
+  min-height: 0;
+  gap: 0;
+}
+
+.takeoff-objects.is-workspace .takeoff-objects-viewbar {
+  flex: 0 0 auto;
+  gap: 8px;
+  padding: 12px 16px 8px;
+  min-width: 0;
+}
+
+.takeoff-objects-viewbar-meta {
+  margin-left: auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--dialog-text-3);
+  font-size: 10.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.takeoff-objects.is-workspace .takeoff-object-defaults-slot {
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 0 16px 10px;
+}
+
+.takeoff-objects.is-workspace .takeoff-object-toolbar {
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 0 16px 10px;
+}
+
+.takeoff-object-toolbar .takeoff-object-search {
+  flex: 0 1 190px;
+  width: 190px;
+  max-width: 100%;
+}
+
+.takeoff-object-toolbar .takeoff-object-segment {
+  flex: 0 0 auto;
+}
+
+.takeoff-objects.is-workspace .takeoff-object-add {
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 0 16px 8px;
+}
+
+.takeoff-objects.is-workspace .takeoff-object-table-region {
+  flex: 1 1 auto;
+  min-height: 120px;
+  padding: 0 16px 10px;
+}
+
+.takeoff-objects.is-workspace .takeoff-object-table-wrap {
+  overflow: auto;
+}
+
+.takeoff-objects.is-workspace .takeoff-object-note {
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 0 16px 8px;
+}
+
+.takeoff-objects.is-workspace .inline-confirm {
+  flex: 0 0 auto;
+  margin: 0 16px 8px;
+}
+
+.takeoff-objects.is-workspace .takeoff-object-foot {
+  margin-top: auto;
+}
+
+.takeoff-object-table[hidden],
+.takeoff-object-empty[hidden] {
+  display: none;
+}
+
+.takeoff-object-table-wrap:has(> .takeoff-object-empty) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.takeoff-object-table-wrap > .takeoff-object-empty {
+  width: calc(100% - 32px);
+  margin: 16px;
+}
+
+.takeoff-object-empty {
+  max-width: 100%;
+}
+
+.takeoff-object-empty > span:not(.d-empty-icon) {
+  max-width: 350px;
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
+/* Shared V5 table footer (prototype .d-table-foot / .foot-stats). */
+.d-table-foot {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 8px 16px;
+  border-top: 1px solid var(--dialog-border);
+  background: var(--dialog-panel);
+  color: var(--dialog-text-3);
+  font-size: 10.5px;
+}
+
+.foot-stats {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.foot-stats strong {
+  color: var(--dialog-text-2);
+  font-weight: 600;
+}
+
+.foot-stat {
+  color: var(--dialog-text-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.foot-note {
+  min-width: 0;
+  color: var(--dialog-text-3);
+  font-size: 10px;
+  text-align: right;
+}
+
+@media (max-width: 1199px) {
+  .takeoff-objects.is-workspace .takeoff-objects-viewbar {
+    padding: 10px 12px 8px;
+  }
+
+  .takeoff-objects.is-workspace .takeoff-object-defaults-slot,
+  .takeoff-objects.is-workspace .takeoff-object-toolbar,
+  .takeoff-objects.is-workspace .takeoff-object-add,
+  .takeoff-objects.is-workspace .takeoff-object-table-region,
+  .takeoff-objects.is-workspace .takeoff-object-note {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .takeoff-objects.is-workspace .inline-confirm {
+    margin-left: 12px;
+    margin-right: 12px;
+  }
+
+  .d-table-foot {
+    padding: 8px 12px;
+  }
+}

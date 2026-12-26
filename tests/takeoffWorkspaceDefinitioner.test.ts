@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { openTakeoffWorkspace } from "../src/features/takeoffWorkspace";
 import { currentLocale, setLanguagePreference, t } from "../src/i18n";
+import { formatNumber } from "../src/model/units";
 import { store } from "../src/state/store";
 import { closeActiveModal } from "../src/ui/dialogs";
 import {
@@ -70,7 +71,9 @@ describe("takeoff workspace Definitioner view", () => {
         custom: 0,
       }),
     ]);
-    const table = root.querySelector<HTMLElement>(".takeoff-objects .takeoff-object-table")!;
+    const objectsRoot = root.querySelector<HTMLElement>(".takeoff-objects")!;
+    expect(objectsRoot.classList.contains("is-workspace")).toBe(true);
+    const table = objectsRoot.querySelector<HTMLElement>(".takeoff-object-table")!;
     expect([...table.querySelectorAll("thead th")].map((n) => n.textContent)).toEqual([
       t("takeoffSettings.objects.nameColumn"),
       t("takeoffSettings.objects.kindColumn"),
@@ -79,6 +82,73 @@ describe("takeoff workspace Definitioner view", () => {
       t("takeoffSettings.objects.usageColumn"),
       t("takeoffSettings.objects.actionsColumn"),
     ]);
+    const rows = [...table.querySelectorAll<HTMLTableRowElement>("tr.takeoff-object-row")];
+    const total = project.categories.length + project.countTypes.length;
+    expect(rows).toHaveLength(total);
+    for (const row of rows) expect(row.querySelectorAll("td")).toHaveLength(6);
+    const wall = project.categories.find((entry) => entry.name === "Wall")!;
+    const wallRow = table.querySelector<HTMLElement>(`tr[data-object-id="${wall.id}"]`)!;
+    expect(wallRow.querySelector(".takeoff-object-type")?.textContent).toBe(
+      t("takeoffSettings.objects.categoryKind"),
+    );
+    expect(wallRow.querySelector(".takeoff-object-unit")?.textContent).toBe("m · m²");
+    expect(wallRow.querySelector(".takeoff-object-usage")?.textContent).toBe(
+      t("category.usage", { count: 1 }),
+    );
+    const doorRow = table.querySelector<HTMLElement>('tr[data-object-id="door"]')!;
+    expect(doorRow.querySelector(".takeoff-object-type")?.textContent).toBe(
+      t("takeoffSettings.objects.countTypeKind"),
+    );
+    expect(doorRow.querySelector(".takeoff-object-unit")?.textContent).toBe(t("unit.pcs"));
+    expect(doorRow.querySelector(".takeoff-object-usage")?.textContent).toBe(
+      t("countTypeUi.unused"),
+    );
+    const waste = formatNumber(project.settings.quantity.wastePercent, 1);
+    const rounding = formatNumber(project.settings.quantity.roundingStep, 2);
+    const viewbar = objectsRoot.querySelector<HTMLElement>(".takeoff-objects-viewbar")!;
+    expect(viewbar.querySelector("h3")?.textContent).toBe(t("takeoffSettings.objects.title"));
+    expect(viewbar.querySelector(".d-pill")?.textContent).toBe(
+      t("takeoffWorkspace.tab.definitions"),
+    );
+    expect(viewbar.querySelector(".takeoff-objects-viewbar-meta")?.textContent).toBe(
+      t("takeoffSettings.objects.viewbarMeta", { objects: total, waste, rounding }),
+    );
+    const defaults = objectsRoot.querySelector<HTMLElement>(".takeoff-object-defaults")!;
+    expect(
+      defaults.querySelector<HTMLSelectElement>(".takeoff-object-default-category")?.value,
+    ).toBe(project.settings.quantity.defaultCategoryId);
+    expect(defaults.textContent).toContain(
+      t("takeoffSettings.objects.unitsLine", { length: "Metres (m)", area: "m²" }),
+    );
+    const toolbar = objectsRoot.querySelector<HTMLElement>(".takeoff-object-toolbar")!;
+    expect(toolbar.querySelector(".takeoff-object-search input")).toBeTruthy();
+    expect(
+      [...toolbar.querySelectorAll<HTMLButtonElement>(".takeoff-object-segment button")].map(
+        (button) => button.textContent,
+      ),
+    ).toEqual([
+      t("takeoffSettings.objects.filterAll", { count: total }),
+      t("takeoffSettings.objects.filterMeasured", { count: project.categories.length }),
+      t("takeoffSettings.objects.filterCounted", { count: project.countTypes.length }),
+    ]);
+    expect(toolbar.querySelector(".takeoff-object-new")?.textContent).toContain(
+      t("takeoffSettings.objects.newObject"),
+    );
+    expect(objectsRoot.querySelector<HTMLElement>(".takeoff-object-add")?.hidden).toBe(false);
+    const foot = objectsRoot.querySelector<HTMLElement>(".takeoff-object-foot")!;
+    expect(foot.querySelector(".foot-stats strong")?.textContent).toBe(
+      t("takeoffSettings.objects.title"),
+    );
+    expect(foot.textContent).toContain(
+      t("takeoffSettings.objects.footerShowing", { visible: total, total }),
+    );
+    expect(foot.textContent).toContain(t("takeoffSettings.objects.footerColumns"));
+    expect(foot.textContent).toContain(
+      t("takeoffSettings.objects.footerStandard", { waste, rounding }),
+    );
+    expect(foot.querySelector(".foot-note")?.textContent).toBe(
+      t("takeoffSettings.objects.footerNote"),
+    );
     sectionButton(mounted.host, "fields").click();
     expect(root.querySelector(".takeoff-fields")).toBeTruthy();
     expect(root.textContent).toContain("Fire class");
@@ -87,6 +157,298 @@ describe("takeoff workspace Definitioner view", () => {
     expect(root.textContent).toContain(t("takeoffSettings.customCards.title"));
     expect(store.revision).toBe(before.revision);
     expect(store.dirty).toBe(before.dirty);
+  });
+  it("filters objects with session state, no remount or focus loss, and clears via Rensa filter", () => {
+    const project = makeWorkspaceProject();
+    store.setProject(project, null);
+    mounted = mountWorkspace();
+    openTakeoffWorkspace({ view: "definitions", section: "objects" });
+    const root = tws(mounted.host);
+    const objectsRoot = root.querySelector<HTMLElement>(".takeoff-objects")!;
+    const search = objectsRoot.querySelector<HTMLInputElement>(".takeoff-object-search input")!;
+    const segment = (value: string) =>
+      objectsRoot.querySelector<HTMLButtonElement>(
+        `.takeoff-object-segment button[data-value="${value}"]`,
+      )!;
+    const rowIds = () =>
+      [...objectsRoot.querySelectorAll<HTMLElement>(".takeoff-object-row")].map(
+        (row) => row.dataset.objectId,
+      );
+    const total = project.categories.length + project.countTypes.length;
+    const wall = project.categories.find((entry) => entry.name === "Wall")!;
+
+    search.focus();
+    search.value = "wal";
+    search.dispatchEvent(new Event("input", { bubbles: true }));
+    expect(document.activeElement).toBe(search);
+    expect(root.querySelector(".takeoff-objects")).toBe(objectsRoot);
+    expect(rowIds()).toEqual([wall.id]);
+    expect(mounted.controller.session.definitionsObjectsFilter).toEqual({
+      search: "wal",
+      kind: "all",
+    });
+    expect(objectsRoot.querySelector(".takeoff-object-foot")?.textContent).toContain(
+      t("takeoffSettings.objects.footerShowing", { visible: 1, total }),
+    );
+
+    search.value = "zzzz";
+    search.dispatchEvent(new Event("input", { bubbles: true }));
+    expect(rowIds()).toEqual([]);
+    expect(root.querySelector(".takeoff-objects")).toBe(objectsRoot);
+    expect(document.activeElement).toBe(search);
+    const empty = objectsRoot.querySelector<HTMLElement>(".takeoff-object-empty")!;
+    expect(empty.dataset.objectEmpty).toBe("filtered");
+    expect(empty.textContent).toContain(t("takeoffSettings.objects.noResults"));
+    expect(empty.textContent).toContain(t("takeoffSettings.objects.filteredEmptyHint"));
+    expect(objectsRoot.querySelector(".takeoff-object-foot")?.textContent).toContain(
+      t("takeoffSettings.objects.footerShowing", { visible: 0, total }),
+    );
+    const clear = objectsRoot.querySelector<HTMLButtonElement>(".takeoff-object-clear-filter")!;
+    clear.click();
+    expect(search.value).toBe("");
+    expect(document.activeElement).toBe(search);
+    expect(rowIds()).toHaveLength(total);
+    expect(segment("all").getAttribute("aria-pressed")).toBe("true");
+    expect(mounted.controller.session.definitionsObjectsFilter).toEqual({
+      search: "",
+      kind: "all",
+    });
+    expect(objectsRoot.querySelector(".takeoff-object-foot")?.textContent).toContain(
+      t("takeoffSettings.objects.footerShowing", { visible: total, total }),
+    );
+
+    const counted = segment("counted");
+    counted.click();
+    expect(root.querySelector(".takeoff-objects")).toBe(objectsRoot);
+    expect(
+      root.querySelector(".takeoff-objects .takeoff-object-segment button[data-value='counted']"),
+    ).toBe(counted);
+    expect(rowIds()).toHaveLength(project.countTypes.length);
+    expect(objectsRoot.querySelector(".takeoff-object-measured")).toBeNull();
+    expect(mounted.controller.session.definitionsObjectsFilter).toEqual({
+      search: "",
+      kind: "counted",
+    });
+    expect(objectsRoot.querySelector(".takeoff-object-foot")?.textContent).toContain(
+      t("takeoffSettings.objects.footerShowing", {
+        visible: project.countTypes.length,
+        total,
+      }),
+    );
+    search.value = "door";
+    search.dispatchEvent(new Event("input", { bubbles: true }));
+    expect(rowIds()).toEqual(["door"]);
+    expect(mounted.controller.session.definitionsObjectsFilter).toEqual({
+      search: "door",
+      kind: "counted",
+    });
+
+    // Switching Definitioner sections keeps the session-only filter.
+    sectionButton(mounted.host, "fields").click();
+    sectionButton(mounted.host, "objects").click();
+    const restoredSearch = root.querySelector<HTMLInputElement>(".takeoff-object-search input")!;
+    expect(restoredSearch.value).toBe("door");
+    expect(
+      root
+        .querySelector<HTMLButtonElement>('.takeoff-object-segment button[data-value="counted"]')
+        ?.getAttribute("aria-pressed"),
+    ).toBe("true");
+    expect(
+      [...root.querySelectorAll<HTMLElement>(".takeoff-object-row")].map(
+        (row) => row.dataset.objectId,
+      ),
+    ).toEqual(["door"]);
+  });
+  it("shows the non-filtered empty state and hides the clear-filter action when there are no objects", () => {
+    const project = makeWorkspaceProject();
+    project.categories = [];
+    project.countTypes = [];
+    store.setProject(project, null);
+    mounted = mountWorkspace();
+    openTakeoffWorkspace({ view: "definitions", section: "objects" });
+    const root = tws(mounted.host);
+    const empty = root.querySelector<HTMLElement>(".takeoff-objects .takeoff-object-empty")!;
+    expect(empty.dataset.objectEmpty).toBe("empty");
+    expect(empty.textContent).toContain(t("takeoffSettings.objects.empty"));
+    expect(empty.textContent).not.toContain(t("takeoffSettings.objects.filteredEmptyHint"));
+    expect(root.querySelector(".takeoff-object-clear-filter")).toBeNull();
+    expect(root.querySelector<HTMLTableElement>(".takeoff-object-table")?.hidden).toBe(true);
+    expect(root.querySelector(".takeoff-object-foot")?.textContent).toContain(
+      t("takeoffSettings.objects.footerShowing", { visible: 0, total: 0 }),
+    );
+  });
+  it("edits the defaults strip and derives row, viewbar and footer values live without remounting", () => {
+    const project = makeWorkspaceProject();
+    const otherCategory = project.categories.find(
+      (entry) => entry.id !== project.settings.quantity.defaultCategoryId,
+    )!;
+    store.setProject(project, null);
+    mounted = mountWorkspace();
+    openTakeoffWorkspace({ view: "definitions", section: "objects" });
+    const root = tws(mounted.host);
+    const objectsRoot = root.querySelector<HTMLElement>(".takeoff-objects")!;
+    const defaultSelect = objectsRoot.querySelector<HTMLSelectElement>(
+      ".takeoff-object-default-category",
+    )!;
+    defaultSelect.value = otherCategory.id;
+    defaultSelect.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(store.project?.settings.quantity.defaultCategoryId).toBe(otherCategory.id);
+    expect(root.querySelector(".takeoff-objects")).toBe(objectsRoot);
+    const otherRow = objectsRoot.querySelector<HTMLElement>(
+      `tr[data-object-id="${otherCategory.id}"]`,
+    )!;
+    expect(otherRow.querySelector(".takeoff-object-meta")?.textContent).toBe(
+      t("category.defaultLabel"),
+    );
+
+    const waste = objectsRoot.querySelector<HTMLInputElement>(
+      `[aria-label="${t("settings.wasteAria")}"]`,
+    )!;
+    waste.value = "7.5";
+    waste.dispatchEvent(new Event("change", { bubbles: true }));
+    const rounding = objectsRoot.querySelector<HTMLInputElement>(
+      `[aria-label="${t("settings.roundingAria")}"]`,
+    )!;
+    rounding.value = "0.25";
+    rounding.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(store.project?.settings.quantity.wastePercent).toBe(7.5);
+    expect(store.project?.settings.quantity.roundingStep).toBe(0.25);
+    expect(root.querySelector(".takeoff-objects")).toBe(objectsRoot);
+    const total = project.categories.length + project.countTypes.length;
+    expect(objectsRoot.querySelector(".takeoff-object-foot")?.textContent).toContain(
+      t("takeoffSettings.objects.footerStandard", { waste: "7.5", rounding: "0.25" }),
+    );
+    expect(objectsRoot.querySelector(".takeoff-objects-viewbar-meta")?.textContent).toBe(
+      t("takeoffSettings.objects.viewbarMeta", {
+        objects: total,
+        waste: "7.5",
+        rounding: "0.25",
+      }),
+    );
+    const refreshedRow = objectsRoot.querySelector<HTMLElement>(
+      `tr[data-object-id="${otherCategory.id}"]`,
+    )!;
+    expect(refreshedRow.querySelector(".takeoff-object-standard-main")?.textContent).toBe(
+      t("takeoffSettings.objects.standardSummary", { waste: "7.5", rounding: "0.25" }),
+    );
+  });
+  it("keeps inline add validation and one-step undo, clearing a blocking filter", () => {
+    const project = makeWorkspaceProject();
+    store.setProject(project, null);
+    mounted = mountWorkspace();
+    openTakeoffWorkspace({ view: "definitions", section: "objects" });
+    const root = tws(mounted.host);
+    const search = root.querySelector<HTMLInputElement>(".takeoff-object-search input")!;
+    search.value = "zzzz";
+    search.dispatchEvent(new Event("input", { bubbles: true }));
+    const addRoot = root.querySelector<HTMLElement>(".takeoff-object-add")!;
+    const addName = addRoot.querySelector<HTMLInputElement>("input")!;
+    const addKind = addRoot.querySelector<HTMLSelectElement>("select")!;
+    const addButton = addRoot.querySelector<HTMLButtonElement>("button")!;
+    addName.value = "Wall";
+    addButton.click();
+    expect(store.project?.categories.filter((entry) => entry.name === "Wall")).toHaveLength(1);
+    expect(document.querySelectorAll(".toast-stack *").length).toBeGreaterThan(0);
+    addName.value = "Tile";
+    addKind.value = "measure";
+    addButton.click();
+    const tile = store.project!.categories.find((entry) => entry.name === "Tile")!;
+    expect(tile).toBeTruthy();
+    expect(search.value).toBe("");
+    expect(mounted.controller.session.definitionsObjectsFilter).toEqual({
+      search: "",
+      kind: "all",
+    });
+    expect(root.querySelector(`tr[data-object-id="${tile.id}"]`)).toBeTruthy();
+    expect(root.querySelector<HTMLElement>(".takeoff-object-add")!.hidden).toBe(true);
+    expect(document.activeElement?.getAttribute("aria-label")).toBe(
+      t("category.nameAria", { name: "Tile" }),
+    );
+    store.undo();
+    expect(store.project?.categories.some((entry) => entry.name === "Tile")).toBe(false);
+  });
+  it("resets the session filter when the project identity changes", () => {
+    store.setProject(makeWorkspaceProject("project_a"), null);
+    mounted = mountWorkspace();
+    openTakeoffWorkspace({ view: "definitions", section: "objects" });
+    const root = tws(mounted.host);
+    const search = root.querySelector<HTMLInputElement>(".takeoff-object-search input")!;
+    search.value = "zzzz";
+    search.dispatchEvent(new Event("input", { bubbles: true }));
+    root
+      .querySelector<HTMLButtonElement>('.takeoff-object-segment button[data-value="counted"]')!
+      .click();
+    expect(mounted.controller.session.definitionsObjectsFilter).toEqual({
+      search: "zzzz",
+      kind: "counted",
+    });
+    const next = makeWorkspaceProject("project_b");
+    store.setProject(next, null);
+    expect(mounted.controller.session.definitionsObjectsFilter).toEqual({
+      search: "",
+      kind: "all",
+    });
+    openTakeoffWorkspace({ view: "definitions", section: "objects" });
+    const nextRoot = tws(mounted.host);
+    expect(nextRoot.querySelector<HTMLInputElement>(".takeoff-object-search input")?.value).toBe(
+      "",
+    );
+    expect(nextRoot.querySelector(".takeoff-object-row")).toBeTruthy();
+    expect(nextRoot.querySelector(".takeoff-object-empty")).toBeNull();
+  });
+  it("clears a blocking filter and focuses the deep-linked row, including view-only", async () => {
+    const project = makeWorkspaceProject();
+    const wall = project.categories.find((entry) => entry.name === "Wall")!;
+    store.setProject(project, null);
+    mounted = mountWorkspace();
+    openTakeoffWorkspace({ view: "definitions", section: "objects" });
+    const root = tws(mounted.host);
+    const search = root.querySelector<HTMLInputElement>(".takeoff-object-search input")!;
+    search.value = "zzzz";
+    search.dispatchEvent(new Event("input", { bubbles: true }));
+    root
+      .querySelector<HTMLButtonElement>('.takeoff-object-segment button[data-value="counted"]')!
+      .click();
+    openTakeoffWorkspace({ view: "definitions", section: "objects", focusId: wall.id });
+    await nextFrame();
+    expect(mounted.controller.session.definitionsObjectsFilter).toEqual({
+      search: "",
+      kind: "all",
+    });
+    const refreshed = tws(mounted.host);
+    expect(refreshed.querySelector<HTMLInputElement>(".takeoff-object-search input")?.value).toBe(
+      "",
+    );
+    expect(refreshed.querySelector(`tr[data-object-id="${wall.id}"]`)).toBeTruthy();
+    expect(refreshed.querySelector<HTMLElement>(`[data-edit-for="${wall.id}"]`)?.hidden).toBe(
+      false,
+    );
+    expect(document.activeElement?.getAttribute("aria-label")).toBe(
+      t("category.nameAria", { name: wall.name }),
+    );
+
+    store.setReadOnly(true);
+    const readOnlyRoot = tws(mounted.host);
+    const readOnlySearch = readOnlyRoot.querySelector<HTMLInputElement>(
+      ".takeoff-object-search input",
+    )!;
+    readOnlySearch.value = "zzzz";
+    readOnlySearch.dispatchEvent(new Event("input", { bubbles: true }));
+    openTakeoffWorkspace({ view: "definitions", section: "objects", focusId: wall.id });
+    await nextFrame();
+    expect(mounted.controller.session.definitionsObjectsFilter).toEqual({
+      search: "",
+      kind: "all",
+    });
+    const viewOnlyRoot = tws(mounted.host);
+    expect(
+      viewOnlyRoot.querySelector<HTMLInputElement>(".takeoff-object-search input")?.value,
+    ).toBe("");
+    expect(viewOnlyRoot.querySelector(`tr[data-object-id="${wall.id}"]`)).toBeTruthy();
+    expect(viewOnlyRoot.querySelector<HTMLElement>(`[data-edit-for="${wall.id}"]`)?.hidden).toBe(
+      true,
+    );
+    expect(document.activeElement?.getAttribute("data-object-id")).toBe(wall.id);
   });
   it("relabels Definitioner and restores focus to the active section button", async () => {
     store.setProject(makeWorkspaceProject(), null);
@@ -160,6 +522,21 @@ describe("takeoff workspace Definitioner view", () => {
     expect(add.getAttribute("aria-describedby")).toBe(note.id);
     expect(edit.disabled).toBe(true);
     expect(edit.getAttribute("aria-describedby")).toBe(note.id);
+    for (const control of root.querySelectorAll<HTMLElement>(
+      '.takeoff-object-defaults input, .takeoff-object-defaults select, .takeoff-object-add input, .takeoff-object-add select, .takeoff-object-add button, .takeoff-objects .takeoff-object-default-category, [data-object-control="more"]',
+    )) {
+      expect((control as HTMLInputElement).disabled).toBe(true);
+      expect(control.getAttribute("aria-describedby")).toBe(note.id);
+    }
+    search.value = "zzzz";
+    search.dispatchEvent(new Event("input", { bubbles: true }));
+    const clear = root.querySelector<HTMLButtonElement>(".takeoff-object-clear-filter")!;
+    expect(clear.disabled).toBe(false);
+    expect(clear.hasAttribute("aria-describedby")).toBe(false);
+    clear.click();
+    expect(root.querySelector(".takeoff-object-row")).toBeTruthy();
+    expect(root.querySelector<HTMLInputElement>(".takeoff-object-search input")?.value).toBe("");
+    expect(document.querySelectorAll(".toast-stack *")).toHaveLength(0);
     sectionButton(mounted.host, "fields").click();
     expect(
       root.querySelector<HTMLButtonElement>(".takeoff-fields .d-btn.is-primary")!.disabled,

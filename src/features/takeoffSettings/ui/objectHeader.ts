@@ -4,13 +4,18 @@ import { t } from "../../../i18n";
 import { helpTip } from "../../helpTip";
 
 /** Shared V5 Objects head, search placement, New object and add row. */
+export function objectNewButton(): HTMLButtonElement {
+  const button = el("button", "d-btn is-small is-primary takeoff-object-new");
+  button.type = "button";
+  button.innerHTML = `${icon("plus", 14)}<span>${t("takeoffSettings.objects.newObject")}</span>`;
+  return button;
+}
+
 export function objectHead(searchElement: HTMLElement): {
   nodes: HTMLElement[];
   newButton: HTMLButtonElement;
 } {
-  const newButton = el("button", "d-btn is-small is-primary takeoff-object-new");
-  newButton.type = "button";
-  newButton.innerHTML = `${icon("plus", 14)}<span>${t("takeoffSettings.objects.newObject")}</span>`;
+  const newButton = objectNewButton();
   const lead = el("p", "settings-note d-settings-desc", t("takeoffSettings.objects.settingsIntro"));
   const head = el("div", "d-head-row takeoff-object-head");
   const title = el("h3", "d-section-title", t("takeoffSettings.objects.title"));

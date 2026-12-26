@@ -13,6 +13,7 @@ import {
   type TakeoffWorkspaceView,
 } from "../model/navigation";
 import type { TakeoffScheduleSessionChange } from "../model/session";
+import type { TakeoffObjectsFilter } from "../model/sessionFields";
 import { takeoffWorkspaceReadiness, type TakeoffReadinessAction } from "../model/readiness";
 import { takeoffWorkspaceProjectSummary } from "../model/summary";
 import { createDefinitionerView } from "./definitioner";
@@ -44,6 +45,7 @@ export interface WorkspaceShellCallbacks {
   onSelectSection: (section: TakeoffDefinitionsSection) => void;
   onNavigate: (target: TakeoffWorkspaceTargetInput) => void;
   onRefreshDefinitions: () => void;
+  onDefinitionsObjectsFilterChange: (filter: TakeoffObjectsFilter) => void;
   onSelectSchedule: (scheduleId: string) => void;
   onScheduleSessionChange: (change: TakeoffScheduleSessionChange) => void;
   onRowSpaceLink?: (scheduleId: string, rowId: string, targetSpaceId: string | null) => void;
@@ -75,6 +77,7 @@ export interface WorkspaceRenderState {
   scheduleViews: Readonly<Record<string, ScheduleViewState>>;
   collapsedGroups: Readonly<Record<string, readonly string[]>>;
   target?: TakeoffWorkspaceTarget | null;
+  definitionsObjectsFilter: TakeoffObjectsFilter;
   focus: "target" | "tab" | "none";
 }
 
@@ -227,6 +230,7 @@ export function createWorkspaceShell(callbacks: WorkspaceShellCallbacks): Worksp
         reasonId: VIEW_ONLY_REASON_ID,
         onSelectSection: (section) => callbacks.onSelectSection(section),
         onReturn: () => callbacks.onRefreshDefinitions(),
+        onObjectsFilterChange: callbacks.onDefinitionsObjectsFilterChange,
       });
       panel.append(definitionerView.rail, definitionerView.center);
       body.append(panel);
@@ -347,6 +351,7 @@ export function createWorkspaceShell(callbacks: WorkspaceShellCallbacks): Worksp
       definitionerView!.setSection(state.section, {
         target: state.target ?? null,
         readOnly: state.readOnly,
+        objectsFilter: state.definitionsObjectsFilter,
       });
     }
     clearPulse();

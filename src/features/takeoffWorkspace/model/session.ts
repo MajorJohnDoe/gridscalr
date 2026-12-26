@@ -9,6 +9,17 @@ import {
   type TakeoffWorkspaceTarget,
   type TakeoffWorkspaceView,
 } from "./navigation";
+import {
+  cloneTakeoffObjectsFilter,
+  createSessionRecord,
+  createTakeoffObjectsFilter,
+  sanitizeSessionCollapsedGroups,
+  sanitizeSessionRowIds,
+  sanitizeSessionScheduleId,
+  sanitizeSessionScheduleViews,
+  sessionOwnValue,
+  type TakeoffObjectsFilter,
+} from "./sessionFields";
 
 import {
   sanitizeTakeoffOrderKpiTrace,
@@ -45,6 +56,8 @@ export interface TakeoffWorkspaceSessionState {
   orderSelectedRowKey: string | null;
   /** Beställning KPI trace focus; row selection clears it. */
   orderKpiTrace: TakeoffOrderKpiTrace | null;
+  /** Session-only Definitioner · Objekt search and type filter. */
+  definitionsObjectsFilter: TakeoffObjectsFilter;
 }
 
 /** The minimum project shape needed to derive the session identity key. */
@@ -73,59 +86,6 @@ export function takeoffWorkspaceProjectIdentity(
   return `${id}\u0000${hashes.join("+")}`;
 }
 
-function sanitizeRowIds(value: unknown): string[] {
-  if (!Array.isArray(value)) return [];
-  const ids: string[] = [];
-  for (const entry of value) {
-    if (typeof entry !== "string") continue;
-    const id = entry.trim();
-    if (id && !ids.includes(id)) ids.push(id);
-  }
-  return ids;
-}
-
-function sanitizeScheduleId(value: unknown): string | null {
-  if (typeof value !== "string") return null;
-  const id = value.trim();
-  return id ? id : null;
-}
-
-function emptyRecord<T>(): Record<string, T> {
-  return Object.create(null) as Record<string, T>;
-}
-
-function ownValue<T>(record: Record<string, T>, key: string): T | undefined {
-  return Object.hasOwn(record, key) ? record[key] : undefined;
-}
-
-function sanitizeScheduleViews(value: unknown): Record<string, ScheduleViewState> {
-  const result = emptyRecord<ScheduleViewState>();
-  if (!value || typeof value !== "object") return result;
-  for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
-    const id = sanitizeScheduleId(key);
-    if (!id || !entry || typeof entry !== "object") continue;
-    result[id] = cloneScheduleViewState(entry);
-  }
-  return result;
-}
-
-function sanitizeCollapsedGroups(value: unknown): Record<string, string[]> {
-  const result = emptyRecord<string[]>();
-  if (!value || typeof value !== "object") return result;
-  for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
-    const id = sanitizeScheduleId(key);
-    if (!id || !Array.isArray(entry)) continue;
-    const groups: string[] = [];
-    for (const group of entry) {
-      if (typeof group !== "string") continue;
-      const trimmed = group.trim();
-      if (trimmed && !groups.includes(trimmed)) groups.push(trimmed);
-    }
-    if (groups.length) result[id] = groups;
-  }
-  return result;
-}
-
 /** Fresh default session state; no shared arrays or objects. */
 export function createTakeoffWorkspaceSessionState(
   projectIdentity: unknown = "",
@@ -137,10 +97,11 @@ export function createTakeoffWorkspaceSessionState(
     selectedScheduleId: null,
     selectedRowIds: [],
     scheduleRailSearch: "",
-    scheduleViews: emptyRecord<ScheduleViewState>(),
-    collapsedGroups: emptyRecord<string[]>(),
+    scheduleViews: createSessionRecord<ScheduleViewState>(),
+    collapsedGroups: createSessionRecord<string[]>(),
     orderSelectedRowKey: null,
     orderKpiTrace: null,
+    definitionsObjectsFilter: createTakeoffObjectsFilter(),
   };
 }
 
@@ -155,14 +116,15 @@ export function cloneTakeoffWorkspaceSessionState(
     definitionsSection: isTakeoffDefinitionsSection(state.definitionsSection)
       ? state.definitionsSection
       : DEFAULT_TAKEOFF_DEFINITIONS_SECTION,
-    selectedScheduleId: sanitizeScheduleId(state.selectedScheduleId),
-    selectedRowIds: sanitizeRowIds(state.selectedRowIds),
+    selectedScheduleId: sanitizeSessionScheduleId(state.selectedScheduleId),
+    selectedRowIds: sanitizeSessionRowIds(state.selectedRowIds),
     scheduleRailSearch:
       typeof state.scheduleRailSearch === "string" ? state.scheduleRailSearch : "",
-    scheduleViews: sanitizeScheduleViews(state.scheduleViews),
-    collapsedGroups: sanitizeCollapsedGroups(state.collapsedGroups),
+    scheduleViews: sanitizeSessionScheduleViews(state.scheduleViews),
+    collapsedGroups: sanitizeSessionCollapsedGroups(state.collapsedGroups),
     orderSelectedRowKey: sanitizeTakeoffOrderRowKey(state.orderSelectedRowKey),
     orderKpiTrace: sanitizeTakeoffOrderKpiTrace(state.orderKpiTrace),
+    definitionsObjectsFilter: cloneTakeoffObjectsFilter(state.definitionsObjectsFilter),
   };
 }
 
@@ -218,7 +180,7 @@ export function selectTakeoffWorkspaceSchedule(
   scheduleId: unknown,
 ): TakeoffWorkspaceSessionState {
   const next = cloneTakeoffWorkspaceSessionState(state);
-  const id = sanitizeScheduleId(scheduleId);
+  const id = sanitizeSessionScheduleId(scheduleId);
   if (next.selectedScheduleId !== id) next.selectedRowIds = [];
   next.selectedScheduleId = id;
   return next;
@@ -234,11 +196,11 @@ export function resolveTakeoffWorkspaceScheduleSelection(
   selectedId: unknown,
 ): string | null {
   const list = Array.isArray(schedules) ? schedules : [];
-  const selected = sanitizeScheduleId(selectedId);
+  const selected = sanitizeSessionScheduleId(selectedId);
   const ids: string[] = [];
   for (const entry of list) {
     if (!entry || typeof entry !== "object") continue;
-    const id = sanitizeScheduleId(entry.id);
+    const id = sanitizeSessionScheduleId(entry.id);
     if (id && !ids.includes(id)) ids.push(id);
   }
   if (selected && ids.includes(selected)) return selected;
@@ -251,7 +213,7 @@ export function selectTakeoffWorkspaceRows(
   rowIds: readonly string[] | null | undefined,
 ): TakeoffWorkspaceSessionState {
   const next = cloneTakeoffWorkspaceSessionState(state);
-  next.selectedRowIds = sanitizeRowIds(rowIds);
+  next.selectedRowIds = sanitizeSessionRowIds(rowIds);
   return next;
 }
 
@@ -265,7 +227,7 @@ export function selectTakeoffWorkspaceRow(
   rowId: unknown,
 ): TakeoffWorkspaceSessionState {
   const next = cloneTakeoffWorkspaceSessionState(state);
-  const schedule = sanitizeScheduleId(scheduleId);
+  const schedule = sanitizeSessionScheduleId(scheduleId);
   if (!schedule || next.selectedScheduleId !== schedule) return next;
   const row = typeof rowId === "string" ? rowId.trim() : "";
   next.selectedRowIds = row ? [row] : [];
@@ -290,6 +252,20 @@ export function setTakeoffWorkspaceRailSearch(
   return next;
 }
 
+/** Session-only Definitioner · Objekt search/type filter; never persisted. */
+export function setTakeoffWorkspaceDefinitionsFilter(
+  state: TakeoffWorkspaceSessionState | Partial<TakeoffWorkspaceSessionState> | null | undefined,
+  filter: Partial<TakeoffObjectsFilter> | null | undefined,
+): TakeoffWorkspaceSessionState {
+  const next = cloneTakeoffWorkspaceSessionState(state);
+  const input = filter && typeof filter === "object" ? filter : {};
+  next.definitionsObjectsFilter = cloneTakeoffObjectsFilter({
+    search: input.search === undefined ? next.definitionsObjectsFilter.search : input.search,
+    kind: input.kind === undefined ? next.definitionsObjectsFilter.kind : input.kind,
+  });
+  return next;
+}
+
 /** Stores one schedule's session view overlays without touching the definition. */
 export function setTakeoffWorkspaceScheduleView(
   state: TakeoffWorkspaceSessionState | Partial<TakeoffWorkspaceSessionState> | null | undefined,
@@ -297,7 +273,7 @@ export function setTakeoffWorkspaceScheduleView(
   view: Partial<ScheduleViewState> | null | undefined,
 ): TakeoffWorkspaceSessionState {
   const next = cloneTakeoffWorkspaceSessionState(state);
-  const id = sanitizeScheduleId(scheduleId);
+  const id = sanitizeSessionScheduleId(scheduleId);
   if (!id) return next;
   next.scheduleViews[id] = cloneScheduleViewState(view);
   return next;
@@ -309,7 +285,7 @@ export function resetTakeoffWorkspaceScheduleView(
   scheduleId: unknown,
 ): TakeoffWorkspaceSessionState {
   const next = cloneTakeoffWorkspaceSessionState(state);
-  const id = sanitizeScheduleId(scheduleId);
+  const id = sanitizeSessionScheduleId(scheduleId);
   if (id && Object.hasOwn(next.scheduleViews, id)) delete next.scheduleViews[id];
   return next;
 }
@@ -321,10 +297,10 @@ export function toggleTakeoffWorkspaceCollapsedGroup(
   groupKey: unknown,
 ): TakeoffWorkspaceSessionState {
   const next = cloneTakeoffWorkspaceSessionState(state);
-  const id = sanitizeScheduleId(scheduleId);
+  const id = sanitizeSessionScheduleId(scheduleId);
   const key = typeof groupKey === "string" ? groupKey.trim() : "";
   if (!id || !key) return next;
-  const current = ownValue(next.collapsedGroups, id) ?? [];
+  const current = sessionOwnValue(next.collapsedGroups, id) ?? [];
   if (current.includes(key)) {
     const remaining = current.filter((entry) => entry !== key);
     if (remaining.length) next.collapsedGroups[id] = remaining;
