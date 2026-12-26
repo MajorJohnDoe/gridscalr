@@ -94,17 +94,28 @@ export function takeoffOrderKpiTraceFromRequest(
   }
 }
 
-/** Drops a KPI trace whose total type is gone after filters/project changes. */
+/** Required `summary.totals` type for a type-backed KPI trace; rows has none. */
+function kpiTotalType(trace: TakeoffOrderKpiTrace): QuantityType | null {
+  if (trace.kind === "rows") return null;
+  if (trace.kind === "typeTotal") return trace.type ?? null;
+  return trace.kind === "lengthOrder" ? "length" : "area";
+}
+
+/**
+ * Drops a KPI trace whose required total type is gone after filters/project
+ * changes: areaNet/areaOrder need an area total, lengthOrder a length total,
+ * typeTotal its recorded type. Rows needs no total.
+ */
 export function revalidateTakeoffOrderKpiTrace(
   summary: Pick<QuantitySummary, "totals">,
   trace: TakeoffOrderKpiTrace | null | undefined,
 ): TakeoffOrderKpiTrace | null {
   const clean = sanitizeTakeoffOrderKpiTrace(trace);
   if (!clean) return null;
-  if (clean.kind === "typeTotal" && !summary.totals.some((total) => total.type === clean.type)) {
-    return null;
-  }
-  return clean;
+  if (clean.kind === "rows") return clean;
+  const type = kpiTotalType(clean);
+  if (!type) return null;
+  return summary.totals.some((total) => total.type === type) ? clean : null;
 }
 
 /** Reconstructs the exact production `QuantityTraceRequest` for a KPI scope. */
@@ -115,13 +126,11 @@ export function takeoffOrderTraceRequest(
   const kpi = revalidateTakeoffOrderKpiTrace(summary, trace);
   if (!kpi) return null;
   if (kpi.kind === "rows") return { kind: "rows" };
-  if (kpi.kind === "typeTotal") {
-    const total = summary.totals.find((entry) => entry.type === kpi.type);
-    return total ? { kind: "typeTotal", total } : null;
-  }
-  const type: QuantityType = kpi.kind === "lengthOrder" ? "length" : "area";
+  const type = kpiTotalType(kpi);
+  if (!type) return null;
   const total = summary.totals.find((entry) => entry.type === type);
-  return total ? { kind: kpi.kind, total } : { kind: kpi.kind };
+  if (!total) return null;
+  return { kind: kpi.kind, total };
 }
 
 /** Same request→trace mapping as the legacy dialog's `traceForRequest`. */
@@ -130,7 +139,7 @@ function traceOrderRequest(
   request: QuantityTraceRequest,
   filters: QuantityFilters,
   totals: QuantitySummary["totals"],
-): QuantityTraceResult {
+): QuantityTraceResult | null {
   switch (request.kind) {
     case "row":
       return traceQuantity(project, { kind: "orderRow", row: request.row, filters });
@@ -144,8 +153,8 @@ function traceOrderRequest(
       const total =
         request.total ??
         totals.find((entry) => entry.type === (request.kind === "lengthOrder" ? "length" : "area"));
-      if (!total) return traceQuantity(project, { kind: "orderAll", filters });
-      return traceQuantity(project, { kind: "orderTotal", total, filters });
+      // Never mislabel a missing-total KPI as an all-orders trace.
+      return total ? traceQuantity(project, { kind: "orderTotal", total, filters }) : null;
     }
   }
 }
@@ -183,29 +192,21 @@ export function buildTakeoffOrderTrace(input: TakeoffOrderTraceInput): TakeoffOr
     const request = takeoffOrderTraceRequest(summary, kpi);
     if (request) {
       const trace = traceOrderRequest(project, request, filters, summary.totals);
-      const total =
-        kpi.kind === "typeTotal"
-          ? summary.totals.find((entry) => entry.type === kpi.type)
-          : undefined;
-      const type: QuantityType | null =
-        total?.type ??
-        (kpi.kind === "typeTotal"
-          ? (kpi.type ?? null)
-          : kpi.kind === "rows"
-            ? null
-            : kpi.kind === "lengthOrder"
-              ? "length"
-              : "area");
-      return {
-        scope: "kpi",
-        row: null,
-        kpiTrace: kpi,
-        trace,
-        filters,
-        type,
-        unit: total?.unit ?? trace.breakdown?.unit ?? "",
-        includedCount: trace.included.length || trace.includedEntityIds.length,
-      };
+      if (trace) {
+        const kpiType = kpiTotalType(kpi);
+        const total = kpiType ? summary.totals.find((entry) => entry.type === kpiType) : undefined;
+        const type: QuantityType | null = total?.type ?? kpiType;
+        return {
+          scope: "kpi",
+          row: null,
+          kpiTrace: kpi,
+          trace,
+          filters,
+          type,
+          unit: total?.unit ?? trace.breakdown?.unit ?? "",
+          includedCount: trace.included.length || trace.includedEntityIds.length,
+        };
+      }
     }
   }
   const row = findQuantityRow(summary.rows, input.selectedRowKey);

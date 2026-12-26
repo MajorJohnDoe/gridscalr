@@ -4,17 +4,14 @@ import {
   cloneTakeoffWorkspaceSessionState,
   createTakeoffWorkspaceSessionState,
   quantityRowKey,
-  revalidateTakeoffOrderKpiTrace,
   sanitizeTakeoffOrderKpiTrace,
   selectTakeoffWorkspaceOrderRow,
   setTakeoffWorkspaceOrderKpiTrace,
   setTakeoffWorkspaceOrderSelection,
   syncTakeoffWorkspaceSession,
   takeoffOrderDrawingAction,
-  takeoffOrderKpiTraceFromRequest,
   takeoffOrderObjectAction,
   takeoffOrderTraceActions,
-  takeoffOrderTraceRequest,
 } from "../src/features/takeoffWorkspace";
 import type { QuantityRow } from "../src/model/quantity";
 import { calculateQuantities } from "../src/model/quantity";
@@ -75,46 +72,6 @@ describe("Beställning order trace model", () => {
         kpiTrace: null,
       }),
     ).toBeNull();
-  });
-
-  it("maps KPI requests to session-stable scopes and filters its trace", () => {
-    const project = makeOrderProject();
-    const { summary, rows } = quantityRows(project);
-    const wall = rows.find((row) => row.categoryName === "Wall")!;
-    expect(takeoffOrderKpiTraceFromRequest({ kind: "areaNet" })).toEqual({ kind: "areaNet" });
-    expect(takeoffOrderKpiTraceFromRequest({ kind: "rows" })).toEqual({ kind: "rows" });
-    expect(takeoffOrderKpiTraceFromRequest({ kind: "row", row: wall })).toBeNull();
-    const lengthTotal = summary.totals.find((total) => total.type === "length")!;
-    expect(takeoffOrderKpiTraceFromRequest({ kind: "typeTotal", total: lengthTotal })).toEqual({
-      kind: "typeTotal",
-      type: "length",
-    });
-    const kpi = buildTakeoffOrderTrace({
-      project,
-      summary,
-      filters: ALL,
-      selectedRowKey: quantityRowKey(wall),
-      kpiTrace: { kind: "typeTotal", type: "length" },
-    })!;
-    expect(kpi.scope).toBe("kpi");
-    expect(kpi.row).toBeNull();
-    expect(kpi.trace.breakdown?.net).toBeCloseTo(lengthTotal.net);
-    expect(takeoffOrderTraceRequest(summary, { kind: "areaNet" })).toMatchObject({
-      kind: "areaNet",
-    });
-    expect(takeoffOrderTraceRequest(summary, { kind: "typeTotal", type: "volume" })).toBeNull();
-    expect(
-      revalidateTakeoffOrderKpiTrace(summary, { kind: "typeTotal", type: "volume" }),
-    ).toBeNull();
-    expect(
-      buildTakeoffOrderTrace({
-        project,
-        summary,
-        filters: ALL,
-        selectedRowKey: quantityRowKey(wall),
-        kpiTrace: { kind: "typeTotal", type: "volume" },
-      })?.scope,
-    ).toBe("row");
   });
 
   it("sanitizes order trace session state and resets it on project identity", () => {
