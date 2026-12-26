@@ -2,12 +2,8 @@ import { t, type MessageKey } from "../../../i18n";
 import { store } from "../../../state/store";
 import { clear, el } from "../../../ui/dom";
 import { icon } from "../../../ui/icons";
-import {
-  applyObjectViewOnly,
-  cardsSection,
-  fieldsSection,
-  objectsSection,
-} from "../../takeoffSettings";
+import { disableEditingControls } from "../../viewOnly";
+import { cardsSection, fieldsSection, objectsSection } from "../../takeoffSettings";
 import {
   TAKEOFF_DEFINITIONS_SECTIONS,
   type TakeoffDefinitionsSection,
@@ -198,7 +194,24 @@ export function createDefinitionerView(options: DefinitionerViewOptions): Defini
  * type filter and help-tip triggers usable, matching the existing lens rule.
  */
 function applyViewOnlyToDefinitioner(root: HTMLElement, reasonId: string): void {
-  applyObjectViewOnly(root, reasonId);
+  disableEditingControls(root, true);
+  const reason = t("viewOnly.disabled");
+  const controls = root.querySelectorAll<
+    HTMLInputElement | HTMLButtonElement | HTMLSelectElement | HTMLTextAreaElement
+  >("input, select, textarea, button");
+  for (const control of controls) {
+    if (!control.disabled) continue;
+    if (!control.title) control.title = reason;
+    control.setAttribute("aria-describedby", reasonId);
+  }
+  const viewControls = root.querySelectorAll<HTMLElement>(
+    ".takeoff-object-search input, .takeoff-object-segment button, .takeoff-object-clear-filter, .help-tip-trigger",
+  );
+  for (const control of viewControls) {
+    (control as HTMLInputElement).disabled = false;
+    control.removeAttribute("aria-describedby");
+    if (control.title === reason) control.removeAttribute("title");
+  }
   const heading = root.querySelector<HTMLElement>("h3, h4");
   if (heading && !heading.hasAttribute("tabindex")) heading.tabIndex = -1;
 }

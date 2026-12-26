@@ -9,7 +9,6 @@
  */
 export { openTakeoffSettingsDialog } from "./ui/dialog";
 export { objectsSection } from "./ui/objects";
-export { applyObjectViewOnly } from "./ui/objectWorkspace";
 export { fieldsSection } from "./ui/fields";
 export { tablesSection } from "./ui/tables";
 export { cardsSection } from "./ui/cards";
