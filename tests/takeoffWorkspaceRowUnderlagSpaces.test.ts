@@ -3,7 +3,11 @@ import { t } from "../src/i18n";
 import { formatNumber } from "../src/i18n/format";
 import { pageIdFor } from "./helpers/pages";
 import { area, measureLayerId, readinessProject, room } from "./helpers/takeoffWorkspace";
-import { deriveUnderlag, spacesSchedule } from "./helpers/takeoffWorkspaceRowUnderlag";
+import {
+  deriveUnderlag,
+  measurementSchedule,
+  spacesSchedule,
+} from "./helpers/takeoffWorkspaceRowUnderlag";
 
 describe("takeoff workspace row underlag — space rows", () => {
   it("derives contributing links, row exclusions, summary, reveal and stale space handling", () => {
@@ -151,7 +155,7 @@ describe("takeoff workspace row underlag — space rows", () => {
     const value = deriveUnderlag(project, schedule, `space:${kitchen.id}`)!;
     expect(value.included).toHaveLength(2);
     const subtract = value.included.find((entry) => entry.entityId === "item_subtract");
-    expect(subtract).toMatchObject({ value: 1, subtract: true });
+    expect(subtract).toMatchObject({ value: -1, subtract: true });
     expect(value).toMatchObject({
       excluded: {
         row: [{ reason: "clamped", scope: "row", entityIds: ["item_subtract"] }],
@@ -160,5 +164,30 @@ describe("takeoff workspace row underlag — space rows", () => {
       notices: [{ code: "clampedArea", severity: "warning", amount: 0, count: 1 }],
       spaceArea: { source: "measured", areaM2: 0, measurementCount: 2, clamped: true },
     });
+  });
+
+  it("matches schedule sign and text conventions for subtract links", () => {
+    const project = readinessProject("project_underlag_signed");
+    const kitchen = room(project, "space_kitchen", "Kitchen");
+    area(project, "item_cut", { label: "Cut", spaceId: kitchen.id, areaMode: "subtract" });
+    area(project, "item_add", { label: "Add", spaceId: kitchen.id });
+    const measuredSchedule = measurementSchedule(project, "sched_signed");
+    const measuredCut = deriveUnderlag(project, measuredSchedule, "measurement:item_cut")!;
+    const measuredAdd = deriveUnderlag(project, measuredSchedule, "measurement:item_add")!;
+    const space = deriveUnderlag(
+      project,
+      spacesSchedule(project, "sched_signed_spaces"),
+      `space:${kitchen.id}`,
+    )!;
+    const cut = space.included.find((entry) => entry.entityId === "item_cut")!;
+    const add = space.included.find((entry) => entry.entityId === "item_add")!;
+    expect(cut).toEqual(measuredCut.included[0]);
+    expect(cut).toMatchObject({ subtract: true });
+    expect(cut.valueText.startsWith(t("schedules.value.subtractPrefix"))).toBe(true);
+    expect(cut.value).toBeLessThan(0);
+    expect(add).toEqual(measuredAdd.included[0]);
+    expect(add.subtract).toBe(false);
+    expect(add.valueText.startsWith(t("schedules.value.subtractPrefix"))).toBe(false);
+    expect(add.value).toBeGreaterThan(0);
   });
 });

@@ -71,15 +71,19 @@ export interface TakeoffRowUnderlagBasics {
   value: number | null;
   fields: TakeoffRowUnderlagField[];
 }
+/** Included entry using the schedule signed/prefixed subtract convention. */
 export interface TakeoffRowUnderlagIncludedEntry {
   kind: "measurement" | "manualArea";
   ref: SelectionRef | null;
   entityId: string;
   itemKind: ItemKind | null;
   label: string;
+  /** Signed display text; subtract entries carry the subtract prefix and empty stays empty. */
   valueText: string;
   unit: string;
+  /** Signed numeric value (negative for subtract entries), or null when unavailable. */
   value: number | null;
+  /** True for deduction entries; `valueText` and `value` already carry the sign. */
   subtract: boolean;
 }
 export interface TakeoffRowUnderlagExcludedGroup {

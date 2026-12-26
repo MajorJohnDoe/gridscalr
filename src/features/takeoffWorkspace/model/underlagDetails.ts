@@ -35,6 +35,11 @@ function textOrNull(value: string | null | undefined): string | null {
   const trimmed = typeof value === "string" ? value.trim() : "";
   return trimmed ? trimmed : null;
 }
+function signedText(text: string | null | undefined, subtract: boolean): string {
+  const value = textOrNull(text);
+  if (!value) return "";
+  return subtract ? `${t("schedules.value.subtractPrefix")}${value}` : value;
+}
 function usableScale(item: MarkupItem, project: Project): boolean {
   if (!itemNeedsPageScale(item)) return true;
   const scale = itemScale(item, project);
@@ -104,9 +109,7 @@ function measurementDetails(
   const rowUnit = ref.row?.values.unit;
   const metrics = itemMetrics(item, project);
   const notices: TakeoffRowUnderlagNotice[] = [];
-  if (!identity.inResult) {
-    notices.push(warning({ code: "rowNotInResult", itemRef }));
-  }
+  if (!identity.inResult) notices.push(warning({ code: "rowNotInResult", itemRef }));
   if (item.kind === "area") {
     const linkedSpace = item.spaceId
       ? project.spaces.find((space) => space.id === item.spaceId)
@@ -121,9 +124,8 @@ function measurementDetails(
       );
     }
   }
-  if (!usableScale(item, project)) {
-    notices.push(warning({ code: "missingScale", itemRef }));
-  }
+  if (!usableScale(item, project)) notices.push(warning({ code: "missingScale", itemRef }));
+  const subtract = item.kind === "area" && item.areaMode === "subtract";
   const target = itemTarget(item.pageId, layer.id, item.id, true);
   return {
     included: [
@@ -133,10 +135,10 @@ function measurementDetails(
         entityId: item.id,
         itemKind: item.kind,
         label: itemLabel(item, project),
-        valueText: textOrNull(rowValue?.text) ?? textOrNull(metrics?.primary) ?? "",
+        valueText: textOrNull(rowValue?.text) ?? signedText(metrics?.primary, subtract),
         unit: textOrNull(rowUnit?.text) ?? textOrNull(metrics?.unit) ?? "",
         value: rowValue?.value ?? null,
-        subtract: item.kind === "area" && item.areaMode === "subtract",
+        subtract,
       },
     ],
     excludedRow: [],
@@ -158,11 +160,8 @@ function spaceDetails(
 ): UnderlagSourceDetails {
   const space = ref.space;
   const notices: TakeoffRowUnderlagNotice[] = [];
-  if (!space) {
-    notices.push(warning({ code: "staleSource", spaceId: ref.entityId }));
-  } else if (!identity.inResult) {
-    notices.push(warning({ code: "rowNotInResult", spaceId: space.id }));
-  }
+  if (!space) notices.push(warning({ code: "staleSource", spaceId: ref.entityId }));
+  else if (!identity.inResult) notices.push(warning({ code: "rowNotInResult", spaceId: space.id }));
   const included: TakeoffRowUnderlagIncludedEntry[] = [];
   const excludedRow: TakeoffRowUnderlagExcludedGroup[] = [];
   let area: SpaceArea | null = null;
@@ -191,9 +190,9 @@ function spaceDetails(
           entityId: link.itemId,
           itemKind: item?.kind ?? "area",
           label: candidate.label,
-          valueText: textOrNull(metrics?.primary) ?? "",
+          valueText: signedText(metrics?.primary, link.subtract),
           unit: textOrNull(metrics?.unit) ?? "",
-          value: link.areaM2,
+          value: link.subtract ? -link.areaM2 : link.areaM2,
           subtract: link.subtract,
         });
         if (link.subtract) subtractLinks.push(candidate);
