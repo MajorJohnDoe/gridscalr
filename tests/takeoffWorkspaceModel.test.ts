@@ -400,6 +400,8 @@ describe("takeoff workspace session state", () => {
       scheduleRailSearch: "",
       scheduleViews: {},
       collapsedGroups: {},
+      orderSelectedRowKey: null,
+      orderKpiTrace: null,
     });
     expect(createTakeoffWorkspaceSessionState("p1")).toEqual({
       ...state,
@@ -431,6 +433,8 @@ describe("takeoff workspace session state", () => {
         },
       },
       collapsedGroups: { sched_1: ["category:wall"] },
+      orderSelectedRowKey: null,
+      orderKpiTrace: null,
     };
     const copy = cloneTakeoffWorkspaceSessionState(original);
     expect(copy).toEqual(original);
@@ -478,6 +482,8 @@ describe("takeoff workspace session state", () => {
         sched_1: { filters: { pageId: "page_1" }, search: "", hiddenColumnIds: ["c1"] },
       },
       collapsedGroups: { sched_1: ["a"] },
+      orderSelectedRowKey: null,
+      orderKpiTrace: null,
     });
     expect(cloneTakeoffWorkspaceSessionState(null)).toEqual(createTakeoffWorkspaceSessionState());
     expect(cloneTakeoffWorkspaceSessionState(undefined)).toEqual(
@@ -497,6 +503,8 @@ describe("takeoff workspace session state", () => {
         sched_1: { filters: {}, search: "x", hiddenColumnIds: ["c1"] },
       },
       collapsedGroups: { sched_1: ["category:wall"] },
+      orderSelectedRowKey: null,
+      orderKpiTrace: null,
     };
     const same = syncTakeoffWorkspaceSession(state, "p1\u0000aaa");
     expect(same).toEqual(state);
@@ -559,6 +567,8 @@ describe("takeoff workspace session state", () => {
       scheduleRailSearch: "",
       scheduleViews: {},
       collapsedGroups: {},
+      orderSelectedRowKey: null,
+      orderKpiTrace: null,
     });
     expect(state.view).toBe("schedules");
     expect(state.definitionsSection).toBe("objects");

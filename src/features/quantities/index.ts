@@ -7,8 +7,10 @@ export { renderQuantityKpis, renderQuantityTable } from "./summary";
 export {
   createQuantityFilterState,
   emptyQuantitySummaryCache,
+  findQuantityRow,
   quantityCacheKey,
   quantityFiltersFor,
+  quantityRowKey,
   resolveQuantitySummary,
   sanitizeFilters,
   summaryCacheIsReusable,
@@ -18,6 +20,7 @@ export { quantityPanelState, resetQuantityPanelFilters } from "./state";
 export type {
   QuantityFilterState,
   QuantityPageFilter,
+  QuantityRowSelection,
   QuantitySummaryCache,
   QuantityTraceRequest,
 } from "./model";

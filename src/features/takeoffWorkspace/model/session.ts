@@ -10,6 +10,13 @@ import {
   type TakeoffWorkspaceView,
 } from "./navigation";
 
+import {
+  sanitizeTakeoffOrderKpiTrace,
+  sanitizeTakeoffOrderRowKey,
+  type TakeoffOrderKpiTrace,
+  type TakeoffOrderSelectionState,
+} from "./order";
+
 /**
  * Pure session state for workspace navigation and selection. Nothing here is
  * persisted: the workspace resets its view, section and selection whenever the
@@ -34,6 +41,10 @@ export interface TakeoffWorkspaceSessionState {
   scheduleViews: Record<string, ScheduleViewState>;
   /** Session-collapsed group keys per saved schedule id. */
   collapsedGroups: Record<string, string[]>;
+  /** Beställning selected row derived key (stable across filters/language). */
+  orderSelectedRowKey: string | null;
+  /** Beställning KPI trace focus; row selection clears it. */
+  orderKpiTrace: TakeoffOrderKpiTrace | null;
 }
 
 /** The minimum project shape needed to derive the session identity key. */
@@ -128,6 +139,8 @@ export function createTakeoffWorkspaceSessionState(
     scheduleRailSearch: "",
     scheduleViews: emptyRecord<ScheduleViewState>(),
     collapsedGroups: emptyRecord<string[]>(),
+    orderSelectedRowKey: null,
+    orderKpiTrace: null,
   };
 }
 
@@ -148,6 +161,8 @@ export function cloneTakeoffWorkspaceSessionState(
       typeof state.scheduleRailSearch === "string" ? state.scheduleRailSearch : "",
     scheduleViews: sanitizeScheduleViews(state.scheduleViews),
     collapsedGroups: sanitizeCollapsedGroups(state.collapsedGroups),
+    orderSelectedRowKey: sanitizeTakeoffOrderRowKey(state.orderSelectedRowKey),
+    orderKpiTrace: sanitizeTakeoffOrderKpiTrace(state.orderKpiTrace),
   };
 }
 
@@ -337,4 +352,37 @@ export function applyTakeoffScheduleSessionChange(
     case "selectRow":
       return selectTakeoffWorkspaceRow(state, change.scheduleId, change.rowId);
   }
+}
+
+/** Applies the Beställning row selection/KPI trace pair from the order view. */
+export function setTakeoffWorkspaceOrderSelection(
+  state: TakeoffWorkspaceSessionState | Partial<TakeoffWorkspaceSessionState> | null | undefined,
+  selection: Partial<TakeoffOrderSelectionState> | null | undefined,
+): TakeoffWorkspaceSessionState {
+  const next = cloneTakeoffWorkspaceSessionState(state);
+  if (!selection || typeof selection !== "object") return next;
+  next.orderSelectedRowKey = sanitizeTakeoffOrderRowKey(selection.selectedRowKey);
+  next.orderKpiTrace = sanitizeTakeoffOrderKpiTrace(selection.kpiTrace);
+  return next;
+}
+
+/** Selects one Beställning row; selecting a row switches the inspector to it. */
+export function selectTakeoffWorkspaceOrderRow(
+  state: TakeoffWorkspaceSessionState | Partial<TakeoffWorkspaceSessionState> | null | undefined,
+  rowKey: unknown,
+): TakeoffWorkspaceSessionState {
+  const next = cloneTakeoffWorkspaceSessionState(state);
+  next.orderSelectedRowKey = sanitizeTakeoffOrderRowKey(rowKey);
+  next.orderKpiTrace = null;
+  return next;
+}
+
+/** Keeps the row selection and focuses the inspector on a KPI trace. */
+export function setTakeoffWorkspaceOrderKpiTrace(
+  state: TakeoffWorkspaceSessionState | Partial<TakeoffWorkspaceSessionState> | null | undefined,
+  trace: unknown,
+): TakeoffWorkspaceSessionState {
+  const next = cloneTakeoffWorkspaceSessionState(state);
+  next.orderKpiTrace = sanitizeTakeoffOrderKpiTrace(trace);
+  return next;
 }

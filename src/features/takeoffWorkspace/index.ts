@@ -52,6 +52,9 @@ export {
   selectTakeoffWorkspaceRow,
   selectTakeoffWorkspaceRows,
   selectTakeoffWorkspaceSchedule,
+  setTakeoffWorkspaceOrderKpiTrace,
+  setTakeoffWorkspaceOrderSelection,
+  selectTakeoffWorkspaceOrderRow,
   setTakeoffWorkspaceRailSearch,
   setTakeoffWorkspaceScheduleView,
   syncTakeoffWorkspaceSession,
@@ -81,7 +84,31 @@ export {
   type TakeoffReadinessMissingSpaceItem,
   type TakeoffWorkspaceReadiness,
 } from "./model/readiness";
-export { TAKEOFF_QUANTITY_EXPORT_KINDS, type TakeoffQuantityExportKind } from "./model/order";
+export {
+  TAKEOFF_ORDER_KPI_TRACE_KINDS,
+  TAKEOFF_QUANTITY_EXPORT_KINDS,
+  buildTakeoffOrderTrace,
+  quantityRowKey,
+  revalidateTakeoffOrderKpiTrace,
+  sanitizeTakeoffOrderKpiTrace,
+  sanitizeTakeoffOrderRowKey,
+  takeoffOrderDrawingAction,
+  takeoffOrderKpiTraceFromRequest,
+  takeoffOrderObjectAction,
+  takeoffOrderTraceActions,
+  takeoffOrderTraceRequest,
+  type TakeoffOrderActionReason,
+  type TakeoffOrderDrawingAction,
+  type TakeoffOrderItemTarget,
+  type TakeoffOrderKpiTrace,
+  type TakeoffOrderKpiTraceKind,
+  type TakeoffOrderObjectAction,
+  type TakeoffOrderSelectionState,
+  type TakeoffOrderTrace,
+  type TakeoffOrderTraceActions,
+  type TakeoffOrderTraceInput,
+  type TakeoffQuantityExportKind,
+} from "./model/order";
 export { takeoffRowSpaceLinkEligibility, takeoffWorkspaceRowUnderlag } from "./model/underlag";
 export {
   takeoffRowUnderlagActions,
