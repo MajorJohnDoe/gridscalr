@@ -1342,11 +1342,8 @@ try {
     const spacesCenter = spacesView.locator('[data-tws-mount="spaces-center"]');
     assert.equal(await spacesRail.isVisible(), true, "Utrymmen should mount the tree rail");
     assert.equal(await spacesCenter.isVisible(), true, "Utrymmen should mount the form center");
-    assert.equal(
-      await spacesView.locator('[data-tws-mount="spaces-inspector"]').isVisible(),
-      false,
-      "Utrymmen should keep the inspector placeholder hidden",
-    );
+    const spacesInspector = spacesView.locator('[data-tws-mount="spaces-inspector"]');
+    assert.equal(await spacesInspector.isVisible(), true, "Utrymmen inspector visible");
     const spacesTree = spacesRail.locator('.tws-space-tree[role="tree"]');
     await spacesTree.waitFor({ state: "visible" });
     assert.ok(
@@ -1392,6 +1389,23 @@ try {
       "Warehouse",
       "selecting a tree row should show its production form",
     );
+    assert.equal(await spacesInspector.locator(".tws-spaces-insp-title").innerText(), "Warehouse");
+    assert.deepEqual(await spacesInspector.locator(".tws-spaces-insp-row-label").allInnerTexts(), [
+      "Warehouse floor",
+    ]);
+    await spacesInspector.locator(".tws-spaces-insp-picker-toggle").click();
+    const pickerMenu = spacesInspector.locator(".tws-spaces-insp-picker-menu");
+    await pickerMenu.waitFor({ state: "visible" });
+    const box = await pickerMenu.boundingBox();
+    const host = await spacesInspector.boundingBox();
+    assert.ok(box && host, "open picker and inspector should have bounds");
+    assert.ok(box.x >= host.x && box.x + box.width <= host.x + host.width);
+    assert.ok(box.y >= host.y && box.y + box.height <= host.y + host.height);
+    assert.ok(await pickerMenu.evaluate((menu) => menu.scrollWidth <= menu.clientWidth + 1));
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth <= 1));
+    assert.ok((await pickerMenu.locator(".tws-spaces-insp-option").count()) >= 1);
+    await page.keyboard.press("Escape");
+    assert.equal(await pickerMenu.isHidden(), true, "Escape should close the candidate picker");
     const revisionBeforeDraft = await page.evaluate(() => window.__gridscalr.store.revision);
     await spacesRail.locator(".spaces-add").click();
     await spacesCenter.locator(".tws-space-draft-note").waitFor({ state: "visible" });
@@ -1413,6 +1427,14 @@ try {
       true,
       "an empty draft name should show an inline error",
     );
+    await spacesCenter.locator(".space-manage-fields-btn").click();
+    await spacesWorkspace.locator("#tws-view-definitions").waitFor({ state: "visible" });
+    assert.equal(
+      await spacesWorkspace.locator('[data-defs-section="fields"]').getAttribute("aria-pressed"),
+      "true",
+    );
+    await spacesWorkspace.locator("#tws-tab-spaces").click();
+    await spacesView.waitFor({ state: "visible" });
     await spacesCenter.locator('input[aria-label="Name"]').fill("QA room");
     await spacesCenter.locator('input[aria-label="Name"]').press("Tab");
     await spacesCenter.getByRole("button", { name: "Save space" }).click();

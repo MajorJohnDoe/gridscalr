@@ -39,9 +39,12 @@ describe("takeoff workspace Utrymmen", () => {
     const center = view().querySelector<HTMLElement>('[data-tws-mount="spaces-center"]')!;
     expect(rail.hidden).toBe(false);
     expect(center.hidden).toBe(false);
-    expect(view().querySelector<HTMLElement>('[data-tws-mount="spaces-inspector"]')?.hidden).toBe(
-      true,
+    const inspector = view().querySelector<HTMLElement>('[data-tws-mount="spaces-inspector"]')!;
+    expect(inspector.hidden).toBe(false);
+    expect(inspector.querySelector(".tws-spaces-insp-linked-empty")?.textContent).toBe(
+      t("takeoffWorkspace.spaces.inspector.linkedEmpty"),
     );
+    expect(inspector.querySelector(".tws-spaces-insp-picker-toggle")).toBeTruthy();
     expect(tws(h.mounted.host).querySelector("#tws-heading-spaces")?.textContent).toBe("Spaces");
     expect(tws(h.mounted.host).querySelector<HTMLElement>(".tws-head-actions")?.hidden).toBe(true);
     expect(view().querySelector(".spaces-table")).toBeNull();

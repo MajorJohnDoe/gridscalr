@@ -20,6 +20,7 @@ export interface SpacesCenterCallbacks {
   onRequestDelete: (spaceId: string) => void;
   onConfirmDelete: (space: Space) => void;
   onCancelDelete: (spaceId: string) => void;
+  onManageFields?: () => void;
 }
 
 export interface SpacesCenterRenderState {
@@ -110,6 +111,7 @@ export function createSpacesCenter(callbacks: SpacesCenterCallbacks): SpacesCent
         if (saveApplied) callbacks.onSaved();
       },
       onCancel: callbacks.onCancel,
+      ...(callbacks.onManageFields ? { onManageFields: callbacks.onManageFields } : {}),
     });
     wrapper.append(form);
     if (draft.id !== undefined) {

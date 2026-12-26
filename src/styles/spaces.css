@@ -196,6 +196,18 @@
   margin-top: 4px;
 }
 
+.spaces-fields-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+.spaces-fields-head .d-section-title {
+  margin: 0;
+}
+
 .spaces-suggestion-chip {
   display: flex;
   align-items: center;
@@ -204,9 +216,9 @@
   margin-top: 8px;
 }
 
-/* ---------- Utrymmen workspace (L4b2a): tree rail + form center ---------- */
+/* ---------- Utrymmen workspace (L4b2a/L4b2b): tree rail, form, inspector ---------- */
 .tws .tws-view.tws-view-spaces {
-  grid-template-columns: 284px minmax(0, 1fr);
+  grid-template-columns: 284px minmax(0, 1fr) 344px;
 }
 .tws .tws-view-spaces > .tws-rail {
   display: block;
@@ -215,7 +227,7 @@
   background: var(--dialog-side);
 }
 .tws .tws-view-spaces > .tws-inspector {
-  display: none;
+  display: block;
 }
 .tws-spaces-rail-pad {
   height: 100%;
@@ -477,12 +489,15 @@
 }
 @media (max-width: 1439px) {
   .tws .tws-view.tws-view-spaces {
-    grid-template-columns: 220px minmax(0, 1fr);
+    grid-template-columns: 220px minmax(0, 1fr) 280px;
   }
 }
 @media (max-width: 1199px) {
   .tws .tws-view.tws-view-spaces {
-    grid-template-columns: 220px minmax(0, 1fr);
+    grid-template-columns: 188px minmax(0, 1fr);
+  }
+  .tws .tws-view-spaces > .tws-inspector {
+    display: none;
   }
   .tws-spaces-center .tws-spaces-host {
     padding: 0 12px 12px;
@@ -491,10 +506,134 @@
     display: none;
   }
 }
+
+/* ---------- Utrymmen linked-measurement inspector (L4b2b) ---------- */
+.tws-spaces-inspector .insp-overline,
+.tws-spaces-inspector .insp-section-title {
+  color: var(--dialog-text-3);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.tws-spaces-inspector .insp-overline {
+  margin: 0 0 5px;
+}
+.tws-spaces-inspector .insp-section {
+  margin-top: 12px;
+}
+.tws-spaces-inspector .insp-section-title {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.tws-spaces-inspector .insp-title-row,
+.tws-spaces-inspector .tws-spaces-insp-row,
+.tws-spaces-inspector .tws-space-insp-action {
+  display: flex;
+  gap: 7px;
+  min-width: 0;
+}
+.tws-spaces-inspector .insp-title-row {
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.tws-spaces-inspector .tws-spaces-insp-title {
+  margin: 0;
+  min-width: 0;
+  color: var(--dialog-text);
+  font-size: 13.5px;
+  overflow-wrap: anywhere;
+}
+.tws-spaces-inspector :is(.d-row-title, .d-row-help) {
+  overflow-wrap: anywhere;
+}
+.tws-spaces-inspector .tws-spaces-insp-area-head,
+.tws-spaces-inspector .tws-spaces-insp-row-tags,
+.tws-spaces-inspector .tws-spaces-insp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tws-spaces-inspector .tws-spaces-insp-empty {
+  margin-top: 8px;
+}
+.tws-spaces-inspector .tws-spaces-insp-warning {
+  color: var(--dialog-warn);
+}
+.tws-spaces-inspector .tws-spaces-insp-area-lines,
+.tws-spaces-inspector .tws-spaces-insp-list,
+.tws-spaces-inspector .tws-spaces-insp-row-main,
+.tws-spaces-inspector .tws-spaces-insp-option-text {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.tws-spaces-inspector .tws-spaces-insp-row-main,
+.tws-spaces-inspector .tws-spaces-insp-option-text {
+  flex: 1;
+  gap: 2px;
+  margin: 0;
+}
+.tws-spaces-inspector .tws-spaces-insp-row {
+  padding: 6px 8px;
+}
+.tws-spaces-inspector .tws-spaces-insp-picker-wrap {
+  position: relative;
+  margin-top: 8px;
+}
+.tws-spaces-inspector .tws-spaces-insp-picker-menu {
+  position: absolute;
+  inset: calc(100% + 6px) 0 auto;
+  max-height: 240px;
+  overflow: auto;
+  padding: 5px;
+  border: 1px solid var(--dialog-border-strong);
+  border-radius: var(--radius-card);
+  background: var(--dialog-pop);
+  box-shadow: var(--dialog-shadow);
+  z-index: 75;
+}
+.tws-spaces-inspector .tws-spaces-insp-option {
+  width: 100%;
+  min-height: 24px;
+  display: flex;
+  gap: 7px;
+  padding: 6px 7px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--dialog-text-2);
+  font: inherit;
+  font-size: 11px;
+  text-align: left;
+  cursor: pointer;
+}
+.tws-spaces-inspector .tws-spaces-insp-option:hover,
+.tws-spaces-inspector .tws-spaces-insp-option:focus-visible {
+  background: var(--dialog-hover);
+  color: var(--dialog-text);
+}
+.tws-spaces-inspector .tws-spaces-insp-actions {
+  margin-top: 12px;
+}
+.tws-spaces-inspector .tws-space-insp-action {
+  align-items: center;
+  gap: 5px;
+}
+
 @media (pointer: coarse) {
   .tws-space-main,
   .tws-space-toggle,
-  .tws-space-row-actions .d-iconbtn {
+  .tws-space-row-actions .d-iconbtn,
+  .tws-spaces-insp-unlink,
+  .tws-spaces-insp-picker-toggle,
+  .tws-space-insp-action {
     min-width: 24px;
     min-height: 24px;
   }

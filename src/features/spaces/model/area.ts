@@ -69,6 +69,11 @@ function squareMeters(item: MarkupItem, project: Project): number | null {
   return areaInUnit(areaValue(item.points, areaShapeOf(item)), scale.pointsPerMeter, "m2");
 }
 
+/** Derived square metres for an area measurement, or null without a usable scale. */
+export function measurementAreaM2(project: Project, item: MarkupItem): number | null {
+  return item.kind === "area" ? squareMeters(item, project) : null;
+}
+
 /**
  * Every linked area measurement grouped by space. A non-area item that carries
  * a `spaceId` is a validator error and never contributes to an area.
@@ -84,7 +89,7 @@ export function spaceMeasurements(project: Project): Map<string, SpaceMeasuremen
         itemId: item.id,
         layerId: layer.id,
         pageId: item.pageId,
-        areaM2: squareMeters(item, project),
+        areaM2: measurementAreaM2(project, item),
         subtract: item.areaMode === "subtract",
         visible: itemIsVisible(item, layer, hierarchy),
         locked: itemIsLocked(item, layer, hierarchy),
