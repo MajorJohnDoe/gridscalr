@@ -23,7 +23,11 @@ import { createReadinessStrip } from "./readiness";
 import { createSchedulesView } from "./schedules";
 import { createSpacesView } from "./spaces";
 import { createTabs } from "./tabs";
-import type { TakeoffQuantityExportKind } from "../model/order";
+import type {
+  TakeoffOrderKpiTrace,
+  TakeoffOrderSelectionState,
+  TakeoffQuantityExportKind,
+} from "../model/order";
 
 /**
  * Full-window shell of the takeoff workspace. It owns the app-chrome view
@@ -42,6 +46,7 @@ export interface WorkspaceShellCallbacks {
   onSelectSchedule: (scheduleId: string) => void;
   onScheduleSessionChange: (change: TakeoffScheduleSessionChange) => void;
   onRowSpaceLink?: (scheduleId: string, rowId: string, targetSpaceId: string | null) => void;
+  onOrderSessionChange?: (selection: TakeoffOrderSelectionState) => void;
   onRefresh: () => void;
   navigateToItem?: (pageId: PageId, layerId: string, itemId: string) => void;
   goToPage?: (page: number) => void;
@@ -60,6 +65,8 @@ export interface WorkspaceRenderState {
   readOnly: boolean;
   selectedScheduleId: string | null;
   selectedRowId: string | null;
+  orderSelectedRowKey?: string | null;
+  orderKpiTrace?: TakeoffOrderKpiTrace | null;
   scheduleRailSearch: string;
   scheduleViews: Readonly<Record<string, ScheduleViewState>>;
   collapsedGroups: Readonly<Record<string, readonly string[]>>;
@@ -159,6 +166,9 @@ export function createWorkspaceShell(callbacks: WorkspaceShellCallbacks): Worksp
   const orderView = createOrderView({
     exportQuantity: callbacks.exportQuantity,
     onShowTakeoffExcluded: callbacks.onShowTakeoffExcluded,
+    ...(callbacks.onOrderSessionChange
+      ? { onSelectionChange: callbacks.onOrderSessionChange }
+      : {}),
   });
   const spacesView = createSpacesView({
     reasonId: VIEW_ONLY_REASON_ID,
@@ -301,7 +311,13 @@ export function createWorkspaceShell(callbacks: WorkspaceShellCallbacks): Worksp
         collapsedGroups: state.collapsedGroups,
       });
     }
-    orderView.render({ active: orderActive });
+    orderView.render({
+      active: orderActive,
+      ...(state.orderSelectedRowKey !== undefined
+        ? { selectedRowKey: state.orderSelectedRowKey }
+        : {}),
+      ...(state.orderKpiTrace !== undefined ? { kpiTrace: state.orderKpiTrace } : {}),
+    });
     spacesView.render({
       active: spacesActive,
       target: spacesActive ? (state.target ?? null) : null,

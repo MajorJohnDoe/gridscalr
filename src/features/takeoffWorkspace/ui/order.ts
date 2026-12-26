@@ -1,17 +1,34 @@
 import { t, type MessageKey } from "../../../i18n";
+import { currentPageId } from "../../../model/pages";
+import type { QuantityFilters, QuantityRow, QuantitySummary } from "../../../model/quantity";
 import { store } from "../../../state/store";
 import { clear, el } from "../../../ui/dom";
 import { icon } from "../../../ui/icons";
-import { mountQuantities, unmountQuantities } from "../../quantities";
-import type { TakeoffQuantityExportKind } from "../model/order";
+import {
+  mountQuantities,
+  quantityFiltersFor,
+  quantityPanelState,
+  refreshQuantitiesPanel,
+  unmountQuantities,
+  type QuantityTraceRequest,
+} from "../../quantities";
+import {
+  quantityRowKey,
+  revalidateTakeoffOrderKpiTrace,
+  takeoffOrderKpiTraceFromRequest,
+  type TakeoffOrderKpiTrace,
+  type TakeoffOrderSelectionState,
+  type TakeoffQuantityExportKind,
+} from "../model/order";
+import { takeoffWorkspaceProjectIdentity } from "../model/session";
+import { renderOrderInspector } from "./orderInspector";
 
 /**
  * Beställning host of the takeoff workspace. The left rail mounts the existing
  * production quantity filters into the shared quantities panel state and
- * engine, and the center mounts its live KPIs, notices and summary table. The
- * header forwards the three existing quantity report export kinds to the host.
- * Row selection/trace inspector belongs to L4b1b; the empty inspector stays a
- * hidden mount point until then.
+ * engine; the center mounts its live KPIs, notices and selectable summary table;
+ * the right inspector renders the selected row / KPI trace from the shared
+ * trace engine. All selection and trace state is session-only.
  */
 
 interface OrderExportAction {
@@ -47,10 +64,14 @@ export interface OrderViewOptions {
   exportQuantity?: (kind: TakeoffQuantityExportKind) => void;
   /** Shows the outside-takeoff Markups preset; the controller closes first. */
   onShowTakeoffExcluded?: () => void;
+  /** Reports session-only row selection and KPI trace focus to the host. */
+  onSelectionChange?: (selection: TakeoffOrderSelectionState) => void;
 }
 
 export interface OrderViewRenderState {
   active: boolean;
+  selectedRowKey?: string | null;
+  kpiTrace?: TakeoffOrderKpiTrace | null;
 }
 
 export interface OrderView {
@@ -59,6 +80,15 @@ export interface OrderView {
   render: (state: OrderViewRenderState) => void;
   deactivate: () => void;
   dispose: () => void;
+}
+
+function sameKpiTrace(
+  left: TakeoffOrderKpiTrace | null | undefined,
+  right: TakeoffOrderKpiTrace | null | undefined,
+): boolean {
+  return (
+    (left?.kind ?? null) === (right?.kind ?? null) && (left?.type ?? null) === (right?.type ?? null)
+  );
 }
 
 export function createOrderView(options: OrderViewOptions = {}): OrderView {
@@ -99,10 +129,9 @@ export function createOrderView(options: OrderViewOptions = {}): OrderView {
   const host = el("div", "tws-order-host");
   center.append(viewbar, host);
 
-  const inspector = el("aside", "tws-inspector");
+  const inspector = el("aside", "tws-inspector tws-order-inspector");
   inspector.setAttribute("aria-label", t("takeoffWorkspace.inspectorAria", { view: label }));
   inspector.dataset.twsMount = "order-inspector";
-  inspector.hidden = true;
 
   panel.append(rail, center, inspector);
 
@@ -127,26 +156,111 @@ export function createOrderView(options: OrderViewOptions = {}): OrderView {
   let disposed = false;
   let renderedRevision: number | null = null;
   let renderedPage: number | null = null;
+  let renderedIdentity = "";
+  let selectedRowKey: string | null = null;
+  let kpiTrace: TakeoffOrderKpiTrace | null = null;
+  let lastSummary: QuantitySummary | null = null;
+  let lastFilters: QuantityFilters | null = null;
+
+  const notifySelection = (): void => {
+    options.onSelectionChange?.({ selectedRowKey, kpiTrace });
+  };
+
+  const resolveSelection = (rows: readonly QuantityRow[]): string | null => {
+    let next = selectedRowKey;
+    if (next && !rows.some((row) => quantityRowKey(row) === next)) next = null;
+    if (next !== selectedRowKey) {
+      selectedRowKey = next;
+      notifySelection();
+    }
+    return selectedRowKey;
+  };
+
+  const renderInspector = (): void => {
+    const project = store.project;
+    renderOrderInspector(inspector, {
+      project,
+      summary: lastSummary,
+      filters:
+        lastFilters ??
+        (project
+          ? quantityFiltersFor(currentPageId(project, store.ui.page), quantityPanelState)
+          : null),
+      selectedRowKey,
+      kpiTrace,
+    });
+  };
+
+  const syncSummary = (summary: QuantitySummary, filters: QuantityFilters): void => {
+    lastSummary = summary;
+    lastFilters = filters;
+    if (kpiTrace) {
+      const next = revalidateTakeoffOrderKpiTrace(summary, kpiTrace);
+      if (!sameKpiTrace(next, kpiTrace)) {
+        kpiTrace = next;
+        notifySelection();
+      }
+    }
+    renderInspector();
+  };
+
+  const selectRow = (rowKey: string): void => {
+    selectedRowKey = rowKey;
+    kpiTrace = null;
+    notifySelection();
+    renderInspector();
+  };
+
+  const handleTraceRequest = (request: QuantityTraceRequest): void => {
+    if (request.kind === "row") {
+      selectRow(quantityRowKey(request.row));
+      return;
+    }
+    const nextRaw = takeoffOrderKpiTraceFromRequest(request);
+    if (!nextRaw) return;
+    kpiTrace = lastSummary ? revalidateTakeoffOrderKpiTrace(lastSummary, nextRaw) : nextRaw;
+    notifySelection();
+    renderInspector();
+  };
 
   const mount = (): void => {
+    if (!store.project) return;
+    lastSummary = null;
+    lastFilters = null;
     mountQuantities(host, {
       rail: filterHost,
       ...(options.onShowTakeoffExcluded
         ? { onShowTakeoffExcluded: options.onShowTakeoffExcluded }
         : {}),
+      onTraceQuantity: (request) => handleTraceRequest(request),
+      onSummaryRendered: (summary, filters) => syncSummary(summary, filters),
+      rowSelection: {
+        selectedKey: () => selectedRowKey,
+        resolve: (rows) => resolveSelection(rows),
+        onSelect: (_row, key) => selectRow(key),
+      },
     });
     mounted = true;
     renderedRevision = store.revision;
     renderedPage = store.ui.page;
+    renderedIdentity = takeoffWorkspaceProjectIdentity(store.project);
   };
 
   const unmount = (): void => {
-    if (!mounted) return;
+    if (!mounted) {
+      clear(host);
+      clear(inspector);
+      return;
+    }
     mounted = false;
     renderedRevision = null;
     renderedPage = null;
+    renderedIdentity = "";
+    lastSummary = null;
+    lastFilters = null;
     unmountQuantities();
     clear(host);
+    clear(inspector);
   };
 
   return {
@@ -158,8 +272,27 @@ export function createOrderView(options: OrderViewOptions = {}): OrderView {
         unmount();
         return;
       }
-      if (!mounted || renderedRevision !== store.revision || renderedPage !== store.ui.page) {
+      let selectionTouched = false;
+      if (state.selectedRowKey !== undefined && state.selectedRowKey !== selectedRowKey) {
+        selectedRowKey = state.selectedRowKey;
+        selectionTouched = true;
+      }
+      if (state.kpiTrace !== undefined && !sameKpiTrace(state.kpiTrace, kpiTrace)) {
+        kpiTrace = state.kpiTrace;
+        selectionTouched = true;
+      }
+      const identity = takeoffWorkspaceProjectIdentity(store.project);
+      const needsMount =
+        !mounted ||
+        renderedRevision !== store.revision ||
+        renderedPage !== store.ui.page ||
+        renderedIdentity !== identity;
+      if (needsMount) {
         mount();
+        return;
+      }
+      if (selectionTouched) {
+        refreshQuantitiesPanel();
       }
     },
     deactivate: unmount,

@@ -15,6 +15,7 @@ import {
   cloneTakeoffWorkspaceSessionState,
   createTakeoffWorkspaceSessionState,
   selectTakeoffWorkspaceSchedule,
+  setTakeoffWorkspaceOrderSelection,
   syncTakeoffWorkspaceSession,
   takeoffWorkspaceProjectIdentity,
   type TakeoffScheduleSessionChange,
@@ -204,6 +205,11 @@ class Controller implements TakeoffWorkspaceController {
       onSelectSchedule: (scheduleId) => this.selectSchedule(scheduleId),
       onScheduleSessionChange: (change) => this.changeScheduleSession(change),
       onRowSpaceLink: takeoffRowSpaceLinkHandler(() => this.state),
+      onOrderSessionChange: (selection) => {
+        if (this.disposed || !store.project) return;
+        this.syncState();
+        this.state = setTakeoffWorkspaceOrderSelection(this.state, selection);
+      },
       onRefresh: () => this.refresh(),
       navigateToItem: (pageId, layerId, itemId) => {
         this.close();
@@ -230,13 +236,9 @@ class Controller implements TakeoffWorkspaceController {
         : undefined,
       onReadinessAction: (action) =>
         runTakeoffReadinessAction(action, {
-          syncState: () => {
-            this.syncState();
-          },
+          syncState: () => this.syncState(),
           getState: () => this.state,
-          setState: (state) => {
-            this.state = state;
-          },
+          setState: (state: TakeoffWorkspaceSessionState) => (this.state = state),
           navigate: (target) => this.navigate(target),
           focusRoomTextAction: () => this.shell?.focusRoomTextAction() ?? false,
           goToDrawingPage: (page) => this.goToDrawingPage(page),
@@ -363,6 +365,8 @@ class Controller implements TakeoffWorkspaceController {
       readOnly: store.readOnly,
       selectedScheduleId: this.state.selectedScheduleId,
       selectedRowId: this.state.selectedRowIds[0] ?? null,
+      orderSelectedRowKey: this.state.orderSelectedRowKey,
+      orderKpiTrace: this.state.orderKpiTrace,
       scheduleRailSearch: this.state.scheduleRailSearch,
       scheduleViews: this.state.scheduleViews,
       collapsedGroups: this.state.collapsedGroups,
