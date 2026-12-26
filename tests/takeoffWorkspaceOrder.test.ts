@@ -23,15 +23,17 @@ globalThis.ResizeObserver = ResizeObserverStub as unknown as typeof ResizeObserv
 let mounted: MountedWorkspace | null = null;
 
 const view = (): HTMLElement => panel(mounted!.host, "order");
+const rail = (): HTMLElement => view().querySelector<HTMLElement>(".tws-order-rail")!;
+const center = (): HTMLElement => view().querySelector<HTMLElement>(".tws-order-center")!;
 const rows = (): HTMLElement[] => [
   ...view().querySelectorAll<HTMLElement>(".quantity-table tbody tr"),
 ];
 const kpis = (): HTMLElement[] => [...view().querySelectorAll<HTMLElement>(".quantity-kpi-value")];
 const kpiText = (index: number): string => kpis()[index]?.textContent ?? "";
 const select = (key: MessageKey): HTMLSelectElement =>
-  view().querySelector<HTMLSelectElement>(`select[aria-label="${t(key)}"]`)!;
+  rail().querySelector<HTMLSelectElement>(`select[aria-label="${t(key)}"]`)!;
 const roomInput = (): HTMLInputElement =>
-  view().querySelector<HTMLInputElement>(`input[aria-label="${t("quantity.filterRoomAria")}"]`)!;
+  rail().querySelector<HTMLInputElement>(`input[aria-label="${t("quantity.filterRoomAria")}"]`)!;
 function setSelect(key: MessageKey, value: string): void {
   const node = select(key);
   node.value = value;
@@ -43,10 +45,10 @@ function setRoom(value: string): void {
   node.dispatchEvent(new Event("change", { bubbles: true }));
 }
 function toggleHidden(): void {
-  view().querySelector<HTMLButtonElement>('button[role="switch"]')!.click();
+  rail().querySelector<HTMLButtonElement>('button[role="switch"]')!.click();
 }
 function layerInput(name: string): HTMLInputElement {
-  const row = [...view().querySelectorAll<HTMLElement>(".quantity-layer-list .check-row")].find(
+  const row = [...rail().querySelectorAll<HTMLElement>(".quantity-layer-list .check-row")].find(
     (node) => node.textContent?.replace(/\s+/g, " ").trim() === name,
   );
   if (!row) throw new Error(`missing measurement layer ${name}`);
@@ -76,11 +78,28 @@ describe("takeoff workspace Beställning", () => {
     expect(openTakeoffWorkspace({ view: "order" })).toBe(true);
 
     expect(view().hidden).toBe(false);
-    expect(view().querySelector(".tws-order-host > .quantity-panel")).toBeTruthy();
-    expect(view().querySelector(".quantity-kpis")).toBeTruthy();
-    expect(view().querySelector(".quantity-filters")).toBeTruthy();
-    expect(view().querySelector(".quantity-table")).toBeTruthy();
-    // The trace inspector is L4b, so no trace buttons are rendered.
+    expect(rail().hidden).toBe(false);
+    expect(rail().getAttribute("aria-label")).toBe(t("takeoffWorkspace.order.filtersAria"));
+    expect(rail().querySelector(".rail-title-row h2")?.textContent).toBe(
+      t("takeoffWorkspace.order.filtersTitle"),
+    );
+    expect(rail().querySelector(".rail-note")?.textContent).toBe(
+      t("takeoffWorkspace.order.railNote"),
+    );
+    expect(rail().querySelector(".quantity-filters")).toBeTruthy();
+    expect(rail().querySelector(".quantity-filter-actions .btn")).toBeTruthy();
+    expect(rail().querySelector(".quantity-hidden-hint")?.textContent).toBe(
+      t("quantity.hiddenHint"),
+    );
+    expect(center().querySelector(".tws-order-host > .quantity-panel")).toBeTruthy();
+    expect(center().querySelector(".quantity-kpis")).toBeTruthy();
+    expect(center().querySelector(".quantity-filters")).toBeNull();
+    expect(center().querySelector(".quantity-notice")).toBeTruthy();
+    expect(center().querySelector(".quantity-table")).toBeTruthy();
+    // The trace inspector belongs to L4b1b and stays hidden/empty; no trace buttons.
+    const inspector = view().querySelector<HTMLElement>('[data-tws-mount="order-inspector"]')!;
+    expect(inspector.hidden).toBe(true);
+    expect(inspector.childElementCount).toBe(0);
     expect(view().querySelector(".quantity-kpi-trace, .quantity-order-trace")).toBeNull();
     expect(view().querySelector(".quantity-table tbody button")).toBeNull();
     expect(kpis()).toHaveLength(4);
@@ -93,7 +112,7 @@ describe("takeoff workspace Beställning", () => {
     expect(rows()[0].textContent).toContain("Office");
     expect(rows()[1].textContent).toContain("Kitchen");
 
-    const notice = view().querySelector<HTMLElement>(".quantity-notice")!;
+    const notice = center().querySelector<HTMLElement>(".quantity-notice")!;
     expect(notice.getAttribute("role")).toBe("status");
     expect(notice.textContent).toContain(t("quantity.hiddenExcluded", { count: 1 }));
     expect(notice.textContent).toContain(t("quantity.uncalibratedExcluded", { count: 1 }));
@@ -102,7 +121,7 @@ describe("takeoff workspace Beställning", () => {
     toggleHidden();
     expect(kpiText(3)).toBe("1.5m");
     expect(rows().map((row) => row.lastElementChild?.textContent)).toEqual(["1", "2"]);
-    const hiddenNotice = view().querySelector<HTMLElement>(".quantity-notice")!;
+    const hiddenNotice = center().querySelector<HTMLElement>(".quantity-notice")!;
     expect(hiddenNotice.textContent).toContain(t("quantity.hiddenIncludedWarning"));
     expect(hiddenNotice.textContent).not.toContain(t("quantity.hiddenExcluded", { count: 1 }));
     expect(hiddenNotice.textContent).toContain(t("quantity.takeoffExcluded", { count: 1 }));
@@ -116,6 +135,7 @@ describe("takeoff workspace Beställning", () => {
     const before = {
       revision: store.revision,
       dirty: store.dirty,
+      page: store.ui.page,
       project: JSON.stringify(store.project),
     };
     mounted = mountWorkspace();
@@ -154,21 +174,25 @@ describe("takeoff workspace Beställning", () => {
     expect(kpiText(2)).toBe("1");
     expect(kpiText(3)).toBe("0");
     expect(kpiText(1)).toBe("1m²");
-    expect(view().querySelector(".quantity-notice")).toBeNull();
+    expect(center().querySelector(".quantity-notice")).toBeNull();
     setRoom("Kitchen");
     expect(kpiText(2)).toBe("1");
     expect(kpiText(3)).toBe("1m");
     expect(kpiText(1)).toBe("0");
     expect(rows()[0].textContent).toContain("Kitchen");
 
-    view().querySelector<HTMLButtonElement>(".quantity-filter-actions .btn")!.click();
+    rail().querySelector<HTMLButtonElement>(".quantity-filter-actions .btn")!.click();
     expect(kpiText(2)).toBe("2");
     expect(kpiText(3)).toBe("1m");
     expect(kpiText(1)).toBe("1m²");
     expect(roomInput().value).toBe("");
     expect(select("quantity.filterCategory").value).toBe("");
     expect(select("quantity.filterPage").value).toBe("current");
-    expect([store.revision, store.dirty]).toEqual([before.revision, before.dirty]);
+    expect([store.revision, store.dirty, store.ui.page]).toEqual([
+      before.revision,
+      before.dirty,
+      before.page,
+    ]);
     expect(JSON.stringify(store.project)).toBe(before.project);
   });
 
@@ -188,10 +212,15 @@ describe("takeoff workspace Beställning", () => {
 
     tab(mounted.host, "schedules").click();
     expect(quantityPanelState.activeContainer).toBeNull();
+    expect(quantityPanelState.activeRail).toBeNull();
     expect(quantityPanelState.onShowTakeoffExcluded).toBeNull();
-    expect(view().querySelector(".quantity-panel")).toBeNull();
+    expect(center().querySelector(".quantity-panel")).toBeNull();
+    expect(rail().querySelector(".quantity-filters")).toBeNull();
     tab(mounted.host, "order").click();
     expect(quantityPanelState.activeContainer).toBeTruthy();
+    expect(quantityPanelState.activeRail).toBe(
+      rail().querySelector('[data-tws-mount="order-rail-filters"]'),
+    );
     expect(select("quantity.filterCategory").value).toBe(floor.id);
     expect(roomInput().value).toBe("Office");
     expect(rows()).toHaveLength(1);
@@ -199,7 +228,9 @@ describe("takeoff workspace Beställning", () => {
     (tws(mounted.host).querySelector(".tws-back") as HTMLButtonElement).click();
     expect(mounted.host.hidden).toBe(true);
     expect(quantityPanelState.activeContainer).toBeNull();
+    expect(quantityPanelState.activeRail).toBeNull();
     expect(quantityPanelState.onShowTakeoffExcluded).toBeNull();
+    expect(rail().querySelector(".quantity-filters")).toBeNull();
     expect(openTakeoffWorkspace()).toBe(true);
     expect(tab(mounted.host, "order").getAttribute("aria-selected")).toBe("true");
     expect(roomInput().value).toBe("Office");
@@ -227,6 +258,13 @@ describe("takeoff workspace Beställning", () => {
     await setLanguagePreference("sv");
     expect(tab(mounted.host, "order").getAttribute("aria-selected")).toBe("true");
     expect(tws(mounted.host).querySelector("#tws-heading-order")?.textContent).toBe("Beställning");
+    expect(rail().getAttribute("aria-label")).toBe(t("takeoffWorkspace.order.filtersAria"));
+    expect(rail().querySelector(".rail-title-row h2")?.textContent).toBe(
+      t("takeoffWorkspace.order.filtersTitle"),
+    );
+    expect(rail().querySelector(".rail-note")?.textContent).toBe(
+      t("takeoffWorkspace.order.railNote"),
+    );
     expect(
       mounted.host.querySelector<HTMLButtonElement>("#tws-order-export-csv")?.textContent,
     ).toBe("Exportera CSV…");
@@ -237,6 +275,7 @@ describe("takeoff workspace Beställning", () => {
       mounted.host.querySelector<HTMLButtonElement>("#tws-order-export-pdf")?.textContent,
     ).toBe("Exportera PDF…");
     expect(quantityPanelState.activeContainer).toBeTruthy();
+    expect(quantityPanelState.activeRail).toBeTruthy();
     expect(roomInput().value).toBe("Office");
     expect(rows()).toHaveLength(1);
 

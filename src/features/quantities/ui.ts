@@ -34,7 +34,7 @@ function currentSummary(): QuantitySummary | null {
   return state.cache.summary;
 }
 
-function renderFilters(notice: HTMLElement | null): HTMLElement {
+function renderFilters(notice: HTMLElement | null, rail = false): HTMLElement {
   const project = store.project!;
   const wrap = el("div", "quantity-filters");
 
@@ -141,6 +141,14 @@ function renderFilters(notice: HTMLElement | null): HTMLElement {
   });
   const hiddenRow = el("div", "quantity-hidden-row quantity-field-wide");
   hiddenRow.append(hiddenSwitch.element, el("span", "", t("quantity.includeHidden")));
+  const hiddenGroup = el("div", "quantity-hidden-group quantity-field-wide");
+  hiddenGroup.append(hiddenRow);
+  if (rail) {
+    const hint = el("p", "quantity-hidden-hint", t("quantity.hiddenHint"));
+    hint.id = "quantity-hidden-hint";
+    hiddenSwitch.element.setAttribute("aria-describedby", hint.id);
+    hiddenGroup.append(hint);
+  }
 
   const actions = el("div", "quantity-filter-actions quantity-field-wide");
   const reset = el("button", "btn btn-small btn-ghost", t("quantity.resetFilters"));
@@ -151,7 +159,7 @@ function renderFilters(notice: HTMLElement | null): HTMLElement {
   });
   actions.append(reset);
 
-  wrap.append(pageField, categoryField, roomField, layerDetails, hiddenRow);
+  wrap.append(pageField, categoryField, roomField, layerDetails, rail ? hiddenGroup : hiddenRow);
   if (notice) wrap.append(notice);
   wrap.append(actions);
   return wrap;
@@ -196,6 +204,8 @@ function renderQuantitiesBody(body: HTMLElement): void {
   if (!project) return;
   sanitizeQuantityPanelFilters(state, project);
   clear(body);
+  const rail = state.activeRail;
+  if (rail) clear(rail);
   const summary = currentSummary();
   if (!summary) return;
   const panel = el("div", "quantity-panel");
@@ -206,8 +216,14 @@ function renderQuantitiesBody(body: HTMLElement): void {
           quantityFiltersFor(currentPageId(project, store.ui.page), state),
         )
     : undefined;
+  const notice = renderNotice(summary);
   panel.append(renderQuantityKpis(summary, onTrace));
-  panel.append(renderFilters(renderNotice(summary)));
+  if (rail) {
+    rail.append(renderFilters(null, true));
+    if (notice) panel.append(notice);
+  } else {
+    panel.append(renderFilters(notice));
+  }
   const tableWrap = el("div", "quantity-table-wrap");
   // The table body is the dialog's one scroll region: keep it keyboard-operable.
   tableWrap.tabIndex = 0;
@@ -223,10 +239,14 @@ export interface QuantitiesMountOptions {
   onShowTakeoffExcluded?: () => void;
   /** Shows the source trace for a clicked KPI or order row (host-owned). */
   onTraceQuantity?: (request: QuantityTraceRequest, filters: QuantityFilters) => void;
+  /** Optional rail mount: filters render there and the panel keeps KPIs, notices and table. */
+  rail?: HTMLElement;
 }
 
 export function unmountQuantities(): void {
+  if (state.activeRail) clear(state.activeRail);
   state.activeContainer = null;
+  state.activeRail = null;
   state.onShowTakeoffExcluded = null;
   state.onTraceQuantity = null;
 }
@@ -242,7 +262,10 @@ export function mountQuantities(
     state.projectIdentity = identity;
     resetQuantityPanelFilters();
   }
+  const nextRail = options.rail ?? null;
+  if (state.activeRail && state.activeRail !== nextRail) clear(state.activeRail);
   state.activeContainer = container;
+  state.activeRail = nextRail;
   state.onShowTakeoffExcluded = options.onShowTakeoffExcluded ?? null;
   state.onTraceQuantity = options.onTraceQuantity ?? null;
   renderQuantitiesBody(container);

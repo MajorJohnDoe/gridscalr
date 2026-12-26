@@ -9,11 +9,13 @@ import {
 } from "./model";
 import type { QuantityFilters } from "../../model/quantity";
 
-/** The panel's single mutable session state: filters, cache and mount point. */
+/** The panel's single mutable session state: filters, cache and mount points. */
 export interface QuantityPanelState extends QuantityFilterState {
   projectIdentity: string;
   cache: QuantitySummaryCache;
   activeContainer: HTMLElement | null;
+  /** Optional workspace rail the filters render into instead of the panel body. */
+  activeRail: HTMLElement | null;
   /** Host callback for the outside-takeoff notice; set at mount, cleared at unmount. */
   onShowTakeoffExcluded: (() => void) | null;
   /** Host trace callback with the filters that produced the clicked number. */
@@ -26,6 +28,7 @@ export function createQuantityPanelState(): QuantityPanelState {
     projectIdentity: "",
     cache: emptyQuantitySummaryCache(),
     activeContainer: null,
+    activeRail: null,
     onShowTakeoffExcluded: null,
     onTraceQuantity: null,
   };

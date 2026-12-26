@@ -85,7 +85,9 @@ describe("takeoff workspace shell", () => {
       expect(viewPanel.querySelector(`[data-tws-mount="${view}-center"]`)).toBeTruthy();
       const label = tab(mounted.host, view).querySelector("span")?.textContent ?? "";
       expect(rail?.getAttribute("aria-label")).toBe(
-        t("takeoffWorkspace.railAria", { view: label }),
+        view === "order"
+          ? t("takeoffWorkspace.order.filtersAria")
+          : t("takeoffWorkspace.railAria", { view: label }),
       );
       expect(inspector?.getAttribute("aria-label")).toBe(
         t("takeoffWorkspace.inspectorAria", { view: label }),
