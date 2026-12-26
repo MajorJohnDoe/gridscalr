@@ -74,12 +74,15 @@ export function confirmSpaceDelete(
   let removed = false;
   let cleared = 0;
   deps.setSuppressStore(true);
-  store.mutate((current) => {
-    const result = deleteSpace(current, space.id);
-    removed = result.removed;
-    cleared = result.clearedMeasurements;
-  }, "change");
-  deps.setSuppressStore(false);
+  try {
+    store.mutate((current) => {
+      const result = deleteSpace(current, space.id);
+      removed = result.removed;
+      cleared = result.clearedMeasurements;
+    }, "change");
+  } finally {
+    deps.setSuppressStore(false);
+  }
   session.confirmDeleteId = null;
   if (!removed) {
     toast(t("spaces.deleteHasChildren"), "info");

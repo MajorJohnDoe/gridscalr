@@ -132,16 +132,35 @@ export function createSpacesCenter(callbacks: SpacesCenterCallbacks): SpacesCent
     host.append(wrapper);
   };
 
+  let confirmKey = "";
   const renderConfirm = (state: SpacesCenterRenderState, focus = false): void => {
+    const { project, confirmSpaceId } = state;
+    const space = confirmSpaceId
+      ? project.spaces.find((entry) => entry.id === confirmSpaceId)
+      : undefined;
+    const childCount = space
+      ? project.spaces.filter(
+          (entry) => entry.id !== space.id && (entry.parentId ?? "") === space.id,
+        ).length
+      : 0;
+    const linkCount =
+      space && childCount === 0 ? (spaceAreas(project).get(space.id)?.links.length ?? 0) : 0;
+    const key = space
+      ? `${space.id}\u0000${space.name}\u0000${childCount}\u0000${linkCount}\u0000${state.readOnly}\u0000${state.reasonId ?? ""}`
+      : "";
+    if (key === confirmKey) {
+      if (focus && !confirmSlot.hidden) {
+        const buttons = [
+          ...confirmSlot.querySelectorAll<HTMLButtonElement>("button:not([disabled])"),
+        ];
+        buttons[buttons.length - 1]?.focus({ preventScroll: true });
+      }
+      return;
+    }
+    confirmKey = key;
     clear(confirmSlot);
     confirmSlot.hidden = true;
-    const { project, confirmSpaceId } = state;
-    if (!confirmSpaceId) return;
-    const space = project.spaces.find((entry) => entry.id === confirmSpaceId);
     if (!space) return;
-    const childCount = project.spaces.filter(
-      (entry) => entry.id !== space.id && (entry.parentId ?? "") === space.id,
-    ).length;
     const confirm = el("div", "inline-confirm tws-space-confirm");
     let focusTarget: HTMLButtonElement;
     if (childCount > 0) {
@@ -157,7 +176,6 @@ export function createSpacesCenter(callbacks: SpacesCenterCallbacks): SpacesCent
       confirm.append(actions);
       focusTarget = close;
     } else {
-      const linkCount = spaceAreas(project).get(space.id)?.links.length ?? 0;
       confirm.append(
         el(
           "p",

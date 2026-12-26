@@ -155,7 +155,7 @@ export interface SpacesFormUi {
   renderAll: () => void;
   renderForm: () => void;
   renderConfirm: (focus?: boolean) => void;
-  focusRow: (spaceId: string, part?: SpaceRowFocusPart) => void;
+  focusRow: (spaceId: string, part?: SpaceRowFocusPart) => boolean;
   scrollRow: (spaceId: string) => void;
   focusHeading: () => void;
   focusName: () => void;
@@ -204,8 +204,12 @@ export function revealSpaceTarget(
   session.selectedId = focusId;
   if (!keepDraft) adoptStoredDraft(session, space);
   session.confirmDeleteId = null;
-  if (keepDraft) ui.renderRail();
-  else ui.renderAll();
+  if (keepDraft) {
+    ui.renderRail();
+    ui.renderConfirm(false);
+  } else {
+    ui.renderAll();
+  }
   ui.scrollRow(focusId);
   ui.focusRow(focusId, "select");
   ui.announceSelected(space);
@@ -240,17 +244,15 @@ export function finishSavedSpace(
 ): void {
   session.selectedId = savedSpace.id;
   adoptStoredDraft(session, savedSpace);
-  if (wasNew) {
-    session.search = "";
-    session.expanded = new Set(session.expanded);
-    for (const id of spaceTreeAncestorIds(project.spaces, savedSpace.id)) {
-      session.expanded.add(id);
-    }
-    if (savedSpace.parentId) session.expanded.add(savedSpace.parentId);
+  session.search = "";
+  session.expanded = new Set(session.expanded);
+  for (const id of spaceTreeAncestorIds(project.spaces, savedSpace.id)) {
+    session.expanded.add(id);
   }
+  if (savedSpace.parentId) session.expanded.add(savedSpace.parentId);
   toast(t(wasNew ? "spaces.created" : "spaces.updated", { name: savedSpace.name }), "success");
   ui.renderAll();
-  ui.focusRow(savedSpace.id, "select");
+  if (!ui.focusRow(savedSpace.id, "select")) ui.focusHeading();
   ui.announceSelected(savedSpace);
 }
 

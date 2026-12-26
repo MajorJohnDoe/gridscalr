@@ -1,6 +1,7 @@
 import { t } from "../../i18n";
 import type { Project, Space } from "../../model/types";
 import { store } from "../../state/store";
+import type { ChangeReason } from "../../state/types";
 import {
   applySpaceDraft,
   createPendingRooms,
@@ -45,7 +46,7 @@ export interface SpacesControllerUi {
   renderRail: (state: SpacesRailRenderState) => void;
   renderForm: (state: SpacesCenterRenderState) => void;
   renderConfirm: (state: SpacesCenterRenderState, focus?: boolean) => void;
-  focusRow: (spaceId: string, part?: SpaceRowFocusPart) => void;
+  focusRow: (spaceId: string, part?: SpaceRowFocusPart) => boolean;
   scrollRow: (spaceId: string) => void;
   focusSearch: () => void;
   focusName: () => void;
@@ -211,7 +212,7 @@ export function createSpacesController(
     if (project) cancelSpaceForm(session, project, formUi);
   }
 
-  function onStoreChange(): void {
+  function onStoreChange(reason: ChangeReason): void {
     if (disposed || suppressStore) return;
     const project = store.project;
     if (!project) {
@@ -228,6 +229,16 @@ export function createSpacesController(
     }
     const readOnlyChanged = session.renderedReadOnly !== store.readOnly;
     session.renderedReadOnly = store.readOnly;
+    if (
+      !readOnlyChanged &&
+      reason !== "selection" &&
+      reason !== "change" &&
+      reason !== "layers" &&
+      reason !== "undo" &&
+      reason !== "project"
+    ) {
+      return;
+    }
     if (session.confirmDeleteId && !project.spaces.some((s) => s.id === session.confirmDeleteId)) {
       session.confirmDeleteId = null;
     }

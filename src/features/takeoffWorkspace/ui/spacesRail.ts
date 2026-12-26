@@ -53,7 +53,7 @@ export interface SpacesRail {
   element: HTMLElement;
   render: (state: SpacesRailRenderState) => void;
   focusSearch: () => void;
-  focusSpace: (spaceId: string, part?: SpaceRowFocusPart) => void;
+  focusSpace: (spaceId: string, part?: SpaceRowFocusPart) => boolean;
   scrollToSpace: (spaceId: string) => void;
 }
 
@@ -134,9 +134,9 @@ export function createSpacesRail(callbacks: SpacesRailCallbacks): SpacesRail {
   );
   rail.append(pad);
 
-  const focusSpace = (spaceId: string, part: SpaceRowFocusPart = "select"): void => {
+  const focusSpace = (spaceId: string, part: SpaceRowFocusPart = "select"): boolean => {
     const row = findSpaceRow(rail, spaceId);
-    if (row) focusSpaceRow(row, part);
+    return row ? focusSpaceRow(row, part) : false;
   };
 
   const render = (state: SpacesRailRenderState): void => {
@@ -192,6 +192,10 @@ export function createSpacesRail(callbacks: SpacesRailCallbacks): SpacesRail {
           selected: rowNode.space.id === selectedRowId,
         }),
       );
+    }
+    if (!tree.querySelector<HTMLElement>('[role="treeitem"][tabindex="0"]')) {
+      const first = tree.querySelector<HTMLElement>('[role="treeitem"]');
+      if (first) first.tabIndex = 0;
     }
     treeHost.append(tree);
     if (token) {

@@ -56,15 +56,40 @@ export function findSpaceRow(root: HTMLElement, id: string): HTMLElement | null 
   );
 }
 
-export function focusSpaceRow(row: HTMLElement, part: SpaceRowFocusPart): void {
+function setTreeRowTabStop(row: HTMLElement): void {
+  const tree = row.closest<HTMLElement>('[role="tree"]');
+  if (!tree) return;
+  for (const entry of tree.querySelectorAll<HTMLElement>('[role="treeitem"]')) {
+    entry.tabIndex = entry === row ? 0 : -1;
+  }
+}
+
+export function focusSpaceRow(row: HTMLElement, part: SpaceRowFocusPart): boolean {
   const selector = PART_SELECTORS[part];
   const target = (selector ? row.querySelector<HTMLElement>(selector) : null) ?? row;
-  if (!target) return;
-  if ("disabled" in target && (target as HTMLButtonElement).disabled) return;
+  if (!target) return false;
+  if ("disabled" in target && (target as HTMLButtonElement).disabled) return false;
+  setTreeRowTabStop(row);
   if (!target.matches("input, select, textarea, button, [tabindex], [role='treeitem']")) {
     target.tabIndex = -1;
   }
   target.focus({ preventScroll: true });
+  return true;
+}
+
+function moveTreeFocus(row: HTMLElement, key: string): boolean {
+  const tree = row.closest<HTMLElement>('[role="tree"]');
+  if (!tree) return false;
+  const rows = [...tree.querySelectorAll<HTMLElement>('[role="treeitem"]')];
+  const index = rows.indexOf(row);
+  if (index < 0) return false;
+  let next: number;
+  if (key === "Home") next = 0;
+  else if (key === "End") next = rows.length - 1;
+  else if (key === "ArrowUp") next = Math.max(0, index - 1);
+  else next = Math.min(rows.length - 1, index + 1);
+  if (next === index) return false;
+  return focusSpaceRow(rows[next], "row");
 }
 
 export function captureSpaceRowFocus(
@@ -267,16 +292,23 @@ export function buildSpaceTreeRow(
     callbacks.onSelectSpace(space.id);
   });
   item.addEventListener("keydown", (event) => {
-    if (event.target !== item) return;
-    if (event.key === "Enter" || event.key === " ") {
+    const target = event.target as Element | null;
+    const onRow =
+      target === item || target === main || Boolean(target?.closest("[data-tree-toggle]"));
+    if (onRow && ["ArrowUp", "ArrowDown", "Home", "End"].includes(event.key)) {
+      if (moveTreeFocus(item, event.key)) event.preventDefault();
+      return;
+    }
+    const expand = event.key === "ArrowRight" && !expanded;
+    const collapse = event.key === "ArrowLeft" && expanded;
+    if (onRow && hasChildren && (expand || collapse)) {
+      event.preventDefault();
+      callbacks.onToggleExpanded(space.id);
+      return;
+    }
+    if (target === item && (event.key === "Enter" || event.key === " ")) {
       event.preventDefault();
       callbacks.onSelectSpace(space.id);
-    } else if (event.key === "ArrowRight" && hasChildren && !expanded) {
-      event.preventDefault();
-      callbacks.onToggleExpanded(space.id);
-    } else if (event.key === "ArrowLeft" && hasChildren && expanded) {
-      event.preventDefault();
-      callbacks.onToggleExpanded(space.id);
     }
   });
   return item;
