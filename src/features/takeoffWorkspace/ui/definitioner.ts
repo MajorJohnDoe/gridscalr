@@ -10,6 +10,7 @@ import {
   type TakeoffWorkspaceTarget,
 } from "../model/navigation";
 import { takeoffWorkspaceDefinitionsCounts } from "../model/summary";
+import type { TakeoffObjectsFilter } from "../model/sessionFields";
 /**
  * Definitioner view of the takeoff workspace: a section rail with Objekt,
  * Fält and Nyckeltal (no Schema tab) and the matching shared builders from
@@ -39,10 +40,12 @@ export interface DefinitionerViewOptions {
   reasonId: string;
   onSelectSection: (section: TakeoffDefinitionsSection) => void;
   onReturn: () => void;
+  onObjectsFilterChange?: (filter: TakeoffObjectsFilter) => void;
 }
 export interface DefinitionerRenderOptions {
   target?: TakeoffWorkspaceTarget | null;
   readOnly: boolean;
+  objectsFilter?: TakeoffObjectsFilter;
 }
 export interface DefinitionerView {
   rail: HTMLElement;
@@ -143,7 +146,14 @@ export function createDefinitionerView(options: DefinitionerViewOptions): Defini
           : undefined;
     let sectionRoot: HTMLElement;
     if (section === "objects") {
-      sectionRoot = objectsSection(builderFocus, rowOnly ? "row" : "name");
+      sectionRoot = objectsSection(builderFocus, {
+        mode: "workspace",
+        focusControl: rowOnly ? "row" : "name",
+        ...(target?.focusId ? { revealId: target.focusId } : {}),
+        ...(render.objectsFilter ? { filter: render.objectsFilter } : {}),
+        ...(render.readOnly ? { viewOnlyReasonId: options.reasonId } : {}),
+        ...(options.onObjectsFilterChange ? { onFilterChange: options.onObjectsFilterChange } : {}),
+      });
     } else if (section === "fields") {
       sectionRoot = fieldsSection(() => options.onReturn());
     } else {
@@ -161,6 +171,7 @@ export function createDefinitionerView(options: DefinitionerViewOptions): Defini
     rail,
     center,
     setSection: (section, render) => {
+      center.classList.toggle("is-objects", section === "objects");
       for (const [key, button] of buttons) {
         const active = key === section;
         button.classList.toggle("is-active", active);
@@ -194,7 +205,7 @@ function applyViewOnlyToDefinitioner(root: HTMLElement, reasonId: string): void 
     control.setAttribute("aria-describedby", reasonId);
   }
   const viewControls = root.querySelectorAll<HTMLElement>(
-    ".takeoff-object-search input, .takeoff-object-segment button, .help-tip-trigger",
+    ".takeoff-object-search input, .takeoff-object-segment button, .takeoff-object-clear-filter, .help-tip-trigger",
   );
   for (const control of viewControls) {
     (control as HTMLInputElement).disabled = false;

@@ -36,6 +36,7 @@ import "./styles/takeoffSettings.css";
 import "./styles/takeoffDialog.css";
 import "./styles/takeoff-workspace.css";
 import "./styles/takeoff-workspace-views.css";
+import "./styles/takeoff-workspace-definitions.css";
 import "./styles/takeoff-workspace-order.css";
 import "./styles/takeoff-workspace-order-inspector.css";
 import "./styles/takeoff-workspace-inspector.css";

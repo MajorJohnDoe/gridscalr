@@ -7,6 +7,7 @@ import {
   type TakeoffWorkspaceTargetInput,
   type TakeoffWorkspaceView,
 } from "./model/navigation";
+import { createTakeoffDefinitionsShellHandlers } from "./controllerDefinitions";
 import { resolveTakeoffWorkspaceSessionSelection } from "./controllerSelection";
 import { createTakeoffOrderShellHandlers } from "./controllerOrder";
 import { takeoffRowSpaceLinkHandler } from "./controllerSpaceLink";
@@ -48,14 +49,11 @@ export interface TakeoffWorkspaceController {
   refresh: () => void;
   dispose: () => void;
 }
-
 type FocusMode = WorkspaceFocusMode;
-
 interface RenderOptions {
   target?: TakeoffWorkspaceTarget | null;
   focus?: FocusMode;
 }
-
 class Controller implements TakeoffWorkspaceController {
   private state = createTakeoffWorkspaceSessionState();
   private opened = false;
@@ -213,6 +211,7 @@ class Controller implements TakeoffWorkspaceController {
       onScheduleSessionChange: (change) => this.changeScheduleSession(change),
       onRowSpaceLink: takeoffRowSpaceLinkHandler(() => this.state),
       ...createTakeoffOrderShellHandlers(this.sessionDeps),
+      ...createTakeoffDefinitionsShellHandlers(this.sessionDeps),
       onRefresh: () => this.refresh(),
       navigateToItem: (pageId, layerId, itemId) => {
         this.close();
@@ -371,6 +370,7 @@ class Controller implements TakeoffWorkspaceController {
       scheduleViews: this.state.scheduleViews,
       collapsedGroups: this.state.collapsedGroups,
       target: options.target ?? null,
+      definitionsObjectsFilter: this.state.definitionsObjectsFilter,
       focus: options.focus ?? "none",
     });
   }

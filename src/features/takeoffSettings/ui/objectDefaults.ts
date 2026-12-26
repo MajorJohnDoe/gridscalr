@@ -12,7 +12,7 @@ import { helpTip } from "../../helpTip";
  * units stated once for every measured object. The controls keep the
  * handlers the old defaults block used, so a change stays one undo step.
  */
-export function objectDefaultsStrip(project: Project): HTMLElement {
+export function objectDefaultsStrip(project: Project, onChanged?: () => void): HTMLElement {
   const strip = el("div", "takeoff-object-defaults");
 
   const defaultCategory = el("select", "d-select takeoff-object-default-category");
@@ -28,6 +28,7 @@ export function objectDefaultsStrip(project: Project): HTMLElement {
   }
   defaultCategory.addEventListener("change", () => {
     store.setDefaultCategory(defaultCategory.value);
+    onChanged?.();
   });
 
   const waste = el("input", "d-input takeoff-object-default-number");
@@ -45,6 +46,7 @@ export function objectDefaultsStrip(project: Project): HTMLElement {
       return;
     }
     store.setQuantityDefaults({ wastePercent: value });
+    onChanged?.();
   });
 
   const rounding = el("input", "d-input takeoff-object-default-number");
@@ -61,6 +63,7 @@ export function objectDefaultsStrip(project: Project): HTMLElement {
       return;
     }
     store.setQuantityDefaults({ roundingStep: value });
+    onChanged?.();
   });
 
   const units = el(

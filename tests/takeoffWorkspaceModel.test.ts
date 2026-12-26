@@ -24,6 +24,7 @@ import {
   sameTakeoffWorkspaceTarget,
   selectTakeoffWorkspaceRows,
   selectTakeoffWorkspaceSchedule,
+  setTakeoffWorkspaceDefinitionsFilter,
   syncTakeoffWorkspaceSession,
   takeoffWorkspaceProjectIdentity,
   takeoffWorkspaceTargetKey,
@@ -402,6 +403,7 @@ describe("takeoff workspace session state", () => {
       collapsedGroups: {},
       orderSelectedRowKey: null,
       orderKpiTrace: null,
+      definitionsObjectsFilter: { search: "", kind: "all" },
     });
     expect(createTakeoffWorkspaceSessionState("p1")).toEqual({
       ...state,
@@ -412,6 +414,7 @@ describe("takeoff workspace session state", () => {
     expect(state.selectedRowIds).not.toBe(other.selectedRowIds);
     expect(state.scheduleViews).not.toBe(other.scheduleViews);
     expect(state.collapsedGroups).not.toBe(other.collapsedGroups);
+    expect(state.definitionsObjectsFilter).not.toBe(other.definitionsObjectsFilter);
     state.selectedRowIds.push("row_a");
     expect(other.selectedRowIds).toEqual([]);
   });
@@ -435,6 +438,7 @@ describe("takeoff workspace session state", () => {
       collapsedGroups: { sched_1: ["category:wall"] },
       orderSelectedRowKey: null,
       orderKpiTrace: null,
+      definitionsObjectsFilter: { search: "wall", kind: "measured" },
     };
     const copy = cloneTakeoffWorkspaceSessionState(original);
     expect(copy).toEqual(original);
@@ -445,16 +449,20 @@ describe("takeoff workspace session state", () => {
       original.scheduleViews.sched_1.hiddenColumnIds,
     );
     expect(copy.collapsedGroups.sched_1).not.toBe(original.collapsedGroups.sched_1);
+    expect(copy.definitionsObjectsFilter).not.toBe(original.definitionsObjectsFilter);
     copy.selectedRowIds.push("row_c");
     copy.selectedScheduleId = "sched_2";
     copy.scheduleRailSearch = "changed";
     copy.scheduleViews.sched_1.hiddenColumnIds.push("c3");
     copy.collapsedGroups.sched_1.push("category:floor");
+    copy.definitionsObjectsFilter.search = "door";
+    copy.definitionsObjectsFilter.kind = "counted";
     expect(original.selectedRowIds).toEqual(["row_a", "row_b"]);
     expect(original.selectedScheduleId).toBe("sched_1");
     expect(original.scheduleRailSearch).toBe("wall");
     expect(original.scheduleViews.sched_1.hiddenColumnIds).toEqual(["c2"]);
     expect(original.collapsedGroups.sched_1).toEqual(["category:wall"]);
+    expect(original.definitionsObjectsFilter).toEqual({ search: "wall", kind: "measured" });
     original.selectedRowIds[0] = "changed";
     expect(copy.selectedRowIds[0]).toBe("row_a");
 
@@ -470,6 +478,7 @@ describe("takeoff workspace session state", () => {
           " sched_1 ": { filters: { pageId: "page_1" }, hiddenColumnIds: [" c1 ", "c1"] },
         },
         collapsedGroups: { sched_1: [" a ", "a", 7] },
+        definitionsObjectsFilter: { search: 7, kind: "bogus" },
       } as never),
     ).toEqual({
       projectIdentity: "",
@@ -484,6 +493,7 @@ describe("takeoff workspace session state", () => {
       collapsedGroups: { sched_1: ["a"] },
       orderSelectedRowKey: null,
       orderKpiTrace: null,
+      definitionsObjectsFilter: { search: "", kind: "all" },
     });
     expect(cloneTakeoffWorkspaceSessionState(null)).toEqual(createTakeoffWorkspaceSessionState());
     expect(cloneTakeoffWorkspaceSessionState(undefined)).toEqual(
@@ -505,6 +515,7 @@ describe("takeoff workspace session state", () => {
       collapsedGroups: { sched_1: ["category:wall"] },
       orderSelectedRowKey: null,
       orderKpiTrace: null,
+      definitionsObjectsFilter: { search: "door", kind: "counted" },
     };
     const same = syncTakeoffWorkspaceSession(state, "p1\u0000aaa");
     expect(same).toEqual(state);
@@ -512,6 +523,7 @@ describe("takeoff workspace session state", () => {
     expect(same.selectedRowIds).not.toBe(state.selectedRowIds);
     expect(same.scheduleViews.sched_1).not.toBe(state.scheduleViews.sched_1);
     expect(same.collapsedGroups.sched_1).not.toBe(state.collapsedGroups.sched_1);
+    expect(same.definitionsObjectsFilter).not.toBe(state.definitionsObjectsFilter);
     state.selectedRowIds.push("row_b");
     expect(same.selectedRowIds).toEqual(["row_a"]);
 
@@ -569,6 +581,7 @@ describe("takeoff workspace session state", () => {
       collapsedGroups: {},
       orderSelectedRowKey: null,
       orderKpiTrace: null,
+      definitionsObjectsFilter: { search: "", kind: "all" },
     });
     expect(state.view).toBe("schedules");
     expect(state.definitionsSection).toBe("objects");
@@ -586,6 +599,38 @@ describe("takeoff workspace session state", () => {
     });
   });
 
+  it("keeps the Definitioner objects filter session-only and sanitized", () => {
+    const base = createTakeoffWorkspaceSessionState("p1");
+    const selected = setTakeoffWorkspaceDefinitionsFilter(base, {
+      search: " wal ",
+      kind: "measured",
+    });
+    expect(selected.definitionsObjectsFilter).toEqual({ search: " wal ", kind: "measured" });
+    expect(base.definitionsObjectsFilter).toEqual({ search: "", kind: "all" });
+    expect(
+      setTakeoffWorkspaceDefinitionsFilter(selected, { kind: "counted" }).definitionsObjectsFilter,
+    ).toEqual({ search: " wal ", kind: "counted" });
+    expect(
+      setTakeoffWorkspaceDefinitionsFilter(selected, { search: "x", kind: "bogus" } as never)
+        .definitionsObjectsFilter,
+    ).toEqual({ search: "x", kind: "all" });
+    expect(
+      setTakeoffWorkspaceDefinitionsFilter(selected, { search: "", kind: "all" })
+        .definitionsObjectsFilter,
+    ).toEqual({ search: "", kind: "all" });
+    expect(
+      setTakeoffWorkspaceDefinitionsFilter(selected, { search: 7, kind: 9 } as never)
+        .definitionsObjectsFilter,
+    ).toEqual({ search: "", kind: "all" });
+    expect(syncTakeoffWorkspaceSession(selected, "p1").definitionsObjectsFilter).toEqual({
+      search: " wal ",
+      kind: "measured",
+    });
+    expect(syncTakeoffWorkspaceSession(selected, "p2").definitionsObjectsFilter).toEqual({
+      search: "",
+      kind: "all",
+    });
+  });
   it("selects schedules and rows with defended, deduplicated copies", () => {
     const base = createTakeoffWorkspaceSessionState("p1");
     const selected = selectTakeoffWorkspaceSchedule(base, " sched_1 ");

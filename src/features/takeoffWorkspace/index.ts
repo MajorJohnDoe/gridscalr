@@ -65,6 +65,7 @@ export {
   selectTakeoffWorkspaceRow,
   selectTakeoffWorkspaceRows,
   selectTakeoffWorkspaceSchedule,
+  setTakeoffWorkspaceDefinitionsFilter,
   setTakeoffWorkspaceOrderKpiTrace,
   setTakeoffWorkspaceOrderSelection,
   selectTakeoffWorkspaceOrderRow,
@@ -77,6 +78,13 @@ export {
   type TakeoffWorkspaceProjectIdentitySource,
   type TakeoffWorkspaceSessionState,
 } from "./model/session";
+export {
+  cloneTakeoffObjectsFilter,
+  createTakeoffObjectsFilter,
+  isTakeoffObjectsKindFilter,
+  type TakeoffObjectsFilter,
+  type TakeoffObjectsKindFilter,
+} from "./model/sessionFields";
 export {
   resolveTakeoffWorkspaceRowSelection,
   takeoffWorkspaceSelectableRowIds,

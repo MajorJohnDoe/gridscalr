@@ -14,8 +14,17 @@ import { countTypeObjectRows } from "../../countTypes";
 import { categoryObjectRows } from "./categoryRows";
 import { objectGroupRow } from "./groupRow";
 import { objectDefaultsStrip } from "./objectDefaults";
-import { objectAddForm, objectHead } from "./objectHeader";
+import { objectAddForm, objectHead, objectNewButton } from "./objectHeader";
 import { createObjectDeleteActions } from "./objectDelete";
+import {
+  applyObjectViewOnly,
+  createObjectEmptyState,
+  createObjectFooter,
+  createObjectTableEmptyRow,
+  createObjectToolbar,
+  createObjectViewbar,
+  type ObjectsSectionOptions,
+} from "./objectWorkspace";
 import {
   categoryFieldLabels,
   countTypeFieldLabels,
@@ -28,22 +37,28 @@ import {
 
 let sectionSequence = 0;
 
-export function objectsSection(focusId?: string, focusControl = "name"): HTMLElement {
+export function objectsSection(focusId?: string, options: ObjectsSectionOptions = {}): HTMLElement {
+  const isWorkspace = options.mode === "workspace";
+  const focusControl = options.focusControl ?? "name";
   const root = el("section", "settings-section d-settings-section takeoff-objects");
+  if (isWorkspace) root.classList.add("is-workspace");
   const idPrefix = `takeoff-objects-${++sectionSequence}`;
   const editing = new Set<string>();
-  let kindFilter: ObjectKindFilter = "all";
-  let searchQuery = "";
+  let kindFilter: ObjectKindFilter = options.filter?.kind ?? "all";
+  let searchQuery = options.filter?.search ?? "";
   const matchesSearch = (name: string) => objectNameMatches(name, searchQuery);
+  const emitFilter = () => options.onFilterChange?.({ search: searchQuery, kind: kindFilter });
 
   const searchControl = dialogSearch(
     t("takeoffSettings.objects.searchAria"),
     t("takeoffSettings.objects.searchPlaceholder"),
+    searchQuery,
   );
   searchControl.element.classList.add("takeoff-object-search");
   const search = searchControl.input;
   search.addEventListener("input", () => {
     searchQuery = search.value;
+    emitFilter();
     renderList();
   });
 
@@ -54,9 +69,10 @@ export function objectsSection(focusId?: string, focusControl = "name"): HTMLEle
       { value: "measured", label: t("takeoffSettings.objects.filterMeasured", { count: 0 }) },
       { value: "counted", label: t("takeoffSettings.objects.filterCounted", { count: 0 }) },
     ],
-    "all",
+    kindFilter,
     (value) => {
       kindFilter = value;
+      emitFilter();
       renderList();
     },
   );
@@ -75,17 +91,25 @@ export function objectsSection(focusId?: string, focusControl = "name"): HTMLEle
     }
   };
 
-  const { nodes, newButton } = objectHead(searchControl.element);
-  root.append(...nodes);
-  const { add, addName, addKind, addButton, setAddOpen } = objectAddForm(idPrefix, newButton);
-  root.append(add);
-
-  const toolbar = el("div", "takeoff-object-toolbar d-inline");
-  toolbar.append(segment.element);
-  root.append(toolbar);
-
   const defaults = el("div", "takeoff-object-defaults-slot");
-  root.append(defaults);
+  const viewbar = isWorkspace ? createObjectViewbar() : null;
+  const footer = isWorkspace ? createObjectFooter() : null;
+  let newButton: HTMLButtonElement;
+  let headNodes: HTMLElement[] = [];
+  if (isWorkspace) {
+    newButton = objectNewButton();
+  } else {
+    const head = objectHead(searchControl.element);
+    newButton = head.newButton;
+    headNodes = head.nodes;
+  }
+  const { add, addName, addKind, addButton, setAddOpen } = objectAddForm(idPrefix, newButton);
+  const toolbar = isWorkspace
+    ? createObjectToolbar(searchControl.element, segment.element, newButton)
+    : el("div", "takeoff-object-toolbar d-inline");
+  if (!isWorkspace) toolbar.append(segment.element);
+  if (isWorkspace) root.append(viewbar!.element, defaults, toolbar, add);
+  else root.append(...headNodes, add, toolbar, defaults);
 
   const tableWrap = el("div", "takeoff-object-table-wrap d-table-wrap");
   const table = el("table", "takeoff-object-table d-table");
@@ -111,6 +135,10 @@ export function objectsSection(focusId?: string, focusControl = "name"): HTMLEle
   const body = el("tbody");
   table.append(thead, body);
   tableWrap.append(table);
+  const tableRegion = isWorkspace
+    ? el("div", "tws-table-region takeoff-object-table-region")
+    : tableWrap;
+  if (isWorkspace) tableRegion.append(tableWrap);
 
   const confirm = el("div", "inline-confirm");
   confirm.hidden = true;
@@ -124,6 +152,16 @@ export function objectsSection(focusId?: string, focusControl = "name"): HTMLEle
       (row) => row.dataset.editFor === id,
     );
 
+  const resetFilter = () => {
+    searchQuery = "";
+    search.value = "";
+    kindFilter = "all";
+    segment.setSelected("all");
+    emitFilter();
+    renderList();
+    search.focus();
+  };
+
   const revealControl = (id: string, control: string): HTMLElement | null => {
     let row = findRow(id);
     if (!row && (searchQuery.trim() !== "" || kindFilter !== "all")) {
@@ -131,7 +169,8 @@ export function objectsSection(focusId?: string, focusControl = "name"): HTMLEle
       search.value = "";
       kindFilter = "all";
       segment.setSelected("all");
-      editing.add(id);
+      if (["name", "waste", "rounding", "glyph"].includes(control)) editing.add(id);
+      emitFilter();
       renderList();
       row = findRow(id);
     }
@@ -173,6 +212,7 @@ export function objectsSection(focusId?: string, focusControl = "name"): HTMLEle
     if (!project) return;
     deletes.hideConfirm();
     clear(body);
+    tableWrap.querySelector(".takeoff-object-empty")?.remove();
     let visible = 0;
     if (kindFilter !== "counted") {
       const rows = categoryObjectRows({
@@ -217,16 +257,31 @@ export function objectsSection(focusId?: string, focusControl = "name"): HTMLEle
       }
     }
     if (!visible) {
-      body.append(
-        emptyRow(
-          searchQuery.trim() !== "" || kindFilter !== "all"
-            ? t("takeoffSettings.objects.noResults")
-            : t("takeoffSettings.objects.empty"),
-          columns,
-        ),
-      );
+      if (isWorkspace) {
+        table.hidden = true;
+        tableWrap.append(
+          createObjectEmptyState({
+            filtered: searchQuery.trim() !== "" || kindFilter !== "all",
+            onReset: resetFilter,
+          }),
+        );
+      } else {
+        body.append(
+          createObjectTableEmptyRow(
+            searchQuery.trim() !== "" || kindFilter !== "all"
+              ? t("takeoffSettings.objects.noResults")
+              : t("takeoffSettings.objects.empty"),
+            columns,
+          ),
+        );
+      }
+    } else if (isWorkspace) {
+      table.hidden = false;
     }
     updateSegmentCounts(project);
+    viewbar?.update(project);
+    footer?.update(project, visible);
+    applyObjectViewOnly(tableWrap, options.viewOnlyReasonId);
   };
 
   const render = (focus?: { id: string; control: string }) => {
@@ -234,7 +289,8 @@ export function objectsSection(focusId?: string, focusControl = "name"): HTMLEle
     if (!project) return;
     renderList();
     clear(defaults);
-    defaults.append(objectDefaultsStrip(project));
+    defaults.append(objectDefaultsStrip(project, () => renderList()));
+    applyObjectViewOnly(defaults, options.viewOnlyReasonId);
     if (focus) focusObjectControl(focus.id, focus.control);
   };
   const deletes = createObjectDeleteActions({
@@ -280,6 +336,7 @@ export function objectsSection(focusId?: string, focusControl = "name"): HTMLEle
     search.value = "";
     kindFilter = "all";
     segment.setSelected("all");
+    emitFilter();
     if (createdId) editing.add(createdId);
     setAddOpen(false);
     render();
@@ -299,7 +356,8 @@ export function objectsSection(focusId?: string, focusControl = "name"): HTMLEle
     "settings-note d-settings-desc takeoff-object-note",
     t("takeoffSettings.objects.deleteNote"),
   );
-  root.append(tableWrap, note, confirm);
+  root.append(tableRegion, note, confirm);
+  if (footer) root.append(footer.element);
   render();
   if (focusId) {
     // Open the row's edit panel synchronously so a lens deep-link selector can
@@ -308,14 +366,8 @@ export function objectsSection(focusId?: string, focusControl = "name"): HTMLEle
     requestAnimationFrame(() =>
       requestAnimationFrame(() => focusObjectControl(focusId, focusControl)),
     );
+  } else if (options.revealId) {
+    revealControl(options.revealId, "row");
   }
   return root;
-}
-
-function emptyRow(message: string, columns: number): HTMLTableRowElement {
-  const row = el("tr", "takeoff-object-empty");
-  const cell = el("td", "", message);
-  cell.colSpan = columns;
-  row.append(cell);
-  return row;
 }

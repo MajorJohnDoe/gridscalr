@@ -147,6 +147,14 @@ async function assertObjectsActionsReachable(page, label) {
     if (!wrap || !head || !rows.length) return { error: "the Objects table is missing" };
     const wrapBox = wrap.getBoundingClientRect();
     const problems = [];
+    const heads = [...document.querySelectorAll(".takeoff-object-table thead th")];
+    if (heads.length !== 6) {
+      problems.push(`the canonical Objects table should have 6 headers (found ${heads.length})`);
+    }
+    const foot = document.querySelector(".takeoff-objects .takeoff-object-foot");
+    if (!foot || !foot.textContent?.trim()) {
+      problems.push("the derived Objects footer is missing");
+    }
     const actionsBox = head.getBoundingClientRect();
     if (actionsBox.right > wrapBox.right + 1 || actionsBox.left < wrapBox.left - 1) {
       problems.push(`the Actions header is outside the visible table`);
@@ -189,6 +197,20 @@ async function assertObjectsActionsReachable(page, label) {
   });
   assert.ok(!report.error, `${label}: ${report.error}`);
   assert.deepEqual(report.problems, [], `${label}: ${report.problems.join("; ")}`);
+  const rows = page.locator(".takeoff-objects .takeoff-object-row");
+  const rowCount = await rows.count();
+  const search = page.locator(".takeoff-objects .takeoff-object-search input");
+  await search.fill("zzzz");
+  const clear = page.locator(".takeoff-object-empty .takeoff-object-clear-filter");
+  await clear.waitFor({ state: "visible" });
+  await clear.click();
+  await page.waitForFunction(() => document.querySelectorAll(".takeoff-object-row").length > 0);
+  assert.equal(await search.inputValue(), "");
+  assert.equal(
+    await rows.count(),
+    rowCount,
+    `${label}: clearing the Object filter should restore every row`,
+  );
 }
 
 async function assertWorkspaceFits(page, label, open) {
