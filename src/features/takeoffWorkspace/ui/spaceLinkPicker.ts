@@ -12,6 +12,7 @@ import type {
   TakeoffRowSpaceLinkResolution,
   TakeoffRowUnderlag,
 } from "../model/underlagTypes";
+import { spaceLinkOptionTexts } from "./spaceLinkOptionText";
 
 /**
  * Radens underlag space-link picker. Visibility and disabled reasons come from
@@ -54,43 +55,6 @@ export function disposeSpaceLinkPicker(container: HTMLElement): void {
   if (!cleanup) return;
   cleanups.delete(container);
   cleanup();
-}
-
-function optionLabel(option: TakeoffSpaceLinkOption): string {
-  const name = option.name.trim();
-  const base = name || option.number || option.spaceId;
-  return name && option.number && option.number !== name ? `${name} · ${option.number}` : base;
-}
-
-function optionContext(option: TakeoffSpaceLinkOption): string {
-  const parts = [t(`fields.spaceKind.${option.kind}` as MessageKey)];
-  if (option.path.length) parts.push(option.path.join(" / "));
-  if (option.floor) {
-    parts.push(t("takeoffWorkspace.inspector.spaceLink.floor", { floor: option.floor }));
-  }
-  return parts.join(" · ");
-}
-
-function optionTexts(options: readonly TakeoffSpaceLinkOption[]) {
-  const base = options.map((option) => ({
-    label: optionLabel(option),
-    context: optionContext(option),
-  }));
-  const counts = new Map<string, number>();
-  for (const entry of base) {
-    const key = `${entry.label}\u0000${entry.context}`;
-    counts.set(key, (counts.get(key) ?? 0) + 1);
-  }
-  return options.map((option, index) => {
-    const entry = base[index];
-    const duplicate = (counts.get(`${entry.label}\u0000${entry.context}`) ?? 0) > 1;
-    return {
-      label: entry.label,
-      context: duplicate
-        ? [entry.context, option.spaceId].filter(Boolean).join(" · ")
-        : entry.context,
-    };
-  });
 }
 
 function reasonSpan(text: string, id: string): HTMLElement {
@@ -208,7 +172,7 @@ export function renderSpaceLinkPicker(container: HTMLElement, state: SpaceLinkPi
   }
 
   const options = takeoffRowSpaceLinkOptions(state.project, state.link.spaceId);
-  const texts = optionTexts(options);
+  const texts = spaceLinkOptionTexts(options);
   const menu = el("div", "d-picker tws-space-link-menu");
   menu.id = `tws-space-link-menu-${seq}`;
   menu.setAttribute("role", "group");
