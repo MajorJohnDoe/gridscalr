@@ -57,8 +57,6 @@ export interface PanelTableOptions {
   onSelectRow?: (row: ScheduleRow) => void;
   /** Double-click activates a data row using the existing navigation target. */
   onActivateRow?: (row: ScheduleRow) => void;
-  previousScroll?: number;
-  previousScrollLeft?: number;
   /** Empty-state text when the entries are empty. */
   emptyText?: string;
   /** Every result row, for the per-unit footer split; entries are a fallback. */
@@ -68,6 +66,30 @@ export interface PanelTableOptions {
   /** Session collapse state for group headers, keyed by schedule group key. */
   collapsedGroups?: (groupKey: string) => boolean;
   onToggleGroup?: (groupKey: string) => void;
+}
+
+export interface PanelTableSettleOptions {
+  /** Scroll offsets restored after the wrapper is attached. */
+  scrollTop?: number;
+  scrollLeft?: number;
+  /** Group or row focused before a re-render, restored once attached. */
+  focusedGroupKey?: string | null;
+  focusedRowId?: string | null;
+  /** Selected data row used when the previously focused row is gone. */
+  fallbackRowId?: string | null;
+}
+
+type PanelTableSettler = (options: PanelTableSettleOptions) => void;
+const tableSettlers = new WeakMap<HTMLElement, PanelTableSettler>();
+
+/**
+ * Settles a live table after its wrapper is attached: restores real scroll,
+ * renders the virtual window from attached geometry and focuses the previous
+ * focused row or group toggle (falling back to the selected row). Call directly
+ * after appending the table; the initial deferred rAF then becomes a no-op.
+ */
+export function settlePanelTable(wrap: HTMLElement, options: PanelTableSettleOptions = {}): void {
+  tableSettlers.get(wrap)?.(options);
 }
 
 function spacer(columnCount: number, height: number): HTMLTableRowElement {
@@ -150,6 +172,7 @@ export function panelTable(options: PanelTableOptions): HTMLElement {
   let renderedEnd = -1;
   let selectedRowId = options.selectedRowId ?? null;
   const renderedRows = new Map<string, HTMLTableRowElement>();
+  const renderedGroups = new Map<string, HTMLTableRowElement>();
 
   const selectRow = (row: ScheduleRow): void => {
     selectedRowId = row.rowId;
@@ -170,6 +193,7 @@ export function panelTable(options: PanelTableOptions): HTMLElement {
     renderedEnd = end;
     clear(tbody);
     renderedRows.clear();
+    renderedGroups.clear();
     if (start > 0) tbody.append(spacer(columnCount, start * SCHEDULE_ROW_HEIGHT));
     for (const entry of entries.slice(start, end)) {
       if (entry.type === "group") {
@@ -181,6 +205,7 @@ export function panelTable(options: PanelTableOptions): HTMLElement {
           expandSubtotals: true,
         });
         groupRow.dataset.groupKey = entry.group.key;
+        renderedGroups.set(entry.group.key, groupRow);
         tbody.append(groupRow);
       } else {
         const sourceRow = entry.row;
@@ -200,6 +225,55 @@ export function panelTable(options: PanelTableOptions): HTMLElement {
     wrap.scrollLeft = scrollLeft;
   };
 
+  const settle: PanelTableSettler = (request) => {
+    if (typeof request.scrollTop === "number" && Number.isFinite(request.scrollTop)) {
+      wrap.scrollTop = Math.max(0, request.scrollTop);
+    }
+    if (typeof request.scrollLeft === "number" && Number.isFinite(request.scrollLeft)) {
+      wrap.scrollLeft = Math.max(0, request.scrollLeft);
+    }
+    const focusedGroupKey = request.focusedGroupKey ?? null;
+    const focusedRowId = request.focusedRowId ?? null;
+    let groupKey: string | null = null;
+    let rowId: string | null = null;
+    let targetIndex = -1;
+    if (focusedGroupKey) {
+      targetIndex = entries.findIndex(
+        (entry) => entry.type === "group" && entry.group.key === focusedGroupKey,
+      );
+      if (targetIndex >= 0) groupKey = focusedGroupKey;
+    } else if (focusedRowId) {
+      const findRow = (candidate: string | null | undefined): number =>
+        candidate
+          ? entries.findIndex((entry) => entry.type === "row" && entry.row.rowId === candidate)
+          : -1;
+      rowId = focusedRowId;
+      targetIndex = findRow(focusedRowId);
+      if (targetIndex < 0) {
+        rowId = request.fallbackRowId ?? null;
+        targetIndex = findRow(rowId);
+      }
+    }
+    if (targetIndex >= 0) {
+      const height = wrap.clientHeight > 0 ? wrap.clientHeight : SCHEDULE_ROW_HEIGHT * 10;
+      const top = targetIndex * SCHEDULE_ROW_HEIGHT;
+      const bottom = top + SCHEDULE_ROW_HEIGHT;
+      const current = wrap.scrollTop;
+      if (top < current) wrap.scrollTop = top;
+      else if (bottom > current + height) wrap.scrollTop = Math.max(0, bottom - height);
+    }
+    renderWindow();
+    if (groupKey) {
+      renderedGroups
+        .get(groupKey)
+        ?.querySelector<HTMLButtonElement>(".schedules-group-toggle")
+        ?.focus({ preventScroll: true });
+    } else if (rowId) {
+      renderedRows.get(rowId)?.focus({ preventScroll: true });
+    }
+  };
+  tableSettlers.set(wrap, settle);
+
   wrap.addEventListener(
     "scroll",
     () => {
@@ -211,8 +285,6 @@ export function panelTable(options: PanelTableOptions): HTMLElement {
     },
     { passive: true },
   );
-  if (options.previousScroll) wrap.scrollTop = options.previousScroll;
-  if (options.previousScrollLeft) wrap.scrollLeft = options.previousScrollLeft;
   renderWindow();
   requestAnimationFrame(renderWindow);
   return wrap;

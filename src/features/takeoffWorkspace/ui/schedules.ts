@@ -11,6 +11,7 @@ import {
   resolveScheduleView,
   scheduleDisplayEntries,
   scheduleEmptyState,
+  settlePanelTable,
 } from "../../schedules";
 import { createSchedulesActions } from "./schedulesActions";
 import {
@@ -22,6 +23,7 @@ import {
 import { shouldOmitCategoryColumn } from "./schedulesColumns";
 import { renderSchedulesPreview } from "./schedulesPreview";
 import { createSchedulesRail } from "./schedulesRail";
+import { takeoffWorkspaceProjectIdentity } from "../model/session";
 
 /** Mängdscheman host: saved-schedule rail and selected live table. */
 export const NO_SCHEDULE_REASON_ID = "tws-schedules-empty-hint";
@@ -80,6 +82,7 @@ export function createSchedulesView(options: SchedulesViewOptions): SchedulesVie
     onScheduleRailSearchChange: options.onScheduleRailSearchChange,
     onRefresh: options.onRefresh,
   });
+  let renderedProjectIdentity: string | null = null;
 
   const center = el("div", "tws-center tws-sched-center");
   center.dataset.twsMount = "schedules-center";
@@ -134,16 +137,21 @@ export function createSchedulesView(options: SchedulesViewOptions): SchedulesVie
     collapsedGroups: Readonly<Record<string, readonly string[]>>,
     selectedRowId: string | null,
   ): void => {
+    const projectIdentity = takeoffWorkspaceProjectIdentity(project);
+    const sameProject = renderedProjectIdentity === projectIdentity;
+    renderedProjectIdentity = projectIdentity;
     const active = document.activeElement;
-    const focusedGroupKey =
-      active instanceof HTMLElement && tableRegion.contains(active)
-        ? (active.closest<HTMLElement>(".schedules-group-row")?.dataset.groupKey ?? null)
-        : null;
-    const focusedRowId =
-      active instanceof HTMLElement && tableRegion.contains(active)
-        ? (active.closest<HTMLElement>(".schedules-row")?.dataset.rowId ?? null)
-        : null;
-    const previousTable = tableRegion.querySelector<HTMLElement>(".schedules-table-wrap");
+    const tableHadFocus =
+      sameProject && active instanceof HTMLElement && tableRegion.contains(active);
+    const focusedGroupKey = tableHadFocus
+      ? (active.closest<HTMLElement>(".schedules-group-row")?.dataset.groupKey ?? null)
+      : null;
+    const focusedRowId = tableHadFocus
+      ? (active.closest<HTMLElement>(".schedules-row")?.dataset.rowId ?? null)
+      : null;
+    const previousTable = sameProject
+      ? tableRegion.querySelector<HTMLElement>(".schedules-table-wrap")
+      : null;
     const previousScroll = previousTable?.scrollTop ?? 0;
     const previousScrollLeft = previousTable?.scrollLeft ?? 0;
     clear(statusHost);
@@ -186,6 +194,7 @@ export function createSchedulesView(options: SchedulesViewOptions): SchedulesVie
       );
     }
     const entries = scheduleDisplayEntries(result);
+    let tableWrap: HTMLElement | null = null;
     if (!entries.length) {
       const filterOrSearchActive =
         Object.keys(resolved.computeOptions.extra ?? {}).length > 0 ||
@@ -201,43 +210,26 @@ export function createSchedulesView(options: SchedulesViewOptions): SchedulesVie
     } else {
       const collapsed = new Set(collapsedGroups[schedule.id] ?? []);
       const collapsible = result.rowMode !== "grouped";
-      tableRegion.append(
-        panelTable({
-          columns: result.columns,
-          entries,
-          totals: result.totals,
-          rows: result.rows,
-          caption: schedule.name,
-          omitCategoryColumn: shouldOmitCategoryColumn(resolved),
-          collapsedGroups: collapsible ? (groupKey) => collapsed.has(groupKey) : undefined,
-          onToggleGroup: collapsible
-            ? (groupKey) => options.onScheduleGroupToggle?.(schedule.id, groupKey)
-            : undefined,
-          selectedRowId,
-          previousScroll,
-          previousScrollLeft,
-          onSelectRow: (row) => options.onScheduleRowSelect?.(schedule.id, row.rowId),
-          onActivateRow: (row) =>
-            navigateScheduleRow(row, result.source, {
-              navigateToItem: options.navigateToItem,
-              goToPage: options.goToPage,
-            }),
-        }),
-      );
-      if (focusedGroupKey) {
-        const row = [...tableRegion.querySelectorAll<HTMLElement>(".schedules-group-row")].find(
-          (candidate) => candidate.dataset.groupKey === focusedGroupKey,
-        );
-        row?.querySelector<HTMLButtonElement>(".schedules-group-toggle")?.focus();
-      } else if (focusedRowId) {
-        const rows = [...tableRegion.querySelectorAll<HTMLElement>(".schedules-row")];
-        const row =
-          rows.find((candidate) => candidate.dataset.rowId === focusedRowId) ??
-          (selectedRowId
-            ? rows.find((candidate) => candidate.dataset.rowId === selectedRowId)
-            : undefined);
-        row?.focus({ preventScroll: true });
-      }
+      tableWrap = panelTable({
+        columns: result.columns,
+        entries,
+        totals: result.totals,
+        rows: result.rows,
+        caption: schedule.name,
+        omitCategoryColumn: shouldOmitCategoryColumn(resolved),
+        collapsedGroups: collapsible ? (groupKey) => collapsed.has(groupKey) : undefined,
+        onToggleGroup: collapsible
+          ? (groupKey) => options.onScheduleGroupToggle?.(schedule.id, groupKey)
+          : undefined,
+        selectedRowId,
+        onSelectRow: (row) => options.onScheduleRowSelect?.(schedule.id, row.rowId),
+        onActivateRow: (row) =>
+          navigateScheduleRow(row, result.source, {
+            navigateToItem: options.navigateToItem,
+            goToPage: options.goToPage,
+          }),
+      });
+      tableRegion.append(tableWrap);
     }
     foot.append(
       el("span", "schedules-foot-count", t("schedules.footer", { count: result.rowCount })),
@@ -245,6 +237,15 @@ export function createSchedulesView(options: SchedulesViewOptions): SchedulesVie
     );
     if (result.problems.some((problem) => problem.code !== "missingName")) {
       foot.append(el("span", "schedules-foot-warning", t("schedules.invalidWarning")));
+    }
+    if (tableWrap) {
+      settlePanelTable(tableWrap, {
+        scrollTop: previousScroll,
+        scrollLeft: previousScrollLeft,
+        focusedGroupKey,
+        focusedRowId,
+        fallbackRowId: selectedRowId,
+      });
     }
   };
 
