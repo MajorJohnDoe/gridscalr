@@ -8,6 +8,7 @@ import {
   type TakeoffWorkspaceView,
 } from "./model/navigation";
 import { resolveTakeoffWorkspaceSessionSelection } from "./controllerSelection";
+import { takeoffRowSpaceLinkHandler } from "./controllerSpaceLink";
 import {
   applyTakeoffScheduleSessionChange,
   applyTakeoffWorkspaceTarget,
@@ -202,6 +203,7 @@ class Controller implements TakeoffWorkspaceController {
       onRefreshDefinitions: () => this.refresh(),
       onSelectSchedule: (scheduleId) => this.selectSchedule(scheduleId),
       onScheduleSessionChange: (change) => this.changeScheduleSession(change),
+      onRowSpaceLink: takeoffRowSpaceLinkHandler(() => this.state),
       onRefresh: () => this.refresh(),
       navigateToItem: (pageId, layerId, itemId) => {
         this.close();

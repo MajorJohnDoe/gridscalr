@@ -23,6 +23,7 @@ import {
   scheduleSourceLabel,
 } from "./schedulesChrome";
 import { renderSchedulesInspector } from "./schedulesInspector";
+import { disposeSpaceLinkPicker } from "./spaceLinkPicker";
 import { shouldOmitCategoryColumn } from "./schedulesColumns";
 import { renderSchedulesPreview } from "./schedulesPreview";
 import { createSchedulesRail } from "./schedulesRail";
@@ -49,6 +50,7 @@ export interface SchedulesViewOptions extends SchedulesViewHost {
   onScheduleViewReset?: (scheduleId: string) => void;
   onScheduleGroupToggle?: (scheduleId: string, groupKey: string) => void;
   onScheduleRowSelect?: (scheduleId: string, rowId: string) => void;
+  onRowSpaceLink?: (scheduleId: string, rowId: string, targetSpaceId: string | null) => void;
   onRefresh: () => void;
 }
 
@@ -138,6 +140,7 @@ export function createSchedulesView(options: SchedulesViewOptions): SchedulesVie
   let inspectorSchedule: ScheduleDefinition | null = null;
   let inspectorView: ResolvedScheduleView | null = null;
   let inspectorResult: ScheduleResult | null = null;
+  let inspectorReadOnly = false;
   const renderInspectorFor = (rowId: string | null): void => {
     renderSchedulesInspector(inspector, {
       project: inspectorProject,
@@ -145,6 +148,8 @@ export function createSchedulesView(options: SchedulesViewOptions): SchedulesVie
       view: inspectorView,
       result: inspectorResult,
       rowId,
+      readOnly: inspectorReadOnly,
+      reasonId: options.reasonId,
       onReveal: (target) => {
         if (target.kind === "item") {
           options.navigateToItem?.(target.pageId, target.layerId, target.itemId);
@@ -155,6 +160,13 @@ export function createSchedulesView(options: SchedulesViewOptions): SchedulesVie
       onOpenProperties: (target) =>
         options.openProperties?.(target.pageId, target.layerId, target.itemId),
       onOpenSpace: (target) => options.openSpace?.(target.spaceId),
+      onRowSpaceLink: options.onRowSpaceLink
+        ? (targetRowId, targetSpaceId) => {
+            if (inspectorSchedule) {
+              options.onRowSpaceLink?.(inspectorSchedule.id, targetRowId, targetSpaceId);
+            }
+          }
+        : undefined,
     });
   };
 
@@ -187,6 +199,7 @@ export function createSchedulesView(options: SchedulesViewOptions): SchedulesVie
     clear(tableRegion);
     clear(foot);
     inspectorProject = project;
+    inspectorReadOnly = readOnly;
     if (!schedule) {
       inspectorSchedule = null;
       inspectorView = null;
@@ -318,6 +331,7 @@ export function createSchedulesView(options: SchedulesViewOptions): SchedulesVie
     render,
     dispose: () => {
       disposed = true;
+      disposeSpaceLinkPicker(inspector);
       rail.dispose();
       toolbar.dispose();
       actions.sync({ schedule: undefined, readOnly: false });

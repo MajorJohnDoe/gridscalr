@@ -41,6 +41,7 @@ export interface WorkspaceShellCallbacks {
   onRefreshDefinitions: () => void;
   onSelectSchedule: (scheduleId: string) => void;
   onScheduleSessionChange: (change: TakeoffScheduleSessionChange) => void;
+  onRowSpaceLink?: (scheduleId: string, rowId: string, targetSpaceId: string | null) => void;
   onRefresh: () => void;
   navigateToItem?: (pageId: PageId, layerId: string, itemId: string) => void;
   goToPage?: (page: number) => void;
@@ -145,6 +146,7 @@ export function createWorkspaceShell(callbacks: WorkspaceShellCallbacks): Worksp
       callbacks.onScheduleSessionChange({ type: "toggleGroup", scheduleId, groupKey }),
     onScheduleRowSelect: (scheduleId, rowId) =>
       callbacks.onScheduleSessionChange({ type: "selectRow", scheduleId, rowId }),
+    onRowSpaceLink: callbacks.onRowSpaceLink,
     onRefresh: () => callbacks.onRefresh(),
     navigateToItem: callbacks.navigateToItem,
     goToPage: callbacks.goToPage,
