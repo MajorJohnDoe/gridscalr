@@ -18,6 +18,13 @@ export const SCHEDULE_VIEW_FILTER_KEYS: readonly ScheduleViewFilterKey[] = [
   "usage",
 ];
 
+/**
+ * Session-only `spaceId` option selecting measurements that have no valid
+ * linked space. It is never written to a schedule definition; the view maps
+ * it into a compute filter and the source resolves valid space links.
+ */
+export const SCHEDULE_VIEW_MISSING_SPACE = "__schedule_missing_space__";
+
 export interface ScheduleViewState {
   filters: Partial<Record<ScheduleViewFilterKey, string>>;
   search: string;

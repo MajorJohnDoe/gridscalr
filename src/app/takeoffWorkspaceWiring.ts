@@ -31,12 +31,16 @@ export type TakeoffWorkspaceWiringActions = Pick<
 let active: TakeoffWorkspaceController | null = null;
 
 export function attach(
-  refs: Pick<ShellRefs, "root" | "takeoffWorkspaceHost">,
+  refs: Pick<ShellRefs, "root" | "takeoffWorkspaceHost" | "canvasHost">,
   actions: Partial<TakeoffWorkspaceWiringActions> = {},
 ): void {
   const hostActions: TakeoffWorkspaceHostActions = {
     navigateToItem: actions.navigateToItem,
     goToPage: actions.goToPage,
+    focusDrawing: () => {
+      const canvas = refs.canvasHost.querySelector<HTMLElement>(".canvas-interaction");
+      canvas?.focus({ preventScroll: true });
+    },
     pageSize: actions.getPageSize,
     exportScheduleCsv: actions.exportScheduleCsv,
     importScheduleCsv: actions.importScheduleCsv,

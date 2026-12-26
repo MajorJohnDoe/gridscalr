@@ -3,6 +3,7 @@ import { countTypeLabel } from "../../../model/countTypes";
 import { pageDisplayName, pageNumber } from "../../../model/pages";
 import {
   SCHEDULE_VIEW_FILTER_KEYS,
+  SCHEDULE_VIEW_MISSING_SPACE,
   cloneScheduleViewState,
   type ScheduleViewFilterKey,
   type ScheduleViewState,
@@ -16,6 +17,8 @@ import type {
 } from "../../../model/types";
 import { resolveColumns, scheduleFieldsForSource } from "./fields";
 import type { ComputeScheduleOptions } from "./compute";
+
+export { SCHEDULE_VIEW_MISSING_SPACE };
 
 /**
  * Pure session-view resolution for a saved schedule: derives filter options
@@ -116,13 +119,13 @@ function measurementControls(project: Project): ScheduleViewFilterControl[] {
     "categoryId",
     project.categories.map((category) => ({ value: category.id, label: category.name })),
   );
-  add(
-    "spaceId",
-    project.spaces.map((space) => ({
+  add("spaceId", [
+    ...project.spaces.map((space) => ({
       value: space.id,
       label: space.number ? `${space.number} ${space.name}` : space.name,
     })),
-  );
+    { value: SCHEDULE_VIEW_MISSING_SPACE, label: t("schedules.filter.missingSpace") },
+  ]);
   add(
     "countTypeId",
     project.countTypes.map((type) => ({

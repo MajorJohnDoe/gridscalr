@@ -61,12 +61,21 @@ export {
   type TakeoffWorkspaceSessionState,
 } from "./model/session";
 export type { ScheduleViewFilterKey, ScheduleViewState } from "../../model/scheduleView";
+export { SCHEDULE_VIEW_MISSING_SPACE } from "../../model/scheduleView";
 export {
   takeoffWorkspaceDefinitionsCounts,
   takeoffWorkspaceProjectSummary,
   type TakeoffWorkspaceDefinitionsCounts,
   type TakeoffWorkspaceProjectSummary,
 } from "./model/summary";
+export {
+  takeoffWorkspaceReadiness,
+  type TakeoffReadinessAction,
+  type TakeoffReadinessMissingAreaRoom,
+  type TakeoffReadinessMissingScalePage,
+  type TakeoffReadinessMissingSpaceItem,
+  type TakeoffWorkspaceReadiness,
+} from "./model/readiness";
 export { TAKEOFF_QUANTITY_EXPORT_KINDS, type TakeoffQuantityExportKind } from "./model/order";
 export {
   attachTakeoffWorkspace,
@@ -74,6 +83,5 @@ export {
   isTakeoffWorkspaceOpen,
   openTakeoffWorkspace,
   type TakeoffWorkspaceController,
-  type TakeoffWorkspaceHost,
-  type TakeoffWorkspaceHostActions,
 } from "./controller";
+export type { TakeoffWorkspaceHost, TakeoffWorkspaceHostActions } from "./host";

@@ -1,5 +1,6 @@
 import { categoryForItem } from "../../../model/categories";
 import { itemIsVisible } from "../../../model/layers";
+import { SCHEDULE_VIEW_MISSING_SPACE } from "../../../model/scheduleView";
 import { isCountedInTakeoff } from "../../../model/takeoff";
 import type { LayerHierarchy } from "../../../model/layerHierarchy";
 import type {
@@ -119,7 +120,15 @@ export function itemMatchesViewFilters(
       if (item.kind !== "count") return false;
       if (!filter.countTypes.includes(item.countType ?? "other")) return false;
     }
-    if (filter.spaceIds?.length && !filter.spaceIds.includes(item.spaceId ?? "")) return false;
+    if (filter.spaceIds?.length) {
+      const spaceId = item.spaceId ?? "";
+      const hasValidSpace = context.spaceById.has(spaceId);
+      const matches =
+        hasValidSpace && spaceId
+          ? filter.spaceIds.includes(spaceId)
+          : filter.spaceIds.includes(SCHEDULE_VIEW_MISSING_SPACE);
+      if (!matches) return false;
+    }
     if (filter.itemKinds?.length && !filter.itemKinds.includes(item.kind)) return false;
     if (!customFiltersMatch(context, "measurement", filter.custom, item.custom)) {
       return false;
