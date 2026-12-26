@@ -1,5 +1,5 @@
 import { t } from "../../i18n";
-import type { Project, Space } from "../../model/types";
+import type { Project, SelectionRef, Space } from "../../model/types";
 import { store } from "../../state/store";
 import type { ChangeReason } from "../../state/types";
 import {
@@ -18,6 +18,11 @@ import {
   cancelSpaceDelete,
 } from "./controllerSpacesDelete";
 import {
+  runTakeoffSpaceInspectorLink,
+  runTakeoffSpaceInspectorUnlink,
+} from "./controllerSpacesInspector";
+import { takeoffSpaceInspector, type TakeoffSpaceInspectorLink } from "./model/spaceInspector";
+import {
   cancelSpaceForm,
   clearSpacesSession,
   createSpacesSession,
@@ -33,6 +38,7 @@ import {
 } from "./controllerSpacesSession";
 import type { SpacesRenderState } from "./ui/spaces";
 import type { SpacesCenterRenderState } from "./ui/spacesCenter";
+import type { SpacesInspectorRenderState } from "./ui/spacesInspector";
 import type { SpacesRailRenderState } from "./ui/spacesRail";
 import type { SpaceRowFocusPart } from "./ui/spacesTreeRow";
 
@@ -46,6 +52,7 @@ export interface SpacesControllerUi {
   renderRail: (state: SpacesRailRenderState) => void;
   renderForm: (state: SpacesCenterRenderState) => void;
   renderConfirm: (state: SpacesCenterRenderState, focus?: boolean) => void;
+  renderInspector: (state: SpacesInspectorRenderState) => void;
   focusRow: (spaceId: string, part?: SpaceRowFocusPart) => boolean;
   scrollRow: (spaceId: string) => void;
   focusSearch: () => void;
@@ -56,6 +63,7 @@ export interface SpacesControllerUi {
 
 export interface SpacesControllerOptions {
   navigateToItem?: (pageId: string, layerId: string, itemId: string) => void;
+  openProperties?: (pageId: string, layerId: string, itemId: string) => void;
   reasonId?: string;
 }
 
@@ -70,6 +78,10 @@ export interface SpacesController {
   linkSelected: (space: Space) => void;
   unlinkSelected: (space: Space) => void;
   revealMeasurement: (measurement: SpaceMeasurement) => void;
+  linkInspector: (spaceId: string, ref: SelectionRef) => boolean;
+  unlinkInspector: (spaceId: string, ref: SelectionRef) => boolean;
+  revealInspectorLink: (link: TakeoffSpaceInspectorLink) => void;
+  openInspectorLinkProperties: (link: TakeoffSpaceInspectorLink) => void;
   requestDelete: (spaceId: string) => void;
   confirmDelete: (space: Space) => void;
   cancelDelete: (spaceId: string) => void;
@@ -118,11 +130,27 @@ export function createSpacesController(
     ui.renderConfirm(spacesCenterState(session, store.project, options.reasonId), focus);
   }
 
+  function renderInspector(): void {
+    if (disposed || !store.project) return;
+    const newDraft = Boolean(session.draft && session.draft.id === undefined);
+    const spaceId = newDraft ? null : (session.draft?.id ?? session.selectedId);
+    const model = spaceId ? takeoffSpaceInspector(store.project, spaceId) : null;
+    const state: SpacesInspectorRenderState = {
+      model,
+      newDraft,
+      zeroSpaces: store.project.spaces.length === 0,
+      readOnly: store.readOnly,
+      ...(options.reasonId ? { reasonId: options.reasonId } : {}),
+    };
+    ui.renderInspector(state);
+  }
+
   function renderAll(): void {
     if (disposed) return;
     renderRail();
     renderForm();
     renderConfirm(false);
+    renderInspector();
   }
 
   function announceSelected(space: Space): void {
@@ -251,6 +279,7 @@ export function createSpacesController(
     }
     renderRail();
     renderConfirm(false);
+    renderInspector();
   }
 
   const unsubscribe = store.subscribe(onStoreChange);
@@ -281,6 +310,7 @@ export function createSpacesController(
       if (withSuppressed(() => linkSpaceSelection(space))) {
         renderRail();
         renderConfirm(false);
+        renderInspector();
       }
     },
     unlinkSelected: (space) => {
@@ -288,10 +318,17 @@ export function createSpacesController(
       if (withSuppressed(() => unlinkSpaceSelection(space))) {
         renderRail();
         renderConfirm(false);
+        renderInspector();
       }
     },
     revealMeasurement: (measurement) =>
       options.navigateToItem?.(measurement.pageId, measurement.layerId, measurement.itemId),
+    linkInspector: (spaceId, ref) => runTakeoffSpaceInspectorLink(spaceId, ref),
+    unlinkInspector: (spaceId, ref) => runTakeoffSpaceInspectorUnlink(spaceId, ref),
+    revealInspectorLink: (link) =>
+      options.navigateToItem?.(link.pageId, link.ref.layerId, link.ref.itemId),
+    openInspectorLinkProperties: (link) =>
+      options.openProperties?.(link.pageId, link.ref.layerId, link.ref.itemId),
     requestDelete: (spaceId) => requestSpaceDelete(session, spaceId, deleteDeps),
     confirmDelete: (space) => confirmSpaceDelete(session, space, deleteDeps),
     cancelDelete: (spaceId) => cancelSpaceDelete(session, spaceId, deleteDeps),

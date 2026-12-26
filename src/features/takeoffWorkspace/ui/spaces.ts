@@ -1,14 +1,17 @@
-import { t } from "../../../i18n";
+import type { PageId } from "../../../model/types";
 import { clear, el } from "../../../ui/dom";
 import { createSpacesController, type SpacesController } from "../controllerSpaces";
 import type { TakeoffWorkspaceTarget } from "../model/navigation";
 import { createSpacesCenter } from "./spacesCenter";
+import { createSpacesInspector } from "./spacesInspector";
 import { createSpacesRail } from "./spacesRail";
 
-/** Utrymmen view of the takeoff workspace: tree rail, production form center, hidden inspector. */
+/** Utrymmen view of the takeoff workspace: tree rail, production form center, linked-measurement inspector. */
 
 export interface SpacesViewOptions {
-  navigateToItem?: (pageId: string, layerId: string, itemId: string) => void;
+  navigateToItem?: (pageId: PageId, layerId: string, itemId: string) => void;
+  openProperties?: (pageId: PageId, layerId: string, itemId: string) => void;
+  onManageFields?: () => void;
   reasonId?: string;
 }
 export interface SpacesRenderState {
@@ -52,22 +55,22 @@ export function createSpacesView(options: SpacesViewOptions = {}): SpacesView {
     onRequestDelete: (spaceId) => controller?.requestDelete(spaceId),
     onConfirmDelete: (space) => controller?.confirmDelete(space),
     onCancelDelete: (spaceId) => controller?.cancelDelete(spaceId),
+    ...(options.onManageFields ? { onManageFields: options.onManageFields } : {}),
   });
-
-  const inspector = el("aside", "tws-inspector");
-  inspector.setAttribute(
-    "aria-label",
-    t("takeoffWorkspace.inspectorAria", { view: t("takeoffWorkspace.tab.spaces") }),
-  );
-  inspector.dataset.twsMount = "spaces-inspector";
-  inspector.hidden = true;
-  panel.append(rail.element, center.element, inspector);
+  const inspector = createSpacesInspector({
+    onUnlink: (spaceId, ref) => controller?.unlinkInspector(spaceId, ref),
+    onLink: (spaceId, ref) => controller?.linkInspector(spaceId, ref),
+    onReveal: (link) => controller?.revealInspectorLink(link),
+    onOpenProperties: (link) => controller?.openInspectorLinkProperties(link),
+  });
+  panel.append(rail.element, center.element, inspector.element);
 
   controller = createSpacesController(
     {
       renderRail: (state) => rail.render(state),
       renderForm: (state) => center.renderForm(state),
       renderConfirm: (state, focus) => center.renderConfirm(state, focus),
+      renderInspector: (state) => inspector.render(state),
       focusRow: (spaceId, part) => rail.focusSpace(spaceId, part),
       scrollRow: (spaceId) => rail.scrollToSpace(spaceId),
       focusSearch: () => rail.focusSearch(),
@@ -79,6 +82,7 @@ export function createSpacesView(options: SpacesViewOptions = {}): SpacesView {
     },
     {
       ...(options.navigateToItem ? { navigateToItem: options.navigateToItem } : {}),
+      ...(options.openProperties ? { openProperties: options.openProperties } : {}),
       ...(options.reasonId ? { reasonId: options.reasonId } : {}),
     },
   );
@@ -89,6 +93,7 @@ export function createSpacesView(options: SpacesViewOptions = {}): SpacesView {
     dispose: () => {
       controller?.dispose();
       controller = null;
+      inspector.dispose();
       clear(panel);
     },
   };

@@ -124,6 +124,17 @@ export {
 } from "./model/order";
 export { takeoffRowSpaceLinkEligibility, takeoffWorkspaceRowUnderlag } from "./model/underlag";
 export {
+  takeoffSpaceInspector,
+  type TakeoffSpaceInspectorCandidate,
+  type TakeoffSpaceInspectorEntryContext,
+  type TakeoffSpaceInspectorLink,
+  type TakeoffSpaceInspectorModel,
+} from "./model/spaceInspector";
+export {
+  runTakeoffSpaceInspectorLink,
+  runTakeoffSpaceInspectorUnlink,
+} from "./controllerSpacesInspector";
+export {
   takeoffRowUnderlagActions,
   type TakeoffRowUnderlagAction,
   type TakeoffRowUnderlagActionDisabledReason,

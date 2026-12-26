@@ -5,6 +5,8 @@
  */
 export { appendSpaceSuggestionChip, createSpacesRegister, openSpacesDialog } from "./ui";
 export { applySpaceControlState, syncSpaceFormReadOnly } from "./ui/readOnly";
+export { measurementAreaM2 } from "./model/area";
+export { areaWarningText, spaceProblemText } from "./ui/messages";
 export { spaceForm } from "./ui/form";
 export { spaceKindLabel } from "./ui/row";
 export {

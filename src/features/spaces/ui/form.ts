@@ -26,6 +26,8 @@ export interface SpaceFormOptions {
   /** Live read-only source; view-only disables editing controls, not Cancel. */
   readOnly?: () => boolean;
   reasonId?: string;
+  /** Opens the shared field manager without touching the draft when provided. */
+  onManageFields?: () => void;
 }
 
 const KIND_LABELS: Record<SpaceKind, Parameters<typeof t>[0]> = {
@@ -198,7 +200,21 @@ export function spaceForm(options: SpaceFormOptions): HTMLElement {
 
   const renderCustom = () => {
     custom.replaceChildren();
-    custom.append(el("h4", "d-section-title", t("fields.inspectorTitle")));
+    if (options.onManageFields) {
+      const head = el("div", "spaces-fields-head");
+      head.append(el("h4", "d-section-title", t("fields.inspectorTitle")));
+      const manage = el(
+        "button",
+        "d-btn is-small is-ghost space-manage-fields-btn",
+        t("fields.manage"),
+      ) as HTMLButtonElement;
+      manage.type = "button";
+      manage.addEventListener("click", () => options.onManageFields?.());
+      head.append(manage);
+      custom.append(head);
+    } else {
+      custom.append(el("h4", "d-section-title", t("fields.inspectorTitle")));
+    }
     const fields = applicableSpaceFields(project, { kind: draft.kind });
     if (!fields.length) {
       custom.append(el("p", "d-empty-inline", t("spaces.fieldsEmpty")));

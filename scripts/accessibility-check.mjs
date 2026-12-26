@@ -439,10 +439,12 @@ try {
     await spacesWorkspace
       .locator('[data-tws-mount="spaces-center"] .spaces-form')
       .waitFor({ state: "visible" });
-    assert.equal(
-      await spacesWorkspace.locator('[data-tws-mount="spaces-inspector"]').isVisible(),
-      false,
-      `${theme.label} spaces: the inspector placeholder should stay hidden`,
+    const spacesInspector = spacesWorkspace.locator('[data-tws-mount="spaces-inspector"]');
+    assert.ok(
+      (await spacesInspector.isVisible()) &&
+        (await spacesInspector.locator(".tws-spaces-insp-title").innerText()).trim() &&
+        (await spacesInspector.locator(".tws-spaces-insp-picker-toggle").isVisible()),
+      `${theme.label} spaces: the inspector should name the space and offer the link picker`,
     );
     assert.equal(
       await spacesRail.locator('[role="treeitem"][aria-selected="true"]').count(),

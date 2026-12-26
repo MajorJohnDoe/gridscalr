@@ -185,6 +185,14 @@ export function createWorkspaceShell(callbacks: WorkspaceShellCallbacks): Worksp
   const spacesView = createSpacesView({
     reasonId: VIEW_ONLY_REASON_ID,
     navigateToItem: callbacks.navigateToItem,
+    openProperties: callbacks.openProperties,
+    onManageFields: () =>
+      callbacks.onNavigate({
+        view: "definitions",
+        section: "fields",
+        focusControl: "manageFields",
+        pulse: true,
+      }),
   });
   headActions.append(schedulesView.headActions, orderView.headActions);
 
