@@ -4077,7 +4077,7 @@ export type MessageKey =
   | "takeoffWorkspace.readiness.missingSpaceFiltered"
   | "takeoffWorkspace.readiness.missingSpaceNoSchedule"
   | "takeoffWorkspace.readiness.missingAreaAll"
-  | "takeoffWorkspace.readiness.missingAreaOpened"
+  | "takeoffWorkspace.readiness.missingAreaHint"
   | "takeoffWorkspace.readiness.missingNamesAll"
   | "takeoffWorkspace.readiness.missingNamesHint"
   | "takeoffWorkspace.readiness.pageScaleAll"

@@ -57,6 +57,8 @@ export function runTakeoffReadinessAction(
       measurements.find((entry) => entry.id === deps.getState().selectedScheduleId) ??
       measurements[0];
     if (!selected) {
+      deps.syncState();
+      deps.setState(setTakeoffWorkspaceRailSearch(deps.getState(), ""));
       deps.navigate({ view: "schedules" });
       toast(t("takeoffWorkspace.readiness.missingSpaceNoSchedule"), "info");
       return;
@@ -82,7 +84,7 @@ export function runTakeoffReadinessAction(
       return;
     }
     deps.navigate({ view: "spaces", focusId: first.id });
-    toast(t("takeoffWorkspace.readiness.missingAreaOpened", { name: first.name }), "info");
+    toast(t("takeoffWorkspace.readiness.missingAreaHint", { name: first.name }), "info");
     return;
   }
   if (action === "room-names") {

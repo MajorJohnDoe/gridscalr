@@ -158,7 +158,7 @@ describe("takeoff workspace readiness strip", () => {
     ).toBe(true);
     p("missing-area").click();
     expect(toasts().map((node) => node.textContent)).toContain(
-      t("takeoffWorkspace.readiness.missingAreaOpened", { name: "Kitchen" }),
+      t("takeoffWorkspace.readiness.missingAreaHint", { name: "Kitchen" }),
     );
     expect(lastToast().classList.contains("toast-info")).toBe(true);
     const kitchenRow = [...spaces.querySelectorAll<HTMLElement>(".space-row")].find(
@@ -173,6 +173,38 @@ describe("takeoff workspace readiness strip", () => {
     expect(p("missing-area").disabled).toBe(false);
     p("missing-area").click();
     expect(tab(mounted.host, "spaces").getAttribute("aria-selected")).toBe("true");
+    expect(snapshot()).toEqual(before);
+  });
+  it("keeps a pending room reveal while an edit form is open without losing the draft", () => {
+    const project = readinessProject("project_readiness_area_edit");
+    calibrateAll(project);
+    room(project, "space_kitchen", "Kitchen");
+    room(project, "space_hall", "Hall");
+    store.setProject(project, null);
+    const before = snapshot();
+    mounted = mountWorkspace();
+    expect(openTakeoffWorkspace({ view: "spaces" })).toBe(true);
+    const spaces = panel(mounted.host, "spaces");
+    spaces.querySelector<HTMLButtonElement>('[aria-label="Edit Kitchen"]')!.click();
+    const name = spaces.querySelector<HTMLInputElement>('input[aria-label="Name"]')!;
+    name.value = "Draft Kitchen";
+    name.dispatchEvent(new Event("change"));
+    p("missing-area").click();
+    expect(lastToast().textContent).toBe(
+      t("takeoffWorkspace.readiness.missingAreaHint", { name: "Kitchen" }),
+    );
+    expect(lastToast().textContent).not.toMatch(/opened/i);
+    expect(spaces.querySelector(".spaces-form")).toBeTruthy();
+    expect(name.isConnected).toBe(true);
+    expect(name.value).toBe("Draft Kitchen");
+    expect(snapshot()).toEqual(before);
+    spaces.querySelector<HTMLButtonElement>(".space-cancel-btn")!.click();
+    const kitchenRow = [...spaces.querySelectorAll<HTMLElement>(".space-row")].find(
+      (row) => row.dataset.spaceId === "space_kitchen",
+    )!;
+    expect(document.activeElement).toBe(
+      kitchenRow.querySelector<HTMLButtonElement>(".space-edit-btn"),
+    );
     expect(snapshot()).toEqual(before);
   });
   it("shows success messages when there is nothing missing", () => {
