@@ -1,3 +1,4 @@
+import type { ScheduleViewState } from "../../../model/scheduleView";
 import type { PageId, PageSize } from "../../../model/types";
 import { t } from "../../../i18n";
 import { store } from "../../../state/store";
@@ -11,6 +12,7 @@ import {
   type TakeoffWorkspaceTargetInput,
   type TakeoffWorkspaceView,
 } from "../model/navigation";
+import type { TakeoffScheduleSessionChange } from "../model/session";
 import { takeoffWorkspaceProjectSummary } from "../model/summary";
 import { createDefinitionerView } from "./definitioner";
 import { focusWorkspaceTarget } from "./focus";
@@ -36,6 +38,7 @@ export interface WorkspaceShellCallbacks {
   onNavigate: (target: TakeoffWorkspaceTargetInput) => void;
   onRefreshDefinitions: () => void;
   onSelectSchedule: (scheduleId: string) => void;
+  onScheduleSessionChange: (change: TakeoffScheduleSessionChange) => void;
   onRefresh: () => void;
   navigateToItem?: (pageId: PageId, layerId: string, itemId: string) => void;
   goToPage?: (page: number) => void;
@@ -51,6 +54,9 @@ export interface WorkspaceRenderState {
   section: TakeoffDefinitionsSection;
   readOnly: boolean;
   selectedScheduleId: string | null;
+  scheduleRailSearch: string;
+  scheduleViews: Readonly<Record<string, ScheduleViewState>>;
+  collapsedGroups: Readonly<Record<string, readonly string[]>>;
   target?: TakeoffWorkspaceTarget | null;
   focus: "target" | "tab" | "none";
 }
@@ -117,6 +123,14 @@ export function createWorkspaceShell(callbacks: WorkspaceShellCallbacks): Worksp
   const schedulesView = createSchedulesView({
     reasonId: VIEW_ONLY_REASON_ID,
     onSelectSchedule: (scheduleId) => callbacks.onSelectSchedule(scheduleId),
+    onScheduleRailSearchChange: (search) =>
+      callbacks.onScheduleSessionChange({ type: "railSearch", search }),
+    onScheduleViewChange: (scheduleId, view) =>
+      callbacks.onScheduleSessionChange({ type: "view", scheduleId, view }),
+    onScheduleViewReset: (scheduleId) =>
+      callbacks.onScheduleSessionChange({ type: "resetView", scheduleId }),
+    onScheduleGroupToggle: (scheduleId, groupKey) =>
+      callbacks.onScheduleSessionChange({ type: "toggleGroup", scheduleId, groupKey }),
     onRefresh: () => callbacks.onRefresh(),
     navigateToItem: callbacks.navigateToItem,
     goToPage: callbacks.goToPage,
@@ -251,6 +265,9 @@ export function createWorkspaceShell(callbacks: WorkspaceShellCallbacks): Worksp
       schedulesView.render({
         selectedScheduleId: state.selectedScheduleId,
         readOnly: state.readOnly,
+        scheduleRailSearch: state.scheduleRailSearch,
+        scheduleViews: state.scheduleViews,
+        collapsedGroups: state.collapsedGroups,
       });
     }
     orderView.render({ active: orderActive });

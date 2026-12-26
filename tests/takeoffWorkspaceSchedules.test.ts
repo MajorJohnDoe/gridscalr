@@ -359,9 +359,17 @@ describe("takeoff workspace Mängdscheman", () => {
     expect(rail()).toHaveLength(0);
     expect(text(".tws-sched-count")).toBe("0");
     expect(view().querySelector<HTMLElement>(".tws-sched-rail-empty")!.hidden).toBe(false);
-    expect(text(".tws-sched-empty")).toContain(t("takeoffWorkspace.schedules.emptyTitle"));
+    expect(text(".tws-sched-preview-title")).toBe(t("schedules.preview.title"));
+    expect(text(".tws-sched-preview-hint")).toBe(t("schedules.preview.hint"));
+    expect(view().querySelector(".tws-sched-preview .schedules-built-in")).toBeTruthy();
+    expect(document.querySelector<HTMLButtonElement>("#tws-sched-preview-create")?.disabled).toBe(
+      false,
+    );
+    expect(
+      document.querySelector<HTMLButtonElement>("#tws-sched-preview-create-place")?.disabled,
+    ).toBe(false);
     const hint = view().querySelector<HTMLElement>("#tws-schedules-empty-hint")!;
-    expect(hint.textContent).toBe(t("takeoffWorkspace.schedules.emptyHint"));
+    expect(hint.id).toBe("tws-schedules-empty-hint");
     for (const id of ["tws-sched-edit", "tws-sched-place"]) {
       expectDisabled(header(id), t("schedules.action.noSchedule"), hint.id);
     }

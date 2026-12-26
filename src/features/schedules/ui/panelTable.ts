@@ -74,7 +74,21 @@ function spacer(columnCount: number, height: number): HTMLTableRowElement {
 }
 
 export function panelTable(options: PanelTableOptions): HTMLElement {
-  const { entries, totals, onNavigate } = options;
+  const { totals, onNavigate } = options;
+  let entries = [...options.entries];
+  if (options.collapsedGroups) {
+    const visible: ScheduleDisplayEntry[] = [];
+    let collapsed = false;
+    for (const entry of options.entries) {
+      if (entry.type === "group") {
+        collapsed = options.collapsedGroups(entry.group.key);
+        visible.push(entry);
+      } else if (!collapsed) {
+        visible.push(entry);
+      }
+    }
+    entries = visible;
+  }
   // The dock omits the Category column when the table is grouped by category:
   // the group header already names it on every row. Cells are remapped by
   // original column index so row values stay aligned with their headers.
@@ -108,7 +122,7 @@ export function panelTable(options: PanelTableOptions): HTMLElement {
   if (totals.length) {
     const allRows =
       options.rows ??
-      entries.flatMap((entry) => (entry.type === "group" ? entry.group.rows : [entry.row]));
+      options.entries.flatMap((entry) => (entry.type === "group" ? entry.group.rows : [entry.row]));
     const tfoot = el("tfoot");
     for (const totalRow of panelTotalRows(allRows, totals).rows) {
       tfoot.append(scheduleTotalRow(totalRow.totals, columns, totalRow.label ?? undefined));
@@ -139,17 +153,19 @@ export function panelTable(options: PanelTableOptions): HTMLElement {
     clear(tbody);
     if (start > 0) tbody.append(spacer(columnCount, start * SCHEDULE_ROW_HEIGHT));
     for (const entry of entries.slice(start, end)) {
-      tbody.append(
-        entry.type === "group"
-          ? scheduleGroupRowElement(entry.group, columnCount, {
-              collapsed: options.collapsedGroups?.(entry.group.key) ?? false,
-              onToggle: options.onToggleGroup
-                ? () => options.onToggleGroup?.(entry.group.key)
-                : undefined,
-              expandSubtotals: true,
-            })
-          : scheduleRowElement(displayRow(entry.row), columns, onNavigate),
-      );
+      if (entry.type === "group") {
+        const groupRow = scheduleGroupRowElement(entry.group, columnCount, {
+          collapsed: options.collapsedGroups?.(entry.group.key) ?? false,
+          onToggle: options.onToggleGroup
+            ? () => options.onToggleGroup?.(entry.group.key)
+            : undefined,
+          expandSubtotals: true,
+        });
+        groupRow.dataset.groupKey = entry.group.key;
+        tbody.append(groupRow);
+      } else {
+        tbody.append(scheduleRowElement(displayRow(entry.row), columns, onNavigate));
+      }
     }
     if (end < entries.length) {
       tbody.append(spacer(columnCount, (entries.length - end) * SCHEDULE_ROW_HEIGHT));
