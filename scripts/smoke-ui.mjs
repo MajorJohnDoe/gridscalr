@@ -1301,6 +1301,12 @@ try {
       "Net area",
       "selecting a row should leave the KPI trace",
     );
+    await orderView.getByRole("button", { name: "Reset filters" }).click();
+    assert.equal(
+      await orderView.locator('select[aria-label="Filter quantities by page"]').inputValue(),
+      "current",
+      "resetting the trace scenario filters should restore the default current-page scope",
+    );
     await workspace.locator("#tws-tab-schedules").click();
     await schedulesView.waitFor({ state: "visible" });
     await closeTakeoffWorkspace(page);
@@ -2059,6 +2065,11 @@ try {
   await orderWorkspace.waitFor({ state: "visible" });
   const quantities = page.locator("#tws-view-order");
   await quantities.waitFor({ state: "visible" });
+  assert.equal(
+    await quantities.locator('select[aria-label="Filter quantities by page"]').inputValue(),
+    "current",
+    "Beställning should reopen on the default current-page scope after the trace scenario",
+  );
   assert.equal(
     await quantities.locator(".quantity-kpi").count(),
     4,

@@ -5,7 +5,11 @@ import { store } from "../../state/store";
 import { toast } from "../../ui/toast";
 import { refreshQuantitiesPanel, resetQuantityPanelFilters } from "../quantities";
 import type { TakeoffWorkspaceTargetInput } from "./model/navigation";
-import type { TakeoffOrderObjectAction, TakeoffOrderSelectionState } from "./model/order";
+import {
+  takeoffOrderObjectTargetExists,
+  type TakeoffOrderObjectAction,
+  type TakeoffOrderSelectionState,
+} from "./model/order";
 import {
   setTakeoffWorkspaceOrderSelection,
   type TakeoffWorkspaceSessionState,
@@ -43,13 +47,7 @@ export function navigateTakeoffOrderObject(
 ): void {
   const project = store.project;
   if (!project || !action.targetId) return;
-  const exists =
-    action.kind === "category"
-      ? project.categories.some((entry) => entry.id === action.targetId)
-      : action.kind === "countType"
-        ? project.countTypes.some((entry) => entry.id === action.targetId)
-        : false;
-  if (!exists) return;
+  if (!takeoffOrderObjectTargetExists(project, action.targetId, action.kind)) return;
   navigate({ view: "definitions", section: "objects", focusId: action.targetId });
 }
 
