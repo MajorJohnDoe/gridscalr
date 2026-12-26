@@ -1,6 +1,7 @@
 import { t, type MessageKey } from "../../../i18n";
 import { currentPageId } from "../../../model/pages";
 import type { QuantityFilters, QuantityRow, QuantitySummary } from "../../../model/quantity";
+import type { PageId, SelectionRef } from "../../../model/types";
 import { store } from "../../../state/store";
 import { clear, el } from "../../../ui/dom";
 import { icon } from "../../../ui/icons";
@@ -17,6 +18,7 @@ import {
   revalidateTakeoffOrderKpiTrace,
   takeoffOrderKpiTraceFromRequest,
   type TakeoffOrderKpiTrace,
+  type TakeoffOrderObjectAction,
   type TakeoffOrderSelectionState,
   type TakeoffQuantityExportKind,
 } from "../model/order";
@@ -64,12 +66,20 @@ export interface OrderViewOptions {
   exportQuantity?: (kind: TakeoffQuantityExportKind) => void;
   /** Shows the outside-takeoff Markups preset; the controller closes first. */
   onShowTakeoffExcluded?: () => void;
+  /** Workspace view-only note id for disabled inspector controls. */
+  reasonId?: string;
   /** Reports session-only row selection and KPI trace focus to the host. */
   onSelectionChange?: (selection: TakeoffOrderSelectionState) => void;
+  onRestoreExcluded?: (refs: readonly SelectionRef[]) => void;
+  onClearFilters?: () => void;
+  navigateToItem?: (pageId: PageId, layerId: string, itemId: string) => void;
+  openProperties?: (pageId: PageId, layerId: string, itemId: string) => void;
+  onEditObject?: (action: TakeoffOrderObjectAction) => void;
 }
 
 export interface OrderViewRenderState {
   active: boolean;
+  readOnly?: boolean;
   selectedRowKey?: string | null;
   kpiTrace?: TakeoffOrderKpiTrace | null;
 }
@@ -159,6 +169,7 @@ export function createOrderView(options: OrderViewOptions = {}): OrderView {
   let renderedIdentity = "";
   let selectedRowKey: string | null = null;
   let kpiTrace: TakeoffOrderKpiTrace | null = null;
+  let readOnly = false;
   let lastSummary: QuantitySummary | null = null;
   let lastFilters: QuantityFilters | null = null;
 
@@ -188,6 +199,26 @@ export function createOrderView(options: OrderViewOptions = {}): OrderView {
           : null),
       selectedRowKey,
       kpiTrace,
+      readOnly,
+      ...(options.reasonId ? { reasonId: options.reasonId } : {}),
+      ...(options.onShowTakeoffExcluded
+        ? { onShowTakeoffExcluded: options.onShowTakeoffExcluded }
+        : {}),
+      ...(options.onClearFilters ? { onClearFilters: options.onClearFilters } : {}),
+      ...(options.onRestoreExcluded ? { onRestoreExcluded: options.onRestoreExcluded } : {}),
+      ...(options.navigateToItem
+        ? {
+            onReveal: (target) =>
+              options.navigateToItem?.(target.pageId, target.layerId, target.itemId),
+          }
+        : {}),
+      ...(options.openProperties
+        ? {
+            onOpenProperties: (target) =>
+              options.openProperties?.(target.pageId, target.layerId, target.itemId),
+          }
+        : {}),
+      ...(options.onEditObject ? { onEditObject: options.onEditObject } : {}),
     });
   };
 
@@ -281,6 +312,9 @@ export function createOrderView(options: OrderViewOptions = {}): OrderView {
         kpiTrace = state.kpiTrace;
         selectionTouched = true;
       }
+      const nextReadOnly = Boolean(state.readOnly);
+      const readOnlyChanged = readOnly !== nextReadOnly;
+      readOnly = nextReadOnly;
       const identity = takeoffWorkspaceProjectIdentity(store.project);
       const needsMount =
         !mounted ||
@@ -293,7 +327,9 @@ export function createOrderView(options: OrderViewOptions = {}): OrderView {
       }
       if (selectionTouched) {
         refreshQuantitiesPanel();
+        return;
       }
+      if (readOnlyChanged) renderInspector();
     },
     deactivate: unmount,
     dispose: () => {

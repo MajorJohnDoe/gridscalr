@@ -1,5 +1,5 @@
 import type { ScheduleViewState } from "../../../model/scheduleView";
-import type { PageId, PageSize } from "../../../model/types";
+import type { PageId, PageSize, SelectionRef } from "../../../model/types";
 import { t } from "../../../i18n";
 import { store } from "../../../state/store";
 import { clear, el } from "../../../ui/dom";
@@ -25,6 +25,7 @@ import { createSpacesView } from "./spaces";
 import { createTabs } from "./tabs";
 import type {
   TakeoffOrderKpiTrace,
+  TakeoffOrderObjectAction,
   TakeoffOrderSelectionState,
   TakeoffQuantityExportKind,
 } from "../model/order";
@@ -47,6 +48,9 @@ export interface WorkspaceShellCallbacks {
   onScheduleSessionChange: (change: TakeoffScheduleSessionChange) => void;
   onRowSpaceLink?: (scheduleId: string, rowId: string, targetSpaceId: string | null) => void;
   onOrderSessionChange?: (selection: TakeoffOrderSelectionState) => void;
+  onOrderRestoreExcluded?: (refs: readonly SelectionRef[]) => void;
+  onOrderClearFilters?: () => void;
+  onOrderEditObject?: (action: TakeoffOrderObjectAction) => void;
   onRefresh: () => void;
   navigateToItem?: (pageId: PageId, layerId: string, itemId: string) => void;
   goToPage?: (page: number) => void;
@@ -166,9 +170,17 @@ export function createWorkspaceShell(callbacks: WorkspaceShellCallbacks): Worksp
   const orderView = createOrderView({
     exportQuantity: callbacks.exportQuantity,
     onShowTakeoffExcluded: callbacks.onShowTakeoffExcluded,
+    reasonId: VIEW_ONLY_REASON_ID,
     ...(callbacks.onOrderSessionChange
       ? { onSelectionChange: callbacks.onOrderSessionChange }
       : {}),
+    ...(callbacks.onOrderRestoreExcluded
+      ? { onRestoreExcluded: callbacks.onOrderRestoreExcluded }
+      : {}),
+    ...(callbacks.onOrderClearFilters ? { onClearFilters: callbacks.onOrderClearFilters } : {}),
+    navigateToItem: callbacks.navigateToItem,
+    openProperties: callbacks.openProperties,
+    ...(callbacks.onOrderEditObject ? { onEditObject: callbacks.onOrderEditObject } : {}),
   });
   const spacesView = createSpacesView({
     reasonId: VIEW_ONLY_REASON_ID,
@@ -313,6 +325,7 @@ export function createWorkspaceShell(callbacks: WorkspaceShellCallbacks): Worksp
     }
     orderView.render({
       active: orderActive,
+      readOnly: state.readOnly,
       ...(state.orderSelectedRowKey !== undefined
         ? { selectedRowKey: state.orderSelectedRowKey }
         : {}),

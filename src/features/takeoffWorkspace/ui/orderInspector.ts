@@ -8,21 +8,27 @@ import {
   type TakeoffOrderKpiTrace,
   type TakeoffOrderTrace,
 } from "../model/order";
+import { renderOrderEmptyClearAction, type OrderTraceActionState } from "./orderInspectorActions";
 import { renderOrderTraceBody } from "./orderInspectorTrace";
 
 /**
  * Radens underlag/trace inspector for Beställning. All data comes from the
  * shared trace/reason engine via `buildTakeoffOrderTrace`; this module renders
- * the heading, title, empty states and delegates trace details to
- * `orderInspectorTrace`. Display only: no actions or mutations here.
+ * the persistent heading/title, empty states and delegates trace details and
+ * resolved actions to `orderInspectorTrace`/`orderInspectorActions`.
  */
 
-export interface OrderInspectorState {
+export interface OrderInspectorState extends OrderTraceActionState {
   project: Project | null | undefined;
   summary: QuantitySummary | null;
   filters: QuantityFilters | null;
   selectedRowKey: string | null;
   kpiTrace: TakeoffOrderKpiTrace | null;
+}
+
+interface FocusDescriptor {
+  action: string;
+  reason: string;
 }
 
 function typeLabel(type: QuantityType): string {
@@ -71,7 +77,39 @@ function inspectorRegion(container: HTMLElement): HTMLElement {
   return region;
 }
 
+function actionDomain(node: HTMLElement): string {
+  return (
+    node.closest<HTMLElement>("[data-order-reason]")?.dataset.orderReason ??
+    node.dataset.orderReason ??
+    ""
+  );
+}
+
+function captureFocus(container: HTMLElement): FocusDescriptor | null {
+  const active = document.activeElement;
+  if (!(active instanceof HTMLElement) || !container.contains(active)) return null;
+  const action = active.closest<HTMLElement>("[data-order-action]");
+  if (!action?.dataset.orderAction) return null;
+  return { action: action.dataset.orderAction, reason: actionDomain(action) };
+}
+
+function restoreFocus(
+  container: HTMLElement,
+  region: HTMLElement,
+  descriptor: FocusDescriptor | null,
+): void {
+  if (!descriptor) return;
+  const match = [...container.querySelectorAll<HTMLElement>("[data-order-action]")].find(
+    (node) =>
+      node.dataset.orderAction === descriptor.action &&
+      actionDomain(node) === descriptor.reason &&
+      !(node instanceof HTMLButtonElement && node.disabled),
+  );
+  (match ?? region).focus({ preventScroll: true });
+}
+
 export function renderOrderInspector(container: HTMLElement, state: OrderInspectorState): void {
+  const descriptor = captureFocus(container);
   const region = inspectorRegion(container);
 
   const project = state.project;
@@ -98,6 +136,10 @@ export function renderOrderInspector(container: HTMLElement, state: OrderInspect
             : "takeoffWorkspace.order.inspector.emptyNoRows"
           : "takeoffWorkspace.order.inspector.emptyNoRow";
     region.append(el("p", "insp-empty tws-order-insp-empty", t(messageKey)));
+    if (messageKey === "takeoffWorkspace.order.inspector.emptyFiltered") {
+      renderOrderEmptyClearAction(region, state);
+    }
+    restoreFocus(container, region, descriptor);
     return;
   }
 
@@ -117,5 +159,6 @@ export function renderOrderInspector(container: HTMLElement, state: OrderInspect
     : t("takeoffWorkspace.order.inspector.totalScope");
   titleRow.append(el("h4", "", titleText), el("span", "d-pill tws-order-title-pill", pillText));
   region.append(titleRow);
-  renderOrderTraceBody(region, trace);
+  renderOrderTraceBody(region, project, trace, state);
+  restoreFocus(container, region, descriptor);
 }

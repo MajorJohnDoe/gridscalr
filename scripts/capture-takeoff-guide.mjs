@@ -19,8 +19,8 @@ import {
  * Captures the Swedish built-guide screenshots (#552) from the real browser
  * app, walking the beginner journey: wizard -> measure -> room chip ->
  * Markups exclusion -> workspace Mängdscheman/Definitioner/Beställning ->
- * placed table. Trace capture and the final guide screenshot refresh are
- * deferred to L4b/L5.
+ * row trace capture -> placed table. The final guide screenshot refresh is
+ * deferred to L5.
  * `npm run guide:capture` (sv) or `--locale en --out <dir>` for loop runs.
  * Drawing uses real pointer gestures; store writes are only the docs
  * capture's setup writes (snap off, framing). Each step logs visible text.
@@ -291,7 +291,6 @@ async function main() {
   await markups.waitFor({ state: "hidden" }).catch(() => undefined);
 
   // 4) The unified workspace: Mängdscheman, Definitioner and Beställning.
-  //    Row-basis trace capture is deferred to L4b.
   const workspace = await openWorkspace();
   await page.waitForTimeout(400);
   logStep("mangd workspace (Mängdscheman)", await textOf(workspace));
@@ -327,12 +326,35 @@ async function main() {
   logStep("mangd order", await textOf(workspace));
   await shot("11-mangd-order.png", workspace);
 
-  console.log(
-    "Trace capture (12-trace-reasons.png, 13-order-breakdown.png, 14-trace-selection.png) is deferred to L4b; skipping.",
-  );
+  // Trace the roomless Floor row: its excluded group shows the reasons.
+  const orderTraceButtons = workspace.locator("#tws-view-order .quantity-order-trace");
+  const floorTraceIndex = await orderTraceButtons.evaluateAll((buttons) => {
+    const rowText = (button) => button.closest("tr")?.textContent ?? "";
+    const roomless = buttons.findIndex(
+      (button) =>
+        rowText(button).includes("Floor") &&
+        (rowText(button).includes("Inget rum") || rowText(button).includes("No room")),
+    );
+    if (roomless >= 0) return roomless;
+    const floor = buttons.findIndex((button) => rowText(button).includes("Floor"));
+    return floor >= 0 ? floor : 0;
+  });
+  await orderTraceButtons.nth(floorTraceIndex).click();
+  await page.waitForTimeout(500);
+  const traceRegion = workspace.locator(".takeoff-trace-region").first();
+  logStep("trace region", await textOf(traceRegion));
+  await shot("12-trace-reasons.png", traceRegion);
+  const breakdown = workspace.locator(".takeoff-trace-breakdown").first();
+  if ((await breakdown.count()) > 0) {
+    logStep("trace breakdown", await textOf(breakdown));
+    await shot("13-order-breakdown.png", breakdown);
+  } else {
+    console.log("FRICTION: trace has no breakdown line for the clicked row");
+  }
   await closeWorkspace(workspace);
   await page.keyboard.press("Control+0");
   await page.waitForTimeout(300);
+  await shot("14-trace-selection.png");
 
   // 5) Place the template's table on the drawing (prefilled width).
   const scheduleValue = await page.evaluate(() => {

@@ -13,6 +13,7 @@ import {
   takeoffOrderObjectAction,
   takeoffOrderTraceActions,
 } from "../src/features/takeoffWorkspace";
+import { takeoffOrderObjectTargetExists } from "../src/features/takeoffWorkspace/model/order";
 import type { QuantityRow } from "../src/model/quantity";
 import { calculateQuantities } from "../src/model/quantity";
 import type { QuantityFilters } from "../src/model/quantity";
@@ -228,5 +229,11 @@ describe("Beställning order trace model", () => {
     ).toMatchObject({ visible: true, enabled: false, reason: "staleObject" });
     expect(takeoffOrderObjectAction(project, null).visible).toBe(false);
     expect(takeoffOrderObjectAction(project, { ...countRow, countTypeId: "" }).visible).toBe(false);
+    expect(takeoffOrderObjectTargetExists(project, floor.id, "category")).toBe(true);
+    expect(takeoffOrderObjectTargetExists(project, "door", "countType")).toBe(true);
+    expect(takeoffOrderObjectTargetExists(project, "cat_gone", "category")).toBe(false);
+    expect(takeoffOrderObjectTargetExists(project, "gone", "countType")).toBe(false);
+    expect(takeoffOrderObjectTargetExists(project, floor.id, null)).toBe(false);
+    expect(takeoffOrderObjectTargetExists(project, "", "category")).toBe(false);
   });
 });

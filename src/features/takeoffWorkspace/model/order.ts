@@ -254,6 +254,18 @@ export interface TakeoffOrderTraceActions {
   editObject: TakeoffOrderObjectAction;
 }
 
+/** Whether a category or count-type object target still exists in the project. */
+export function takeoffOrderObjectTargetExists(
+  project: Project,
+  targetId: string | null | undefined,
+  kind: TakeoffOrderObjectAction["kind"],
+): boolean {
+  if (!targetId) return false;
+  if (kind === "category") return project.categories.some((entry) => entry.id === targetId);
+  if (kind === "countType") return project.countTypes.some((entry) => entry.id === targetId);
+  return false;
+}
+
 function disabledDrawing(reason: TakeoffOrderActionReason): TakeoffOrderDrawingAction {
   return { target: null, enabled: false, reason };
 }
@@ -310,9 +322,7 @@ export function takeoffOrderObjectAction(
   const targetId = countRow ? (row.countTypeId ?? "") : row.categoryId;
   if (!targetId) return hidden;
   const kind = countRow ? "countType" : "category";
-  const exists = countRow
-    ? project.countTypes.some((entry) => entry.id === targetId)
-    : project.categories.some((entry) => entry.id === targetId);
+  const exists = takeoffOrderObjectTargetExists(project, targetId, kind);
   const label = countRow
     ? row.countTypeLabel?.trim() ||
       project.countTypes.find((entry) => entry.id === targetId)?.label ||
