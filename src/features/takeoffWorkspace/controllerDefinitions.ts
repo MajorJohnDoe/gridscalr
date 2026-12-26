@@ -1,7 +1,10 @@
 import { store } from "../../state/store";
-import { setTakeoffWorkspaceDefinitionsFilter } from "./model/session";
+import {
+  setTakeoffWorkspaceDefinitionsFieldsFilter,
+  setTakeoffWorkspaceDefinitionsFilter,
+} from "./model/session";
 import type { TakeoffWorkspaceSessionState } from "./model/session";
-import type { TakeoffObjectsFilter } from "./model/sessionFields";
+import type { TakeoffFieldsFilter, TakeoffObjectsFilter } from "./model/sessionFields";
 
 /**
  * Controller-side Definitioner session handlers. Filters are session-only:
@@ -22,6 +25,11 @@ export function createTakeoffDefinitionsShellHandlers(deps: TakeoffDefinitionsHa
       if (deps.isDisposed?.() || !store.project) return;
       deps.syncState();
       deps.setState(setTakeoffWorkspaceDefinitionsFilter(deps.getState(), filter));
+    },
+    onDefinitionsFieldsFilterChange: (filter: TakeoffFieldsFilter): void => {
+      if (deps.isDisposed?.() || !store.project) return;
+      deps.syncState();
+      deps.setState(setTakeoffWorkspaceDefinitionsFieldsFilter(deps.getState(), filter));
     },
   };
 }

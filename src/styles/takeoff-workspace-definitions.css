@@ -190,8 +190,183 @@
   text-align: right;
 }
 
+/* Definitioner · Fält workspace center (L4c2a1). Prototype center: viewbar,
+   search/scope toolbar, field table, field sets card and footer. */
+.tws-defs-center.is-fields {
+  overflow: hidden;
+  padding: 0;
+}
+
+.tws-defs-center.is-fields .tws-defs-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  gap: 0;
+  overflow: hidden;
+}
+
+.takeoff-fields.is-workspace {
+  flex: 1 1 auto;
+  min-height: 0;
+  gap: 0;
+}
+
+.takeoff-fields.is-workspace[hidden],
+.tws-field-table[hidden] {
+  display: none;
+}
+
+.tws-fields-viewbar {
+  flex: 0 0 auto;
+  gap: 8px;
+  padding: 12px 16px 8px;
+  min-width: 0;
+}
+
+.tws-fields-viewbar-meta {
+  margin-left: auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--dialog-text-3);
+  font-size: 10.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tws-field-toolbar {
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 0 16px 10px;
+}
+
+.tws-field-toolbar .tws-field-search {
+  flex: 0 1 190px;
+  width: 190px;
+  max-width: 100%;
+}
+
+.tws-field-toolbar .tws-field-scope {
+  flex: 0 1 160px;
+  width: 160px;
+  max-width: 100%;
+  height: 28px;
+  font-size: 11px;
+}
+
+.takeoff-fields.is-workspace .tws-field-table-region {
+  flex: 1 1 auto;
+  min-height: 120px;
+  padding: 0 16px 10px;
+}
+
+.takeoff-fields.is-workspace .tws-field-table-wrap {
+  overflow: auto;
+}
+
+.tws-field-table {
+  width: 100%;
+  font-size: 11.5px;
+}
+
+.tws-field-table td {
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+
+.tws-field-name {
+  color: var(--dialog-text);
+  font-weight: 600;
+}
+
+.tws-field-type,
+.tws-field-scope-cell {
+  white-space: nowrap;
+}
+
+.tws-field-applies-cell,
+.tws-field-usage-cell {
+  color: var(--dialog-text-3);
+}
+
+.tws-field-table-wrap:has(> .tws-field-empty) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tws-field-table-wrap > .tws-field-empty {
+  width: calc(100% - 32px);
+  max-width: 100%;
+  margin: 16px;
+}
+
+.tws-field-table-wrap > .tws-field-empty > span:not(.d-empty-icon) {
+  max-width: 350px;
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
+.tws-field-sets-host {
+  flex: 0 0 auto;
+}
+
+.defs-sets-card {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  flex: 0 0 auto;
+  margin: 0 16px 12px;
+  padding: 9px 11px;
+}
+
+.defs-sets-card h4 {
+  margin: 0;
+  color: var(--dialog-text);
+  font-size: 11.5px;
+  font-weight: 650;
+}
+
+.defs-sets-card .tws-field-empty {
+  margin: 0;
+  color: var(--dialog-text-3);
+  font-size: 10.5px;
+  line-height: 1.45;
+}
+
+.defs-set-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+  color: var(--dialog-text-2);
+  font-size: 11px;
+}
+
+.defs-set-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  min-width: 0;
+}
+
+.defs-set-name {
+  color: var(--dialog-text);
+  font-weight: 600;
+}
+
+.defs-set-meta {
+  color: var(--dialog-text-3);
+  font-size: 10.5px;
+}
+
+.takeoff-fields.is-workspace .tws-field-foot {
+  margin-top: auto;
+}
+
 @media (max-width: 1199px) {
-  .takeoff-objects.is-workspace .takeoff-objects-viewbar {
+  .takeoff-objects.is-workspace .takeoff-objects-viewbar,
+  .tws-fields-viewbar {
     padding: 10px 12px 8px;
   }
 
@@ -199,12 +374,19 @@
   .takeoff-objects.is-workspace .takeoff-object-toolbar,
   .takeoff-objects.is-workspace .takeoff-object-add,
   .takeoff-objects.is-workspace .takeoff-object-table-region,
-  .takeoff-objects.is-workspace .takeoff-object-note {
+  .takeoff-objects.is-workspace .takeoff-object-note,
+  .tws-field-toolbar,
+  .takeoff-fields.is-workspace .tws-field-table-region {
     padding-left: 12px;
     padding-right: 12px;
   }
 
   .takeoff-objects.is-workspace .inline-confirm {
+    margin-left: 12px;
+    margin-right: 12px;
+  }
+
+  .defs-sets-card {
     margin-left: 12px;
     margin-right: 12px;
   }

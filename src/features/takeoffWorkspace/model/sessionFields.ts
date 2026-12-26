@@ -29,6 +29,30 @@ export function cloneTakeoffObjectsFilter(value: unknown): TakeoffObjectsFilter 
   };
 }
 
+export type TakeoffFieldsScopeFilter = "all" | "measurement" | "space";
+
+export interface TakeoffFieldsFilter {
+  search: string;
+  scope: TakeoffFieldsScopeFilter;
+}
+
+export function createTakeoffFieldsFilter(): TakeoffFieldsFilter {
+  return { search: "", scope: "all" };
+}
+
+export function isTakeoffFieldsScopeFilter(value: unknown): value is TakeoffFieldsScopeFilter {
+  return value === "all" || value === "measurement" || value === "space";
+}
+
+export function cloneTakeoffFieldsFilter(value: unknown): TakeoffFieldsFilter {
+  if (!value || typeof value !== "object") return createTakeoffFieldsFilter();
+  const source = value as Partial<TakeoffFieldsFilter>;
+  return {
+    search: typeof source.search === "string" ? source.search : "",
+    scope: isTakeoffFieldsScopeFilter(source.scope) ? source.scope : "all",
+  };
+}
+
 export function sanitizeSessionRowIds(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
   const ids: string[] = [];

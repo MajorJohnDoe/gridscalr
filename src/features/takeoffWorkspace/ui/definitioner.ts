@@ -3,20 +3,24 @@ import { store } from "../../../state/store";
 import { clear, el } from "../../../ui/dom";
 import { icon } from "../../../ui/icons";
 import { disableEditingControls } from "../../viewOnly";
-import { cardsSection, fieldsSection, objectsSection } from "../../takeoffSettings";
+import { cardsSection, objectsSection } from "../../takeoffSettings";
 import {
   TAKEOFF_DEFINITIONS_SECTIONS,
   type TakeoffDefinitionsSection,
   type TakeoffWorkspaceTarget,
 } from "../model/navigation";
 import { takeoffWorkspaceDefinitionsCounts } from "../model/summary";
-import type { TakeoffObjectsFilter } from "../model/sessionFields";
+import {
+  createTakeoffFieldsFilter,
+  type TakeoffFieldsFilter,
+  type TakeoffObjectsFilter,
+} from "../model/sessionFields";
+import { fieldsWorkspaceSection } from "./definitionerFields";
 /**
  * Definitioner view of the takeoff workspace: a section rail with Objekt,
- * Fält and Nyckeltal (no Schema tab) and the matching shared builders from
- * the Takeoff settings hub. Editors and commands stay in those builders; this
- * module only mounts them, applies view-only and refreshes after a nested
- * editor returns.
+ * Fält and Nyckeltal (no Schema tab) and the matching center builders.
+ * Editors and commands stay in those builders; this module only mounts them,
+ * applies view-only and keeps session filters in sync.
  */
 const SECTION_ICONS: Record<TakeoffDefinitionsSection, string> = {
   objects: "layers",
@@ -41,11 +45,13 @@ export interface DefinitionerViewOptions {
   onSelectSection: (section: TakeoffDefinitionsSection) => void;
   onReturn: () => void;
   onObjectsFilterChange?: (filter: TakeoffObjectsFilter) => void;
+  onFieldsFilterChange?: (filter: TakeoffFieldsFilter) => void;
 }
 export interface DefinitionerRenderOptions {
   target?: TakeoffWorkspaceTarget | null;
   readOnly: boolean;
   objectsFilter?: TakeoffObjectsFilter;
+  fieldsFilter?: TakeoffFieldsFilter;
 }
 export interface DefinitionerView {
   rail: HTMLElement;
@@ -155,13 +161,20 @@ export function createDefinitionerView(options: DefinitionerViewOptions): Defini
         ...(options.onObjectsFilterChange ? { onFilterChange: options.onObjectsFilterChange } : {}),
       });
     } else if (section === "fields") {
-      sectionRoot = fieldsSection(() => options.onReturn());
+      sectionRoot = fieldsWorkspaceSection({
+        filter: render.fieldsFilter ?? createTakeoffFieldsFilter(),
+        ...(render.readOnly ? { reasonId: options.reasonId } : {}),
+        ...(options.onFieldsFilterChange ? { onFilterChange: options.onFieldsFilterChange } : {}),
+        onReturn: () => options.onReturn(),
+      });
     } else {
       sectionRoot = cardsSection(builderFocus);
     }
     const wrap = el("div", "tws-defs-content");
     wrap.append(sectionRoot);
-    if (render.readOnly) applyViewOnlyToDefinitioner(sectionRoot, options.reasonId);
+    if (render.readOnly && section !== "fields") {
+      applyViewOnlyToDefinitioner(sectionRoot, options.reasonId);
+    }
     center.append(wrap);
     current = sectionRoot;
     return sectionRoot;
@@ -172,6 +185,7 @@ export function createDefinitionerView(options: DefinitionerViewOptions): Defini
     center,
     setSection: (section, render) => {
       center.classList.toggle("is-objects", section === "objects");
+      center.classList.toggle("is-fields", section === "fields");
       for (const [key, button] of buttons) {
         const active = key === section;
         button.classList.toggle("is-active", active);

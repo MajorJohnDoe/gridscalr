@@ -10,14 +10,17 @@ import {
   type TakeoffWorkspaceView,
 } from "./navigation";
 import {
+  cloneTakeoffFieldsFilter,
   cloneTakeoffObjectsFilter,
   createSessionRecord,
+  createTakeoffFieldsFilter,
   createTakeoffObjectsFilter,
   sanitizeSessionCollapsedGroups,
   sanitizeSessionRowIds,
   sanitizeSessionScheduleId,
   sanitizeSessionScheduleViews,
   sessionOwnValue,
+  type TakeoffFieldsFilter,
   type TakeoffObjectsFilter,
 } from "./sessionFields";
 
@@ -58,6 +61,8 @@ export interface TakeoffWorkspaceSessionState {
   orderKpiTrace: TakeoffOrderKpiTrace | null;
   /** Session-only Definitioner · Objekt search and type filter. */
   definitionsObjectsFilter: TakeoffObjectsFilter;
+  /** Session-only Definitioner · Fält search and scope filter. */
+  definitionsFieldsFilter: TakeoffFieldsFilter;
 }
 
 /** The minimum project shape needed to derive the session identity key. */
@@ -102,6 +107,7 @@ export function createTakeoffWorkspaceSessionState(
     orderSelectedRowKey: null,
     orderKpiTrace: null,
     definitionsObjectsFilter: createTakeoffObjectsFilter(),
+    definitionsFieldsFilter: createTakeoffFieldsFilter(),
   };
 }
 
@@ -125,6 +131,7 @@ export function cloneTakeoffWorkspaceSessionState(
     orderSelectedRowKey: sanitizeTakeoffOrderRowKey(state.orderSelectedRowKey),
     orderKpiTrace: sanitizeTakeoffOrderKpiTrace(state.orderKpiTrace),
     definitionsObjectsFilter: cloneTakeoffObjectsFilter(state.definitionsObjectsFilter),
+    definitionsFieldsFilter: cloneTakeoffFieldsFilter(state.definitionsFieldsFilter),
   };
 }
 
@@ -262,6 +269,20 @@ export function setTakeoffWorkspaceDefinitionsFilter(
   next.definitionsObjectsFilter = cloneTakeoffObjectsFilter({
     search: input.search === undefined ? next.definitionsObjectsFilter.search : input.search,
     kind: input.kind === undefined ? next.definitionsObjectsFilter.kind : input.kind,
+  });
+  return next;
+}
+
+/** Session-only Definitioner · Fält search/scope filter; never persisted. */
+export function setTakeoffWorkspaceDefinitionsFieldsFilter(
+  state: TakeoffWorkspaceSessionState | Partial<TakeoffWorkspaceSessionState> | null | undefined,
+  filter: Partial<TakeoffFieldsFilter> | null | undefined,
+): TakeoffWorkspaceSessionState {
+  const next = cloneTakeoffWorkspaceSessionState(state);
+  const input = filter && typeof filter === "object" ? filter : {};
+  next.definitionsFieldsFilter = cloneTakeoffFieldsFilter({
+    search: input.search === undefined ? next.definitionsFieldsFilter.search : input.search,
+    scope: input.scope === undefined ? next.definitionsFieldsFilter.scope : input.scope,
   });
   return next;
 }
