@@ -4041,6 +4041,7 @@
   "takeoffWorkspace.order.exportPdf": "Export PDF…",
   "takeoffWorkspace.order.inspector.emptyNoRow": "Select a row in Order to see its breakdown and included sources.",
   "takeoffWorkspace.order.inspector.emptyFiltered": "No rows match the filters. Adjust or reset the filters in the left rail to inspect a row.",
+  "takeoffWorkspace.order.inspector.emptyNoRows": "No quantity rows yet. Measurements with a quantity type and category appear here.",
   "takeoffWorkspace.order.inspector.totalScope": "Total trace",
   "takeoffWorkspace.order.inspector.orderTitle": "To order",
   "takeoffWorkspace.order.inspector.wastePercent": "Waste %",

@@ -17,7 +17,13 @@ import { calculateQuantities } from "../src/model/quantity";
 import { store } from "../src/state/store";
 import { closeActiveModal } from "../src/ui/dialogs";
 import { makeOrderProject } from "./helpers/takeoffWorkspaceOrder";
-import { key, mountWorkspace, panel, type MountedWorkspace } from "./helpers/takeoffWorkspace";
+import {
+  key,
+  makeWorkspaceProject,
+  mountWorkspace,
+  panel,
+  type MountedWorkspace,
+} from "./helpers/takeoffWorkspace";
 
 class ResizeObserverStub {
   observe(): void {}
@@ -203,6 +209,45 @@ describe("Beställning trace inspector display states", () => {
     expect(showExcluded).not.toHaveBeenCalled();
     expect([store.revision, store.dirty]).toEqual([before.revision, before.dirty]);
     expect(JSON.stringify(store.project)).toBe(before.project);
+  });
+
+  it("uses neutral no-rows copy for an empty project with default filters", () => {
+    const project = makeWorkspaceProject("project_empty_order");
+    for (const layer of project.layers) layer.items = [];
+    store.setProject(project, null);
+    mounted = mountWorkspace();
+    expect(openTakeoffWorkspace({ view: "order" })).toBe(true);
+    expect(rows()).toHaveLength(0);
+    const text = region().textContent ?? "";
+    expect(text).toContain(t("takeoffWorkspace.order.inspector.emptyNoRows"));
+    expect(text).not.toContain(t("takeoffWorkspace.order.inspector.emptyFiltered"));
+    expect(view().querySelectorAll(".takeoff-trace-region")).toHaveLength(1);
+  });
+
+  it("keeps the same trace live region and overline across inspector rerenders", () => {
+    store.setProject(makeOrderProject(), null);
+    mounted = mountWorkspace();
+    openTakeoffWorkspace({ view: "order" });
+    const overline = view().querySelector<HTMLElement>(".tws-order-insp-overline")!;
+    const liveRegion = region();
+    expect(liveRegion.getAttribute("aria-live")).toBe("polite");
+    expect(liveRegion.getAttribute("aria-atomic")).toBe("false");
+    expect(liveRegion.tabIndex).toBe(-1);
+    expect(liveRegion.classList.contains("takeoff-trace-region")).toBe(true);
+
+    rows()[1].click();
+    expect(region()).toBe(liveRegion);
+    expect(view().querySelector<HTMLElement>(".tws-order-insp-overline")).toBe(overline);
+    kpis()[0].click();
+    expect(region()).toBe(liveRegion);
+    expect(view().querySelector<HTMLElement>(".tws-order-insp-overline")).toBe(overline);
+    setRoom("Office");
+    expect(region()).toBe(liveRegion);
+    expect(liveRegion.getAttribute("aria-live")).toBe("polite");
+    expect(liveRegion.getAttribute("aria-atomic")).toBe("false");
+    expect(liveRegion.tabIndex).toBe(-1);
+    expect(liveRegion.classList.contains("takeoff-trace-region")).toBe(true);
+    expect(liveRegion.querySelector(".tws-order-title-row")).toBeTruthy();
   });
 
   it("leaves legacy inline mountQuantities unchanged without selection or trace hooks", () => {

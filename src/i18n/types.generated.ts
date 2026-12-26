@@ -4043,6 +4043,7 @@ export type MessageKey =
   | "takeoffWorkspace.order.exportPdf"
   | "takeoffWorkspace.order.inspector.emptyNoRow"
   | "takeoffWorkspace.order.inspector.emptyFiltered"
+  | "takeoffWorkspace.order.inspector.emptyNoRows"
   | "takeoffWorkspace.order.inspector.totalScope"
   | "takeoffWorkspace.order.inspector.orderTitle"
   | "takeoffWorkspace.order.inspector.wastePercent"

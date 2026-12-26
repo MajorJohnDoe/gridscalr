@@ -39,7 +39,24 @@ function kpiTitle(trace: TakeoffOrderTrace): string {
   return `${t("quantity.totalOrder")} · ${typeLabel(kpi.type ?? "area")}`;
 }
 
-export function renderOrderInspector(container: HTMLElement, state: OrderInspectorState): void {
+function hasExplicitOrderFilters(project: Project, filters: QuantityFilters): boolean {
+  return (
+    Boolean(filters.categoryId) ||
+    Boolean(filters.room?.trim()) ||
+    filters.includeHidden === true ||
+    filters.layerIds != null ||
+    (filters.page === "all" && project.pages.length > 0)
+  );
+}
+
+function inspectorRegion(container: HTMLElement): HTMLElement {
+  const existingOverline = container.querySelector<HTMLElement>(".tws-order-insp-overline");
+  const existingRegion = container.querySelector<HTMLElement>(".takeoff-trace-region");
+  if (existingOverline && existingRegion && container.children.length === 2) {
+    existingOverline.textContent = t("takeoffWorkspace.tab.order");
+    clear(existingRegion);
+    return existingRegion;
+  }
   clear(container);
   const overline = el(
     "div",
@@ -51,6 +68,11 @@ export function renderOrderInspector(container: HTMLElement, state: OrderInspect
   region.setAttribute("aria-atomic", "false");
   region.tabIndex = -1;
   container.append(overline, region);
+  return region;
+}
+
+export function renderOrderInspector(container: HTMLElement, state: OrderInspectorState): void {
+  const region = inspectorRegion(container);
 
   const project = state.project;
   const summary = state.summary;
@@ -67,18 +89,15 @@ export function renderOrderInspector(container: HTMLElement, state: OrderInspect
       : null;
 
   if (!project || !summary || !filters || !trace) {
-    const filtered = !summary || summary.rows.length === 0;
-    region.append(
-      el(
-        "p",
-        "insp-empty tws-order-insp-empty",
-        t(
-          filtered
+    const messageKey: MessageKey =
+      !project || !summary || !filters
+        ? "takeoffWorkspace.order.inspector.emptyNoRow"
+        : summary.rows.length === 0
+          ? hasExplicitOrderFilters(project, filters)
             ? "takeoffWorkspace.order.inspector.emptyFiltered"
-            : "takeoffWorkspace.order.inspector.emptyNoRow",
-        ),
-      ),
-    );
+            : "takeoffWorkspace.order.inspector.emptyNoRows"
+          : "takeoffWorkspace.order.inspector.emptyNoRow";
+    region.append(el("p", "insp-empty tws-order-insp-empty", t(messageKey)));
     return;
   }
 

@@ -4041,6 +4041,7 @@
   "takeoffWorkspace.order.exportPdf": "Exportera PDF…",
   "takeoffWorkspace.order.inspector.emptyNoRow": "Välj en rad i Beställning för att se dess uppdelning och ingående källor.",
   "takeoffWorkspace.order.inspector.emptyFiltered": "Inga rader matchar filtren. Justera eller återställ filtren i vänsterpanelen för att granska en rad.",
+  "takeoffWorkspace.order.inspector.emptyNoRows": "Inga mängdrader ännu. Mätningar med mängdtyp och kategori visas här.",
   "takeoffWorkspace.order.inspector.totalScope": "Summaspårning",
   "takeoffWorkspace.order.inspector.orderTitle": "Att beställa",
   "takeoffWorkspace.order.inspector.wastePercent": "Spill %",
