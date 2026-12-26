@@ -18,6 +18,8 @@ import {
  */
 export interface TakeoffWorkspaceHostActions {
   navigateToItem?: (pageId: PageId, layerId: string, itemId: string) => void;
+  /** Opens the drawing's properties dock for an item (closes the workspace first). */
+  openProperties?: (pageId: PageId, layerId: string, itemId: string) => void;
   goToPage?: (page: number) => void;
   pageSize?: (page: number) => PageSize | undefined;
   exportScheduleCsv?: (scheduleId: string) => void;

@@ -8,6 +8,8 @@ import {
   type TakeoffWorkspaceController,
   type TakeoffWorkspaceHostActions,
 } from "../features/takeoffWorkspace";
+import { setSummaryOpen } from "../features/schedules";
+import { setInspectorCollapsed } from "../ui/sidebar";
 import type { PanelActions } from "../ui/panels";
 import type { ShellRefs } from "../ui/shell";
 
@@ -26,6 +28,7 @@ export type TakeoffWorkspaceWiringActions = Pick<
   | "exportScheduleCsv"
   | "importScheduleCsv"
   | "showTakeoffExcludedMarkups"
+  | "refresh"
 >;
 
 let active: TakeoffWorkspaceController | null = null;
@@ -36,6 +39,14 @@ export function attach(
 ): void {
   const hostActions: TakeoffWorkspaceHostActions = {
     navigateToItem: actions.navigateToItem,
+    openProperties: actions.navigateToItem
+      ? (pageId, layerId, itemId) => {
+          setSummaryOpen(false);
+          setInspectorCollapsed(false);
+          actions.navigateToItem?.(pageId, layerId, itemId);
+          actions.refresh?.();
+        }
+      : undefined,
     goToPage: actions.goToPage,
     focusDrawing: () => {
       const canvas = refs.canvasHost.querySelector<HTMLElement>(".canvas-interaction");

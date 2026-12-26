@@ -19,6 +19,7 @@ import {
   underlagTitle,
 } from "./underlagCopy";
 import { underlagNoticeLines, underlagSpaceAreaSummary } from "./underlagNotices";
+import { renderUnderlagActions, type UnderlagActionHandlers } from "./underlagActions";
 import type { TakeoffRowUnderlag, TakeoffRowUnderlagExcludedGroup } from "../model/underlag";
 
 /**
@@ -34,6 +35,9 @@ export interface SchedulesInspectorState {
   view?: ResolvedScheduleView | Partial<ScheduleViewState> | null;
   result?: ScheduleResult | null;
   rowId: string | null;
+  onReveal?: UnderlagActionHandlers["onReveal"];
+  onOpenProperties?: UnderlagActionHandlers["onOpenProperties"];
+  onOpenSpace?: UnderlagActionHandlers["onOpenSpace"];
 }
 
 function appendEmpty(container: HTMLElement, text: string): void {
@@ -239,6 +243,11 @@ export function renderSchedulesInspector(
   appendIncluded(container, underlag);
   appendExcluded(container, underlag);
   appendSpaceArea(container, underlag);
+  renderUnderlagActions(container, underlag, {
+    onReveal: state.onReveal,
+    onOpenProperties: state.onOpenProperties,
+    onOpenSpace: state.onOpenSpace,
+  });
   container.append(
     el("p", "insp-footnote tws-underlag-footnote", underlagFootnote(underlag.source)),
   );
