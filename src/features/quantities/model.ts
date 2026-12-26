@@ -17,6 +17,37 @@ export type QuantityTraceRequest =
   | { kind: "rows" }
   | { kind: "row"; row: QuantityRow }
   | { kind: "typeTotal"; total: QuantityTypeTotal };
+
+/**
+ * Stable derived identity of one rendered quantity row. It matches the
+ * grouping key in `calculateQuantities` (stable category/count-type ids,
+ * normalized room, quantity type), so row selection survives filters,
+ * language changes and reordering without persisting anything.
+ */
+export function quantityRowKey(
+  row: Pick<QuantityRow, "categoryId" | "room" | "type" | "countTypeId">,
+): string {
+  return JSON.stringify([row.categoryId, row.room.toLowerCase(), row.type, row.countTypeId ?? ""]);
+}
+
+/** Resolve a selected row key against the live summary rows; null when gone. */
+export function findQuantityRow(
+  rows: readonly QuantityRow[] | null | undefined,
+  key: string | null | undefined,
+): QuantityRow | null {
+  if (!Array.isArray(rows) || typeof key !== "string" || !key) return null;
+  return rows.find((row) => quantityRowKey(row) === key) ?? null;
+}
+
+/** Optional workspace row selection hooks; legacy mounts pass none. */
+export interface QuantityRowSelection {
+  /** Current selected key (read when the table has no resolver). */
+  selectedKey: () => string | null;
+  /** Revalidates the selection against freshly rendered rows before paint. */
+  resolve?: (rows: readonly QuantityRow[]) => string | null;
+  /** Single click, Enter/Space or the row quantity trace selects the row only. */
+  onSelect?: (row: QuantityRow, key: string) => void;
+}
 import type { PageId, Project } from "../../model/types";
 
 /** Show the current page or every page in the project. */
