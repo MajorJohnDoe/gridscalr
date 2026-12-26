@@ -1,5 +1,4 @@
 import { LANGUAGE_CHANGED_EVENT } from "../../i18n";
-import type { PageId, PageSize } from "../../model/types";
 import { store } from "../../state/store";
 import {
   normalizeTakeoffWorkspaceTarget,
@@ -20,7 +19,7 @@ import {
   type TakeoffScheduleSessionChange,
   type TakeoffWorkspaceSessionState,
 } from "./model/session";
-import type { TakeoffQuantityExportKind } from "./model/order";
+import { runTakeoffReadinessAction, type TakeoffWorkspaceHost } from "./host";
 import {
   captureWorkspaceFocusIdentity,
   findWorkspaceFocusTarget,
@@ -35,22 +34,6 @@ import { createWorkspaceShell, type WorkspaceShell } from "./ui/workspace";
  * lifecycle; rendering and DOM live in `ui/`, and nothing here writes project
  * data.
  */
-
-export interface TakeoffWorkspaceHostActions {
-  navigateToItem?: (pageId: PageId, layerId: string, itemId: string) => void;
-  goToPage?: (page: number) => void;
-  pageSize?: (page: number) => PageSize | undefined;
-  exportScheduleCsv?: (scheduleId: string) => void;
-  importScheduleCsv?: (scheduleId: string) => void;
-  exportQuantity?: (kind: TakeoffQuantityExportKind) => void;
-  showTakeoffExcludedMarkups?: () => void;
-}
-
-export interface TakeoffWorkspaceHost extends TakeoffWorkspaceHostActions {
-  host: HTMLElement;
-  /** Lets the shell show this top-level view and hide the drawing workspace. */
-  onOpenChange?: (open: boolean) => void;
-}
 
 export interface TakeoffWorkspaceController {
   readonly session: TakeoffWorkspaceSessionState;
@@ -224,10 +207,7 @@ class Controller implements TakeoffWorkspaceController {
         this.close();
         this.options.navigateToItem?.(pageId, layerId, itemId);
       },
-      goToPage: (page) => {
-        this.close();
-        this.options.goToPage?.(page);
-      },
+      goToPage: (page) => this.goToDrawingPage(page),
       pageSize: this.options.pageSize,
       exportScheduleCsv: this.options.exportScheduleCsv,
       importScheduleCsv: this.options.importScheduleCsv,
@@ -238,7 +218,26 @@ class Controller implements TakeoffWorkspaceController {
             this.options.showTakeoffExcludedMarkups?.();
           }
         : undefined,
+      onReadinessAction: (action) =>
+        runTakeoffReadinessAction(action, {
+          syncState: () => {
+            this.syncState();
+          },
+          getState: () => this.state,
+          setState: (state) => {
+            this.state = state;
+          },
+          navigate: (target) => this.navigate(target),
+          focusRoomTextAction: () => this.shell?.focusRoomTextAction() ?? false,
+          goToDrawingPage: (page) => this.goToDrawingPage(page),
+        }),
     });
+  }
+
+  private goToDrawingPage(page: number): void {
+    this.close();
+    this.options.goToPage?.(page);
+    this.options.focusDrawing?.();
   }
 
   private changeScheduleSession(change: TakeoffScheduleSessionChange): void {

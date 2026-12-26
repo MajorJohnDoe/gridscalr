@@ -13,11 +13,13 @@ import {
   type TakeoffWorkspaceView,
 } from "../model/navigation";
 import type { TakeoffScheduleSessionChange } from "../model/session";
+import { takeoffWorkspaceReadiness, type TakeoffReadinessAction } from "../model/readiness";
 import { takeoffWorkspaceProjectSummary } from "../model/summary";
 import { createDefinitionerView } from "./definitioner";
-import { focusWorkspaceTarget } from "./focus";
+import { focusNode, focusWorkspaceTarget } from "./focus";
 import { createHelpPopover } from "./help";
 import { createOrderView } from "./order";
+import { createReadinessStrip } from "./readiness";
 import { createSchedulesView } from "./schedules";
 import { createSpacesView } from "./spaces";
 import { createTabs } from "./tabs";
@@ -47,6 +49,7 @@ export interface WorkspaceShellCallbacks {
   importScheduleCsv?: (scheduleId: string) => void;
   exportQuantity?: (kind: TakeoffQuantityExportKind) => void;
   onShowTakeoffExcluded?: () => void;
+  onReadinessAction: (action: TakeoffReadinessAction) => void;
 }
 
 export interface WorkspaceRenderState {
@@ -66,6 +69,7 @@ export interface WorkspaceShell {
   render: (state: WorkspaceRenderState) => void;
   updateSummary: () => void;
   focusActiveTab: () => void;
+  focusRoomTextAction: () => boolean;
   closeHelp: () => void;
   deactivate: () => void;
   dispose: () => void;
@@ -119,6 +123,12 @@ export function createWorkspaceShell(callbacks: WorkspaceShellCallbacks): Worksp
   root.setAttribute("aria-labelledby", "tws-title");
   const { head, subtitle, help, gear, headActions } = buildHeader(callbacks);
   const { tabs, buttons: tabButtons, counts: tabCounts } = createTabs(callbacks.onSelectView);
+  const readiness = createReadinessStrip({
+    onMissingSpace: () => callbacks.onReadinessAction("missing-space"),
+    onMissingArea: () => callbacks.onReadinessAction("missing-area"),
+    onRoomNames: () => callbacks.onReadinessAction("room-names"),
+    onPageScale: () => callbacks.onReadinessAction("page-scale"),
+  });
 
   const schedulesView = createSchedulesView({
     reasonId: VIEW_ONLY_REASON_ID,
@@ -186,8 +196,9 @@ export function createWorkspaceShell(callbacks: WorkspaceShellCallbacks): Worksp
     }
   }
 
-  root.append(head, tabs, viewOnlyHost, body);
+  root.append(head, tabs, viewOnlyHost, readiness.element, body);
 
+  let activeView: TakeoffWorkspaceView | null = null;
   let pulseTimer: number | undefined;
   let pulseElement: HTMLElement | null = null;
   let disposed = false;
@@ -228,6 +239,7 @@ export function createWorkspaceShell(callbacks: WorkspaceShellCallbacks): Worksp
       : "";
     tabCounts.get("schedules")!.textContent = String(project?.schedules.length ?? 0);
     tabCounts.get("spaces")!.textContent = String(project?.spaces.length ?? 0);
+    readiness.render(takeoffWorkspaceReadiness(project), activeView === "definitions");
     definitionerView?.updateMeta();
   };
 
@@ -238,8 +250,18 @@ export function createWorkspaceShell(callbacks: WorkspaceShellCallbacks): Worksp
     active?.focus({ preventScroll: true });
   };
 
+  const focusRoomTextAction = (): boolean => {
+    const panel = panels.get("spaces");
+    const button = panel?.querySelector<HTMLButtonElement>(".spaces-room-text") ?? null;
+    if (!button || button.disabled) return false;
+    const focused = focusNode(button);
+    if (focused) startPulse(button);
+    return focused;
+  };
+
   const render = (state: WorkspaceRenderState): void => {
     if (disposed) return;
+    activeView = state.view;
     updateSummary();
     viewOnlyNote.textContent = t("viewOnly.panelNote");
     viewOnlyHost.hidden = !state.readOnly;
@@ -297,12 +319,14 @@ export function createWorkspaceShell(callbacks: WorkspaceShellCallbacks): Worksp
     render,
     updateSummary,
     focusActiveTab,
+    focusRoomTextAction,
     closeHelp: () => help.close(),
     deactivate: () => orderView.deactivate(),
     dispose: () => {
       disposed = true;
       clearPulse();
       help.dispose();
+      readiness.dispose();
       schedulesView.dispose();
       orderView.dispose();
       spacesView.dispose();

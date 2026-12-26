@@ -77,7 +77,11 @@ export function focusNode(node: HTMLElement): boolean {
   return true;
 }
 export function headingIn(root: HTMLElement | null): HTMLElement | null {
-  return root?.querySelector<HTMLElement>("[data-tws-view-heading], h2, h3, h4") ?? null;
+  if (!root) return null;
+  return (
+    root.querySelector<HTMLElement>("[data-tws-view-heading]") ??
+    root.querySelector<HTMLElement>("h2, h3, h4")
+  );
 }
 export function findByStableId(root: HTMLElement, id: string): HTMLElement | null {
   const candidates = root.querySelectorAll<HTMLElement>(

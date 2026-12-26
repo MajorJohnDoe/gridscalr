@@ -4,10 +4,12 @@ import {
   type TakeoffWorkspaceHostActions,
 } from "../../src/features/takeoffWorkspace";
 import { addItem, createProject, defaultDocument, layersForKind } from "../../src/model/layers";
-import type { MarkupItem, Project, ScheduleDefinition } from "../../src/model/types";
+import type { MarkupItem, Project, ScheduleDefinition, Space } from "../../src/model/types";
+import { store } from "../../src/state/store";
 import { pageIdFor, withTestPageIds } from "./pages";
 
 export const NOW = "2026-01-01T00:00:00.000Z";
+const SCALE = { pointsPerMeter: 100, sourceUnit: "m" as const };
 
 export function nextFrame(): Promise<void> {
   return new Promise((resolve) => {
@@ -137,4 +139,143 @@ export function key(target: HTMLElement, keyName: string): KeyboardEvent {
   });
   target.dispatchEvent(event);
   return event;
+}
+
+export function readinessProject(id = "project_readiness", pages = 2): Project {
+  const project = withTestPageIds(createProject(defaultDocument("Plan.pdf", pages)));
+  project.id = id;
+  project.settings.lengthUnit = "m";
+  project.settings.areaUnit = "m2";
+  project.spaces = [];
+  project.schedules = [];
+  return project;
+}
+export function room(
+  project: Project,
+  id: string,
+  name: string,
+  extra: Partial<Space> = {},
+): Space {
+  const space: Space = {
+    id,
+    kind: "room",
+    name,
+    areaMode: "measured",
+    createdAt: NOW,
+    updatedAt: NOW,
+    ...extra,
+  };
+  project.spaces.push(space);
+  return space;
+}
+export function calibrate(project: Project, pageIndex: number): void {
+  project.pages[pageIndex].state.calibration = {
+    id: `cal_${pageIndex}`,
+    source: "manual",
+    ratio: 1,
+    pointsPerMeter: 100,
+    createdAt: NOW,
+  };
+}
+export function calibrateAll(project: Project): void {
+  project.pages.forEach((_, index) => calibrate(project, index));
+}
+export function measureLayerId(project: Project): string {
+  return layersForKind(project, "measure")[0].id;
+}
+export function area(
+  project: Project,
+  id: string,
+  overrides: Partial<MarkupItem> = {},
+  layerId = measureLayerId(project),
+): MarkupItem {
+  const item: MarkupItem = {
+    id,
+    pageId: pageIdFor(1),
+    kind: "area",
+    points: [
+      { x: 0, y: 0 },
+      { x: 100, y: 0 },
+      { x: 100, y: 100 },
+      { x: 0, y: 100 },
+    ],
+    color: "#4cc9f0",
+    strokeWidth: 2,
+    scale: { ...SCALE },
+    createdAt: NOW,
+    updatedAt: NOW,
+    ...overrides,
+  };
+  addItem(project, layerId, item);
+  return item;
+}
+export function length(
+  project: Project,
+  id: string,
+  overrides: Partial<MarkupItem> = {},
+): MarkupItem {
+  const item: MarkupItem = {
+    id,
+    pageId: pageIdFor(1),
+    kind: "length",
+    points: [
+      { x: 0, y: 0 },
+      { x: 100, y: 0 },
+    ],
+    color: "#e30613",
+    strokeWidth: 2,
+    scale: { ...SCALE },
+    createdAt: NOW,
+    updatedAt: NOW,
+    ...overrides,
+  };
+  addItem(project, measureLayerId(project), item);
+  return item;
+}
+export function addScheduleEntry(
+  project: Project,
+  id: string,
+  name: string,
+  source: ScheduleDefinition["source"] = "measurements",
+  extra: Partial<ScheduleDefinition> = {},
+): ScheduleDefinition {
+  const entry: ScheduleDefinition = {
+    id,
+    name,
+    source,
+    rowMode: "items",
+    columns:
+      source === "spaces"
+        ? [{ id: `${id}_c1`, field: "name", visible: true }]
+        : [
+            { id: `${id}_c1`, field: "label", visible: true },
+            { id: `${id}_c2`, field: "value", visible: true },
+          ],
+    filters: {},
+    createdAt: NOW,
+    updatedAt: NOW,
+    ...extra,
+  };
+  project.schedules.push(entry);
+  return entry;
+}
+export function snapshot() {
+  return {
+    revision: store.revision,
+    dirty: store.dirty,
+    json: JSON.stringify(store.project),
+    canUndo: store.canUndo,
+  };
+}
+export function pill(host: HTMLElement, readiness: string): HTMLButtonElement {
+  const node = host.querySelector<HTMLButtonElement>(`.tws [data-readiness="${readiness}"]`);
+  if (!node) throw new Error(`missing readiness pill ${readiness}`);
+  return node;
+}
+export function toasts(): HTMLElement[] {
+  return [...document.querySelectorAll<HTMLElement>(".toast")];
+}
+export function lastToast(): HTMLElement {
+  const list = toasts();
+  return list[list.length - 1];
 }
