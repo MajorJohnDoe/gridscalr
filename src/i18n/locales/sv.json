@@ -4134,6 +4134,7 @@
   "takeoffWorkspace.definitions.fields.footerShowing": "Visar {visible} av {total, plural, one {# fält} other {# fält}}",
   "takeoffWorkspace.definitions.fields.footerSets": "{sets, plural, one {# fältuppsättning} other {# fältuppsättningar}}",
   "takeoffWorkspace.definitions.fields.footerNote": "Definitioner · Fält",
+  "takeoffWorkspace.definitions.fields.setMembers": "({fields})",
   "takeoffWorkspace.readiness.aria": "Underlagsstatus",
   "takeoffWorkspace.readiness.label": "Underlag",
   "takeoffWorkspace.readiness.note": "Uppdateras live · klicka för att gå till rätt ställe",

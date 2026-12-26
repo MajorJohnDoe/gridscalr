@@ -220,12 +220,22 @@ export function fieldsWorkspaceSection(options: DefinitionerFieldsOptions): HTML
     for (const set of sets) {
       const row = el("div", "defs-set-row");
       const info = el("span", "defs-set-info");
-      if (set.fieldLabels.length) info.title = set.fieldLabels.join(", ");
       info.append(
         el("strong", "defs-set-name", set.name),
         el("span", "defs-set-meta", set.scopeLabel),
         el("span", "defs-set-meta", t("fields.setFieldCount", { count: set.fieldCount })),
       );
+      if (set.fieldLabels.length) {
+        info.append(
+          el(
+            "span",
+            "defs-set-meta defs-set-members",
+            t("takeoffWorkspace.definitions.fields.setMembers", {
+              fields: set.fieldLabels.join(", "),
+            }),
+          ),
+        );
+      }
       const saveTool = el(
         "button",
         "d-btn is-small is-ghost field-set-save-tool-btn",

@@ -4136,6 +4136,7 @@ export type MessageKey =
   | "takeoffWorkspace.definitions.fields.footerShowing"
   | "takeoffWorkspace.definitions.fields.footerSets"
   | "takeoffWorkspace.definitions.fields.footerNote"
+  | "takeoffWorkspace.definitions.fields.setMembers"
   | "takeoffWorkspace.readiness.aria"
   | "takeoffWorkspace.readiness.label"
   | "takeoffWorkspace.readiness.note"

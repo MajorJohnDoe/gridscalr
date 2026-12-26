@@ -233,9 +233,12 @@ describe("takeoff workspace Definitioner Fält", () => {
       expect(row.querySelector(".defs-set-name")?.textContent).toBe(set.name);
       expect(row.textContent).toContain(set.scopeLabel);
       expect(row.textContent).toContain(t("fields.setFieldCount", { count: set.fieldCount }));
-      expect(row.querySelector<HTMLElement>(".defs-set-info")?.title).toBe(
-        set.fieldLabels.join(", "),
+      expect(row.querySelector(".defs-set-members")?.textContent).toBe(
+        t("takeoffWorkspace.definitions.fields.setMembers", {
+          fields: set.fieldLabels.join(", "),
+        }),
       );
+      expect(row.querySelector(".defs-set-info")?.hasAttribute("title")).toBe(false);
       expect(
         row
           .querySelector<HTMLButtonElement>(".field-set-save-tool-btn")

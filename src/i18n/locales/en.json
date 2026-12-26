@@ -4134,6 +4134,7 @@
   "takeoffWorkspace.definitions.fields.footerShowing": "Showing {visible} of {total, plural, one {# field} other {# fields}}",
   "takeoffWorkspace.definitions.fields.footerSets": "{sets, plural, one {# field set} other {# field sets}}",
   "takeoffWorkspace.definitions.fields.footerNote": "Definitions · Fields",
+  "takeoffWorkspace.definitions.fields.setMembers": "({fields})",
   "takeoffWorkspace.readiness.aria": "Basis status",
   "takeoffWorkspace.readiness.label": "Basis",
   "takeoffWorkspace.readiness.note": "Updates live · click to go to the right place",
