@@ -1,15 +1,9 @@
 /*
- * Beställning workspace view (L4b1a): filter rail, result center and notice
- * layout. Existing V5 semantic tokens only; no palette literals.
+ * Beställning workspace view (L4b1a/L4b1b): filter rail, result center,
+ * notices and selectable result rows. Layout columns and narrow-width
+ * inspector hiding come from the shared `.tws-view` responsive rules;
+ * existing V5 semantic tokens only, no palette literals.
  */
-.tws-view.tws-view-order {
-  grid-template-columns: 284px minmax(0, 1fr);
-}
-
-.tws-view-order > .tws-inspector {
-  display: none;
-}
-
 .tws-order-center {
   overflow: hidden;
 }
@@ -266,14 +260,49 @@
   color: var(--dialog-text);
 }
 
-@media (max-width: 1439px) {
-  .tws-view.tws-view-order {
-    grid-template-columns: 220px minmax(0, 1fr);
-  }
+/* ---------- Selectable result rows (L4b1b) ---------- */
+.tws-order-center .quantity-table tbody tr.is-interactive {
+  cursor: pointer;
 }
 
-@media (max-width: 1199px) {
-  .tws-view.tws-view-order {
-    grid-template-columns: 188px minmax(0, 1fr);
-  }
+.tws-order-center .quantity-table tbody tr.is-interactive:hover {
+  background: var(--dialog-hover);
+}
+
+.tws-order-center .quantity-table tbody tr.is-interactive:focus-visible {
+  outline: 2px solid var(--dialog-accent);
+  outline-offset: -2px;
+}
+
+.tws-order-center .quantity-table tbody tr.is-selected {
+  background: var(--dialog-accent-soft);
+}
+
+.tws-order-center .quantity-table tbody tr.is-selected td {
+  color: var(--dialog-text);
+}
+
+.tws-order-center .quantity-table tbody tr.is-selected td:first-child {
+  box-shadow: inset 2px 0 0 var(--dialog-accent);
+}
+
+.tws-order-center .quantity-order-trace {
+  min-height: 25px;
+  padding: 3px 8px;
+  border-color: transparent;
+  border-radius: var(--radius-small);
+  background: transparent;
+  color: var(--dialog-text);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.tws-order-center .quantity-order-trace:hover {
+  background: var(--dialog-hover);
+  color: var(--dialog-text);
+}
+
+.tws-order-center .quantity-kpi-trace:hover {
+  border-radius: var(--radius-control);
+  background: var(--dialog-hover);
 }

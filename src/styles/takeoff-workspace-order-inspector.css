@@ -1,0 +1,219 @@
+/*
+ * Right trace inspector for Beställning (L4b1b2). Structure and semantics
+ * match the approved prototype; semantic tokens only, no palette. Display
+ * only: no action controls in this layer.
+ */
+.tws-order-inspector .takeoff-trace-region {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.tws-order-inspector .takeoff-trace-region:focus-visible {
+  outline: 2px solid var(--dialog-accent);
+  outline-offset: 2px;
+}
+
+.tws-order-inspector .insp-overline {
+  margin-bottom: 6px;
+  color: var(--dialog-text-3);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.tws-order-inspector .takeoff-trace-title {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0 0 7px;
+  color: var(--dialog-text-3);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.tws-order-inspector .insp-title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.tws-order-inspector .insp-title-row h4 {
+  margin: 0;
+  min-width: 0;
+  color: var(--dialog-text);
+  font-size: 13.5px;
+  font-weight: 650;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.tws-order-inspector .tws-order-title-pill {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  white-space: nowrap;
+}
+
+.tws-order-inspector .insp-card {
+  margin-top: 10px;
+  padding: 9px 10px;
+  border: 1px solid var(--dialog-border);
+  border-radius: var(--radius-card);
+  background: var(--dialog-panel);
+}
+
+.tws-order-inspector .tws-order-order-head {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-bottom: 8px;
+}
+
+.tws-order-inspector .tws-order-order-value {
+  color: var(--dialog-text);
+  font-size: 17px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.tws-order-inspector .tws-order-order-label {
+  color: var(--dialog-text-3);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.tws-order-inspector .kv {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  gap: 5px 8px;
+  margin: 0;
+  font-size: 11px;
+}
+
+.tws-order-inspector .kv dt {
+  color: var(--dialog-text-3);
+}
+
+.tws-order-inspector .kv dd {
+  margin: 0;
+  color: var(--dialog-text-2);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.tws-order-inspector .kv .total-label {
+  color: var(--dialog-text);
+  font-weight: 650;
+}
+
+.tws-order-inspector .kv .total-value {
+  color: var(--dialog-text);
+  font-weight: 700;
+}
+
+.tws-order-inspector .takeoff-trace-breakdown {
+  margin: 0;
+}
+
+.tws-order-inspector .tws-order-included {
+  margin-top: 10px;
+}
+
+.tws-order-inspector .tws-order-included-count {
+  margin: 0;
+  color: var(--dialog-text-2);
+  font-size: 10.5px;
+  line-height: 1.45;
+}
+
+.tws-order-inspector .takeoff-trace-not-counted {
+  margin: 12px 0 5px;
+  color: var(--dialog-text-3);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.tws-order-inspector .tws-order-trace-none {
+  margin: 0;
+  color: var(--dialog-text-3);
+  font-size: 10.5px;
+  line-height: 1.45;
+}
+
+.tws-order-inspector .takeoff-trace-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tws-order-inspector .takeoff-trace-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  padding: 6px 7px;
+  border: 1px solid var(--dialog-border);
+  border-radius: var(--radius-control);
+  background: var(--dialog-panel);
+}
+
+.tws-order-inspector .takeoff-trace-group-label {
+  padding: 1px 6px;
+  border: 1px solid var(--dialog-warn-line);
+  border-radius: var(--radius-control);
+  background: var(--dialog-warn-soft);
+  color: var(--dialog-warn);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.tws-order-inspector .tws-order-group-count {
+  color: var(--dialog-text-2);
+  font-size: 10.5px;
+}
+
+.tws-order-inspector .takeoff-trace-group-examples {
+  flex: 1 1 100%;
+  color: var(--dialog-text-3);
+  font-size: 10px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.tws-order-inspector .tws-order-source-note {
+  margin: 12px 0 0;
+  color: var(--dialog-text-3);
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.tws-order-inspector .insp-empty {
+  margin-top: 12px;
+  padding: 18px 12px;
+  border: 1px dashed var(--dialog-border-strong);
+  border-radius: var(--radius-card);
+  color: var(--dialog-text-3);
+  font-size: 10.5px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+@media (max-width: 1439px) {
+  .tws-order-inspector .kv {
+    grid-template-columns: 78px minmax(0, 1fr);
+  }
+}

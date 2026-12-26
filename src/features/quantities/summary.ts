@@ -1,10 +1,15 @@
 import { t, type MessageKey } from "../../i18n";
 import { helpTip } from "../helpTip";
-import type { QuantitySummary, QuantityType, QuantityTypeTotal } from "../../model/quantity";
+import type {
+  QuantityRow,
+  QuantitySummary,
+  QuantityType,
+  QuantityTypeTotal,
+} from "../../model/quantity";
 import { formatNumber } from "../../model/units";
 import { el } from "../../ui/dom";
 import { icon } from "../../ui/icons";
-import type { QuantityTraceRequest } from "./model";
+import { quantityRowKey, type QuantityRowSelection, type QuantityTraceRequest } from "./model";
 
 /**
  * Presentation of one quantity summary for the Order dialog: the headline
@@ -35,14 +40,12 @@ function kpi(
   unit = "",
   accent = false,
   onTrace?: () => void,
+  traceId = "",
 ): HTMLElement {
   const card = el("div", `quantity-kpi${accent ? " is-accent" : ""}`);
   const valueEl = el("div", "quantity-kpi-value");
   valueEl.append(el("span", "", value));
-  // Only the trace button needs a spaced textContent (its accessible name
-  // is built from it); the plain KPI keeps its compact value+unit text.
   if (unit) {
-    if (onTrace) valueEl.append(document.createTextNode(" "));
     valueEl.append(el("span", "quantity-kpi-unit", unit));
   }
   card.append(el("span", "quantity-kpi-label", label), valueEl);
@@ -51,9 +54,10 @@ function kpi(
     // label, value and unit so the action is understandable without sight.
     const button = el("button", "btn quantity-kpi-trace") as HTMLButtonElement;
     button.type = "button";
+    button.dataset.quantityTrace = traceId;
     button.setAttribute(
       "aria-label",
-      t("quantity.traceKpiAria", { label, value: unit ? `${value} ${unit}` : value }),
+      t("quantity.traceKpiAria", { label, value: unit ? `${value}${unit}` : value }),
     );
     button.append(el("span", "quantity-kpi-label", label), document.createTextNode(" "), valueEl);
     button.addEventListener("click", onTrace);
@@ -80,6 +84,7 @@ export function renderQuantityKpis(
       area?.unit ?? "",
       false,
       onTrace ? () => onTrace({ kind: "areaNet", total: area }) : undefined,
+      "areaNet",
     ),
     kpi(
       t("quantity.kpi.orderArea"),
@@ -87,6 +92,7 @@ export function renderQuantityKpis(
       area?.unit ?? "",
       true,
       onTrace ? () => onTrace({ kind: "areaOrder", total: area }) : undefined,
+      "areaOrder",
     ),
     kpi(
       t("quantity.kpi.rows"),
@@ -94,6 +100,7 @@ export function renderQuantityKpis(
       "",
       false,
       onTrace ? () => onTrace({ kind: "rows" }) : undefined,
+      "rows",
     ),
     kpi(
       t("quantity.kpi.orderLength"),
@@ -101,6 +108,7 @@ export function renderQuantityKpis(
       length?.unit ?? "",
       true,
       onTrace ? () => onTrace({ kind: "lengthOrder", total: length }) : undefined,
+      "lengthOrder",
     ),
   );
   return wrap;
@@ -132,14 +140,66 @@ function numericCell(value: string, className = ""): HTMLElement {
   return el("td", className || undefined, value);
 }
 
+function isControlTarget(target: EventTarget | null): boolean {
+  return target instanceof Element && Boolean(target.closest("button, a, input, select, textarea"));
+}
+
+function applyRowSelection(
+  tr: HTMLTableRowElement,
+  table: HTMLTableElement,
+  row: QuantityRow,
+  key: string,
+  rowSelection: QuantityRowSelection | undefined,
+  selectedKey: string | null,
+): (() => void) | null {
+  if (!rowSelection?.onSelect) return null;
+  const selected = selectedKey === key;
+  tr.classList.add("is-interactive");
+  tr.classList.toggle("is-selected", selected);
+  tr.dataset.orderRowKey = key;
+  tr.tabIndex = 0;
+  tr.setAttribute("role", "row");
+  tr.setAttribute("aria-selected", String(selected));
+  const select = (): void => {
+    for (const other of table.querySelectorAll<HTMLTableRowElement>(
+      "tbody tr[data-order-row-key]",
+    )) {
+      const active = other === tr;
+      other.classList.toggle("is-selected", active);
+      other.setAttribute("aria-selected", String(active));
+    }
+    tr.focus({ preventScroll: true });
+    rowSelection.onSelect?.(row, key);
+  };
+  tr.addEventListener("click", (event) => {
+    if (isControlTarget(event.target)) return;
+    select();
+  });
+  tr.addEventListener("keydown", (event) => {
+    if (event.target !== tr) return;
+    if (event.key !== "Enter" && event.key !== " " && event.key !== "Spacebar") return;
+    event.preventDefault();
+    select();
+  });
+  return select;
+}
+
 /**
  * One aligned row per category/room/type, with a totals row per type. With
- * `onTrace` each row's order quantity is a button tracing that row.
+ * `onTrace` each row's order quantity is a button tracing that row. With
+ * `rowSelection` workspace rows become focusable selectable rows; clicking the
+ * row quantity trace selects the row instead of emitting a legacy row trace.
  */
 export function renderQuantityTable(
   summary: QuantitySummary,
   onTrace?: (request: QuantityTraceRequest) => void,
+  rowSelection?: QuantityRowSelection,
 ): HTMLElement {
+  const selectedKey = rowSelection
+    ? rowSelection.resolve
+      ? rowSelection.resolve(summary.rows)
+      : rowSelection.selectedKey()
+    : null;
   if (!summary.rows.length) {
     const empty = el("div", "empty-note quantity-empty");
     empty.setAttribute("role", "status");
@@ -156,6 +216,8 @@ export function renderQuantityTable(
   for (const row of summary.rows) {
     const tr = el("tr");
     tr.classList.toggle("is-clamped", row.clamped);
+    const key = quantityRowKey(row);
+    const select = applyRowSelection(tr, table, row, key, rowSelection, selectedKey);
     const category = el("td", "quantity-table-category");
     category.append(
       el("span", "quantity-table-name", row.categoryName),
@@ -184,6 +246,7 @@ export function renderQuantityTable(
         "btn btn-small btn-ghost quantity-order-trace",
       ) as HTMLButtonElement;
       traceButton.type = "button";
+      traceButton.dataset.quantityTrace = "row";
       traceButton.textContent = order.textContent ?? "";
       traceButton.setAttribute(
         "aria-label",
@@ -193,7 +256,14 @@ export function renderQuantityTable(
           value: `${formatValue(row.orderQuantity, row.type)} ${row.unit}`,
         }),
       );
-      traceButton.addEventListener("click", () => onTrace({ kind: "row", row }));
+      if (select) {
+        traceButton.addEventListener("click", (event) => {
+          event.stopPropagation();
+          select();
+        });
+      } else {
+        traceButton.addEventListener("click", () => onTrace({ kind: "row", row }));
+      }
       order.replaceChildren(traceButton);
     }
     order.title =
@@ -232,6 +302,7 @@ export function renderQuantityTable(
         "btn btn-small btn-ghost quantity-order-trace",
       ) as HTMLButtonElement;
       traceButton.type = "button";
+      traceButton.dataset.quantityTrace = "typeTotal";
       traceButton.textContent = totalOrder.textContent ?? "";
       traceButton.setAttribute(
         "aria-label",

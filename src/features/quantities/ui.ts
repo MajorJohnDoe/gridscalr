@@ -9,10 +9,12 @@ import {
   quantityFiltersFor,
   resolveQuantitySummary,
   takeoffExcludedNoticeCount,
+  type QuantityRowSelection,
   type QuantityTraceRequest,
 } from "./model";
 import type { QuantityFilters } from "../../model/quantity";
 import { renderQuantityKpis, renderQuantityTable } from "./summary";
+import { captureTable, restoreTable } from "./tableFocus";
 import {
   quantityPanelState,
   resetQuantityPanelFilters,
@@ -203,18 +205,16 @@ function renderQuantitiesBody(body: HTMLElement): void {
   const project = store.project;
   if (!project) return;
   sanitizeQuantityPanelFilters(state, project);
+  const captured = captureTable(body, state.activeRail);
   clear(body);
   const rail = state.activeRail;
   if (rail) clear(rail);
   const summary = currentSummary();
   if (!summary) return;
   const panel = el("div", "quantity-panel");
+  const filters = quantityFiltersFor(currentPageId(project, store.ui.page), state);
   const onTrace = state.onTraceQuantity
-    ? (request: QuantityTraceRequest) =>
-        state.onTraceQuantity?.(
-          request,
-          quantityFiltersFor(currentPageId(project, store.ui.page), state),
-        )
+    ? (request: QuantityTraceRequest) => state.onTraceQuantity?.(request, filters)
     : undefined;
   const notice = renderNotice(summary);
   panel.append(renderQuantityKpis(summary, onTrace));
@@ -229,9 +229,11 @@ function renderQuantitiesBody(body: HTMLElement): void {
   tableWrap.tabIndex = 0;
   tableWrap.setAttribute("role", "region");
   tableWrap.setAttribute("aria-label", t("quantity.tableRegionLabel"));
-  tableWrap.append(renderQuantityTable(summary, onTrace));
+  tableWrap.append(renderQuantityTable(summary, onTrace, state.rowSelection ?? undefined));
   panel.append(tableWrap);
   body.append(panel);
+  restoreTable(body, captured);
+  state.onSummaryRendered?.(summary, filters);
 }
 
 export interface QuantitiesMountOptions {
@@ -241,6 +243,15 @@ export interface QuantitiesMountOptions {
   onTraceQuantity?: (request: QuantityTraceRequest, filters: QuantityFilters) => void;
   /** Optional rail mount: filters render there and the panel keeps KPIs, notices and table. */
   rail?: HTMLElement;
+  /** Called after every rendered summary with the exact filters that produced it. */
+  onSummaryRendered?: (summary: QuantitySummary, filters: QuantityFilters) => void;
+  /** Workspace row selection/trace hooks; legacy inline mounts leave this unset. */
+  rowSelection?: QuantityRowSelection;
+}
+
+/** Re-renders the mounted panel in place (session filter reset / restore refresh). */
+export function refreshQuantitiesPanel(): void {
+  if (state.activeContainer) renderQuantitiesBody(state.activeContainer);
 }
 
 export function unmountQuantities(): void {
@@ -249,6 +260,8 @@ export function unmountQuantities(): void {
   state.activeRail = null;
   state.onShowTakeoffExcluded = null;
   state.onTraceQuantity = null;
+  state.onSummaryRendered = null;
+  state.rowSelection = null;
 }
 
 export function mountQuantities(
@@ -268,5 +281,7 @@ export function mountQuantities(
   state.activeRail = nextRail;
   state.onShowTakeoffExcluded = options.onShowTakeoffExcluded ?? null;
   state.onTraceQuantity = options.onTraceQuantity ?? null;
+  state.onSummaryRendered = options.onSummaryRendered ?? null;
+  state.rowSelection = options.rowSelection ?? null;
   renderQuantitiesBody(container);
 }

@@ -72,7 +72,7 @@ afterEach(async () => {
 });
 
 describe("takeoff workspace Beställning", () => {
-  it("mounts the existing quantities panel, summary, notices and no trace controls", () => {
+  it("mounts the existing quantities panel, summary, notices and trace inspector", () => {
     store.setProject(makeOrderProject(), null);
     mounted = mountWorkspace();
     expect(openTakeoffWorkspace({ view: "order" })).toBe(true);
@@ -96,12 +96,17 @@ describe("takeoff workspace Beställning", () => {
     expect(center().querySelector(".quantity-filters")).toBeNull();
     expect(center().querySelector(".quantity-notice")).toBeTruthy();
     expect(center().querySelector(".quantity-table")).toBeTruthy();
-    // The trace inspector belongs to L4b1b and stays hidden/empty; no trace buttons.
+    // The right inspector shows the truthful empty trace state until a row is selected.
     const inspector = view().querySelector<HTMLElement>('[data-tws-mount="order-inspector"]')!;
-    expect(inspector.hidden).toBe(true);
-    expect(inspector.childElementCount).toBe(0);
-    expect(view().querySelector(".quantity-kpi-trace, .quantity-order-trace")).toBeNull();
-    expect(view().querySelector(".quantity-table tbody button")).toBeNull();
+    expect(inspector.hidden).toBe(false);
+    const region = inspector.querySelector<HTMLElement>(".takeoff-trace-region")!;
+    expect(region).toBeTruthy();
+    expect(region.getAttribute("aria-live")).toBe("polite");
+    expect(region.textContent).toContain(t("takeoffWorkspace.order.inspector.emptyNoRow"));
+    expect(view().querySelectorAll(".quantity-kpi-trace")).toHaveLength(4);
+    expect(view().querySelectorAll(".quantity-order-trace").length).toBeGreaterThan(0);
+    expect(rows().every((row) => row.getAttribute("aria-selected") === "false")).toBe(true);
+    expect(rows().every((row) => row.tabIndex === 0)).toBe(true);
     expect(kpis()).toHaveLength(4);
     expect([kpiText(0), kpiText(1), kpiText(2), kpiText(3)]).toEqual(["1m²", "1m²", "2", "1m"]);
     expect(rows()).toHaveLength(2);

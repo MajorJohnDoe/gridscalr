@@ -4,10 +4,11 @@ import {
   emptyQuantitySummaryCache,
   sanitizeFilters,
   type QuantityFilterState,
+  type QuantityRowSelection,
   type QuantitySummaryCache,
   type QuantityTraceRequest,
 } from "./model";
-import type { QuantityFilters } from "../../model/quantity";
+import type { QuantityFilters, QuantitySummary } from "../../model/quantity";
 
 /** The panel's single mutable session state: filters, cache and mount points. */
 export interface QuantityPanelState extends QuantityFilterState {
@@ -20,6 +21,10 @@ export interface QuantityPanelState extends QuantityFilterState {
   onShowTakeoffExcluded: (() => void) | null;
   /** Host trace callback with the filters that produced the clicked number. */
   onTraceQuantity: ((request: QuantityTraceRequest, filters: QuantityFilters) => void) | null;
+  /** Host hook after each rendered summary (workspace inspector sync). */
+  onSummaryRendered: ((summary: QuantitySummary, filters: QuantityFilters) => void) | null;
+  /** Workspace-only selectable rows; legacy mounts leave it null. */
+  rowSelection: QuantityRowSelection | null;
 }
 
 export function createQuantityPanelState(): QuantityPanelState {
@@ -31,6 +36,8 @@ export function createQuantityPanelState(): QuantityPanelState {
     activeRail: null,
     onShowTakeoffExcluded: null,
     onTraceQuantity: null,
+    onSummaryRendered: null,
+    rowSelection: null,
   };
 }
 
