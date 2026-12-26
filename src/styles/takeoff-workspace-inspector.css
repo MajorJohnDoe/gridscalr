@@ -1,0 +1,281 @@
+/*
+ * Radens underlag inspector for Mängdscheman (L4a2c2a). Structure and
+ * semantics match the approved prototype; semantic tokens only, no palette.
+ */
+.tws-sched-inspector .insp-overline {
+  margin-bottom: 5px;
+  color: var(--dialog-text-3);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.tws-sched-inspector .insp-title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+.tws-sched-inspector .insp-title-row h3 {
+  margin: 0;
+  min-width: 0;
+  color: var(--dialog-text);
+  font-size: 13.5px;
+  font-weight: 650;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.tws-sched-inspector .insp-title-row .d-pill {
+  flex: 0 0 auto;
+  margin-top: 2px;
+}
+.tws-sched-inspector .insp-sub {
+  margin: 5px 0 0;
+  color: var(--dialog-text-3);
+  font-size: 10.5px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.tws-sched-inspector .tws-underlag-notice {
+  margin-top: 8px;
+  padding: 8px 9px;
+  font-size: 10.5px;
+}
+.tws-sched-inspector .tws-underlag-notice-icon {
+  flex: none;
+  display: inline-flex;
+  margin-top: 1px;
+  color: var(--dialog-accent);
+}
+.tws-sched-inspector .tws-underlag-notice.is-warn .tws-underlag-notice-icon {
+  color: var(--dialog-warn);
+}
+.tws-sched-inspector .tws-underlag-notice-icon .icon {
+  width: 14px;
+  height: 14px;
+}
+.tws-sched-inspector .tws-underlag-notice-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.tws-sched-inspector .insp-card {
+  margin-top: 10px;
+  padding: 9px 10px;
+  border: 1px solid var(--dialog-border);
+  border-radius: var(--radius-card);
+  background: var(--dialog-panel);
+}
+.tws-sched-inspector .kv {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  gap: 5px 8px;
+  margin: 0;
+  font-size: 11px;
+}
+.tws-sched-inspector .kv dt {
+  color: var(--dialog-text-3);
+}
+.tws-sched-inspector .kv dd {
+  margin: 0;
+  color: var(--dialog-text-2);
+  overflow-wrap: anywhere;
+}
+.tws-sched-inspector .kv dd.is-invalid {
+  color: var(--dialog-danger);
+}
+.tws-sched-inspector .insp-section {
+  margin-top: 14px;
+}
+.tws-sched-inspector .insp-section-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+  color: var(--dialog-text-3);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.tws-sched-inspector .insp-section-title .count {
+  padding: 0 5px;
+  border: 1px solid var(--dialog-border);
+  border-radius: var(--radius-pill);
+  background: var(--dialog-inset);
+  color: var(--dialog-text-3);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.tws-sched-inspector .tws-underlag-none {
+  margin: 0;
+  color: var(--dialog-text-3);
+  font-size: 10.5px;
+  line-height: 1.45;
+}
+.tws-sched-inspector .tws-underlag-entries,
+.tws-sched-inspector .tws-underlag-excluded-list,
+.tws-sched-inspector .tws-underlag-space-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tws-sched-inspector .tws-underlag-entry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 8px;
+  min-width: 0;
+  padding: 5px 8px;
+  border: 1px solid var(--dialog-border);
+  border-radius: var(--radius-control);
+  background: var(--dialog-inset);
+  font-size: 10.5px;
+}
+.tws-sched-inspector .tws-underlag-entry.is-manual {
+  border-color: var(--dialog-accent-line);
+  background: var(--dialog-accent-soft);
+}
+.tws-sched-inspector .tws-underlag-entry-label {
+  min-width: 0;
+  color: var(--dialog-text-2);
+  overflow-wrap: anywhere;
+}
+.tws-sched-inspector .tws-underlag-entry-value {
+  flex: 0 0 auto;
+  margin-left: auto;
+  color: var(--dialog-text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.tws-sched-inspector .tws-underlag-scope {
+  margin-top: 8px;
+  padding: 8px 9px;
+  border: 1px solid var(--dialog-border);
+  border-radius: var(--radius-card);
+  background: var(--dialog-panel);
+}
+.tws-sched-inspector .tws-underlag-scope[data-scope="schedule"] {
+  background: var(--dialog-inset);
+}
+.tws-sched-inspector .tws-underlag-scope-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+}
+.tws-sched-inspector .tws-underlag-scope-title {
+  color: var(--dialog-text);
+  font-size: 11px;
+  font-weight: 650;
+}
+.tws-sched-inspector .tws-underlag-scope-count {
+  color: var(--dialog-text-3);
+  font-size: 10px;
+}
+.tws-sched-inspector .tws-underlag-scope-hint {
+  margin: 3px 0 0;
+  color: var(--dialog-text-3);
+  font-size: 10px;
+  line-height: 1.4;
+}
+.tws-sched-inspector .tws-underlag-scope > .tws-underlag-none,
+.tws-sched-inspector .tws-underlag-scope > .tws-underlag-excluded-list {
+  margin-top: 6px;
+}
+.tws-sched-inspector .tws-underlag-excluded-group {
+  min-width: 0;
+}
+.tws-sched-inspector .tws-underlag-group-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+.tws-sched-inspector .tws-underlag-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  border: 1px solid var(--dialog-warn-line);
+  border-radius: var(--radius-control);
+  background: var(--dialog-warn-soft);
+  color: var(--dialog-warn);
+  font-size: 10px;
+}
+.tws-sched-inspector .tws-underlag-chip-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.tws-sched-inspector .tws-underlag-group-count {
+  color: var(--dialog-text-2);
+  font-size: 10.5px;
+}
+.tws-sched-inspector .tws-underlag-group-samples {
+  margin: 2px 0 0;
+  color: var(--dialog-text-3);
+  font-size: 10px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.tws-sched-inspector .tws-underlag-space-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+.tws-sched-inspector .tws-underlag-space-value {
+  color: var(--dialog-text);
+  font-size: 15px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.tws-sched-inspector .tws-underlag-space-source {
+  flex: 0 0 auto;
+}
+.tws-sched-inspector .tws-underlag-space-warning {
+  margin: 6px 0 0;
+  color: var(--dialog-warn);
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+.tws-sched-inspector .tws-underlag-space-lines {
+  margin-top: 6px;
+  gap: 3px;
+}
+.tws-sched-inspector .tws-underlag-space-line {
+  color: var(--dialog-text-2);
+  font-size: 10.5px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.tws-sched-inspector .insp-footnote {
+  margin: 12px 0 0;
+  color: var(--dialog-text-3);
+  font-size: 10px;
+  line-height: 1.45;
+}
+.tws-sched-inspector .insp-empty {
+  margin-top: 12px;
+  padding: 18px 12px;
+  border: 1px dashed var(--dialog-border-strong);
+  border-radius: var(--radius-card);
+  color: var(--dialog-text-3);
+  font-size: 10.5px;
+  line-height: 1.5;
+  text-align: center;
+}
+@media (max-width: 1439px) {
+  .tws-sched-inspector .kv {
+    grid-template-columns: 78px minmax(0, 1fr);
+  }
+}
