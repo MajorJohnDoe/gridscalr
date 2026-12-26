@@ -204,9 +204,297 @@
   margin-top: 8px;
 }
 
+/* ---------- Utrymmen workspace (L4b2a): tree rail + form center ---------- */
+.tws .tws-view.tws-view-spaces {
+  grid-template-columns: 284px minmax(0, 1fr);
+}
+.tws .tws-view-spaces > .tws-rail {
+  display: block;
+  overflow: hidden;
+  border-right: 1px solid var(--dialog-border);
+  background: var(--dialog-side);
+}
+.tws .tws-view-spaces > .tws-inspector {
+  display: none;
+}
+.tws-spaces-rail-pad {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tws-spaces-title-row {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+.tws-spaces-title-row .spaces-add {
+  margin-left: auto;
+  height: 26px;
+  padding: 0 8px;
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+.tws-spaces-search {
+  flex: 0 0 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.tws-spaces-search .d-input {
+  width: 100%;
+  min-width: 0;
+}
+.tws-spaces-search .rail-search-icon {
+  display: inline-flex;
+  color: var(--dialog-text-3);
+}
+.tws-spaces-room-text-host[hidden] {
+  display: none;
+}
+.tws-spaces-room-text-host .spaces-room-text {
+  width: 100%;
+  justify-content: center;
+  white-space: normal;
+  min-height: 26px;
+}
+.tws-spaces-tree-host {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  min-width: 0;
+}
+.tws-space-tree {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.tws-space-item {
+  min-width: 0;
+  border-radius: var(--radius-control);
+}
+.tws-space-item:focus-visible {
+  outline: 2px solid var(--dialog-accent);
+  outline-offset: -2px;
+}
+.tws-space-tree-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: 28px;
+  padding-left: calc(2px + var(--space-depth, 0) * 13px);
+  border-radius: var(--radius-control);
+}
+.tws-space-item:hover .tws-space-tree-row {
+  background: var(--dialog-hover);
+}
+.tws-space-item.is-active .tws-space-tree-row {
+  background: var(--dialog-accent-soft);
+  box-shadow: inset 2px 0 0 var(--dialog-accent);
+}
+.tws-space-item.is-draft .tws-space-tree-row {
+  border: 1px dashed var(--dialog-border-strong);
+}
+.tws-space-toggle,
+.tws-space-toggle-static {
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  display: inline-grid;
+  place-items: center;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--dialog-text-3);
+}
+.tws-space-toggle {
+  cursor: pointer;
+}
+.tws-space-toggle:hover {
+  color: var(--dialog-text);
+}
+.tws-space-main {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 24px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 4px;
+  border: 0;
+  background: transparent;
+  color: var(--dialog-text-2);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.tws-space-main:hover {
+  color: var(--dialog-text);
+}
+.tws-space-kind-icon {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  color: var(--dialog-text-3);
+}
+.tws-space-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.tws-space-item.is-active .tws-space-label {
+  color: var(--dialog-text);
+}
+.tws-space-number {
+  flex: none;
+  color: var(--dialog-text-3);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.tws-space-meta {
+  flex: none;
+  margin-left: 2px;
+  color: var(--dialog-text-3);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.tws-space-meta.is-warn {
+  color: var(--dialog-warn);
+}
+.tws-space-row-actions {
+  flex: none;
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 1px;
+}
+.tws-space-row-actions .d-iconbtn {
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0;
+}
+.tws-space-row-actions .space-link-action.is-prominent {
+  background: var(--dialog-accent-soft);
+  color: var(--dialog-accent);
+}
+.tws-spaces-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 10px 6px;
+  color: var(--dialog-text-3);
+  font-size: 10.5px;
+  line-height: 1.45;
+}
+.tws-spaces-empty .d-empty-inline {
+  margin: 0;
+}
+.tws-spaces-center .tws-viewbar {
+  padding-bottom: 4px;
+}
+.tws-spaces-center .tws-spaces-host {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  padding: 0 16px 16px;
+}
+.tws-space-form-wrap {
+  width: min(980px, 100%);
+  min-width: 0;
+  padding-top: 4px;
+}
+.tws-space-draft-note {
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--dialog-accent-line);
+  border-radius: var(--radius-card);
+  background: var(--dialog-accent-soft);
+  color: var(--dialog-text-2);
+  font-size: 11px;
+  line-height: 1.45;
+}
+.tws-space-form-wrap .spaces-form {
+  margin: 0;
+}
+.tws-space-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.tws-space-empty {
+  width: min(440px, 100%);
+  margin: 32px auto 0;
+  padding: 20px 16px;
+  border: 1px dashed var(--dialog-border-strong);
+  border-radius: var(--radius-card);
+  background: var(--dialog-panel);
+  color: var(--dialog-text-2);
+  text-align: center;
+}
+.tws-space-empty-title {
+  margin: 0 0 6px;
+  color: var(--dialog-text);
+  font-size: 13px;
+  font-weight: 650;
+}
+.tws-space-empty-hint {
+  margin: 0 0 12px;
+  color: var(--dialog-text-3);
+  font-size: 11px;
+  line-height: 1.45;
+}
+.tws-space-confirm-slot {
+  padding: 4px 16px 0;
+}
+.tws-space-confirm-slot[hidden] {
+  display: none;
+}
+.tws-space-confirm {
+  margin: 0;
+}
+.tws-space-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+@media (max-width: 1439px) {
+  .tws .tws-view.tws-view-spaces {
+    grid-template-columns: 220px minmax(0, 1fr);
+  }
+}
+@media (max-width: 1199px) {
+  .tws .tws-view.tws-view-spaces {
+    grid-template-columns: 220px minmax(0, 1fr);
+  }
+  .tws-spaces-center .tws-spaces-host {
+    padding: 0 12px 12px;
+  }
+  .tws-space-meta {
+    display: none;
+  }
+}
 @media (pointer: coarse) {
-  .tws .space-row-actions .d-link,
-  .tws .space-row-actions .d-iconbtn {
+  .tws-space-main,
+  .tws-space-toggle,
+  .tws-space-row-actions .d-iconbtn {
     min-width: 24px;
     min-height: 24px;
   }

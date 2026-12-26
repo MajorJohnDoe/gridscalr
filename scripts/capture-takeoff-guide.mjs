@@ -326,6 +326,13 @@ async function main() {
   logStep("mangd order", await textOf(workspace));
   await shot("11-mangd-order.png", workspace);
 
+  await selectWorkspaceTab(workspace, "spaces");
+  await page.waitForTimeout(400);
+  logStep("mangd spaces", await textOf(workspace));
+  await shot("34-mangd-spaces.png", workspace);
+  await selectWorkspaceTab(workspace, "order");
+  await page.waitForTimeout(350);
+
   // Trace the roomless Floor row: its excluded group shows the reasons.
   const orderTraceButtons = workspace.locator("#tws-view-order .quantity-order-trace");
   const floorTraceIndex = await orderTraceButtons.evaluateAll((buttons) => {

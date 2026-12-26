@@ -121,6 +121,8 @@ export function createSpacesHarness() {
     [...view().querySelectorAll<HTMLElement>(".space-row")].find(
       (row) => row.querySelector(".space-name")?.textContent === name,
     );
+  const roomTextButton = () =>
+    view().querySelector<HTMLButtonElement>(".spaces-room-text") ?? undefined;
   return {
     get mounted() {
       return current();
@@ -129,6 +131,7 @@ export function createSpacesHarness() {
     searchInput,
     labelled,
     rowFor,
+    roomTextButton,
     open(hostActions: Parameters<typeof mountWorkspace>[0] = {}) {
       mounted = mountWorkspace(hostActions);
       expect(openTakeoffWorkspace({ view: "spaces" })).toBe(true);

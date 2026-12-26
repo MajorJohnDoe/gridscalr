@@ -1,11 +1,14 @@
 import { t } from "../../../i18n";
-import type { PageId } from "../../../model/types";
 import { clear, el } from "../../../ui/dom";
-import { createSpacesRegister } from "../../spaces";
+import { createSpacesController, type SpacesController } from "../controllerSpaces";
 import type { TakeoffWorkspaceTarget } from "../model/navigation";
+import { createSpacesCenter } from "./spacesCenter";
+import { createSpacesRail } from "./spacesRail";
+
+/** Utrymmen view of the takeoff workspace: tree rail, production form center, hidden inspector. */
 
 export interface SpacesViewOptions {
-  navigateToItem?: (pageId: PageId, layerId: string, itemId: string) => void;
+  navigateToItem?: (pageId: string, layerId: string, itemId: string) => void;
   reasonId?: string;
 }
 export interface SpacesRenderState {
@@ -17,6 +20,7 @@ export interface SpacesView {
   render: (state: SpacesRenderState) => void;
   dispose: () => void;
 }
+
 export function createSpacesView(options: SpacesViewOptions = {}): SpacesView {
   const panel = el("section", "tws-view tws-view-spaces") as HTMLElement;
   panel.id = "tws-view-spaces";
@@ -26,50 +30,65 @@ export function createSpacesView(options: SpacesViewOptions = {}): SpacesView {
   panel.tabIndex = 0;
   panel.hidden = true;
 
-  const label = t("takeoffWorkspace.tab.spaces");
-  const rail = el("aside", "tws-rail");
-  rail.setAttribute("aria-label", t("takeoffWorkspace.railAria", { view: label }));
-  rail.dataset.twsMount = "spaces-rail";
-  rail.hidden = true;
-
-  const center = el("div", "tws-center tws-spaces-center");
-  center.dataset.twsMount = "spaces-center";
-  const viewbar = el("div", "tws-viewbar");
-  const heading = el("h2", "tws-viewbar-title", label);
-  heading.id = "tws-heading-spaces";
-  heading.dataset.twsViewHeading = "spaces";
-  heading.tabIndex = -1;
-  viewbar.append(heading);
-
-  const host = el("div", "tws-spaces-host");
-  const register = createSpacesRegister({
-    reasonId: options.reasonId,
-    onReveal: (measurement) => {
-      options.navigateToItem?.(measurement.pageId, measurement.layerId, measurement.itemId);
-    },
+  let controller: SpacesController | null = null;
+  const rail = createSpacesRail({
+    onSearch: (query) => controller?.setSearch(query),
+    onNewSpace: () => controller?.newSpace(),
+    onRoomText: () => controller?.roomText(),
+    onClearSearch: () => controller?.clearSearch(),
+    onSelectSpace: (spaceId) => controller?.selectSpace(spaceId),
+    onToggleExpanded: (spaceId) => controller?.toggleExpanded(spaceId),
+    onMoveSpace: (spaceId, direction) => controller?.moveSpace(spaceId, direction),
+    onRevealSpace: (measurement) => controller?.revealMeasurement(measurement),
+    onLinkSelected: (space) => controller?.linkSelected(space),
+    onUnlinkSelected: (space) => controller?.unlinkSelected(space),
+    onRequestDelete: (spaceId) => controller?.requestDelete(spaceId),
   });
-  host.append(register.root);
-  center.append(viewbar, host);
+  const center = createSpacesCenter({
+    onNewSpace: () => controller?.newSpace(),
+    onSave: (draft) => controller?.saveDraft(draft) ?? { applied: false, problems: [] },
+    onSaved: () => controller?.saved(),
+    onCancel: () => controller?.cancelForm(),
+    onRequestDelete: (spaceId) => controller?.requestDelete(spaceId),
+    onConfirmDelete: (space) => controller?.confirmDelete(space),
+    onCancelDelete: (spaceId) => controller?.cancelDelete(spaceId),
+  });
 
   const inspector = el("aside", "tws-inspector");
-  inspector.setAttribute("aria-label", t("takeoffWorkspace.inspectorAria", { view: label }));
+  inspector.setAttribute(
+    "aria-label",
+    t("takeoffWorkspace.inspectorAria", { view: t("takeoffWorkspace.tab.spaces") }),
+  );
   inspector.dataset.twsMount = "spaces-inspector";
   inspector.hidden = true;
-  panel.append(rail, center, inspector);
+  panel.append(rail.element, center.element, inspector);
 
-  let disposed = false;
+  controller = createSpacesController(
+    {
+      renderRail: (state) => rail.render(state),
+      renderForm: (state) => center.renderForm(state),
+      renderConfirm: (state, focus) => center.renderConfirm(state, focus),
+      focusRow: (spaceId, part) => rail.focusSpace(spaceId, part),
+      scrollRow: (spaceId) => rail.scrollToSpace(spaceId),
+      focusSearch: () => rail.focusSearch(),
+      focusName: () => {
+        center.focusName();
+      },
+      focusHeading: () => center.heading.focus({ preventScroll: true }),
+      announce: (text) => center.announce(text),
+    },
+    {
+      ...(options.navigateToItem ? { navigateToItem: options.navigateToItem } : {}),
+      ...(options.reasonId ? { reasonId: options.reasonId } : {}),
+    },
+  );
+
   return {
     panel,
-    render: (state) => {
-      if (disposed || !state.active) return;
-      if (state.target?.view === "spaces" && state.target.focusId) {
-        register.reveal(state.target.focusId);
-      }
-    },
+    render: (state) => controller?.render(state),
     dispose: () => {
-      if (disposed) return;
-      disposed = true;
-      register.dispose();
+      controller?.dispose();
+      controller = null;
       clear(panel);
     },
   };

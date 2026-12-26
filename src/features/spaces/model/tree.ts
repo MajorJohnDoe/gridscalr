@@ -112,7 +112,10 @@ export function moveSpace(spaces: Space[], spaceId: string, direction: -1 | 1): 
   const neighbourIndex = spaces.findIndex((space) => space.id === neighbour.id);
   if (neighbourIndex < 0) return false;
   const [record] = spaces.splice(index, 1);
-  spaces.splice(neighbourIndex > index ? neighbourIndex - 1 : neighbourIndex, 0, record);
+  // After removing `record`, the neighbour sits at neighbourIndex when it was
+  // before `record` and at neighbourIndex - 1 when it was after; inserting at
+  // neighbourIndex therefore lands before it on -1 and after it on +1.
+  spaces.splice(neighbourIndex, 0, record);
   return true;
 }
 
