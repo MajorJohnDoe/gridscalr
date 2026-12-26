@@ -145,7 +145,16 @@ describe("takeoff workspace Mängdscheman", () => {
     expect(text(".tws-sched-source")).toBe(measurements);
     expect(text(".tws-sched-meta")).toContain(t("takeoffWorkspace.schedules.rows", { count: 1 }));
     expect(text(".schedules-table thead")).toContain(t("schedules.field.label"));
-    view().querySelector<HTMLButtonElement>(".schedules-row-link")!.click();
+    expect(view().querySelector(".schedules-row-link")).toBeNull();
+    const wallRow = view().querySelector<HTMLElement>(
+      '.schedules-row[data-row-id="measurement:item_wall"]',
+    )!;
+    expect(wallRow.getAttribute("aria-selected")).toBe("true");
+    expect(wallRow.tabIndex).toBe(0);
+    wallRow.click();
+    expect(navigateToItem).not.toHaveBeenCalled();
+    expect(mounted.controller.session.selectedRowIds).toEqual(["measurement:item_wall"]);
+    wallRow.dispatchEvent(new MouseEvent("dblclick", { bubbles: true, cancelable: true }));
     expect(navigateToItem).toHaveBeenCalledWith(pageIdFor(1), layer.id, "item_wall");
     expect(mounted.host.hidden).toBe(true);
     expect(openTakeoffWorkspace()).toBe(true);
@@ -156,7 +165,13 @@ describe("takeoff workspace Mängdscheman", () => {
     expect(document.activeElement).toBe(rail()[1]);
     expect(heading()).toBe("Rooms");
     expect(text(".tws-sched-source")).toBe(spaces);
-    view().querySelector<HTMLButtonElement>(".schedules-row-link")!.click();
+    const spaceRow = view().querySelector<HTMLElement>(
+      '.schedules-row[data-row-id="space:space_room"]',
+    )!;
+    expect(spaceRow.getAttribute("aria-selected")).toBe("true");
+    spaceRow.click();
+    expect(goToPage).not.toHaveBeenCalled();
+    spaceRow.dispatchEvent(new MouseEvent("dblclick", { bubbles: true, cancelable: true }));
     expect(goToPage).toHaveBeenCalledWith(1);
     expect(mounted.host.hidden).toBe(true);
     expect(openTakeoffWorkspace()).toBe(true);
@@ -323,7 +338,11 @@ describe("takeoff workspace Mängdscheman", () => {
     rail()[1].click();
     expect(mounted.controller.session.selectedScheduleId).toBe("sched_other");
     expect(view().querySelector(".schedules-table")).toBeTruthy();
-    view().querySelector<HTMLButtonElement>(".schedules-row-link")!.click();
+    const row = view().querySelector<HTMLElement>(".schedules-row[data-row-id]")!;
+    row.click();
+    expect(navigateToItem).not.toHaveBeenCalled();
+    expect(mounted.controller.session.selectedRowIds).toEqual([row.dataset.rowId]);
+    row.dispatchEvent(new MouseEvent("dblclick", { bubbles: true, cancelable: true }));
     expect(navigateToItem).toHaveBeenCalled();
     expect(mounted.host.hidden).toBe(true);
     expect(openTakeoffWorkspace()).toBe(true);

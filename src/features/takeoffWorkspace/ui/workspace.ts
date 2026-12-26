@@ -57,6 +57,7 @@ export interface WorkspaceRenderState {
   section: TakeoffDefinitionsSection;
   readOnly: boolean;
   selectedScheduleId: string | null;
+  selectedRowId: string | null;
   scheduleRailSearch: string;
   scheduleViews: Readonly<Record<string, ScheduleViewState>>;
   collapsedGroups: Readonly<Record<string, readonly string[]>>;
@@ -141,6 +142,8 @@ export function createWorkspaceShell(callbacks: WorkspaceShellCallbacks): Worksp
       callbacks.onScheduleSessionChange({ type: "resetView", scheduleId }),
     onScheduleGroupToggle: (scheduleId, groupKey) =>
       callbacks.onScheduleSessionChange({ type: "toggleGroup", scheduleId, groupKey }),
+    onScheduleRowSelect: (scheduleId, rowId) =>
+      callbacks.onScheduleSessionChange({ type: "selectRow", scheduleId, rowId }),
     onRefresh: () => callbacks.onRefresh(),
     navigateToItem: callbacks.navigateToItem,
     goToPage: callbacks.goToPage,
@@ -286,6 +289,7 @@ export function createWorkspaceShell(callbacks: WorkspaceShellCallbacks): Worksp
     if (schedulesActive) {
       schedulesView.render({
         selectedScheduleId: state.selectedScheduleId,
+        selectedRowId: state.selectedRowId,
         readOnly: state.readOnly,
         scheduleRailSearch: state.scheduleRailSearch,
         scheduleViews: state.scheduleViews,

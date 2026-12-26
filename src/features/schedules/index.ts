@@ -37,6 +37,8 @@ export {
   tableWindow,
   toggleSummary,
 } from "./ui";
+export { settlePanelTable } from "./ui/panelTable";
+export type { PanelTableSettleOptions } from "./ui/panelTable";
 export type {
   DeleteScheduleOutcome,
   PanelTableOptions,

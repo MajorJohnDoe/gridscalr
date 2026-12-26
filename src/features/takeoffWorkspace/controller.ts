@@ -7,12 +7,12 @@ import {
   type TakeoffWorkspaceTargetInput,
   type TakeoffWorkspaceView,
 } from "./model/navigation";
+import { resolveTakeoffWorkspaceSessionSelection } from "./controllerSelection";
 import {
   applyTakeoffScheduleSessionChange,
   applyTakeoffWorkspaceTarget,
   cloneTakeoffWorkspaceSessionState,
   createTakeoffWorkspaceSessionState,
-  resolveTakeoffWorkspaceScheduleSelection,
   selectTakeoffWorkspaceSchedule,
   syncTakeoffWorkspaceSession,
   takeoffWorkspaceProjectIdentity,
@@ -248,6 +248,9 @@ class Controller implements TakeoffWorkspaceController {
     }
     this.syncState();
     this.state = applyTakeoffScheduleSessionChange(this.state, change);
+    // Row selection updates the table in place so its row DOM, scroll and
+    // double-click sequence stay intact; the session state is already updated.
+    if (change.type === "selectRow") return;
     if (this.opened && this.shell) this.render({ focus: "none" });
   }
 
@@ -256,18 +259,6 @@ class Controller implements TakeoffWorkspaceController {
     const project = store.project;
     if (project?.schedules.some((schedule) => schedule.id === target.focusId)) {
       this.state = selectTakeoffWorkspaceSchedule(this.state, target.focusId);
-    }
-  }
-
-  private resolveSelection(): void {
-    const project = store.project;
-    if (!project) return;
-    const resolved = resolveTakeoffWorkspaceScheduleSelection(
-      project.schedules,
-      this.state.selectedScheduleId,
-    );
-    if (resolved !== this.state.selectedScheduleId) {
-      this.state = selectTakeoffWorkspaceSchedule(this.state, resolved);
     }
   }
 
@@ -352,7 +343,7 @@ class Controller implements TakeoffWorkspaceController {
     const shell = this.shell;
     if (this.disposed || !store.project || !shell) return;
     this.syncState();
-    this.resolveSelection();
+    this.state = resolveTakeoffWorkspaceSessionSelection(this.state, store.project, store.revision);
     this.renderedReadOnly = store.readOnly;
     this.renderedRevision = store.revision;
     this.renderedPage = store.ui.page;
@@ -361,6 +352,7 @@ class Controller implements TakeoffWorkspaceController {
       section: this.state.definitionsSection,
       readOnly: store.readOnly,
       selectedScheduleId: this.state.selectedScheduleId,
+      selectedRowId: this.state.selectedRowIds[0] ?? null,
       scheduleRailSearch: this.state.scheduleRailSearch,
       scheduleViews: this.state.scheduleViews,
       collapsedGroups: this.state.collapsedGroups,

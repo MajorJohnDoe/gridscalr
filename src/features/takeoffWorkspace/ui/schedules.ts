@@ -3,16 +3,15 @@ import type { PageId, PageSize, Project, ScheduleDefinition } from "../../../mod
 import { t } from "../../../i18n";
 import { store } from "../../../state/store";
 import { clear, el } from "../../../ui/dom";
-import { icon } from "../../../ui/icons";
 import {
   cachedSchedule,
   findSchedule,
   navigateScheduleRow,
-  openScheduleBuilder,
   panelTable,
   resolveScheduleView,
   scheduleDisplayEntries,
   scheduleEmptyState,
+  settlePanelTable,
 } from "../../schedules";
 import { createSchedulesActions } from "./schedulesActions";
 import {
@@ -23,6 +22,8 @@ import {
 } from "./schedulesChrome";
 import { shouldOmitCategoryColumn } from "./schedulesColumns";
 import { renderSchedulesPreview } from "./schedulesPreview";
+import { createSchedulesRail } from "./schedulesRail";
+import { takeoffWorkspaceProjectIdentity } from "../model/session";
 
 /** Mängdscheman host: saved-schedule rail and selected live table. */
 export const NO_SCHEDULE_REASON_ID = "tws-schedules-empty-hint";
@@ -42,11 +43,13 @@ export interface SchedulesViewOptions extends SchedulesViewHost {
   onScheduleViewChange?: (scheduleId: string, view: ScheduleViewState) => void;
   onScheduleViewReset?: (scheduleId: string) => void;
   onScheduleGroupToggle?: (scheduleId: string, groupKey: string) => void;
+  onScheduleRowSelect?: (scheduleId: string, rowId: string) => void;
   onRefresh: () => void;
 }
 
 export interface SchedulesRenderState {
   selectedScheduleId: string | null;
+  selectedRowId?: string | null;
   readOnly: boolean;
   scheduleRailSearch?: string;
   scheduleViews?: Readonly<Record<string, ScheduleViewState>>;
@@ -63,8 +66,6 @@ export interface SchedulesView {
 export function createSchedulesView(options: SchedulesViewOptions): SchedulesView {
   let selectedId: string | null = null;
   let disposed = false;
-  let railSearch = "";
-  const railButtons = new Map<string, HTMLButtonElement>();
 
   const panel = el("section", "tws-view tws-view-schedules") as HTMLElement;
   panel.id = "tws-view-schedules";
@@ -75,59 +76,13 @@ export function createSchedulesView(options: SchedulesViewOptions): SchedulesVie
   panel.hidden = true;
   const viewLabel = t("takeoffWorkspace.tab.schedules");
 
-  const rail = el("aside", "tws-rail tws-sched-rail");
-  rail.dataset.twsMount = "schedules-rail";
-  rail.setAttribute("aria-label", t("takeoffWorkspace.railAria", { view: viewLabel }));
-  const pad = el("div", "rail-pad");
-  const railSearchWrap = el("div", "d-search rail-search tws-sched-rail-search");
-  const railSearchIcon = el("span", "rail-search-icon");
-  railSearchIcon.innerHTML = icon("search", 14);
-  const railSearchInput = el("input", "d-input") as HTMLInputElement;
-  railSearchInput.type = "search";
-  railSearchInput.id = "tws-sched-rail-search";
-  railSearchInput.placeholder = t("takeoffWorkspace.schedules.railSearch");
-  railSearchInput.setAttribute("aria-label", t("takeoffWorkspace.schedules.railSearchAria"));
-  railSearchInput.autocomplete = "off";
-  railSearchInput.addEventListener("input", () =>
-    options.onScheduleRailSearchChange?.(railSearchInput.value),
-  );
-  railSearchWrap.append(railSearchIcon, railSearchInput);
-  const titleRow = el("div", "rail-title-row");
-  const count = el("span", "d-pill tws-sched-count", "0");
-  const add = el(
-    "button",
-    "d-btn is-small is-primary rail-add-btn tws-sched-new",
-  ) as HTMLButtonElement;
-  add.type = "button";
-  add.id = "tws-sched-new";
-  add.dataset.twsAction = "new-schedule";
-  add.textContent = t("takeoffWorkspace.schedules.new");
-  add.title = t("takeoffWorkspace.schedules.newAria");
-  add.setAttribute("aria-label", t("takeoffWorkspace.schedules.new"));
-  add.addEventListener("click", () => {
-    if (store.readOnly) return;
-    void openScheduleBuilder().then(() => {
-      options.onRefresh();
-      if (add.isConnected && !add.disabled) add.focus({ preventScroll: true });
-    });
+  const rail = createSchedulesRail({
+    reasonId: options.reasonId,
+    onSelectSchedule: options.onSelectSchedule,
+    onScheduleRailSearchChange: options.onScheduleRailSearchChange,
+    onRefresh: options.onRefresh,
   });
-  titleRow.append(el("h2", "", viewLabel), count, add);
-  const list = el("div", "sched-list tws-sched-list");
-  const railEmpty = el(
-    "p",
-    "rail-note tws-sched-rail-empty",
-    t("takeoffWorkspace.schedules.railEmpty"),
-  );
-  railEmpty.hidden = true;
-  pad.append(
-    railSearchWrap,
-    titleRow,
-    list,
-    railEmpty,
-    el("div", "rail-spacer"),
-    el("p", "rail-note", t("takeoffWorkspace.schedules.railNote")),
-  );
-  rail.append(pad);
+  let renderedProjectIdentity: string | null = null;
 
   const center = el("div", "tws-center tws-sched-center");
   center.dataset.twsMount = "schedules-center";
@@ -145,17 +100,7 @@ export function createSchedulesView(options: SchedulesViewOptions): SchedulesVie
   const tableRegion = el("div", "tws-schedules-region");
   const foot = el("div", "schedules-foot tws-sched-foot");
 
-  const focusRailButton = (id: string): void => {
-    const target = railButtons.get(id);
-    if (!target || !target.isConnected || target.disabled) return;
-    target.focus({ preventScroll: true });
-  };
-  const focusSelectedRail = (): void => {
-    if (selectedId) focusRailButton(selectedId);
-    if (document.activeElement === document.body && add.isConnected && !add.disabled) {
-      add.focus({ preventScroll: true });
-    }
-  };
+  const focusSelectedRail = (): void => rail.focusSelected(selectedId);
 
   const actions = createSchedulesActions({
     goToPage: options.goToPage,
@@ -182,75 +127,7 @@ export function createSchedulesView(options: SchedulesViewOptions): SchedulesVie
   const inspector = el("aside", "tws-inspector tws-sched-inspector");
   inspector.dataset.twsMount = "schedules-inspector";
   inspector.setAttribute("aria-label", t("takeoffWorkspace.inspectorAria", { view: viewLabel }));
-  panel.append(rail, center, inspector);
-
-  const renderRail = (project: Project, readOnly: boolean, search: string): void => {
-    const schedules = project.schedules;
-    count.textContent = String(schedules.length);
-    add.disabled = readOnly;
-    if (readOnly) {
-      add.title = t("viewOnly.disabled");
-      add.setAttribute("aria-describedby", options.reasonId);
-    } else {
-      add.title = t("takeoffWorkspace.schedules.newAria");
-      add.removeAttribute("aria-describedby");
-    }
-    const active = document.activeElement;
-    const focusedId =
-      active instanceof HTMLElement && list.contains(active)
-        ? (active.dataset.scheduleId ?? null)
-        : null;
-    clear(list);
-    railButtons.clear();
-    const query = search.trim().toLocaleLowerCase();
-    let visibleCount = 0;
-    for (const entry of schedules) {
-      const result = cachedSchedule(store.revision, project, entry);
-      const label = scheduleSourceLabel(entry.source);
-      const metaText = `${label} · ${t("takeoffWorkspace.schedules.rows", { count: result.rowCount })}`;
-      if (
-        query &&
-        !entry.name.toLocaleLowerCase().includes(query) &&
-        !label.toLocaleLowerCase().includes(query) &&
-        !metaText.toLocaleLowerCase().includes(query)
-      ) {
-        continue;
-      }
-      visibleCount += 1;
-      const isActive = entry.id === selectedId;
-      const item = el(
-        "button",
-        `sched-item tws-sched-item${isActive ? " is-active" : ""}`,
-      ) as HTMLButtonElement;
-      item.type = "button";
-      item.dataset.scheduleId = entry.id;
-      item.dataset.twsTargetId = entry.id;
-      item.setAttribute("aria-pressed", String(isActive));
-      item.title = entry.name;
-      const mark = el("span", "sched-icon");
-      mark.innerHTML = icon(entry.source === "spaces" ? "shapes" : "schedule", 14);
-      const main = el("span", "sched-main");
-      main.append(el("span", "sched-name", entry.name), el("span", "sched-meta", metaText));
-      const pill = el(
-        "span",
-        `d-pill tws-sched-pill ${entry.source === "spaces" ? "is-local" : "is-accent"}`,
-        label,
-      );
-      item.append(mark, main, pill);
-      item.addEventListener("click", () => {
-        if (entry.id !== selectedId) options.onSelectSchedule(entry.id);
-        focusRailButton(entry.id);
-      });
-      list.append(item);
-      railButtons.set(entry.id, item);
-    }
-    railEmpty.textContent =
-      schedules.length === 0
-        ? t("takeoffWorkspace.schedules.railEmpty")
-        : t("takeoffWorkspace.schedules.railSearchEmpty");
-    railEmpty.hidden = schedules.length === 0 ? false : visibleCount > 0;
-    if (focusedId) focusRailButton(focusedId);
-  };
+  panel.append(rail.element, center, inspector);
 
   const renderCenter = (
     project: Project,
@@ -258,12 +135,25 @@ export function createSchedulesView(options: SchedulesViewOptions): SchedulesVie
     readOnly: boolean,
     views: Readonly<Record<string, ScheduleViewState>>,
     collapsedGroups: Readonly<Record<string, readonly string[]>>,
+    selectedRowId: string | null,
   ): void => {
+    const projectIdentity = takeoffWorkspaceProjectIdentity(project);
+    const sameProject = renderedProjectIdentity === projectIdentity;
+    renderedProjectIdentity = projectIdentity;
     const active = document.activeElement;
-    const focusedGroupKey =
-      active instanceof HTMLElement && tableRegion.contains(active)
-        ? (active.closest<HTMLElement>(".schedules-group-row")?.dataset.groupKey ?? null)
-        : null;
+    const tableHadFocus =
+      sameProject && active instanceof HTMLElement && tableRegion.contains(active);
+    const focusedGroupKey = tableHadFocus
+      ? (active.closest<HTMLElement>(".schedules-group-row")?.dataset.groupKey ?? null)
+      : null;
+    const focusedRowId = tableHadFocus
+      ? (active.closest<HTMLElement>(".schedules-row")?.dataset.rowId ?? null)
+      : null;
+    const previousTable = sameProject
+      ? tableRegion.querySelector<HTMLElement>(".schedules-table-wrap")
+      : null;
+    const previousScroll = previousTable?.scrollTop ?? 0;
+    const previousScrollLeft = previousTable?.scrollLeft ?? 0;
     clear(statusHost);
     clear(tableRegion);
     clear(foot);
@@ -304,6 +194,7 @@ export function createSchedulesView(options: SchedulesViewOptions): SchedulesVie
       );
     }
     const entries = scheduleDisplayEntries(result);
+    let tableWrap: HTMLElement | null = null;
     if (!entries.length) {
       const filterOrSearchActive =
         Object.keys(resolved.computeOptions.extra ?? {}).length > 0 ||
@@ -319,31 +210,26 @@ export function createSchedulesView(options: SchedulesViewOptions): SchedulesVie
     } else {
       const collapsed = new Set(collapsedGroups[schedule.id] ?? []);
       const collapsible = result.rowMode !== "grouped";
-      tableRegion.append(
-        panelTable({
-          columns: result.columns,
-          entries,
-          totals: result.totals,
-          rows: result.rows,
-          caption: schedule.name,
-          omitCategoryColumn: shouldOmitCategoryColumn(resolved),
-          collapsedGroups: collapsible ? (groupKey) => collapsed.has(groupKey) : undefined,
-          onToggleGroup: collapsible
-            ? (groupKey) => options.onScheduleGroupToggle?.(schedule.id, groupKey)
-            : undefined,
-          onNavigate: (row) =>
-            navigateScheduleRow(row, result.source, {
-              navigateToItem: options.navigateToItem,
-              goToPage: options.goToPage,
-            }),
-        }),
-      );
-      if (focusedGroupKey) {
-        const row = [...tableRegion.querySelectorAll<HTMLElement>(".schedules-group-row")].find(
-          (candidate) => candidate.dataset.groupKey === focusedGroupKey,
-        );
-        row?.querySelector<HTMLButtonElement>(".schedules-group-toggle")?.focus();
-      }
+      tableWrap = panelTable({
+        columns: result.columns,
+        entries,
+        totals: result.totals,
+        rows: result.rows,
+        caption: schedule.name,
+        omitCategoryColumn: shouldOmitCategoryColumn(resolved),
+        collapsedGroups: collapsible ? (groupKey) => collapsed.has(groupKey) : undefined,
+        onToggleGroup: collapsible
+          ? (groupKey) => options.onScheduleGroupToggle?.(schedule.id, groupKey)
+          : undefined,
+        selectedRowId,
+        onSelectRow: (row) => options.onScheduleRowSelect?.(schedule.id, row.rowId),
+        onActivateRow: (row) =>
+          navigateScheduleRow(row, result.source, {
+            navigateToItem: options.navigateToItem,
+            goToPage: options.goToPage,
+          }),
+      });
+      tableRegion.append(tableWrap);
     }
     foot.append(
       el("span", "schedules-foot-count", t("schedules.footer", { count: result.rowCount })),
@@ -352,6 +238,15 @@ export function createSchedulesView(options: SchedulesViewOptions): SchedulesVie
     if (result.problems.some((problem) => problem.code !== "missingName")) {
       foot.append(el("span", "schedules-foot-warning", t("schedules.invalidWarning")));
     }
+    if (tableWrap) {
+      settlePanelTable(tableWrap, {
+        scrollTop: previousScroll,
+        scrollLeft: previousScrollLeft,
+        focusedGroupKey,
+        focusedRowId,
+        fallbackRowId: selectedRowId,
+      });
+    }
   };
 
   const render = (state: SchedulesRenderState): void => {
@@ -359,10 +254,12 @@ export function createSchedulesView(options: SchedulesViewOptions): SchedulesVie
     const project = store.project;
     if (!project) return;
     selectedId = state.selectedScheduleId;
-    railSearch = state.scheduleRailSearch ?? "";
-    if (railSearchInput.value !== railSearch) railSearchInput.value = railSearch;
     const schedule = findSchedule(project, selectedId);
-    renderRail(project, state.readOnly, railSearch);
+    rail.render(project, {
+      selectedId,
+      readOnly: state.readOnly,
+      search: state.scheduleRailSearch ?? "",
+    });
     actions.sync({ schedule, readOnly: state.readOnly });
     renderCenter(
       project,
@@ -370,6 +267,7 @@ export function createSchedulesView(options: SchedulesViewOptions): SchedulesVie
       state.readOnly,
       state.scheduleViews ?? {},
       state.collapsedGroups ?? {},
+      state.selectedRowId ?? null,
     );
   };
 
@@ -379,7 +277,7 @@ export function createSchedulesView(options: SchedulesViewOptions): SchedulesVie
     render,
     dispose: () => {
       disposed = true;
-      railButtons.clear();
+      rail.dispose();
       toolbar.dispose();
       actions.sync({ schedule: undefined, readOnly: false });
       clear(panel);

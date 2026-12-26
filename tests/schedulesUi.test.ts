@@ -347,7 +347,9 @@ describe("summary panel compact dock", () => {
     store.setProject(project, null);
     const { container } = mountPanel();
 
-    const rows = [...container.querySelectorAll(".schedules-dock-table tbody tr.schedules-row")];
+    const rows = [
+      ...container.querySelectorAll<HTMLElement>(".schedules-dock-table tbody tr.schedules-row"),
+    ];
     expect(rows).toHaveLength(DOCK_PREVIEW_ROW_LIMIT);
     expect(container.querySelector(".schedules-dock-limit")?.textContent).toBe(
       t("schedules.dock.limited", { shown: DOCK_PREVIEW_ROW_LIMIT, total: 8 }),
@@ -356,6 +358,12 @@ describe("summary panel compact dock", () => {
     expect(container.querySelector(".schedules-row-link")).toBeNull();
     expect(container.querySelectorAll(".schedules-dock-table button")).toHaveLength(0);
     expect(rows[0].querySelector("button, a")).toBeNull();
+    for (const row of rows) {
+      expect(row.classList.contains("is-interactive")).toBe(false);
+      expect(row.getAttribute("tabindex")).toBeNull();
+      expect(row.getAttribute("aria-selected")).toBeNull();
+      expect(row.dataset.rowId).toBeUndefined();
+    }
     expect(container.querySelector(".schedules-dock-hint")?.textContent).toBe(
       t("schedules.dock.hint"),
     );
@@ -523,6 +531,11 @@ describe("live panel table", () => {
     const container = renderLiveTable(project, "sched_ui");
     const foot = container.querySelector(".schedules-foot-row");
     expect(foot?.textContent).toContain("Value (Sum): 1");
+    const row = container.querySelector<HTMLElement>(".schedules-row")!;
+    expect(row.classList.contains("is-interactive")).toBe(false);
+    expect(row.getAttribute("tabindex")).toBeNull();
+    expect(row.getAttribute("aria-selected")).toBeNull();
+    expect(container.querySelector(".schedules-row-link")).toBeNull();
   });
 
   it("keeps a total on the first visible column in the panel table foot line", () => {
@@ -696,6 +709,17 @@ describe("schedule builder", () => {
       t("schedules.builder.preview"),
     );
     expect(preview?.querySelector(".d-table-wrap .d-table.schedules-preview-table")).not.toBeNull();
+    const previewRows = [
+      ...preview!.querySelectorAll<HTMLElement>(".schedules-preview-table tbody .schedules-row"),
+    ];
+    expect(previewRows.length).toBeGreaterThan(0);
+    for (const row of previewRows) {
+      expect(row.classList.contains("is-interactive")).toBe(false);
+      expect(row.getAttribute("tabindex")).toBeNull();
+      expect(row.getAttribute("aria-selected")).toBeNull();
+      expect(row.dataset.rowId).toBeUndefined();
+      expect(row.querySelector("button, a")).toBeNull();
+    }
     button("Close", document.querySelector(".dlg")!)?.click();
     void done;
   });
