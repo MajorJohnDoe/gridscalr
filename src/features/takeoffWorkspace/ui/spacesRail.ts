@@ -57,34 +57,28 @@ export interface SpacesRail {
   scrollToSpace: (spaceId: string) => void;
 }
 
+/** Updates the reusable room-text control; returns whether it owned focus. */
 function renderRoomText(
   state: SpacesRailRenderState,
   host: HTMLElement,
-  callbacks: SpacesRailCallbacks,
-): void {
-  clear(host);
+  button: HTMLButtonElement,
+): boolean {
+  const wasFocused = host.contains(document.activeElement);
   const pending = roomTextCandidates(state.project).filter((candidate) => !candidate.existing);
   if (!pending.length) {
     host.hidden = true;
-    return;
+    clear(host);
+    return wasFocused;
   }
   host.hidden = false;
   const names = pending.map((candidate) => candidate.room).join(", ");
   const title = t("takeoffWorkspace.spaces.roomTextTitle", { names });
-  const button = el(
-    "button",
-    "d-btn is-small is-outline rail-action rail-room-text-btn spaces-room-text",
-  ) as HTMLButtonElement;
-  button.type = "button";
   button.title = title;
   button.innerHTML = `${icon("plus", 14)}<span>${t("spaces.roomTextAction")} (${pending.length})…</span>`;
-  button.addEventListener("click", () => {
-    if (button.disabled) return;
-    callbacks.onRoomText();
-  });
   applySpaceControlState(button, false, state.readOnly, state.reasonId);
   if (!state.readOnly) button.title = title;
-  host.append(button);
+  if (button.parentElement !== host) host.append(button);
+  return wasFocused;
 }
 
 export function createSpacesRail(callbacks: SpacesRailCallbacks): SpacesRail {
@@ -123,6 +117,15 @@ export function createSpacesRail(callbacks: SpacesRailCallbacks): SpacesRail {
   searchWrap.append(searchIcon, search);
 
   const roomTextHost = el("div", "tws-spaces-room-text-host");
+  const roomTextButton = el(
+    "button",
+    "d-btn is-small is-outline rail-action rail-room-text-btn spaces-room-text",
+  ) as HTMLButtonElement;
+  roomTextButton.type = "button";
+  roomTextButton.addEventListener("click", () => {
+    if (roomTextButton.disabled) return;
+    callbacks.onRoomText();
+  });
   const treeHost = el("div", "tws-spaces-tree-host");
   pad.append(
     titleRow,
@@ -145,7 +148,14 @@ export function createSpacesRail(callbacks: SpacesRailCallbacks): SpacesRail {
     count.textContent = String(state.project.spaces.length);
     applySpaceControlState(add, false, state.readOnly, state.reasonId);
     if (!state.readOnly) add.title = t("spaces.newSpace");
-    renderRoomText(state, roomTextHost, callbacks);
+    const roomTextWasFocused = renderRoomText(state, roomTextHost, roomTextButton);
+    if (roomTextWasFocused) {
+      if (!roomTextHost.hidden && !roomTextButton.disabled) {
+        roomTextButton.focus({ preventScroll: true });
+      } else {
+        (add.disabled ? search : add).focus({ preventScroll: true });
+      }
+    }
 
     clear(treeHost);
     const searching = Boolean(state.query.trim());

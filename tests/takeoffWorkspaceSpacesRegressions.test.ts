@@ -6,9 +6,14 @@ import {
   createSpacesSession,
   finishSavedSpace,
 } from "../src/features/takeoffWorkspace/controllerSpacesSession";
+import { t } from "../src/i18n";
+import { layersForKind } from "../src/model/layers";
 import { store } from "../src/state/store";
 import { tws } from "./helpers/takeoffWorkspace";
 import {
+  addArea,
+  addSpace,
+  baseProject,
   cleanupSpacesWorkspace,
   createSpacesHarness,
   expectUnchanged,
@@ -179,5 +184,68 @@ describe("takeoff workspace Utrymmen review regressions", () => {
     expect(h.rowFor("Kitchen")).toBeUndefined();
     expect(store.project!.spaces.some((space) => space.id === kitchen.id)).toBe(true);
     expectUnchanged(before);
+  });
+
+  it("updates an open delete confirmation on link/unlink without stealing focus", () => {
+    const { project, kitchen } = standardProject();
+    const area = addArea(project);
+    const layer = layersForKind(project, "measure")[0];
+    store.setProject(project, null);
+    h.open();
+    store.setSelection({ layerId: layer.id, itemId: area.id });
+    view().querySelector<HTMLButtonElement>(".tws-space-delete")!.click();
+    const confirmSlot = view().querySelector<HTMLElement>(".tws-space-confirm-slot")!;
+    expect(confirmSlot.querySelector(".inline-confirm-text")?.textContent).toBe(
+      t("spaces.deleteConfirm", { name: "Kitchen", count: 0 }),
+    );
+    const firstLink = view().querySelector<HTMLButtonElement>(
+      '[aria-label="Link selected measurement to Kitchen"]',
+    )!;
+    firstLink.focus();
+    firstLink.click();
+    expect(confirmSlot.querySelector(".inline-confirm-text")?.textContent).toBe(
+      t("spaces.deleteConfirm", { name: "Kitchen", count: 1 }),
+    );
+    const linked = view().querySelector<HTMLButtonElement>(
+      '[aria-label="Link selected measurement to Kitchen"]',
+    )!;
+    expect(document.activeElement).toBe(linked);
+    expect(confirmSlot.contains(document.activeElement)).toBe(false);
+    const unlink = view().querySelector<HTMLButtonElement>(
+      '[aria-label="Unlink the selected measurements from Kitchen"]',
+    )!;
+    unlink.focus();
+    unlink.click();
+    expect(confirmSlot.querySelector(".inline-confirm-text")?.textContent).toBe(
+      t("spaces.deleteConfirm", { name: "Kitchen", count: 0 }),
+    );
+    expect(document.activeElement).toBe(view().querySelector(`[data-space-id="${kitchen.id}"]`));
+    expect(confirmSlot.contains(document.activeElement)).toBe(false);
+  });
+
+  it("preserves room-text focus across undo rerenders and falls back when zero pending", () => {
+    const project = baseProject("project_room_focus");
+    addArea(project, { room: "Kitchen" });
+    addArea(project, { room: "Hall" });
+    store.setProject(project, null);
+    h.open();
+    store.mutate((current) => {
+      addSpace(current, "Attic", "building");
+    }, "change");
+    const button = h.roomTextButton()!;
+    expect(button.textContent).toBe(`${t("spaces.roomTextAction")} (2)…`);
+    button.focus();
+    expect(document.activeElement).toBe(button);
+    store.undo();
+    const afterUndo = h.roomTextButton()!;
+    expect(afterUndo.textContent).toBe(`${t("spaces.roomTextAction")} (2)…`);
+    expect(afterUndo).toBe(button);
+    expect(document.activeElement).toBe(afterUndo);
+    store.mutate((current) => {
+      addSpace(current, "Kitchen", "room");
+      addSpace(current, "Hall", "room");
+    }, "change");
+    expect(h.roomTextButton()).toBeUndefined();
+    expect(document.activeElement).toBe(view().querySelector(".spaces-add"));
   });
 });

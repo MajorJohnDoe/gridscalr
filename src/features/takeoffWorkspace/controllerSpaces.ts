@@ -278,11 +278,17 @@ export function createSpacesController(
     moveSpace: moveSpaceBy,
     linkSelected: (space) => {
       if (store.readOnly) return;
-      if (withSuppressed(() => linkSpaceSelection(space))) renderRail();
+      if (withSuppressed(() => linkSpaceSelection(space))) {
+        renderRail();
+        renderConfirm(false);
+      }
     },
     unlinkSelected: (space) => {
       if (store.readOnly) return;
-      if (withSuppressed(() => unlinkSpaceSelection(space))) renderRail();
+      if (withSuppressed(() => unlinkSpaceSelection(space))) {
+        renderRail();
+        renderConfirm(false);
+      }
     },
     revealMeasurement: (measurement) =>
       options.navigateToItem?.(measurement.pageId, measurement.layerId, measurement.itemId),
