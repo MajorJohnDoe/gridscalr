@@ -95,17 +95,36 @@ export function unlinkSpaceSelection(space: Space): boolean {
   toast(t("spaces.unlinkDone", { count: unlinked }), "success");
   return true;
 }
-export function saveSpaceDraft(draft: SpaceDraft): SpaceProblem[] {
+export interface SpaceDraftApplyResult {
+  problems: SpaceProblem[];
+  /** Created or updated space when the draft was applied. */
+  space?: Space;
+}
+
+/**
+ * Validates and applies one space draft in a single caller-owned mutation.
+ * An existing space is revalidated by stable id before anything is written, so
+ * a stale draft never adds an empty undo step or writes to a deleted entity.
+ */
+export function applySpaceDraft(draft: SpaceDraft): SpaceDraftApplyResult {
   const current = store.project;
-  if (!current) return [{ code: "spaceNotFound" }];
+  if (!current) return { problems: [{ code: "spaceNotFound" }] };
+  if (draft.id && !current.spaces.some((space) => space.id === draft.id)) {
+    return { problems: [{ code: "spaceNotFound" }] };
+  }
   // A rejected save must not create an undo step or mark the project dirty.
   const problems = validateSpaceDraft(current, draft);
-  if (problems.length) return problems;
+  if (problems.length) return { problems };
   let applied: SpaceProblem[] = [];
+  let space: Space | undefined;
   store.mutate((project) => {
-    applied = draft.id
-      ? updateSpace(project, draft).problems
-      : createSpace(project, draft).problems;
+    const result = draft.id ? updateSpace(project, draft) : createSpace(project, draft);
+    applied = result.problems;
+    space = result.space;
   }, "change");
-  return applied;
+  return { problems: applied, ...(space ? { space } : {}) };
+}
+
+export function saveSpaceDraft(draft: SpaceDraft): SpaceProblem[] {
+  return applySpaceDraft(draft).problems;
 }

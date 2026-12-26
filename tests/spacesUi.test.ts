@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createSpace, emptySpaceDraft, openSpacesDialog } from "../src/features/spaces";
+import {
+  applySpaceDraft,
+  createSpace,
+  emptySpaceDraft,
+  openSpacesDialog,
+  spaceDraftFor,
+} from "../src/features/spaces";
 import { createField as createCustomField, emptyFieldDraft } from "../src/features/fields";
 import {
   addItem,
@@ -659,6 +665,46 @@ describe("space register", () => {
 
     button("Close")?.click();
     await done;
+  });
+
+  it("applies a space draft in one mutation and refuses stale ids without writing", () => {
+    const project = makeProject();
+    const kitchen = addSpace(project, "Kitchen", "room");
+    store.setProject(project, null);
+
+    const revision = store.revision;
+    const created = applySpaceDraft({
+      ...emptySpaceDraft(project.spaces),
+      name: "Hall",
+      kind: "room",
+    });
+    expect(created.problems).toEqual([]);
+    expect(created.space).toMatchObject({ name: "Hall", kind: "room" });
+    expect(store.revision).toBe(revision + 1);
+
+    const updated = applySpaceDraft({ ...spaceDraftFor(kitchen), name: "Store" });
+    expect(updated.problems).toEqual([]);
+    expect(updated.space?.id).toBe(kitchen.id);
+    expect(
+      store.project?.spaces.some((space) => space.id === kitchen.id && space.name === "Store"),
+    ).toBe(true);
+    expect(store.revision).toBe(revision + 2);
+
+    const staleRevision = store.revision;
+    const stale = applySpaceDraft({
+      ...spaceDraftFor(kitchen),
+      id: "space_missing",
+      name: "Gone",
+    });
+    expect(stale).toEqual({ problems: [{ code: "spaceNotFound" }] });
+    expect(store.revision).toBe(staleRevision);
+
+    const invalid = applySpaceDraft({
+      ...emptySpaceDraft(store.project!.spaces),
+      name: " ",
+    });
+    expect(invalid.problems).toEqual([{ code: "missingSpaceName", property: "name" }]);
+    expect(store.revision).toBe(staleRevision);
   });
 
   it("disables mutations in read-only while keeping edit and reveal available", async () => {

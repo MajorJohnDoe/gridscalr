@@ -42,6 +42,19 @@ export {
   type LegacyTakeoffSettingsTarget,
 } from "./model/aliases";
 export {
+  defaultExpandedSpaceIds,
+  defaultSelectedSpaceId,
+  expandSpaceAncestors,
+  newSpaceDraftContext,
+  resolveSpaceSelection,
+  spaceMatchesQuery,
+  spaceParentIds,
+  spaceTreeAncestorIds,
+  visibleSpaceTree,
+  type TakeoffSpaceTreeOptions,
+  type TakeoffSpaceTreeRow,
+} from "./model/spaces";
+export {
   activeTakeoffWorkspaceTarget,
   applyTakeoffScheduleSessionChange,
   applyTakeoffWorkspaceTarget,

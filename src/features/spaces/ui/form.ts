@@ -59,7 +59,7 @@ export function spaceForm(options: SpaceFormOptions): HTMLElement {
   summary.hidden = true;
   wrap.append(
     el(
-      "h4",
+      "h3",
       "d-section-title field-form-title",
       editing ? t("spaces.editSpace") : t("spaces.newSpace"),
     ),
