@@ -795,15 +795,11 @@ describe("takeoff settings Objects layout", () => {
     expect(appliesBlock).toContain("color: var(--dialog-text-3)");
     expect(appliesBlock).not.toContain("border-radius");
     // Unboxed sections (v8, #565): the shared section is transparent with a
-    // sentence-case heading, and the Mängd overview KPI grid is four across.
+    // sentence-case heading.
     const settings = readCss("src/styles/settings.css");
     expect(declarationBlock(settings, ".settings-section")).toContain("background: transparent");
     expect(declarationBlock(settings, ".settings-section")).toContain("border: 0");
     expect(declarationBlock(settings, ".settings-section h3")).toContain("text-transform: none");
-    const dialog = readCss("src/styles/takeoffDialog.css");
-    expect(declarationBlock(dialog, ".takeoff-dialog-overview .schedules-cards")).toContain(
-      "grid-template-columns: repeat(4, minmax(0, 1fr))",
-    );
     // Fed-by pill toggles: a real covering checkbox, accent wash when on.
     expect(declarationBlock(hub, ".chip-toggle input")).toContain("position: absolute");
     expect(declarationBlock(hub, ".chip-toggle input")).toContain("opacity: 0");

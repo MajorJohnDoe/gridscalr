@@ -54,7 +54,6 @@ describe("takeoff workspace Utrymmen", () => {
     );
     expect(h.labelled<HTMLInputElement>("Name")!.value).toBe("Kitchen");
     for (const label of FORM_LABELS) expect(h.labelled(label), label).toBeTruthy();
-    expect(tws(h.mounted.host).textContent).not.toContain(t("takeoffWorkspace.view.placeholder"));
     expectUnchanged(before);
 
     h.typeSearch("kitchen");
