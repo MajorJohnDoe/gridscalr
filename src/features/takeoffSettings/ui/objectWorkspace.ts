@@ -19,8 +19,6 @@ export interface ObjectFilterValue {
 }
 
 export interface ObjectsSectionOptions {
-  /** Workspace mounts the prototype center chrome; dialogs keep their head. */
-  mode?: "dialog" | "workspace";
   focusControl?: string;
   /** Reveals a row and clears a blocking filter without opening its editor. */
   revealId?: string;
@@ -119,17 +117,8 @@ export function createObjectEmptyState(options: {
   return empty;
 }
 
-export function createObjectTableEmptyRow(message: string, columns: number): HTMLTableRowElement {
-  const row = el("tr", "takeoff-object-empty");
-  const cell = el("td", "", message);
-  cell.colSpan = columns;
-  row.append(cell);
-  return row;
-}
-
 export interface ObjectRowSelectionOptions {
   body: HTMLElement;
-  isWorkspace: boolean;
   initialId: string | null;
   exists: (id: string) => boolean;
   onChange: (id: string | null) => void;
@@ -168,33 +157,30 @@ export function createObjectRowSelection(options: ObjectRowSelectionOptions): Ob
     row?.focus({ preventScroll: true });
     row?.scrollIntoView?.({ block: "nearest" });
   };
-  if (options.isWorkspace) {
-    options.body.addEventListener("click", (event) => {
-      const target = event.target;
-      if (!(target instanceof Element)) return;
-      const row = target.closest<HTMLTableRowElement>("tr.takeoff-object-row");
-      const id = row?.dataset.objectId;
-      if (!row || !id || !options.body.contains(row)) return;
-      select(id, false);
-      if (!target.closest("button, input, select, textarea, a, label")) {
-        row.focus({ preventScroll: true });
-      }
-    });
-    options.body.addEventListener("keydown", (event) => {
-      if (event.key !== "Enter" && event.key !== " ") return;
-      const target = event.target;
-      if (!(target instanceof Element)) return;
-      const row = target.closest<HTMLTableRowElement>("tr.takeoff-object-row");
-      const id = row?.dataset.objectId;
-      if (!row || !id || target !== row) return;
-      event.preventDefault();
-      select(id, true);
-    });
-  }
+  options.body.addEventListener("click", (event) => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const row = target.closest<HTMLTableRowElement>("tr.takeoff-object-row");
+    const id = row?.dataset.objectId;
+    if (!row || !id || !options.body.contains(row)) return;
+    select(id, false);
+    if (!target.closest("button, input, select, textarea, a, label")) {
+      row.focus({ preventScroll: true });
+    }
+  });
+  options.body.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const row = target.closest<HTMLTableRowElement>("tr.takeoff-object-row");
+    const id = row?.dataset.objectId;
+    if (!row || !id || target !== row) return;
+    event.preventDefault();
+    select(id, true);
+  });
   return {
     selectedId: () => selectedId,
     prepareRows: (entries) => {
-      if (!options.isWorkspace) return;
       for (const row of entries) {
         if (!row.classList.contains("takeoff-object-row")) continue;
         row.tabIndex = 0;
@@ -202,7 +188,6 @@ export function createObjectRowSelection(options: ObjectRowSelectionOptions): Ob
       }
     },
     select: (id) => {
-      if (!options.isWorkspace) return;
       if (id !== null && !options.exists(id)) return;
       const changed = selectedId !== id;
       selectedId = id;
@@ -210,7 +195,6 @@ export function createObjectRowSelection(options: ObjectRowSelectionOptions): Ob
       if (changed) options.onChange(selectedId);
     },
     sync: () => {
-      if (!options.isWorkspace) return;
       const ids = rows()
         .map((row) => row.dataset.objectId)
         .filter((id): id is string => Boolean(id));

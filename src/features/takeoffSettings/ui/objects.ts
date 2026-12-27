@@ -14,14 +14,13 @@ import { countTypeObjectRows } from "../../countTypes";
 import { categoryObjectRows } from "./categoryRows";
 import { objectGroupRow } from "./groupRow";
 import { objectDefaultsStrip } from "./objectDefaults";
-import { objectAddForm, objectHead, objectNewButton } from "./objectHeader";
+import { objectAddForm, objectNewButton } from "./objectHeader";
 import { createObjectDeleteActions } from "./objectDelete";
 import {
   applyObjectViewOnly,
   createObjectEmptyState,
   createObjectFooter,
   createObjectRowSelection,
-  createObjectTableEmptyRow,
   createObjectToolbar,
   createObjectViewbar,
   type ObjectsSectionOptions,
@@ -34,15 +33,14 @@ import {
   type ObjectKindFilter,
 } from "../model";
 
-/** Shared V5 Objects view: one canonical 6-column table on every surface. */
+/** Shared V5 Objects view: one canonical 6-column workspace table. */
 
 let sectionSequence = 0;
 
 export function objectsSection(focusId?: string, options: ObjectsSectionOptions = {}): HTMLElement {
-  const isWorkspace = options.mode === "workspace";
   const focusControl = options.focusControl ?? "name";
   const root = el("section", "settings-section d-settings-section takeoff-objects");
-  if (isWorkspace) root.classList.add("is-workspace");
+  root.classList.add("is-workspace");
   const idPrefix = `takeoff-objects-${++sectionSequence}`;
   const editing = new Set<string>();
   let kindFilter: ObjectKindFilter = options.filter?.kind ?? "all";
@@ -93,27 +91,16 @@ export function objectsSection(focusId?: string, options: ObjectsSectionOptions 
   };
 
   const defaults = el("div", "takeoff-object-defaults-slot");
-  const viewbar = isWorkspace ? createObjectViewbar() : null;
-  const footer = isWorkspace ? createObjectFooter() : null;
-  let newButton: HTMLButtonElement;
-  let headNodes: HTMLElement[] = [];
-  if (isWorkspace) {
-    newButton = objectNewButton();
-  } else {
-    const head = objectHead(searchControl.element);
-    newButton = head.newButton;
-    headNodes = head.nodes;
-  }
+  const viewbar = createObjectViewbar();
+  const footer = createObjectFooter();
+  const newButton = objectNewButton();
   const { add, addName, addKind, addButton, setAddOpen } = objectAddForm(idPrefix, newButton);
-  const toolbar = isWorkspace
-    ? createObjectToolbar(searchControl.element, segment.element, newButton)
-    : el("div", "takeoff-object-toolbar d-inline");
-  if (!isWorkspace) toolbar.append(segment.element);
-  if (isWorkspace) root.append(viewbar!.element, defaults, toolbar, add);
-  else root.append(...headNodes, add, toolbar, defaults);
+  const toolbar = createObjectToolbar(searchControl.element, segment.element, newButton);
+  root.append(viewbar.element, defaults, toolbar, add);
 
   const tableWrap = el("div", "takeoff-object-table-wrap d-table-wrap");
   const table = el("table", "takeoff-object-table d-table");
+  const tableRegion = el("div", "tws-table-region takeoff-object-table-region");
   const columnKeys = [
     "nameColumn",
     "kindColumn",
@@ -136,10 +123,7 @@ export function objectsSection(focusId?: string, options: ObjectsSectionOptions 
   const body = el("tbody");
   table.append(thead, body);
   tableWrap.append(table);
-  const tableRegion = isWorkspace
-    ? el("div", "tws-table-region takeoff-object-table-region")
-    : tableWrap;
-  if (isWorkspace) tableRegion.append(tableWrap);
+  tableRegion.append(tableWrap);
 
   const confirm = el("div", "inline-confirm");
   confirm.hidden = true;
@@ -154,7 +138,6 @@ export function objectsSection(focusId?: string, options: ObjectsSectionOptions 
     );
   const rowSelection = createObjectRowSelection({
     body,
-    isWorkspace,
     initialId: options.selectedId ?? null,
     exists: (id) => {
       const project = store.project;
@@ -274,31 +257,20 @@ export function objectsSection(focusId?: string, options: ObjectsSectionOptions 
       }
     }
     if (!visible) {
-      if (isWorkspace) {
-        table.hidden = true;
-        tableWrap.append(
-          createObjectEmptyState({
-            filtered: searchQuery.trim() !== "" || kindFilter !== "all",
-            onReset: resetFilter,
-          }),
-        );
-      } else {
-        body.append(
-          createObjectTableEmptyRow(
-            searchQuery.trim() !== "" || kindFilter !== "all"
-              ? t("takeoffSettings.objects.noResults")
-              : t("takeoffSettings.objects.empty"),
-            columns,
-          ),
-        );
-      }
-    } else if (isWorkspace) {
+      table.hidden = true;
+      tableWrap.append(
+        createObjectEmptyState({
+          filtered: searchQuery.trim() !== "" || kindFilter !== "all",
+          onReset: resetFilter,
+        }),
+      );
+    } else {
       table.hidden = false;
     }
     rowSelection.sync();
     updateSegmentCounts(project);
-    viewbar?.update(project);
-    footer?.update(project, visible);
+    viewbar.update(project);
+    footer.update(project, visible);
     applyObjectViewOnly(tableWrap, options.viewOnlyReasonId);
     options.onDataChange?.();
   };
@@ -375,8 +347,7 @@ export function objectsSection(focusId?: string, options: ObjectsSectionOptions 
     "settings-note d-settings-desc takeoff-object-note",
     t("takeoffSettings.objects.deleteNote"),
   );
-  root.append(tableRegion, note, confirm);
-  if (footer) root.append(footer.element);
+  root.append(tableRegion, note, confirm, footer.element);
   render();
   if (focusId) {
     rowSelection.select(focusId);
