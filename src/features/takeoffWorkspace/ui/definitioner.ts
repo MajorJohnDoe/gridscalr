@@ -2,14 +2,18 @@ import { t, type MessageKey } from "../../../i18n";
 import { store } from "../../../state/store";
 import { clear, el } from "../../../ui/dom";
 import { icon } from "../../../ui/icons";
+import { openFieldsDialog } from "../../fields";
 import { cardsSection, objectsSection } from "../../takeoffSettings";
 import {
   TAKEOFF_DEFINITIONS_SECTIONS,
   type TakeoffDefinitionsSection,
   type TakeoffWorkspaceTarget,
+  type TakeoffWorkspaceTargetInput,
 } from "../model/navigation";
 import {
+  definitionerFieldExists,
   definitionerObjectExists,
+  filterTakeoffDefinitionerFields,
   filterTakeoffDefinitionerObjects,
   resolveDefinitionerSelection,
 } from "../model/fields";
@@ -31,7 +35,7 @@ import {
  * Fält and Nyckeltal (no Schema tab), the matching center builders and the
  * shared right Definitions inspector. Editors and commands stay in those
  * builders; this module only mounts them, applies view-only and keeps session
- * filters and Objekt selection in sync.
+ * filters and Objekt/Fält selection in sync.
  */
 const SECTION_ICONS: Record<TakeoffDefinitionsSection, string> = {
   objects: "layers",
@@ -58,6 +62,8 @@ export interface DefinitionerViewOptions {
   onObjectsFilterChange?: (filter: TakeoffObjectsFilter) => void;
   onFieldsFilterChange?: (filter: TakeoffFieldsFilter) => void;
   onObjectSelectionChange?: (id: string | null) => void;
+  onFieldSelectionChange?: (id: string | null) => void;
+  onNavigate?: (target: TakeoffWorkspaceTargetInput) => void;
 }
 export interface DefinitionerRenderOptions {
   target?: TakeoffWorkspaceTarget | null;
@@ -65,6 +71,7 @@ export interface DefinitionerRenderOptions {
   objectsFilter?: TakeoffObjectsFilter;
   fieldsFilter?: TakeoffFieldsFilter;
   objectSelection?: string | null;
+  fieldSelection?: string | null;
 }
 export interface DefinitionerView {
   rail: HTMLElement;
@@ -125,7 +132,9 @@ export function createDefinitionerView(options: DefinitionerViewOptions): Defini
   let current: HTMLElement | null = null;
   let currentSection: TakeoffDefinitionsSection = "objects";
   let objectsFilter: TakeoffObjectsFilter = createTakeoffObjectsFilter();
+  let fieldsFilter: TakeoffFieldsFilter = createTakeoffFieldsFilter();
   let objectSelection: string | null = null;
+  let fieldSelection: string | null = null;
   let lastReadOnly = false;
 
   const editObjectRow = (id: string): void => {
@@ -155,6 +164,12 @@ export function createDefinitionerView(options: DefinitionerViewOptions): Defini
 
   const inspector = createDefinitionerInspector({
     onEditObject: (id) => editObjectRow(id),
+    onEditField: (id) => {
+      if (store.readOnly) return;
+      void openFieldsDialog({ fieldId: id }).then(() => options.onReturn());
+    },
+    onShowInSpaces: () =>
+      options.onNavigate?.({ view: "spaces", focusControl: "customFields", pulse: true }),
   });
 
   const renderInspector = (): void => {
@@ -162,7 +177,9 @@ export function createDefinitionerView(options: DefinitionerViewOptions): Defini
       section: currentSection,
       project: store.project,
       objectsFilter,
+      fieldsFilter,
       objectSelection,
+      fieldSelection,
       ...(lastReadOnly ? { reasonId: options.reasonId } : {}),
     });
   };
@@ -201,10 +218,21 @@ export function createDefinitionerView(options: DefinitionerViewOptions): Defini
     options.onObjectSelectionChange?.(id);
     if (currentSection === "objects") renderInspector();
   };
+  const handleFieldSelection = (id: string | null): void => {
+    if (fieldSelection === id) return;
+    fieldSelection = id;
+    options.onFieldSelectionChange?.(id);
+    if (currentSection === "fields") renderInspector();
+  };
   const handleObjectsFilter = (filter: TakeoffObjectsFilter): void => {
     objectsFilter = filter;
     options.onObjectsFilterChange?.(filter);
     if (currentSection === "objects") renderInspector();
+  };
+  const handleFieldsFilter = (filter: TakeoffFieldsFilter): void => {
+    fieldsFilter = filter;
+    options.onFieldsFilterChange?.(filter);
+    if (currentSection === "fields") renderInspector();
   };
   const handleObjectDataChange = (): void => {
     updateMeta();
@@ -239,9 +267,12 @@ export function createDefinitionerView(options: DefinitionerViewOptions): Defini
       });
     } else if (section === "fields") {
       sectionRoot = fieldsWorkspaceSection({
-        filter: render.fieldsFilter ?? createTakeoffFieldsFilter(),
+        filter: fieldsFilter,
+        selectedId: fieldSelection,
+        ...(target?.focusId && !target.focusControl ? { focusId: target.focusId } : {}),
         ...(render.readOnly ? { reasonId: options.reasonId } : {}),
-        ...(options.onFieldsFilterChange ? { onFilterChange: options.onFieldsFilterChange } : {}),
+        onFilterChange: handleFieldsFilter,
+        onSelectionChange: handleFieldSelection,
         onReturn: () => options.onReturn(),
       });
     } else {
@@ -249,7 +280,7 @@ export function createDefinitionerView(options: DefinitionerViewOptions): Defini
     }
     const wrap = el("div", "tws-defs-content");
     wrap.append(sectionRoot);
-    if (render.readOnly && section !== "fields") {
+    if (render.readOnly) {
       applyDefinitionerViewOnly(sectionRoot, options.reasonId, DEFINITIONS_CENTER_VIEW_CONTROLS);
     }
     center.append(wrap);
@@ -269,8 +300,16 @@ export function createDefinitionerView(options: DefinitionerViewOptions): Defini
       } else if (rows.length && !rows.some((row) => row.id === objectSelection)) {
         handleObjectSelection(rows[0]?.id ?? null);
       }
-      renderInspector();
+    } else if (currentSection === "fields") {
+      const rows = filterTakeoffDefinitionerFields(project, fieldsFilter);
+      const valid = fieldSelection && definitionerFieldExists(project, fieldSelection);
+      if (!valid) {
+        handleFieldSelection(resolveDefinitionerSelection(rows, null));
+      } else if (rows.length && !rows.some((row) => row.id === fieldSelection)) {
+        handleFieldSelection(rows[0]?.id ?? null);
+      }
     }
+    renderInspector();
   };
 
   return {
@@ -281,7 +320,9 @@ export function createDefinitionerView(options: DefinitionerViewOptions): Defini
       currentSection = section;
       lastReadOnly = render.readOnly;
       objectsFilter = render.objectsFilter ?? createTakeoffObjectsFilter();
+      fieldsFilter = render.fieldsFilter ?? createTakeoffFieldsFilter();
       objectSelection = render.objectSelection ?? null;
+      fieldSelection = render.fieldSelection ?? null;
       center.classList.toggle("is-objects", section === "objects");
       center.classList.toggle("is-fields", section === "fields");
       for (const [key, button] of buttons) {

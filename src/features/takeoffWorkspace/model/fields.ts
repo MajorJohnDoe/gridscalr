@@ -288,6 +288,14 @@ export function definitionerObjectExists(
   );
 }
 
+export function definitionerFieldExists(
+  project: Project,
+  fieldId: string | null | undefined,
+): boolean {
+  if (!fieldId) return false;
+  return project.fieldDefinitions.some((entry) => entry.id === fieldId);
+}
+
 /** Selects one Definitioner · Objekt row by stable id, or clears it. */
 export function selectTakeoffWorkspaceDefinitionsObject(
   state: TakeoffWorkspaceSessionState | Partial<TakeoffWorkspaceSessionState> | null | undefined,
@@ -295,6 +303,16 @@ export function selectTakeoffWorkspaceDefinitionsObject(
 ): TakeoffWorkspaceSessionState {
   const next = cloneTakeoffWorkspaceSessionState(state);
   next.definitionsObjectSelection = sanitizeSelectionId(objectId);
+  return next;
+}
+
+/** Selects one Definitioner · Fält row by stable id, or clears it. */
+export function selectTakeoffWorkspaceDefinitionsField(
+  state: TakeoffWorkspaceSessionState | Partial<TakeoffWorkspaceSessionState> | null | undefined,
+  fieldId: unknown,
+): TakeoffWorkspaceSessionState {
+  const next = cloneTakeoffWorkspaceSessionState(state);
+  next.definitionsFieldSelection = sanitizeSelectionId(fieldId);
   return next;
 }
 

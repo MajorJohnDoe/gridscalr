@@ -1,22 +1,30 @@
-import { t } from "../../../i18n";
+import { t, type MessageKey } from "../../../i18n";
 import type { Project } from "../../../model/types";
 import { clear, el } from "../../../ui/dom";
 import { icon } from "../../../ui/icons";
 import type { TakeoffDefinitionsSection } from "../model/navigation";
-import { filterTakeoffDefinitionerObjects, resolveDefinitionerSelection } from "../model/fields";
-import type { TakeoffObjectsFilter } from "../model/sessionFields";
+import {
+  filterTakeoffDefinitionerFields,
+  filterTakeoffDefinitionerObjects,
+  resolveDefinitionerSelection,
+} from "../model/fields";
+import type { TakeoffFieldsFilter, TakeoffObjectsFilter } from "../model/sessionFields";
 import { applyDefinitionerViewOnly } from "./definitionerViewOnly";
 
 export interface DefinitionerInspectorState {
   section: TakeoffDefinitionsSection;
   project: Project | null;
   objectsFilter: TakeoffObjectsFilter;
+  fieldsFilter: TakeoffFieldsFilter;
   objectSelection: string | null;
+  fieldSelection: string | null;
   reasonId?: string;
 }
 
 export interface DefinitionerInspectorCallbacks {
   onEditObject: (id: string) => void;
+  onEditField: (id: string) => void;
+  onShowInSpaces: (fieldId: string) => void;
 }
 
 export interface DefinitionerInspector {
@@ -25,7 +33,7 @@ export interface DefinitionerInspector {
   dispose: () => void;
 }
 
-/** Navigation controls stay active in view-only; a2ii can add Fält links here. */
+/** Navigation controls (Visa i Utrymmen) stay active in view-only. */
 const INSPECTOR_VIEW_CONTROLS = [".tws-defs-insp-nav"] as const;
 
 function actionButton(
@@ -145,9 +153,77 @@ function renderObjects(
   );
 }
 
+function renderFields(
+  body: HTMLElement,
+  state: DefinitionerInspectorState,
+  callbacks: DefinitionerInspectorCallbacks,
+): void {
+  body.append(
+    el(
+      "div",
+      "insp-overline tws-defs-insp-overline",
+      t("takeoffWorkspace.definitions.inspector.fieldOverline"),
+    ),
+  );
+  const project = state.project;
+  if (!project) {
+    appendEmpty(body, t("takeoffWorkspace.definitions.inspector.emptyField"));
+    return;
+  }
+  const rows = filterTakeoffDefinitionerFields(project, state.fieldsFilter);
+  const id = resolveDefinitionerSelection(rows, state.fieldSelection);
+  const selected = rows.find((row) => row.id === id) ?? null;
+  if (!selected) {
+    appendEmpty(body, t("takeoffWorkspace.definitions.inspector.emptyField"));
+    return;
+  }
+  const field = project.fieldDefinitions.find((entry) => entry.id === selected.id);
+  const titleRow = el("div", "insp-title-row tws-defs-insp-title-row");
+  titleRow.append(el("h3", "", selected.label), el("span", "d-pill", selected.scopeLabel));
+  body.append(titleRow);
+  const description = field?.description?.trim();
+  const subtitle: MessageKey =
+    selected.scope === "space"
+      ? "takeoffWorkspace.definitions.inspector.fieldSubtitleSpace"
+      : "takeoffWorkspace.definitions.inspector.fieldSubtitleMeasurement";
+  body.append(el("p", "insp-sub", description || t(subtitle)));
+  const noteKey: MessageKey =
+    selected.scope === "space"
+      ? "takeoffWorkspace.definitions.inspector.fieldNoteSpace"
+      : "takeoffWorkspace.definitions.inspector.fieldNoteMeasurement";
+  appendCard(
+    body,
+    [
+      kv(t("fields.type"), selected.typeLabel),
+      kv(t("fields.scope"), selected.scopeLabel),
+      kv(t("takeoffSettings.objects.appliesColumn"), selected.appliesText),
+      kv(t("fields.fieldKey"), selected.key),
+      kv(t("takeoffSettings.objects.usageColumn"), selected.usageText),
+    ],
+    t(noteKey),
+  );
+  const actions = [
+    actionButton("edit-field", t("takeoffWorkspace.definitions.inspector.editField"), "pen", () =>
+      callbacks.onEditField(selected.id),
+    ),
+  ];
+  if (selected.scope === "space") {
+    actions.push(
+      actionButton(
+        "show-spaces",
+        t("takeoffWorkspace.definitions.inspector.showInSpaces"),
+        "layout",
+        () => callbacks.onShowInSpaces(selected.id),
+        true,
+      ),
+    );
+  }
+  appendActions(body, actions, t("takeoffWorkspace.definitions.inspector.fieldFootnote"));
+}
+
 /**
- * Shared right Definitions inspector shell. Objekt content is wired now; the
- * shell hides for Fält/Nyckeltal until the next layer adds Fält content.
+ * Shared right Definitions inspector for Objekt and Fält. Nyckeltal keeps
+ * using its center until L4c2b, so the inspector stays hidden for cards.
  */
 export function createDefinitionerInspector(
   callbacks: DefinitionerInspectorCallbacks,
@@ -159,7 +235,7 @@ export function createDefinitionerInspector(
     t("takeoffWorkspace.inspectorAria", { view: t("takeoffWorkspace.tab.definitions") }),
   );
   const render = (state: DefinitionerInspectorState): void => {
-    const show = state.section === "objects";
+    const show = state.section === "objects" || state.section === "fields";
     const active = document.activeElement;
     const focusedAction =
       show && active instanceof HTMLElement && element.contains(active)
@@ -173,7 +249,8 @@ export function createDefinitionerInspector(
     body.setAttribute("aria-live", "polite");
     body.setAttribute("aria-atomic", "false");
     element.append(body);
-    renderObjects(body, state, callbacks);
+    if (state.section === "objects") renderObjects(body, state, callbacks);
+    else renderFields(body, state, callbacks);
     applyDefinitionerViewOnly(element, state.reasonId, INSPECTOR_VIEW_CONTROLS);
     if (!focusedActionId) return;
     const nextAction = [...element.querySelectorAll<HTMLButtonElement>("[data-defs-action]")].find(

@@ -9,6 +9,7 @@ import {
   filterTakeoffDefinitionerFields,
   fieldsScopeOptions,
   isFilteredFields,
+  resolveDefinitionerSelection,
   takeoffDefinitionerFieldSets,
   type TakeoffDefinitionerFieldRow,
 } from "../model/fields";
@@ -25,8 +26,11 @@ import {
 
 export interface DefinitionerFieldsOptions {
   filter?: TakeoffFieldsFilter;
+  selectedId?: string | null;
+  focusId?: string;
   reasonId?: string;
   onFilterChange?: (filter: TakeoffFieldsFilter) => void;
+  onSelectionChange?: (id: string | null) => void;
   onReturn: () => void;
 }
 
@@ -47,6 +51,7 @@ const FIELD_COLUMNS: readonly MessageKey[] = [
 export function fieldsWorkspaceSection(options: DefinitionerFieldsOptions): HTMLElement {
   const root = el("section", "settings-section d-settings-section takeoff-fields is-workspace");
   let filter = cloneTakeoffFieldsFilter(options.filter);
+  let selectedId = options.selectedId ?? null;
 
   const viewbar = el("div", "tws-viewbar tws-fields-viewbar");
   const heading = el("h3", "tws-viewbar-title", t("takeoffSettings.fields.title"));
@@ -138,6 +143,10 @@ export function fieldsWorkspaceSection(options: DefinitionerFieldsOptions): HTML
   const rowElement = (row: TakeoffDefinitionerFieldRow): HTMLTableRowElement => {
     const item = el("tr", "tws-field-row");
     item.dataset.fieldId = row.id;
+    item.dataset.twsTargetId = row.id;
+    item.tabIndex = 0;
+    item.setAttribute("aria-selected", String(row.id === selectedId));
+    if (row.id === selectedId) item.classList.add("is-selected");
     item.append(
       el("td", "tws-field-name", row.label),
       el("td", "tws-field-type", row.typeLabel),
@@ -147,6 +156,47 @@ export function fieldsWorkspaceSection(options: DefinitionerFieldsOptions): HTML
     );
     return item;
   };
+
+  const applyRowSelection = (): void => {
+    for (const row of body.querySelectorAll<HTMLTableRowElement>("tr.tws-field-row")) {
+      const active = row.dataset.fieldId === selectedId;
+      row.classList.toggle("is-selected", active);
+      row.setAttribute("aria-selected", String(active));
+    }
+  };
+
+  const selectField = (id: string, focusRow: boolean): void => {
+    if (selectedId !== id) {
+      selectedId = id;
+      applyRowSelection();
+      options.onSelectionChange?.(selectedId);
+    }
+    if (!focusRow) return;
+    const row = [...body.querySelectorAll<HTMLTableRowElement>("tr.tws-field-row")].find(
+      (entry) => entry.dataset.fieldId === id,
+    );
+    row?.focus({ preventScroll: true });
+    row?.scrollIntoView?.({ block: "nearest" });
+  };
+
+  body.addEventListener("click", (event) => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const row = target.closest<HTMLTableRowElement>("tr.tws-field-row");
+    const id = row?.dataset.fieldId;
+    if (!row || !id) return;
+    selectField(id, true);
+  });
+  body.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const row = target.closest<HTMLTableRowElement>("tr.tws-field-row");
+    const id = row?.dataset.fieldId;
+    if (!row || !id || target !== row) return;
+    event.preventDefault();
+    selectField(id, true);
+  });
 
   const emptyState = (filtered: boolean): HTMLElement => {
     const clearButton = el(
@@ -195,12 +245,22 @@ export function fieldsWorkspaceSection(options: DefinitionerFieldsOptions): HTML
     clear(body);
     tableWrap.querySelector(".tws-field-empty")?.remove();
     const rows = filterTakeoffDefinitionerFields(project, filter);
+    if (selectedId && !project.fieldDefinitions.some((field) => field.id === selectedId)) {
+      selectedId = null;
+      options.onSelectionChange?.(null);
+    }
     if (!rows.length) {
       table.hidden = true;
       tableWrap.append(emptyState(isFilteredFields(project, filter)));
     } else {
       table.hidden = false;
       for (const row of rows) body.append(rowElement(row));
+      const resolved = resolveDefinitionerSelection(rows, selectedId);
+      if (resolved !== null && resolved !== selectedId) {
+        selectedId = resolved;
+        options.onSelectionChange?.(selectedId);
+      }
+      applyRowSelection();
     }
     updateSummary(rows.length);
     applyDefinitionerViewOnly(root, options.reasonId, DEFINITIONS_CENTER_VIEW_CONTROLS);
@@ -253,7 +313,27 @@ export function fieldsWorkspaceSection(options: DefinitionerFieldsOptions): HTML
     return card;
   };
 
+  const revealField = (fieldId: string): void => {
+    const project = store.project;
+    if (!project || !project.fieldDefinitions.some((field) => field.id === fieldId)) return;
+    const findRow = () =>
+      [...body.querySelectorAll<HTMLTableRowElement>("tr.tws-field-row")].find(
+        (row) => row.dataset.fieldId === fieldId,
+      );
+    let row = findRow();
+    if (!row && isFilteredFields(project, filter)) {
+      filter = createTakeoffFieldsFilter();
+      searchInput.value = "";
+      scopeSelect.value = "all";
+      options.onFilterChange?.(filter);
+      renderList();
+      row = findRow();
+    }
+    if (row) selectField(fieldId, true);
+  };
+
   setsHost.append(setsCard());
   renderList();
+  if (options.focusId) revealField(options.focusId);
   return root;
 }

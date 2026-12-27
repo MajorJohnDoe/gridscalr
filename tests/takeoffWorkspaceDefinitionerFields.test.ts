@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { closeAllDialogs } from "../src/features/dialogHost";
+import { deleteField } from "../src/features/fields";
 import {
   openTakeoffWorkspace,
   takeoffDefinitionerFieldRow,
@@ -11,6 +14,7 @@ import { t } from "../src/i18n";
 import type { Project } from "../src/model/types";
 import { store } from "../src/state/store";
 import {
+  key,
   makeWorkspaceProject,
   mountWorkspace,
   nextFrame,
@@ -159,7 +163,7 @@ describe("takeoff workspace Definitioner Fält", () => {
     ]);
   });
 
-  it("mounts the Fält center, derived table, field sets and footer with the shared inspector hidden", () => {
+  it("mounts the Fält center, derived table, field sets and footer with the shared inspector", () => {
     const project = fieldsProject();
     const { root, fields } = mountFields(project);
     const before = { revision: store.revision, dirty: store.dirty };
@@ -170,9 +174,13 @@ describe("takeoff workspace Definitioner Fält", () => {
       "tws-inspector",
     ]);
     const inspector = panel.querySelector<HTMLElement>(".tws-defs-inspector")!;
-    expect(inspector.hidden).toBe(true);
-    expect(inspector.childElementCount).toBe(0);
+    expect(inspector.hidden).toBe(false);
+    expect(inspector.getAttribute("aria-label")).toBe(
+      t("takeoffWorkspace.inspectorAria", { view: t("takeoffWorkspace.tab.definitions") }),
+    );
+    expect(inspector.querySelector("h3")?.textContent).toBe("Fire class");
     expect(mounted!.controller.session.definitionsObjectSelection).toBeNull();
+    expect(mounted!.controller.session.definitionsFieldSelection).toBe(FIRE);
     expect(fields.classList.contains("is-workspace")).toBe(true);
     expect(fields.querySelector(".tws-fields-viewbar h3")?.textContent).toBe(
       t("takeoffSettings.fields.title"),
@@ -213,9 +221,9 @@ describe("takeoff workspace Definitioner Fält", () => {
         expected.appliesText,
         expected.usageText,
       ]);
-      expect(row.hasAttribute("aria-selected")).toBe(false);
-      expect(row.hasAttribute("tabindex")).toBe(false);
-      expect(row.classList.contains("is-selected")).toBe(false);
+      expect(row.tabIndex).toBe(0);
+      expect(row.getAttribute("aria-selected")).toBe(String(field.id === FIRE));
+      expect(row.classList.contains("is-selected")).toBe(field.id === FIRE);
     }
     expect(fieldRow(fields, FIRE).querySelectorAll("td")[3]?.textContent).toBe("Wall");
     expect(fieldRow(fields, TENANT).querySelectorAll("td")[3]?.textContent).toBe(
@@ -408,6 +416,8 @@ describe("takeoff workspace Definitioner Fält", () => {
       expect(button.title).toBe(reason);
       expect(button.getAttribute("aria-describedby")).toBe(note.id);
     };
+    const inspectorAction = (action: string) =>
+      root.querySelector<HTMLButtonElement>(`.tws-defs-inspector [data-defs-action="${action}"]`);
     assertGated(manage);
     expect(saveButtons).toHaveLength(2);
     saveButtons.forEach(assertGated);
@@ -416,6 +426,7 @@ describe("takeoff workspace Definitioner Fält", () => {
     expect(search.disabled).toBe(false);
     expect(scope.disabled).toBe(false);
     expect(search.hasAttribute("aria-describedby")).toBe(false);
+    assertGated(inspectorAction("edit-field")!);
     search.focus();
     search.value = "zzzz";
     search.dispatchEvent(new Event("input", { bubbles: true }));
@@ -427,6 +438,9 @@ describe("takeoff workspace Definitioner Fält", () => {
     ).toBe("filtered");
     assertGated(manage);
     saveButtons.forEach(assertGated);
+    expect(root.querySelector(".tws-defs-insp-empty")?.textContent).toBe(
+      t("takeoffWorkspace.definitions.inspector.emptyField"),
+    );
     const clear = fields.querySelector<HTMLButtonElement>(".tws-field-clear-filter")!;
     expect(clear.disabled).toBe(false);
     expect(clear.hasAttribute("aria-describedby")).toBe(false);
@@ -434,18 +448,39 @@ describe("takeoff workspace Definitioner Fält", () => {
     expect(search.value).toBe("");
     expect(document.activeElement).toBe(search);
     expect(rowIds(fields)).toEqual([FIRE, WIDTH, TENANT]);
+    expect(mounted!.controller.session.definitionsFieldSelection).toBe(FIRE);
     assertGated(manage);
     saveButtons.forEach(assertGated);
+    assertGated(inspectorAction("edit-field")!);
+    const width = fieldRow(fields, WIDTH);
+    width.click();
+    expect(document.activeElement).toBe(width);
+    expect(mounted!.controller.session.definitionsFieldSelection).toBe(WIDTH);
+    assertGated(inspectorAction("edit-field")!);
+    inspectorAction("edit-field")!.click();
+    expect(document.querySelector(".fields-dialog")).toBeNull();
+    expect(document.querySelectorAll(".toast")).toHaveLength(0);
+    store.markSaved(null);
+    assertGated(inspectorAction("edit-field")!);
     scope.value = "space";
     scope.dispatchEvent(new Event("change", { bubbles: true }));
     expect(rowIds(fields)).toEqual([TENANT]);
+    expect(mounted!.controller.session.definitionsFieldSelection).toBe(TENANT);
     assertGated(manage);
     saveButtons.forEach(assertGated);
+    assertGated(inspectorAction("edit-field")!);
+    const show = inspectorAction("show-spaces")!;
+    expect(show.disabled).toBe(false);
+    expect(show.hasAttribute("aria-describedby")).toBe(false);
     expect(scope.disabled).toBe(false);
+    expect(document.querySelectorAll(".toast")).toHaveLength(0);
+    show.click();
+    expect(root.querySelector<HTMLElement>("#tws-view-spaces")?.hidden).toBe(false);
+    expect(document.activeElement?.classList.contains("spaces-fields")).toBe(true);
     expect(document.querySelectorAll(".toast")).toHaveLength(0);
   });
 
-  it("resets the Fält filter on project identity change", () => {
+  it("resets the Fält filter and selection on project identity change", () => {
     const project = fieldsProject("project_fields_a");
     mountFields(project);
     let root = tws(mounted!.host);
@@ -459,6 +494,7 @@ describe("takeoff workspace Definitioner Fält", () => {
       search: "tenant",
       scope: "space",
     });
+    expect(mounted!.controller.session.definitionsFieldSelection).toBe(TENANT);
     const next = fieldsProject("project_fields_b");
     next.fieldDefinitions = [];
     next.fieldSets = [];
@@ -467,6 +503,7 @@ describe("takeoff workspace Definitioner Fält", () => {
       search: "",
       scope: "all",
     });
+    expect(mounted!.controller.session.definitionsFieldSelection).toBeNull();
     openTakeoffWorkspace({ view: "definitions", section: "fields" });
     root = tws(mounted!.host);
     expect(root.querySelector<HTMLInputElement>(".tws-field-search input")?.value).toBe("");
@@ -475,5 +512,297 @@ describe("takeoff workspace Definitioner Fält", () => {
       root.querySelector<HTMLElement>(".tws-field-table-wrap > .tws-field-empty")?.dataset
         .fieldEmpty,
     ).toBe("empty");
+  });
+
+  it("renders the Fält inspector with derived details, scope context and space-only navigation", () => {
+    const project = fieldsProject();
+    const { root } = mountFields(project);
+    const inspector = root.querySelector<HTMLElement>(".tws-defs-inspector")!;
+    const overline = () => inspector.querySelector(".insp-overline")?.textContent;
+    const title = () => inspector.querySelector("h3")?.textContent;
+    const pill = () => inspector.querySelector(".insp-title-row .d-pill")?.textContent;
+    const values = () =>
+      Object.fromEntries(
+        [...inspector.querySelectorAll(".kv dt")].map((dt) => [
+          dt.textContent,
+          dt.nextElementSibling?.textContent,
+        ]),
+      );
+    expect(overline()).toBe(t("takeoffWorkspace.definitions.inspector.fieldOverline"));
+    expect(title()).toBe("Fire class");
+    expect(pill()).toBe(t("fields.scope.measurement"));
+    expect(inspector.querySelector(".insp-sub")?.textContent).toBe(
+      t("takeoffWorkspace.definitions.inspector.fieldSubtitleMeasurement"),
+    );
+    expect(values()).toEqual({
+      [t("fields.type")]: t("fields.type.text"),
+      [t("fields.scope")]: t("fields.scope.measurement"),
+      [t("takeoffSettings.objects.appliesColumn")]: "Wall",
+      [t("fields.fieldKey")]: "fireClass",
+      [t("takeoffSettings.objects.usageColumn")]: t(
+        "takeoffWorkspace.definitions.fields.usageMeasurement",
+        { count: 1 },
+      ),
+    });
+    expect(inspector.querySelector(".tws-defs-insp-note")?.textContent).toBe(
+      t("takeoffWorkspace.definitions.inspector.fieldNoteMeasurement"),
+    );
+    expect(inspector.querySelector(".tws-defs-insp-footnote")?.textContent).toBe(
+      t("takeoffWorkspace.definitions.inspector.fieldFootnote"),
+    );
+    expect(inspector.querySelector('[data-defs-action="edit-field"]')?.textContent).toContain(
+      t("takeoffWorkspace.definitions.inspector.editField"),
+    );
+    expect(inspector.querySelector('[data-defs-action="show-spaces"]')).toBeNull();
+
+    fieldRow(root, TENANT).click();
+    expect(mounted!.controller.session.definitionsFieldSelection).toBe(TENANT);
+    expect(title()).toBe("Tenant");
+    expect(pill()).toBe(t("fields.scope.space"));
+    expect(inspector.querySelector(".insp-sub")?.textContent).toBe("Tenant name on the space");
+    expect(values()).toEqual({
+      [t("fields.type")]: t("fields.type.text"),
+      [t("fields.scope")]: t("fields.scope.space"),
+      [t("takeoffSettings.objects.appliesColumn")]: t("fields.spaceKind.room"),
+      [t("fields.fieldKey")]: "tenant",
+      [t("takeoffSettings.objects.usageColumn")]: t(
+        "takeoffWorkspace.definitions.fields.usageSpace",
+        { count: 1 },
+      ),
+    });
+    expect(inspector.querySelector(".tws-defs-insp-note")?.textContent).toBe(
+      t("takeoffWorkspace.definitions.inspector.fieldNoteSpace"),
+    );
+    const show = inspector.querySelector<HTMLButtonElement>('[data-defs-action="show-spaces"]')!;
+    expect(show.textContent).toContain(t("takeoffWorkspace.definitions.inspector.showInSpaces"));
+    expect(show.classList.contains("tws-defs-insp-nav")).toBe(true);
+  });
+
+  it("selects fields by click/keyboard and handles filtered fallback and empty states", () => {
+    const project = fieldsProject();
+    const { root } = mountFields(project);
+    const before = { revision: store.revision, dirty: store.dirty, json: JSON.stringify(project) };
+    const inspector = root.querySelector<HTMLElement>(".tws-defs-inspector")!;
+    const title = () => inspector.querySelector("h3")?.textContent;
+    const search = root.querySelector<HTMLInputElement>(".tws-field-search input")!;
+    const scope = root.querySelector<HTMLSelectElement>(".tws-field-scope")!;
+    search.value = "tenant";
+    search.dispatchEvent(new Event("input", { bubbles: true }));
+    expect(mounted!.controller.session.definitionsFieldsFilter).toEqual({
+      search: "tenant",
+      scope: "all",
+    });
+    expect(title()).toBe("Tenant");
+    search.value = "";
+    search.dispatchEvent(new Event("input", { bubbles: true }));
+    const width = fieldRow(root, WIDTH);
+    width.focus();
+    expect(key(width, "Enter").defaultPrevented).toBe(true);
+    expect(mounted!.controller.session.definitionsFieldSelection).toBe(WIDTH);
+    expect(document.activeElement).toBe(width);
+    expect(title()).toBe("Door width");
+    expect(scope.value).toBe("all");
+    expect(root.querySelector(".defs-sets-card .defs-set-row")).toBeTruthy();
+    const fire = fieldRow(root, FIRE);
+    fire.focus();
+    expect(key(fire, " ").defaultPrevented).toBe(true);
+    expect(mounted!.controller.session.definitionsFieldSelection).toBe(FIRE);
+    expect(title()).toBe("Fire class");
+
+    scope.value = "space";
+    scope.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(rowIds(root)).toEqual([TENANT]);
+    expect(mounted!.controller.session.definitionsFieldSelection).toBe(TENANT);
+    expect(fieldRow(root, TENANT).classList.contains("is-selected")).toBe(true);
+    expect(fieldRow(root, TENANT).getAttribute("aria-selected")).toBe("true");
+    expect(title()).toBe("Tenant");
+
+    search.focus();
+    search.value = "zzzz";
+    search.dispatchEvent(new Event("input", { bubbles: true }));
+    expect(document.activeElement).toBe(search);
+    expect(rowIds(root)).toEqual([]);
+    expect(inspector.querySelector(".tws-defs-insp-empty")?.textContent).toBe(
+      t("takeoffWorkspace.definitions.inspector.emptyField"),
+    );
+    expect(mounted!.controller.session.definitionsFieldSelection).toBe(TENANT);
+    root.querySelector<HTMLButtonElement>(".tws-field-clear-filter")!.click();
+    expect(document.activeElement).toBe(search);
+    expect(rowIds(root)).toEqual([FIRE, WIDTH, TENANT]);
+    expect(mounted!.controller.session.definitionsFieldSelection).toBe(TENANT);
+    expect(title()).toBe("Tenant");
+    expect(store.revision).toBe(before.revision);
+    expect(store.dirty).toBe(before.dirty);
+    expect(JSON.stringify(store.project)).toBe(before.json);
+  });
+
+  it("falls back to the first field when the selected field is removed", () => {
+    const project = fieldsProject();
+    mountFields(project);
+    const root = tws(mounted!.host);
+    fieldRow(root, TENANT).click();
+    expect(mounted!.controller.session.definitionsFieldSelection).toBe(TENANT);
+    store.mutate((current) => {
+      deleteField(current, TENANT);
+    });
+    expect(mounted!.controller.session.definitionsFieldSelection).toBe(FIRE);
+    expect(root.querySelector<HTMLElement>(".tws-defs-inspector h3")?.textContent).toBe(
+      "Fire class",
+    );
+    sectionButton(mounted!.host, "objects").click();
+    sectionButton(mounted!.host, "fields").click();
+    const refreshed = tws(mounted!.host);
+    expect(rowIds(refreshed)).toEqual([FIRE, WIDTH]);
+    expect(fieldRow(refreshed, FIRE).getAttribute("aria-selected")).toBe("true");
+    expect(fieldRow(refreshed, FIRE).classList.contains("is-selected")).toBe(true);
+  });
+
+  it("opens the existing fields editor on the inspected field, focuses it and returns", async () => {
+    const project = fieldsProject();
+    const { root } = mountFields(project);
+    fieldRow(root, TENANT).click();
+    const search = root.querySelector<HTMLInputElement>(".tws-field-search input")!;
+    search.value = "tenant";
+    search.dispatchEvent(new Event("input", { bubbles: true }));
+    root
+      .querySelector<HTMLButtonElement>('.tws-defs-inspector [data-defs-action="edit-field"]')!
+      .click();
+    const dialog = await waitFor(() => document.querySelector<HTMLElement>(".fields-dialog"));
+    await nextFrame();
+    expect(dialog.querySelector<HTMLSelectElement>(".fields-scope")?.value).toBe("space");
+    const editor = dialog.querySelector<HTMLElement>(".fields-editor-host")!;
+    expect(editor.hidden).toBe(false);
+    const labelInput = editor.querySelector<HTMLInputElement>("input")!;
+    expect(labelInput.value).toBe("Tenant");
+    expect(labelInput.getAttribute("aria-label")).toBe(t("fields.fieldName"));
+    expect(document.activeElement).toBe(labelInput);
+    expect(dialog.querySelector(".fields-list-host")?.textContent).toContain("Tenant");
+    expect(document.querySelectorAll(".fields-dialog")).toHaveLength(1);
+    dialog.querySelector<HTMLButtonElement>(".dlg-close")!.click();
+    await nextFrame();
+    await nextFrame();
+    expect(document.querySelector(".fields-dialog")).toBeNull();
+    const refreshed = tws(mounted!.host);
+    const refreshedFields = refreshed.querySelector<HTMLElement>(".takeoff-fields")!;
+    expect(document.activeElement).toBe(
+      refreshedFields.querySelector<HTMLButtonElement>(".takeoff-fields .d-btn.is-primary"),
+    );
+    expect(mounted!.controller.session.definitionsFieldSelection).toBe(TENANT);
+    expect(refreshedFields.querySelector<HTMLInputElement>(".tws-field-search input")?.value).toBe(
+      "tenant",
+    );
+    expect(refreshed.querySelector<HTMLElement>(".tws-defs-inspector h3")?.textContent).toBe(
+      "Tenant",
+    );
+  });
+
+  it("shows Show in Spaces only for space fields and preserves a dirty space draft", () => {
+    const project = fieldsProject();
+    store.setProject(project, null);
+    mounted = mountWorkspace();
+    openTakeoffWorkspace({ view: "spaces" });
+    const root = tws(mounted.host);
+    const spacesPanel = root.querySelector<HTMLElement>("#tws-view-spaces")!;
+    const nameInput = spacesPanel.querySelector<HTMLInputElement>(
+      `input[aria-label="${t("spaces.name")}"]`,
+    )!;
+    nameInput.value = "Draft Room";
+    nameInput.dispatchEvent(new Event("change", { bubbles: true }));
+    const before = { revision: store.revision, dirty: store.dirty, json: JSON.stringify(project) };
+    openTakeoffWorkspace({ view: "definitions", section: "fields" });
+    fieldRow(root, TENANT).click();
+    const show = root.querySelector<HTMLButtonElement>(
+      '.tws-defs-inspector [data-defs-action="show-spaces"]',
+    )!;
+    show.click();
+    expect(spacesPanel.hidden).toBe(false);
+    const custom = spacesPanel.querySelector<HTMLElement>(".spaces-fields")!;
+    expect(document.activeElement).toBe(custom);
+    expect(custom.classList.contains("defs-attention")).toBe(true);
+    expect(nameInput.isConnected).toBe(true);
+    expect(
+      spacesPanel.querySelector<HTMLInputElement>(`input[aria-label="${t("spaces.name")}"]`),
+    ).toBe(nameInput);
+    expect(nameInput.value).toBe("Draft Room");
+    expect(store.revision).toBe(before.revision);
+    expect(store.dirty).toBe(before.dirty);
+    expect(JSON.stringify(store.project)).toBe(before.json);
+
+    openTakeoffWorkspace({ view: "definitions", section: "fields" });
+    fieldRow(root, FIRE).click();
+    expect(root.querySelector('.tws-defs-inspector [data-defs-action="show-spaces"]')).toBeNull();
+  });
+
+  it("deep-links to a Fält row by stable id, clearing blocking filters and focusing the row", () => {
+    const project = fieldsProject();
+    const { root } = mountFields(project);
+    const search = root.querySelector<HTMLInputElement>(".tws-field-search input")!;
+    search.value = "zzzz";
+    search.dispatchEvent(new Event("input", { bubbles: true }));
+    const scope = root.querySelector<HTMLSelectElement>(".tws-field-scope")!;
+    scope.value = "measurement";
+    scope.dispatchEvent(new Event("change", { bubbles: true }));
+    openTakeoffWorkspace({ view: "definitions", section: "fields", focusId: WIDTH });
+    expect(mounted!.controller.session.definitionsFieldsFilter).toEqual({
+      search: "",
+      scope: "all",
+    });
+    expect(mounted!.controller.session.definitionsFieldSelection).toBe(WIDTH);
+    const refreshed = tws(mounted!.host);
+    expect(refreshed.querySelector<HTMLInputElement>(".tws-field-search input")?.value).toBe("");
+    const row = fieldRow(refreshed, WIDTH);
+    expect(row.classList.contains("is-selected")).toBe(true);
+    expect(row.getAttribute("aria-selected")).toBe("true");
+    expect(document.activeElement).toBe(row);
+    expect(refreshed.querySelector<HTMLElement>(".tws-defs-inspector h3")?.textContent).toBe(
+      "Door width",
+    );
+    openTakeoffWorkspace({
+      view: "definitions",
+      section: "fields",
+      focusId: "missing_field",
+    });
+    expect(mounted!.controller.session.definitionsFieldSelection).toBe(WIDTH);
+    expect(fieldRow(refreshed, WIDTH).getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("preserves Fält inspector action focus across unrelated store notifications", () => {
+    const project = fieldsProject();
+    const { root } = mountFields(project);
+    const action = () =>
+      root.querySelector<HTMLButtonElement>('.tws-defs-inspector [data-defs-action="edit-field"]');
+    const initialAction = action()!;
+    initialAction.focus();
+    expect(document.activeElement).toBe(initialAction);
+    store.markSaved(null);
+    expect(document.activeElement).toBe(action());
+    expect(action()).not.toBe(initialAction);
+
+    const show = () =>
+      root.querySelector<HTMLButtonElement>('.tws-defs-inspector [data-defs-action="show-spaces"]');
+    fieldRow(root, TENANT).click();
+    show()!.focus();
+    const initialShow = show()!;
+    store.markSaved(null);
+    expect(document.activeElement).toBe(show());
+    expect(show()).not.toBe(initialShow);
+    show()!.focus();
+    store.setReadOnly(true);
+    expect(show()!.disabled).toBe(false);
+    expect(document.activeElement).toBe(show());
+  });
+
+  it("keeps selected Fält row muted text at --dialog-text-2 for light-theme contrast", () => {
+    const css = readFileSync(
+      resolve(__dirname, "../src/styles/takeoff-workspace-definitions.css"),
+      "utf8",
+    );
+    const rule = css.match(
+      /\.tws-field-table\s+tbody\s+tr\.tws-field-row\.is-selected\s+\.tws-field-applies-cell[\s\S]*?\.tws-field-usage-cell\s*\{[^}]*\}/,
+    )?.[0];
+    expect(rule).toContain(".tws-field-applies-cell");
+    expect(rule).toContain(".tws-field-usage-cell");
+    expect(rule).toMatch(/color:\s*var\(--dialog-text-2\)/);
+    expect(rule).not.toContain("--dialog-text-3");
   });
 });

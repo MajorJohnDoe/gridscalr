@@ -106,6 +106,7 @@ function usableOrFallback(
   if (node && !isDisabledControl(node)) return node;
   return fallback;
 }
+const CUSTOM_FIELDS_TARGET = "[data-tws-focus='customFields'], .spaces-fields";
 function pulseElementFor(
   target: TakeoffWorkspaceTarget,
   context: WorkspaceFocusContext,
@@ -114,6 +115,9 @@ function pulseElementFor(
     const panel = context.panelFor(target.view);
     if (!panel) return null;
     const fallback = headingIn(panel);
+    if (target.focusControl === "customFields") {
+      return usableOrFallback(panel.querySelector<HTMLElement>(CUSTOM_FIELDS_TARGET), fallback);
+    }
     if (target.focusId) {
       return usableOrFallback(findByStableId(panel, target.focusId), fallback);
     }
@@ -158,8 +162,7 @@ export function focusWorkspaceTarget(
         ".takeoff-fields .d-btn.is-primary, [data-tws-focus='manageFields']",
       ) ?? null;
   } else if (target.focusControl === "customFields") {
-    focusElement =
-      rootForTarget?.querySelector<HTMLElement>("[data-tws-focus='customFields']") ?? null;
+    focusElement = rootForTarget?.querySelector<HTMLElement>(CUSTOM_FIELDS_TARGET) ?? null;
   } else if (target.focusId) {
     focusElement = rootForTarget ? findByStableId(rootForTarget, target.focusId) : null;
   }

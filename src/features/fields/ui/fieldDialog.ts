@@ -19,12 +19,23 @@ import { fieldForm } from "./fieldForm";
 import { fieldList } from "./fieldList";
 import { fieldSetsPanel } from "./fieldSets";
 
+/** Optional deep link into the existing field editor. */
+export interface OpenFieldsDialogOptions {
+  /** Opens this field in the editor pane and its scope in the list. */
+  fieldId?: string | null;
+}
+
 /** Project settings → Fields. Every mutation is one undo step. */
 
-export function openFieldsDialog(): Promise<void> {
-  if (!store.project) return Promise.resolve();
-  let scope: FieldScope = "measurement";
-  let editing: FieldDraft | null = null;
+export function openFieldsDialog(options: OpenFieldsDialogOptions = {}): Promise<void> {
+  const project = store.project;
+  if (!project) return Promise.resolve();
+  const targetId = typeof options.fieldId === "string" ? options.fieldId.trim() : "";
+  const target = targetId
+    ? project.fieldDefinitions.find((field) => field.id === targetId)
+    : undefined;
+  let scope: FieldScope = target?.scope ?? "measurement";
+  let editing: FieldDraft | null = target ? fieldDraftFor(target) : null;
   let searchQuery = "";
   let navigation: DlgNavigation | undefined;
   let countPill: HTMLElement | null = null;
@@ -229,6 +240,10 @@ export function openFieldsDialog(): Promise<void> {
     onMount: (_modal, _close, nav) => {
       navigation = nav;
       updateCounts();
+      if (target) {
+        const focusTarget = editorHost.querySelector<HTMLElement>("input, select, textarea");
+        focusTarget?.setAttribute("data-dialog-autofocus", "true");
+      }
     },
   }).then(() => undefined);
 }
