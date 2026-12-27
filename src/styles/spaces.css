@@ -493,12 +493,6 @@
   }
 }
 @media (max-width: 1199px) {
-  .tws .tws-view.tws-view-spaces {
-    grid-template-columns: 188px minmax(0, 1fr);
-  }
-  .tws .tws-view-spaces > .tws-inspector {
-    display: none;
-  }
   .tws-spaces-center .tws-spaces-host {
     padding: 0 12px 12px;
   }

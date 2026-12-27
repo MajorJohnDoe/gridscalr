@@ -1,0 +1,221 @@
+/*
+ * Unified takeoff workspace responsive layout (locked decision 14):
+ * compact rails at 1200–1439 px; header toggles and overlay drawers below
+ * 1200 px. Semantic dialog tokens only; no palette literals.
+ */
+
+/* Hidden above 1200 px; the narrow media query shows them only when available. */
+.tws-layout-toggles {
+  display: none;
+}
+
+.tws-drawer-scrim {
+  display: none;
+}
+
+.tws .tws-title-text h1 {
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Compact rails and inspectors (1200–1439 px) ---------- */
+@media (max-width: 1439px) {
+  .tws .tws-view,
+  .tws .tws-view.tws-view-spaces {
+    grid-template-columns: 220px minmax(0, 1fr) 280px;
+  }
+
+  .tws .tws-view-definitions {
+    grid-template-columns: 210px minmax(0, 1fr) 280px;
+  }
+
+  .tws .tws-view-definitions:has(> .tws-defs-inspector[hidden]) {
+    grid-template-columns: 210px minmax(0, 1fr);
+  }
+
+  .tws .tws-rail .rail-pad {
+    padding: 10px;
+    gap: 8px;
+  }
+
+  .tws .rail-title-row {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+
+  .tws .tws-inspector {
+    padding: 12px 11px 14px;
+  }
+
+  .tws .tws-viewbar,
+  .takeoff-objects.is-workspace .takeoff-objects-viewbar,
+  .tws .tws-fields-viewbar,
+  .tws .tws-cards-viewbar {
+    padding: 10px 12px 7px;
+  }
+
+  .tws .tws-defs-center {
+    padding: 10px 12px 14px;
+  }
+
+  .tws .tws-sched-toolbar,
+  .tws .tws-schedules-region,
+  .tws .tws-sched-foot,
+  .tws .tws-order-center .quantity-kpis,
+  .tws .tws-order-center .quantity-table-wrap {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .tws .tws-order-center .quantity-notice {
+    margin-left: 12px;
+    margin-right: 12px;
+  }
+
+  .takeoff-objects.is-workspace .takeoff-object-defaults-slot,
+  .takeoff-objects.is-workspace .takeoff-object-toolbar,
+  .takeoff-objects.is-workspace .takeoff-object-add,
+  .takeoff-objects.is-workspace .takeoff-object-table-region,
+  .takeoff-objects.is-workspace .takeoff-object-note,
+  .tws .tws-field-toolbar,
+  .tws .takeoff-fields.is-workspace .tws-field-table-region {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .tws .defs-sets-card {
+    margin-left: 12px;
+    margin-right: 12px;
+  }
+
+  .tws .tws-cards-scroll {
+    padding: 0 12px 12px;
+  }
+
+  .tws .rail-title-row h2,
+  .tws .defs-nav-title,
+  .tws .defs-nav-sub {
+    overflow-wrap: anywhere;
+  }
+}
+
+/* ---------- Narrow viewport: header toggles and overlay drawers ---------- */
+@media (max-width: 1199px) {
+  .tws-head {
+    gap: 8px;
+    padding: 0 10px;
+  }
+
+  .tws-title-block {
+    flex: 1 1 0;
+  }
+
+  .tws-title-text h1 {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .tws-head-actions,
+  .tws-sched-actions,
+  .tws-order-actions {
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .tws-head-action {
+    padding: 0 6px;
+    font-size: 10.5px;
+  }
+
+  .tws-layout-toggles:not([hidden]) {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .tws-layout-toggle {
+    width: 30px;
+    height: 30px;
+    min-width: 30px;
+    min-height: 30px;
+  }
+
+  .tws-layout-toggle.is-active {
+    border-color: var(--dialog-accent-line);
+    background: var(--dialog-accent-soft);
+    color: var(--dialog-accent);
+  }
+
+  .tws-layout-toggle:focus-visible {
+    outline: 2px solid var(--dialog-accent);
+    outline-offset: 1px;
+  }
+
+  .tws-body {
+    position: relative;
+  }
+
+  .tws .tws-view,
+  .tws .tws-view.tws-view-spaces,
+  .tws .tws-view-definitions,
+  .tws .tws-view-definitions:has(> .tws-defs-inspector[hidden]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tws .tws-view {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .tws .tws-view > .tws-rail,
+  .tws .tws-view > .tws-inspector {
+    display: block;
+    position: absolute;
+    z-index: 22;
+    max-width: 100%;
+    height: 100%;
+    margin: 0;
+    background: var(--dialog-side);
+    box-shadow: var(--dialog-shadow);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .tws .tws-view > .tws-rail {
+    inset: 0 auto 0 0;
+    width: min(300px, calc(100vw - 32px));
+    border-right: 1px solid var(--dialog-border);
+  }
+
+  .tws .tws-view > .tws-inspector {
+    inset: 0 0 0 auto;
+    width: min(340px, calc(100vw - 32px));
+    border-left: 1px solid var(--dialog-border);
+  }
+
+  .tws .tws-view > .tws-rail.is-drawer-open,
+  .tws .tws-view > .tws-inspector.is-drawer-open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+  }
+
+  .tws-drawer-scrim:not([hidden]) {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 21;
+    background: color-mix(in srgb, var(--dialog-shell) 58%, transparent);
+  }
+}
+
+@media (max-width: 1199px) and (pointer: coarse) {
+  .tws-layout-toggle {
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    min-height: 34px;
+  }
+}

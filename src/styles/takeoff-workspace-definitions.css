@@ -587,13 +587,6 @@
 }
 
 @media (max-width: 1199px) {
-  .tws-view-definitions,
-  .tws-view-definitions:has(> .tws-defs-inspector[hidden]) {
-    grid-template-columns: 180px minmax(0, 1fr);
-  }
-}
-
-@media (max-width: 1199px) {
   .takeoff-objects.is-workspace .takeoff-objects-viewbar,
   .tws-fields-viewbar {
     padding: 10px 12px 8px;
