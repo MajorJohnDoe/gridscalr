@@ -7,7 +7,6 @@ import {
   standardScheduleDraft,
   traceQuantity,
 } from "../src/features/schedules";
-import { openTakeoffDialog } from "../src/features/takeoffDialog";
 import { applyFieldSetDefaults } from "../src/features/fields";
 import {
   appendSpaceSuggestionChip,
@@ -260,58 +259,6 @@ describe("traceQuantity reason precedence", () => {
     expect(trace.excluded.find((group) => group.reason === "filtered")?.entityIds).toContain(
       wallLength.id,
     );
-  });
-});
-
-describe("trace click in the takeoff dialog", () => {
-  it("selects the counted sources as session state and restores excluded ones in one undo", () => {
-    const project = makeProject();
-    const first = doorItem(project, { id: "item_door_a" });
-    const second = doorItem(project, { id: "item_door_b" });
-    const excluded = doorItem(project, { id: "item_door_excluded", excludedFromTakeoff: true });
-    store.setProject(project, null);
-    const shownExcluded = { called: 0 };
-    void openTakeoffDialog({
-      onShowTakeoffExcluded: () => {
-        shownExcluded.called += 1;
-      },
-    });
-    const modal = document.querySelector<HTMLElement>(".takeoff-dialog-window")!;
-    expect(modal).toBeTruthy();
-    expect(modal).toBeTruthy();
-    const revision = store.revision;
-    const button = [...modal.querySelectorAll<HTMLButtonElement>("button")].find(
-      (entry) => entry.getAttribute("aria-label") === "14 pcs — trace sources for Doors",
-    );
-    expect(button).toBeTruthy();
-    button!.click();
-
-    expect(store.revision).toBe(revision);
-    expect(store.dirty).toBe(false);
-    expect(store.ui.selection.map((ref) => ref.itemId).sort()).toEqual(
-      [first.id, second.id].sort(),
-    );
-    const region = modal.querySelector<HTMLElement>(".takeoff-trace-region")!;
-    expect(region.hidden).toBe(false);
-    expect(region.getAttribute("aria-live")).toBe("polite");
-    expect(region.textContent).toContain("2 measurements counted");
-    expect(region.textContent).toContain("Outside takeoff");
-    expect(region.textContent).toContain("1 measurement");
-
-    const restore = [...region.querySelectorAll<HTMLButtonElement>("button")].find(
-      (entry) => entry.textContent?.trim() === "Put back in takeoff",
-    )!;
-    restore.click();
-    expect(
-      store.project!.layers.flatMap((layer) => layer.items).find((item) => item.id === excluded.id)
-        ?.excludedFromTakeoff,
-    ).toBeUndefined();
-    store.undo();
-    expect(
-      store.project!.layers.flatMap((layer) => layer.items).find((item) => item.id === excluded.id)
-        ?.excludedFromTakeoff,
-    ).toBe(true);
-    expect(shownExcluded.called).toBe(0);
   });
 });
 

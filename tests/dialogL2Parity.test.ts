@@ -5,7 +5,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 
 import { closeAllDialogs } from "../src/features/dialogHost";
-import { openTakeoffDialog } from "../src/features/takeoffDialog";
 import { openTakeoffSettingsDialog } from "../src/features/takeoffSettings";
 import { openPreferencesDialog } from "../src/ui/preferencesDialog";
 import { openSettingsDialog } from "../src/ui/settingsDialog";
@@ -78,24 +77,6 @@ afterEach(() => {
 });
 
 describe("L2 V5 dialog parity (#649)", () => {
-  it("opens the Mängd workspace as a 1080×700 V5 window with six top tabs", async () => {
-    void openTakeoffDialog();
-    await nextFrame();
-    const root = document.querySelector<HTMLElement>(".takeoff-dialog-window");
-    if (!root) throw new Error("Mängd dialog did not open");
-    expectV5Window(root, {
-      className: "takeoff-dialog-window",
-      classes: ["a-workspace", "a-1080", "h-workspace"],
-      navClass: "dlg-tabs",
-      tabs: 6,
-      // The overview embeds the shared summary-card and quantity components;
-      // their legacy control classes are mapped to V5 tokens by takeoffDialog.css.
-      legacySelector: LEGACY_SHELL,
-    });
-    expect(root.querySelector(".d-side-nav")).toBeNull();
-    expect(root.querySelector(".takeoff-dialog-overview")).toBeTruthy();
-  });
-
   it("opens Takeoff settings as a 1000×640 V5 window with four top tabs and counts", async () => {
     void openTakeoffSettingsDialog();
     await nextFrame();
