@@ -15,13 +15,22 @@ export { cardsSection } from "./ui/cards";
 export {
   TAKEOFF_SETTINGS_TABS,
   TAKEOFF_CARD_IDS,
+  addCustomSummaryCard,
+  cardFeed,
+  cardHasObjectFeed,
+  customSummaryCardSourceLabel,
   effectiveRounding,
   effectiveWaste,
   isTakeoffSettingsTab,
   objectKindCounts,
   objectNameMatches,
+  removeCustomSummaryCard,
+  setCustomSummaryCardVisible,
+  setSummaryCardVisible,
 } from "./model";
 export type {
+  CardFeed,
+  CustomSummaryCardDraft,
   ObjectKindCounts,
   ObjectKindFilter,
   TakeoffSettingsTab,

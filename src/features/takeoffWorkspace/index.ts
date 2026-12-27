@@ -111,6 +111,13 @@ export {
   type TakeoffDefinitionerObjectRow,
 } from "./model/fields";
 export {
+  takeoffDefinitionerBuiltInCards,
+  takeoffDefinitionerCustomCards,
+  type TakeoffDefinitionerBuiltInCard,
+  type TakeoffDefinitionerCardFeedSource,
+  type TakeoffDefinitionerCustomCard,
+} from "./model/cards";
+export {
   resolveTakeoffWorkspaceRowSelection,
   takeoffWorkspaceSelectableRowIds,
 } from "./model/selection";
