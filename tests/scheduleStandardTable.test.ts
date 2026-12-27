@@ -13,13 +13,14 @@ import {
   standardScheduleDraft,
   type SummaryPanelHost,
 } from "../src/features/schedules";
-import { openTakeoffSettingsDialog } from "../src/features/takeoffSettings";
+import { openTakeoffWorkspace } from "../src/features/takeoffWorkspace";
 import { closeActiveModal } from "../src/ui/dialogs";
 import { addItem, createProject, defaultDocument, layersForKind } from "../src/model/layers";
 import type { MarkupItem, Project, ScheduleDefinition } from "../src/model/types";
 import { t } from "../src/i18n";
 import { store } from "../src/state/store";
 import { pageIdFor, withTestPageIds } from "./helpers/pages";
+import { mountWorkspace, panel, type MountedWorkspace } from "./helpers/takeoffWorkspace";
 
 const NOW = "2026-01-01T00:00:00.000Z";
 const SCALE = { pointsPerMeter: 100, sourceUnit: "m" as const };
@@ -130,8 +131,12 @@ beforeEach(() => {
   setSummaryOpen(false);
 });
 
+let mounted: MountedWorkspace | null = null;
 afterEach(() => {
   closeActiveModal();
+  mounted?.controller.dispose();
+  mounted = null;
+  document.querySelectorAll(".dialog-layer, .popover").forEach((node) => node.remove());
   // The toast module keeps its stack element; keep it attached and empty so a
   // later test's toast is visible instead of appending to a detached node.
   for (const child of [...document.body.children]) {
@@ -399,7 +404,7 @@ describe("create and place", () => {
 });
 
 describe("standard table lifecycle", () => {
-  it("is editable in the builder and listed in the hub", () => {
+  it("is editable in the builder and visible and usable in workspace Mängdscheman", () => {
     const project = makeProject();
     lengthItem(project, "Wall A");
     store.setProject(project, null);
@@ -411,10 +416,16 @@ describe("standard table lifecycle", () => {
     expect(document.querySelectorAll(".schedules-builder-column")).toHaveLength(4);
     closeActiveModal();
 
-    void openTakeoffSettingsDialog({ tab: "tables" });
-    const modal = document.querySelector<HTMLElement>(".takeoff-settings-window")!;
-    expect(modal).toBeTruthy();
-    expect(modal.querySelectorAll(".takeoff-table-row")).toHaveLength(1);
-    expect(modal.textContent).toContain("Standard");
+    mounted = mountWorkspace();
+    expect(openTakeoffWorkspace()).toBe(true);
+    const view = panel(mounted.host, "schedules");
+    const saved = view.querySelectorAll<HTMLButtonElement>(".tws-sched-item");
+    expect(saved).toHaveLength(1);
+    expect(saved[0].dataset.scheduleId).toBe(schedule!.id);
+    expect(saved[0].textContent).toContain("Standard");
+    expect(view.querySelector("#tws-heading-schedules")?.textContent).toBe("Standard");
+    const rows = view.querySelectorAll(".schedules-table tbody tr.schedules-row");
+    expect(rows).toHaveLength(1);
+    expect(rows[0].textContent).toContain("Wall A");
   });
 });

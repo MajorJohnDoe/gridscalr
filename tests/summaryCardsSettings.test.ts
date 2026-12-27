@@ -2,11 +2,12 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { renderSummaryPanel } from "../src/features/schedules";
 import type { SummaryPanelHost } from "../src/features/schedules";
-import { openTakeoffSettingsDialog } from "../src/features/takeoffSettings";
+import { openTakeoffWorkspace } from "../src/features/takeoffWorkspace";
 import { createProject, defaultDocument } from "../src/model/layers";
 import { store } from "../src/state/store";
 import { closeActiveModal } from "../src/ui/dialogs";
 import { withTestPageIds } from "./helpers/pages";
+import { mountWorkspace, tws, type MountedWorkspace } from "./helpers/takeoffWorkspace";
 
 class ResizeObserverStub {
   observe(): void {}
@@ -17,7 +18,7 @@ globalThis.ResizeObserver = ResizeObserverStub as unknown as typeof ResizeObserv
 
 function cardToggle(card: string): HTMLInputElement {
   const input = document.querySelector<HTMLInputElement>(
-    `.takeoff-settings-window [aria-label="Show the ${card} key figure"]`,
+    `.takeoff-cards [aria-label="Show the ${card} key figure"]`,
   );
   if (!input) throw new Error(`missing ${card} visibility switch`);
   return input;
@@ -33,12 +34,22 @@ function paintSummary(container: HTMLElement): void {
   container.replaceChildren(renderSummaryPanel(host));
 }
 
+let mounted: MountedWorkspace | null = null;
 afterEach(() => {
   closeActiveModal();
-  document.querySelectorAll(".dialog-layer").forEach((node) => node.remove());
+  mounted?.controller.dispose();
+  mounted = null;
+  store.setReadOnly(false);
+  document.querySelectorAll(".dialog-layer, .popover").forEach((node) => node.remove());
   document.body.replaceChildren();
   store.closeProject();
 });
+
+function mountCards(): void {
+  mounted = mountWorkspace();
+  openTakeoffWorkspace({ view: "definitions", section: "cards" });
+  expect(tws(mounted.host).querySelector(".takeoff-cards")).toBeTruthy();
+}
 
 describe("takeoff card settings", () => {
   it("hides and restores a card as one undo step", () => {
@@ -49,11 +60,11 @@ describe("takeoff card settings", () => {
     paintSummary(summary);
     expect(summary.querySelector(".schedules-card-doors")).not.toBeNull();
 
-    void openTakeoffSettingsDialog({ tab: "cards" });
+    mountCards();
     const doors = cardToggle("Doors");
     expect(doors.checked).toBe(true);
     doors.checked = false;
-    doors.dispatchEvent(new Event("change"));
+    doors.dispatchEvent(new Event("change", { bubbles: true }));
 
     expect(store.project!.settings.summary.cards.find((card) => card.id === "doors")!.visible).toBe(
       false,
@@ -70,18 +81,18 @@ describe("takeoff card settings", () => {
     expect(summary.querySelector(".schedules-card-doors")).not.toBeNull();
   });
 
-  it("restores a hidden card from the Takeoff settings hub", () => {
+  it("restores a hidden card from the workspace Nyckeltal", () => {
     const project = withTestPageIds(createProject(defaultDocument("Plan.pdf", 1)));
     project.settings.summary.cards = project.settings.summary.cards.map((card) =>
       card.id === "area" ? { ...card, visible: false } : card,
     );
     store.setProject(project, null);
 
-    void openTakeoffSettingsDialog({ tab: "cards" });
+    mountCards();
     const area = cardToggle("Area");
     expect(area.checked).toBe(false);
     area.checked = true;
-    area.dispatchEvent(new Event("change"));
+    area.dispatchEvent(new Event("change", { bubbles: true }));
     expect(store.project!.settings.summary.cards.find((card) => card.id === "area")!.visible).toBe(
       true,
     );
