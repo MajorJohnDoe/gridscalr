@@ -369,6 +369,205 @@
   margin-top: auto;
 }
 
+.takeoff-objects.is-workspace .takeoff-object-table tbody tr.takeoff-object-row {
+  cursor: pointer;
+}
+
+.takeoff-objects.is-workspace .takeoff-object-table tbody tr.takeoff-object-row:focus-visible {
+  outline: 2px solid var(--dialog-accent);
+  outline-offset: -2px;
+}
+
+.takeoff-objects.is-workspace .takeoff-object-table tbody tr.takeoff-object-row.is-selected {
+  background: var(--dialog-accent-soft);
+}
+
+.takeoff-objects.is-workspace
+  .takeoff-object-table
+  tbody
+  tr.takeoff-object-row.is-selected
+  td:first-child {
+  box-shadow: inset 2px 0 0 var(--dialog-accent);
+}
+
+.takeoff-objects.is-workspace
+  .takeoff-object-table
+  tbody
+  tr.takeoff-object-row.is-selected
+  .takeoff-object-meta,
+.takeoff-objects.is-workspace
+  .takeoff-object-table
+  tbody
+  tr.takeoff-object-row.is-selected
+  .takeoff-object-standard-hint {
+  color: var(--dialog-text-2);
+}
+
+/* Shared right Definitions inspector shell. Objekt content (L4c2a2i); token
+   slots stay ready for Fält content in the next layer. */
+.tws-defs-insp-body {
+  min-width: 0;
+}
+
+.tws-defs-inspector .insp-overline {
+  margin-bottom: 5px;
+  color: var(--dialog-text-3);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.tws-defs-inspector .insp-title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.tws-defs-inspector .insp-title-row h3 {
+  margin: 0;
+  min-width: 0;
+  color: var(--dialog-text);
+  font-size: 13.5px;
+  font-weight: 650;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.tws-defs-inspector .insp-title-row .d-pill {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  max-width: 60%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.tws-defs-inspector .insp-sub {
+  margin: 5px 0 0;
+  color: var(--dialog-text-3);
+  font-size: 10.5px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.tws-defs-inspector .insp-card {
+  margin-top: 10px;
+  padding: 9px 10px;
+  border: 1px solid var(--dialog-border);
+  border-radius: var(--radius-card);
+  background: var(--dialog-panel);
+}
+
+.tws-defs-inspector .kv {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  gap: 5px 8px;
+  margin: 0;
+  font-size: 11px;
+}
+
+.tws-defs-inspector .kv dt {
+  color: var(--dialog-text-3);
+}
+
+.tws-defs-inspector .kv dd {
+  margin: 0;
+  color: var(--dialog-text-2);
+  overflow-wrap: anywhere;
+}
+
+.tws-defs-inspector .tws-defs-insp-note {
+  margin: 9px 0 0;
+  color: var(--dialog-text-3);
+  font-size: 10.5px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.tws-defs-inspector .insp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 14px;
+}
+
+.tws-defs-inspector .tws-defs-insp-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  max-width: 100%;
+  height: auto;
+  padding: 4px 8px;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.tws-defs-inspector .tws-defs-insp-action-icon {
+  display: inline-flex;
+  flex: none;
+}
+
+.tws-defs-inspector .tws-defs-insp-action-icon .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.tws-defs-inspector .insp-footnote {
+  margin: 12px 0 0;
+  color: var(--dialog-text-3);
+  font-size: 10px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.tws-defs-inspector .insp-empty {
+  margin-top: 12px;
+  padding: 18px 12px;
+  border: 1px dashed var(--dialog-border-strong);
+  border-radius: var(--radius-card);
+  color: var(--dialog-text-3);
+  font-size: 10.5px;
+  line-height: 1.5;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+/* Definitioner 3-pane with the shared inspector; definitions.css loads after
+   takeoff-workspace-views.css, so this owns the definitions grid. */
+.tws-view-definitions {
+  grid-template-columns: 240px minmax(0, 1fr) 344px;
+}
+
+.tws-view-definitions:has(> .tws-defs-inspector[hidden]) {
+  grid-template-columns: 240px minmax(0, 1fr);
+}
+
+@media (max-width: 1439px) {
+  .tws-defs-inspector .kv {
+    grid-template-columns: 78px minmax(0, 1fr);
+  }
+
+  .tws-view-definitions {
+    grid-template-columns: 210px minmax(0, 1fr) 280px;
+  }
+
+  .tws-view-definitions:has(> .tws-defs-inspector[hidden]) {
+    grid-template-columns: 210px minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 1199px) {
+  .tws-view-definitions,
+  .tws-view-definitions:has(> .tws-defs-inspector[hidden]) {
+    grid-template-columns: 180px minmax(0, 1fr);
+  }
+}
+
 @media (max-width: 1199px) {
   .takeoff-objects.is-workspace .takeoff-objects-viewbar,
   .tws-fields-viewbar {

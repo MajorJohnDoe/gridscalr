@@ -7,7 +7,10 @@ import {
   type TakeoffWorkspaceTargetInput,
   type TakeoffWorkspaceView,
 } from "./model/navigation";
-import { createTakeoffDefinitionsShellHandlers } from "./controllerDefinitions";
+import {
+  applyTakeoffTargetSelection,
+  createTakeoffDefinitionsShellHandlers,
+} from "./controllerDefinitions";
 import { resolveTakeoffWorkspaceSessionSelection } from "./controllerSelection";
 import { createTakeoffOrderShellHandlers } from "./controllerOrder";
 import { takeoffRowSpaceLinkHandler } from "./controllerSpaceLink";
@@ -100,7 +103,7 @@ class Controller implements TakeoffWorkspaceController {
     if (explicit) {
       normalized = normalizeTakeoffWorkspaceTarget(target);
       this.state = applyTakeoffWorkspaceTarget(this.state, normalized);
-      this.applyTargetSchedule(normalized);
+      this.state = applyTakeoffTargetSelection(this.state, normalized, store.project);
     }
     const wasOpen = this.opened;
     const shell = this.ensureShell();
@@ -264,14 +267,6 @@ class Controller implements TakeoffWorkspaceController {
     if (this.opened && this.shell) this.render({ focus: "none" });
   }
 
-  private applyTargetSchedule(target: TakeoffWorkspaceTarget | null): void {
-    if (!target || target.view !== "schedules" || !target.focusId) return;
-    const project = store.project;
-    if (project?.schedules.some((schedule) => schedule.id === target.focusId)) {
-      this.state = selectTakeoffWorkspaceSchedule(this.state, target.focusId);
-    }
-  }
-
   private ensureShell(): WorkspaceShell {
     if (!this.shell) {
       this.shell = this.buildShell();
@@ -292,7 +287,7 @@ class Controller implements TakeoffWorkspaceController {
     this.syncState();
     const normalized = normalizeTakeoffWorkspaceTarget(target);
     this.state = applyTakeoffWorkspaceTarget(this.state, normalized);
-    this.applyTargetSchedule(normalized);
+    this.state = applyTakeoffTargetSelection(this.state, normalized, store.project);
     const shell = this.ensureShell();
     this.show();
     shell.closeHelp();
@@ -371,6 +366,7 @@ class Controller implements TakeoffWorkspaceController {
       target: options.target ?? null,
       definitionsObjectsFilter: this.state.definitionsObjectsFilter,
       definitionsFieldsFilter: this.state.definitionsFieldsFilter,
+      definitionsObjectSelection: this.state.definitionsObjectSelection,
       focus: options.focus ?? "none",
     });
   }

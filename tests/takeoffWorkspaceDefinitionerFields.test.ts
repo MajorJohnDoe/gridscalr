@@ -159,7 +159,7 @@ describe("takeoff workspace Definitioner Fält", () => {
     ]);
   });
 
-  it("mounts the Fält center, derived table, field sets and footer without selection or inspector", () => {
+  it("mounts the Fält center, derived table, field sets and footer with the shared inspector hidden", () => {
     const project = fieldsProject();
     const { root, fields } = mountFields(project);
     const before = { revision: store.revision, dirty: store.dirty };
@@ -167,8 +167,12 @@ describe("takeoff workspace Definitioner Fält", () => {
     expect([...panel.children].map((node) => node.className.split(" ")[0])).toEqual([
       "tws-rail",
       "tws-center",
+      "tws-inspector",
     ]);
-    expect(panel.querySelector(".tws-defs-inspector")).toBeNull();
+    const inspector = panel.querySelector<HTMLElement>(".tws-defs-inspector")!;
+    expect(inspector.hidden).toBe(true);
+    expect(inspector.childElementCount).toBe(0);
+    expect(mounted!.controller.session.definitionsObjectSelection).toBeNull();
     expect(fields.classList.contains("is-workspace")).toBe(true);
     expect(fields.querySelector(".tws-fields-viewbar h3")?.textContent).toBe(
       t("takeoffSettings.fields.title"),

@@ -47,6 +47,7 @@ export interface WorkspaceShellCallbacks {
   onRefreshDefinitions: () => void;
   onDefinitionsObjectsFilterChange: (filter: TakeoffObjectsFilter) => void;
   onDefinitionsFieldsFilterChange: (filter: TakeoffFieldsFilter) => void;
+  onDefinitionsObjectSelectionChange: (id: string | null) => void;
   onSelectSchedule: (scheduleId: string) => void;
   onScheduleSessionChange: (change: TakeoffScheduleSessionChange) => void;
   onRowSpaceLink?: (scheduleId: string, rowId: string, targetSpaceId: string | null) => void;
@@ -80,6 +81,7 @@ export interface WorkspaceRenderState {
   target?: TakeoffWorkspaceTarget | null;
   definitionsObjectsFilter: TakeoffObjectsFilter;
   definitionsFieldsFilter: TakeoffFieldsFilter;
+  definitionsObjectSelection: string | null;
   focus: "target" | "tab" | "none";
 }
 
@@ -234,8 +236,9 @@ export function createWorkspaceShell(callbacks: WorkspaceShellCallbacks): Worksp
         onReturn: () => callbacks.onRefreshDefinitions(),
         onObjectsFilterChange: callbacks.onDefinitionsObjectsFilterChange,
         onFieldsFilterChange: callbacks.onDefinitionsFieldsFilterChange,
+        onObjectSelectionChange: callbacks.onDefinitionsObjectSelectionChange,
       });
-      panel.append(definitionerView.rail, definitionerView.center);
+      panel.append(definitionerView.rail, definitionerView.center, definitionerView.inspector);
       body.append(panel);
       panels.set(view, panel);
     }
@@ -286,6 +289,7 @@ export function createWorkspaceShell(callbacks: WorkspaceShellCallbacks): Worksp
     tabCounts.get("spaces")!.textContent = String(project?.spaces.length ?? 0);
     readiness.render(takeoffWorkspaceReadiness(project), activeView === "definitions");
     definitionerView?.updateMeta();
+    if (activeView === "definitions") definitionerView?.syncLive();
   };
 
   const focusActiveTab = (): void => {
@@ -307,7 +311,6 @@ export function createWorkspaceShell(callbacks: WorkspaceShellCallbacks): Worksp
   const render = (state: WorkspaceRenderState): void => {
     if (disposed) return;
     activeView = state.view;
-    updateSummary();
     viewOnlyNote.textContent = t("viewOnly.panelNote");
     viewOnlyHost.hidden = !state.readOnly;
     for (const view of TAKEOFF_WORKSPACE_VIEWS) {
@@ -356,8 +359,10 @@ export function createWorkspaceShell(callbacks: WorkspaceShellCallbacks): Worksp
         readOnly: state.readOnly,
         objectsFilter: state.definitionsObjectsFilter,
         fieldsFilter: state.definitionsFieldsFilter,
+        objectSelection: state.definitionsObjectSelection,
       });
     }
+    updateSummary();
     clearPulse();
     if (state.focus === "tab") focusActiveTab();
     else if (state.focus === "target" && state.target) {

@@ -1,11 +1,19 @@
 // @vitest-environment jsdom
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { openTakeoffWorkspace } from "../src/features/takeoffWorkspace";
+import {
+  filterTakeoffDefinitionerObjects,
+  openTakeoffWorkspace,
+  resolveDefinitionerSelection,
+  takeoffDefinitionerObjectRow,
+} from "../src/features/takeoffWorkspace";
 import { currentLocale, setLanguagePreference, t } from "../src/i18n";
 import { formatNumber } from "../src/model/units";
 import { store } from "../src/state/store";
 import { closeActiveModal } from "../src/ui/dialogs";
 import {
+  key,
   makeWorkspaceProject,
   mountWorkspace,
   nextFrame,
@@ -658,5 +666,279 @@ describe("takeoff workspace Definitioner view", () => {
     expect(search.disabled).toBe(false);
     expect(all.disabled).toBe(false);
     expect(document.querySelectorAll(".toast-stack *")).toHaveLength(0);
+  });
+
+  it("renders the Objekt inspector with derived model values, selection and shared notes", () => {
+    const project = makeWorkspaceProject();
+    const wall = project.categories.find((entry) => entry.name === "Wall")!;
+    wall.wastePercent = 7.5;
+    wall.roundingStep = 0.25;
+    store.setProject(project, null);
+    const before = { revision: store.revision, dirty: store.dirty, json: JSON.stringify(project) };
+    mounted = mountWorkspace();
+    openTakeoffWorkspace({ view: "definitions", section: "objects" });
+    const root = tws(mounted.host);
+    const panel = root.querySelector<HTMLElement>(".tws-view-definitions")!;
+    expect([...panel.children].map((node) => node.className.split(" ")[0])).toEqual([
+      "tws-rail",
+      "tws-center",
+      "tws-inspector",
+    ]);
+    const inspector = panel.querySelector<HTMLElement>(".tws-defs-inspector")!;
+    expect(inspector.hidden).toBe(false);
+    expect(inspector.getAttribute("aria-label")).toBe(
+      t("takeoffWorkspace.inspectorAria", { view: t("takeoffWorkspace.tab.definitions") }),
+    );
+    const wallRow = takeoffDefinitionerObjectRow(project, wall.id)!;
+    expect(wallRow.typeLabel).toBe(
+      t("takeoffWorkspace.definitions.inspector.combinedType", {
+        group: t("takeoffSettings.objects.measured"),
+        detail: t("takeoffSettings.objects.categoryKind"),
+      }),
+    );
+    expect(wallRow.unitText).toBe("m · m²");
+    expect(wallRow.wasteText).toBe(
+      t("takeoffWorkspace.definitions.inspector.wasteValue", { waste: formatNumber(7.5, 1) }),
+    );
+    expect(wallRow.roundingText).toBe(
+      t("takeoffWorkspace.definitions.inspector.roundingValue", {
+        rounding: formatNumber(0.25, 2),
+      }),
+    );
+    expect(wallRow.usageText).toBe(t("category.usage", { count: 1 }));
+    expect(
+      filterTakeoffDefinitionerObjects(project, { search: "wal", kind: "all" }).map((r) => r.id),
+    ).toEqual([wall.id]);
+    expect(
+      filterTakeoffDefinitionerObjects(project, { search: "", kind: "counted" }).map((r) => r.id),
+    ).toEqual(project.countTypes.map((type) => type.id));
+    expect(
+      filterTakeoffDefinitionerObjects(project, { search: "", kind: "counted" }).some(
+        (row) => row.id === wall.id,
+      ),
+    ).toBe(false);
+    expect(resolveDefinitionerSelection([], wall.id)).toBeNull();
+    expect(resolveDefinitionerSelection([{ id: wall.id }], "missing")).toBe(wall.id);
+
+    const wallElement = root.querySelector<HTMLElement>(`tr[data-object-id="${wall.id}"]`)!;
+    wallElement.click();
+    expect(mounted.controller.session.definitionsObjectSelection).toBe(wall.id);
+    expect(wallElement.classList.contains("is-selected")).toBe(true);
+    expect(wallElement.getAttribute("aria-selected")).toBe("true");
+    expect(inspector.querySelector(".insp-overline")?.textContent).toBe(
+      t("takeoffWorkspace.definitions.inspector.objectOverline"),
+    );
+    expect(inspector.querySelector("h3")?.textContent).toBe("Wall");
+    expect(inspector.querySelector(".insp-title-row .d-pill")?.textContent).toBe(wallRow.typeLabel);
+    expect(inspector.querySelector(".insp-sub")?.textContent).toBe(
+      t("takeoffDialog.help.measuredGroup"),
+    );
+    const values = () =>
+      Object.fromEntries(
+        [...inspector.querySelectorAll(".kv dt")].map((dt) => [
+          dt.textContent,
+          dt.nextElementSibling?.textContent,
+        ]),
+      );
+    expect(values()).toEqual({
+      [t("takeoffSettings.objects.kindColumn")]: wallRow.typeLabel,
+      [t("takeoffSettings.objects.unitColumn")]: "m · m²",
+      [t("takeoffWorkspace.definitions.inspector.wasteLabel")]: wallRow.wasteText,
+      [t("takeoffWorkspace.definitions.inspector.roundingLabel")]: wallRow.roundingText,
+      [t("takeoffWorkspace.definitions.inspector.usageLabel")]: wallRow.usageText,
+    });
+    expect(inspector.querySelector(".tws-defs-insp-note")?.textContent).toBe(
+      t("takeoffWorkspace.definitions.inspector.objectOrderNote"),
+    );
+    expect(inspector.querySelector(".tws-defs-insp-footnote")?.textContent).toBe(
+      t("takeoffWorkspace.definitions.inspector.objectFootnote"),
+    );
+    expect(inspector.querySelector('[data-defs-action="edit-object"]')?.textContent).toContain(
+      t("takeoffWorkspace.definitions.inspector.editObject"),
+    );
+    expect(inspector.querySelector('[data-defs-action="show-spaces"]')).toBeNull();
+
+    const doorRow = takeoffDefinitionerObjectRow(project, "door")!;
+    expect(doorRow.wasteText).toBe(t("takeoffWorkspace.definitions.inspector.notApplicable"));
+    expect(doorRow.roundingText).toBe(t("takeoffWorkspace.definitions.inspector.wholePieces"));
+    expect(doorRow.usageText).toBe(t("countTypeUi.unused"));
+    root.querySelector<HTMLElement>('tr[data-object-id="door"]')!.click();
+    expect(mounted.controller.session.definitionsObjectSelection).toBe("door");
+    expect(inspector.querySelector("h3")?.textContent).toBe(doorRow.name);
+    expect(inspector.querySelector(".insp-sub")?.textContent).toBe(
+      t("takeoffDialog.help.countedGroup"),
+    );
+    expect(values()).toEqual({
+      [t("takeoffSettings.objects.kindColumn")]: doorRow.typeLabel,
+      [t("takeoffSettings.objects.unitColumn")]: t("unit.pcs"),
+      [t("takeoffWorkspace.definitions.inspector.wasteLabel")]: doorRow.wasteText,
+      [t("takeoffWorkspace.definitions.inspector.roundingLabel")]: doorRow.roundingText,
+      [t("takeoffWorkspace.definitions.inspector.usageLabel")]: doorRow.usageText,
+    });
+    expect(store.revision).toBe(before.revision);
+    expect(store.dirty).toBe(before.dirty);
+    expect(JSON.stringify(store.project)).toBe(before.json);
+  });
+
+  it("selects objects by click/keyboard, keeps filter fallback and focuses the inline editor", () => {
+    const project = makeWorkspaceProject();
+    const wall = project.categories.find((entry) => entry.name === "Wall")!;
+    store.setProject(project, null);
+    mounted = mountWorkspace();
+    openTakeoffWorkspace({ view: "definitions", section: "objects" });
+    const root = tws(mounted.host);
+    const inspector = root.querySelector<HTMLElement>(".tws-defs-inspector")!;
+    const doorName = takeoffDefinitionerObjectRow(project, "door")!.name;
+    const doorElement = root.querySelector<HTMLElement>('tr[data-object-id="door"]')!;
+    doorElement.focus();
+    expect(key(doorElement, "Enter").defaultPrevented).toBe(true);
+    expect(mounted.controller.session.definitionsObjectSelection).toBe("door");
+    expect(document.activeElement).toBe(doorElement);
+    expect(inspector.querySelector("h3")?.textContent).toBe(doorName);
+
+    const wallElement = root.querySelector<HTMLElement>(`tr[data-object-id="${wall.id}"]`)!;
+    wallElement.focus();
+    expect(key(wallElement, " ").defaultPrevented).toBe(true);
+    expect(mounted.controller.session.definitionsObjectSelection).toBe(wall.id);
+    expect(inspector.querySelector("h3")?.textContent).toBe("Wall");
+
+    inspector.querySelector<HTMLButtonElement>('[data-defs-action="edit-object"]')!.click();
+    const editRow = root.querySelector<HTMLTableRowElement>(`tr[data-edit-for="${wall.id}"]`)!;
+    expect(editRow.hidden).toBe(false);
+    const nameInput = editRow.querySelector<HTMLInputElement>('[data-object-control="name"]')!;
+    expect(document.activeElement).toBe(nameInput);
+    nameInput.value = "Wall edited";
+    nameInput.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(store.project?.categories.find((entry) => entry.id === wall.id)?.name).toBe(
+      "Wall edited",
+    );
+    expect(mounted.controller.session.definitionsObjectSelection).toBe(wall.id);
+    expect(inspector.querySelector("h3")?.textContent).toBe("Wall edited");
+    store.undo();
+    expect(store.project?.categories.find((entry) => entry.id === wall.id)?.name).toBe("Wall");
+    expect(inspector.querySelector("h3")?.textContent).toBe("Wall");
+
+    const search = root.querySelector<HTMLInputElement>(".takeoff-object-search input")!;
+    root
+      .querySelector<HTMLButtonElement>('.takeoff-object-segment button[data-value="counted"]')!
+      .click();
+    expect(mounted.controller.session.definitionsObjectSelection).toBe("door");
+    expect(inspector.querySelector("h3")?.textContent).toBe(doorName);
+    search.value = "zzzz";
+    search.dispatchEvent(new Event("input", { bubbles: true }));
+    expect(inspector.querySelector(".tws-defs-insp-empty")?.textContent).toBe(
+      t("takeoffWorkspace.definitions.inspector.emptyObject"),
+    );
+    expect(mounted.controller.session.definitionsObjectSelection).toBe("door");
+    root.querySelector<HTMLButtonElement>(".takeoff-object-clear-filter")!.click();
+    expect(mounted.controller.session.definitionsObjectSelection).toBe("door");
+    expect(inspector.querySelector("h3")?.textContent).toBe(doorName);
+  });
+
+  it("resets object selection on project identity changes and ignores unknown deep links", () => {
+    const first = makeWorkspaceProject("project_objects_a");
+    store.setProject(first, null);
+    mounted = mountWorkspace();
+    openTakeoffWorkspace({ view: "definitions", section: "objects" });
+    const root = tws(mounted.host);
+    root.querySelector<HTMLElement>('tr[data-object-id="door"]')!.click();
+    expect(mounted.controller.session.definitionsObjectSelection).toBe("door");
+    const next = makeWorkspaceProject("project_objects_b");
+    next.countTypes = [];
+    store.setProject(next, null);
+    expect(mounted.controller.session.definitionsObjectSelection).toBeNull();
+    openTakeoffWorkspace({ view: "definitions", section: "objects" });
+    expect(mounted.controller.session.definitionsObjectSelection).toBe(next.categories[0]!.id);
+    const selected = mounted.controller.session.definitionsObjectSelection;
+    openTakeoffWorkspace({
+      view: "definitions",
+      section: "objects",
+      focusId: "missing_object",
+    });
+    expect(mounted.controller.session.definitionsObjectSelection).toBe(selected);
+  });
+
+  it("keeps object selection and navigation active in view-only while gating inspector actions", () => {
+    const project = makeWorkspaceProject();
+    const wall = project.categories.find((entry) => entry.name === "Wall")!;
+    store.setProject(project, null);
+    store.setReadOnly(true);
+    mounted = mountWorkspace();
+    openTakeoffWorkspace({ view: "definitions", section: "objects" });
+    const root = tws(mounted.host);
+    const note = root.querySelector<HTMLElement>(".tws-viewonly .view-only-note")!;
+    const reason = t("viewOnly.disabled");
+    const inspector = root.querySelector<HTMLElement>(".tws-defs-inspector")!;
+    const assertEditGated = () => {
+      const button = inspector.querySelector<HTMLButtonElement>(
+        '[data-defs-action="edit-object"]',
+      )!;
+      expect(button.disabled).toBe(true);
+      expect(button.title).toBe(reason);
+      expect(button.getAttribute("aria-describedby")).toBe(note.id);
+    };
+    root.querySelector<HTMLElement>('tr[data-object-id="door"]')!.click();
+    expect(mounted.controller.session.definitionsObjectSelection).toBe("door");
+    expect(inspector.querySelector("h3")?.textContent).toBe(
+      takeoffDefinitionerObjectRow(project, "door")!.name,
+    );
+    assertEditGated();
+    const search = root.querySelector<HTMLInputElement>(".takeoff-object-search input")!;
+    search.focus();
+    search.value = "wal";
+    search.dispatchEvent(new Event("input", { bubbles: true }));
+    expect(document.activeElement).toBe(search);
+    expect(mounted.controller.session.definitionsObjectSelection).toBe(wall.id);
+    expect(inspector.querySelector("h3")?.textContent).toBe("Wall");
+    assertEditGated();
+    search.value = "zzzz";
+    search.dispatchEvent(new Event("input", { bubbles: true }));
+    expect(inspector.querySelector(".tws-defs-insp-empty")?.textContent).toBe(
+      t("takeoffWorkspace.definitions.inspector.emptyObject"),
+    );
+    root.querySelector<HTMLButtonElement>(".takeoff-object-clear-filter")!.click();
+    expect(mounted.controller.session.definitionsObjectSelection).toBe(wall.id);
+    assertEditGated();
+    expect(document.querySelectorAll(".toast-stack *")).toHaveLength(0);
+  });
+
+  it("preserves inspector action focus across unrelated store notifications without stealing focus", () => {
+    const project = makeWorkspaceProject();
+    store.setProject(project, null);
+    mounted = mountWorkspace();
+    openTakeoffWorkspace({ view: "definitions", section: "objects" });
+    const root = tws(mounted.host);
+    const action = () =>
+      root.querySelector<HTMLButtonElement>('.tws-defs-inspector [data-defs-action="edit-object"]');
+    const initialAction = action()!;
+    initialAction.focus();
+    expect(document.activeElement).toBe(initialAction);
+    store.markSaved(null);
+    expect(document.activeElement).toBe(action());
+    expect(action()).not.toBe(initialAction);
+
+    const search = root.querySelector<HTMLInputElement>(".takeoff-object-search input")!;
+    search.focus();
+    store.markSaved(null);
+    expect(document.activeElement).toBe(search);
+
+    action()!.focus();
+    store.setReadOnly(true);
+    expect(action()!.disabled).toBe(true);
+    expect(document.activeElement).not.toBe(action());
+  });
+
+  it("keeps selected object row muted text at --dialog-text-2 for light-theme contrast", () => {
+    const css = readFileSync(
+      resolve(__dirname, "../src/styles/takeoff-workspace-definitions.css"),
+      "utf8",
+    );
+    const rule = css.match(
+      /\.takeoff-objects\.is-workspace\s+\.takeoff-object-table\s+tbody\s+tr\.takeoff-object-row\.is-selected\s+\.takeoff-object-meta[\s\S]*?\.takeoff-object-standard-hint\s*\{[^}]*\}/,
+    )?.[0];
+    expect(rule).toContain(".takeoff-object-meta");
+    expect(rule).toContain(".takeoff-object-standard-hint");
+    expect(rule).toMatch(/color:\s*var\(--dialog-text-2\)/);
+    expect(rule).not.toContain("--dialog-text-3");
   });
 });

@@ -63,6 +63,8 @@ export interface TakeoffWorkspaceSessionState {
   definitionsObjectsFilter: TakeoffObjectsFilter;
   /** Session-only Definitioner · Fält search and scope filter. */
   definitionsFieldsFilter: TakeoffFieldsFilter;
+  /** Selected Definitioner · Objekt row id, or null. */
+  definitionsObjectSelection: string | null;
 }
 
 /** The minimum project shape needed to derive the session identity key. */
@@ -108,6 +110,7 @@ export function createTakeoffWorkspaceSessionState(
     orderKpiTrace: null,
     definitionsObjectsFilter: createTakeoffObjectsFilter(),
     definitionsFieldsFilter: createTakeoffFieldsFilter(),
+    definitionsObjectSelection: null,
   };
 }
 
@@ -132,6 +135,7 @@ export function cloneTakeoffWorkspaceSessionState(
     orderKpiTrace: sanitizeTakeoffOrderKpiTrace(state.orderKpiTrace),
     definitionsObjectsFilter: cloneTakeoffObjectsFilter(state.definitionsObjectsFilter),
     definitionsFieldsFilter: cloneTakeoffFieldsFilter(state.definitionsFieldsFilter),
+    definitionsObjectSelection: sanitizeSessionScheduleId(state.definitionsObjectSelection),
   };
 }
 

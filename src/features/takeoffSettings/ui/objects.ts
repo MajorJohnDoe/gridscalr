@@ -20,6 +20,7 @@ import {
   applyObjectViewOnly,
   createObjectEmptyState,
   createObjectFooter,
+  createObjectRowSelection,
   createObjectTableEmptyRow,
   createObjectToolbar,
   createObjectViewbar,
@@ -151,6 +152,20 @@ export function objectsSection(focusId?: string, options: ObjectsSectionOptions 
     [...body.querySelectorAll<HTMLTableRowElement>("tr[data-edit-for]")].find(
       (row) => row.dataset.editFor === id,
     );
+  const rowSelection = createObjectRowSelection({
+    body,
+    isWorkspace,
+    initialId: options.selectedId ?? null,
+    exists: (id) => {
+      const project = store.project;
+      return Boolean(
+        project &&
+        (project.categories.some((entry) => entry.id === id) ||
+          project.countTypes.some((entry) => entry.id === id)),
+      );
+    },
+    onChange: (id) => options.onSelectionChange?.(id),
+  });
 
   const resetFilter = () => {
     searchQuery = "";
@@ -221,6 +236,7 @@ export function objectsSection(focusId?: string, options: ObjectsSectionOptions 
         appliesTo: (cid) => categoryFieldLabels(project, cid),
         nameMatches: matchesSearch,
       });
+      rowSelection.prepareRows(rows);
       if (rows.length) {
         const count = rows.filter((row) => row.classList.contains("takeoff-object-row")).length;
         body.append(
@@ -242,6 +258,7 @@ export function objectsSection(focusId?: string, options: ObjectsSectionOptions 
         appliesTo: (cid) => countTypeFieldLabels(project, cid),
         nameMatches: matchesSearch,
       });
+      rowSelection.prepareRows(rows);
       if (rows.length) {
         const count = rows.filter((row) => row.classList.contains("takeoff-object-row")).length;
         body.append(
@@ -278,10 +295,12 @@ export function objectsSection(focusId?: string, options: ObjectsSectionOptions 
     } else if (isWorkspace) {
       table.hidden = false;
     }
+    rowSelection.sync();
     updateSegmentCounts(project);
     viewbar?.update(project);
     footer?.update(project, visible);
     applyObjectViewOnly(tableWrap, options.viewOnlyReasonId);
+    options.onDataChange?.();
   };
 
   const render = (focus?: { id: string; control: string }) => {
@@ -360,6 +379,7 @@ export function objectsSection(focusId?: string, options: ObjectsSectionOptions 
   if (footer) root.append(footer.element);
   render();
   if (focusId) {
+    rowSelection.select(focusId);
     // Open the row's edit panel synchronously so a lens deep-link selector can
     // land immediately; Settings delays focus until after mount settles.
     revealControl(focusId, focusControl);
@@ -367,6 +387,7 @@ export function objectsSection(focusId?: string, options: ObjectsSectionOptions 
       requestAnimationFrame(() => focusObjectControl(focusId, focusControl)),
     );
   } else if (options.revealId) {
+    rowSelection.select(options.revealId);
     revealControl(options.revealId, "row");
   }
   return root;
