@@ -3,7 +3,7 @@ import { store } from "../../../state/store";
 import { clear, el } from "../../../ui/dom";
 import { icon } from "../../../ui/icons";
 import { openFieldsDialog } from "../../fields";
-import { cardsSection, objectsSection } from "../../takeoffSettings";
+import { objectsSection } from "../../takeoffSettings";
 import {
   TAKEOFF_DEFINITIONS_SECTIONS,
   type TakeoffDefinitionsSection,
@@ -25,6 +25,7 @@ import {
   type TakeoffObjectsFilter,
 } from "../model/sessionFields";
 import { fieldsWorkspaceSection } from "./definitionerFields";
+import { cardsWorkspaceSection } from "./definitionerCards";
 import { createDefinitionerInspector } from "./definitionerInspector";
 import {
   applyDefinitionerViewOnly,
@@ -276,7 +277,10 @@ export function createDefinitionerView(options: DefinitionerViewOptions): Defini
         onReturn: () => options.onReturn(),
       });
     } else {
-      sectionRoot = cardsSection(builderFocus);
+      sectionRoot = cardsWorkspaceSection({
+        ...(target?.focusId && !target.focusControl ? { focusId: target.focusId } : {}),
+        ...(render.readOnly ? { reasonId: options.reasonId } : {}),
+      });
     }
     const wrap = el("div", "tws-defs-content");
     wrap.append(sectionRoot);
@@ -325,6 +329,7 @@ export function createDefinitionerView(options: DefinitionerViewOptions): Defini
       fieldSelection = render.fieldSelection ?? null;
       center.classList.toggle("is-objects", section === "objects");
       center.classList.toggle("is-fields", section === "fields");
+      center.classList.toggle("is-cards", section === "cards");
       for (const [key, button] of buttons) {
         const active = key === section;
         button.classList.toggle("is-active", active);

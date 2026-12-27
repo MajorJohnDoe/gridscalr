@@ -7,6 +7,7 @@ import { t, type MessageKey } from "../../../i18n";
 import { helpTip } from "../../helpTip";
 import {
   addCustomSummaryCard,
+  customSummaryCardSourceLabel,
   removeCustomSummaryCard,
   setCustomSummaryCardVisible,
 } from "../model";
@@ -28,15 +29,7 @@ function kindLabel(kind: CustomSummaryCardKind): string {
 }
 
 function sourceLabel(project: Project, card: CustomSummaryCard): string {
-  if (card.kind === "category") {
-    return project.categories.find((entry) => entry.id === card.sourceId)?.name ?? "";
-  }
-  if (card.kind === "countType") {
-    return project.countTypes.some((entry) => entry.id === card.sourceId)
-      ? countTypeLabel(project, card.sourceId)
-      : "";
-  }
-  return "";
+  return customSummaryCardSourceLabel(project, card) ?? "";
 }
 
 function metaFor(project: Project, card: CustomSummaryCard): string {

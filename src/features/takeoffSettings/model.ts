@@ -1,3 +1,4 @@
+import { countTypeLabel } from "../../model/countTypes";
 import {
   CUSTOM_SUMMARY_CARD_NAME_MAX_LENGTH,
   customSummaryCardUsesSourceId,
@@ -171,6 +172,26 @@ export function removeCustomSummaryCard(
   if (index < 0) return false;
   cards.splice(index, 1);
   return true;
+}
+
+/**
+ * Resolves a custom key figure's stored source to its live display label, or
+ * null when the source is missing. The spaces kinds carry no source.
+ */
+export function customSummaryCardSourceLabel(
+  project: Project,
+  card: Pick<CustomSummaryCard, "kind" | "sourceId">,
+): string | null {
+  if (card.kind === "category") {
+    return project.categories.find((entry) => entry.id === card.sourceId)?.name ?? null;
+  }
+  if (card.kind === "countType") {
+    if (!card.sourceId || !project.countTypes.some((entry) => entry.id === card.sourceId)) {
+      return null;
+    }
+    return countTypeLabel(project, card.sourceId);
+  }
+  return null;
 }
 
 /** Shows or hides one custom key figure by its stable id. */
