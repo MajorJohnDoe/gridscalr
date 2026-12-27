@@ -1,10 +1,7 @@
 /**
- * Public surface of the unified takeoff workspace ("Mängd"): one movable,
- * non-modal dialog whose lenses mount the hub, quantities and summary-card
- * editors from their own public surfaces. Other modules import only this
- * index; opening the dialog never writes project data.
+ * Public surface of the pure takeoff workspace model rules: lens identity,
+ * where a KPI card Configure lands, and order-row waste entries.
  */
-export { openTakeoffDialog, type TakeoffDialogOptions } from "./ui/dialog";
 export {
   TAKEOFF_LENSES,
   cardObjectFocusId,

@@ -3,7 +3,6 @@ import { afterEach, describe, expect, it } from "vitest";
 import { computeSummary, renderSummaryPanel, traceQuantity } from "../src/features/schedules";
 import type { SummaryPanelHost } from "../src/features/schedules";
 import { openTakeoffSettingsDialog } from "../src/features/takeoffSettings";
-import { openTakeoffDialog } from "../src/features/takeoffDialog";
 import { parseProjectWithReport, serializeProject } from "../src/io/projectFile";
 import { compareProjectShape, projectShape, validateProject } from "../src/model/integrity";
 import { addItem, createProject, defaultDocument, layersForKind } from "../src/model/layers";
@@ -426,39 +425,5 @@ describe("custom summary card editor and surfaces", () => {
     expect(confirmDelete).toBeTruthy();
     confirmDelete.click();
     expect(store.project!.customSummaryCards).toHaveLength(0);
-  });
-
-  it("renders in the takeoff workspace overview and traces on value click", () => {
-    const project = makeProject();
-    const counted = windowItem(project, 2);
-    windowItem(project, 9, { excludedFromTakeoff: true });
-    project.customSummaryCards = [
-      {
-        id: "customcard_win",
-        name: "Windows total",
-        kind: "countType",
-        sourceId: "window",
-        visible: true,
-      },
-    ];
-    store.setProject(project, null);
-
-    void openTakeoffDialog();
-    const modal = document.querySelector<HTMLElement>(".takeoff-dialog-window")!;
-    expect(modal).toBeTruthy();
-    const card = modal.querySelector(`[data-custom-card-id="customcard_win"]`)!;
-    expect(card.textContent).toContain("Windows total");
-    const traceButton = card.querySelector<HTMLButtonElement>(".schedules-card-trace")!;
-    expect(traceButton).toBeTruthy();
-    traceButton.click();
-
-    const region = modal.querySelector(".takeoff-trace-region")!;
-    expect(region.textContent).toContain("Windows total");
-    expect(region.textContent).toContain("Outside takeoff");
-    expect(store.ui.selection.map((ref) => ref.itemId)).toEqual([counted.id]);
-
-    const cardsTab = modal.querySelector<HTMLButtonElement>('.dlg-tab[data-section="cards"]')!;
-    cardsTab.click();
-    expect(modal.querySelector('[data-custom-card-id="customcard_win"]')).toBeTruthy();
   });
 });

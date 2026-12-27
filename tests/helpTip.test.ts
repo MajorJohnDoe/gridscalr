@@ -3,17 +3,15 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { closeHelpTip, helpTip, isHelpTipOpen, placeHelpTip } from "../src/features/helpTip";
-import { openTakeoffDialog } from "../src/features/takeoffDialog";
 import { openTakeoffSettingsDialog } from "../src/features/takeoffSettings";
 import { closeActiveModal } from "../src/ui/dialogs";
 import { store } from "../src/state/store";
-import { addItem, createProject, defaultDocument, layersForKind } from "../src/model/layers";
-import type { MarkupItem, Project } from "../src/model/types";
-import { pageIdFor, withTestPageIds } from "./helpers/pages";
+import { createProject, defaultDocument } from "../src/model/layers";
+import type { Project } from "../src/model/types";
+import { withTestPageIds } from "./helpers/pages";
 import en from "../src/i18n/locales/en.json";
 import sv from "../src/i18n/locales/sv.json";
 
-const NOW = "2026-01-01T00:00:00.000Z";
 const root = resolve(__dirname, "..");
 
 class ResizeObserverStub {
@@ -25,26 +23,6 @@ globalThis.ResizeObserver = ResizeObserverStub as unknown as typeof ResizeObserv
 
 function makeProject(): Project {
   return withTestPageIds(createProject(defaultDocument("Plan.pdf", 1)));
-}
-
-function seedLength(project: Project): void {
-  const layer = layersForKind(project, "measure")[0];
-  const item: MarkupItem = {
-    id: "item_wall",
-    pageId: pageIdFor(1),
-    kind: "length",
-    points: [
-      { x: 0, y: 0 },
-      { x: 100, y: 0 },
-    ],
-    color: "#e30613",
-    strokeWidth: 2,
-    scale: { pointsPerMeter: 100, sourceUnit: "m" },
-    createdAt: NOW,
-    updatedAt: NOW,
-    categoryId: project.categories.find((entry) => entry.name === "Wall")!.id,
-  };
-  addItem(project, layer.id, item);
 }
 
 function triggerIn(container: HTMLElement, ariaLabel: string): HTMLButtonElement {
@@ -302,66 +280,5 @@ describe("help tips in the Mängd dialog", () => {
     triggerIn(modal, "Help: Kind");
     triggerIn(modal, "Help: Source");
     await nextTick();
-  });
-
-  it("renders on the Overview headings and the Order table columns", () => {
-    const project = makeProject();
-    seedLength(project);
-    store.setProject(project, null);
-    void openTakeoffDialog();
-    const modal = document.querySelector<HTMLElement>(".takeoff-dialog-window");
-    if (!modal) throw new Error("takeoff dialog did not open");
-
-    triggerIn(modal, "Help: Order numbers");
-    triggerIn(modal, "Help: Waste and rounding by object");
-
-    const orderTab = modal.querySelector<HTMLButtonElement>('.dlg-tab[data-section="order"]')!;
-    orderTab.click();
-    for (const topic of ["Gross", "Deduct", "Waste", "Order"]) {
-      triggerIn(modal, `Help: ${topic}`);
-    }
-  });
-
-  it("closes a hover-opened tip with Escape before the dialog underneath", () => {
-    const project = makeProject();
-    store.setProject(project, null);
-    void openTakeoffDialog({ lens: "objects" });
-    const modal = document.querySelector<HTMLElement>(".takeoff-dialog-window");
-    if (!modal) throw new Error("takeoff dialog did not open");
-    const trigger = triggerIn(modal, "Help: Waste (%)");
-
-    trigger.dispatchEvent(new Event("mouseenter"));
-    expect(isHelpTipOpen()).toBe(true);
-    expect(document.activeElement).not.toBe(trigger);
-
-    trigger.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-    expect(isHelpTipOpen()).toBe(false);
-    // The transient registry took the Escape for the tip; the dialog stays.
-    expect(document.querySelector(".takeoff-dialog-window")).toBeTruthy();
-    expect(document.activeElement).not.toBe(trigger);
-  });
-
-  it("keeps help triggers usable in a view-only Objects lens without the stale reason title", () => {
-    const project = makeProject();
-    store.setProject(project, null);
-    store.setReadOnly(true);
-    void openTakeoffDialog({ lens: "objects" });
-    const modal = document.querySelector<HTMLElement>(".takeoff-dialog-window");
-    if (!modal) throw new Error("takeoff dialog did not open");
-    const trigger = triggerIn(modal, "Help: Waste (%)");
-    expect(trigger.disabled).toBe(false);
-    // Re-enabled by the view-only exception: no stale native title from the
-    // disabled pass competing with the popup, and no reason description.
-    expect(trigger.title).toBe("");
-    expect(trigger.getAttribute("aria-describedby")).toBeNull();
-    trigger.focus();
-    expect(isHelpTipOpen()).toBe(true);
-
-    // Real editing controls still carry the reason while disabled.
-    const nameInput = modal.querySelector<HTMLInputElement>(
-      ".takeoff-object-edit-row input.category-name",
-    );
-    expect(nameInput?.disabled).toBe(true);
-    expect(nameInput?.title).toBe("Editing disabled (view-only)");
   });
 });
