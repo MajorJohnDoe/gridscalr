@@ -37,7 +37,6 @@ import { createWorkspaceShell, type WorkspaceShell } from "./ui/workspace";
  * lifecycle; rendering and DOM live in `ui/`, and nothing here writes project
  * data.
  */
-
 export interface TakeoffWorkspaceController {
   readonly session: TakeoffWorkspaceSessionState;
   isOpen: () => boolean;
@@ -371,6 +370,7 @@ class Controller implements TakeoffWorkspaceController {
       collapsedGroups: this.state.collapsedGroups,
       target: options.target ?? null,
       definitionsObjectsFilter: this.state.definitionsObjectsFilter,
+      definitionsFieldsFilter: this.state.definitionsFieldsFilter,
       focus: options.focus ?? "none",
     });
   }

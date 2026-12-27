@@ -1,4 +1,7 @@
-import type { CustomValue, FieldDefinition, FieldScope, FieldType } from "./types";
+import { t, type MessageKey } from "../i18n";
+import { countTypeLabel } from "./countTypes";
+import { itemKindLabel } from "./measure";
+import type { CustomValue, FieldDefinition, FieldScope, FieldType, Project } from "./types";
 
 /**
  * Pure custom-field rules shared by the project-file normalizer, the integrity
@@ -124,6 +127,31 @@ export function normalizeCustomValue(
     return unique.length === value.length ? { value: unique } : { value: unique, repaired: true };
   }
   return { value: value as CustomValue };
+}
+
+/**
+ * Localized applies-to labels for one field definition, shared by the Takeoff
+ * settings hub and the workspace Definitioner Fält view. Unknown references
+ * are skipped instead of rendered as raw ids.
+ */
+export function fieldAppliesToLabels(project: Project, field: FieldDefinition): string[] {
+  const applies = field.appliesTo;
+  if (!applies) return [];
+  const labels: string[] = [];
+  for (const kind of applies.itemKinds ?? []) labels.push(itemKindLabel(kind));
+  for (const categoryId of applies.categoryIds ?? []) {
+    const category = project.categories.find((entry) => entry.id === categoryId);
+    if (category) labels.push(category.name);
+  }
+  for (const typeId of applies.countTypes ?? []) {
+    if (project.countTypes.some((entry) => entry.id === typeId)) {
+      labels.push(countTypeLabel(project, typeId));
+    }
+  }
+  for (const kind of applies.spaceKinds ?? []) {
+    labels.push(t(`fields.spaceKind.${kind}` as MessageKey));
+  }
+  return labels;
 }
 
 /** True when an item kind or space kind is allowed by a field's `appliesTo`. */

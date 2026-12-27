@@ -24,6 +24,7 @@ import {
   sameTakeoffWorkspaceTarget,
   selectTakeoffWorkspaceRows,
   selectTakeoffWorkspaceSchedule,
+  setTakeoffWorkspaceDefinitionsFieldsFilter,
   setTakeoffWorkspaceDefinitionsFilter,
   syncTakeoffWorkspaceSession,
   takeoffWorkspaceProjectIdentity,
@@ -404,6 +405,7 @@ describe("takeoff workspace session state", () => {
       orderSelectedRowKey: null,
       orderKpiTrace: null,
       definitionsObjectsFilter: { search: "", kind: "all" },
+      definitionsFieldsFilter: { search: "", scope: "all" },
     });
     expect(createTakeoffWorkspaceSessionState("p1")).toEqual({
       ...state,
@@ -415,6 +417,7 @@ describe("takeoff workspace session state", () => {
     expect(state.scheduleViews).not.toBe(other.scheduleViews);
     expect(state.collapsedGroups).not.toBe(other.collapsedGroups);
     expect(state.definitionsObjectsFilter).not.toBe(other.definitionsObjectsFilter);
+    expect(state.definitionsFieldsFilter).not.toBe(other.definitionsFieldsFilter);
     state.selectedRowIds.push("row_a");
     expect(other.selectedRowIds).toEqual([]);
   });
@@ -439,6 +442,7 @@ describe("takeoff workspace session state", () => {
       orderSelectedRowKey: null,
       orderKpiTrace: null,
       definitionsObjectsFilter: { search: "wall", kind: "measured" },
+      definitionsFieldsFilter: { search: "fire", scope: "space" },
     };
     const copy = cloneTakeoffWorkspaceSessionState(original);
     expect(copy).toEqual(original);
@@ -450,6 +454,7 @@ describe("takeoff workspace session state", () => {
     );
     expect(copy.collapsedGroups.sched_1).not.toBe(original.collapsedGroups.sched_1);
     expect(copy.definitionsObjectsFilter).not.toBe(original.definitionsObjectsFilter);
+    expect(copy.definitionsFieldsFilter).not.toBe(original.definitionsFieldsFilter);
     copy.selectedRowIds.push("row_c");
     copy.selectedScheduleId = "sched_2";
     copy.scheduleRailSearch = "changed";
@@ -457,12 +462,15 @@ describe("takeoff workspace session state", () => {
     copy.collapsedGroups.sched_1.push("category:floor");
     copy.definitionsObjectsFilter.search = "door";
     copy.definitionsObjectsFilter.kind = "counted";
+    copy.definitionsFieldsFilter.search = "tenant";
+    copy.definitionsFieldsFilter.scope = "space";
     expect(original.selectedRowIds).toEqual(["row_a", "row_b"]);
     expect(original.selectedScheduleId).toBe("sched_1");
     expect(original.scheduleRailSearch).toBe("wall");
     expect(original.scheduleViews.sched_1.hiddenColumnIds).toEqual(["c2"]);
     expect(original.collapsedGroups.sched_1).toEqual(["category:wall"]);
     expect(original.definitionsObjectsFilter).toEqual({ search: "wall", kind: "measured" });
+    expect(original.definitionsFieldsFilter).toEqual({ search: "fire", scope: "space" });
     original.selectedRowIds[0] = "changed";
     expect(copy.selectedRowIds[0]).toBe("row_a");
 
@@ -479,6 +487,7 @@ describe("takeoff workspace session state", () => {
         },
         collapsedGroups: { sched_1: [" a ", "a", 7] },
         definitionsObjectsFilter: { search: 7, kind: "bogus" },
+        definitionsFieldsFilter: { search: 4, scope: "bogus" },
       } as never),
     ).toEqual({
       projectIdentity: "",
@@ -494,6 +503,7 @@ describe("takeoff workspace session state", () => {
       orderSelectedRowKey: null,
       orderKpiTrace: null,
       definitionsObjectsFilter: { search: "", kind: "all" },
+      definitionsFieldsFilter: { search: "", scope: "all" },
     });
     expect(cloneTakeoffWorkspaceSessionState(null)).toEqual(createTakeoffWorkspaceSessionState());
     expect(cloneTakeoffWorkspaceSessionState(undefined)).toEqual(
@@ -516,6 +526,7 @@ describe("takeoff workspace session state", () => {
       orderSelectedRowKey: null,
       orderKpiTrace: null,
       definitionsObjectsFilter: { search: "door", kind: "counted" },
+      definitionsFieldsFilter: { search: "note", scope: "measurement" },
     };
     const same = syncTakeoffWorkspaceSession(state, "p1\u0000aaa");
     expect(same).toEqual(state);
@@ -524,6 +535,7 @@ describe("takeoff workspace session state", () => {
     expect(same.scheduleViews.sched_1).not.toBe(state.scheduleViews.sched_1);
     expect(same.collapsedGroups.sched_1).not.toBe(state.collapsedGroups.sched_1);
     expect(same.definitionsObjectsFilter).not.toBe(state.definitionsObjectsFilter);
+    expect(same.definitionsFieldsFilter).not.toBe(state.definitionsFieldsFilter);
     state.selectedRowIds.push("row_b");
     expect(same.selectedRowIds).toEqual(["row_a"]);
 
@@ -582,6 +594,7 @@ describe("takeoff workspace session state", () => {
       orderSelectedRowKey: null,
       orderKpiTrace: null,
       definitionsObjectsFilter: { search: "", kind: "all" },
+      definitionsFieldsFilter: { search: "", scope: "all" },
     });
     expect(state.view).toBe("schedules");
     expect(state.definitionsSection).toBe("objects");
@@ -629,6 +642,34 @@ describe("takeoff workspace session state", () => {
     expect(syncTakeoffWorkspaceSession(selected, "p2").definitionsObjectsFilter).toEqual({
       search: "",
       kind: "all",
+    });
+  });
+  it("keeps the Definitioner fields filter session-only and sanitized", () => {
+    const base = createTakeoffWorkspaceSessionState("p1");
+    const filtered = setTakeoffWorkspaceDefinitionsFieldsFilter(base, {
+      search: " fire ",
+      scope: "space",
+    });
+    expect(filtered.definitionsFieldsFilter).toEqual({ search: " fire ", scope: "space" });
+    expect(base.definitionsFieldsFilter).toEqual({ search: "", scope: "all" });
+    expect(
+      setTakeoffWorkspaceDefinitionsFieldsFilter(filtered, { scope: "bogus" } as never)
+        .definitionsFieldsFilter,
+    ).toEqual({ search: " fire ", scope: "all" });
+    expect(
+      setTakeoffWorkspaceDefinitionsFieldsFilter(filtered, { search: 7 } as never)
+        .definitionsFieldsFilter,
+    ).toEqual({ search: "", scope: "space" });
+    expect(cloneTakeoffWorkspaceSessionState(filtered).definitionsFieldsFilter).not.toBe(
+      filtered.definitionsFieldsFilter,
+    );
+    expect(syncTakeoffWorkspaceSession(filtered, "p1").definitionsFieldsFilter).toEqual({
+      search: " fire ",
+      scope: "space",
+    });
+    expect(syncTakeoffWorkspaceSession(filtered, "p2").definitionsFieldsFilter).toEqual({
+      search: "",
+      scope: "all",
     });
   });
   it("selects schedules and rows with defended, deduplicated copies", () => {

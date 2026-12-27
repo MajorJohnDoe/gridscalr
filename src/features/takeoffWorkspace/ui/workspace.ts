@@ -13,7 +13,7 @@ import {
   type TakeoffWorkspaceView,
 } from "../model/navigation";
 import type { TakeoffScheduleSessionChange } from "../model/session";
-import type { TakeoffObjectsFilter } from "../model/sessionFields";
+import type { TakeoffFieldsFilter, TakeoffObjectsFilter } from "../model/sessionFields";
 import { takeoffWorkspaceReadiness, type TakeoffReadinessAction } from "../model/readiness";
 import { takeoffWorkspaceProjectSummary } from "../model/summary";
 import { createDefinitionerView } from "./definitioner";
@@ -46,6 +46,7 @@ export interface WorkspaceShellCallbacks {
   onNavigate: (target: TakeoffWorkspaceTargetInput) => void;
   onRefreshDefinitions: () => void;
   onDefinitionsObjectsFilterChange: (filter: TakeoffObjectsFilter) => void;
+  onDefinitionsFieldsFilterChange: (filter: TakeoffFieldsFilter) => void;
   onSelectSchedule: (scheduleId: string) => void;
   onScheduleSessionChange: (change: TakeoffScheduleSessionChange) => void;
   onRowSpaceLink?: (scheduleId: string, rowId: string, targetSpaceId: string | null) => void;
@@ -78,6 +79,7 @@ export interface WorkspaceRenderState {
   collapsedGroups: Readonly<Record<string, readonly string[]>>;
   target?: TakeoffWorkspaceTarget | null;
   definitionsObjectsFilter: TakeoffObjectsFilter;
+  definitionsFieldsFilter: TakeoffFieldsFilter;
   focus: "target" | "tab" | "none";
 }
 
@@ -231,6 +233,7 @@ export function createWorkspaceShell(callbacks: WorkspaceShellCallbacks): Worksp
         onSelectSection: (section) => callbacks.onSelectSection(section),
         onReturn: () => callbacks.onRefreshDefinitions(),
         onObjectsFilterChange: callbacks.onDefinitionsObjectsFilterChange,
+        onFieldsFilterChange: callbacks.onDefinitionsFieldsFilterChange,
       });
       panel.append(definitionerView.rail, definitionerView.center);
       body.append(panel);
@@ -352,6 +355,7 @@ export function createWorkspaceShell(callbacks: WorkspaceShellCallbacks): Worksp
         target: state.target ?? null,
         readOnly: state.readOnly,
         objectsFilter: state.definitionsObjectsFilter,
+        fieldsFilter: state.definitionsFieldsFilter,
       });
     }
     clearPulse();

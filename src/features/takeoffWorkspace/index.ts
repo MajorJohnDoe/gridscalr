@@ -65,6 +65,7 @@ export {
   selectTakeoffWorkspaceRow,
   selectTakeoffWorkspaceRows,
   selectTakeoffWorkspaceSchedule,
+  setTakeoffWorkspaceDefinitionsFieldsFilter,
   setTakeoffWorkspaceDefinitionsFilter,
   setTakeoffWorkspaceOrderKpiTrace,
   setTakeoffWorkspaceOrderSelection,
@@ -79,12 +80,27 @@ export {
   type TakeoffWorkspaceSessionState,
 } from "./model/session";
 export {
+  cloneTakeoffFieldsFilter,
   cloneTakeoffObjectsFilter,
+  createTakeoffFieldsFilter,
   createTakeoffObjectsFilter,
+  isTakeoffFieldsScopeFilter,
   isTakeoffObjectsKindFilter,
+  type TakeoffFieldsFilter,
+  type TakeoffFieldsScopeFilter,
   type TakeoffObjectsFilter,
   type TakeoffObjectsKindFilter,
 } from "./model/sessionFields";
+export {
+  fieldScopeLabel,
+  fieldsScopeOptions,
+  filterTakeoffDefinitionerFields,
+  isFilteredFields,
+  takeoffDefinitionerFieldRow,
+  takeoffDefinitionerFieldSets,
+  type TakeoffDefinitionerFieldRow,
+  type TakeoffDefinitionerFieldSetRow,
+} from "./model/fields";
 export {
   resolveTakeoffWorkspaceRowSelection,
   takeoffWorkspaceSelectableRowIds,

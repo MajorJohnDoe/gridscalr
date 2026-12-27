@@ -1,7 +1,6 @@
 import { fieldSetsForScope, fieldsForScope, openFieldsDialog } from "../../fields";
 import { openFieldSetToolSaveDialog } from "../../toolChest";
-import { countTypeLabel } from "../../../model/countTypes";
-import { itemKindLabel } from "../../../model/measure";
+import { fieldAppliesToLabels } from "../../../model/fields";
 import type { FieldDefinition, FieldScope } from "../../../model/types";
 import { store } from "../../../state/store";
 import { el } from "../../../ui/dom";
@@ -94,7 +93,7 @@ function fieldRow(
   item.append(
     el("span", "takeoff-field-meta d-row-help", t(`fields.type.${field.type}` as MessageKey)),
   );
-  const labels = appliesToLabels(project, field);
+  const labels = fieldAppliesToLabels(project, field);
   item.append(
     el(
       "span",
@@ -105,27 +104,4 @@ function fieldRow(
     ),
   );
   return item;
-}
-
-function appliesToLabels(
-  project: NonNullable<typeof store.project>,
-  field: FieldDefinition,
-): string[] {
-  const applies = field.appliesTo;
-  if (!applies) return [];
-  const labels: string[] = [];
-  for (const kind of applies.itemKinds ?? []) labels.push(itemKindLabel(kind));
-  for (const categoryId of applies.categoryIds ?? []) {
-    const category = project.categories.find((entry) => entry.id === categoryId);
-    if (category) labels.push(category.name);
-  }
-  for (const typeId of applies.countTypes ?? []) {
-    if (project.countTypes.some((entry) => entry.id === typeId)) {
-      labels.push(countTypeLabel(project, typeId));
-    }
-  }
-  for (const kind of applies.spaceKinds ?? []) {
-    labels.push(t(`fields.spaceKind.${kind}` as MessageKey));
-  }
-  return labels;
 }
