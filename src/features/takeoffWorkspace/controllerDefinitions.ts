@@ -1,7 +1,12 @@
 import type { Project } from "../../model/types";
 import { store } from "../../state/store";
 import type { TakeoffWorkspaceTarget } from "./model/navigation";
-import { definitionerObjectExists, selectTakeoffWorkspaceDefinitionsObject } from "./model/fields";
+import {
+  definitionerFieldExists,
+  definitionerObjectExists,
+  selectTakeoffWorkspaceDefinitionsField,
+  selectTakeoffWorkspaceDefinitionsObject,
+} from "./model/fields";
 import {
   selectTakeoffWorkspaceSchedule,
   setTakeoffWorkspaceDefinitionsFieldsFilter,
@@ -23,7 +28,7 @@ export interface TakeoffDefinitionsHandlerDeps {
   isDisposed?: () => boolean;
 }
 
-/** Applies a deep-link target's schedule/object selection by stable id. */
+/** Applies a deep-link target's schedule/object/field selection by stable id. */
 export function applyTakeoffTargetSelection(
   state: TakeoffWorkspaceSessionState,
   target: TakeoffWorkspaceTarget | null,
@@ -36,12 +41,15 @@ export function applyTakeoffTargetSelection(
       ? selectTakeoffWorkspaceSchedule(state, focusId)
       : state;
   }
-  if (
-    target.view === "definitions" &&
-    target.section === "objects" &&
-    definitionerObjectExists(project, focusId)
-  ) {
-    return selectTakeoffWorkspaceDefinitionsObject(state, focusId);
+  if (target.view === "definitions" && target.section === "objects") {
+    return definitionerObjectExists(project, focusId)
+      ? selectTakeoffWorkspaceDefinitionsObject(state, focusId)
+      : state;
+  }
+  if (target.view === "definitions" && target.section === "fields") {
+    return definitionerFieldExists(project, focusId)
+      ? selectTakeoffWorkspaceDefinitionsField(state, focusId)
+      : state;
   }
   return state;
 }
@@ -62,6 +70,11 @@ export function createTakeoffDefinitionsShellHandlers(deps: TakeoffDefinitionsHa
       if (deps.isDisposed?.() || !store.project) return;
       deps.syncState();
       deps.setState(selectTakeoffWorkspaceDefinitionsObject(deps.getState(), id));
+    },
+    onDefinitionsFieldSelectionChange: (id: string | null): void => {
+      if (deps.isDisposed?.() || !store.project) return;
+      deps.syncState();
+      deps.setState(selectTakeoffWorkspaceDefinitionsField(deps.getState(), id));
     },
   };
 }

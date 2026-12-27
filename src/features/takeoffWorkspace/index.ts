@@ -92,6 +92,7 @@ export {
   type TakeoffObjectsKindFilter,
 } from "./model/sessionFields";
 export {
+  definitionerFieldExists,
   definitionerObjectExists,
   fieldScopeLabel,
   fieldsScopeOptions,
@@ -99,6 +100,7 @@ export {
   filterTakeoffDefinitionerObjects,
   isFilteredFields,
   resolveDefinitionerSelection,
+  selectTakeoffWorkspaceDefinitionsField,
   selectTakeoffWorkspaceDefinitionsObject,
   takeoffDefinitionerFieldRow,
   takeoffDefinitionerFieldSets,

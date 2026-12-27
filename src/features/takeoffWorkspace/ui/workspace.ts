@@ -48,6 +48,7 @@ export interface WorkspaceShellCallbacks {
   onDefinitionsObjectsFilterChange: (filter: TakeoffObjectsFilter) => void;
   onDefinitionsFieldsFilterChange: (filter: TakeoffFieldsFilter) => void;
   onDefinitionsObjectSelectionChange: (id: string | null) => void;
+  onDefinitionsFieldSelectionChange: (id: string | null) => void;
   onSelectSchedule: (scheduleId: string) => void;
   onScheduleSessionChange: (change: TakeoffScheduleSessionChange) => void;
   onRowSpaceLink?: (scheduleId: string, rowId: string, targetSpaceId: string | null) => void;
@@ -82,6 +83,7 @@ export interface WorkspaceRenderState {
   definitionsObjectsFilter: TakeoffObjectsFilter;
   definitionsFieldsFilter: TakeoffFieldsFilter;
   definitionsObjectSelection: string | null;
+  definitionsFieldSelection: string | null;
   focus: "target" | "tab" | "none";
 }
 
@@ -237,6 +239,8 @@ export function createWorkspaceShell(callbacks: WorkspaceShellCallbacks): Worksp
         onObjectsFilterChange: callbacks.onDefinitionsObjectsFilterChange,
         onFieldsFilterChange: callbacks.onDefinitionsFieldsFilterChange,
         onObjectSelectionChange: callbacks.onDefinitionsObjectSelectionChange,
+        onFieldSelectionChange: callbacks.onDefinitionsFieldSelectionChange,
+        onNavigate: callbacks.onNavigate,
       });
       panel.append(definitionerView.rail, definitionerView.center, definitionerView.inspector);
       body.append(panel);
@@ -261,7 +265,6 @@ export function createWorkspaceShell(callbacks: WorkspaceShellCallbacks): Worksp
       pulseElement = null;
     }
   };
-
   const startPulse = (element: HTMLElement): void => {
     clearPulse();
     pulseElement = element;
@@ -307,7 +310,6 @@ export function createWorkspaceShell(callbacks: WorkspaceShellCallbacks): Worksp
     if (focused) startPulse(button);
     return focused;
   };
-
   const render = (state: WorkspaceRenderState): void => {
     if (disposed) return;
     activeView = state.view;
@@ -360,6 +362,7 @@ export function createWorkspaceShell(callbacks: WorkspaceShellCallbacks): Worksp
         objectsFilter: state.definitionsObjectsFilter,
         fieldsFilter: state.definitionsFieldsFilter,
         objectSelection: state.definitionsObjectSelection,
+        fieldSelection: state.definitionsFieldSelection,
       });
     }
     updateSummary();

@@ -369,6 +369,32 @@
   margin-top: auto;
 }
 
+.tws-field-table tbody tr.tws-field-row {
+  cursor: pointer;
+}
+
+.tws-field-table tbody tr.tws-field-row:hover {
+  background: var(--dialog-hover);
+}
+
+.tws-field-table tbody tr.tws-field-row:focus-visible {
+  outline: 2px solid var(--dialog-accent);
+  outline-offset: -2px;
+}
+
+.tws-field-table tbody tr.tws-field-row.is-selected {
+  background: var(--dialog-accent-soft);
+}
+
+.tws-field-table tbody tr.tws-field-row.is-selected td:first-child {
+  box-shadow: inset 2px 0 0 var(--dialog-accent);
+}
+
+.tws-field-table tbody tr.tws-field-row.is-selected .tws-field-applies-cell,
+.tws-field-table tbody tr.tws-field-row.is-selected .tws-field-usage-cell {
+  color: var(--dialog-text-2);
+}
+
 .takeoff-objects.is-workspace .takeoff-object-table tbody tr.takeoff-object-row {
   cursor: pointer;
 }
@@ -403,8 +429,7 @@
   color: var(--dialog-text-2);
 }
 
-/* Shared right Definitions inspector shell. Objekt content (L4c2a2i); token
-   slots stay ready for Fält content in the next layer. */
+/* Shared right Definitions inspector for Objekt and Fält (L4c2a2i/L4c2a2ii). */
 .tws-defs-insp-body {
   min-width: 0;
 }

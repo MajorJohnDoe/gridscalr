@@ -22,6 +22,7 @@ import {
   legacyWorkspaceTarget,
   normalizeTakeoffWorkspaceTarget,
   sameTakeoffWorkspaceTarget,
+  selectTakeoffWorkspaceDefinitionsField,
   selectTakeoffWorkspaceDefinitionsObject,
   selectTakeoffWorkspaceRows,
   selectTakeoffWorkspaceSchedule,
@@ -408,6 +409,7 @@ describe("takeoff workspace session state", () => {
       definitionsObjectsFilter: { search: "", kind: "all" },
       definitionsFieldsFilter: { search: "", scope: "all" },
       definitionsObjectSelection: null,
+      definitionsFieldSelection: null,
     });
     expect(createTakeoffWorkspaceSessionState("p1")).toEqual({
       ...state,
@@ -446,6 +448,7 @@ describe("takeoff workspace session state", () => {
       definitionsObjectsFilter: { search: "wall", kind: "measured" },
       definitionsFieldsFilter: { search: "fire", scope: "space" },
       definitionsObjectSelection: "cat_wall",
+      definitionsFieldSelection: "field_fire",
     };
     const copy = cloneTakeoffWorkspaceSessionState(original);
     expect(copy).toEqual(original);
@@ -492,6 +495,7 @@ describe("takeoff workspace session state", () => {
         definitionsObjectsFilter: { search: 7, kind: "bogus" },
         definitionsFieldsFilter: { search: 4, scope: "bogus" },
         definitionsObjectSelection: "  ",
+        definitionsFieldSelection: 9,
       } as never),
     ).toEqual({
       projectIdentity: "",
@@ -509,6 +513,7 @@ describe("takeoff workspace session state", () => {
       definitionsObjectsFilter: { search: "", kind: "all" },
       definitionsFieldsFilter: { search: "", scope: "all" },
       definitionsObjectSelection: null,
+      definitionsFieldSelection: null,
     });
     expect(cloneTakeoffWorkspaceSessionState(null)).toEqual(createTakeoffWorkspaceSessionState());
     expect(cloneTakeoffWorkspaceSessionState(undefined)).toEqual(
@@ -533,6 +538,7 @@ describe("takeoff workspace session state", () => {
       definitionsObjectsFilter: { search: "door", kind: "counted" },
       definitionsFieldsFilter: { search: "note", scope: "measurement" },
       definitionsObjectSelection: "type_door",
+      definitionsFieldSelection: "field_note",
     };
     const same = syncTakeoffWorkspaceSession(state, "p1\u0000aaa");
     expect(same).toEqual(state);
@@ -602,6 +608,7 @@ describe("takeoff workspace session state", () => {
       definitionsObjectsFilter: { search: "", kind: "all" },
       definitionsFieldsFilter: { search: "", scope: "all" },
       definitionsObjectSelection: null,
+      definitionsFieldSelection: null,
     });
     expect(state.view).toBe("schedules");
     expect(state.definitionsSection).toBe("objects");
@@ -679,7 +686,7 @@ describe("takeoff workspace session state", () => {
       scope: "all",
     });
   });
-  it("keeps Definitioner object selection session-only and resets it", () => {
+  it("keeps Definitioner object and field selections session-only and resets them", () => {
     const base = createTakeoffWorkspaceSessionState("p1");
     const object = selectTakeoffWorkspaceDefinitionsObject(base, " cat_wall ");
     expect(object.definitionsObjectSelection).toBe("cat_wall");
@@ -690,10 +697,18 @@ describe("takeoff workspace session state", () => {
     expect(selectTakeoffWorkspaceDefinitionsObject(object, 7).definitionsObjectSelection).toBe(
       null,
     );
-    expect(cloneTakeoffWorkspaceSessionState(object)).toEqual(object);
-    expect(cloneTakeoffWorkspaceSessionState(object)).not.toBe(object);
-    expect(syncTakeoffWorkspaceSession(object, "p1").definitionsObjectSelection).toBe("cat_wall");
-    expect(syncTakeoffWorkspaceSession(object, "p2").definitionsObjectSelection).toBeNull();
+    const field = selectTakeoffWorkspaceDefinitionsField(object, " field_fire ");
+    expect(field.definitionsFieldSelection).toBe("field_fire");
+    expect(field.definitionsObjectSelection).toBe("cat_wall");
+    expect(selectTakeoffWorkspaceDefinitionsField(field, 7).definitionsFieldSelection).toBeNull();
+    expect(cloneTakeoffWorkspaceSessionState(field)).toEqual(field);
+    expect(cloneTakeoffWorkspaceSessionState(field)).not.toBe(field);
+    const same = syncTakeoffWorkspaceSession(field, "p1");
+    expect(same.definitionsObjectSelection).toBe("cat_wall");
+    expect(same.definitionsFieldSelection).toBe("field_fire");
+    const reset = syncTakeoffWorkspaceSession(field, "p2");
+    expect(reset.definitionsObjectSelection).toBeNull();
+    expect(reset.definitionsFieldSelection).toBeNull();
   });
   it("selects schedules and rows with defended, deduplicated copies", () => {
     const base = createTakeoffWorkspaceSessionState("p1");
