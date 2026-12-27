@@ -324,7 +324,7 @@ not a clean result. Re-run the job, or supply cached reports with
 `--npm-report` and `--cargo-report`; the same threshold and allowlist rules
 apply.
 
-### Current position (re-verified 2026-12-12)
+### Current position (re-verified 2026-12-27)
 
 - `minimatch` (GHSA-g3hv-75wg-m249) is fixed by a scoped `overrides` entry in
   `package.json`. It was a development-only glob denial of service through
@@ -336,12 +336,28 @@ apply.
   GTK at all; the Windows and macOS artifacts neither link nor run it. The
   advisories still accepted are the Linux-only `zbus` unmaintained notices
   (until 2027-02-15, tracked by
-  [#21](https://github.com/MajorJohnDoe/gridscalr/issues/21)) and the
+  [#21](https://github.com/MajorJohnDoe/gridscalr/issues/21)), the
+  Linux-only `zbus` vulnerability RUSTSEC-2026-0724 (temporarily accepted
+  until 2027-02-15, tracked by
+  [#728](https://github.com/MajorJohnDoe/gridscalr/issues/728)) and the
   unmaintained `chrono` notice (until 2027-08-15,
   [#390](https://github.com/MajorJohnDoe/gridscalr/issues/390)).
 - The three unmaintained crates `zvariant`, `zbus_names` and
   `zvariant_derive` are accepted with the same review date. They have no known
   vulnerability and arrive through the Linux single-instance channel.
+- `zbus` (RUSTSEC-2026-0724) is **accepted temporarily, not fixed**. It is a
+  local D-Bus denial of service: a local peer sending a message with an unknown
+  header field can cut the process off from D-Bus. It arrives only on Linux via
+  `tauri-plugin-single-instance 2.5.5` → `zbus 5.19.0` for the single-instance
+  channel; Windows and macOS builds do not link `zbus` or use this path, while
+  Linux builds retain that residual local denial-of-service risk while the
+  entry is accepted. The fix is in `zbus >= 6.9.0`, but the latest published
+  plugin releases (`2.5.5` and `3.0.0-alpha.3`) still require `zbus ^5.9`, and
+  `3.0.0-alpha.3` also requires Tauri 3 alpha and Rust 1.95, so no routine
+  dependency fix is available without an unsupported vendored patch. The entry
+  is reviewed on 2026-12-27, is due on 2027-02-15 and is tracked by
+  [#728](https://github.com/MajorJohnDoe/gridscalr/issues/728); remove it when
+  a published `tauri-plugin-single-instance` supports `zbus >= 6.9.0`.
 - `chrono` (RUSTSEC-2026-0543) is **accepted, not fixed**, but it is no longer
   compiled. `trash 5.4.0` replaced chrono with `jiff`, so
   `cargo tree -e features -i chrono` is empty. chrono remains in `Cargo.lock`
@@ -356,9 +372,9 @@ apply.
   The entry is due for review on 2027-08-15 and is removed by
   [#390](https://github.com/MajorJohnDoe/gridscalr/issues/390) when upstream
   drops the optional dependency.
-- The zbus entries are due for review on 2027-02-15; the chrono entry is due
-  on 2027-08-15. The gate fails after each date until the list is renewed or
-  the advisories are fixed.
+- The zbus entries (the three unmaintained notices and RUSTSEC-2026-0724) are
+  due for review on 2027-02-15; the chrono entry is due on 2027-08-15. The gate
+  fails after each date until the list is renewed or the advisories are fixed.
 
 ## Pinned GitHub Actions
 

@@ -65,11 +65,22 @@ A new advisory at or above moderate blocks unless it is accepted with a reason
 and a review expiry. The gate fails closed when it cannot read the advisory
 databases; it never reports an unverified tree as clean.
 
-The current exceptions are the Linux-only `glib` soundness advisory tracked by
-[#21](https://github.com/MajorJohnDoe/gridscalr/issues/21) and four unmaintained
-Rust crates with no known vulnerability. The npm advisory in development-only
-tooling was fixed with a scoped override. The full process, threshold and current
-position are in [`docs/security-policy.md`](docs/security-policy.md).
+The current exceptions are five reviewed entries: Linux-only `unmaintained`
+notices for the single-instance plugin's `zvariant`, `zbus_names` and
+`zvariant_derive` crates (tracked by
+[#21](https://github.com/MajorJohnDoe/gridscalr/issues/21), review by
+2027-02-15), the temporary Linux-only `zbus` local D-Bus denial-of-service
+vulnerability RUSTSEC-2026-0724 (tracked by
+[#728](https://github.com/MajorJohnDoe/gridscalr/issues/728), review by
+2027-02-15; patched in `zbus >= 6.9.0` but upstream plugins still require
+`zbus ^5.9`) and the unmaintained `chrono` notice (RUSTSEC-2026-0543, not
+compiled in, tracked by
+[#390](https://github.com/MajorJohnDoe/gridscalr/issues/390), review by
+2027-08-15). The `glib` soundness advisory (RUSTSEC-2024-0429) is fixed, not
+accepted: the December 2026 updates resolve `glib` 0.22.11. The npm advisory in
+development-only tooling was fixed with a scoped override. The full process,
+threshold and current position are in
+[`docs/security-policy.md`](docs/security-policy.md).
 
 ## 1.0 guidance
 

@@ -1,6 +1,6 @@
 {
   "$comment": "Reviewed exceptions for npm run check:dependencies. Every entry needs an advisory ID, a stated reason, reviewedAt, a reviewBy date and an optional tracking issue. An expired entry, a stale entry that no longer matches an advisory, or an entry without a reason fails the gate. Read docs/security-policy.md before changing this file. The list is reviewed quarterly; reviewBy is the hard expiry.",
-  "reviewed": "2026-11-17",
+  "reviewed": "2026-12-27",
   "entries": [
     {
       "ecosystem": "cargo",
@@ -41,6 +41,15 @@
       "reviewedAt": "2026-11-15",
       "reviewBy": "2027-02-15",
       "issue": "https://github.com/MajorJohnDoe/gridscalr/issues/21"
+    },
+    {
+      "ecosystem": "cargo",
+      "package": "zbus",
+      "advisory": "RUSTSEC-2026-0724",
+      "reason": "Linux only: reached through tauri-plugin-single-instance 2.5.5 -> zbus 5.19.0, the local single-instance channel. RUSTSEC-2026-0724 is a local D-Bus denial of service: a local peer sending a message with an unknown header field can cut the process off from D-Bus. Windows and macOS builds do not link zbus or use this Linux path. Patched in zbus >= 6.9.0, but the latest published tauri-plugin-single-instance 2.5.5 and 3.0.0-alpha.3 still require zbus ^5.9, and 3.0.0-alpha.3 also requires Tauri 3 alpha and Rust 1.95, so no routine dependency fix is available. Temporary accepted exception reviewed 2026-12-27, due 2027-02-15, tracked by issue #728; remove when upstream supports zbus >= 6.9.0.",
+      "reviewedAt": "2026-12-27",
+      "reviewBy": "2027-02-15",
+      "issue": "https://github.com/MajorJohnDoe/gridscalr/issues/728"
     }
   ]
 }
