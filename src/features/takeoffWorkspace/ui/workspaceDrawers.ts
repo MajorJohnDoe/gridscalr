@@ -63,7 +63,7 @@ function directSurface(panel: HTMLElement, surface: WorkspaceDrawerSurface): HTM
 
 function visibleFocusables(root: HTMLElement): HTMLElement[] {
   return [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
-    (node) => !node.hasAttribute("disabled") && !node.hidden && !node.closest("[hidden]"),
+    (node) => !node.hasAttribute("disabled") && !node.hidden && !node.closest("[inert], [hidden]"),
   );
 }
 
@@ -96,6 +96,7 @@ export function createWorkspaceDrawers(): WorkspaceDrawers {
   let current: ActiveContext | null = null;
   let openSurface: WorkspaceDrawerSurface | null = null;
   let restoreTarget: HTMLButtonElement | null = null;
+  let coveredCenter: HTMLElement | null = null;
   let disposed = false;
 
   const openElement = (): HTMLElement | null =>
@@ -138,6 +139,22 @@ export function createWorkspaceDrawers(): WorkspaceDrawers {
     }
   }
 
+  function applyCoveredCenter(cover: boolean): void {
+    let next: HTMLElement | null = null;
+    if (cover && current) {
+      for (const child of current.panel.children) {
+        if (child instanceof HTMLElement && child.classList.contains("tws-center")) {
+          next = child;
+          break;
+        }
+      }
+    }
+    if (next === coveredCenter) return;
+    coveredCenter?.removeAttribute("aria-hidden");
+    coveredCenter = next;
+    if (next) next.setAttribute("aria-hidden", "true");
+  }
+
   function applySurfaceState(): void {
     const isNarrow = narrowViewport();
     for (const surface of SURFACES) {
@@ -164,6 +181,7 @@ export function createWorkspaceDrawers(): WorkspaceDrawers {
       current.panel.classList.toggle("is-rail-open", isNarrow && openSurface === "rail");
       current.panel.classList.toggle("is-inspector-open", isNarrow && openSurface === "inspector");
     }
+    applyCoveredCenter(isNarrow && Boolean(openSurface));
     scrim.hidden = !(isNarrow && openSurface);
     const available = SURFACES.some((surface) => surfaceAvailable(surface));
     toggles.hidden = !current || !available;
@@ -226,20 +244,17 @@ export function createWorkspaceDrawers(): WorkspaceDrawers {
       return;
     }
     if (event.key !== "Tab") return;
+    if (document.querySelector(".dialog-layer, .popover, .menu-panel")) return;
     const element = openElement();
     if (!element) return;
-    const active = document.activeElement;
-    if (!(active instanceof HTMLElement) || !element.contains(active)) return;
     const items = visibleFocusables(element);
-    if (!items.length) {
+    const active = document.activeElement;
+    const index =
+      active instanceof HTMLElement && element.contains(active) ? items.indexOf(active) : -1;
+    if (index === -1 || (event.shiftKey ? index <= 0 : index === items.length - 1)) {
       event.preventDefault();
-      element.focus({ preventScroll: true });
-      return;
-    }
-    const index = items.indexOf(active);
-    if (event.shiftKey ? index <= 0 : index === -1 || active === items[items.length - 1]) {
-      event.preventDefault();
-      items[event.shiftKey ? items.length - 1 : 0]!.focus({ preventScroll: true });
+      items[event.shiftKey ? items.length - 1 : 0]?.focus({ preventScroll: true });
+      if (!items.length) focusInto(element);
     }
   }
 
@@ -255,6 +270,19 @@ export function createWorkspaceDrawers(): WorkspaceDrawers {
     close(true);
   }
 
+  function onDocumentFocusIn(event: FocusEvent): void {
+    if (!openSurface || !current) return;
+    const target = event.target;
+    if (
+      target instanceof HTMLElement &&
+      current.panel.contains(target) &&
+      target.closest(".tws-center") &&
+      !openElement()?.contains(target)
+    ) {
+      close(false);
+    }
+  }
+
   function onResize(): void {
     if (disposed) return;
     if (!narrowViewport() && openSurface) close(false);
@@ -268,6 +296,7 @@ export function createWorkspaceDrawers(): WorkspaceDrawers {
   window.addEventListener("resize", onResize);
   document.addEventListener("keydown", onDocumentKeyDown);
   document.addEventListener("pointerdown", onDocumentPointerDown, true);
+  document.addEventListener("focusin", onDocumentFocusIn);
 
   function sync(state: WorkspaceDrawerSyncState): void {
     if (disposed) return;
@@ -322,6 +351,7 @@ export function createWorkspaceDrawers(): WorkspaceDrawers {
       window.removeEventListener("resize", onResize);
       document.removeEventListener("keydown", onDocumentKeyDown);
       document.removeEventListener("pointerdown", onDocumentPointerDown, true);
+      document.removeEventListener("focusin", onDocumentFocusIn);
       scrim.remove();
       toggles.remove();
     },

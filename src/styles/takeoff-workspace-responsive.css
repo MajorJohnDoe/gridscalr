@@ -183,6 +183,11 @@
     pointer-events: none;
   }
 
+  .tws .tws-view.is-rail-open > .tws-center,
+  .tws .tws-view.is-inspector-open > .tws-center {
+    pointer-events: none;
+  }
+
   .tws .tws-view > .tws-rail {
     inset: 0 auto 0 0;
     width: min(300px, calc(100vw - 32px));
