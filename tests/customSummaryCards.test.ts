@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { computeSummary, renderSummaryPanel, traceQuantity } from "../src/features/schedules";
 import type { SummaryPanelHost } from "../src/features/schedules";
-import { openTakeoffSettingsDialog } from "../src/features/takeoffSettings";
+import { openTakeoffWorkspace } from "../src/features/takeoffWorkspace";
 import { parseProjectWithReport, serializeProject } from "../src/io/projectFile";
 import { compareProjectShape, projectShape, validateProject } from "../src/model/integrity";
 import { addItem, createProject, defaultDocument, layersForKind } from "../src/model/layers";
@@ -10,6 +10,7 @@ import type { MarkupItem, Project } from "../src/model/types";
 import { closeActiveModal } from "../src/ui/dialogs";
 import { store } from "../src/state/store";
 import { pageIdFor, withTestPageIds } from "./helpers/pages";
+import { mountWorkspace, tws, type MountedWorkspace } from "./helpers/takeoffWorkspace";
 
 const NOW = "2026-01-01T00:00:00.000Z";
 const SCALE = { pointsPerMeter: 100, sourceUnit: "m" as const };
@@ -113,9 +114,12 @@ function customCard(project: Project, index = 0) {
   return computeSummary(project).customCards[index];
 }
 
+let mounted: MountedWorkspace | null = null;
 afterEach(() => {
   closeActiveModal();
-  document.querySelectorAll(".dialog-layer").forEach((node) => node.remove());
+  mounted?.controller.dispose();
+  mounted = null;
+  document.querySelectorAll(".dialog-layer, .popover").forEach((node) => node.remove());
   for (const child of [...document.body.children]) {
     if (child.classList.contains("toast-stack")) child.replaceChildren();
     else child.remove();
@@ -361,30 +365,30 @@ function paintSummary(container: HTMLElement): void {
 }
 
 describe("custom summary card editor and surfaces", () => {
-  it("adds, hides and deletes a key figure as undo steps in both surfaces", () => {
+  it("adds, hides and deletes a key figure as undo steps in the workspace Nyckeltal and summary panel", () => {
     const project = makeProject();
     windowItem(project, 2);
     store.setProject(project, null);
     const summary = document.createElement("div");
     document.body.append(summary);
-
-    void openTakeoffSettingsDialog({ tab: "cards" });
-    const modal = document.querySelector<HTMLElement>(".takeoff-settings-window")!;
-    expect(modal).toBeTruthy();
-    const name = modal.querySelector<HTMLInputElement>(".takeoff-custom-card-name")!;
-    const kind = modal.querySelector<HTMLSelectElement>(".takeoff-custom-card-kind")!;
-    const source = modal.querySelector<HTMLSelectElement>(".takeoff-custom-card-source")!;
-    const addButton = modal.querySelector<HTMLButtonElement>(".takeoff-custom-card-add")!;
+    mounted = mountWorkspace();
+    openTakeoffWorkspace({ view: "definitions", section: "cards" });
+    const cards = tws(mounted.host).querySelector<HTMLElement>(".takeoff-cards")!;
+    expect(cards).toBeTruthy();
+    cards.querySelector<HTMLButtonElement>(".tws-cards-add")!.click();
+    const addButton = cards.querySelector<HTMLButtonElement>(".takeoff-custom-card-add")!;
+    const name = cards.querySelector<HTMLInputElement>(".takeoff-custom-card-name")!;
+    const kind = cards.querySelector<HTMLSelectElement>(".takeoff-custom-card-kind")!;
+    const source = cards.querySelector<HTMLSelectElement>(".takeoff-custom-card-source")!;
+    const error = cards.querySelector<HTMLElement>(".takeoff-custom-card-error")!;
 
     addButton.click();
-    expect(modal.querySelector(".takeoff-custom-card-error")?.textContent).toBe(
-      "Give the key figure a name first.",
-    );
+    expect(error.textContent).toBe("Give the key figure a name first.");
     expect(store.project!.customSummaryCards ?? []).toHaveLength(0);
 
     name.value = "Windows total";
     kind.value = "countType";
-    kind.dispatchEvent(new Event("change"));
+    kind.dispatchEvent(new Event("change", { bubbles: true }));
     source.value = "window";
     addButton.click();
 
@@ -396,34 +400,39 @@ describe("custom summary card editor and surfaces", () => {
       sourceId: "window",
       visible: true,
     });
-    expect(modal.querySelector(`[data-custom-card-id="${stored[0].id}"]`)).toBeTruthy();
+    expect(cards.querySelector(`[data-custom-card-id="${stored[0].id}"]`)).toBeTruthy();
 
     paintSummary(summary);
     const painted = summary.querySelector(".schedules-card-custom-countType");
     expect(painted?.textContent).toContain("Windows total");
     expect(painted?.textContent).toContain("2");
 
-    const toggle = modal.querySelector<HTMLInputElement>(
+    const toggle = cards.querySelector<HTMLInputElement>(
       '[aria-label="Show the Windows total key figure"]',
     )!;
     toggle.checked = false;
-    toggle.dispatchEvent(new Event("change"));
+    toggle.dispatchEvent(new Event("change", { bubbles: true }));
     expect(store.project!.customSummaryCards![0].visible).toBe(false);
     paintSummary(summary);
     expect(summary.querySelector(".schedules-card-custom")).toBeNull();
-
     store.undo();
     expect(store.project!.customSummaryCards![0].visible).toBe(true);
+    paintSummary(summary);
+    expect(summary.querySelector(".schedules-card-custom-countType")?.textContent).toContain(
+      "Windows total",
+    );
 
-    const remove = modal.querySelector<HTMLButtonElement>(
+    const remove = cards.querySelector<HTMLButtonElement>(
       '[aria-label="Delete the key figure Windows total"]',
     )!;
     remove.click();
-    const confirmDelete = modal.querySelector<HTMLButtonElement>(
+    const confirmDelete = cards.querySelector<HTMLButtonElement>(
       ".inline-confirm .d-btn.is-danger",
     )!;
     expect(confirmDelete).toBeTruthy();
     confirmDelete.click();
     expect(store.project!.customSummaryCards).toHaveLength(0);
+    store.undo();
+    expect(store.project!.customSummaryCards).toHaveLength(1);
   });
 });

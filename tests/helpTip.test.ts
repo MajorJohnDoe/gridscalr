@@ -3,12 +3,18 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { closeHelpTip, helpTip, isHelpTipOpen, placeHelpTip } from "../src/features/helpTip";
-import { openTakeoffSettingsDialog } from "../src/features/takeoffSettings";
+import { openTakeoffWorkspace } from "../src/features/takeoffWorkspace";
 import { closeActiveModal } from "../src/ui/dialogs";
 import { store } from "../src/state/store";
 import { createProject, defaultDocument } from "../src/model/layers";
 import type { Project } from "../src/model/types";
 import { withTestPageIds } from "./helpers/pages";
+import {
+  mountWorkspace,
+  sectionButton,
+  tws,
+  type MountedWorkspace,
+} from "./helpers/takeoffWorkspace";
 import en from "../src/i18n/locales/en.json";
 import sv from "../src/i18n/locales/sv.json";
 
@@ -43,9 +49,13 @@ function nextTick(): Promise<void> {
   return new Promise((resolvePromise) => setTimeout(resolvePromise, 0));
 }
 
+let mounted: MountedWorkspace | null = null;
+
 afterEach(() => {
   closeHelpTip();
   closeActiveModal();
+  mounted?.controller.dispose();
+  mounted = null;
   store.setReadOnly(false);
   document.querySelectorAll(".dialog-layer").forEach((node) => node.remove());
   for (const child of [...document.body.children]) {
@@ -251,32 +261,35 @@ describe("help tip copy", () => {
   });
 });
 
-describe("help tips in the Mängd dialog", () => {
-  it("renders on the essential Objects and Cards controls and opens there", async () => {
+describe("help tips in workspace Definitioner", () => {
+  it("renders on the essential Objects and Nyckeltal controls and opens there", async () => {
     const project = makeProject();
     store.setProject(project, null);
-    void openTakeoffSettingsDialog();
-    const modal = document.querySelector<HTMLElement>(".takeoff-settings-window");
-    if (!modal) throw new Error("hub did not open");
+    mounted = mountWorkspace();
+    openTakeoffWorkspace({ view: "definitions", section: "objects" });
+    const root = tws(mounted.host);
+    const objects = root.querySelector<HTMLElement>(".takeoff-objects");
+    if (!objects) throw new Error("Objects section did not mount");
 
-    triggerIn(modal, "Help: Objects");
-    triggerIn(modal, "Help: Default category");
-    const waste = triggerIn(modal, "Help: Waste (%)");
-    triggerIn(modal, "Help: Round up");
-    triggerIn(modal, "Help: Measured objects");
-    triggerIn(modal, "Help: Counted objects");
+    triggerIn(objects, "Help: Objects");
+    triggerIn(objects, "Help: Default category");
+    const waste = triggerIn(objects, "Help: Waste (%)");
+    triggerIn(objects, "Help: Round up");
+    triggerIn(objects, "Help: Measured objects");
+    triggerIn(objects, "Help: Counted objects");
 
     waste.focus();
     expect(openPopup().textContent).toContain("Adds a percentage to the net quantity");
     closeHelpTip();
 
-    const cardsTab = modal.querySelector<HTMLButtonElement>('.dlg-tab[data-section="cards"]')!;
-    cardsTab.click();
-    triggerIn(modal, "Help: Show key figure");
-    triggerIn(modal, "Help: Fed by");
-    triggerIn(modal, "Help: Name");
-    triggerIn(modal, "Help: Kind");
-    triggerIn(modal, "Help: Source");
+    sectionButton(mounted.host, "cards").click();
+    const cards = tws(mounted.host).querySelector<HTMLElement>(".takeoff-cards");
+    if (!cards) throw new Error("Nyckeltal section did not mount");
+    triggerIn(cards, "Help: Show key figure");
+    triggerIn(cards, "Help: Fed by");
+    triggerIn(cards, "Help: Name");
+    triggerIn(cards, "Help: Kind");
+    triggerIn(cards, "Help: Source");
     await nextTick();
   });
 });
