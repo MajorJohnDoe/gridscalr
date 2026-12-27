@@ -3,7 +3,6 @@ import type { PageId, PageSize, SelectionRef } from "../../../model/types";
 import { t } from "../../../i18n";
 import { store } from "../../../state/store";
 import { clear, el } from "../../../ui/dom";
-import { icon } from "../../../ui/icons";
 import { viewOnlyPanelNote } from "../../viewOnly";
 import {
   TAKEOFF_WORKSPACE_VIEWS,
@@ -13,17 +12,19 @@ import {
   type TakeoffWorkspaceView,
 } from "../model/navigation";
 import type { TakeoffScheduleSessionChange } from "../model/session";
+import { takeoffWorkspaceProjectIdentity } from "../model/session";
 import type { TakeoffFieldsFilter, TakeoffObjectsFilter } from "../model/sessionFields";
 import { takeoffWorkspaceReadiness, type TakeoffReadinessAction } from "../model/readiness";
 import { takeoffWorkspaceProjectSummary } from "../model/summary";
 import { createDefinitionerView } from "./definitioner";
 import { focusNode, focusWorkspaceTarget } from "./focus";
-import { createHelpPopover } from "./help";
 import { createOrderView } from "./order";
 import { createReadinessStrip } from "./readiness";
 import { createSchedulesView } from "./schedules";
 import { createSpacesView } from "./spaces";
 import { createTabs } from "./tabs";
+import { createWorkspaceDrawers } from "./workspaceDrawers";
+import { buildWorkspaceHeader } from "./workspaceHeader";
 import type {
   TakeoffOrderKpiTrace,
   TakeoffOrderObjectAction,
@@ -99,52 +100,14 @@ export interface WorkspaceShell {
   deactivate: () => void;
   dispose: () => void;
 }
-function buildHeader(callbacks: WorkspaceShellCallbacks): {
-  head: HTMLElement;
-  subtitle: HTMLElement;
-  help: ReturnType<typeof createHelpPopover>;
-  gear: HTMLButtonElement;
-  headActions: HTMLElement;
-} {
-  const head = el("header", "tws-head");
-  const back = el("button", "d-btn is-ghost is-small tws-back") as HTMLButtonElement;
-  back.type = "button";
-  back.title = t("takeoffWorkspace.backTitle");
-  back.innerHTML = icon("chevronLeft", 14);
-  back.append(el("span", "", t("takeoffWorkspace.back")));
-  back.addEventListener("click", () => callbacks.onBack());
-
-  const titleBlock = el("div", "tws-title-block");
-  const titleTile = el("span", "tws-title-tile");
-  titleTile.innerHTML = icon("schedule", 16);
-  const titleText = el("div", "tws-title-text");
-  const title = el("h1", "", t("takeoffWorkspace.title"));
-  title.id = "tws-title";
-  const subtitle = el("p", "tws-subtitle");
-  titleText.append(title, subtitle);
-  titleBlock.append(titleTile, titleText);
-
-  const headActions = el("div", "tws-head-actions");
-  headActions.dataset.twsHeadActions = "";
-  const help = createHelpPopover(() =>
-    callbacks.onNavigate({ view: "definitions", section: "objects" }),
-  );
-  const gear = el("button", "d-iconbtn tws-icon-btn tws-gear") as HTMLButtonElement;
-  gear.type = "button";
-  gear.innerHTML = icon("settings", 16);
-  gear.title = t("takeoffWorkspace.openDefinitions");
-  gear.setAttribute("aria-label", t("takeoffWorkspace.openDefinitions"));
-  gear.setAttribute("aria-pressed", "false");
-  gear.addEventListener("click", () =>
-    callbacks.onNavigate({ view: "definitions", section: "objects" }),
-  );
-  head.append(back, titleBlock, headActions, help.button, gear, help.popover);
-  return { head, subtitle, help, gear, headActions };
-}
 export function createWorkspaceShell(callbacks: WorkspaceShellCallbacks): WorkspaceShell {
   const root = el("main", "tws");
   root.setAttribute("aria-labelledby", "tws-title");
-  const { head, subtitle, help, gear, headActions } = buildHeader(callbacks);
+  const layout = createWorkspaceDrawers();
+  const { head, subtitle, help, gear, headActions } = buildWorkspaceHeader(
+    callbacks,
+    layout.toggles,
+  );
   const { tabs, buttons: tabButtons, counts: tabCounts } = createTabs(callbacks.onSelectView);
   const readiness = createReadinessStrip({
     onMissingSpace: () => callbacks.onReadinessAction("missing-space"),
@@ -248,6 +211,7 @@ export function createWorkspaceShell(callbacks: WorkspaceShellCallbacks): Worksp
     }
   }
 
+  body.append(layout.scrim);
   root.append(head, tabs, viewOnlyHost, readiness.element, body);
 
   let activeView: TakeoffWorkspaceView | null = null;
@@ -365,6 +329,13 @@ export function createWorkspaceShell(callbacks: WorkspaceShellCallbacks): Worksp
         cardSelection: state.definitionsCardSelection,
       });
     }
+    layout.sync({
+      view: state.view,
+      section: state.section,
+      panel: panels.get(state.view)!,
+      projectIdentity: takeoffWorkspaceProjectIdentity(store.project),
+      navigation: state.focus === "target",
+    });
     updateSummary();
     clearPulse();
     if (state.focus === "tab") focusActiveTab();
@@ -384,10 +355,14 @@ export function createWorkspaceShell(callbacks: WorkspaceShellCallbacks): Worksp
     focusActiveTab,
     focusRoomTextAction,
     closeHelp: () => help.close(),
-    deactivate: () => orderView.deactivate(),
+    deactivate: () => {
+      layout.close(false);
+      orderView.deactivate();
+    },
     dispose: () => {
       disposed = true;
       clearPulse();
+      layout.dispose();
       help.dispose();
       readiness.dispose();
       schedulesView.dispose();

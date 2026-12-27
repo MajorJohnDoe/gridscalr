@@ -67,14 +67,22 @@ function setTreeRowTabStop(row: HTMLElement): void {
 export function focusSpaceRow(row: HTMLElement, part: SpaceRowFocusPart): boolean {
   const selector = PART_SELECTORS[part];
   const target = (selector ? row.querySelector<HTMLElement>(selector) : null) ?? row;
-  if (!target) return false;
-  if ("disabled" in target && (target as HTMLButtonElement).disabled) return false;
+  const focusHeading = (): false => {
+    row
+      .closest(".tws-view")
+      ?.querySelector<HTMLElement>("[data-tws-view-heading]")
+      ?.focus({ preventScroll: true });
+    return false;
+  };
+  if (!target) return focusHeading();
+  if ("disabled" in target && (target as HTMLButtonElement).disabled) return focusHeading();
+  if (target.closest("[inert], [hidden]")) return focusHeading();
   setTreeRowTabStop(row);
   if (!target.matches("input, select, textarea, button, [tabindex], [role='treeitem']")) {
     target.tabIndex = -1;
   }
   target.focus({ preventScroll: true });
-  return true;
+  return document.activeElement === target || focusHeading();
 }
 
 function moveTreeFocus(row: HTMLElement, key: string): boolean {

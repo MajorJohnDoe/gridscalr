@@ -81,8 +81,12 @@ export function createCustomCards(
       confirmTrigger = null;
       hideConfirm();
       options.applyViewOnly();
-      if (restore?.isConnected && !restore.disabled) restore.focus({ preventScroll: true });
-      else if (!addButton.disabled) addButton.focus({ preventScroll: true });
+      if (restore?.isConnected && !restore.disabled && !restore.closest("[inert], [hidden]")) {
+        restore.focus({ preventScroll: true });
+      }
+      if (document.activeElement !== restore && !addButton.disabled) {
+        addButton.focus({ preventScroll: true });
+      }
     });
     const confirmDelete = el("button", "d-btn is-small is-danger", t("common.delete"));
     confirmDelete.type = "button";

@@ -785,22 +785,51 @@ export async function openWorkspaceSchedules(page) {
 }
 
 /**
+ * Clicks a control inside the schedules rail, opening the narrow-layout rail
+ * drawer first when the viewport is below 1200 px. The caller decides whether
+ * to dismiss a drawer that stays open behind a dialog.
+ */
+async function clickSchedulesRailControl(page, workspace, locator) {
+  if (await locator.isVisible().catch(() => false)) {
+    await locator.click();
+    return;
+  }
+  const toggle = workspace.locator('[data-tws-layout-toggle="rail"]');
+  if ((await toggle.count()) === 0 || !(await toggle.isVisible().catch(() => false))) {
+    await locator.click();
+    return;
+  }
+  await toggle.click();
+  await locator.waitFor({ state: "visible" });
+  await locator.click();
+}
+
+/**
  * Opens the workspace Mängdscheman view with one saved schedule selected in
  * the rail. Callers dismiss any nested dialog and then close the workspace
  * with `closeTakeoffWorkspace`; helpers never background-close it.
  */
 export async function openWorkspaceSchedule(page, scheduleId) {
   const workspace = await openWorkspaceSchedules(page);
-  const scheduleItem = workspace.locator(
-    `.tws-sched-item[data-schedule-id=${JSON.stringify(scheduleId)}]`,
-  );
-  await scheduleItem.waitFor({ state: "visible" });
-  if ((await scheduleItem.getAttribute("aria-pressed")) !== "true") {
-    await scheduleItem.click();
+  const selector = `.tws-sched-item[data-schedule-id=${JSON.stringify(scheduleId)}]`;
+  const scheduleItem = workspace.locator(selector);
+  if ((await scheduleItem.getAttribute("aria-pressed").catch(() => null)) !== "true") {
+    const toggle = workspace.locator('[data-tws-layout-toggle="rail"]');
+    const openedRail =
+      !(await scheduleItem.isVisible().catch(() => false)) &&
+      (await toggle.isVisible().catch(() => false));
+    await clickSchedulesRailControl(page, workspace, scheduleItem);
+    if (openedRail) {
+      const scrim = workspace.locator(".tws-drawer-scrim");
+      if (await scrim.isVisible().catch(() => false)) await page.keyboard.press("Escape");
+    }
   }
-  await workspace
-    .locator(`.tws-sched-item[data-schedule-id=${JSON.stringify(scheduleId)}][aria-pressed="true"]`)
-    .waitFor({ state: "visible" });
+  const selected = workspace.locator(`${selector}[aria-pressed="true"]`);
+  const narrow = await workspace
+    .locator('[data-tws-layout-toggle="rail"]')
+    .isVisible()
+    .catch(() => false);
+  await selected.waitFor({ state: narrow ? "attached" : "visible" });
   return workspace;
 }
 
@@ -881,7 +910,7 @@ export async function openPlacedTableInspector(page) {
  */
 export async function openScheduleBuilder(page) {
   const workspace = await openWorkspaceSchedules(page);
-  await workspace.locator("#tws-sched-new").click();
+  await clickSchedulesRailControl(page, workspace, workspace.locator("#tws-sched-new"));
   const dialog = page.locator('[role="dialog"].schedules-builder-window');
   await dialog.waitFor({ state: "visible" });
   return dialog;
@@ -954,6 +983,29 @@ export async function closeReopenedTakeoffSettings(page) {
 export const closeReopenedSettings = closeReopenedTakeoffSettings;
 
 /**
+ * Opens one Definitioner section in the responsive workspace. Below 1200 px
+ * the section rail is a header-toggled drawer, so open it first and let the
+ * section change close it again.
+ */
+async function selectDefinitionsSection(page, workspace, section) {
+  const button = workspace.locator(`[data-defs-section="${section}"]`);
+  if (await button.isVisible().catch(() => false)) {
+    await button.click();
+    return;
+  }
+  const toggle = workspace.locator('[data-tws-layout-toggle="rail"]');
+  if ((await toggle.count()) === 0 || !(await toggle.isVisible().catch(() => false))) {
+    await button.click();
+    return;
+  }
+  await toggle.click();
+  await button.waitFor({ state: "visible" });
+  await button.click();
+  const scrim = workspace.locator(".tws-drawer-scrim");
+  if (await scrim.isVisible().catch(() => false)) await page.keyboard.press("Escape");
+}
+
+/**
  * Opens the Takeoff workspace from the dock settings entry and navigates by
  * index, returning the `.tws` workspace locator:
  *   0 Definitioner · Objects (default)
@@ -989,13 +1041,13 @@ export async function openTakeoffSettings(page, tabIndex = 0) {
     await definitionsView.waitFor({ state: "visible" });
   }
   if (tabIndex === 1) {
-    await workspace.locator('[data-defs-section="fields"]').click();
+    await selectDefinitionsSection(page, workspace, "fields");
   } else if (tabIndex === 3) {
-    await workspace.locator('[data-defs-section="cards"]').click();
+    await selectDefinitionsSection(page, workspace, "cards");
   } else {
     const objects = workspace.locator('[data-defs-section="objects"]');
     if ((await objects.getAttribute("aria-pressed")) !== "true") {
-      await objects.click();
+      await selectDefinitionsSection(page, workspace, "objects");
     }
   }
   return workspace;
@@ -1017,7 +1069,7 @@ export async function openCustomFieldsDialog(page, labels = captureLabels("en"))
   await page.getByRole("menuitem", { name: labels.takeoffSettingsMenuItem }).click();
   const workspace = page.locator(".tws");
   await workspace.waitFor({ state: "visible" });
-  await workspace.locator('[data-defs-section="fields"]').click();
+  await selectDefinitionsSection(page, workspace, "fields");
   await workspace.getByRole("button", { name: labels.manageFieldsPattern }).click();
   const dialog = page.getByRole("dialog", { name: labels.customFieldsDialog });
   await dialog.waitFor();

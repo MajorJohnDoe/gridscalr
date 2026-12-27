@@ -85,6 +85,7 @@ import "./styles/themes/chrome.css";
 import "./styles/status.css";
 import "./styles/perfMonitor.css";
 import "./styles/responsive.css";
+import "./styles/takeoff-workspace-responsive.css";
 import { App } from "./app/App";
 import { installDiagnosticsLogging, logEvent } from "./features/diagnostics";
 import { perfMark, perfSpan } from "./features/perfMonitor";

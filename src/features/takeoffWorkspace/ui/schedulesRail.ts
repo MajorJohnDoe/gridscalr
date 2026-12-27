@@ -67,7 +67,7 @@ export function createSchedulesRail(options: SchedulesRailOptions): SchedulesRai
     if (store.readOnly) return;
     void openScheduleBuilder().then(() => {
       options.onRefresh();
-      if (add.isConnected && !add.disabled) add.focus({ preventScroll: true });
+      if (!focusControl(add)) focusHeading();
     });
   });
   titleRow.append(el("h2", "", viewLabel), count, add);
@@ -88,17 +88,32 @@ export function createSchedulesRail(options: SchedulesRailOptions): SchedulesRai
   );
   rail.append(pad);
 
-  const focusSchedule = (id: string): void => {
-    const target = railButtons.get(id);
-    if (!target || !target.isConnected || target.disabled) return;
+  const focusHeading = (): void => {
+    rail
+      .closest(".tws-view")
+      ?.querySelector<HTMLElement>("[data-tws-view-heading]")
+      ?.focus({ preventScroll: true });
+  };
+
+  const focusControl = (target: HTMLElement | undefined): boolean => {
+    if (
+      !target?.isConnected ||
+      target.closest("[inert], [hidden]") ||
+      ("disabled" in target && (target as HTMLButtonElement).disabled)
+    ) {
+      return false;
+    }
     target.focus({ preventScroll: true });
+    return document.activeElement === target;
+  };
+
+  const focusSchedule = (id: string): void => {
+    focusControl(railButtons.get(id));
   };
 
   const focusSelected = (selectedId: string | null): void => {
-    if (selectedId) focusSchedule(selectedId);
-    if (document.activeElement === document.body && add.isConnected && !add.disabled) {
-      add.focus({ preventScroll: true });
-    }
+    if (selectedId && focusControl(railButtons.get(selectedId))) return;
+    if (!focusControl(add)) focusHeading();
   };
 
   const render = (project: Project, state: SchedulesRailRenderState): void => {

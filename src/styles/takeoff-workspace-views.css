@@ -252,29 +252,6 @@
   }
 }
 
-@media (max-width: 1199px) {
-  .tws-view {
-    grid-template-columns: 188px minmax(0, 1fr);
-  }
-
-  .tws-view .tws-inspector {
-    display: none;
-  }
-
-  .tws-view-definitions {
-    grid-template-columns: 180px minmax(0, 1fr);
-  }
-
-  .tws-head {
-    gap: 8px;
-    padding: 0 10px;
-  }
-
-  .tws-defs-center {
-    padding: 10px 12px 14px;
-  }
-}
-
 /* ---------- Mängdscheman host (L3a) ---------- */
 .tws-head-actions[hidden] {
   display: none;
