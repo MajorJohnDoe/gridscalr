@@ -15,6 +15,8 @@ export { cardsSection } from "./ui/cards";
 export {
   TAKEOFF_SETTINGS_TABS,
   TAKEOFF_CARD_IDS,
+  effectiveRounding,
+  effectiveWaste,
   isTakeoffSettingsTab,
   objectKindCounts,
   objectNameMatches,

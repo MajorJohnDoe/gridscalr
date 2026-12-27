@@ -92,14 +92,21 @@ export {
   type TakeoffObjectsKindFilter,
 } from "./model/sessionFields";
 export {
+  definitionerObjectExists,
   fieldScopeLabel,
   fieldsScopeOptions,
   filterTakeoffDefinitionerFields,
+  filterTakeoffDefinitionerObjects,
   isFilteredFields,
+  resolveDefinitionerSelection,
+  selectTakeoffWorkspaceDefinitionsObject,
   takeoffDefinitionerFieldRow,
   takeoffDefinitionerFieldSets,
+  takeoffDefinitionerObjectRow,
   type TakeoffDefinitionerFieldRow,
   type TakeoffDefinitionerFieldSetRow,
+  type TakeoffDefinitionerObjectKind,
+  type TakeoffDefinitionerObjectRow,
 } from "./model/fields";
 export {
   resolveTakeoffWorkspaceRowSelection,

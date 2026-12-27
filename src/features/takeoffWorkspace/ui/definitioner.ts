@@ -2,25 +2,36 @@ import { t, type MessageKey } from "../../../i18n";
 import { store } from "../../../state/store";
 import { clear, el } from "../../../ui/dom";
 import { icon } from "../../../ui/icons";
-import { disableEditingControls } from "../../viewOnly";
 import { cardsSection, objectsSection } from "../../takeoffSettings";
 import {
   TAKEOFF_DEFINITIONS_SECTIONS,
   type TakeoffDefinitionsSection,
   type TakeoffWorkspaceTarget,
 } from "../model/navigation";
+import {
+  definitionerObjectExists,
+  filterTakeoffDefinitionerObjects,
+  resolveDefinitionerSelection,
+} from "../model/fields";
 import { takeoffWorkspaceDefinitionsCounts } from "../model/summary";
 import {
   createTakeoffFieldsFilter,
+  createTakeoffObjectsFilter,
   type TakeoffFieldsFilter,
   type TakeoffObjectsFilter,
 } from "../model/sessionFields";
 import { fieldsWorkspaceSection } from "./definitionerFields";
+import { createDefinitionerInspector } from "./definitionerInspector";
+import {
+  applyDefinitionerViewOnly,
+  DEFINITIONS_CENTER_VIEW_CONTROLS,
+} from "./definitionerViewOnly";
 /**
  * Definitioner view of the takeoff workspace: a section rail with Objekt,
- * Fält and Nyckeltal (no Schema tab) and the matching center builders.
- * Editors and commands stay in those builders; this module only mounts them,
- * applies view-only and keeps session filters in sync.
+ * Fält and Nyckeltal (no Schema tab), the matching center builders and the
+ * shared right Definitions inspector. Editors and commands stay in those
+ * builders; this module only mounts them, applies view-only and keeps session
+ * filters and Objekt selection in sync.
  */
 const SECTION_ICONS: Record<TakeoffDefinitionsSection, string> = {
   objects: "layers",
@@ -46,18 +57,22 @@ export interface DefinitionerViewOptions {
   onReturn: () => void;
   onObjectsFilterChange?: (filter: TakeoffObjectsFilter) => void;
   onFieldsFilterChange?: (filter: TakeoffFieldsFilter) => void;
+  onObjectSelectionChange?: (id: string | null) => void;
 }
 export interface DefinitionerRenderOptions {
   target?: TakeoffWorkspaceTarget | null;
   readOnly: boolean;
   objectsFilter?: TakeoffObjectsFilter;
   fieldsFilter?: TakeoffFieldsFilter;
+  objectSelection?: string | null;
 }
 export interface DefinitionerView {
   rail: HTMLElement;
   center: HTMLElement;
+  inspector: HTMLElement;
   setSection: (section: TakeoffDefinitionsSection, options: DefinitionerRenderOptions) => void;
   updateMeta: () => void;
+  syncLive: () => void;
   currentSectionElement: () => HTMLElement | null;
   dispose: () => void;
 }
@@ -108,6 +123,49 @@ export function createDefinitionerView(options: DefinitionerViewOptions): Defini
   const center = el("div", "tws-center tws-defs-center");
   center.dataset.twsMount = "definitions-center";
   let current: HTMLElement | null = null;
+  let currentSection: TakeoffDefinitionsSection = "objects";
+  let objectsFilter: TakeoffObjectsFilter = createTakeoffObjectsFilter();
+  let objectSelection: string | null = null;
+  let lastReadOnly = false;
+
+  const editObjectRow = (id: string): void => {
+    if (store.readOnly || currentSection !== "objects" || !current) return;
+    const find = (selector: string, key: string): HTMLElement | null =>
+      [...current!.querySelectorAll<HTMLElement>(selector)].find(
+        (entry) => (entry.dataset as Record<string, string | undefined>)[key] === id,
+      ) ?? null;
+    let row = find("tr[data-object-id]", "objectId");
+    if (!row) return;
+    let editRow = find("tr[data-edit-for]", "editFor");
+    if (!editRow || editRow.hidden) {
+      const editButton = row.querySelector<HTMLButtonElement>('[data-object-control="edit"]');
+      if (!editButton || editButton.disabled) return;
+      editButton.click();
+      row = find("tr[data-object-id]", "objectId");
+      editRow = find("tr[data-edit-for]", "editFor");
+    }
+    const target =
+      editRow?.querySelector<HTMLElement>('[data-object-control="name"], input, select') ??
+      editRow ??
+      row;
+    if (!target) return;
+    target.focus({ preventScroll: true });
+    target.scrollIntoView?.({ block: "nearest" });
+  };
+
+  const inspector = createDefinitionerInspector({
+    onEditObject: (id) => editObjectRow(id),
+  });
+
+  const renderInspector = (): void => {
+    inspector.render({
+      section: currentSection,
+      project: store.project,
+      objectsFilter,
+      objectSelection,
+      ...(lastReadOnly ? { reasonId: options.reasonId } : {}),
+    });
+  };
 
   const updateMeta = (): void => {
     const project = store.project;
@@ -137,6 +195,22 @@ export function createDefinitionerView(options: DefinitionerViewOptions): Defini
     }
   };
 
+  const handleObjectSelection = (id: string | null): void => {
+    if (objectSelection === id) return;
+    objectSelection = id;
+    options.onObjectSelectionChange?.(id);
+    if (currentSection === "objects") renderInspector();
+  };
+  const handleObjectsFilter = (filter: TakeoffObjectsFilter): void => {
+    objectsFilter = filter;
+    options.onObjectsFilterChange?.(filter);
+    if (currentSection === "objects") renderInspector();
+  };
+  const handleObjectDataChange = (): void => {
+    updateMeta();
+    if (currentSection === "objects") renderInspector();
+  };
+
   const mountSection = (
     section: TakeoffDefinitionsSection,
     render: DefinitionerRenderOptions,
@@ -156,9 +230,12 @@ export function createDefinitionerView(options: DefinitionerViewOptions): Defini
         mode: "workspace",
         focusControl: rowOnly ? "row" : "name",
         ...(target?.focusId ? { revealId: target.focusId } : {}),
-        ...(render.objectsFilter ? { filter: render.objectsFilter } : {}),
+        filter: objectsFilter,
+        selectedId: objectSelection,
         ...(render.readOnly ? { viewOnlyReasonId: options.reasonId } : {}),
-        ...(options.onObjectsFilterChange ? { onFilterChange: options.onObjectsFilterChange } : {}),
+        onFilterChange: handleObjectsFilter,
+        onSelectionChange: handleObjectSelection,
+        onDataChange: handleObjectDataChange,
       });
     } else if (section === "fields") {
       sectionRoot = fieldsWorkspaceSection({
@@ -173,17 +250,38 @@ export function createDefinitionerView(options: DefinitionerViewOptions): Defini
     const wrap = el("div", "tws-defs-content");
     wrap.append(sectionRoot);
     if (render.readOnly && section !== "fields") {
-      applyViewOnlyToDefinitioner(sectionRoot, options.reasonId);
+      applyDefinitionerViewOnly(sectionRoot, options.reasonId, DEFINITIONS_CENTER_VIEW_CONTROLS);
     }
     center.append(wrap);
     current = sectionRoot;
+    renderInspector();
     return sectionRoot;
+  };
+
+  const syncLive = (): void => {
+    const project = store.project;
+    if (!project) return;
+    if (currentSection === "objects") {
+      const rows = filterTakeoffDefinitionerObjects(project, objectsFilter);
+      const valid = objectSelection && definitionerObjectExists(project, objectSelection);
+      if (!valid) {
+        handleObjectSelection(resolveDefinitionerSelection(rows, null));
+      } else if (rows.length && !rows.some((row) => row.id === objectSelection)) {
+        handleObjectSelection(rows[0]?.id ?? null);
+      }
+      renderInspector();
+    }
   };
 
   return {
     rail,
     center,
+    inspector: inspector.element,
     setSection: (section, render) => {
+      currentSection = section;
+      lastReadOnly = render.readOnly;
+      objectsFilter = render.objectsFilter ?? createTakeoffObjectsFilter();
+      objectSelection = render.objectSelection ?? null;
       center.classList.toggle("is-objects", section === "objects");
       center.classList.toggle("is-fields", section === "fields");
       for (const [key, button] of buttons) {
@@ -195,37 +293,13 @@ export function createDefinitionerView(options: DefinitionerViewOptions): Defini
       mountSection(section, render);
     },
     updateMeta,
+    syncLive,
     currentSectionElement: () => current,
     dispose: () => {
       buttons.clear();
       metas.clear();
       current = null;
+      inspector.dispose();
     },
   };
-}
-/**
- * Disables editing controls in the mounted section while keeping search,
- * type filter and help-tip triggers usable, matching the existing lens rule.
- */
-function applyViewOnlyToDefinitioner(root: HTMLElement, reasonId: string): void {
-  disableEditingControls(root, true);
-  const reason = t("viewOnly.disabled");
-  const controls = root.querySelectorAll<
-    HTMLInputElement | HTMLButtonElement | HTMLSelectElement | HTMLTextAreaElement
-  >("input, select, textarea, button");
-  for (const control of controls) {
-    if (!control.disabled) continue;
-    if (!control.title) control.title = reason;
-    control.setAttribute("aria-describedby", reasonId);
-  }
-  const viewControls = root.querySelectorAll<HTMLElement>(
-    ".takeoff-object-search input, .takeoff-object-segment button, .takeoff-object-clear-filter, .help-tip-trigger",
-  );
-  for (const control of viewControls) {
-    (control as HTMLInputElement).disabled = false;
-    control.removeAttribute("aria-describedby");
-    if (control.title === reason) control.removeAttribute("title");
-  }
-  const heading = root.querySelector<HTMLElement>("h3, h4");
-  if (heading && !heading.hasAttribute("tabindex")) heading.tabIndex = -1;
 }

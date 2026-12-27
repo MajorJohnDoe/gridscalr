@@ -27,6 +27,11 @@ export interface ObjectsSectionOptions {
   /** Session-only search and type filter seeded from the workspace session. */
   filter?: ObjectFilterValue;
   onFilterChange?: (filter: ObjectFilterValue) => void;
+  /** Session-selected row id; workspace rows are selectable and focusable. */
+  selectedId?: string | null;
+  onSelectionChange?: (id: string | null) => void;
+  /** Notifies the host after a row rebuild so inspector details refresh. */
+  onDataChange?: () => void;
   /** Reapplies the workspace view-only gate after dynamic rebuilds. */
   viewOnlyReasonId?: string;
 }
@@ -120,6 +125,109 @@ export function createObjectTableEmptyRow(message: string, columns: number): HTM
   cell.colSpan = columns;
   row.append(cell);
   return row;
+}
+
+export interface ObjectRowSelectionOptions {
+  body: HTMLElement;
+  isWorkspace: boolean;
+  initialId: string | null;
+  exists: (id: string) => boolean;
+  onChange: (id: string | null) => void;
+}
+
+export interface ObjectRowSelection {
+  selectedId: () => string | null;
+  prepareRows: (rows: readonly HTMLTableRowElement[]) => void;
+  select: (id: string | null) => void;
+  sync: () => void;
+}
+
+/**
+ * Workspace-only object row selection: focusable rows, click/Enter/Space
+ * selection, stale-id cleanup and a visible fallback after every list rebuild.
+ */
+export function createObjectRowSelection(options: ObjectRowSelectionOptions): ObjectRowSelection {
+  let selectedId = options.initialId;
+  const rows = (): HTMLTableRowElement[] => [
+    ...options.body.querySelectorAll<HTMLTableRowElement>("tr.takeoff-object-row"),
+  ];
+  const apply = (): void => {
+    for (const row of rows()) {
+      const active = row.dataset.objectId === selectedId;
+      row.classList.toggle("is-selected", active);
+      row.setAttribute("aria-selected", String(active));
+    }
+  };
+  const select = (id: string, focusRow: boolean): void => {
+    const changed = selectedId !== id;
+    selectedId = id;
+    apply();
+    if (changed) options.onChange(selectedId);
+    if (!focusRow) return;
+    const row = rows().find((entry) => entry.dataset.objectId === id);
+    row?.focus({ preventScroll: true });
+    row?.scrollIntoView?.({ block: "nearest" });
+  };
+  if (options.isWorkspace) {
+    options.body.addEventListener("click", (event) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const row = target.closest<HTMLTableRowElement>("tr.takeoff-object-row");
+      const id = row?.dataset.objectId;
+      if (!row || !id || !options.body.contains(row)) return;
+      select(id, false);
+      if (!target.closest("button, input, select, textarea, a, label")) {
+        row.focus({ preventScroll: true });
+      }
+    });
+    options.body.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const row = target.closest<HTMLTableRowElement>("tr.takeoff-object-row");
+      const id = row?.dataset.objectId;
+      if (!row || !id || target !== row) return;
+      event.preventDefault();
+      select(id, true);
+    });
+  }
+  return {
+    selectedId: () => selectedId,
+    prepareRows: (entries) => {
+      if (!options.isWorkspace) return;
+      for (const row of entries) {
+        if (!row.classList.contains("takeoff-object-row")) continue;
+        row.tabIndex = 0;
+        row.setAttribute("aria-selected", "false");
+      }
+    },
+    select: (id) => {
+      if (!options.isWorkspace) return;
+      if (id !== null && !options.exists(id)) return;
+      const changed = selectedId !== id;
+      selectedId = id;
+      apply();
+      if (changed) options.onChange(selectedId);
+    },
+    sync: () => {
+      if (!options.isWorkspace) return;
+      const ids = rows()
+        .map((row) => row.dataset.objectId)
+        .filter((id): id is string => Boolean(id));
+      if (selectedId && !options.exists(selectedId)) {
+        selectedId = null;
+        options.onChange(null);
+      }
+      if (ids.length) {
+        const resolved = selectedId && ids.includes(selectedId) ? selectedId : ids[0]!;
+        if (resolved !== selectedId) {
+          selectedId = resolved;
+          options.onChange(resolved);
+        }
+      }
+      apply();
+    },
+  };
 }
 
 /**
