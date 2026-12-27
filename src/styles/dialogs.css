@@ -1274,10 +1274,9 @@
   padding-left: 4px;
 }
 
-/* ---------- Measurements and quantities dialogs ---------- */
+/* ---------- Measurements dialog ---------- */
 
-.modal-measurements,
-.modal-quantities {
+.modal-measurements {
   width: min(940px, 96vw);
 }
 
@@ -1319,36 +1318,6 @@
   justify-content: flex-end;
   padding-top: 10px;
   border-top: 1px solid var(--border);
-}
-
-.quantity-dialog {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  height: min(72vh, 720px);
-}
-
-.quantity-dialog-toolbar {
-  display: flex;
-  gap: 6px;
-  justify-content: flex-end;
-  padding-bottom: 9px;
-  border-bottom: 1px solid var(--border);
-  flex: 0 0 auto;
-}
-
-.quantity-dialog-body {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  padding-top: 8px;
-}
-
-.quantity-dialog-body .quantity-panel {
-  flex: 1;
-  border: 0;
-  padding: 0;
 }
 
 .recent-list {

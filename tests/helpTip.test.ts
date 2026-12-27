@@ -227,8 +227,6 @@ describe("help tip copy", () => {
     "takeoffDialog.help.customName",
     "takeoffDialog.help.customKind",
     "takeoffDialog.help.customSource",
-    "takeoffDialog.help.orderNumbers",
-    "takeoffDialog.help.wasteByObject",
     "takeoffDialog.help.trace",
     "takeoffDialog.help.gross",
     "takeoffDialog.help.deduct",

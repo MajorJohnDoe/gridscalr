@@ -85,18 +85,6 @@
   white-space: nowrap;
 }
 
-.tws-view-placeholder {
-  flex: 1;
-  min-height: 0;
-  display: grid;
-  place-items: center;
-  padding: 16px;
-}
-
-.tws-view-placeholder .d-empty {
-  width: min(420px, 100%);
-}
-
 .rail-pad {
   min-height: 100%;
   padding: 12px;
@@ -629,13 +617,6 @@
 }
 .tws-spaces-host [hidden] {
   display: none !important;
-}
-.tws-spaces-host > .spaces-register-root {
-  min-width: 0;
-  max-width: 100%;
-}
-.tws-spaces-host .spaces-table-wrap {
-  max-width: 100%;
 }
 @media (max-width: 1199px) {
   .tws-spaces-host {

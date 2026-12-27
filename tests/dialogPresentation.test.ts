@@ -172,7 +172,7 @@ describe("order summary presentation", () => {
     const { readFile } = await import("node:fs/promises");
     const { join } = await import("node:path");
     // The quantity table rules moved verbatim to dialogSurfaces.css (#501);
-    // the dialog body rule stays in dialogs.css. Read both as one cascade.
+    // the panel rule stays in dialogs.css. Read both as one cascade.
     const dialogsCss = await readFile(join(process.cwd(), "src/styles/dialogs.css"), "utf8");
     const surfacesCss = await readFile(
       join(process.cwd(), "src/styles/dialogSurfaces.css"),
@@ -187,7 +187,7 @@ describe("order summary presentation", () => {
     // Only the table wrap scrolls; the panel around it does not.
     expect(rule(".quantity-table-wrap")).toContain("overflow: auto");
     expect(rule(".quantity-table-wrap")).toContain("flex: 1");
-    expect(rule(".quantity-dialog-body")).not.toContain("overflow-y: auto");
+    expect(rule(".quantity-panel")).not.toContain("overflow-y: auto");
     expect(rule(".quantity-table th")).toContain("position: sticky");
     expect(rule(".quantity-table th")).toContain("top: 0");
     // The KPIs stay fixed above that scroll region, and the export summary

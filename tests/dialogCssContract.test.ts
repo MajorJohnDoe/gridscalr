@@ -129,8 +129,7 @@ describe("V5 dialog CSS contracts (#649)", () => {
     expect(controls).toContain(".d-check:has(input:disabled)");
     expect(controls).toContain("opacity: 0.55;");
     const takeoff = read("src/styles/takeoffDialog.css");
-    expect(takeoff).toContain('.takeoff-dialog-window .check-row input[type="checkbox"]');
-    expect(takeoff).toContain("accent-color: var(--dialog-accent);");
+    expect(takeoff).not.toContain(".takeoff-dialog-window");
   });
 
   it("renders placeholders at full tertiary colour instead of a sub-AA opacity", () => {

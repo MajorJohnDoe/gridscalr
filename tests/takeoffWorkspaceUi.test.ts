@@ -95,11 +95,6 @@ describe("takeoff workspace shell", () => {
       expect(rail?.getAttribute("aria-label")).not.toBe(inspector?.getAttribute("aria-label"));
       if (view === "schedules") {
         expect(viewPanel.querySelector(".tws-sched-rail")).toBeTruthy();
-        expect(viewPanel.textContent).not.toContain(t("takeoffWorkspace.view.placeholder"));
-      } else if (view === "order" || view === "spaces") {
-        expect(viewPanel.textContent).not.toContain(t("takeoffWorkspace.view.placeholder"));
-      } else {
-        expect(viewPanel.textContent).toContain(t("takeoffWorkspace.view.placeholder"));
       }
     }
     const definitionsPanel = panel(mounted.host, "definitions");
@@ -107,7 +102,6 @@ describe("takeoff workspace shell", () => {
     expect(definitionsPanel.querySelector('[data-tws-mount="definitions-rail"]')).toBeTruthy();
     expect(definitionsPanel.querySelector('[data-tws-mount="definitions-center"]')).toBeTruthy();
     expect(definitionsPanel.textContent).toContain(t("takeoffWorkspace.tab.definitions"));
-    expect(definitionsPanel.textContent).not.toContain(t("takeoffWorkspace.view.placeholder"));
     expect(root.querySelector(".takeoff-objects")).toBeNull();
     expect(root.querySelector('[data-tws-tab="tables"]')).toBeNull();
     expect(root.querySelector(".tws-tabs")?.textContent).not.toContain("Schema");
