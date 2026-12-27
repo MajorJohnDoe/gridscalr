@@ -24,11 +24,13 @@ import { cardVisibilityRow } from "./cardVisibility";
 export interface DefinitionerCustomCardsOptions {
   applyViewOnly: () => void;
   onDataChange: () => void;
+  getSelectedId?: () => string | null;
 }
 
 export interface DefinitionerCustomCards {
   element: HTMLElement;
   render: () => void;
+  requestDelete: (id: string, trigger?: HTMLButtonElement | null) => boolean;
 }
 
 export function createCustomCards(
@@ -66,7 +68,10 @@ export function createCustomCards(
       (node) => node.dataset.customCardId === id,
     ) ?? null;
 
-  const requestDelete = (row: TakeoffDefinitionerCustomCard, trigger: HTMLButtonElement): void => {
+  const requestDelete = (
+    row: TakeoffDefinitionerCustomCard,
+    trigger: HTMLButtonElement | null,
+  ): void => {
     if (store.readOnly) return;
     confirmTrigger = trigger;
     const cancel = el("button", "d-btn is-small is-ghost", t("common.cancel"));
@@ -87,6 +92,13 @@ export function createCustomCards(
         options.applyViewOnly();
         return;
       }
+      const live = store.project?.customSummaryCards?.some((card) => card.id === row.id) ?? false;
+      if (!live) {
+        hideConfirm();
+        options.applyViewOnly();
+        if (!addButton.disabled) addButton.focus({ preventScroll: true });
+        return;
+      }
       let removed = false;
       store.mutate((current) => {
         removed = removeCustomSummaryCard(current, row.id);
@@ -94,6 +106,7 @@ export function createCustomCards(
       if (!removed) {
         hideConfirm();
         options.applyViewOnly();
+        if (!addButton.disabled) addButton.focus({ preventScroll: true });
         return;
       }
       confirmTrigger = null;
@@ -115,12 +128,29 @@ export function createCustomCards(
     confirm.hidden = false;
     options.applyViewOnly();
     confirmDelete.focus({ preventScroll: true });
+    confirm.scrollIntoView?.({ block: "nearest" });
+  };
+
+  const requestDeleteById = (id: string, trigger: HTMLButtonElement | null = null): boolean => {
+    if (store.readOnly) return false;
+    const project = store.project;
+    if (!project) return false;
+    const row = takeoffDefinitionerCustomCards(project).find((entry) => entry.id === id);
+    if (!row) return false;
+    const cardTrigger =
+      trigger ??
+      findCard(id)?.querySelector<HTMLButtonElement>("[data-custom-card-delete]") ??
+      null;
+    requestDelete(row, cardTrigger);
+    return true;
   };
 
   const cardRow = (row: TakeoffDefinitionerCustomCard): HTMLLIElement => {
-    const item = el("li", "d-card defs-kpi-card defs-custom-card");
+    const selected = options.getSelectedId?.() === row.id;
+    const item = el("li", `d-card defs-kpi-card defs-custom-card${selected ? " is-selected" : ""}`);
     item.dataset.customCardId = row.id;
-    item.tabIndex = -1;
+    item.tabIndex = 0;
+    item.setAttribute("aria-current", String(selected));
     const headingId = `tws-custom-card-${row.id.replace(/[^A-Za-z0-9_-]+/g, "-")}`;
     item.setAttribute("aria-labelledby", headingId);
     const main = el("div", "defs-custom-main");
@@ -339,5 +369,6 @@ export function createCustomCards(
   return {
     element: root,
     render: renderList,
+    requestDelete: requestDeleteById,
   };
 }

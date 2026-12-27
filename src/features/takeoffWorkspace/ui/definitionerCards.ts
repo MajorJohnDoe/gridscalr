@@ -1,11 +1,14 @@
 import { t, type MessageKey } from "../../../i18n";
 import { store } from "../../../state/store";
 import { clear, el } from "../../../ui/dom";
+import { icon } from "../../../ui/icons";
 import { helpTip } from "../../helpTip";
 import { setSummaryCardVisible } from "../../takeoffSettings";
 import { setCategorySummaryRole, setCountTypeSummaryRole } from "../../schedules";
 import { takeoffWorkspaceDefinitionsCounts } from "../model/summary";
 import {
+  definitionerCardExists,
+  resolveTakeoffDefinitionerCardSelection,
   takeoffDefinitionerBuiltInCards,
   type TakeoffDefinitionerBuiltInCard,
   type TakeoffDefinitionerCardFeedSource,
@@ -18,15 +21,30 @@ import { createCustomCards } from "./definitionerCardsCustom";
  * Definitioner · Nyckeltal production center for the workspace. Built-in
  * cards show visibility and Walls/Doors feed sources derived from live
  * categories and count types; custom cards use the existing add/remove rules.
- * No card selection or KPI inspector lives here (L4c2b2).
+ * Session selection stays in place: clicking or Enter/Space on a card selects
+ * it for the right inspector without hijacking its controls or rebuilding the
+ * center.
  */
 export interface DefinitionerCardsOptions {
   focusId?: string;
   reasonId?: string;
+  selectedId?: string | null;
+  onSelectionChange?: (id: string) => void;
+  onOpenSpaces?: () => void;
+  onDataChange?: () => void;
 }
 
-export function cardsWorkspaceSection(options: DefinitionerCardsOptions = {}): HTMLElement {
+export interface DefinitionerCardsSection {
+  element: HTMLElement;
+  setSelectedId: (id: string | null) => void;
+  requestDeleteCustomCard: (id: string, trigger: HTMLButtonElement | null) => boolean;
+}
+
+export function cardsWorkspaceSection(
+  options: DefinitionerCardsOptions = {},
+): DefinitionerCardsSection {
   const root = el("section", "settings-section d-settings-section takeoff-cards is-workspace");
+  let selectedId = resolveTakeoffDefinitionerCardSelection(store.project, options.selectedId);
 
   const viewbar = el("div", "tws-viewbar tws-cards-viewbar");
   const heading = el("h3", "tws-viewbar-title", t("takeoffSettings.cards.title"));
@@ -40,9 +58,50 @@ export function cardsWorkspaceSection(options: DefinitionerCardsOptions = {}): H
   const intro = el("p", "defs-intro", t("takeoffWorkspace.definitions.cards.intro"));
   const grid = el("div", "defs-card-grid");
 
+  const applySelection = (): void => {
+    for (const card of scroll.querySelectorAll<HTMLElement>(
+      "[data-card-id], [data-custom-card-id]",
+    )) {
+      const active = (card.dataset.cardId ?? card.dataset.customCardId) === selectedId;
+      card.classList.toggle("is-selected", active);
+      card.setAttribute("aria-current", String(active));
+    }
+  };
   const applyViewOnly = (): void => {
+    applySelection();
     applyDefinitionerViewOnly(root, options.reasonId, CARDS_CENTER_VIEW_CONTROLS);
   };
+  const selectCard = (id: string, focusCard: boolean): void => {
+    if (!definitionerCardExists(store.project, id)) return;
+    const changed = selectedId !== id;
+    selectedId = id;
+    applySelection();
+    if (changed) options.onSelectionChange?.(id);
+    if (!focusCard) return;
+    const card = [
+      ...scroll.querySelectorAll<HTMLElement>("[data-card-id], [data-custom-card-id]"),
+    ].find((node) => (node.dataset.cardId ?? node.dataset.customCardId) === id);
+    card?.focus({ preventScroll: true });
+  };
+  scroll.addEventListener("click", (event) => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    if (target.closest("input, label, button, a")) return;
+    const card = target.closest<HTMLElement>("[data-card-id], [data-custom-card-id]");
+    const id = card?.dataset.cardId ?? card?.dataset.customCardId;
+    if (!card || !id) return;
+    selectCard(id, true);
+  });
+  scroll.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const card = target.closest<HTMLElement>("[data-card-id], [data-custom-card-id]");
+    const id = card?.dataset.cardId ?? card?.dataset.customCardId;
+    if (!card || !id || target !== card) return;
+    event.preventDefault();
+    selectCard(id, true);
+  });
   const updateMeta = (): void => {
     const project = store.project;
     if (!project) return;
@@ -133,9 +192,11 @@ export function cardsWorkspaceSection(options: DefinitionerCardsOptions = {}): H
   };
 
   const builtInCard = (card: TakeoffDefinitionerBuiltInCard): HTMLElement => {
-    const item = el("article", "d-card defs-kpi-card");
+    const selected = card.id === selectedId;
+    const item = el("article", `d-card defs-kpi-card${selected ? " is-selected" : ""}`);
     item.dataset.cardId = card.id;
-    item.tabIndex = -1;
+    item.tabIndex = 0;
+    item.setAttribute("aria-current", String(selected));
     const headingId = `takeoff-card-${card.id}`;
     item.setAttribute("aria-labelledby", headingId);
     const head = el("div", "defs-kpi-head");
@@ -145,11 +206,35 @@ export function cardsWorkspaceSection(options: DefinitionerCardsOptions = {}): H
     item.append(head, el("p", "defs-kpi-sub", card.note));
     const feed = feedBlock(card);
     if (feed) item.append(feed);
+    if (card.id === "rooms" || card.id === "area") {
+      const open = el(
+        "button",
+        "d-btn is-small is-ghost tws-cards-open-spaces",
+      ) as HTMLButtonElement;
+      open.type = "button";
+      open.dataset.defsOpenSpaces = "true";
+      const mark = el("span", "tws-cards-open-spaces-icon");
+      mark.setAttribute("aria-hidden", "true");
+      mark.innerHTML = icon("layout", 13);
+      open.append(mark, el("span", "", t("takeoffWorkspace.definitions.inspector.openSpaces")));
+      open.addEventListener("click", () => {
+        if (!open.disabled) options.onOpenSpaces?.();
+      });
+      item.append(open);
+    }
     item.append(cardVisibilityRow(card.name, card.visible, (input) => onVisibility(card, input)));
     return item;
   };
 
-  const custom = createCustomCards({ applyViewOnly, onDataChange: updateMeta });
+  const handleDataChange = (): void => {
+    updateMeta();
+    options.onDataChange?.();
+  };
+  const custom = createCustomCards({
+    applyViewOnly,
+    onDataChange: handleDataChange,
+    getSelectedId: () => selectedId,
+  });
   scroll.append(intro, grid, custom.element);
 
   const foot = el("div", "d-table-foot tws-cards-foot");
@@ -166,6 +251,7 @@ export function cardsWorkspaceSection(options: DefinitionerCardsOptions = {}): H
     for (const card of takeoffDefinitionerBuiltInCards(project)) {
       grid.append(builtInCard(card));
     }
+    applySelection();
   };
 
   renderBuiltIns();
@@ -185,5 +271,12 @@ export function cardsWorkspaceSection(options: DefinitionerCardsOptions = {}): H
       }),
     );
   }
-  return root;
+  return {
+    element: root,
+    setSelectedId: (id) => {
+      selectedId = resolveTakeoffDefinitionerCardSelection(store.project, id);
+      applySelection();
+    },
+    requestDeleteCustomCard: (id, trigger) => custom.requestDelete(id, trigger),
+  };
 }

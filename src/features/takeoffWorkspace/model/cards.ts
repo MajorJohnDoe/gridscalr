@@ -7,6 +7,8 @@ import {
   cardHasObjectFeed,
   customSummaryCardSourceLabel,
 } from "../../takeoffSettings";
+import type { TakeoffWorkspaceTargetInput } from "./navigation";
+import { cloneTakeoffWorkspaceSessionState, type TakeoffWorkspaceSessionState } from "./session";
 
 /**
  * Pure derived projections for the workspace Definitioner · Nyckeltal center.
@@ -97,4 +99,119 @@ export function takeoffDefinitionerCustomCards(project: Project): TakeoffDefinit
     meta: customCardMeta(project, card),
     visible: card.visible !== false,
   }));
+}
+
+/** Derived right-inspector model for the selected Nyckeltal card. */
+export interface TakeoffDefinitionerCardInspector {
+  id: string;
+  name: string;
+  custom: boolean;
+  visible: boolean;
+  subtitle: string;
+  source: string;
+  /** Active live feed names joined, "None" when empty, or null without a feed. */
+  feed: string | null;
+  openSpaces: boolean;
+}
+
+function builtInCardSource(id: SummaryCardId): string {
+  if (id === "wallLength") {
+    return t("takeoffWorkspace.definitions.inspector.cardSourceWall");
+  }
+  if (id === "doors") {
+    return t("takeoffWorkspace.definitions.inspector.cardSourceDoors");
+  }
+  return t("takeoffWorkspace.definitions.inspector.cardSourceSpaces");
+}
+
+/** True for a known built-in summary card or a current project custom card. */
+export function definitionerCardExists(
+  project: Project | null | undefined,
+  cardId: string | null | undefined,
+): boolean {
+  if (!project || typeof cardId !== "string") return false;
+  const id = cardId.trim();
+  if (!id) return false;
+  return (
+    (TAKEOFF_CARD_IDS as readonly string[]).includes(id) ||
+    (project.customSummaryCards ?? []).some((card) => card.id === id)
+  );
+}
+
+/** Keeps a valid selected card, otherwise falls back to the first built-in. */
+export function resolveTakeoffDefinitionerCardSelection(
+  project: Project | null | undefined,
+  selectedId: string | null | undefined,
+): string | null {
+  if (!project) return null;
+  const id = typeof selectedId === "string" ? selectedId.trim() : "";
+  if (id && definitionerCardExists(project, id)) return id;
+  return TAKEOFF_CARD_IDS[0] ?? null;
+}
+
+/** Selects one Nyckeltal card by stable id, or clears the selection. */
+export function selectTakeoffWorkspaceDefinitionsCard(
+  state: TakeoffWorkspaceSessionState | Partial<TakeoffWorkspaceSessionState> | null | undefined,
+  cardId: unknown,
+): TakeoffWorkspaceSessionState {
+  const next = cloneTakeoffWorkspaceSessionState(state);
+  next.definitionsCardSelection =
+    typeof cardId === "string" && cardId.trim() ? cardId.trim() : null;
+  return next;
+}
+
+/**
+ * Truthful Utrymmen navigation target for the Rum/Area cards: opens the
+ * Utrymmen view and focuses/pulses its heading without forcing a space
+ * selection, so an existing form draft, search and selection stay intact.
+ */
+export function takeoffDefinitionerOpenSpacesTarget(): TakeoffWorkspaceTargetInput {
+  return { view: "spaces", pulse: true };
+}
+
+/** Derived inspector details for one card; invalid ids fall back like the prototype. */
+export function takeoffDefinitionerCardInspector(
+  project: Project | null | undefined,
+  selectedId: string | null | undefined,
+): TakeoffDefinitionerCardInspector | null {
+  if (!project) return null;
+  const id = resolveTakeoffDefinitionerCardSelection(project, selectedId);
+  if (!id) return null;
+  const builtIn = takeoffDefinitionerBuiltInCards(project).find((card) => card.id === id);
+  if (builtIn) {
+    const active = builtIn.feedSources
+      .filter((source) => source.checked)
+      .map((source) => source.name);
+    return {
+      id: builtIn.id,
+      name: builtIn.name,
+      custom: false,
+      visible: builtIn.visible,
+      subtitle: builtIn.note,
+      source: builtInCardSource(builtIn.id),
+      feed:
+        builtIn.feedKind === null
+          ? null
+          : active.length
+            ? active.join(", ")
+            : t("takeoffWorkspace.definitions.inspector.cardNoFeed"),
+      openSpaces: builtIn.id === "rooms" || builtIn.id === "area",
+    };
+  }
+  const custom = takeoffDefinitionerCustomCards(project).find((card) => card.id === id);
+  if (!custom) return null;
+  const stored = (project.customSummaryCards ?? []).find((card) => card.id === id);
+  const usesObjectSource = stored?.kind === "category" || stored?.kind === "countType";
+  return {
+    id: custom.id,
+    name: custom.name,
+    custom: true,
+    visible: custom.visible,
+    subtitle: custom.meta,
+    source: usesObjectSource
+      ? custom.meta
+      : t("takeoffWorkspace.definitions.inspector.cardSourceSpaces"),
+    feed: null,
+    openSpaces: false,
+  };
 }

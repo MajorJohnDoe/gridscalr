@@ -368,6 +368,7 @@ class Controller implements TakeoffWorkspaceController {
       definitionsFieldsFilter: this.state.definitionsFieldsFilter,
       definitionsObjectSelection: this.state.definitionsObjectSelection,
       definitionsFieldSelection: this.state.definitionsFieldSelection,
+      definitionsCardSelection: this.state.definitionsCardSelection,
       focus: options.focus ?? "none",
     });
   }

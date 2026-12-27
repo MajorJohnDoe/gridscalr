@@ -1,6 +1,7 @@
 import type { Project } from "../../model/types";
 import { store } from "../../state/store";
 import type { TakeoffWorkspaceTarget } from "./model/navigation";
+import { definitionerCardExists, selectTakeoffWorkspaceDefinitionsCard } from "./model/cards";
 import {
   definitionerFieldExists,
   definitionerObjectExists,
@@ -51,6 +52,11 @@ export function applyTakeoffTargetSelection(
       ? selectTakeoffWorkspaceDefinitionsField(state, focusId)
       : state;
   }
+  if (target.view === "definitions" && target.section === "cards") {
+    return definitionerCardExists(project, focusId)
+      ? selectTakeoffWorkspaceDefinitionsCard(state, focusId)
+      : state;
+  }
   return state;
 }
 
@@ -75,6 +81,11 @@ export function createTakeoffDefinitionsShellHandlers(deps: TakeoffDefinitionsHa
       if (deps.isDisposed?.() || !store.project) return;
       deps.syncState();
       deps.setState(selectTakeoffWorkspaceDefinitionsField(deps.getState(), id));
+    },
+    onDefinitionsCardSelectionChange: (id: string | null): void => {
+      if (deps.isDisposed?.() || !store.project) return;
+      deps.syncState();
+      deps.setState(selectTakeoffWorkspaceDefinitionsCard(deps.getState(), id));
     },
   };
 }

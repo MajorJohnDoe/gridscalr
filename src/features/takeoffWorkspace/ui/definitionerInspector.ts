@@ -8,6 +8,7 @@ import {
   filterTakeoffDefinitionerObjects,
   resolveDefinitionerSelection,
 } from "../model/fields";
+import { takeoffDefinitionerCardInspector } from "../model/cards";
 import type { TakeoffFieldsFilter, TakeoffObjectsFilter } from "../model/sessionFields";
 import { applyDefinitionerViewOnly } from "./definitionerViewOnly";
 
@@ -18,6 +19,7 @@ export interface DefinitionerInspectorState {
   fieldsFilter: TakeoffFieldsFilter;
   objectSelection: string | null;
   fieldSelection: string | null;
+  cardSelection: string | null;
   reasonId?: string;
 }
 
@@ -25,6 +27,8 @@ export interface DefinitionerInspectorCallbacks {
   onEditObject: (id: string) => void;
   onEditField: (id: string) => void;
   onShowInSpaces: (fieldId: string) => void;
+  onOpenSpaces: () => void;
+  onDeleteCard: (id: string, trigger: HTMLButtonElement | null) => void;
 }
 
 export interface DefinitionerInspector {
@@ -40,7 +44,7 @@ function actionButton(
   action: string,
   label: string,
   iconName: string,
-  onClick: () => void,
+  onClick: (button: HTMLButtonElement) => void,
   navigation = false,
 ): HTMLButtonElement {
   const button = el(
@@ -54,7 +58,7 @@ function actionButton(
   mark.innerHTML = icon(iconName, 14);
   button.append(mark, el("span", "", label));
   button.addEventListener("click", () => {
-    if (!button.disabled) onClick();
+    if (!button.disabled) onClick(button);
   });
   return button;
 }
@@ -221,9 +225,93 @@ function renderFields(
   appendActions(body, actions, t("takeoffWorkspace.definitions.inspector.fieldFootnote"));
 }
 
+function renderCards(
+  body: HTMLElement,
+  state: DefinitionerInspectorState,
+  callbacks: DefinitionerInspectorCallbacks,
+): void {
+  body.append(
+    el(
+      "div",
+      "insp-overline tws-defs-insp-overline",
+      t("takeoffWorkspace.definitions.inspector.cardOverline"),
+    ),
+  );
+  const selected = takeoffDefinitionerCardInspector(state.project, state.cardSelection);
+  if (!selected) {
+    appendEmpty(body, t("takeoffWorkspace.definitions.inspector.emptyCard"));
+    return;
+  }
+  const titleRow = el("div", "insp-title-row tws-defs-insp-title-row");
+  titleRow.append(
+    el("h3", "", selected.name),
+    el(
+      "span",
+      `d-pill${selected.custom ? " is-accent" : ""}`,
+      t(
+        selected.custom
+          ? "takeoffWorkspace.definitions.cards.customBadge"
+          : "takeoffWorkspace.definitions.cards.builtInBadge",
+      ),
+    ),
+  );
+  body.append(titleRow, el("p", "insp-sub", selected.subtitle));
+  const rows: Array<[HTMLElement, HTMLElement]> = [
+    kv(t("takeoffSettings.customCards.sourceLabel"), selected.source),
+    kv(
+      t("takeoffWorkspace.definitions.inspector.cardShownLabel"),
+      t(selected.visible ? "common.yes" : "common.no"),
+    ),
+    kv(
+      t("takeoffWorkspace.definitions.inspector.cardReadByLabel"),
+      t(
+        selected.custom
+          ? "takeoffWorkspace.definitions.inspector.cardReadByCustom"
+          : "takeoffWorkspace.definitions.inspector.cardReadByBuiltIn",
+      ),
+    ),
+  ];
+  if (selected.feed !== null) {
+    rows.push(kv(t("takeoffSettings.cards.fedBy"), selected.feed));
+  }
+  appendCard(body, rows, t("takeoffWorkspace.definitions.inspector.cardContextNote"));
+  const actions: HTMLButtonElement[] = [];
+  if (selected.openSpaces) {
+    actions.push(
+      actionButton(
+        "open-spaces",
+        t("takeoffWorkspace.definitions.inspector.openSpaces"),
+        "layout",
+        () => callbacks.onOpenSpaces(),
+        true,
+      ),
+    );
+  }
+  if (selected.custom) {
+    actions.push(
+      actionButton(
+        "delete-card",
+        t("takeoffWorkspace.definitions.inspector.deleteCard"),
+        "trash",
+        (button) => callbacks.onDeleteCard(selected.id, button),
+      ),
+    );
+  }
+  appendActions(
+    body,
+    actions,
+    t(
+      selected.custom
+        ? "takeoffWorkspace.definitions.inspector.cardFootnoteCustom"
+        : "takeoffWorkspace.definitions.inspector.cardFootnoteBuiltIn",
+    ),
+  );
+}
+
 /**
- * Shared right Definitions inspector for Objekt and Fält. Nyckeltal keeps
- * using its center until L4c2b, so the inspector stays hidden for cards.
+ * Shared right Definitions inspector for Objekt, Fält and Nyckeltal. The
+ * Nyckeltal branch derives its card details from the live project and keeps
+ * navigation (Open Spaces) active in view-only.
  */
 export function createDefinitionerInspector(
   callbacks: DefinitionerInspectorCallbacks,
@@ -235,7 +323,8 @@ export function createDefinitionerInspector(
     t("takeoffWorkspace.inspectorAria", { view: t("takeoffWorkspace.tab.definitions") }),
   );
   const render = (state: DefinitionerInspectorState): void => {
-    const show = state.section === "objects" || state.section === "fields";
+    const show =
+      state.section === "objects" || state.section === "fields" || state.section === "cards";
     const active = document.activeElement;
     const focusedAction =
       show && active instanceof HTMLElement && element.contains(active)
@@ -250,7 +339,8 @@ export function createDefinitionerInspector(
     body.setAttribute("aria-atomic", "false");
     element.append(body);
     if (state.section === "objects") renderObjects(body, state, callbacks);
-    else renderFields(body, state, callbacks);
+    else if (state.section === "fields") renderFields(body, state, callbacks);
+    else renderCards(body, state, callbacks);
     applyDefinitionerViewOnly(element, state.reasonId, INSPECTOR_VIEW_CONTROLS);
     if (!focusedActionId) return;
     const nextAction = [...element.querySelectorAll<HTMLButtonElement>("[data-defs-action]")].find(

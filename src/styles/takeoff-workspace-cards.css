@@ -59,6 +59,25 @@
   min-width: 0;
   padding: 10px 11px;
   overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.defs-kpi-card:hover {
+  border-color: var(--dialog-border-strong);
+}
+.defs-kpi-card:focus-visible {
+  outline: 2px solid var(--dialog-accent);
+  outline-offset: -2px;
+}
+.defs-kpi-card.is-selected {
+  border-color: var(--dialog-accent-line);
+  background: var(--dialog-accent-soft);
+  box-shadow: inset 2px 0 0 var(--dialog-accent);
+}
+.defs-kpi-card.is-selected .defs-kpi-sub {
+  color: var(--dialog-text-2);
+}
+.defs-kpi-card.is-selected .defs-feed-row {
+  color: var(--dialog-text-2);
 }
 .defs-kpi-head {
   display: flex;
@@ -181,7 +200,8 @@
   text-transform: none;
 }
 .tws-cards-add,
-.tws-cards-delete {
+.tws-cards-delete,
+.tws-cards-open-spaces {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -189,9 +209,23 @@
   white-space: normal;
 }
 .tws-cards-add-icon,
-.tws-cards-delete-icon {
+.tws-cards-delete-icon,
+.tws-cards-open-spaces-icon {
   display: inline-flex;
   flex: none;
+}
+.tws-cards-open-spaces {
+  align-self: flex-start;
+  max-width: 100%;
+  height: auto;
+  min-height: 24px;
+  padding: 4px 8px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.tws-cards-open-spaces-icon .icon {
+  width: 13px;
+  height: 13px;
 }
 .takeoff-cards.is-workspace .takeoff-custom-cards {
   display: flex;
@@ -286,7 +320,8 @@
 }
 @media (pointer: coarse) {
   .defs-check-row,
-  .defs-check-chip {
+  .defs-check-chip,
+  .tws-cards-open-spaces {
     min-height: 44px;
   }
 }
