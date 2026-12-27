@@ -902,6 +902,32 @@ describe("takeoff workspace Definitioner view", () => {
     expect(document.querySelectorAll(".toast-stack *")).toHaveLength(0);
   });
 
+  it("preserves inspector action focus across unrelated store notifications without stealing focus", () => {
+    const project = makeWorkspaceProject();
+    store.setProject(project, null);
+    mounted = mountWorkspace();
+    openTakeoffWorkspace({ view: "definitions", section: "objects" });
+    const root = tws(mounted.host);
+    const action = () =>
+      root.querySelector<HTMLButtonElement>('.tws-defs-inspector [data-defs-action="edit-object"]');
+    const initialAction = action()!;
+    initialAction.focus();
+    expect(document.activeElement).toBe(initialAction);
+    store.markSaved(null);
+    expect(document.activeElement).toBe(action());
+    expect(action()).not.toBe(initialAction);
+
+    const search = root.querySelector<HTMLInputElement>(".takeoff-object-search input")!;
+    search.focus();
+    store.markSaved(null);
+    expect(document.activeElement).toBe(search);
+
+    action()!.focus();
+    store.setReadOnly(true);
+    expect(action()!.disabled).toBe(true);
+    expect(document.activeElement).not.toBe(action());
+  });
+
   it("keeps selected object row muted text at --dialog-text-2 for light-theme contrast", () => {
     const css = readFileSync(
       resolve(__dirname, "../src/styles/takeoff-workspace-definitions.css"),

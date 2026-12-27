@@ -160,6 +160,12 @@ export function createDefinitionerInspector(
   );
   const render = (state: DefinitionerInspectorState): void => {
     const show = state.section === "objects";
+    const active = document.activeElement;
+    const focusedAction =
+      show && active instanceof HTMLElement && element.contains(active)
+        ? active.closest<HTMLElement>("[data-defs-action]")
+        : null;
+    const focusedActionId = focusedAction?.dataset.defsAction ?? null;
     element.hidden = !show;
     clear(element);
     if (!show) return;
@@ -169,6 +175,11 @@ export function createDefinitionerInspector(
     element.append(body);
     renderObjects(body, state, callbacks);
     applyDefinitionerViewOnly(element, state.reasonId, INSPECTOR_VIEW_CONTROLS);
+    if (!focusedActionId) return;
+    const nextAction = [...element.querySelectorAll<HTMLButtonElement>("[data-defs-action]")].find(
+      (button) => button.dataset.defsAction === focusedActionId,
+    );
+    if (nextAction && !nextAction.disabled) nextAction.focus({ preventScroll: true });
   };
   return {
     element,
