@@ -17,6 +17,10 @@ import {
   filterTakeoffDefinitionerObjects,
   resolveDefinitionerSelection,
 } from "../model/fields";
+import {
+  resolveTakeoffDefinitionerCardSelection,
+  takeoffDefinitionerOpenSpacesTarget,
+} from "../model/cards";
 import { takeoffWorkspaceDefinitionsCounts } from "../model/summary";
 import {
   createTakeoffFieldsFilter,
@@ -25,10 +29,11 @@ import {
   type TakeoffObjectsFilter,
 } from "../model/sessionFields";
 import { fieldsWorkspaceSection } from "./definitionerFields";
-import { cardsWorkspaceSection } from "./definitionerCards";
+import { cardsWorkspaceSection, type DefinitionerCardsSection } from "./definitionerCards";
 import { createDefinitionerInspector } from "./definitionerInspector";
 import {
   applyDefinitionerViewOnly,
+  CARDS_CENTER_VIEW_CONTROLS,
   DEFINITIONS_CENTER_VIEW_CONTROLS,
 } from "./definitionerViewOnly";
 /**
@@ -64,6 +69,7 @@ export interface DefinitionerViewOptions {
   onFieldsFilterChange?: (filter: TakeoffFieldsFilter) => void;
   onObjectSelectionChange?: (id: string | null) => void;
   onFieldSelectionChange?: (id: string | null) => void;
+  onCardSelectionChange?: (id: string | null) => void;
   onNavigate?: (target: TakeoffWorkspaceTargetInput) => void;
 }
 export interface DefinitionerRenderOptions {
@@ -73,6 +79,7 @@ export interface DefinitionerRenderOptions {
   fieldsFilter?: TakeoffFieldsFilter;
   objectSelection?: string | null;
   fieldSelection?: string | null;
+  cardSelection?: string | null;
 }
 export interface DefinitionerView {
   rail: HTMLElement;
@@ -136,6 +143,8 @@ export function createDefinitionerView(options: DefinitionerViewOptions): Defini
   let fieldsFilter: TakeoffFieldsFilter = createTakeoffFieldsFilter();
   let objectSelection: string | null = null;
   let fieldSelection: string | null = null;
+  let cardSelection: string | null = null;
+  let cardsSection: DefinitionerCardsSection | null = null;
   let lastReadOnly = false;
 
   const editObjectRow = (id: string): void => {
@@ -171,6 +180,11 @@ export function createDefinitionerView(options: DefinitionerViewOptions): Defini
     },
     onShowInSpaces: () =>
       options.onNavigate?.({ view: "spaces", focusControl: "customFields", pulse: true }),
+    onOpenSpaces: () => options.onNavigate?.(takeoffDefinitionerOpenSpacesTarget()),
+    onDeleteCard: (id, trigger) => {
+      if (store.readOnly) return;
+      cardsSection?.requestDeleteCustomCard(id, trigger);
+    },
   });
 
   const renderInspector = (): void => {
@@ -181,6 +195,7 @@ export function createDefinitionerView(options: DefinitionerViewOptions): Defini
       fieldsFilter,
       objectSelection,
       fieldSelection,
+      cardSelection,
       ...(lastReadOnly ? { reasonId: options.reasonId } : {}),
     });
   };
@@ -225,6 +240,12 @@ export function createDefinitionerView(options: DefinitionerViewOptions): Defini
     options.onFieldSelectionChange?.(id);
     if (currentSection === "fields") renderInspector();
   };
+  const handleCardSelection = (id: string | null): void => {
+    if (cardSelection === id) return;
+    cardSelection = id;
+    options.onCardSelectionChange?.(id);
+    if (currentSection === "cards") renderInspector();
+  };
   const handleObjectsFilter = (filter: TakeoffObjectsFilter): void => {
     objectsFilter = filter;
     options.onObjectsFilterChange?.(filter);
@@ -245,6 +266,7 @@ export function createDefinitionerView(options: DefinitionerViewOptions): Defini
     render: DefinitionerRenderOptions,
   ): HTMLElement | null => {
     clear(center);
+    cardsSection = null;
     const target = render.target ?? null;
     const rowOnly = target?.focusControl === "row";
     const builderFocus =
@@ -277,15 +299,33 @@ export function createDefinitionerView(options: DefinitionerViewOptions): Defini
         onReturn: () => options.onReturn(),
       });
     } else {
-      sectionRoot = cardsWorkspaceSection({
+      const resolved = resolveTakeoffDefinitionerCardSelection(store.project, cardSelection);
+      if (resolved !== cardSelection) {
+        cardSelection = resolved;
+        options.onCardSelectionChange?.(resolved);
+      }
+      const cards = cardsWorkspaceSection({
+        selectedId: cardSelection,
         ...(target?.focusId && !target.focusControl ? { focusId: target.focusId } : {}),
         ...(render.readOnly ? { reasonId: options.reasonId } : {}),
+        onSelectionChange: handleCardSelection,
+        onOpenSpaces: () => options.onNavigate?.(takeoffDefinitionerOpenSpacesTarget()),
+        onDataChange: () => {
+          updateMeta();
+          if (currentSection === "cards") renderInspector();
+        },
       });
+      cardsSection = cards;
+      sectionRoot = cards.element;
     }
     const wrap = el("div", "tws-defs-content");
     wrap.append(sectionRoot);
     if (render.readOnly) {
-      applyDefinitionerViewOnly(sectionRoot, options.reasonId, DEFINITIONS_CENTER_VIEW_CONTROLS);
+      applyDefinitionerViewOnly(
+        sectionRoot,
+        options.reasonId,
+        section === "cards" ? CARDS_CENTER_VIEW_CONTROLS : DEFINITIONS_CENTER_VIEW_CONTROLS,
+      );
     }
     center.append(wrap);
     current = sectionRoot;
@@ -312,6 +352,13 @@ export function createDefinitionerView(options: DefinitionerViewOptions): Defini
       } else if (rows.length && !rows.some((row) => row.id === fieldSelection)) {
         handleFieldSelection(rows[0]?.id ?? null);
       }
+    } else if (currentSection === "cards") {
+      const resolved = resolveTakeoffDefinitionerCardSelection(project, cardSelection);
+      if (resolved !== cardSelection) {
+        cardSelection = resolved;
+        options.onCardSelectionChange?.(resolved);
+        cardsSection?.setSelectedId(resolved);
+      }
     }
     renderInspector();
   };
@@ -327,6 +374,7 @@ export function createDefinitionerView(options: DefinitionerViewOptions): Defini
       fieldsFilter = render.fieldsFilter ?? createTakeoffFieldsFilter();
       objectSelection = render.objectSelection ?? null;
       fieldSelection = render.fieldSelection ?? null;
+      cardSelection = render.cardSelection ?? null;
       center.classList.toggle("is-objects", section === "objects");
       center.classList.toggle("is-fields", section === "fields");
       center.classList.toggle("is-cards", section === "cards");
@@ -345,6 +393,7 @@ export function createDefinitionerView(options: DefinitionerViewOptions): Defini
       buttons.clear();
       metas.clear();
       current = null;
+      cardsSection = null;
       inspector.dispose();
     },
   };

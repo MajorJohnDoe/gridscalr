@@ -22,6 +22,7 @@ import {
   legacyWorkspaceTarget,
   normalizeTakeoffWorkspaceTarget,
   sameTakeoffWorkspaceTarget,
+  selectTakeoffWorkspaceDefinitionsCard,
   selectTakeoffWorkspaceDefinitionsField,
   selectTakeoffWorkspaceDefinitionsObject,
   selectTakeoffWorkspaceRows,
@@ -410,6 +411,7 @@ describe("takeoff workspace session state", () => {
       definitionsFieldsFilter: { search: "", scope: "all" },
       definitionsObjectSelection: null,
       definitionsFieldSelection: null,
+      definitionsCardSelection: null,
     });
     expect(createTakeoffWorkspaceSessionState("p1")).toEqual({
       ...state,
@@ -449,6 +451,7 @@ describe("takeoff workspace session state", () => {
       definitionsFieldsFilter: { search: "fire", scope: "space" },
       definitionsObjectSelection: "cat_wall",
       definitionsFieldSelection: "field_fire",
+      definitionsCardSelection: "wallLength",
     };
     const copy = cloneTakeoffWorkspaceSessionState(original);
     expect(copy).toEqual(original);
@@ -496,6 +499,7 @@ describe("takeoff workspace session state", () => {
         definitionsFieldsFilter: { search: 4, scope: "bogus" },
         definitionsObjectSelection: "  ",
         definitionsFieldSelection: 9,
+        definitionsCardSelection: 12,
       } as never),
     ).toEqual({
       projectIdentity: "",
@@ -514,6 +518,7 @@ describe("takeoff workspace session state", () => {
       definitionsFieldsFilter: { search: "", scope: "all" },
       definitionsObjectSelection: null,
       definitionsFieldSelection: null,
+      definitionsCardSelection: null,
     });
     expect(cloneTakeoffWorkspaceSessionState(null)).toEqual(createTakeoffWorkspaceSessionState());
     expect(cloneTakeoffWorkspaceSessionState(undefined)).toEqual(
@@ -539,6 +544,7 @@ describe("takeoff workspace session state", () => {
       definitionsFieldsFilter: { search: "note", scope: "measurement" },
       definitionsObjectSelection: "type_door",
       definitionsFieldSelection: "field_note",
+      definitionsCardSelection: "customcard_1",
     };
     const same = syncTakeoffWorkspaceSession(state, "p1\u0000aaa");
     expect(same).toEqual(state);
@@ -609,6 +615,7 @@ describe("takeoff workspace session state", () => {
       definitionsFieldsFilter: { search: "", scope: "all" },
       definitionsObjectSelection: null,
       definitionsFieldSelection: null,
+      definitionsCardSelection: null,
     });
     expect(state.view).toBe("schedules");
     expect(state.definitionsSection).toBe("objects");
@@ -709,6 +716,13 @@ describe("takeoff workspace session state", () => {
     const reset = syncTakeoffWorkspaceSession(field, "p2");
     expect(reset.definitionsObjectSelection).toBeNull();
     expect(reset.definitionsFieldSelection).toBeNull();
+    const card = selectTakeoffWorkspaceDefinitionsCard(field, " customcard_win ");
+    expect(card.definitionsCardSelection).toBe("customcard_win");
+    expect(field.definitionsCardSelection).toBeNull();
+    expect(selectTakeoffWorkspaceDefinitionsCard(card, "  ").definitionsCardSelection).toBeNull();
+    expect(selectTakeoffWorkspaceDefinitionsCard(card, 7).definitionsCardSelection).toBeNull();
+    expect(syncTakeoffWorkspaceSession(card, "p1").definitionsCardSelection).toBe("customcard_win");
+    expect(syncTakeoffWorkspaceSession(card, "p2").definitionsCardSelection).toBeNull();
   });
   it("selects schedules and rows with defended, deduplicated copies", () => {
     const base = createTakeoffWorkspaceSessionState("p1");

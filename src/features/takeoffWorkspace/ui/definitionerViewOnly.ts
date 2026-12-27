@@ -19,7 +19,7 @@ export const DEFINITIONS_CENTER_VIEW_CONTROLS = [
 ] as const;
 
 /** Nyckeltal keeps only help tips active; every other control is gated. */
-export const CARDS_CENTER_VIEW_CONTROLS = [".help-tip-trigger"] as const;
+export const CARDS_CENTER_VIEW_CONTROLS = [".help-tip-trigger", ".tws-cards-open-spaces"] as const;
 
 export function applyDefinitionerViewOnly(
   root: HTMLElement,

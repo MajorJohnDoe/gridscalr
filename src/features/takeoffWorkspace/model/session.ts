@@ -67,6 +67,8 @@ export interface TakeoffWorkspaceSessionState {
   definitionsObjectSelection: string | null;
   /** Selected Definitioner · Fält field id, or null. */
   definitionsFieldSelection: string | null;
+  /** Selected Definitioner · Nyckeltal card id, or null. */
+  definitionsCardSelection: string | null;
 }
 
 /** The minimum project shape needed to derive the session identity key. */
@@ -114,6 +116,7 @@ export function createTakeoffWorkspaceSessionState(
     definitionsFieldsFilter: createTakeoffFieldsFilter(),
     definitionsObjectSelection: null,
     definitionsFieldSelection: null,
+    definitionsCardSelection: null,
   };
 }
 
@@ -140,6 +143,7 @@ export function cloneTakeoffWorkspaceSessionState(
     definitionsFieldsFilter: cloneTakeoffFieldsFilter(state.definitionsFieldsFilter),
     definitionsObjectSelection: sanitizeSessionScheduleId(state.definitionsObjectSelection),
     definitionsFieldSelection: sanitizeSessionScheduleId(state.definitionsFieldSelection),
+    definitionsCardSelection: sanitizeSessionScheduleId(state.definitionsCardSelection),
   };
 }
 

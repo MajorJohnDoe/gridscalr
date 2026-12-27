@@ -49,6 +49,7 @@ export interface WorkspaceShellCallbacks {
   onDefinitionsFieldsFilterChange: (filter: TakeoffFieldsFilter) => void;
   onDefinitionsObjectSelectionChange: (id: string | null) => void;
   onDefinitionsFieldSelectionChange: (id: string | null) => void;
+  onDefinitionsCardSelectionChange: (id: string | null) => void;
   onSelectSchedule: (scheduleId: string) => void;
   onScheduleSessionChange: (change: TakeoffScheduleSessionChange) => void;
   onRowSpaceLink?: (scheduleId: string, rowId: string, targetSpaceId: string | null) => void;
@@ -84,6 +85,7 @@ export interface WorkspaceRenderState {
   definitionsFieldsFilter: TakeoffFieldsFilter;
   definitionsObjectSelection: string | null;
   definitionsFieldSelection: string | null;
+  definitionsCardSelection: string | null;
   focus: "target" | "tab" | "none";
 }
 
@@ -97,7 +99,6 @@ export interface WorkspaceShell {
   deactivate: () => void;
   dispose: () => void;
 }
-
 function buildHeader(callbacks: WorkspaceShellCallbacks): {
   head: HTMLElement;
   subtitle: HTMLElement;
@@ -140,7 +141,6 @@ function buildHeader(callbacks: WorkspaceShellCallbacks): {
   head.append(back, titleBlock, headActions, help.button, gear, help.popover);
   return { head, subtitle, help, gear, headActions };
 }
-
 export function createWorkspaceShell(callbacks: WorkspaceShellCallbacks): WorkspaceShell {
   const root = el("main", "tws");
   root.setAttribute("aria-labelledby", "tws-title");
@@ -204,7 +204,6 @@ export function createWorkspaceShell(callbacks: WorkspaceShellCallbacks): Worksp
       }),
   });
   headActions.append(schedulesView.headActions, orderView.headActions);
-
   const viewOnlyHost = el("div", "tws-viewonly");
   viewOnlyHost.hidden = true;
   const viewOnlyNote = viewOnlyPanelNote();
@@ -240,6 +239,7 @@ export function createWorkspaceShell(callbacks: WorkspaceShellCallbacks): Worksp
         onFieldsFilterChange: callbacks.onDefinitionsFieldsFilterChange,
         onObjectSelectionChange: callbacks.onDefinitionsObjectSelectionChange,
         onFieldSelectionChange: callbacks.onDefinitionsFieldSelectionChange,
+        onCardSelectionChange: callbacks.onDefinitionsCardSelectionChange,
         onNavigate: callbacks.onNavigate,
       });
       panel.append(definitionerView.rail, definitionerView.center, definitionerView.inspector);
@@ -254,7 +254,6 @@ export function createWorkspaceShell(callbacks: WorkspaceShellCallbacks): Worksp
   let pulseTimer: number | undefined;
   let pulseElement: HTMLElement | null = null;
   let disposed = false;
-
   const clearPulse = (): void => {
     if (pulseTimer !== undefined) {
       window.clearTimeout(pulseTimer);
@@ -363,6 +362,7 @@ export function createWorkspaceShell(callbacks: WorkspaceShellCallbacks): Worksp
         fieldsFilter: state.definitionsFieldsFilter,
         objectSelection: state.definitionsObjectSelection,
         fieldSelection: state.definitionsFieldSelection,
+        cardSelection: state.definitionsCardSelection,
       });
     }
     updateSummary();

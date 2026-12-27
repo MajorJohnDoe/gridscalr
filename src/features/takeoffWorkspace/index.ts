@@ -111,10 +111,16 @@ export {
   type TakeoffDefinitionerObjectRow,
 } from "./model/fields";
 export {
+  definitionerCardExists,
+  resolveTakeoffDefinitionerCardSelection,
+  selectTakeoffWorkspaceDefinitionsCard,
   takeoffDefinitionerBuiltInCards,
+  takeoffDefinitionerCardInspector,
   takeoffDefinitionerCustomCards,
+  takeoffDefinitionerOpenSpacesTarget,
   type TakeoffDefinitionerBuiltInCard,
   type TakeoffDefinitionerCardFeedSource,
+  type TakeoffDefinitionerCardInspector,
   type TakeoffDefinitionerCustomCard,
 } from "./model/cards";
 export {

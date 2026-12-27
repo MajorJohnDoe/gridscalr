@@ -2,18 +2,22 @@
 import "fake-indexeddb/auto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { closeAllDialogs } from "../src/features/dialogHost";
 import {
   openTakeoffWorkspace,
+  resolveTakeoffDefinitionerCardSelection,
   takeoffDefinitionerBuiltInCards,
+  takeoffDefinitionerCardInspector,
   takeoffDefinitionerCustomCards,
+  takeoffDefinitionerOpenSpacesTarget,
   takeoffWorkspaceDefinitionsCounts,
 } from "../src/features/takeoffWorkspace";
 import { t } from "../src/i18n";
 import type { Project } from "../src/model/types";
 import { store } from "../src/state/store";
 import {
+  key,
   makeWorkspaceProject,
   mountWorkspace,
   nextFrame,
@@ -76,8 +80,22 @@ function customRow(root: ParentNode, id: string): HTMLElement {
   if (!node) throw new Error(`missing custom card ${id}`);
   return node;
 }
-function cardsProject(): Project {
-  const project = makeWorkspaceProject("project_cards");
+function builtInCard(root: ParentNode, id: string): HTMLElement {
+  return q<HTMLElement>(root, `.defs-card-grid [data-card-id="${id}"]`);
+}
+function inspector(root: ParentNode): HTMLElement {
+  return q<HTMLElement>(root, ".tws-defs-inspector");
+}
+function kvValues(inspectorNode: HTMLElement): Record<string, string> {
+  return Object.fromEntries(
+    [...inspectorNode.querySelectorAll(".kv dt")].map((dt) => [
+      dt.textContent ?? "",
+      dt.nextElementSibling?.textContent ?? "",
+    ]),
+  );
+}
+function cardsProject(id = "project_cards"): Project {
+  const project = makeWorkspaceProject(id);
   project.categories.find((e) => e.name === "Wall")!.summaryRole = "wall";
   project.categories.find((e) => e.name === "Roof")!.summaryRole = "roof";
   project.countTypes.find((e) => e.id === "door")!.summaryRole = "door";
@@ -146,7 +164,7 @@ describe("takeoff workspace Definitioner Nyckeltal", () => {
     expect([
       cards.classList.contains("is-workspace"),
       q(root, ".tws-defs-inspector").hidden,
-    ]).toEqual([true, true]);
+    ]).toEqual([true, false]);
     expect([
       q(cards, ".tws-cards-viewbar h3").textContent,
       q(cards, ".tws-cards-viewbar .d-pill.is-accent").textContent,
@@ -375,14 +393,16 @@ describe("takeoff workspace Definitioner Nyckeltal", () => {
       const current = q(tws(mounted!.host), ".takeoff-cards");
       const controls = current.querySelectorAll<
         HTMLInputElement | HTMLButtonElement | HTMLSelectElement
-      >("input, select, button:not(.help-tip-trigger)");
+      >("input, select, button:not(.help-tip-trigger):not(.tws-cards-open-spaces)");
       expect(controls.length).toBeGreaterThan(8);
       for (const control of controls) {
         expect([control.disabled, control.title, control.getAttribute("aria-describedby")]).toEqual(
           [true, reason, note.id],
         );
       }
-      for (const trigger of current.querySelectorAll<HTMLButtonElement>(".help-tip-trigger")) {
+      for (const trigger of current.querySelectorAll<HTMLButtonElement>(
+        ".help-tip-trigger, .tws-cards-open-spaces",
+      )) {
         expect([trigger.disabled, trigger.hasAttribute("aria-describedby")]).toEqual([
           false,
           false,
@@ -433,7 +453,7 @@ describe("takeoff workspace Definitioner Nyckeltal", () => {
     ]);
   });
 
-  it("deep-links to a custom card without selection or an inspector", async () => {
+  it("deep-links to a custom card, selects it and shows its KPI inspector", async () => {
     const project = cardsProject();
     const { root } = mountCards(project);
     openTakeoffWorkspace({ view: "definitions", section: "cards", focusId: "customcard_win" });
@@ -444,7 +464,453 @@ describe("takeoff workspace Definitioner Nyckeltal", () => {
       document.activeElement,
       q(root, ".tws-defs-inspector").hidden,
       root.querySelector(".takeoff-cards .is-selected"),
-    ]).toEqual([custom, true, null]);
+      mounted!.controller.session.definitionsCardSelection,
+    ]).toEqual([custom, false, custom, "customcard_win"]);
+    expect(q(root, ".tws-defs-inspector h3").textContent).toBe("Windows total");
+  });
+
+  it("resolves card selection and derives inspector metadata from live project state", () => {
+    const project = cardsProject();
+    expect(resolveTakeoffDefinitionerCardSelection(project, "doors")).toBe("doors");
+    expect(resolveTakeoffDefinitionerCardSelection(project, "customcard_win")).toBe(
+      "customcard_win",
+    );
+    expect(resolveTakeoffDefinitionerCardSelection(project, "missing")).toBe("rooms");
+    expect(resolveTakeoffDefinitionerCardSelection(project, null)).toBe("rooms");
+    expect(resolveTakeoffDefinitionerCardSelection(null, "doors")).toBeNull();
+    expect(takeoffDefinitionerOpenSpacesTarget()).toEqual({ view: "spaces", pulse: true });
+    const rooms = takeoffDefinitionerCardInspector(project, "rooms")!;
+    expect(rooms).toEqual({
+      id: "rooms",
+      name: t("schedules.card.rooms"),
+      custom: false,
+      visible: true,
+      subtitle: t("takeoffSettings.cards.roomsNote"),
+      source: t("takeoffWorkspace.definitions.inspector.cardSourceSpaces"),
+      feed: null,
+      openSpaces: true,
+    });
+    const walls = takeoffDefinitionerCardInspector(project, "wallLength")!;
+    expect(walls.source).toBe(t("takeoffWorkspace.definitions.inspector.cardSourceWall"));
+    expect(walls.feed).toBe("Wall");
+    expect(walls.feed).not.toContain("Roof");
+    expect(walls.openSpaces).toBe(false);
+    const doors = takeoffDefinitionerCardInspector(project, "doors")!;
+    expect(doors.source).toBe(t("takeoffWorkspace.definitions.inspector.cardSourceDoors"));
+    expect(doors.visible).toBe(false);
+    expect(doors.feed).toBe(t("countType.door"));
+    const custom = takeoffDefinitionerCardInspector(project, "customcard_win")!;
+    expect(custom).toMatchObject({
+      custom: true,
+      visible: true,
+      subtitle: `${t("takeoffSettings.customCards.kind.countType")} · ${t("countType.window")}`,
+      source: `${t("takeoffSettings.customCards.kind.countType")} · ${t("countType.window")}`,
+      feed: null,
+      openSpaces: false,
+    });
+    project.customSummaryCards!.push(
+      { id: "customcard_rooms", name: "Rooms total", kind: "spaces", visible: false },
+      {
+        id: "customcard_missing",
+        name: "Missing",
+        kind: "category",
+        sourceId: "gone",
+        visible: true,
+      },
+    );
+    const customRooms = takeoffDefinitionerCardInspector(project, "customcard_rooms")!;
+    expect([customRooms.source, customRooms.visible, customRooms.subtitle]).toEqual([
+      t("takeoffWorkspace.definitions.inspector.cardSourceSpaces"),
+      false,
+      t("takeoffSettings.customCards.kind.spaces"),
+    ]);
+    const missing = takeoffDefinitionerCardInspector(project, "customcard_missing")!;
+    expect(missing.source).toBe(
+      `${t("takeoffSettings.customCards.kind.category")} · ${t("takeoffSettings.customCards.missingSource")}`,
+    );
+    project.categories.forEach((category) => delete category.summaryRole);
+    project.countTypes.forEach((type) => delete type.summaryRole);
+    expect(takeoffDefinitionerCardInspector(project, "wallLength")!.feed).toBe(
+      t("takeoffWorkspace.definitions.inspector.cardNoFeed"),
+    );
+    expect(takeoffDefinitionerCardInspector(project, "doors")!.feed).toBe(
+      t("takeoffWorkspace.definitions.inspector.cardNoFeed"),
+    );
+    expect(takeoffDefinitionerCardInspector(project, "bogus")!.id).toBe("rooms");
+  });
+
+  it("selects cards by click and Enter/Space without hijacking controls or rebuilding away focus", () => {
+    const project = cardsProject();
+    const { root, cards } = mountCards(project);
+    const before = JSON.stringify(project);
+    const panel = inspector(root);
+    expect(panel.hidden).toBe(false);
+    expect(q(panel, ".insp-overline").textContent).toBe(
+      t("takeoffWorkspace.definitions.inspector.cardOverline"),
+    );
+    expect(q(panel, "h3").textContent).toBe(t("schedules.card.rooms"));
+    expect(q(panel, ".d-pill").textContent).toBe(
+      t("takeoffWorkspace.definitions.cards.builtInBadge"),
+    );
+    expect(kvValues(panel)).toEqual({
+      [t("takeoffSettings.customCards.sourceLabel")]: t(
+        "takeoffWorkspace.definitions.inspector.cardSourceSpaces",
+      ),
+      [t("takeoffWorkspace.definitions.inspector.cardShownLabel")]: t("common.yes"),
+      [t("takeoffWorkspace.definitions.inspector.cardReadByLabel")]: t(
+        "takeoffWorkspace.definitions.inspector.cardReadByBuiltIn",
+      ),
+    });
+    expect(q(panel, ".tws-defs-insp-note").textContent).toBe(
+      t("takeoffWorkspace.definitions.inspector.cardContextNote"),
+    );
+    expect(q(panel, ".tws-defs-insp-footnote").textContent).toBe(
+      t("takeoffWorkspace.definitions.inspector.cardFootnoteBuiltIn"),
+    );
+    expect(panel.querySelector('[data-defs-action="open-spaces"]')).toBeTruthy();
+    expect(panel.querySelector('[data-defs-action="delete-card"]')).toBeNull();
+    for (const id of ["rooms", "area", "wallLength", "doors"]) {
+      const card = builtInCard(cards, id);
+      expect([
+        card.tabIndex,
+        card.getAttribute("aria-current"),
+        card.classList.contains("is-selected"),
+      ]).toEqual([0, String(id === "rooms"), id === "rooms"]);
+    }
+    expect(builtInCard(cards, "rooms").querySelector(".tws-cards-open-spaces")).toBeTruthy();
+    expect(builtInCard(cards, "area").querySelector(".tws-cards-open-spaces")).toBeTruthy();
+    expect(builtInCard(cards, "wallLength").querySelector(".tws-cards-open-spaces")).toBeNull();
+    expect(builtInCard(cards, "doors").querySelector(".tws-cards-open-spaces")).toBeNull();
+
+    const walls = builtInCard(cards, "wallLength");
+    walls.click();
+    expect(mounted!.controller.session.definitionsCardSelection).toBe("wallLength");
+    expect([
+      document.activeElement,
+      walls.classList.contains("is-selected"),
+      walls.getAttribute("aria-current"),
+      builtInCard(cards, "rooms").classList.contains("is-selected"),
+    ]).toEqual([walls, true, "true", false]);
+    expect(q(panel, "h3").textContent).toBe(t("schedules.card.wallLength"));
+    expect(kvValues(panel)).toEqual({
+      [t("takeoffSettings.customCards.sourceLabel")]: t(
+        "takeoffWorkspace.definitions.inspector.cardSourceWall",
+      ),
+      [t("takeoffWorkspace.definitions.inspector.cardShownLabel")]: t("common.yes"),
+      [t("takeoffWorkspace.definitions.inspector.cardReadByLabel")]: t(
+        "takeoffWorkspace.definitions.inspector.cardReadByBuiltIn",
+      ),
+      [t("takeoffSettings.cards.fedBy")]: "Wall",
+    });
+    expect(panel.querySelector('[data-defs-action="open-spaces"]')).toBeNull();
+
+    const wallFeed = wallFeedInput(walls, "Wall");
+    const selected = mounted!.controller.session.definitionsCardSelection;
+    const label = wallFeed.closest("label")!;
+    label.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    wallFeed.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    q<HTMLButtonElement>(walls, ".help-tip-trigger").click();
+    expect(mounted!.controller.session.definitionsCardSelection).toBe(selected);
+    expect(q(panel, "h3").textContent).toBe(t("schedules.card.wallLength"));
+    fire(wallFeed, false);
+    expect(store.project!.categories.find((entry) => entry.name === "Wall")?.summaryRole).toBe(
+      undefined,
+    );
+    expect(mounted!.controller.session.definitionsCardSelection).toBe("wallLength");
+    expect(kvValues(panel)[t("takeoffSettings.cards.fedBy")]).toBe(
+      t("takeoffWorkspace.definitions.inspector.cardNoFeed"),
+    );
+    store.undo();
+    expect(kvValues(panel)[t("takeoffSettings.cards.fedBy")]).toBe("Wall");
+
+    builtInCard(cards, "rooms").focus();
+    expect(key(builtInCard(cards, "rooms"), "Enter").defaultPrevented).toBe(true);
+    expect(mounted!.controller.session.definitionsCardSelection).toBe("rooms");
+    expect(document.activeElement).toBe(builtInCard(cards, "rooms"));
+    expect(q(panel, "h3").textContent).toBe(t("schedules.card.rooms"));
+    builtInCard(cards, "wallLength").focus();
+    expect(key(builtInCard(cards, "wallLength"), " ").defaultPrevented).toBe(true);
+    expect(mounted!.controller.session.definitionsCardSelection).toBe("wallLength");
+    expect(document.activeElement).toBe(builtInCard(cards, "wallLength"));
+    const title = q(builtInCard(cards, "wallLength"), ".defs-kpi-title");
+    expect(key(title, "Enter").defaultPrevented).toBe(false);
+    expect(mounted!.controller.session.definitionsCardSelection).toBe("wallLength");
+    const checkbox = visInput(builtInCard(cards, "wallLength"), t("schedules.card.wallLength"));
+    expect(key(checkbox, " ").defaultPrevented).toBe(false);
+    expect(mounted!.controller.session.definitionsCardSelection).toBe("wallLength");
+    expect(JSON.stringify(store.project)).toBe(before);
+  });
+
+  it("shows custom card inspector details and routes inspector delete through the inline confirmation", () => {
+    const project = cardsProject();
+    const { root, cards } = mountCards(project);
+    const panel = inspector(root);
+    const before = { revision: store.revision, dirty: store.dirty };
+    const custom = customRow(cards, "customcard_win");
+    custom.click();
+    expect(mounted!.controller.session.definitionsCardSelection).toBe("customcard_win");
+    expect([
+      custom.classList.contains("is-selected"),
+      custom.getAttribute("aria-current"),
+      document.activeElement,
+    ]).toEqual([true, "true", custom]);
+    expect(q(panel, "h3").textContent).toBe("Windows total");
+    const pill = q(panel, ".insp-title-row .d-pill");
+    expect([pill.textContent, pill.classList.contains("is-accent")]).toEqual([
+      t("takeoffWorkspace.definitions.cards.customBadge"),
+      true,
+    ]);
+    const meta = `${t("takeoffSettings.customCards.kind.countType")} · ${t("countType.window")}`;
+    expect(q(panel, ".insp-sub").textContent).toBe(meta);
+    expect(kvValues(panel)).toEqual({
+      [t("takeoffSettings.customCards.sourceLabel")]: meta,
+      [t("takeoffWorkspace.definitions.inspector.cardShownLabel")]: t("common.yes"),
+      [t("takeoffWorkspace.definitions.inspector.cardReadByLabel")]: t(
+        "takeoffWorkspace.definitions.inspector.cardReadByCustom",
+      ),
+    });
+    expect(q(panel, ".tws-defs-insp-note").textContent).toBe(
+      t("takeoffWorkspace.definitions.inspector.cardContextNote"),
+    );
+    expect(q(panel, ".tws-defs-insp-footnote").textContent).toBe(
+      t("takeoffWorkspace.definitions.inspector.cardFootnoteCustom"),
+    );
+    expect(panel.querySelector('[data-defs-action="open-spaces"]')).toBeNull();
+    const del = q<HTMLButtonElement>(panel, '[data-defs-action="delete-card"]');
+    expect(del.textContent).toContain(t("takeoffWorkspace.definitions.inspector.deleteCard"));
+    const scrollSpy = vi.fn();
+    const originalScroll = HTMLElement.prototype.scrollIntoView;
+    HTMLElement.prototype.scrollIntoView = scrollSpy as typeof HTMLElement.prototype.scrollIntoView;
+    try {
+      del.click();
+      const confirm = q<HTMLElement>(cards, ".tws-cards-confirm");
+      expect([confirm.hidden, confirm.textContent?.includes("Windows total")]).toEqual([
+        false,
+        true,
+      ]);
+      expect(document.activeElement).toBe(q(confirm, ".d-btn.is-danger"));
+      expect(scrollSpy).toHaveBeenCalledWith({ block: "nearest" });
+      expect([store.revision, store.dirty]).toEqual([before.revision, before.dirty]);
+      const cancel = [...confirm.querySelectorAll<HTMLButtonElement>("button")].find(
+        (button) => button.textContent === t("common.cancel"),
+      )!;
+      cancel.click();
+      expect([confirm.hidden, store.revision, project.customSummaryCards!.length]).toEqual([
+        true,
+        before.revision,
+        1,
+      ]);
+      expect(document.activeElement).toBe(del);
+      del.click();
+      q<HTMLButtonElement>(cards, ".tws-cards-confirm .d-btn.is-danger").click();
+      expect(store.revision).toBe(before.revision + 1);
+      expect(store.project!.customSummaryCards).toEqual([]);
+      expect(root.querySelector('[data-custom-card-id="customcard_win"]')).toBeNull();
+      expect(mounted!.controller.session.definitionsCardSelection).toBe("rooms");
+      expect(q(inspector(root), "h3").textContent).toBe(t("schedules.card.rooms"));
+      expect(builtInCard(root, "rooms").classList.contains("is-selected")).toBe(true);
+      expect(document.activeElement).toBe(q(cards, ".tws-cards-add"));
+    } finally {
+      HTMLElement.prototype.scrollIntoView =
+        originalScroll as typeof HTMLElement.prototype.scrollIntoView;
+    }
+  });
+
+  it("revalidates inspector delete and falls back when the selected custom card disappears", () => {
+    const project = cardsProject();
+    const { root, cards } = mountCards(project);
+    customRow(cards, "customcard_win").click();
+    q<HTMLButtonElement>(inspector(root), '[data-defs-action="delete-card"]').click();
+    const confirm = q<HTMLElement>(cards, ".tws-cards-confirm");
+    store.mutate((current) => {
+      current.customSummaryCards = [];
+    }, "change");
+    expect(mounted!.controller.session.definitionsCardSelection).toBe("rooms");
+    expect(q(inspector(root), "h3").textContent).toBe(t("schedules.card.rooms"));
+    const revision = store.revision;
+    q<HTMLButtonElement>(confirm, ".d-btn.is-danger").click();
+    expect([store.revision, confirm.hidden]).toEqual([revision, true]);
+    expect(document.activeElement).toBe(q(cards, ".tws-cards-add"));
+  });
+
+  it("navigates to Utrymmen from Rum/Area cards and inspector while preserving a dirty draft", () => {
+    const project = cardsProject();
+    store.setProject(project, null);
+    mounted = mountWorkspace();
+    openTakeoffWorkspace({ view: "spaces" });
+    let root = tws(mounted.host);
+    let spacesPanel = q(root, "#tws-view-spaces");
+    const nameInput = q<HTMLInputElement>(spacesPanel, `input[aria-label="${t("spaces.name")}"]`);
+    nameInput.value = "Draft Room";
+    nameInput.dispatchEvent(new Event("change", { bubbles: true }));
+    const before = { revision: store.revision, dirty: store.dirty, json: JSON.stringify(project) };
+    openTakeoffWorkspace({ view: "definitions", section: "cards" });
+    root = tws(mounted.host);
+    spacesPanel = q(root, "#tws-view-spaces");
+    const areaCard = builtInCard(root, "area");
+    areaCard.click();
+    expect(mounted!.controller.session.definitionsCardSelection).toBe("area");
+    q<HTMLButtonElement>(areaCard, ".tws-cards-open-spaces").click();
+    expect([q(root, "#tws-view-spaces").hidden, q(root, "#tws-view-definitions").hidden]).toEqual([
+      false,
+      true,
+    ]);
+    const heading = q<HTMLElement>(root, "[data-tws-view-heading='spaces']");
+    expect([document.activeElement, heading.classList.contains("defs-attention")]).toEqual([
+      heading,
+      true,
+    ]);
+    expect(
+      spacesPanel.querySelector<HTMLInputElement>(`input[aria-label="${t("spaces.name")}"]`),
+    ).toBe(nameInput);
+    expect(nameInput.value).toBe("Draft Room");
+
+    openTakeoffWorkspace({ view: "definitions", section: "cards" });
+    root = tws(mounted.host);
+    builtInCard(root, "rooms").click();
+    q<HTMLButtonElement>(inspector(root), '[data-defs-action="open-spaces"]').click();
+    expect(q(root, "#tws-view-spaces").hidden).toBe(false);
+    expect(document.activeElement).toBe(q<HTMLElement>(root, "[data-tws-view-heading='spaces']"));
+    expect(
+      spacesPanel.querySelector<HTMLInputElement>(`input[aria-label="${t("spaces.name")}"]`),
+    ).toBe(nameInput);
+    expect(nameInput.value).toBe("Draft Room");
+    expect([store.revision, store.dirty, JSON.stringify(store.project)]).toEqual([
+      before.revision,
+      before.dirty,
+      before.json,
+    ]);
+  });
+
+  it("opens Utrymmen on the view heading and empty state when the project has no spaces", () => {
+    const project = cardsProject();
+    project.spaces = [];
+    const { root } = mountCards(project);
+    q<HTMLButtonElement>(builtInCard(root, "rooms"), ".tws-cards-open-spaces").click();
+    const heading = q<HTMLElement>(root, "[data-tws-view-heading='spaces']");
+    expect([
+      q(root, "#tws-view-spaces").hidden,
+      document.activeElement,
+      heading.classList.contains("defs-attention"),
+      Boolean(q(root, ".tws-space-empty")),
+    ]).toEqual([false, heading, true, true]);
+  });
+
+  it("updates the inspector live and retains inspector action focus across rebuilds", () => {
+    const project = cardsProject();
+    const { root } = mountCards(project);
+    const panel = inspector(root);
+    const shownLabel = t("takeoffWorkspace.definitions.inspector.cardShownLabel");
+    const fedBy = t("takeoffSettings.cards.fedBy");
+    builtInCard(root, "doors").click();
+    expect(q(panel, "h3").textContent).toBe(t("schedules.card.doors"));
+    expect(kvValues(panel)[shownLabel]).toBe(t("common.no"));
+    fire(visInput(builtInCard(root, "doors"), t("schedules.card.doors")), true);
+    expect(kvValues(panel)[shownLabel]).toBe(t("common.yes"));
+    expect(mounted!.controller.session.definitionsCardSelection).toBe("doors");
+    store.undo();
+    expect(kvValues(panel)[shownLabel]).toBe(t("common.no"));
+
+    builtInCard(root, "wallLength").click();
+    fire(wallFeedInput(builtInCard(root, "wallLength"), "Wall"), false);
+    expect(kvValues(panel)[fedBy]).toBe(t("takeoffWorkspace.definitions.inspector.cardNoFeed"));
+    expect(mounted!.controller.session.definitionsCardSelection).toBe("wallLength");
+    store.undo();
+    expect(kvValues(panel)[fedBy]).toBe("Wall");
+
+    customRow(root, "customcard_win").click();
+    fire(visInput(customRow(root, "customcard_win"), "Windows total"), false);
+    expect(kvValues(panel)[shownLabel]).toBe(t("common.no"));
+    expect(mounted!.controller.session.definitionsCardSelection).toBe("customcard_win");
+    store.undo();
+    expect(kvValues(panel)[shownLabel]).toBe(t("common.yes"));
+
+    builtInCard(root, "area").click();
+    const action = () => q<HTMLButtonElement>(inspector(root), '[data-defs-action="open-spaces"]');
+    const firstAction = action();
+    firstAction.focus();
+    expect(document.activeElement).toBe(firstAction);
+    const snapshot = JSON.stringify(store.project);
+    const revision = store.revision;
+    store.markSaved(null);
+    expect(document.activeElement).toBe(action());
+    expect(action()).not.toBe(firstAction);
+    action().focus();
+    store.setReadOnly(true);
+    expect([action().disabled, document.activeElement]).toEqual([false, action()]);
+    expect([store.revision, JSON.stringify(store.project)]).toEqual([revision, snapshot]);
+    customRow(root, "customcard_win").click();
+    const del = q<HTMLButtonElement>(inspector(root), '[data-defs-action="delete-card"]');
+    const note = q(root, ".tws-viewonly .view-only-note");
+    expect([
+      del.disabled,
+      del.title,
+      del.getAttribute("aria-describedby"),
+      mounted!.controller.session.definitionsCardSelection,
+    ]).toEqual([true, t("viewOnly.disabled"), note.id, "customcard_win"]);
+  });
+
+  it("resets card selection on project identity change and ignores invalid deep links", () => {
+    const project = cardsProject();
+    const { root } = mountCards(project);
+    builtInCard(root, "doors").click();
+    expect(mounted!.controller.session.definitionsCardSelection).toBe("doors");
+    store.setProject(cardsProject("project_cards_b"), null);
+    expect(mounted!.controller.session.definitionsCardSelection).toBeNull();
+    expect(openTakeoffWorkspace({ view: "definitions", section: "cards" })).toBe(true);
+    expect(mounted!.controller.session.definitionsCardSelection).toBe("rooms");
+    expect(q(inspector(tws(mounted!.host)), "h3").textContent).toBe(t("schedules.card.rooms"));
+    expect(
+      openTakeoffWorkspace({
+        view: "definitions",
+        section: "cards",
+        focusId: "missing_card",
+      }),
+    ).toBe(true);
+    expect(mounted!.controller.session.definitionsCardSelection).toBe("rooms");
+    expect(q(inspector(tws(mounted!.host)), "h3").textContent).toBe(t("schedules.card.rooms"));
+  });
+
+  it("keeps card selection and Open Spaces active in view-only while gating mutations", () => {
+    const project = cardsProject();
+    const { root, cards } = mountCards(project, true);
+    const note = q(root, ".tws-viewonly .view-only-note");
+    const reason = t("viewOnly.disabled");
+    const panel = inspector(root);
+    const open = q<HTMLButtonElement>(panel, '[data-defs-action="open-spaces"]');
+    expect([open.disabled, open.hasAttribute("aria-describedby")]).toEqual([false, false]);
+    expect(open.classList.contains("tws-defs-insp-nav")).toBe(true);
+    const custom = customRow(cards, "customcard_win");
+    custom.click();
+    expect(mounted!.controller.session.definitionsCardSelection).toBe("customcard_win");
+    expect(document.activeElement).toBe(custom);
+    expect(q(panel, "h3").textContent).toBe("Windows total");
+    const del = q<HTMLButtonElement>(panel, '[data-defs-action="delete-card"]');
+    expect([del.disabled, del.title, del.getAttribute("aria-describedby")]).toEqual([
+      true,
+      reason,
+      note.id,
+    ]);
+    const wall = builtInCard(cards, "wallLength");
+    wall.focus();
+    expect(key(wall, "Enter").defaultPrevented).toBe(true);
+    expect(mounted!.controller.session.definitionsCardSelection).toBe("wallLength");
+    expect(document.activeElement).toBe(wall);
+    expect(q(panel, "h3").textContent).toBe(t("schedules.card.wallLength"));
+    for (const control of cards.querySelectorAll<
+      HTMLInputElement | HTMLButtonElement | HTMLSelectElement
+    >("input, button:not(.help-tip-trigger):not(.tws-cards-open-spaces)")) {
+      expect([control.disabled, control.title, control.getAttribute("aria-describedby")]).toEqual([
+        true,
+        reason,
+        note.id,
+      ]);
+    }
+    const openCard = q<HTMLButtonElement>(builtInCard(cards, "rooms"), ".tws-cards-open-spaces");
+    expect([openCard.disabled, openCard.hasAttribute("aria-describedby")]).toEqual([false, false]);
+    openCard.click();
+    expect(q(root, "#tws-view-spaces").hidden).toBe(false);
+    expect(document.querySelectorAll(".toast-stack *")).toHaveLength(0);
   });
 
   it("uses tokens only and keeps compact wrapping card CSS", () => {
@@ -457,6 +923,14 @@ describe("takeoff workspace Definitioner Nyckeltal", () => {
       /\.defs-card-grid\s*\{[^}]*grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\)/,
     );
     expect(css).toMatch(/\.defs-kpi-card\s*\{[^}]*min-width:\s*0/);
+    expect(css).toMatch(/\.defs-kpi-card\s*\{[^}]*cursor:\s*pointer/);
+    expect(css).toMatch(
+      /\.defs-kpi-card\.is-selected\s*\{[^}]*background:\s*var\(--dialog-accent-soft\)/,
+    );
+    expect(css).toMatch(
+      /\.defs-kpi-card\.is-selected\s+\.defs-kpi-sub\s*\{[^}]*color:\s*var\(--dialog-text-2\)/,
+    );
+    expect(css).toMatch(/\.tws-cards-open-spaces\s*\{[^}]*overflow-wrap:\s*anywhere/);
     expect(css).toMatch(/\.defs-kpi-title\s*\{[^}]*overflow-wrap:\s*anywhere/);
     expect(css).toMatch(/\.defs-check-row\s*\{[^}]*min-height:\s*24px/);
     expect(css).toMatch(/\.defs-check-chip\s*\{[^}]*min-height:\s*24px/);
