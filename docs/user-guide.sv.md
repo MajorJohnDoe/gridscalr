@@ -1724,7 +1724,9 @@ det finns ingen separat Schema-flik. Varje begrepp har ett hem över samma
 levande projektdata, så en ändring i en vy är ett ångrasteg överallt. Aktiv vy,
 valt mängdschema och rad, filter, sökning, kolumn- och grupperingsöverstyrningar,
 utökade grupper och scrollposition är bara sessionsdata: de återställs när
-projektets identitet ändras och sparas aldrig i projektfilen.
+projektets identitet ändras och sparas aldrig i projektfilen. Att stänga och
+öppna arbetsytan igen i samma projektsession återgår till den senast aktiva vyn
+och avsnittet i **Definitioner**.
 
 Arbetsytan anpassar sig efter fönstrets bredd. Vid 1440 px och bredare sitter
 vänsterpanel, mitt och inspektör sida vid sida; från 1200 till 1439 px används
@@ -1737,7 +1739,9 @@ minimifönstret eller vid 1920 × 1080.
 De äldre menyvalen leder till samma fönster: **Visa → Mängdning –
 inställningar…** öppnar **Definitioner → Objekt**, **Visa → Beställning…**
 (`Ctrl+Alt+Q`) öppnar **Beställning**, **Visa → Utrymmen…** (`Ctrl+Alt+R`)
-öppnar **Utrymmen** och **Visa → Öppna mängdytan…** öppnar **Mängdscheman**.
+öppnar **Utrymmen** och **Visa → Öppna mängdytan…** öppnar den senast aktiva
+vyn och avsnittet i **Definitioner** (precis som **Visa → Mängdningsarbetsyta**,
+`Ctrl+Alt+W` och dockans **Öppna arbetsyta**).
 `Ctrl+Alt+S` växlar fortfarande den kompakta dockan i ritningen. Åtgärden
 **Redigera objekt ”…”** i Egenskaper öppnar **Definitioner → Objekt** på
 motsvarande objekt. Länken **Mängdning – inställningar** i
