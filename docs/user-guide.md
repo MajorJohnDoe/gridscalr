@@ -498,7 +498,7 @@ Custom fields record your own property data, such as fire class, component type 
 
 In **Properties**, the **Fields** section on the item's own tab lists the fields that apply to the selected measurement. Each typed input validates when you leave it: an invalid number, date or option shows a message and is not stored, while the other fields keep saving normally. A stored value that no longer matches its field is reported with a clear action; GridScalr never reinterprets it as another type.
 
-![Custom fields editor with a text field, a choice field and a field set](screenshots/fields.png)
+![The GridScalr Custom fields dialog over the Takeoff workspace Definitions Fields section, with the Fields tab set to Measurement scope and listing the Fire class and Condition fields](screenshots/fields.png)
 
 ![Properties Fields section for a selected floor area with a text value, a choice value and a field-set action](screenshots/fields-inspector.png)
 
@@ -520,7 +520,7 @@ With a drawing tool active, the marker appears as soon as the pointer is over a 
 
 Open the **Spaces** view of the **Takeoff workspace** (**View → Spaces…** or `Ctrl+Alt+R`) to keep a register of buildings, floors, rooms and zones next to the drawing. The view has a searchable space tree in the left rail, the full space form in the centre and a details inspector on the right. A building contains floors, and a floor contains rooms or zones. Each tree row shows the indented name and room number, the type, the area with its source (measured, manual or missing), and the row actions. The search box filters by name, room number or type and keeps the building and floor of a match visible; expanded and collapsed branches are session state.
 
-![Spaces view of the takeoff workspace with a building, a floor and two rooms, with measured and manual area badges](screenshots/spaces.png)
+![The GridScalr Takeoff workspace Spaces view with the space tree for Main building, Ground floor and two rooms in the left rail, the full space form in the centre and the linked area measurements inspector on the right showing the selected Office room's manual area](screenshots/spaces.png)
 
 - **New space** adds a space. Choose the **Type**, the **Parent**, and then the room number, name, floor, usage and status that apply; **Area source** selects measured or manual area. **Page** links the space to one drawing page; the link is optional. Space-scoped custom fields appear in the same form.
 - Editing changes any of those values, including the parent. A space cannot become its own parent or sit under one of its own children.
@@ -655,7 +655,7 @@ The four built-in key figures are **Rooms**, **Area**, **Walls** and **Doors**.
 
 ![Takeoff dock with key figures, a takeoff table picker and a compact read-only preview table](screenshots/takeoff-tab.png)
 
-**Trace an order quantity.** In **Order**, select a row to see its **Row basis** in the details inspector: the counted measurements are selected on the drawing (a selection only — it writes nothing and adds no undo step), and the trace shows the breakdown for order quantities (gross − deduction = net, then waste, then rounding up to the order quantity) and **Not counted — why** grouped by reason: hidden, outside takeoff, outside the current filters, no page scale, clamped deduction, or no source configured for a key figure. The outside-takeoff group can be shown in Markups or put back in takeoff in one undo step (locked items are skipped), and a filtered group offers **Clear filters**; the other groups are explanations only. Tracing never changes what is counted.
+**Trace an order quantity.** In **Order**, select a row to show its **Row basis** in the details inspector. Row selection is session-only and writes nothing: it adds no undo step and does not select items on the drawing; use the **Show on drawing** and **Open in Properties** actions to reveal the measurement on the drawing or open it in Properties. The trace shows the breakdown for order quantities (gross − deduction = net, then waste, then rounding up to the order quantity) and **Not counted — why** grouped by reason: hidden, outside takeoff, outside the current filters, no page scale, clamped deduction, or no source configured for a key figure. The outside-takeoff group can be shown in Markups or put back in takeoff in one undo step (locked items are skipped), and a filtered group offers **Clear filters**; the other groups are explanations only. Tracing never changes what is counted.
 
 ### Start a takeoff job from a template
 
@@ -667,9 +667,9 @@ Templates are saved with **Save as template…** in the **Schedules** header's *
 
 When a project has no takeoff table, **Create takeoff table** in the preview adds the **Standard** takeoff table. It uses the measurement source with one row per item and the columns **Object**, **Count**, **Unit** and **Value**, and it has no filters. The new table is selected in both the dock and workspace, so **Place on drawing…**, **Edit takeoff table…** and **Export CSV…** work immediately, and **Import CSV…** follows the usual one-row-per-item rule. Creating it is one undo step. The standard table is an ordinary takeoff table: rename it, change its columns, filters, grouping and totals in the builder like any other.
 
-![Takeoff workspace Schedules view with the labelled Preview – cannot be placed state and both create actions](screenshots/takeoff-preview.png)
+![The GridScalr compact Takeoff dock on the drawing with no saved takeoff tables, showing the four key figures and the built-in read-only preview table of visible measurements by category](screenshots/takeoff-preview.png)
 
-![The Standard takeoff table in the Schedules view after creation, with Object, Count, Unit and Value columns](screenshots/takeoff-standard-table.png)
+![The GridScalr Takeoff workspace Schedules view with a saved Takeoff table listing one row per item in Label, Category, Value and Unit columns, with the schedule filters and the Row basis inspector](screenshots/takeoff-standard-table.png)
 
 **Create takeoff table and place…** creates the same table, selects it and opens the placement dialog. Confirming writes the table and the placement in one undo step, and **Cancel** writes nothing.
 
