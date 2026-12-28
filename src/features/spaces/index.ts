@@ -3,7 +3,8 @@
  * other modules import only this index so the internals can move. The Phase 4
  * schedule source reads the same derived area from here.
  */
-export { appendSpaceSuggestionChip, createSpacesRegister, openSpacesDialog } from "./ui";
+export { appendSpaceSuggestionChip } from "./ui/suggestion";
+export type { SpaceSuggestionChipContext } from "./ui/suggestion";
 export { applySpaceControlState, syncSpaceFormReadOnly } from "./ui/readOnly";
 export { measurementAreaM2 } from "./model/area";
 export { areaWarningText, spaceProblemText } from "./ui/messages";
@@ -16,12 +17,6 @@ export {
   saveSpaceDraft,
   unlinkSpaceSelection,
 } from "./ui/registerActions";
-export type {
-  SpaceSuggestionChipContext,
-  SpacesDialogOptions,
-  SpacesRegister,
-  SpacesRegisterOptions,
-} from "./ui";
 export type { SpaceFormOptions } from "./ui/form";
 export type {
   RoomTextResult,
