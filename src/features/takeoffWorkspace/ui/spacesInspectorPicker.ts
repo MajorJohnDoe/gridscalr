@@ -3,6 +3,7 @@ import { formatNumber } from "../../../i18n/format";
 import type { SelectionRef } from "../../../model/types";
 import { el } from "../../../ui/dom";
 import { icon } from "../../../ui/icons";
+import { openDlg } from "../../dialogHost";
 import { applySpaceControlState } from "../../spaces";
 import type {
   TakeoffSpaceInspectorCandidate,
@@ -10,7 +11,11 @@ import type {
   TakeoffSpaceInspectorModel,
 } from "../model/spaceInspector";
 
-/** Transient Utrymmen inspector picker; listeners and state clean up on close/render/dispose. */
+/**
+ * Transient Utrymmen link-measurement picker. The candidate list opens in the
+ * shared non-modal dialog shell so it is not constrained by the narrow
+ * inspector; listeners and state clean up on close, rerender or dispose.
+ */
 
 export interface SpacesInspectorPickerState {
   readOnly: boolean;
@@ -48,9 +53,8 @@ export function entryMetaText(entry: TakeoffSpaceInspectorEntryContext): string 
   return parts.join(" · ");
 }
 
-function candidateMeta(candidate: TakeoffSpaceInspectorCandidate): string {
+function candidateContext(candidate: TakeoffSpaceInspectorCandidate): string {
   const parts = [entryMetaText(candidate)];
-  if (candidate.areaM2 !== null) parts.push(areaText(candidate.areaM2, candidate.subtract));
   if (candidate.linkedSpaceName) {
     parts.push(
       t("takeoffWorkspace.spaces.inspector.movedContext", { name: candidate.linkedSpaceName }),
@@ -59,6 +63,62 @@ function candidateMeta(candidate: TakeoffSpaceInspectorCandidate): string {
   if (!candidate.visible) parts.push(t("takeoffWorkspace.spaces.inspector.flagHidden"));
   if (candidate.areaM2 === null) parts.push(t("takeoffWorkspace.spaces.inspector.flagNoScale"));
   return parts.join(" · ");
+}
+
+function candidateRow(
+  candidate: TakeoffSpaceInspectorCandidate,
+  onChoose: (ref: SelectionRef) => void,
+  autofocus: boolean,
+): HTMLButtonElement {
+  const button = el("button", "tws-spaces-insp-option") as HTMLButtonElement;
+  button.type = "button";
+  button.dataset.spaceInspectorCandidateItem = candidate.ref.itemId;
+  if (autofocus) button.dataset.dialogAutofocus = "true";
+  const optionIcon = el("span", "tws-spaces-insp-option-icon");
+  optionIcon.setAttribute("aria-hidden", "true");
+  optionIcon.innerHTML = icon("area", 16);
+  const text = el("span", "tws-spaces-insp-option-text");
+  text.append(
+    el("span", "d-row-title tws-spaces-insp-option-label", candidate.label),
+    el("span", "d-row-help tws-spaces-insp-option-context", candidateContext(candidate)),
+  );
+  const side = el("span", "tws-spaces-insp-option-side");
+  const tone = candidate.subtract ? " is-local" : candidate.areaM2 === null ? " is-neutral" : "";
+  const area = el(
+    "span",
+    `d-pill tws-spaces-insp-option-area${tone}`,
+    areaText(candidate.areaM2, candidate.subtract),
+  );
+  const action = el("span", "tws-spaces-insp-option-action");
+  action.setAttribute("aria-hidden", "true");
+  action.innerHTML = icon("plus", 16);
+  side.append(area, action);
+  button.append(optionIcon, text, side);
+  button.addEventListener("click", () => onChoose(candidate.ref));
+  return button;
+}
+
+function bindChoiceNavigation(list: HTMLElement, choices: readonly HTMLButtonElement[]): void {
+  list.addEventListener("keydown", (event) => {
+    if (!choices.length) return;
+    const key = event.key;
+    if (key !== "ArrowDown" && key !== "ArrowUp" && key !== "Home" && key !== "End") return;
+    event.preventDefault();
+    const activeIndex = choices.indexOf(document.activeElement as HTMLButtonElement);
+    const next =
+      key === "Home"
+        ? 0
+        : key === "End"
+          ? choices.length - 1
+          : key === "ArrowDown"
+            ? activeIndex < 0
+              ? 0
+              : (activeIndex + 1) % choices.length
+            : activeIndex < 0
+              ? choices.length - 1
+              : (activeIndex - 1 + choices.length) % choices.length;
+    choices[next].focus({ preventScroll: true });
+  });
 }
 
 export function renderSpacesInspectorPicker(
@@ -71,7 +131,7 @@ export function renderSpacesInspectorPicker(
   const toggle = el("button", "d-btn is-small tws-spaces-insp-picker-toggle") as HTMLButtonElement;
   toggle.type = "button";
   toggle.dataset.spaceInspectorPickerToggle = "true";
-  toggle.setAttribute("aria-haspopup", "true");
+  toggle.setAttribute("aria-haspopup", "dialog");
   toggle.setAttribute("aria-expanded", "false");
   const mark = el("span", "tws-spaces-insp-toggle-icon");
   mark.setAttribute("aria-hidden", "true");
@@ -90,98 +150,85 @@ export function renderSpacesInspectorPicker(
     container.append(wrap);
     return;
   }
-  const menu = el("div", "d-picker tws-spaces-insp-picker-menu");
-  menu.id = `tws-space-insp-menu-${++sequence}`;
-  menu.setAttribute("role", "group");
-  menu.setAttribute("aria-label", t("takeoffWorkspace.spaces.inspector.pickerTitle"));
-  menu.hidden = true;
-  menu.append(el("div", "insp-section-title", t("takeoffWorkspace.spaces.inspector.pickerTitle")));
-  toggle.setAttribute("aria-controls", menu.id);
-  let open = false;
-  let documentCleanup: (() => void) | null = null;
-  const cleanup = (): void => {
-    documentCleanup?.();
-    documentCleanup = null;
-    open = false;
-    menu.hidden = true;
+
+  let dialogClose: (() => void) | null = null;
+  let dialogRoot: HTMLElement | null = null;
+  let cleanup: () => void = () => undefined;
+  const clearActive = (): void => {
+    dialogClose = null;
+    dialogRoot = null;
     toggle.setAttribute("aria-expanded", "false");
+    toggle.removeAttribute("aria-controls");
     if (cleanups.get(container) === cleanup) cleanups.delete(container);
   };
-  const choices: HTMLButtonElement[] = [];
+  cleanup = (): void => {
+    const close = dialogClose;
+    if (close) close();
+    else clearActive();
+  };
+
   const choose = (ref: SelectionRef): void => {
-    const hadFocusInside = wrap.contains(document.activeElement);
-    cleanup();
+    const hadFocusInside = Boolean(dialogRoot?.contains(document.activeElement));
+    if (dialogClose) cleanup();
     onLink(model.spaceId, ref);
     if (!hadFocusInside) return;
     const next = container.querySelector<HTMLButtonElement>("[data-space-inspector-picker-toggle]");
     if (next && !next.disabled) next.focus({ preventScroll: true });
     else container.querySelector<HTMLElement>("[data-space-inspector-heading]")?.focus();
   };
-  if (!model.candidates.length) {
-    menu.append(
-      el(
-        "p",
-        "d-empty-inline tws-spaces-insp-empty tws-spaces-insp-picker-empty",
-        t("takeoffWorkspace.spaces.inspector.noCandidates"),
-      ),
-    );
-  }
-  for (const candidate of model.candidates) {
-    const button = el("button", "pick-item tws-spaces-insp-option") as HTMLButtonElement;
-    button.type = "button";
-    button.dataset.spaceInspectorCandidateItem = candidate.ref.itemId;
-    const optionIcon = el("span", "tws-spaces-insp-option-icon");
-    optionIcon.setAttribute("aria-hidden", "true");
-    optionIcon.innerHTML = icon("area", 14);
-    const text = el("span", "tws-spaces-insp-option-text");
-    text.append(
-      el("span", "d-row-title tws-spaces-insp-option-label", candidate.label),
-      el("span", "d-row-help tws-spaces-insp-option-context", candidateMeta(candidate)),
-    );
-    button.append(optionIcon, text);
-    button.addEventListener("click", () => choose(candidate.ref));
-    choices.push(button);
-    menu.append(button);
-  }
-  const onDocPointer = (event: PointerEvent): void => {
-    if (open && !wrap.contains(event.target as Node)) cleanup();
-  };
-  const onDocKey = (event: KeyboardEvent): void => {
-    if (!open || event.key !== "Escape") return;
-    event.preventDefault();
-    cleanup();
-    if (toggle.isConnected) toggle.focus({ preventScroll: true });
-  };
-  toggle.addEventListener("click", () => {
-    if (open) {
+
+  const openPicker = (): void => {
+    if (dialogClose) {
       cleanup();
       return;
     }
-    if (toggle.disabled || !menu.isConnected) return;
-    open = true;
-    menu.hidden = false;
+    if (!toggle.isConnected) return;
+    if (document.activeElement !== toggle) toggle.focus({ preventScroll: true });
+    const seq = ++sequence;
+    const listId = `tws-space-insp-list-${seq}`;
+    const body = el("div", "tws-spaces-insp-picker-body");
+    const list = el("div", "tws-spaces-insp-picker-list");
+    list.id = listId;
+    list.setAttribute("role", "group");
+    list.setAttribute("aria-label", t("takeoffWorkspace.spaces.inspector.pickerTitle"));
+    body.append(list);
+    if (!model.candidates.length) {
+      list.append(
+        el(
+          "p",
+          "d-empty-inline tws-spaces-insp-empty tws-spaces-insp-picker-empty",
+          t("takeoffWorkspace.spaces.inspector.noCandidates"),
+        ),
+      );
+    }
+    const choices: HTMLButtonElement[] = [];
+    for (const [index, candidate] of model.candidates.entries()) {
+      const button = candidateRow(candidate, choose, index === 0);
+      choices.push(button);
+      list.append(button);
+    }
+    bindChoiceNavigation(list, choices);
     toggle.setAttribute("aria-expanded", "true");
-    document.addEventListener("pointerdown", onDocPointer, true);
-    document.addEventListener("keydown", onDocKey);
-    documentCleanup = () => {
-      document.removeEventListener("pointerdown", onDocPointer, true);
-      document.removeEventListener("keydown", onDocKey);
-    };
+    toggle.setAttribute("aria-controls", listId);
     cleanups.set(container, cleanup);
-    choices[0]?.focus({ preventScroll: true });
-  });
-  menu.addEventListener("keydown", (event) => {
-    if (!choices.length) return;
-    const key = event.key;
-    if (key !== "ArrowDown" && key !== "ArrowUp" && key !== "Home" && key !== "End") return;
-    event.preventDefault();
-    const activeIndex = choices.indexOf(document.activeElement as HTMLButtonElement);
-    let next = 0;
-    if (key === "End") next = choices.length - 1;
-    else if (key === "ArrowDown") next = (activeIndex + 1) % choices.length;
-    else if (key === "ArrowUp") next = (activeIndex - 1 + choices.length) % choices.length;
-    choices[next].focus({ preventScroll: true });
-  });
-  wrap.append(toggle, menu);
+    void openDlg({
+      title: t("takeoffWorkspace.spaces.inspector.pickerTitle"),
+      subtitle: model.space.name,
+      icon: "area",
+      archetype: "standard",
+      className: "tws-spaces-insp-picker-dialog",
+      body,
+      actions: [{ label: t("common.cancel"), value: "__cancel__", ghost: true }],
+      onMount: (modal, close) => {
+        dialogRoot = modal;
+        dialogClose = close;
+        choices[0]?.focus({ preventScroll: true });
+      },
+      onClose: clearActive,
+    });
+  };
+
+  toggle.addEventListener("click", openPicker);
+  wrap.append(toggle);
   container.append(wrap);
 }

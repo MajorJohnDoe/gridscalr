@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as takeoffWorkspaceWiring from "../src/app/takeoffWorkspaceWiring";
 import { openTakeoffWorkspace } from "../src/features/takeoffWorkspace";
@@ -6,7 +8,7 @@ import { formatNumber } from "../src/i18n/format";
 import { t } from "../src/i18n";
 import { removeItem } from "../src/model/layers";
 import { store } from "../src/state/store";
-import { key, toasts, tws } from "./helpers/takeoffWorkspace";
+import { key, tab, toasts, tws } from "./helpers/takeoffWorkspace";
 import {
   addArea,
   baseProject,
@@ -22,17 +24,19 @@ const h = createSpacesHarness();
 const view = () => h.view();
 const inspector = () => view().querySelector<HTMLElement>('[data-tws-mount="spaces-inspector"]')!;
 const q = <T extends HTMLElement>(selector: string) => inspector().querySelector<T>(selector);
+const dialog = () => document.querySelector<HTMLElement>(".tws-spaces-insp-picker-dialog");
+const pickerList = () =>
+  dialog()?.querySelector<HTMLElement>(".tws-spaces-insp-picker-list") ?? null;
 const storedItem = (id: string) =>
   store.project!.layers.flatMap((layer) => layer.items).find((item) => item.id === id)!;
 const areaValue = (value: number) => t("spaces.areaValue", { area: formatNumber(value, 2) });
 const texts = () => toasts().map((node) => node.textContent);
-const menu = () => q<HTMLElement>(".tws-spaces-insp-picker-menu")!;
 const unlinkButton = (label: string) =>
   q<HTMLButtonElement>(
     `[aria-label="${t("takeoffWorkspace.spaces.inspector.unlinkAria", { label })}"]`,
   )!;
 const option = (itemId: string) =>
-  q<HTMLButtonElement>(`[data-space-inspector-candidate-item="${itemId}"]`);
+  document.querySelector<HTMLButtonElement>(`[data-space-inspector-candidate-item="${itemId}"]`);
 const editItem = (id: string, patch: object) =>
   store.mutate((current) => {
     const item = current.layers.flatMap((layer) => layer.items).find((it) => it.id === id);
@@ -92,7 +96,7 @@ describe("takeoff workspace Utrymmen linked-measurement inspector", () => {
     expect(store.revision).toBe(linkRevision + 1);
     expect(storedItem(move.id).spaceId).toBe(kitchen.id);
     expect(rows()).toHaveLength(2);
-    expect(menu().hidden).toBe(true);
+    expect(dialog()).toBeNull();
     expect(document.activeElement).toBe(q(".tws-spaces-insp-picker-toggle"));
     expect(texts()).toContain(t("takeoffWorkspace.spaces.inspector.moved", { name: "Kitchen" }));
     store.undo();
@@ -137,6 +141,7 @@ describe("takeoff workspace Utrymmen linked-measurement inspector", () => {
     openPicker();
     const lockedOption = option(locked.id)!;
     editItem(locked.id, { locked: true });
+    expect(dialog()).toBeNull();
     const afterLock = snapshot();
     lockedOption.click();
     expectUnchanged(afterLock);
@@ -173,7 +178,7 @@ describe("takeoff workspace Utrymmen linked-measurement inspector", () => {
       view().querySelector<HTMLButtonElement>(".space-manage-fields-btn")!,
       note.id,
     );
-    expect(q(".tws-spaces-insp-picker-menu")).toBeNull();
+    expect(dialog()).toBeNull();
     expect(q<HTMLButtonElement>('[data-space-inspector-action="reveal"]')!.disabled).toBe(false);
     const properties = q<HTMLButtonElement>('[data-space-inspector-action="properties"]')!;
     properties.click();
@@ -199,7 +204,66 @@ describe("takeoff workspace Utrymmen linked-measurement inspector", () => {
     expect(q('[data-space-inspector-action="properties"]')).toBeNull();
   });
 
-  it("handles picker keys, Escape, outside click, external rerender and dispose", () => {
+  it("shows candidate name, value, page/category/room context and flags in a roomy dialog", () => {
+    const { project, kitchen, hall } = standardProject("project_inspector_picker_rows");
+    const slab = addArea(project, { label: "Kitchen slab", room: "Kitchen", spaceId: hall.id });
+    const hidden = addArea(project, { label: "Hidden patio", visible: false });
+    const noScale = addArea(project, { label: "No scale", scale: null });
+    store.setProject(project, null);
+    h.open();
+    const toggle = openPicker();
+    const picker = dialog()!;
+    expect(picker).toBeTruthy();
+    expect(picker.getAttribute("role")).toBe("dialog");
+    expect(picker.getAttribute("aria-modal")).toBe("false");
+    expect(picker.classList.contains("dlg")).toBe(true);
+    expect(picker.classList.contains("a-std")).toBe(true);
+    expect(inspector().contains(picker)).toBe(false);
+    expect(picker.textContent).toContain(t("takeoffWorkspace.spaces.inspector.pickerTitle"));
+    expect(picker.textContent).toContain(kitchen.name);
+    expect(toggle.getAttribute("aria-haspopup")).toBe("dialog");
+    const list = pickerList()!;
+    expect(toggle.getAttribute("aria-controls")).toBe(list.id);
+    expect(list.getAttribute("aria-label")).toBe(
+      t("takeoffWorkspace.spaces.inspector.pickerTitle"),
+    );
+
+    const row = option(slab.id)!;
+    expect(row.querySelector(".tws-spaces-insp-option-label")?.textContent).toBe("Kitchen slab");
+    expect(row.querySelector(".tws-spaces-insp-option-area")?.textContent).toBe(areaValue(1));
+    const context = row.querySelector(".tws-spaces-insp-option-context")?.textContent ?? "";
+    expect(context).toContain("Floor");
+    expect(context).toContain("Kitchen");
+    expect(context).toContain(
+      t("takeoffWorkspace.spaces.inspector.movedContext", { name: "Hall" }),
+    );
+    expect(row.querySelector(".tws-spaces-insp-option-action")).toBeTruthy();
+    expect(
+      option(hidden.id)!.querySelector(".tws-spaces-insp-option-context")?.textContent,
+    ).toContain(t("takeoffWorkspace.spaces.inspector.flagHidden"));
+    expect(
+      option(noScale.id)!.querySelector(".tws-spaces-insp-option-context")?.textContent,
+    ).toContain(t("takeoffWorkspace.spaces.inspector.flagNoScale"));
+    expect(option(noScale.id)!.querySelector(".tws-spaces-insp-option-area")?.textContent).toBe(
+      t("spaces.areaMissing"),
+    );
+    key(row, "Escape");
+    expect(dialog()).toBeNull();
+  });
+
+  it("shows the empty picker state inside the dialog", () => {
+    const { project } = standardProject("project_inspector_picker_empty");
+    store.setProject(project, null);
+    h.open();
+    openPicker();
+    expect(dialog()?.querySelector(".tws-spaces-insp-picker-empty")?.textContent).toBe(
+      t("takeoffWorkspace.spaces.inspector.noCandidates"),
+    );
+    dialog()?.querySelector<HTMLButtonElement>('.dlg-foot [data-action="__cancel__"]')!.click();
+    expect(dialog()).toBeNull();
+  });
+
+  it("handles dialog focus, arrow keys, Escape, Cancel, toggle close, rerender and dispose", () => {
     const { project } = standardProject("project_inspector_picker_keys");
     addArea(project, { label: "One" });
     const second = addArea(project, { label: "Two" });
@@ -207,8 +271,10 @@ describe("takeoff workspace Utrymmen linked-measurement inspector", () => {
     h.open();
     const toggle = openPicker();
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
-    const choices = [...menu().querySelectorAll<HTMLButtonElement>(".tws-spaces-insp-option")];
+    expect(dialog()).toBeTruthy();
+    const choices = [...dialog()!.querySelectorAll<HTMLButtonElement>(".tws-spaces-insp-option")];
     expect(choices).toHaveLength(2);
+    expect(document.activeElement).toBe(choices[0]);
     for (const [name, expected] of [
       ["ArrowDown", 1],
       ["ArrowUp", 0],
@@ -219,21 +285,69 @@ describe("takeoff workspace Utrymmen linked-measurement inspector", () => {
       expect(key(from, name).defaultPrevented).toBe(true);
       expect(document.activeElement).toBe(choices[expected]);
     }
-    expect(key(choices[0], "Escape").defaultPrevented).toBe(true);
-    expect(menu().hidden).toBe(true);
+    key(choices[0], "Escape");
+    expect(dialog()).toBeNull();
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(toggle.hasAttribute("aria-controls")).toBe(false);
     expect(document.activeElement).toBe(toggle);
 
     openPicker();
-    document.body.dispatchEvent(new Event("pointerdown", { bubbles: true }));
-    expect(menu().hidden).toBe(true);
+    const cancel = dialog()!.querySelector<HTMLButtonElement>(
+      '.dlg-foot [data-action="__cancel__"]',
+    )!;
+    expect(cancel.textContent).toBe(t("common.cancel"));
+    cancel.click();
+    expect(dialog()).toBeNull();
+    expect(document.activeElement).toBe(toggle);
+
     openPicker();
-    expect(document.activeElement).toBe(q(".tws-spaces-insp-option"));
+    toggle.click();
+    expect(dialog()).toBeNull();
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+
+    openPicker();
+    expect(document.activeElement).toBe(option(choices[0].dataset.spaceInspectorCandidateItem!)!);
     editItem(second.id, { label: "Two renamed" });
-    expect(menu().hidden).toBe(true);
-    expect(inspector().textContent).toContain("Two renamed");
+    expect(dialog()).toBeNull();
+    expect(document.activeElement).toBe(q(".tws-spaces-insp-picker-toggle"));
+    openPicker();
+    expect(option(second.id)!.textContent).toContain("Two renamed");
+    key(option(second.id)!, "Escape");
+    expect(dialog()).toBeNull();
+
     openPicker();
     h.dispose();
-    document.body.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    expect(dialog()).toBeNull();
+  });
+
+  it("closes an open picker when the workspace switches view or leaves", () => {
+    const { project } = standardProject("project_inspector_picker_lifecycle");
+    addArea(project, { label: "One" });
+    store.setProject(project, null);
+    h.open();
+    openPicker();
+    expect(dialog()).toBeTruthy();
+    tab(h.mounted.host, "schedules").click();
+    expect(dialog()).toBeNull();
+    tab(h.mounted.host, "spaces").click();
+    openPicker();
+    expect(dialog()).toBeTruthy();
+    tws(h.mounted.host).querySelector<HTMLButtonElement>(".tws-back")!.click();
+    expect(dialog()).toBeNull();
+  });
+
+  it("keeps the picker dialog wide, token-only and responsive at narrow widths", () => {
+    const css = readFileSync(resolve(__dirname, "..", "src", "styles", "spaces.css"), "utf8");
+    expect(css).toMatch(
+      /\.tws-spaces-insp-picker-dialog\s+\.tws-spaces-insp-option\s*\{[\s\S]*?min-height:\s*48px/,
+    );
+    expect(css).toMatch(
+      /@media \(max-width: 640px\)\s*\{[\s\S]*?\.tws-spaces-insp-picker-dialog\s+\.tws-spaces-insp-option\s*\{[\s\S]*?flex-wrap:\s*wrap/,
+    );
+    expect(css).toMatch(
+      /@media \(max-width: 640px\)\s*\{[\s\S]*?\.tws-spaces-insp-picker-dialog\s+\.tws-spaces-insp-option-side\s*\{[\s\S]*?width:\s*100%/,
+    );
+    expect(css).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(/i);
   });
 
   it("deep-links to Definitioner · Fält manageFields and preserves the dirty draft", () => {

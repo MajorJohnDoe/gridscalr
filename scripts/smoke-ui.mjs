@@ -1396,19 +1396,49 @@ try {
     assert.deepEqual(await spacesInspector.locator(".tws-spaces-insp-row-label").allInnerTexts(), [
       "Warehouse floor",
     ]);
-    await spacesInspector.locator(".tws-spaces-insp-picker-toggle").click();
-    const pickerMenu = spacesInspector.locator(".tws-spaces-insp-picker-menu");
-    await pickerMenu.waitFor({ state: "visible" });
-    const box = await pickerMenu.boundingBox();
+    const pickerToggle = spacesInspector.locator(".tws-spaces-insp-picker-toggle");
+    await pickerToggle.click();
+    const pickerDialog = page.locator(".tws-spaces-insp-picker-dialog");
+    await pickerDialog.waitFor({ state: "visible" });
+    const box = await pickerDialog.boundingBox();
     const host = await spacesInspector.boundingBox();
-    assert.ok(box && host, "open picker and inspector should have bounds");
-    assert.ok(box.x >= host.x && box.x + box.width <= host.x + host.width);
-    assert.ok(box.y >= host.y && box.y + box.height <= host.y + host.height);
-    assert.ok(await pickerMenu.evaluate((menu) => menu.scrollWidth <= menu.clientWidth + 1));
+    const viewport = page.viewportSize();
+    assert.ok(box && host && viewport, "open picker, inspector and viewport should have bounds");
+    assert.ok(
+      box.width > host.width + 100,
+      `the picker dialog should not be squeezed into the inspector (${box.width}px vs ${host.width}px)`,
+    );
+    assert.ok(
+      box.x >= 0 &&
+        box.y >= 0 &&
+        box.x + box.width <= viewport.width + 1 &&
+        box.y + box.height <= viewport.height + 1,
+      "the picker dialog should stay inside the viewport",
+    );
+    assert.ok(
+      await pickerDialog.evaluate((dialog) => dialog.scrollWidth <= dialog.clientWidth + 1),
+      "the picker dialog should not overflow horizontally",
+    );
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth <= 1));
-    assert.ok((await pickerMenu.locator(".tws-spaces-insp-option").count()) >= 1);
+    assert.ok((await pickerDialog.locator(".tws-spaces-insp-option").count()) >= 1);
+    const pickerRow = pickerDialog.locator(".tws-spaces-insp-option").first();
+    assert.ok(
+      ((await pickerRow.boundingBox())?.height ?? 0) >= 44,
+      "picker rows should be comfortable to select",
+    );
+    assert.ok(await pickerRow.locator(".tws-spaces-insp-option-area").isVisible());
     await page.keyboard.press("Escape");
-    assert.equal(await pickerMenu.isHidden(), true, "Escape should close the candidate picker");
+    await pickerDialog.waitFor({ state: "detached" });
+    assert.equal(
+      await pickerToggle.getAttribute("aria-expanded"),
+      "false",
+      "Escape should close the candidate picker",
+    );
+    assert.equal(
+      await pickerToggle.evaluate((node) => document.activeElement === node),
+      true,
+      "closing the candidate picker should return focus to its toggle",
+    );
     const revisionBeforeDraft = await page.evaluate(() => window.__gridscalr.store.revision);
     await spacesRail.locator(".spaces-add").click();
     await spacesCenter.locator(".tws-space-draft-note").waitFor({ state: "visible" });
@@ -1464,6 +1494,11 @@ try {
       "room text should create rooms in one mutation",
     );
     await spacesRail.locator(".spaces-room-text").waitFor({ state: "detached" });
+    await spacesRail
+      .locator('[aria-label="Edit Warehouse"][data-tws-target-id="space_demo_warehouse"]')
+      .click();
+    await pickerToggle.click();
+    await pickerDialog.waitFor({ state: "visible" });
     await page.setViewportSize({ width: 1040, height: 680 });
     await page.waitForTimeout(200);
     const overflow = await spacesView.evaluate((node) => ({
@@ -1474,6 +1509,24 @@ try {
       overflow.scrollWidth <= overflow.clientWidth + 1,
       `Utrymmen should not overflow horizontally at 1040x680 (${overflow.scrollWidth} > ${overflow.clientWidth})`,
     );
+    const narrowBox = await pickerDialog.boundingBox();
+    assert.ok(
+      narrowBox && narrowBox.width >= 600,
+      `narrow picker dialog should keep usable width (${narrowBox?.width ?? 0}px)`,
+    );
+    assert.ok(
+      narrowBox.x >= 0 &&
+        narrowBox.y >= 0 &&
+        narrowBox.x + narrowBox.width <= 1040 + 1 &&
+        narrowBox.y + narrowBox.height <= 680 + 1,
+      "narrow picker dialog should fit inside 1040x680",
+    );
+    assert.ok(
+      await pickerDialog.evaluate((dialog) => dialog.scrollWidth <= dialog.clientWidth + 1),
+      "narrow picker dialog should not overflow horizontally",
+    );
+    await page.keyboard.press("Escape");
+    await pickerDialog.waitFor({ state: "detached" });
     if (previousViewport) await page.setViewportSize(previousViewport);
     await closeTakeoffWorkspace(page);
     await spacesWorkspace.waitFor({ state: "hidden" });

@@ -39,6 +39,7 @@ export interface SpacesInspectorCallbacks {
 export interface SpacesInspector {
   element: HTMLElement;
   render: (state: SpacesInspectorRenderState) => void;
+  closePicker: () => void;
   dispose: () => void;
 }
 
@@ -259,10 +260,14 @@ export function createSpacesInspector(callbacks: SpacesInspectorCallbacks): Spac
   const render = (state: SpacesInspectorRenderState): void => {
     const active = document.activeElement;
     let descriptor: string | null = null;
-    if (active instanceof HTMLElement && element.contains(active)) {
-      descriptor =
-        active.dataset.spaceInspectorFocus ??
-        (active.closest(".tws-spaces-insp-picker-wrap") ? "picker" : null);
+    if (active instanceof HTMLElement) {
+      if (element.contains(active)) {
+        descriptor =
+          active.dataset.spaceInspectorFocus ??
+          (active.closest(".tws-spaces-insp-picker-wrap") ? "picker" : null);
+      } else if (active.closest(".tws-spaces-insp-picker-dialog")) {
+        descriptor = "picker";
+      }
     }
     disposeSpacesInspectorPicker(element);
     clear(element);
@@ -296,6 +301,7 @@ export function createSpacesInspector(callbacks: SpacesInspectorCallbacks): Spac
   return {
     element,
     render,
+    closePicker: () => disposeSpacesInspectorPicker(element),
     dispose: () => {
       disposeSpacesInspectorPicker(element);
       clear(element);

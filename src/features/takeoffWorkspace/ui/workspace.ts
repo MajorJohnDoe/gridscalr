@@ -358,6 +358,7 @@ export function createWorkspaceShell(callbacks: WorkspaceShellCallbacks): Worksp
     deactivate: () => {
       layout.close(false);
       orderView.deactivate();
+      spacesView.deactivate();
     },
     dispose: () => {
       disposed = true;
