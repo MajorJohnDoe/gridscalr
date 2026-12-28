@@ -71,7 +71,7 @@
         "name": "Quantity takeoff from drawings — net, waste and order",
         "url": "https://majorjohndoe.github.io/gridscalr/quantity-takeoff/",
         "inLanguage": "en",
-        "dateModified": "2026-11-24",
+        "dateModified": "2026-12-28",
         "isPartOf": {
           "@type": "WebSite",
           "name": "GridScalr",
@@ -109,7 +109,7 @@
             "name": "Does the schedule update when I measure?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Yes. Quantities are derived from the objects; there is no separate table to update."
+              "text": "Yes. Quantities are derived from the objects; there is no separate table to update. Review them in the Order view of the Takeoff workspace."
             }
           },
           {
@@ -180,8 +180,8 @@
           <h1>From drawing to order quantity</h1>
           <p class="lede">
             Quantities are calculated from the objects in the project, not from a second
-            spreadsheet. Gross, deductions, net, waste and order quantity follow every measurement
-            and count.
+            spreadsheet. Review gross, deductions, net, waste and order quantity in the <b>Order</b>
+            view of the <b>Takeoff workspace</b>; they follow every measurement and count.
           </p>
           <div class="actions">
             <a class="button primary" data-installer href="{{INSTALLER_URL}}"
@@ -190,19 +190,19 @@
             <a class="button secondary" href="{{ROOT}}#download">All downloads</a>
           </div>
           <figure class="big-shot">
-            <div class="big-shot-bar"><span>Order · warehouse and mezzanine</span></div>
+            <div class="big-shot-bar"><span>Order · Takeoff workspace view</span></div>
             <a
               class="shot-link"
               href="{{ROOT}}screenshots/site/en/order.webp"
               data-lightbox
-              aria-label="Click to enlarge: Warehouse: 484 m² gross, 0 deduction, 48.4 m² waste and 532.5 m² to order."
+              aria-label="Click to enlarge: Warehouse: 484 m² gross, 0 deduction, 48.4 m² waste and 532.5 m² to order in the Order view of the Takeoff workspace."
             >
               <img
                 src="{{ROOT}}screenshots/site/en/order.webp"
                 width="1920"
                 height="1080"
                 loading="lazy"
-                alt="Order dialog in GridScalr with gross, deduction, net, waste and order quantity per room, and export buttons for CSV, Excel and PDF."
+                alt="Order view of the GridScalr Takeoff workspace with gross, deduction, net, waste and order quantity per room, filters and Export CSV, Export Excel and Export PDF buttons."
               />
             </a>
             <figcaption>
@@ -233,19 +233,49 @@
               <span class="step-number">2</span>
               <h3>Set waste and rounding</h3>
               <p>
-                Set waste percentage and rounding per object or category, so different materials can
-                follow different rules in one project.
+                Set waste percentage and rounding per object or category in Takeoff workspace →
+                Definitions → Objects, so different materials can follow different rules in one
+                project.
               </p>
             </li>
             <li>
               <span class="step-number">3</span>
               <h3>Review and export</h3>
               <p>
-                Check the net and the order quantity per room, review the revision, then export
-                XLSX, CSV or a print-ready PDF.
+                Check the net and the order quantity per room in the Order view, review the
+                revision, then export XLSX, CSV or a print-ready PDF.
               </p>
             </li>
           </ol>
+        </div>
+      </section>
+
+      <section class="section" id="workspace">
+        <div class="wrap prose-block">
+          <p class="eyebrow">Takeoff workspace</p>
+          <h2>One full-window workspace for takeoff</h2>
+          <p>
+            The <b>Order</b> view is one tab of the <b>Takeoff workspace</b> (<b
+              >View → Takeoff workspace</b
+            >, <code>Ctrl+Alt+W</code>). <b>Schedules</b> holds saved takeoff tables, templates and
+            placement, <b>Order</b> shows procurement quantities, <b>Spaces</b> holds the room
+            register, and <b>Definitions</b> holds <b>Objects</b>, <b>Fields</b> and
+            <b>Key figures</b> — there is no separate Schema tab. Filters, search, row selection,
+            column and grouping overrides are session-only and never saved in the project file.
+          </p>
+          <p>
+            The compact <b>Takeoff</b> dock (<b>View → Takeoff</b>, <code>Ctrl+Alt+S</code>) is a
+            read-only preview with key figures, a saved-table picker, a short table preview and
+            <b>Open workspace</b>; create, edit, place, filter and export in the workspace. In a
+            view-only session the workspace opens readable with editing controls disabled and the
+            reason shown; search, filters, row selection, navigation and help stay enabled. The
+            layout uses three panes at 1440 px and wider, compact rails at 1200–1439 px and overlay
+            drawers below 1200 px, with a minimum window of 1040 × 680. Nested builders and editors
+            stay movable, non-modal dialogs over the workspace and return to the same view and row.
+            Legacy <b>View → Order…</b> (<code>Ctrl+Alt+Q</code>) opens Order,
+            <b>View → Spaces…</b> (<code>Ctrl+Alt+R</code>) opens Spaces, and
+            <b>View → Takeoff settings…</b> opens <b>Definitions → Objects</b>.
+          </p>
         </div>
       </section>
 
@@ -258,7 +288,7 @@
               <li><strong>Net</strong> Gross minus deductions, per room</li>
               <li><strong>Waste</strong> Percent and rounding per object</li>
               <li><strong>Counts</strong> Doors, windows and equipment by type</li>
-              <li><strong>Export</strong> Six-sheet Excel workbook, CSV and PDF</li>
+              <li><strong>Export</strong> Export CSV, Excel workbook and PDF from the Order view</li>
             </ul>
           </div>
           <figure class="big-shot">
@@ -335,23 +365,26 @@
             </table>
           </div>
           <figure class="big-shot">
-            <div class="big-shot-bar"><span>What the numbers look like</span></div>
+            <div class="big-shot-bar"><span>Schedules · Takeoff workspace view</span></div>
             <a
               class="shot-link"
               href="{{ROOT}}screenshots/site/en/table.webp"
               data-lightbox
-              aria-label="Click to enlarge: The schedule groups the same objects by category, with a sum per group."
+              aria-label="Click to enlarge: The Schedules view groups the same objects by category, with a sum per group."
             >
               <img
                 src="{{ROOT}}screenshots/site/en/table.webp"
                 width="1920"
                 height="1080"
                 loading="lazy"
-                alt="Quantity schedule in GridScalr with category groups and rows for label, room and category, beside a mezzanine plan."
+                alt="Schedules view of the GridScalr Takeoff workspace with the Quantity schedule grouped by category and rows for label, room, value and unit."
               />
             </a>
             <figcaption>
-              <span>The schedule groups the same objects by category, with a sum per group.</span>
+              <span
+                >The takeoff table in the Schedules view groups the same objects by category, with a
+                sum per group.</span
+              >
             </figcaption>
           </figure>
         </div>
@@ -401,6 +434,7 @@
               <summary>Does the schedule update when I measure?</summary>
               <p>
                 Yes. Quantities are derived from the objects; there is no separate table to update.
+                Review them in the Order view of the Takeoff workspace.
               </p>
             </details>
             <details>
@@ -447,7 +481,7 @@
             <p class="eyebrow">Try it</p>
             <h2>Check the numbers yourself</h2>
             <p>
-              Open the demo project and compare the order dialog with the schedule and the PDF
+              Open the demo project and compare the Order view with the Schedules view and the PDF
               report.
             </p>
           </div>

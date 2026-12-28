@@ -77,7 +77,7 @@
         "name": "Gross area and net area: what is the difference?",
         "url": "https://majorjohndoe.github.io/gridscalr/guides/gross-and-net-area/",
         "inLanguage": "en",
-        "dateModified": "2026-11-24",
+        "dateModified": "2026-12-28",
         "isPartOf": {
           "@type": "WebSite",
           "name": "GridScalr",
@@ -193,7 +193,7 @@
             deductions, and it has to be deliberate.
           </p>
           <p class="guide-meta">
-            Updated 24 November 2026 · 5 min read · Checked against GridScalr 0.32.0
+            Updated 28 December 2026 · 5 min read
           </p>
         </div>
       </section>
@@ -262,10 +262,11 @@
           </p>
           <h2 id="to-order">From net to order</h2>
           <p>
-            The order dialog reads the items, not a separate spreadsheet. Each row shows gross,
-            deduction, net, waste and order quantity for one category, room and measurement type.
-            Waste is calculated on the net, never on the gross, because material is bought for the
-            area that will actually be covered.
+            The <b>Order</b> view of the <b>Takeoff workspace</b> reads the items, not a separate
+            spreadsheet. Each row shows gross, deduction, net, waste and order quantity for one
+            category, room and measurement type. Waste is calculated on the net, never on the gross,
+            because material is bought for the area that will actually be covered; waste and
+            rounding are set in <b>Definitions → Objects</b>.
           </p>
           <p>
             Hidden items and hidden layers are excluded from the calculation, while locked but
@@ -278,17 +279,22 @@
               class="shot-link"
               href="{{ROOT}}screenshots/site/en/order.webp"
               data-lightbox
-              aria-label="Click to enlarge: "
+              aria-label="Click to enlarge: The Order view shows gross, deduction, net, waste and order quantity per row; here the warehouse floor has no deduction."
             >
               <img
                 src="{{ROOT}}screenshots/site/en/order.webp"
                 width="1920"
                 height="1080"
                 loading="lazy"
-                alt="The order dialog shows gross, deduction, net, waste and order quantity per row; here the warehouse floor has no deduction."
+                alt="Order view of the GridScalr Takeoff workspace shows gross, deduction, net, waste and order quantity per row; here the warehouse floor has no deduction."
               />
             </a>
-            <figcaption><span></span></figcaption>
+            <figcaption>
+              <span
+                >The Order view shows gross, deduction, net, waste and order quantity per row; here
+                the warehouse floor has no deduction.</span
+              >
+            </figcaption>
           </figure>
           <h2 id="check">Check before you export</h2>
           <p>
@@ -298,9 +304,9 @@
             them.
           </p>
           <p>
-            The takeoff table and the PDF report read the same rows as the order dialog. If the
-            numbers look wrong in one place, they are wrong everywhere, which is the point: there is
-            one source and no second copy to reconcile.
+            The <b>Schedules</b> view, the <b>Order</b> view and the PDF report read the same rows. If
+            the numbers look wrong in one place, they are wrong everywhere, which is the point:
+            there is one source and no second copy to reconcile.
           </p>
           <figure class="big-shot">
             <div class="big-shot-bar"><span>Check before you export</span></div>
@@ -308,17 +314,19 @@
               class="shot-link"
               href="{{ROOT}}screenshots/site/en/table.webp"
               data-lightbox
-              aria-label="Click to enlarge: "
+              aria-label="Click to enlarge: The Schedules view groups the measured objects by category."
             >
               <img
                 src="{{ROOT}}screenshots/site/en/table.webp"
                 width="1920"
                 height="1080"
                 loading="lazy"
-                alt="The schedule groups the measured objects by category, beside the plan."
+                alt="Schedules view of the GridScalr Takeoff workspace groups the measured objects by category."
               />
             </a>
-            <figcaption><span></span></figcaption>
+            <figcaption>
+              <span>The Schedules view groups the measured objects by category.</span>
+            </figcaption>
           </figure>
 
           <h2 id="mistakes">Common mistakes</h2>
@@ -382,8 +390,8 @@
             <p class="eyebrow">Try it</p>
             <h2>Compare gross and net on the demo</h2>
             <p>
-              The demo project has a measured warehouse floor and a separate deduction, so the order
-              dialog can be checked row by row.
+              The demo project has a measured warehouse floor and a separate deduction, so the Order
+              view can be checked row by row.
             </p>
           </div>
           <div class="actions">

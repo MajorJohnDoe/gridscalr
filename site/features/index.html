@@ -171,7 +171,7 @@
             <a href="#layers-rooms">Layers and objects</a>
             <a href="#rooms">Area per room</a>
             <a href="#operation-cards">Operation cards</a>
-            <a href="#quantities">Quantities and order</a>
+            <a href="#quantities">Takeoff workspace and order</a>
             <a href="#export">Export and reports</a>
             <a href="#all-features">Complete feature list</a>
           </nav>
@@ -332,9 +332,12 @@
                 <p class="eyebrow">Rooms</p>
                 <h2>Each room keeps its own area</h2>
                 <p>
-                  Link measurements to a room and the room sums them: measured or manual, with
-                  deductions subtracted. A missing measurement is flagged instead of showing a
-                  partial total.
+                  Open the <b>Spaces</b> view of the <b>Takeoff workspace</b> (<b>View → Spaces…</b>,
+                  <code>Ctrl+Alt+R</code>) to keep buildings, floors, rooms and zones beside the
+                  drawing. Link measurements to a room and the room sums them: measured or manual,
+                  with deductions subtracted. The full space form records kind, parent, room number,
+                  floor, usage, status, page, area source and typed custom fields. A missing
+                  measurement is flagged instead of showing a partial total.
                 </p>
                 <p class="feature-role">
                   <strong>Good for:</strong> area follow-up per floor and tenant.
@@ -346,18 +349,19 @@
                     class="shot-link"
                     href="{{ROOT}}screenshots/site/en/spaces.webp"
                     data-lightbox
-                    aria-label="Area per room, with building and floor above and a flag when an area is missing."
+                    aria-label="Click to enlarge: The Spaces view of the Takeoff workspace shows area per room, with building and floor above and a flag when an area is missing."
                   >
                     <img
                       src="{{ROOT}}screenshots/site/en/spaces.webp"
                       width="1920"
                       height="1080"
                       loading="lazy"
-                      alt="Space register in GridScalr with a building, a floor and rooms showing measured and manual areas."
+                      alt="Spaces view of the GridScalr Takeoff workspace with a building, a floor and rooms showing measured and manual areas."
                     />
                   </a>
                   <figcaption>
-                    Area per room, with building and floor above and a flag when an area is missing.
+                    Area per room in the Spaces view of the Takeoff workspace, with building and
+                    floor above and a flag when an area is missing.
                   </figcaption>
                 </figure>
               </div>
@@ -408,17 +412,50 @@
             <section class="feature-row reverse" id="quantities">
               <div class="feature-copy">
                 <p class="eyebrow">Quantities</p>
-                <h2>Review procurement quantities and order settings</h2>
+                <h2>Review procurement quantities in the Takeoff workspace</h2>
                 <p>
-                  Quantities are calculated from the same item data you measured and counted. Review
-                  gross, deduction, net, waste and order quantities before anything leaves the app.
+                  Quantities are calculated from the same item data you measured and counted. The
+                  <b>Takeoff workspace</b> (<b>View → Takeoff workspace</b>,
+                  <code>Ctrl+Alt+W</code>) brings the three primary views <b>Schedules</b>,
+                  <b>Order</b> and <b>Spaces</b> together with <b>Definitions</b> for
+                  <b>Objects</b>, <b>Fields</b> and <b>Key figures</b>; there is no separate Schema
+                  tab. Review gross, deduction, net, waste and order quantities before anything
+                  leaves the app.
                 </p>
                 <ul class="feature-list">
-                  <li>Group quantities by category, room and page.</li>
-                  <li>Waste percentage, rounding and minimum order quantities.</li>
-                  <li>Separate quantity rows for every count type.</li>
+                  <li>
+                    Three primary views — Schedules, Order and Spaces — plus Definitions with
+                    Objects, Fields and Key figures.
+                  </li>
+                  <li>
+                    Schedules for live takeoff tables, templates and placement; session filters,
+                    search, columns and grouping reset when the project identity changes, while
+                    persistent edits stay in the takeoff table builder.
+                  </li>
+                  <li>
+                    Order shows gross, deduction, net, waste and order quantity per row, with a Row
+                    basis inspector and Export CSV, Export Excel and Export PDF actions.
+                  </li>
+                  <li>
+                    Waste percentage and rounding step by object or project default, with separate
+                    quantity rows for every count type.
+                  </li>
                   <li>No stored summary: every report is derived from the current project.</li>
                 </ul>
+                <p>
+                  The compact <b>Takeoff</b> dock (<b>View → Takeoff</b>,
+                  <code>Ctrl+Alt+S</code>) stays a read-only preview with key figures, a saved-table
+                  picker, a short table preview and <b>Open workspace</b>. The workspace adapts to
+                  the window: three panes at 1440 px and wider, compact rails at 1200–1439 px and
+                  overlay drawers below 1200 px, with a minimum window of 1040 × 680. In a view-only
+                  session it opens readable with editing controls disabled and the panel note
+                  <b>View-only: editing is disabled. Choose Take over to edit in the banner.</b>;
+                  search, filters, row selection, navigation and help stay enabled. Nested builders
+                  and editors stay movable, non-modal dialogs over the workspace and return to the
+                  same view and row. Legacy <b>View → Order…</b> (<code>Ctrl+Alt+Q</code>) and
+                  <b>View → Spaces…</b> (<code>Ctrl+Alt+R</code>) open those views, and
+                  <b>View → Takeoff settings…</b> opens <b>Definitions → Objects</b>.
+                </p>
                 <p class="feature-role">
                   <strong>Good for:</strong> procurement, contractor handoff and internal review.
                 </p>
@@ -429,19 +466,19 @@
                     class="shot-link"
                     href="{{ROOT}}screenshots/site/en/order.webp"
                     data-lightbox
-                    aria-label="Gross, deduction, net, waste and order quantity per room, from the same measurements."
+                    aria-label="Click to enlarge: Gross, deduction, net, waste and order quantity per room in the Order view of the Takeoff workspace, from the same measurements."
                   >
                     <img
                       src="{{ROOT}}screenshots/site/en/order.webp"
                       width="1920"
                       height="1080"
                       loading="lazy"
-                      alt="Order dialog in GridScalr with gross, deduction, net, waste and order quantity per room."
+                      alt="Order view of the GridScalr Takeoff workspace with gross, deduction, net, waste and order quantity per room, filters and export actions."
                     />
                   </a>
                   <figcaption>
-                    Gross, deduction, net, waste and order quantity per room, from the same
-                    measurements.
+                    Gross, deduction, net, waste and order quantity per room in the Order view,
+                    from the same measurements.
                   </figcaption>
                 </figure>
               </div>
@@ -553,6 +590,8 @@
                     <li>Categories, rooms and deductions</li>
                     <li>Visibility, locks, bulk edits and clipboard</li>
                     <li>Markups views, columns, filters and grouping</li>
+                    <li>Unified Takeoff workspace with Schedules, Order, Spaces and Definitions</li>
+                    <li>Compact read-only Takeoff dock with Open workspace</li>
                     <li>Revision clouds, callouts, stamps, deltas and text</li>
                     <li>Facility symbols with inspection status</li>
                   </ul>
@@ -563,6 +602,9 @@
                     <li>Reference pane and revision comparison</li>
                     <li>PDF text search and local English/Swedish OCR</li>
                     <li>Gross, deduction, net, waste and order quantities</li>
+                    <li>Order view with Row basis, filters and a view-only workspace mode</li>
+                    <li>Responsive three-pane workspace with movable non-modal editors</li>
+                    <li>Definitions for Objects, Fields and Key figures</li>
                     <li>CSV, XLSX and print-friendly PDF reports</li>
                     <li>Drawing PDF, markup CSV, project JSON and PNG</li>
                     <li>Mail draft with the drawing PDF attached</li>
