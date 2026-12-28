@@ -4,24 +4,6 @@
  * `.d-table` owns the table chrome. The workspace custom key figures reuse the
  * `.takeoff-custom-card-*` list and form rules below.
  */
-.takeoff-objects .d-head-row {
-  align-items: flex-start;
-}
-
-.takeoff-object-head-text {
-  min-width: 0;
-}
-
-.takeoff-object-head-actions {
-  flex: 0 1 auto;
-  justify-content: flex-end;
-}
-
-.takeoff-object-head-actions .takeoff-object-search {
-  width: 210px;
-  max-width: 100%;
-}
-
 .takeoff-object-new {
   flex: none;
 }
@@ -297,11 +279,6 @@
 
 .takeoff-object-edit-btn {
   color: var(--dialog-text-2);
-}
-
-.takeoff-object-empty td {
-  color: var(--dialog-text-3);
-  text-align: center;
 }
 
 .takeoff-object-note {
