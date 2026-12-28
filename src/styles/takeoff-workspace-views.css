@@ -438,6 +438,7 @@
   display: none;
 }
 .tws-sched-filters {
+  flex: 0 1 auto;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -447,9 +448,15 @@
 .tws-sched-filters[hidden] {
   display: none;
 }
+/* Let the selects size to their own options instead of inheriting the 100 %
+   width from .d-select; that inherited width forced every select to the 160 px
+   cap and wrapped the toolbar at desktop widths. */
 .tws-sched-filter,
 .tws-sched-group {
+  flex: 0 1 auto;
+  width: auto;
   max-width: 160px;
+  min-width: 0;
   min-height: 26px;
   font-size: 11px;
   padding-top: 0;

@@ -75,6 +75,20 @@
   outline-offset: 1px;
 }
 
+/*
+ * V5 fields draw their own accent border + 2 px accent-soft ring in
+ * dialogControls.css, and legacy .input/.select fields draw their accent
+ * border in shell.css / takeoff-workspace-order.css. The workspace focus
+ * outline above would double those borders, so suppress it for field controls
+ * only; buttons, rows, tabs and every other control keep the shared
+ * focus-visible outline.
+ */
+.tws :is(.d-input, .d-select, .d-textarea, .input, .select):focus-visible,
+.tws .d-input-wrap input:focus-visible,
+.tws .d-search input:focus-visible {
+  outline: none;
+}
+
 /* ---------- Header ---------- */
 .tws-head {
   height: 62px;
