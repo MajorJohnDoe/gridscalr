@@ -130,9 +130,9 @@ export function normalizeCustomValue(
 }
 
 /**
- * Localized applies-to labels for one field definition, shared by the Takeoff
- * settings hub and the workspace Definitioner Fält view. Unknown references
- * are skipped instead of rendered as raw ids.
+ * Localized applies-to labels for one field definition, used by the workspace
+ * Definitioner Fält view. Unknown references are skipped instead of rendered
+ * as raw ids.
  */
 export function fieldAppliesToLabels(project: Project, field: FieldDefinition): string[] {
   const applies = field.appliesTo;

@@ -12,7 +12,7 @@ import type { TakeoffTemplateCustomAdditions } from "../model";
  * for the template's main category. Everything is optional — an untouched
  * form adds nothing — and nothing is written while the step is open: the
  * forms only fill a draft state that Starta turns into additions. The full
- * editors stay in the Takeoff settings hub.
+ * editors live in the takeoff workspace.
  */
 
 export type WizardAppliesMode = "none" | "countType" | "category";

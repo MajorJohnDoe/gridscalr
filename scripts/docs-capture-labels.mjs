@@ -44,7 +44,6 @@ export const CAPTURE_LABEL_KEYS = {
   pagesButton: "shell.pages",
   newMeasurementOptions: "measureOptions.title",
   takeoffSettingsMenuItem: "menu.view.takeoffSettings",
-  takeoffSettingsDialog: "takeoffSettings.title",
   newObjectName: "takeoffSettings.objects.newName",
   objectType: "takeoffSettings.objects.kind",
   addObject: "takeoffSettings.objects.add",

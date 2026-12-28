@@ -5,10 +5,10 @@ import { deleteSchedule } from "../model";
 import { deletePlacementsForSchedule, placementCount } from "../placement";
 
 /**
- * Shared schedule deletion action for the builder, the Takeoff settings hub
- * and the workspace Mängdscheman host. The target is revalidated by stable id
- * first, then every placement and the schedule are removed in one store
- * mutation so one undo restores both.
+ * Shared schedule deletion action for the builder and the workspace
+ * Mängdscheman host. The target is revalidated by stable id first, then every
+ * placement and the schedule are removed in one store mutation so one undo
+ * restores both.
  */
 export interface DeleteScheduleOutcome {
   removed: boolean;

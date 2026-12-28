@@ -61,7 +61,7 @@ const port = Number(process.env.GRIDSCALR_A11Y_PORT ?? 1436);
 const checks = a11ySurfaceChecks();
 const results = new Map();
 
-/** The hub tabs are inspected through their index so the pass is locale-free. */
+/** The workspace surfaces are inspected through their index so the pass is locale-free. */
 const HUB_TABS = [
   { index: 0, id: "takeoff-objects", label: "Takeoff settings Objects tab" },
   { index: 1, id: "takeoff-fields", label: "Takeoff settings Fields tab" },
@@ -489,8 +489,8 @@ try {
       "the selected measurement should show the seeded custom field",
     );
 
-    // The right-dock Takeoff tab, the takeoff table builder it opens and
-    // the Takeoff settings hub at the end of the theme pass.
+    // The right-dock Takeoff tab, the schedule/table dialogs it opens and
+    // the unified takeoff workspace at the end of the theme pass.
     await openSummaryTab(page);
     await analyze(page, checkFor(theme, "summary"), ".schedules-panel");
 

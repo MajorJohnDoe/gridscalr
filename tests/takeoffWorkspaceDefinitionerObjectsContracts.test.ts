@@ -118,7 +118,7 @@ describe("takeoff workspace Definitioner Objekt layout and links", () => {
   });
 
   it("keeps the shared V5 non-sticky Objects table and control CSS contracts live", () => {
-    const hub = readCss("src/styles/takeoffSettings.css");
+    const settingsCss = readCss("src/styles/takeoffSettings.css");
     for (const gone of [
       "takeoff-object-sticky",
       "position: sticky",
@@ -126,8 +126,19 @@ describe("takeoff workspace Definitioner Objekt layout and links", () => {
       ".takeoff-object-glyph",
       ".takeoff-object-symbol",
       "category-action",
+      ".takeoff-field-scope",
+      ".takeoff-table-list",
+      ".takeoff-table-row",
+      ".takeoff-card-list",
+      ".takeoff-card-head",
+      ".takeoff-card-feed",
+      ".takeoff-card-toggle",
+      ".takeoff-cards-later",
+      ".chip-toggle",
+      ".takeoff-custom-card h5",
+      ".takeoff-custom-card-delete",
     ]) {
-      expect(hub).not.toContain(gone);
+      expect(settingsCss).not.toContain(gone);
     }
     const cards = readCss("src/styles/dialogCards.css");
     expectBlock(
@@ -158,43 +169,45 @@ describe("takeoff workspace Definitioner Objekt layout and links", () => {
       [".takeoff-object-edit-row[hidden]", ["display: none"]],
       [".takeoff-object-edit", ["display: flex", "flex-wrap: wrap"]],
       [".takeoff-object-edit-control .category-override-input", ["width: 104px"]],
-      [".chip-toggle input", ["position: absolute", "opacity: 0"]],
-      [".chip-toggle:has(input:checked) span", ["background: var(--accent-soft)"]],
       [".takeoff-custom-card-form", ["border: 0", "background: transparent"]],
     ];
-    for (const [selector, fragments] of blocks) expectBlock(hub, selector, ...fragments);
+    for (const [selector, fragments] of blocks) expectBlock(settingsCss, selector, ...fragments);
     const defaults = expectBlock(
-      hub,
+      settingsCss,
       ".takeoff-object-defaults",
       "border: 1px solid var(--dialog-border)",
       "background: var(--dialog-inset)",
     );
     expect(defaults).not.toContain("position: sticky");
     const rest = expectBlock(
-      hub,
+      settingsCss,
       ".takeoff-object-name .category-name",
       "background: var(--dialog-inset)",
       "border-color: var(--dialog-border)",
     );
     expect(rest).not.toContain("background: transparent");
     expectBlock(
-      hub,
+      settingsCss,
       ".takeoff-object-name .category-name:read-only",
       "background: transparent",
       "border-color: transparent",
     );
     expectBlock(
-      hub,
+      settingsCss,
       ".takeoff-object-name .category-name:not(:read-only):not(:disabled):hover",
       "background: var(--dialog-inset)",
       "border-color: var(--dialog-border-strong)",
     );
     expectBlock(
-      hub,
+      settingsCss,
       ".takeoff-object-name .category-name:not(:read-only):focus",
       "background: var(--dialog-inset)",
     );
-    const applies = expectBlock(hub, ".takeoff-object-applies", "color: var(--dialog-text-3)");
+    const applies = expectBlock(
+      settingsCss,
+      ".takeoff-object-applies",
+      "color: var(--dialog-text-3)",
+    );
     expect(applies).not.toContain("border-radius");
     const settings = readCss("src/styles/settings.css");
     expectBlock(settings, ".settings-section", "background: transparent", "border: 0");

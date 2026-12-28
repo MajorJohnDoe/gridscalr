@@ -1,6 +1,6 @@
 /*
  * Settings-family building blocks shared by Preferences, Project settings and
- * the takeoff hub. The V5 shell, cards and rows live in the shared dialog
+ * the takeoff workspace. The V5 shell, cards and rows live in the shared dialog
  * stylesheets; this file keeps the section/control helpers and the legacy
  * classes still read by dialogs waiting for migration.
  */

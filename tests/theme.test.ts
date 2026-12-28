@@ -603,12 +603,12 @@ describe("shared dialog chrome (#523)", () => {
     );
   });
 
-  it("keeps the takeoff hub look through the shared V5 rules, not a scoped copy (#523/#649)", () => {
+  it("keeps the takeoff workspace look through the shared V5 rules, not a scoped copy (#523/#649)", () => {
     const takeoff = readCss("src/styles/takeoffSettings.css");
     expect(takeoff).not.toContain(".takeoff-settings-modal");
     expect(takeoff).not.toMatch(/\.modal\b/);
     expect(takeoff).not.toMatch(/border-radius:\s*(?:3|5|6|7|10)px/);
-    // The shared V5 shell owns the hub's title and close chrome.
+    // The shared V5 shell owns the dialog title and close chrome.
     const shell = readCss("src/styles/dialogPrimitives.css");
     expect(declarationBlock(shell, ".dlg-titles h2")).toContain("font-size: 15px;");
     expect(declarationBlock(shell, ".dlg-close")).toContain("width: 28px;");

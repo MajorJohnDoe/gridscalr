@@ -26,7 +26,7 @@ const NOW = "2026-01-01T00:00:00.000Z";
 const SCALE = { pointsPerMeter: 100, sourceUnit: "m" as const };
 
 // The two-column settings layout observes its scroll pane; jsdom has no layout
-// engine, so the observer is stubbed for the hub assertions.
+// engine, so the observer is stubbed for the workspace assertions.
 class ResizeObserverStub {
   observe(): void {}
   unobserve(): void {}
