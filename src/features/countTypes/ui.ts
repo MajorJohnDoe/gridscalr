@@ -30,7 +30,7 @@ export interface CountTypeRowOptions {
   onEditingChange: (id: string, open: boolean) => void;
   /** Repaints after a rename or glyph change; carries the control to focus. */
   onChanged: (focus?: { id: string; control: string }) => void;
-  /** The hub owns the shared delete confirmation. */
+  /** The owning surface supplies the shared delete confirmation. */
   onDelete: (id: string, label: string) => void;
   /** Field labels whose applies-to rule names this count type. */
   appliesTo: (id: string) => string[];

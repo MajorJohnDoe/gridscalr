@@ -1,8 +1,8 @@
 /**
  * Pure legacy-entry alias mapping for the unified takeoff workspace. The old
- * Takeoff settings hub, Order dialog, Spaces dialog and workspace entry all
- * become targets in the one window; existing callers stay untouched until later
- * layers wire them to these helpers.
+ * Takeoff settings, Order dialog, Spaces dialog and workspace entry targets
+ * resolve into the one window; callers route their legacy entries through
+ * these helpers.
  */
 
 import { normalizeTakeoffWorkspaceTarget, type TakeoffWorkspaceTarget } from "./navigation";

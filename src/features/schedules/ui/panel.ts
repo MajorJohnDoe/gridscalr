@@ -41,7 +41,7 @@ export interface SummaryPanelHost {
   navigateToItem?: (pageId: PageId, layerId: string, itemId: string) => void;
   goToPage?: (page: number) => void;
   openSpaces?: () => void;
-  /** Opens the Takeoff settings hub on the Objects or Cards tab. */
+  /** Legacy settings alias: opens the workspace Definitioner Objects or Cards section. */
   openTakeoffSettings?: (tab: "objects" | "cards", focusId?: string) => void | Promise<void>;
   /** Opens the unified takeoff workspace dialog ("Mängd"). */
   openTakeoffDialog?: () => void | Promise<void>;

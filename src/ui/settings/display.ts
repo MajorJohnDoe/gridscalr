@@ -12,9 +12,9 @@ import {
 } from "../settingsLayout";
 
 /**
- * Display and snapping. The KPI cards moved to the Takeoff settings hub in
- * Phase 2, so this section keeps one link row rather than a second set of card
- * controls.
+ * Display and snapping. Key-figure controls live in the takeoff workspace
+ * Definitioner, so this section keeps one link row rather than a second set of
+ * card controls.
  */
 export function displaySection(onOpenTakeoffSettings: () => void): HTMLElement[] {
   const project = store.project!;
