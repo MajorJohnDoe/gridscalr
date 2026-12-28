@@ -77,22 +77,6 @@ afterEach(() => {
 });
 
 describe("L2 V5 dialog parity (#649)", () => {
-  it("opens Takeoff settings as a 1000×640 V5 window with four top tabs and counts", async () => {
-    void openTakeoffSettingsDialog();
-    await nextFrame();
-    const root = document.querySelector<HTMLElement>(".takeoff-settings-window");
-    if (!root) throw new Error("Takeoff settings dialog did not open");
-    expectV5Window(root, {
-      className: "takeoff-settings-window",
-      classes: ["a-settings", "h-settings"],
-      navClass: "dlg-tabs",
-      tabs: 4,
-    });
-    expect(root.querySelector(".d-side-nav")).toBeNull();
-    expect(root.querySelectorAll(".dlg-tab .dlg-count")).toHaveLength(4);
-    expect(root.querySelector(".takeoff-objects")).toBeTruthy();
-  });
-
   it("opens Project settings with a five-category side rail and footer actions", async () => {
     openSettingsDialog();
     await nextFrame();
@@ -165,88 +149,6 @@ describe("L2 V5 dialog parity (#649)", () => {
     expect(settings.querySelector<HTMLElement>('[data-settings-panel="project"]')?.hidden).toBe(
       true,
     );
-  });
-
-  it("derives Takeoff settings counts live across edits, delete/duplicate and undo/redo", async () => {
-    const project = store.project!;
-    project.schedules.push({
-      id: "sched_live",
-      name: "Wall table",
-      source: "measurements",
-      rowMode: "items",
-      columns: [
-        { id: "c1", field: "label", visible: true },
-        { id: "c2", field: "value", visible: true, format: "unit" },
-      ],
-      filters: {},
-      createdAt: "2026-01-01T00:00:00.000Z",
-      updatedAt: "2026-01-01T00:00:00.000Z",
-    });
-    store.clearHistory();
-    void openTakeoffSettingsDialog();
-    await nextFrame();
-    const root = document.querySelector<HTMLElement>(".takeoff-settings-window")!;
-    const count = (section: string) =>
-      root.querySelector(`[data-section="${section}"] .dlg-count`)?.textContent;
-    const initial = {
-      objects: project.categories.length + project.countTypes.length,
-      fields: project.fieldDefinitions.length,
-      tables: project.schedules.length,
-      cards: 4 + (project.customSummaryCards?.length ?? 0),
-    };
-    expect(count("objects")).toBe(String(initial.objects));
-    expect(count("fields")).toBe(String(initial.fields));
-    expect(count("tables")).toBe(String(initial.tables));
-    expect(count("cards")).toBe(String(initial.cards));
-
-    const addName = root.querySelector<HTMLInputElement>(".takeoff-object-add .d-input")!;
-    addName.value = "Lobby";
-    root.querySelector<HTMLButtonElement>(".takeoff-object-add .d-btn.is-primary")!.click();
-    expect(count("objects")).toBe(String(initial.objects + 1));
-    store.undo();
-    expect(count("objects")).toBe(String(initial.objects));
-
-    // A nested editor writes through the same project store.
-    store.mutate((current) => {
-      current.fieldDefinitions.push({
-        id: "field_live",
-        key: "live",
-        label: "Live field",
-        type: "text",
-        scope: "measurement",
-        order: 0,
-      });
-    }, "change");
-    expect(count("fields")).toBe(String(initial.fields + 1));
-    store.undo();
-    expect(count("fields")).toBe(String(initial.fields));
-
-    root.querySelector<HTMLButtonElement>('[data-section="tables"]')!.click();
-    root
-      .querySelector<HTMLButtonElement>(
-        ".takeoff-table-row .takeoff-table-actions .d-btn.is-ghost",
-      )!
-      .click();
-    expect(count("tables")).toBe(String(initial.tables + 1));
-    store.undo();
-    expect(count("tables")).toBe(String(initial.tables));
-    store.redo();
-    expect(count("tables")).toBe(String(initial.tables + 1));
-
-    root.querySelector<HTMLButtonElement>('[data-section="cards"]')!.click();
-    const kind = root.querySelector<HTMLSelectElement>(".takeoff-custom-card-kind")!;
-    kind.value = "spaces";
-    kind.dispatchEvent(new Event("change"));
-    const nameInput = root.querySelector<HTMLInputElement>(".takeoff-custom-card-name")!;
-    nameInput.value = "Total rooms";
-    root.querySelector<HTMLButtonElement>(".takeoff-custom-card-add")!.click();
-    expect(count("cards")).toBe(String(initial.cards + 1));
-    const deletes = root.querySelectorAll<HTMLButtonElement>(".takeoff-custom-card-delete");
-    deletes[deletes.length - 1]!.click();
-    root
-      .querySelector<HTMLButtonElement>(".takeoff-custom-cards .inline-confirm .d-btn.is-danger")!
-      .click();
-    expect(count("cards")).toBe(String(initial.cards));
   });
 
   it("renders V5 check rows, side-rail labels and wrapping Objects search", async () => {

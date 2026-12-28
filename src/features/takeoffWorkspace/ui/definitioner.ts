@@ -278,7 +278,6 @@ export function createDefinitionerView(options: DefinitionerViewOptions): Defini
     let sectionRoot: HTMLElement;
     if (section === "objects") {
       sectionRoot = objectsSection(builderFocus, {
-        mode: "workspace",
         focusControl: rowOnly ? "row" : "name",
         ...(target?.focusId ? { revealId: target.focusId } : {}),
         filter: objectsFilter,
