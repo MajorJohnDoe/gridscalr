@@ -910,8 +910,8 @@ export class App {
       }, "change");
       const pending = this.session.confirmUnsavedChanges("smoke test close prompt");
       await new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
-      const cancel = [...document.querySelectorAll<HTMLButtonElement>(".modal-footer button")].find(
-        (button) => button.textContent === "Cancel",
+      const cancel = document.querySelector<HTMLButtonElement>(
+        '.dlg .dlg-foot button[data-action="cancel"]',
       );
       record("unsaved prompt shown", Boolean(cancel));
       cancel?.click();
