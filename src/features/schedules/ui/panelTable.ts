@@ -20,10 +20,11 @@ import { panelTotalRows } from "./panelTotals";
 /**
  * The live takeoff table. It is virtualised: a 1 000-row takeoff table renders only
  * the rows inside the scroll window plus a small overscan, with spacer rows
- * preserving the scroll height.
+ * preserving the scroll height. Must match the workspace table CSS tbody row
+ * height (`takeoff-workspace-views.css`) so spacers and scroll offsets stay exact.
  */
 
-export const SCHEDULE_ROW_HEIGHT = 28;
+export const SCHEDULE_ROW_HEIGHT = 41;
 const OVERSCAN = 8;
 
 export interface TableWindow {

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest";
 import { openTakeoffWorkspace } from "../src/features/takeoffWorkspace";
-import { clearScheduleCache } from "../src/features/schedules";
+import { clearScheduleCache, SCHEDULE_ROW_HEIGHT } from "../src/features/schedules";
 import { removeItem } from "../src/model/layers";
 import { store } from "../src/state/store";
 import { closeActiveModal } from "../src/ui/dialogs";
@@ -136,7 +136,7 @@ describe("Mängdscheman virtual table attached geometry", () => {
     expect(openTakeoffWorkspace()).toBe(true);
     expect(row(DEEP_ID)).toBeNull();
     const initial = wrap();
-    initial.scrollTop = DEEP_INDEX * 28;
+    initial.scrollTop = DEEP_INDEX * SCHEDULE_ROW_HEIGHT;
     initial.scrollLeft = 90;
 
     view().querySelector<HTMLButtonElement>(".tws-sched-columns")!.click();
@@ -145,18 +145,18 @@ describe("Mängdscheman virtual table attached geometry", () => {
       .click();
     const afterColumn = wrap();
     expect(afterColumn).not.toBe(initial);
-    expect(afterColumn.scrollTop).toBe(980);
+    expect(afterColumn.scrollTop).toBe(1435);
     expect(afterColumn.scrollLeft).toBe(90);
     expect(row(DEEP_ID)).toBeTruthy();
     expect(row("measurement:item_wall")).toBeNull();
 
     setInput(view().querySelector<HTMLInputElement>("#tws-sched-row-search")!, "Bulk");
-    expect(wrap().scrollTop).toBe(980);
+    expect(wrap().scrollTop).toBe(1435);
     expect(wrap().scrollLeft).toBe(90);
     expect(row(DEEP_ID)).toBeTruthy();
 
     mounted.controller.refresh();
-    expect(wrap().scrollTop).toBe(980);
+    expect(wrap().scrollTop).toBe(1435);
     expect(wrap().scrollLeft).toBe(90);
     expect(row(DEEP_ID)).toBeTruthy();
   });
@@ -168,13 +168,13 @@ describe("Mängdscheman virtual table attached geometry", () => {
     mounted = mountWorkspace();
     expect(openTakeoffWorkspace()).toBe(true);
     expect(row(DEEP_ID)).toBeNull();
-    await scrollTable(DEEP_INDEX * 28);
+    await scrollTable(DEEP_INDEX * SCHEDULE_ROW_HEIGHT);
     const deep = row(DEEP_ID)!;
     expect(deep).toBeTruthy();
     deep.click();
     expect(deep.getAttribute("aria-selected")).toBe("true");
     expect(document.activeElement).toBe(deep);
-    expect(wrap().scrollTop).toBe(980);
+    expect(wrap().scrollTop).toBe(1435);
 
     mounted.controller.refresh();
     const refreshed = row(DEEP_ID)!;
@@ -182,7 +182,7 @@ describe("Mängdscheman virtual table attached geometry", () => {
     expect(refreshed).not.toBe(deep);
     expect(refreshed.getAttribute("aria-selected")).toBe("true");
     expect(document.activeElement).toBe(refreshed);
-    expect(wrap().scrollTop).toBe(980);
+    expect(wrap().scrollTop).toBe(1435);
     await nextFrame();
     expect(row(DEEP_ID)).toBe(refreshed);
     expect(refreshed.isConnected).toBe(true);
@@ -195,7 +195,7 @@ describe("Mängdscheman virtual table attached geometry", () => {
     store.setProject(project, null);
     mounted = mountWorkspace();
     expect(openTakeoffWorkspace()).toBe(true);
-    await scrollTable(DEEP_INDEX * 28);
+    await scrollTable(DEEP_INDEX * SCHEDULE_ROW_HEIGHT);
     const deep = row(DEEP_ID)!;
     deep.click();
     expect(deep.getAttribute("aria-selected")).toBe("true");
@@ -211,7 +211,7 @@ describe("Mängdscheman virtual table attached geometry", () => {
     expect(fallback).toBeTruthy();
     expect(fallback.getAttribute("aria-selected")).toBe("true");
     expect(document.activeElement).toBe(fallback);
-    expect(wrap().scrollTop).toBe(560);
+    expect(wrap().scrollTop).toBe(1015);
     await nextFrame();
     expect(row(DEEP_ID)).toBe(fallback);
     expect(document.activeElement).toBe(fallback);
@@ -222,11 +222,11 @@ describe("Mängdscheman virtual table attached geometry", () => {
     store.setProject(largeProject("project_identity_a"), null);
     mounted = mountWorkspace();
     expect(openTakeoffWorkspace()).toBe(true);
-    await scrollTable(DEEP_INDEX * 28, 90);
+    await scrollTable(DEEP_INDEX * SCHEDULE_ROW_HEIGHT, 90);
     const oldDeep = row(DEEP_ID)!;
     oldDeep.click();
     expect(document.activeElement).toBe(oldDeep);
-    expect(wrap().scrollTop).toBe(980);
+    expect(wrap().scrollTop).toBe(1435);
     expect(wrap().scrollLeft).toBe(90);
 
     store.setProject(largeProject("project_identity_b"), null);

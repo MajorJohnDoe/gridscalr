@@ -6,6 +6,7 @@ import {
   computeSummary,
   createKeyCache,
   layoutForItem,
+  SCHEDULE_ROW_HEIGHT,
   tableWindow,
 } from "../src/features/schedules";
 import {
@@ -172,7 +173,7 @@ describe("schedule and summary budgets", () => {
 
   it("virtualises a 1 000-row window to a bounded slice", () => {
     const total = 1000;
-    const window = tableWindow(total, 28 * 500, 280, 28, 8);
+    const window = tableWindow(total, SCHEDULE_ROW_HEIGHT * 500, 280, SCHEDULE_ROW_HEIGHT, 8);
     expect(window.end - window.start).toBeLessThanOrEqual(26);
     expect(window.start).toBeGreaterThan(400);
     const cache = createKeyCache<number>(2);
