@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-25T09:24:55.772Z",
+  "generatedAt": "2026-12-28T14:59:13.469Z",
   "appVersion": "1.1.0",
-  "sourceFingerprint": "d24bbacddc14addbcddec90e85ea17c272b67e311f8b7f625f4caa19bc261055",
+  "sourceFingerprint": "f3e64b3fef3b0e5670ed6f0c75f2f48994261bf33032a115ce285033ef96cda5",
   "viewport": {
     "width": 1920,
     "height": 1080
@@ -11,8 +11,8 @@
     {
       "file": "hero.png",
       "title": "Measurement takeoff",
-      "alt": "GridScalr showing a calibrated industrial floor plan with warehouse, office and workshop measurements and the Properties panel.",
-      "description": "A calibrated industrial takeoff with rectangle areas, counts, a deduction and drawing annotations."
+      "alt": "GridScalr showing a calibrated industrial floor plan with the Warehouse floor area selected and its Properties panel with category, room, area mode, fields and field set.",
+      "description": "A calibrated industrial takeoff with rectangle areas, counts, a deduction, drawing annotations and custom field values on the selected area."
     },
     {
       "file": "theme-steel.png",
@@ -71,7 +71,7 @@
     {
       "file": "calibration.png",
       "title": "Calibration",
-      "alt": "The GridScalr Edit calibration dialog for page 1, showing a 10 m reference length, a unit selector, and the option to update existing measurements while the calibration line stays visible on the plan.",
+      "alt": "The GridScalr Calibrate page 1 dialog with a 10 m known length in metres, the option to apply the scale to all pages and the option to update measurements already created on the affected pages, over the calibrated plan.",
       "description": "Calibrate a page against a known dimension or enter a printed scale, then lock it against accidental changes."
     },
     {
@@ -101,20 +101,20 @@
     {
       "file": "quantities.png",
       "title": "Order",
-      "alt": "The GridScalr Order dialog showing gross, deduction, net, waste and order quantities by category and room.",
-      "description": "Live order quantities with deductions, waste and rounding for procurement."
+      "alt": "The GridScalr Takeoff workspace Order view with the filter rail, a live summary table of gross, deduction, net, waste and order quantities by category and room, and the Order details inspector.",
+      "description": "Order is the procurement view of the unified Takeoff workspace: it applies waste and rounding to the visible takeoff and never stores a second copy of the numbers."
     },
     {
       "file": "takeoff-settings-objects.png",
-      "title": "Takeoff settings \u2014 Objects",
-      "alt": "The GridScalr Takeoff settings Objects tab with measured categories and counted types grouped under Measured objects and Counted objects subheads, including a custom Socket type and its glyph picker.",
-      "description": "Measured and counted objects share one list, and each counted object chooses the vector glyph used on the plan and in exports."
+      "title": "Takeoff workspace \u2014 Definitions: Objects",
+      "alt": "The GridScalr Takeoff workspace Definitions Objects section with the canonical six-column table of measured categories and counted types, the defaults strip for default category, waste, rounding and units, the custom Socket count type with its glyph picker, and the object definition inspector.",
+      "description": "Measured and counted objects share one six-column table, with inline add/edit rows and editable waste, rounding and default-category settings; each counted object chooses the vector glyph used on the plan and in exports."
     },
     {
       "file": "count-schedule.png",
       "title": "Count schedule",
-      "alt": "The GridScalr Markups table grouped by count type with the Count type column visible and count rows for doors, windows and fixtures.",
-      "description": "Group the Markups table by count type to review a door, window or fixture schedule without custom columns."
+      "alt": "The GridScalr Markups table with the Count type column visible and the Count schedule grouping, showing count rows grouped by count type and room.",
+      "description": "Use the Count type column, the count-type filter and the Count schedule grouping to review counted objects by type and room."
     },
     {
       "file": "markups-list.png",
@@ -191,79 +191,79 @@
     {
       "file": "fields.png",
       "title": "Custom fields",
-      "alt": "The GridScalr Custom fields dialog with measurement-scope Fire class and Condition fields, a typed value editor and a Fire data field set.",
-      "description": "Define typed property data once, then fill it in for each measurement from Properties."
+      "alt": "The GridScalr Custom fields dialog over the Takeoff workspace Definitions Fields section, with the Fields tab set to Measurement scope and listing the Fire class and Condition fields.",
+      "description": "Define typed property data once in the field editor, group it into field sets and fill it in for each measurement or space from Properties."
     },
     {
       "file": "takeoff-settings-fields.png",
-      "title": "Takeoff settings \u2014 Fields",
-      "alt": "The GridScalr Takeoff settings Fields tab listing the measurement and space fields with their applies-to rules and the field sets, with the Manage fields action.",
-      "description": "Fields and field sets live in the Takeoff settings hub; the editor and its rules are the same one the inspector uses."
+      "title": "Takeoff workspace \u2014 Definitions: Fields",
+      "alt": "The GridScalr Takeoff workspace Definitions Fields section listing the measurement and space fields with their applies-to rules and the field sets, with the Manage fields action and the field definition inspector.",
+      "description": "Fields and field sets live in the Takeoff workspace Definitions Fields section; Manage fields\u2026 opens the same field editor the inspector uses, and each field set can be saved as a Tool Chest field-set tool."
     },
     {
       "file": "fields-inspector.png",
       "title": "Custom field values in Properties",
-      "alt": "The GridScalr Properties panel for a selected floor area with the Fields section showing a Fire class text value and a Condition choice, plus the field-set action.",
-      "description": "Fields are filled on the selected measurement with the control that matches the field type."
+      "alt": "The GridScalr Properties panel for the selected Warehouse floor area with the Fields section showing Fire class EI30 and Condition Good values, the Fire data field set and the two-values-applied confirmation.",
+      "description": "Fields are filled on the selected measurement with the control that matches the field type; applying a field set fills only empty fields and never overwrites existing values."
     },
     {
       "file": "spaces.png",
-      "title": "Space register",
-      "alt": "The GridScalr Spaces dialog with a building, a floor and two rooms, a measured area badge and a manual area badge.",
-      "description": "Buildings, floors, rooms and zones keep their area derived from the area measurements linked to them."
+      "title": "Takeoff workspace \u2014 Spaces",
+      "alt": "The GridScalr Takeoff workspace Spaces view with the space tree for Main building, Ground floor and two rooms in the left rail, the full space form in the centre and the linked area measurements inspector on the right showing the selected Office room's manual area.",
+      "description": "Buildings, floors, rooms and zones keep their area derived from the linked area measurements, with manual area as the fallback only while nothing is linked; the full space form edits type, parent, room number, floor, usage, status, area source and page."
     },
     {
       "file": "takeoff-tab.png",
-      "title": "Takeoff tab",
-      "alt": "The GridScalr Takeoff tab with Rooms, Area, Walls and Doors cards, a takeoff table picker showing Room schedule, page and space filters, and a live table of rooms.",
-      "description": "Four live KPI cards and a takeoff table in the right dock, computed from the project data."
+      "title": "Takeoff dock",
+      "alt": "The GridScalr compact Takeoff dock on the drawing with the Rooms, Area, Walls and Doors key figures, a Room schedule picker and a short read-only preview of the selected takeoff table, plus Open workspace and the Definitions gear.",
+      "description": "The dock is a read-only preview: key figures, a saved-table picker and limited preview rows computed live from the project, with no create, place or export actions; opening it writes nothing."
     },
     {
       "file": "takeoff-preview.png",
-      "title": "Takeoff preview without a table",
-      "alt": "The GridScalr Takeoff tab with the four KPI cards and the labelled Preview \u2013 cannot be placed state, offering Create takeoff table and Create takeoff table and place\u2026.",
-      "description": "Opening the tab writes nothing. The standard takeoff table exists only after the explicit create action."
+      "title": "Takeoff dock preview without a saved table",
+      "alt": "The GridScalr compact Takeoff dock on the drawing with no saved takeoff tables, showing the four key figures and the built-in read-only preview table of visible measurements by category.",
+      "description": "Opening the dock shows the built-in preview without creating anything; the standard takeoff table exists only after an explicit create action in the Takeoff workspace."
     },
     {
       "file": "takeoff-standard-table.png",
-      "title": "Standard takeoff table",
-      "alt": "The GridScalr Takeoff tab showing the Standard takeoff table with Object, Count, Unit and Value columns and one row per item.",
-      "description": "The standard table is an ordinary takeoff table: one row per item, created in one undo step and editable in the builder."
+      "title": "Takeoff table in the Schedules view",
+      "alt": "The GridScalr Takeoff workspace Schedules view with a saved Takeoff table listing one row per item in Label, Category, Value and Unit columns, with the schedule filters and the Row basis inspector.",
+      "description": "A saved takeoff table is an ordinary definition over live project data: columns, filters, grouping and totals are edited in the builder, and each row's basis stays inspectable in the workspace."
     },
     {
       "file": "schedule-builder.png",
       "title": "Takeoff table builder",
-      "alt": "The GridScalr takeoff table builder with a text-only Save in the dialog header, Duplicate and Delete in the More actions menu, plus name, measurement source, columns, grouping, sorting, totals, filters and a live preview beside the controls.",
-      "description": "Save is the only primary header action beside Close, with Duplicate and Delete behind the More actions menu, while the columns, grouping, sorting, filters and totals use the real takeoff table engine and the preview stays visible beside them."
+      "alt": "The GridScalr Edit takeoff table dialog over the Schedules view with Save and More actions in the header, the saved status, source and name, per-item or grouped rows, visible columns and a live preview beside the controls.",
+      "description": "Save is the only primary action in the builder header beside the close control; Duplicate and Delete live under More actions, while columns, grouping, sorting, filters and totals use the real takeoff table engine and the preview stays visible beside the controls."
     },
     {
       "file": "takeoff-settings-cards.png",
-      "title": "Takeoff settings \u2014 Key figures",
-      "alt": "The GridScalr Takeoff settings Key figures tab with the four key figures, their visibility switches and the Fed by lists for Walls categories and Doors count types.",
-      "description": "A key figure reads the categories or count types ticked under Fed by, never a name."
+      "title": "Takeoff workspace \u2014 Definitions: Key figures",
+      "alt": "The GridScalr Takeoff workspace Definitions Key figures section with the Rooms, Area, Walls and Doors key figures, their visibility switches and the Fed by category list for Walls and count-type list for Doors, plus the Add key figure action and key figure inspector.",
+      "description": "The workspace does not repeat the KPI cards: visible key figures appear in the drawing dock, and Definitions Key figures sets their visibility and Fed by sources; a key figure reads the ticked categories or count types, never a name."
     },
     {
       "file": "takeoff-settings-tables.png",
-      "title": "Takeoff settings \u2014 Tables",
-      "alt": "The GridScalr Takeoff settings Tables tab listing the saved takeoff tables with Edit, Duplicate and Delete, and the New takeoff table action.",
-      "description": "Saved takeoff tables are managed in the hub, which never creates a table by opening."
+      "title": "Takeoff workspace \u2014 Schedules",
+      "alt": "The GridScalr Takeoff workspace Schedules view with saved schedules in the left rail, header actions New takeoff job\u2026, Edit takeoff table\u2026, Place on drawing\u2026 and More actions, session filters and columns over the live table, and the Row basis inspector.",
+      "description": "Schedules is the home of saved takeoff tables, templates and placement; opening the view never creates a table, filters, columns and grouping are session-only overrides, and persistent edits go through the Edit takeoff table builder."
     },
     {
       "file": "placed-table.png",
       "title": "Takeoff table placed on a drawing",
-      "alt": "A takeoff table placed on a calibrated floor plan and selected, with its row range, header and totals in the Properties panel.",
-      "description": "A placed table is a live drawing item: it moves, resizes, locks, hides and exports with the page."
+      "alt": "A live takeoff table placed on a calibrated floor plan and selected, showing its placed-table controls in Properties: edit and change row range, show-header and show-totals switches, the row-overflow warning and Continue on a new table.",
+      "description": "A placed table is a live drawing item: it moves, resizes, rotates, locks, hides and exports with the page, and updates when the takeoff table definition or project data changes."
     },
     {
       "file": "schedule-csv.png",
       "title": "Takeoff table CSV import",
-      "alt": "The GridScalr Import takeoff table CSV dialog with a changed row, before and after values, unchanged rows and the apply action.",
-      "description": "A CSV from Excel is checked in a dry run before one confirmed import is applied as one undo step."
+      "alt": "The GridScalr Import takeoff table CSV dialog over the Schedules view with the file schedule.csv, a summary of changed, unchanged and rejected rows, the changed row with before and after values and the Apply 1 changed row action.",
+      "description": "A CSV from Excel is checked in a dry run before one confirmed import is applied as one undo step; only existing rows are updated and nothing is created."
     },
     {
       "file": "tool-chest-manager.png",
       "title": "Manage Tool Chest",
-      "alt": "The GridScalr Manage Tool Chest workspace dialog on the Library tab with both homes and a set in the filter tree, gallery cards for image, SVG and selection tools, and the inspector.",
+      "alt": "The GridScalr Manage Tool Chest workspace window on the Library tab with both Project and This computer homes and a set in the filter tree, gallery cards for image, SVG and selection tools, and the set overview inspector.",
       "description": "One movable workspace window manages sets, subgroups, tools, imports, exports, packages, storage and help with the shared V5 dialog layout."
     }
   ],
@@ -273,8 +273,8 @@
         {
           "file": "sv/hero.png",
           "title": "M\u00e4tning och m\u00e4ngdning",
-          "alt": "GridScalr med en kalibrerad industriritning \u00f6ver en planl\u00f6sning med m\u00e4tningar f\u00f6r lager, kontor och verkstad samt panelen Egenskaper.",
-          "description": "En kalibrerad industrim\u00e4ngdning med rektangul\u00e4ra areor, antal objekt, ett avdrag och anteckningar p\u00e5 ritningen."
+          "alt": "GridScalr med en kalibrerad industriritning \u00f6ver en planl\u00f6sning med golvytan Warehouse floor markerad och panelen Egenskaper med kategori, rum, areal\u00e4ge, f\u00e4lt och f\u00e4ltupps\u00e4ttning.",
+          "description": "En kalibrerad industrim\u00e4ngdning med rektangul\u00e4ra areor, antal objekt, ett avdrag, anteckningar p\u00e5 ritningen och anpassade f\u00e4ltv\u00e4rden p\u00e5 den markerade ytan."
         },
         {
           "file": "sv/theme-steel.png",
@@ -333,7 +333,7 @@
         {
           "file": "sv/calibration.png",
           "title": "Kalibrering",
-          "alt": "Dialogen Redigera kalibrering i GridScalr f\u00f6r sida 1, med en referensl\u00e4ngd p\u00e5 10 m, en enhetsv\u00e4ljare och alternativet att uppdatera befintliga m\u00e4tningar medan kalibreringslinjen syns p\u00e5 ritningen.",
+          "alt": "Dialogen Kalibrera sida 1 i GridScalr med en k\u00e4nd l\u00e4ngd p\u00e5 10 m i meter, alternativet att till\u00e4mpa skalan p\u00e5 alla sidor och alternativet att uppdatera m\u00e4tningar som redan skapats p\u00e5 de ber\u00f6rda sidorna, ovanp\u00e5 den kalibrerade planen.",
           "description": "Kalibrera en sida mot en k\u00e4nd l\u00e4ngd eller ange en tryckt skala och l\u00e5s den sedan mot oavsiktliga \u00e4ndringar."
         },
         {
@@ -363,20 +363,20 @@
         {
           "file": "sv/quantities.png",
           "title": "Best\u00e4llning",
-          "alt": "Dialogen Best\u00e4llning i GridScalr med brutto, avdrag, netto, spill och best\u00e4llningsm\u00e4ngder per kategori och rum.",
-          "description": "Aktuella best\u00e4llningsm\u00e4ngder med avdrag, spill och avrundning f\u00f6r upphandling."
+          "alt": "Vyn Best\u00e4llning i GridScalrs m\u00e4ngdningsarbetsyta med filterpanelen, en levande sammanfattningstabell \u00f6ver brutto, avdrag, netto, spill och best\u00e4llningsm\u00e4ngder per kategori och rum samt detaljinspekt\u00f6ren Best\u00e4llning.",
+          "description": "Best\u00e4llning \u00e4r upphandlingsvyn i den enhetliga m\u00e4ngdningsarbetsytan: den till\u00e4mpar spill och avrundning p\u00e5 den synliga m\u00e4ngdningen och lagrar aldrig en andra kopia av talen."
         },
         {
           "file": "sv/takeoff-settings-objects.png",
-          "title": "M\u00e4ngdning \u2013 inst\u00e4llningar: Objekt",
-          "alt": "Fliken Objekt under M\u00e4ngdning \u2013 inst\u00e4llningar i GridScalr med uppm\u00e4tta kategorier och antalstyper grupperade under rubrikerna Uppm\u00e4tta objekt och R\u00e4knade objekt, inklusive en egen antalstyp med namnet Socket och dess symbolv\u00e4ljare.",
-          "description": "Uppm\u00e4tta och r\u00e4knade objekt delar en lista, och varje r\u00e4knat objekt v\u00e4ljer den vektorsymbol som anv\u00e4nds p\u00e5 ritningen och i exporten."
+          "title": "M\u00e4ngdningsarbetsyta \u2013 Definitioner: Objekt",
+          "alt": "Avsnittet Objekt i Definitioner i GridScalrs m\u00e4ngdningsarbetsyta med den kanoniska sexkolumntabellen \u00f6ver m\u00e4tta kategorier och r\u00e4knade typer, standardraden f\u00f6r standardkategori, spill, avrundning och enheter, den anpassade antalstypen Socket med sin symbolv\u00e4ljare samt inspekt\u00f6ren f\u00f6r objektdefinitionen.",
+          "description": "M\u00e4tta och r\u00e4knade objekt delar en sexkolumntabell med infogade till\u00e4ggs- och redigeringsrader och redigerbara inst\u00e4llningar f\u00f6r standardkategori, spill och avrundning; varje r\u00e4knat objekt v\u00e4ljer den vektorsymbol som anv\u00e4nds p\u00e5 ritningen och i exporten."
         },
         {
           "file": "sv/count-schedule.png",
           "title": "Antalstabell",
-          "alt": "Markeringstabellen i GridScalr grupperad efter antalstyp med kolumnen Antalstyp synlig och rader f\u00f6r d\u00f6rrar, f\u00f6nster och fixturer.",
-          "description": "Gruppera Markeringar-tabellen efter antalstyp f\u00f6r att granska en tabell \u00f6ver d\u00f6rrar, f\u00f6nster eller fixturer utan egna kolumner."
+          "alt": "Markeringstabellen i GridScalr med kolumnen Antalstyp synlig och grupperingen Antalstabell, som visar r\u00e4knade rader grupperade efter antalstyp och rum.",
+          "description": "Anv\u00e4nd kolumnen Antalstyp, filtret f\u00f6r antalstyp och grupperingen Antalstabell f\u00f6r att granska r\u00e4knade objekt per typ och rum."
         },
         {
           "file": "sv/markups-list.png",
@@ -453,79 +453,79 @@
         {
           "file": "sv/fields.png",
           "title": "Anpassade f\u00e4lt",
-          "alt": "Dialogen Anpassade f\u00e4lt i GridScalr med f\u00e4lten Fire class och Condition f\u00f6r m\u00e4tningar, en redigerare f\u00f6r typade v\u00e4rden och en f\u00e4ltupps\u00e4ttning f\u00f6r branddata.",
-          "description": "Definiera typade egenskapsdata en g\u00e5ng och fyll sedan i dem f\u00f6r varje m\u00e4tning i Egenskaper."
+          "alt": "Dialogen Anpassade f\u00e4lt i GridScalr ovanp\u00e5 avsnittet F\u00e4lt i m\u00e4ngdningsarbetsytans Definitioner, med fliken F\u00e4lt inst\u00e4lld p\u00e5 omfattningen M\u00e4tning och listan \u00f6ver f\u00e4lten Fire class och Condition.",
+          "description": "Definiera typade egenskapsdata en g\u00e5ng i f\u00e4ltredigeraren, gruppera dem i f\u00e4ltupps\u00e4ttningar och fyll i dem f\u00f6r varje m\u00e4tning eller utrymme i Egenskaper."
         },
         {
           "file": "sv/takeoff-settings-fields.png",
-          "title": "M\u00e4ngdning \u2013 inst\u00e4llningar: F\u00e4lt",
-          "alt": "Fliken F\u00e4lt under M\u00e4ngdning \u2013 inst\u00e4llningar i GridScalr som listar m\u00e4t- och utrymmesf\u00e4lten med deras regler f\u00f6r till\u00e4mparomr\u00e5de och f\u00e4ltupps\u00e4ttningarna, med \u00e5tg\u00e4rden Hantera f\u00e4lt.",
-          "description": "F\u00e4lt och f\u00e4ltupps\u00e4ttningar ligger i hubben M\u00e4ngdning \u2013 inst\u00e4llningar; redigeraren och dess regler \u00e4r samma som Egenskaper anv\u00e4nder."
+          "title": "M\u00e4ngdningsarbetsyta \u2013 Definitioner: F\u00e4lt",
+          "alt": "Avsnittet F\u00e4lt i Definitioner i GridScalrs m\u00e4ngdningsarbetsyta som listar m\u00e4t- och utrymmesf\u00e4lten med deras g\u00e4ller-regler och f\u00e4ltupps\u00e4ttningarna, med \u00e5tg\u00e4rden Hantera f\u00e4lt\u2026 och inspekt\u00f6ren f\u00f6r f\u00e4ltdefinitionen.",
+          "description": "F\u00e4lt och f\u00e4ltupps\u00e4ttningar ligger i avsnittet F\u00e4lt under m\u00e4ngdningsarbetsytans Definitioner; Hantera f\u00e4lt\u2026 \u00f6ppnar samma f\u00e4ltredigerare som inspekt\u00f6ren anv\u00e4nder, och varje f\u00e4ltupps\u00e4ttning kan sparas som ett f\u00e4ltupps\u00e4ttningsverktyg i Verktygsl\u00e5dan."
         },
         {
           "file": "sv/fields-inspector.png",
           "title": "Anpassade f\u00e4ltv\u00e4rden i Egenskaper",
-          "alt": "Panelen Egenskaper i GridScalr f\u00f6r en vald golvyta med avsnittet F\u00e4lt som visar ett textv\u00e4rde f\u00f6r Fire class och ett val f\u00f6r Condition samt \u00e5tg\u00e4rden f\u00f6r f\u00e4ltupps\u00e4ttning.",
-          "description": "F\u00e4lt fylls i p\u00e5 den valda m\u00e4tningen med kontrollen som motsvarar f\u00e4lttypen."
+          "alt": "Panelen Egenskaper i GridScalr f\u00f6r den valda golvytan Warehouse floor med avsnittet F\u00e4lt som visar v\u00e4rdet EI30 f\u00f6r Fire class och v\u00e4rdet Good f\u00f6r Condition, f\u00e4ltupps\u00e4ttningen Fire data och bekr\u00e4ftelsen att tv\u00e5 v\u00e4rden fylldes i fr\u00e5n f\u00e4ltupps\u00e4ttningen.",
+          "description": "F\u00e4lt fylls i p\u00e5 den valda m\u00e4tningen med kontrollen som motsvarar f\u00e4lttypen; att till\u00e4mpa en f\u00e4ltupps\u00e4ttning fyller bara tomma f\u00e4lt och skriver aldrig \u00f6ver befintliga v\u00e4rden."
         },
         {
           "file": "sv/spaces.png",
-          "title": "Utrymmen",
-          "alt": "Dialogen Utrymmen i GridScalr med en byggnad, ett v\u00e5ningsplan och tv\u00e5 rum, ett m\u00e4tt aream\u00e4rke och ett manuellt aream\u00e4rke.",
-          "description": "Byggnader, v\u00e5ningsplan, rum och zoner f\u00e5r sin area h\u00e4rledd fr\u00e5n aream\u00e4tningarna som \u00e4r kopplade till dem."
+          "title": "M\u00e4ngdningsarbetsyta \u2013 Utrymmen",
+          "alt": "Vyn Utrymmen i GridScalrs m\u00e4ngdningsarbetsyta med utrymmestr\u00e4det f\u00f6r Main building, Ground floor och tv\u00e5 rum i v\u00e4nsterpanelen, hela utrymmesformul\u00e4ret i mitten och inspekt\u00f6ren f\u00f6r kopplade aream\u00e4tningar till h\u00f6ger med det valda rummet Office och dess manuella area.",
+          "description": "Byggnader, v\u00e5ningar, rum och zoner f\u00e5r sin area h\u00e4rledd fr\u00e5n de kopplade aream\u00e4tningarna, med manuell area som reserv endast medan ingenting \u00e4r kopplat; hela utrymmesformul\u00e4ret redigerar typ, \u00f6verordnat, rumsnummer, v\u00e5ning, anv\u00e4ndning, status, areak\u00e4lla och sida."
         },
         {
           "file": "sv/takeoff-tab.png",
-          "title": "Fliken M\u00e4ngdning",
-          "alt": "Fliken M\u00e4ngdning i GridScalr med korten Rum, Area, V\u00e4ggar och D\u00f6rrar, en v\u00e4ljare f\u00f6r m\u00e4ngdtabeller som visar Rumsschema, sid- och utrymmesfilter och en aktuell tabell \u00f6ver rum.",
-          "description": "Fyra aktuella nyckeltalspaneler och en m\u00e4ngdtabell i den h\u00f6gra rutan, ber\u00e4knade fr\u00e5n projektdata."
+          "title": "M\u00e4ngdningsdockan",
+          "alt": "Den kompakta m\u00e4ngdningsdockan i GridScalr ovanp\u00e5 ritningen med nyckeltalen Rum, Area, V\u00e4ggar och D\u00f6rrar, en v\u00e4ljare f\u00f6r m\u00e4ngdscheman och en kort skrivskyddad f\u00f6rhandsvisning av det valda m\u00e4ngdschemat, plus \u00d6ppna arbetsyta och kugghjulet f\u00f6r Definitioner.",
+          "description": "Dockan \u00e4r en skrivskyddad f\u00f6rhandsvisning: nyckeltal, en v\u00e4ljare f\u00f6r sparade m\u00e4ngdscheman och ett begr\u00e4nsat antal f\u00f6rhandsvisningsrader ber\u00e4knade live fr\u00e5n projektet, utan \u00e5tg\u00e4rder f\u00f6r att skapa, placera eller exportera; att \u00f6ppna den skriver ingenting."
         },
         {
           "file": "sv/takeoff-preview.png",
-          "title": "F\u00f6rhandsvisning av m\u00e4ngdning utan tabell",
-          "alt": "Fliken M\u00e4ngdning i GridScalr med de fyra nyckeltalspanelerna och tillst\u00e5ndet F\u00f6rhandsvisning \u2013 kan inte placeras, som erbjuder Skapa m\u00e4ngdschema och Skapa m\u00e4ngdschema och placera\u2026.",
-          "description": "Att \u00f6ppna fliken skriver ingenting. Standardm\u00e4ngdtabellen finns f\u00f6rst efter den uttryckliga \u00e5tg\u00e4rden att skapa den."
+          "title": "F\u00f6rhandsvisning i m\u00e4ngdningsdockan utan sparat m\u00e4ngdschema",
+          "alt": "Den kompakta m\u00e4ngdningsdockan i GridScalr ovanp\u00e5 ritningen utan sparade m\u00e4ngdscheman, med de fyra nyckeltalen och den inbyggda skrivskyddade f\u00f6rhandsvisningstabellen \u00f6ver synliga m\u00e4tningar per kategori.",
+          "description": "Att \u00f6ppna dockan visar den inbyggda f\u00f6rhandsvisningen utan att skapa n\u00e5got; standardm\u00e4ngdschemat finns f\u00f6rst efter en uttrycklig skapa\u00e5tg\u00e4rd i m\u00e4ngdningsarbetsytan."
         },
         {
           "file": "sv/takeoff-standard-table.png",
-          "title": "Standardm\u00e4ngdtabell",
-          "alt": "Fliken M\u00e4ngdning i GridScalr som visar standardm\u00e4ngdtabellen med kolumnerna Objekt, Antal, Enhet och V\u00e4rde och en rad per objekt.",
-          "description": "Standardtabellen \u00e4r en vanlig m\u00e4ngdtabell: en rad per objekt, skapad i ett enda \u00e5ngrasteg och redigerbar i byggaren."
+          "title": "M\u00e4ngdschema i vyn M\u00e4ngdscheman",
+          "alt": "Vyn M\u00e4ngdscheman i GridScalrs m\u00e4ngdningsarbetsyta med ett sparat m\u00e4ngdschema som listar en rad per objekt i kolumnerna Etikett, Kategori, V\u00e4rde och Enhet, med schemats filter och inspekt\u00f6ren Radens underlag.",
+          "description": "Ett sparat m\u00e4ngdschema \u00e4r en vanlig definition \u00f6ver projektets levande data: kolumner, filter, gruppering och totaler redigeras i byggaren, och varje rads underlag f\u00f6rblir granskningsbart i arbetsytan."
         },
         {
           "file": "sv/schedule-builder.png",
-          "title": "Byggare f\u00f6r m\u00e4ngdtabeller",
-          "alt": "Byggaren f\u00f6r m\u00e4ngdtabeller i GridScalr med en textendast Spara i dialoghuvudet, Duplicera och Ta bort i menyn Fler \u00e5tg\u00e4rder samt namn, m\u00e4tk\u00e4lla, kolumner, gruppering, sortering, totalsummor, filter och en aktuell f\u00f6rhandsvisning bredvid kontrollerna.",
-          "description": "Spara \u00e4r den enda prim\u00e4ra huvud\u00e5tg\u00e4rden bredvid St\u00e4ng, med Duplicera och Ta bort bakom menyn Fler \u00e5tg\u00e4rder, medan kolumner, gruppering, sortering, filter och totalsummor anv\u00e4nder den verkliga m\u00e4ngdtabellmotorn och f\u00f6rhandsvisningen f\u00f6rblir synlig bredvid dem."
+          "title": "M\u00e4ngdschemabyggare",
+          "alt": "Dialogen Redigera m\u00e4ngdschema i GridScalr ovanp\u00e5 vyn M\u00e4ngdscheman med Spara och Fler \u00e5tg\u00e4rder i huvudet, statusen Sparat, k\u00e4lla och namn, radl\u00e4get Per objekt eller Grupperad, synliga kolumner och en live-f\u00f6rhandsvisning bredvid kontrollerna.",
+          "description": "Spara \u00e4r den enda prim\u00e4ra \u00e5tg\u00e4rden i byggarens huvud bredvid st\u00e4ngkontrollen; Duplicera och Ta bort ligger under Fler \u00e5tg\u00e4rder, medan kolumner, gruppering, sortering, filter och totaler anv\u00e4nder den verkliga m\u00e4ngdschemamotorn och f\u00f6rhandsvisningen f\u00f6rblir synlig bredvid dem."
         },
         {
           "file": "sv/takeoff-settings-cards.png",
-          "title": "M\u00e4ngdning \u2013 inst\u00e4llningar: Nyckeltal",
-          "alt": "Fliken Nyckeltal under M\u00e4ngdning \u2013 inst\u00e4llningar i GridScalr med de fyra nyckeltalen, deras synlighetsomkopplare och listorna Matas av f\u00f6r kategorierna V\u00e4ggar och antalstyperna f\u00f6r D\u00f6rrar.",
-          "description": "Ett nyckeltal l\u00e4ser kategorierna eller antalstyperna som markerats under Matas av, aldrig ett namn."
+          "title": "M\u00e4ngdningsarbetsyta \u2013 Definitioner: Nyckeltal",
+          "alt": "Avsnittet Nyckeltal i Definitioner i GridScalrs m\u00e4ngdningsarbetsyta med nyckeltalen Rum, Area, V\u00e4ggar och D\u00f6rrar, deras synlighetsomkopplare och listan Matas av f\u00f6r kategorier till V\u00e4ggar och antalstyper till D\u00f6rrar, plus \u00e5tg\u00e4rden L\u00e4gg till nyckeltal och inspekt\u00f6ren f\u00f6r nyckeltalet.",
+          "description": "Arbetsytan upprepar inte KPI-korten: de synliga nyckeltalen visas i ritningens docka, och Definitioner \u2192 Nyckeltal styr deras synlighet och Matas av-k\u00e4llor; ett nyckeltal l\u00e4ser de markerade kategorierna eller antalstyperna, aldrig ett namn."
         },
         {
           "file": "sv/takeoff-settings-tables.png",
-          "title": "M\u00e4ngdning \u2013 inst\u00e4llningar: Tabeller",
-          "alt": "Fliken Tabeller under M\u00e4ngdning \u2013 inst\u00e4llningar i GridScalr som listar de sparade m\u00e4ngdtabellerna med Redigera, Duplicera och Ta bort samt \u00e5tg\u00e4rden Ny m\u00e4ngdtabell.",
-          "description": "Sparade m\u00e4ngdtabeller hanteras i hubben, som aldrig skapar en tabell n\u00e4r den \u00f6ppnas."
+          "title": "M\u00e4ngdningsarbetsyta \u2013 M\u00e4ngdscheman",
+          "alt": "Vyn M\u00e4ngdscheman i GridScalrs m\u00e4ngdningsarbetsyta med sparade m\u00e4ngdscheman i v\u00e4nsterpanelen, huvud\u00e5tg\u00e4rderna Nytt m\u00e4ngdjobb\u2026, Redigera m\u00e4ngdschema\u2026, Placera p\u00e5 ritning\u2026 och Fler \u00e5tg\u00e4rder, sessionsfilter och kolumner \u00f6ver den levande tabellen samt inspekt\u00f6ren Radens underlag.",
+          "description": "M\u00e4ngdscheman \u00e4r hemmet f\u00f6r sparade m\u00e4ngdscheman, mallar och placering; att \u00f6ppna vyn skapar aldrig ett schema. Filter, kolumner och gruppering \u00e4r bara sessionens \u00f6verstyrningar, och best\u00e4ndiga \u00e4ndringar sker i byggaren Redigera m\u00e4ngdschema\u2026"
         },
         {
           "file": "sv/placed-table.png",
-          "title": "M\u00e4ngdtabell placerad p\u00e5 en ritning",
-          "alt": "En m\u00e4ngdtabell placerad p\u00e5 en kalibrerad planl\u00f6sning och markerad, med dess radintervall, rubrik och totalsummor i panelen Egenskaper.",
-          "description": "En placerad tabell \u00e4r ett aktuellt ritobjekt: den flyttas, \u00e4ndrar storlek, l\u00e5ses, d\u00f6ljs och exporteras med sidan."
+          "title": "M\u00e4ngdschema placerat p\u00e5 en ritning",
+          "alt": "Ett live-m\u00e4ngdschema placerat p\u00e5 en kalibrerad planl\u00f6sning och markerat, med kontrollerna f\u00f6r placering i Egenskaper: Redigera m\u00e4ngdschema\u2026 och Byt radintervall\u2026, omkopplarna Visa rubrikraden och Visa totalsumma, varningen f\u00f6r rad\u00f6verskridande och Forts\u00e4tt p\u00e5 ny tabell.",
+          "description": "En placerad tabell \u00e4r ett levande ritobjekt: den flyttas, \u00e4ndrar storlek, roterar, l\u00e5ses, d\u00f6ljs och exporteras med sidan, och uppdateras n\u00e4r m\u00e4ngdschemats definition eller projektets data \u00e4ndras."
         },
         {
           "file": "sv/schedule-csv.png",
-          "title": "CSV-import av m\u00e4ngdtabell",
-          "alt": "Dialogen Importera m\u00e4ngdschema-CSV i GridScalr med en \u00e4ndrad rad, v\u00e4rden f\u00f6re och efter, of\u00f6r\u00e4ndrade rader och till\u00e4mpa\u00e5tg\u00e4rden.",
-          "description": "En CSV fr\u00e5n Excel kontrolleras i en provk\u00f6rning innan en bekr\u00e4ftad import till\u00e4mpas i ett enda \u00e5ngrasteg."
+          "title": "CSV-import av m\u00e4ngdschema",
+          "alt": "Dialogen Importera m\u00e4ngdschema-CSV i GridScalr ovanp\u00e5 vyn M\u00e4ngdscheman med filen schedule.csv, en sammanfattning av \u00e4ndrade, of\u00f6r\u00e4ndrade och avvisade rader, den \u00e4ndrade raden med v\u00e4rden f\u00f6re och efter samt \u00e5tg\u00e4rden Anv\u00e4nd 1 \u00e4ndrad rad.",
+          "description": "En CSV fr\u00e5n Excel kontrolleras i en torrk\u00f6rning innan en bekr\u00e4ftad import till\u00e4mpas i ett enda \u00e5ngrasteg; endast befintliga rader uppdateras och ingenting skapas."
         },
         {
           "file": "sv/tool-chest-manager.png",
           "title": "Hantera verktygsl\u00e5dan",
-          "alt": "Arbetsdialogen Hantera verktygsl\u00e5dan i GridScalr p\u00e5 fliken Bibliotek med b\u00e5da hemmen och ett set i filtr\u00e4det, portf\u00f6ljkort f\u00f6r bild-, SVG- och urvalsverktyg samt inspekt\u00f6ren.",
+          "alt": "Arbetsf\u00f6nstret Hantera verktygsl\u00e5dan i GridScalr p\u00e5 fliken Bibliotek med hemmen Projektet och Den h\u00e4r datorn och ett set i filtr\u00e4det, portf\u00f6ljkort f\u00f6r bild-, SVG- och urvalsverktyg samt inspekt\u00f6ren f\u00f6r set\u00f6versikt.",
           "description": "Ett flyttbart arbetsf\u00f6nster hanterar set, undergrupper, verktyg, import, export, paket, lagring och hj\u00e4lp med den gemensamma V5-dialoglayouten."
         }
       ]
