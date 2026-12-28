@@ -1,86 +1,4 @@
-/* ---------- Spaces (room register) ---------- */
-
-.spaces-register-heading {
-  min-width: 0;
-}
-
-.spaces-register-head .d-lead {
-  margin-top: 2px;
-}
-
-.spaces-table-wrap {
-  overflow-x: auto;
-}
-
-.spaces-table {
-  table-layout: fixed;
-}
-
-.spaces-table th,
-.spaces-table td {
-  padding-left: 8px;
-  padding-right: 8px;
-}
-
-.spaces-table th {
-  white-space: normal;
-}
-
-.spaces-table th:nth-child(1) {
-  width: 26%;
-}
-
-.spaces-table th:nth-child(2) {
-  width: 9%;
-}
-
-.spaces-table th:nth-child(3) {
-  width: 16%;
-}
-
-.spaces-table th:nth-child(4) {
-  width: 13%;
-}
-
-.spaces-table th:nth-child(5) {
-  width: 12%;
-}
-
-.spaces-table th:nth-child(6) {
-  width: 24%;
-}
-
-.spaces-table td.space-name-cell {
-  padding-left: calc(10px + var(--space-depth, 0) * 16px);
-}
-
-.spaces-table tbody tr.space-row:hover td,
-.spaces-table tbody tr.space-row:focus-within td {
-  background: var(--dialog-hover);
-}
-
-.space-row-main {
-  gap: 6px;
-}
-
-.space-row-expand,
-.space-row-kind-icon,
-.space-source-warn {
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-}
-
-.space-row-expand,
-.space-row-kind-icon {
-  color: var(--dialog-text-3);
-}
-
-.space-row-expand .icon,
-.space-row-kind-icon .icon,
-.space-source-warn .icon {
-  display: block;
-}
+/* ---------- Spaces shared form, suggestion and tree-row pieces ---------- */
 
 .space-name {
   min-width: 0;
@@ -96,83 +14,12 @@
   font-variant-numeric: tabular-nums;
 }
 
-.space-row-meta {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin-top: 2px;
-  padding-left: 20px;
-}
-
-.space-meta,
-.space-warning {
-  margin: 0;
-  font-size: 10.5px;
-  line-height: 1.4;
-}
-
-.space-meta {
-  color: var(--dialog-text-3);
-}
-
-.space-warning {
-  color: var(--dialog-warn);
-}
-
-.space-kind {
-  color: var(--dialog-text-2);
-  font-size: 11.5px;
-}
-
-.space-path {
-  color: var(--dialog-text-2);
-  overflow-wrap: anywhere;
-}
-
-.spaces-table td.d-muted {
-  color: var(--dialog-text-3);
-}
-
-.space-area-cell {
-  white-space: nowrap;
-}
-
-.space-area-value {
-  color: var(--dialog-text);
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-}
-
-.space-source-pill {
-  white-space: nowrap;
-}
-
-.space-source-warn {
-  display: inline-flex;
-  align-items: center;
-}
-
-.spaces-table th.spaces-actions-head {
-  text-align: right;
-}
-
 .space-row-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   gap: 2px 6px;
-}
-
-.space-row-actions .d-link {
-  padding-inline: 4px;
-  white-space: nowrap;
-}
-
-.space-row-actions .d-link:disabled {
-  opacity: 0.45;
-  cursor: default;
-  pointer-events: none;
 }
 
 .space-link-action:not(.is-prominent) {
@@ -182,10 +29,6 @@
 .space-link-action.is-prominent {
   background: var(--dialog-accent-soft);
   color: var(--dialog-accent);
-}
-
-.spaces-table td.space-empty-cell {
-  padding: 16px 12px;
 }
 
 .spaces-form .field-value {

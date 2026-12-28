@@ -79,7 +79,6 @@ export const CAPTURE_LABEL_KEYS = {
   manageFields: "fields.manage",
   customFieldsDialog: "fields.dialogTitle",
   spacesMenuItem: "menu.view.spaces",
-  spacesDialog: "spaces.dialogTitle",
   closeMarkupsList: "markups.closeList",
   filterMarkupsByType: "markups.filterType",
   importCsvButton: "schedulesCsv.import",
