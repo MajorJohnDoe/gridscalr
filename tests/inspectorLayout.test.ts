@@ -6,6 +6,7 @@ import type { PanelActions } from "../src/ui/panels";
 import type { ShellRefs } from "../src/ui/shell";
 import { addItem, createProject, defaultDocument, layersForKind } from "../src/model/layers";
 import { layerVisibleOnPage } from "../src/model/layers";
+import { t } from "../src/i18n";
 import type { MarkupItem, PageProvenance, Project } from "../src/model/types";
 import { store } from "../src/state/store";
 import { pageIdFor, withTestPageIds } from "./helpers/pages";
@@ -716,6 +717,9 @@ describe("inspector provenance and empty state (#503)", () => {
       '[data-section-panel="data"] select',
     );
     expect(category?.disabled).toBe(true);
+    const editObject = inspector.querySelector<HTMLButtonElement>(".takeoff-edit-object")!;
+    expect(editObject.disabled).toBe(true);
+    expect(editObject.title).toBe(t("viewOnly.disabled"));
     expect(inspector.textContent).toContain("View-only");
 
     // Disclosure controls stay operable in view-only (review P2, #503;

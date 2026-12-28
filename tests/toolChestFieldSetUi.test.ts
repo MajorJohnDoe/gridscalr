@@ -16,7 +16,6 @@ import {
   resetLocalLibraryForTests,
 } from "../src/features/toolChest";
 import { openFieldsDialog } from "../src/features/fields";
-import { fieldsSection } from "../src/features/takeoffSettings";
 import { TOOL_LIBRARY_DB_NAME } from "../src/features/toolChest/io/toolLibraryDb";
 import { addItem, createProject, defaultDocument, layersForKind } from "../src/model/layers";
 import type { MarkupItem, Project, ToolFieldSetSnapshot } from "../src/model/types";
@@ -256,24 +255,6 @@ describe("field-set tiles and save entry points", () => {
     expect(store.canUndo).toBe(true);
     closeAllDialogs();
     await fieldsDialog;
-  });
-
-  it("offers the save action on a Takeoff settings Fields tab field-set row", async () => {
-    const project = makeProject();
-    store.setProject(project, null);
-    const host = fieldsSection(() => undefined);
-    document.body.append(host);
-    const saveButton = host.querySelector<HTMLButtonElement>(".field-set-save-tool-btn")!;
-    expect(saveButton.textContent?.trim()).toBe("Save as field-set tool…");
-    expect(saveButton.getAttribute("aria-label")).toBe("Save as field-set tool… Fire");
-    saveButton.click();
-    const dialog = await waitForModal(".toolchest-fieldset-save-dialog");
-    await nextFrame();
-    expect(dialog.textContent).toContain("Save field-set tool");
-    expect(dialog.querySelector<HTMLSelectElement>("[data-field-set-select]")?.value).toBe(
-      "fset_fire",
-    );
-    closeAllDialogs();
   });
 
   it("offers Add field-set tool in the Tool Chest set header and menu and saves into that set", async () => {

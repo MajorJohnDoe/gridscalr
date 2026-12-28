@@ -2,7 +2,6 @@
 import "fake-indexeddb/auto";
 import { afterEach, describe, expect, it } from "vitest";
 import { closeAllDialogs } from "../src/features/dialogHost";
-import { openTakeoffSettingsDialog } from "../src/features/takeoffSettings";
 import {
   isTakeoffWorkspaceOpen,
   legacyTakeoffSettingsTarget,
@@ -281,20 +280,6 @@ describe("takeoff workspace settings and measurement links", () => {
     expectUnchanged(project, before);
 
     clickBack(mounted.host);
-    expectUnchanged(project, before);
-  });
-
-  it("keeps the legacy Takeoff settings hub entry on its old shell in this layer", async () => {
-    const project = makeWorkspaceProject();
-    store.setProject(project, null);
-    const before = capture(project);
-    mounted = mountWorkspace();
-
-    void openTakeoffSettingsDialog();
-    await nextFrame();
-    expect(document.querySelector(".takeoff-settings-window")).toBeTruthy();
-    expect(isTakeoffWorkspaceOpen()).toBe(false);
-    expect(mounted.host.hidden).toBe(true);
     expectUnchanged(project, before);
   });
 });

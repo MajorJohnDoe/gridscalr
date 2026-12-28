@@ -18,7 +18,7 @@ export interface CategoryRowOptions {
   onEditingChange: (id: string, open: boolean) => void;
   /** Repaints after a change; carries the edit control to focus again. */
   onChanged: (focus?: { id: string; control: string }) => void;
-  /** The hub owns the delete confirmation and the reassignment target. */
+  /** The caller owns the delete confirmation and the reassignment target. */
   onDelete: (category: Category) => void;
   /** Field labels whose applies-to rule names this category. */
   appliesTo: (id: string) => string[];

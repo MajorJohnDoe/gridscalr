@@ -16,30 +16,11 @@ import type {
 } from "../../model/types";
 
 /**
- * Pure rules for the Takeoff settings hub. The hub only presents existing
- * project data: it derives the card source lists, the field applies-to labels
- * and the effective waste and rounding from the same model the canvas, the
- * takeoff tables and the order dialog already use.
+ * Shared pure takeoff rules used by the unified takeoff workspace and the
+ * shared Objects section. They derive the card source lists, the field
+ * applies-to labels and the effective waste and rounding from the same model
+ * the canvas, takeoff tables and order dialog use.
  */
-
-export type TakeoffSettingsTab = "objects" | "fields" | "tables" | "cards";
-
-export interface TakeoffSettingsTarget {
-  tab: TakeoffSettingsTab;
-  /** Row to focus when the hub opens from a card or the inspector. */
-  focusId?: string;
-}
-
-export const TAKEOFF_SETTINGS_TABS: readonly TakeoffSettingsTab[] = [
-  "objects",
-  "fields",
-  "tables",
-  "cards",
-];
-
-export function isTakeoffSettingsTab(value: unknown): value is TakeoffSettingsTab {
-  return typeof value === "string" && (TAKEOFF_SETTINGS_TABS as readonly string[]).includes(value);
-}
 
 /** The four KPI cards, in dock order. Roles without a card are not listed. */
 export const TAKEOFF_CARD_IDS: readonly SummaryCardId[] = ["rooms", "area", "wallLength", "doors"];

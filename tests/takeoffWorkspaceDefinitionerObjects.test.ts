@@ -160,7 +160,11 @@ describe("takeoff workspace Definitioner Objekt shared editor", () => {
     const wall = project.categories.find((entry) => entry.name === "Wall")!;
     const total = project.categories.length + project.countTypes.length;
     const { root, objects } = mountObjects(project);
-    const search = objects.querySelector<HTMLInputElement>(".takeoff-object-search input")!;
+    const searchWrap = objects.querySelector<HTMLElement>(".takeoff-object-search")!;
+    expect(searchWrap.classList.contains("d-search")).toBe(true);
+    expect(searchWrap.querySelector("input")).toBeTruthy();
+    expect(objects.querySelector("input.takeoff-object-search")).toBeNull();
+    const search = searchWrap.querySelector<HTMLInputElement>("input")!;
     const segment = (value: string) =>
       objects.querySelector<HTMLButtonElement>(
         `.takeoff-object-segment button[data-value="${value}"]`,
