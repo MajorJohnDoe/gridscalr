@@ -114,26 +114,26 @@ Nest layers into groups when a floor or discipline should hide and lock as a uni
 
 ### 4. Review quantities and order settings
 
-Open **View → Order…** (`Ctrl/Cmd+Alt+Q`). Each row combines one category, room and measurement type and shows gross, deduction, net, waste and order quantity.
+Open the workspace **Order** view (**View → Order…**, `Ctrl/Cmd+Alt+Q`, or **View → Takeoff workspace** and the **Order** tab). Each row combines one category, room and measurement type and shows gross, deduction, net, waste and order quantity.
 
-![Order dialog with categories, rooms, deductions, waste and order quantities](screenshots/quantities.png)
+![Order view of the takeoff workspace with categories, rooms, deductions, waste and order quantities](screenshots/quantities.png)
 
-Set the project waste percentage and rounding step under **View → Takeoff settings… → Objects**. A measured object can override either value in the same list. Rounding always goes up and order quantity is never lower than net.
+Set the project waste percentage and rounding step under **View → Takeoff workspace → Definitions → Objects**. A measured object can override either value in the same list. Rounding always goes up and order quantity is never lower than net.
 
-Measurements without a page scale are excluded and reported in the dialog. Hidden items and hidden layers are also excluded by default.
+Measurements without a page scale are excluded and reported in the view. Hidden items and hidden layers are also excluded by default; view filters are session-only and the outside-takeoff notice offers **Show** to open the Markups **Outside takeoff** list.
 
 ### 5. Export the procurement report
 
 Before exporting, open **Settings → Project settings… → Report → Report metadata** and fill in the facility, client, project number, revision, author, date, report title and notes. **Choose logo…** embeds a PNG or JPEG inside the project file; the logo appears on the quantity PDF and in the Excel summary. These fields travel with the `.gridscalr` file and survive project packaging.
 
-Use **Order CSV**, **Order Excel** or **Order PDF** in the Order dialog, or **File → Export**.
+Use **Export CSV…**, **Export Excel…** or **Export PDF…** in the Order view header, or **File → Export**.
 
 - CSV is intended for spreadsheet imports and simple procurement tools. It is UTF-8 with BOM and CRLF line endings. By default the delimiter and decimal mark follow the app language (Swedish uses semicolon and decimal comma; English uses comma and point). Choose **Interchange (RFC 4180)** in Preferences for commas and points in scripts and other tools.
 - The Excel workbook is the usual handoff when the buyer wants to sort, filter or annotate the takeoff. It includes summary, category, room, page, markup and source-notes sheets, all derived from the same item data.
 - The PDF report is A4 portrait with category sections, subtotals, totals, repeated headers and page numbers.
 - Report headings and number formatting follow the selected interface language.
 
-Reports always cover every page and every category. Dialog filters only affect the live summary, not the exported report.
+Reports always cover every page and every category. Order view filters only affect the live summary, not the exported report.
 
 ### 6. Compare the revision before ordering
 
@@ -213,22 +213,18 @@ Use this workflow when an operations technician or technical property manager
 needs a room register, a live area and quantity takeoff, and a table that can go
 to Excel and back without leaving the local project.
 
-All of the takeoff setup lives in **View → Takeoff settings…**, one hub with the
-tabs **Objects**, **Fields**, **Tables** and **Key figures**. The Objects tab lists
-measured objects (categories) and counted objects (count types) together; Fields
-holds the typed properties and field sets; Tables manages the saved takeoff
-tables; and Key figures sets the four key figures and what feeds them.
+All of the takeoff setup lives in the **Takeoff workspace** (**View → Takeoff workspace**): the **Schedules** view for live takeoff tables, **Order** for procurement quantities, **Spaces** for the room register, and **Definitions** for **Objects**, **Fields** and **Key figures**. There is no separate Schema tab; schedules, templates and placement live in **Schedules**. The workspace opens readable in a view-only session with editing controls disabled and the view-only reason shown. Nested builders and editors stay movable, non-modal dialogs over the workspace and return to the same view and row.
 
 ### 1. Define the property fields
 
-Open **View → Takeoff settings… → Fields → Manage fields…**. Add the typed
+Open **View → Takeoff workspace → Definitions → Fields → Manage fields…**. Add the typed
 values the property uses, such as fire class, component type or condition.
 Choose the **Scope** first: **Measurement** fields are filled on the selected
 drawing item, and **Space** fields are filled in the space form. A field's
 **Key** is permanent because takeoff tables and CSV use it, while the label can
 change. Group fields that are usually filled together into a **field set**.
 To reuse a field set in another project, choose **Save as field-set tool…** on
-its row in **Takeoff settings → Fields** (or **Add field-set tool…** in Tool
+its row in **Definitions → Fields** (or **Add field-set tool…** in Tool
 Chest), save it to the project or this computer, and apply the tile from Tool
 Chest there. The preview asks per conflicting field or field set whether to
 keep the existing definition or create a new copy, and it never overwrites
@@ -236,13 +232,13 @@ existing field definitions or item values.
 
 ### 2. Build the room register
 
-Open **View → Spaces…**. Add the building, then a floor, then each room or zone
+Open the **Spaces** view of the workspace (**View → Spaces…**). Add the building, then a floor, then each room or zone
 under it. A room carries its room number, name, floor, usage and status, and an
 optional page link. Use **Create rooms from the room text** to start from the
 room names already on the measurements, then move the rooms under the right
 building and floor.
 
-![Space register with a building, floors and rooms, and measured and manual area badges](screenshots/spaces.png)
+![Spaces view of the takeoff workspace with a building, floors and rooms, and measured and manual area badges](screenshots/spaces.png)
 
 A **Measured** room takes its area from the visible area measurements linked to
 it, additions minus deductions, converted to m². Hidden items and hidden layers
@@ -253,32 +249,32 @@ the area is reported as missing instead of showing a partial sum.
 
 ### 3. Link the area measurements
 
-Select one or more area measurements on the drawing, open **View → Spaces…**,
-and use **Link selected measurement** on the room row (**Unlink** removes the
-selected linked measurements again). The hint under the buttons names how
-many area measurements are selected. **Show on drawing** in a room's **•••**
+Select one or more area measurements on the drawing, open the **Spaces** view
+of the workspace, and use the room row's link action or the inspector's **Link
+measurement…** picker (**Unlink** removes the selected linked measurements
+again). **Show on drawing** in a room's **•••**
 menu selects and zooms to its first visible linked measurement. Linking the same measurement
 to another room moves it. Deleting a room asks first, unlinks its measurements
 but never deletes them, and a room with child spaces is kept until the children
 are moved or deleted.
 
-### 4. Set the card sources
+### 4. Set the key figure sources
 
-Open **View → Takeoff settings… → Key figures**. Tick the categories that feed
+Open **View → Takeoff workspace → Definitions → Key figures**. Tick the categories that feed
 **Walls** and the count types that feed **Doors** under **Fed by**. **Rooms** and
-**Area** read the space register. The four key figures read those ticks, never names; a
-card without a source shows 0 with a **Configure** action so a missing source is
+**Area** read the space register. The four key figures read those sources, never names; a
+key figure without a source shows 0 with a note so a missing source is
 visible rather than a plausible wrong number.
 
 ### 5. Build and place the takeoff table
 
-Open the Takeoff tab. With no saved table, the tab
+Open **View → Takeoff workspace → Schedules**. With no saved table, the view
 shows the labelled preview first: **Create takeoff table** adds the standard
 table with **Object**, **Count**, **Unit** and **Value** columns and one row per
 item, and **Create takeoff table and place…** adds it and opens the placement
-dialog in one undo step. Opening the tab never creates a table by itself.
+dialog in one undo step. Opening the view never creates a table by itself.
 
-To build your own table, choose **+ Ny**, name it, choose the
+To build your own table, choose **+ New schedule…** in the Schedules rail, name it, choose the
 **Source** (measurements or spaces) and the row mode, then choose columns
 from the built-in fields and the custom fields. Add grouping, sorting, totals and
 filters; the preview uses the real engine over the filtered rows. **Save** writes
@@ -286,7 +282,7 @@ the definition in one undo step.
 
 ![Takeoff table builder with columns, grouping, totals and a live preview](screenshots/schedule-builder.png)
 
-Select the saved takeoff table and choose **Place on drawing…**. Pick the page, the
+Select the saved takeoff table in **Schedules** and choose **Place on drawing…** in its header. Pick the page, the
 width in millimetres, the row range or **All rows**, and whether to show the
 header and totals. The placed table is a live drawing item: it moves, resizes,
 rotates, locks, hides and exports with the page, and it updates when a
@@ -300,7 +296,7 @@ vector text and lines, or export the takeoff table CSV for Excel.
 
 ### 6. Edit in Excel and import it back
 
-Choose **Export CSV…** on a one-row-per-item takeoff table. The file uses the app
+Choose **Export CSV…** from the Schedules header's **More actions** menu on a one-row-per-item takeoff table. The file uses the app
 language's delimiter and decimal mark, a UTF-8 BOM and one `ID` column plus one
 `Label [key]` column per visible takeoff table field. Edit labels, rooms, tags, the
 space fields and custom values in Excel, then choose **Import CSV…**. GridScalr
@@ -316,7 +312,7 @@ because the CSV carries their display labels, not stable references.
 ### Checklist
 
 - Every room has a parent and a usable area, or a named warning.
-- The wall and door card sources are deliberate, and the card totals match the plan.
+- The wall and door key-figure sources are deliberate, and the key-figure totals match the plan.
 - The takeoff table columns, filters and totals match the procurement structure.
 - The placed table fits its box and has a continuation if it does not.
 - A CSV round-trip changed only the cells that were meant to change.

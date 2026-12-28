@@ -33,9 +33,10 @@ i kontextraden. I Egenskaper kan du ändra ett placerat objekt.
 
 ## 4. Granska och exportera
 
-Öppna **Visa → Beställning…** för den aktuella beställningsöversikten. Exportera
-den som CSV, Excel eller PDF i samma dialog. Projektmetadata och rapportlogotyp
-anges i **Inställningar → Projektinställningar…**.
+Öppna vyn **Beställning** i **Mängdningsarbetsytan** (**Visa → Beställning…**
+eller `Ctrl/Cmd+Alt+Q`) för den aktuella beställningsöversikten. Exportera den
+som CSV, Excel eller PDF i samma vy. Projektmetadata och rapportlogotyp anges i
+**Inställningar → Projektinställningar…**.
 
 ## Tips
 

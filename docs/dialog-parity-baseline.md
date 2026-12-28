@@ -1,7 +1,12 @@
 # Dialog design V5 — pre-implementation parity baseline
 
-**Status:** baseline recorded before any V5 CSS, shell or component change ·
-2026-12-22 · issue #649 layer L1 · base `main` `48e57fe4`.
+**Status:** historical pre-implementation parity baseline · recorded before any V5
+CSS, shell or component change · 2026-12-22 · issue #649 layer L1 · base `main`
+`48e57fe4`. **Superseded for current UI:** the Mängd dialog, Order and Spaces
+register dialogs and the Takeoff settings hub described below were later
+replaced by the unified full-window Takeoff workspace (Schedules, Order, Spaces
+and Definitions) with nested movable editors; this file remains the record of
+what the V5 migration had to preserve or intentionally change.
 
 This is the mandatory stage-1 audit: what the running application actually does
 today for every dialog, variant and runtime state, compared with the static

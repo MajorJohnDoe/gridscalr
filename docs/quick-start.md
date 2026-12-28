@@ -34,8 +34,9 @@ the context-bar summary. Properties lets you change a placed item.
 
 ## 4. Review and export
 
-Open **View → Order…** for the live order summary. Export it as CSV, Excel or
-PDF from the same dialog. Project metadata and a report logo are set in
+Open the **Order** view in the **Takeoff workspace** (**View → Order…** or
+`Ctrl/Cmd+Alt+Q`) for the live order summary. Export it as CSV, Excel or PDF
+from the same view. Project metadata and a report logo are set in
 **Settings → Project settings…**.
 
 ## Tips

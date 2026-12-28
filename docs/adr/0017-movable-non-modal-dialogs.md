@@ -23,8 +23,10 @@ closed the active dialog before mounting the next one.
 
 The product decision is that **every work dialog with a close (X) behaves like a
 normal desktop window**: it can be moved out of the way, it does not block the
-rest of the window, and focus and Escape still behave predictably. The one
-documented exception is the full-screen help image viewer, decided in §9 below.
+rest of the window, and focus and Escape still behave predictably. The full-window
+**Takeoff workspace** is a top-level application mode rather than a dialog, and
+keeps its nested builders and editors as movable dialogs under this ADR. The one
+documented dialog exception is the full-screen help image viewer, decided in §9 below.
 
 A non-modal window makes one destructive case newly possible: the object named
 by a confirmation can change or disappear while the confirmation is open,
@@ -117,9 +119,10 @@ name every call site uses (re-exported from `src/ui/dialogs.ts`) and now means
 
 - Opening a dialog while another is open stacks it on top; closing it returns to
   the window underneath. This is the reason `showModal` no longer closes the
-  active dialog. The Takeoff settings hub therefore stays open under the custom
-  field editor or the takeoff table builder, and returning repaints the current
-  tab in place through the hub's section callback.
+  active dialog. The **Takeoff workspace** therefore stays on its current view
+  under the custom field editor, schedule builder, placement, CSV import, template
+  wizard, save-as-template, field-set tool save and object inline editor, and
+  returning refreshes the view in place. The workspace itself is not a dialog.
 - A window that rebuilds **itself** after a change (Preferences, after a
   workspace, stamp, recovery or recent-file change) repaints its body in place
   through `refreshPreferencesDialog()` instead of opening a second copy.
@@ -161,10 +164,10 @@ delete, layer clear-on-page, page delete, category, count type, takeoff table an
 custom field delete, space delete, backup delete, conflicted-copy delete and the
 destructive source actions (detach, relink mismatch).
 
-Inline confirmations that live inside a non-modal settings dialog (category,
-count type, table, space, field) use the synchronous form and close with a
-warning when the target vanished, because the drawing behind them is now
-interactive.
+Inline confirmations that live inside the workspace or a non-modal dialog
+(category, count type, table/schedule, space, field) use the synchronous form
+and close with a warning when the target vanished, because the surface behind
+them is interactive.
 
 ### 7. Header action surface
 
@@ -217,8 +220,8 @@ editable state or becomes part of a drawing workflow must move to the
 - Global shortcuts are suspended only while focus is inside a dialog, not while
   one is merely open. Users can click the canvas and keep measuring.
 - Two dialogs can show the same settings surface if a future call site reopens
-  its own window without a refresh hook. The hub and Preferences use in-place
-  refresh; new self-reopening dialogs should do the same.
+  its own window without a refresh hook. The workspace and Preferences use
+  in-place refresh; new self-reopening dialogs should do the same.
 - Window positions are not persisted, so a rebuild or reopen returns the window to
   the centre. Remembered positions would need a separate product decision and a
   preference store, not a project field.

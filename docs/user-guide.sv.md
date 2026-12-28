@@ -16,7 +16,7 @@ uppgiftsinriktade genomgångar, öppna **Hjälp → Arbetsflöden** eller läs
    driftkortsmall för blad eller lägg till en tom A3/A2-sida.
 3. Kalibrera sidan mot ett känt mått, eller ange den tryckta skalan.
 4. Välj ett mätverktyg och rita på planen.
-5. Granska **Visa → Beställning…**.
+5. Granska mängderna och beställningen i **Mängdningsarbetsytan** (**Visa → Mängdningsarbetsyta**, `Ctrl+Alt+W`), till exempel i vyn **Beställning**.
 6. Spara projektet med **Arkiv → Spara**.
 
 Välkomstskärmen erbjuder också **Öppna ritning**, **Öppna projekt**,
@@ -85,13 +85,14 @@ GridScalr har en kompakt layout med ritningen i fokus.
   **Egenskaper**, **Mängdning** och **Projektinställningar** i huvudet. Fäll
   ihop den med huvuchevronen, `Ctrl/Cmd+Shift+\`, eller **Visa → Egenskaper**;
   en flik i högra kanten öppnar den igen.
-- **Fliken Mängdning** – **Visa → Mängdning** (`Ctrl+Alt+S`) visar fyra
-  nyckeltal och en live-tabell i högerdockan. Välj den etiketterade
-  förhandsvisningen eller ett sparat mängdschema, avgränsa med chippen för
-  sida, kategori och utrymme, öppna **Nytt mängdschema…** för att bygga ett,
-  och placera ett mängdschema på ritningen med **Placera på ritning…**.
-  Kugghjulet öppnar **Mängdning – inställningar**, där objekt, fält, scheman
-  och nyckeltal hanteras. Se [Mängdning och mängdscheman](#mängdning-och-mängdscheman).
+- **Mängdningsdockan** – **Visa → Mängdning** (`Ctrl+Alt+S`) växlar en kompakt
+  skrivskyddad flik i högerdockan. Den visar nyckeltalen, en väljare för sparade
+  mängdscheman och en kort förhandsvisning av det valda schemat (de första
+  raderna, med en not när fler finns), plus **Öppna arbetsyta** och kugghjulet
+  för Definitioner. Skapa, redigera, placera, exportera och filtrera i den
+  helskärmsstora **Mängdningsarbetsytan** (**Visa → Mängdningsarbetsyta**,
+  `Ctrl+Alt+W`). Se [Mängdningsarbetsyta](#mängdningsarbetsyta) och
+  [Mängdning och mängdscheman](#mängdning-och-mängdscheman).
 - **Statusraden** – den klickbara sidans skala, projektstatuschippen som
   öppnar sammanfattningen för spara, säkerhetskopiering, autosparning,
   validering och återställning, markörpositionen med dess enhet,
@@ -136,9 +137,10 @@ skrivbordsfönster, så du kan läsa och ändra ritningen medan den är öppen.
   ritningen. Medan fokus ligger inuti en dialog stannar tangenterna i
   dialogen, så att skriva ett rumsnamn aldrig triggar ett verktyg.
 - Om du öppnar en dialog från en annan dialog staplas den ovanpå. Om du
-  stänger den återgår du till fönstret under; mängdningsinställningarnas
-  nav förblir öppet när du öppnar fältredigeraren eller mängdschematabellens
-  byggare och målar om sig självt när du återvänder.
+  stänger den återgår du till fönstret under och ytan som öppnade den målar om
+  sig på plats; **Mängdningsarbetsytan** står kvar i samma vy medan
+  fältredigeraren, mängdschemabyggaren eller en annan nästlad redigerare är
+  öppen. Arbetsytan själv är ett helfönsterläge, inte en dialog.
 - En bekräftelse som tar bort eller ersätter något namnger sitt objekt. Om
   det objektet ändrades eller försvann medan fönstret var öppet förklarar
   **Bekräfta** varför och gör ingenting, så ett ändrat urval eller en ändrad
@@ -1134,8 +1136,9 @@ bort en förinställning från samma mätpanel när den är markerad. Öppna
 mätpanelen med ett klick på verktygsfältets Räkna-knapp eller från
 sammanfattningen i kontextraden.
 
-Hantera typer i **Visa → Mängdning – inställningar… → Objekt**. Mätta objekt
-(kategorier) och räknade objekt (antalstyper) ligger i en grupperad V5-tabell.
+Hantera typer i **Mängdningsarbetsyta → Definitioner → Objekt** (det äldre
+menyvalet **Visa → Mängdning – inställningar…** öppnar samma vy). Mätta objekt
+(kategorier) och räknade objekt (antalstyper) ligger i en tabell med sex kolumner.
 Inbyggda antalstyper namnges av gränssnittsspråket och kan inte byta namn
 eller tas bort. Lägg till ett räknat objekt, välj en av de fem
 inbyggda glyferna och byt namn på det senare; om du tar bort en anpassad typ
@@ -1148,7 +1151,7 @@ Använd i **Markeringar** kolumnen **Antalstyp**, filtret för antalstyp och
 grupperingen **Antalstabell**. Ritnings-PDF:ens teckenförklaring visar
 glyfen, typen och totalen för varje räknat objekt.
 
-![Fliken Objekt i Mängdning – inställningar med mätta kategorier och anpassade räknade objekt](screenshots/takeoff-settings-objects.png)
+![Avsnittet Objekt i Mängdningsarbetsytans Definitioner med mätta kategorier och anpassade räknade objekt](screenshots/takeoff-settings-objects.png)
 
 ![Markeringstabell grupperad efter antalstyp](screenshots/count-schedule.png)
 
@@ -1210,16 +1213,16 @@ för att växla.
 ### Anpassade fält
 
 Anpassade fält registrerar dina egna egendomsdata, såsom brandklass,
-komponenttyp eller skick, på en mätning. Definiera dem i **Visa →
-Mängdning – inställningar… → Fält → Hantera fält…**.
+komponenttyp eller skick, på en mätning. Definiera dem i
+**Mängdningsarbetsyta → Definitioner → Fält → Hantera fält…**.
 
-![Fliken Fält i Mängdning – inställningar som listar mät- och utrymmesfälten, deras gäller-regler och fältuppsättningarna](screenshots/takeoff-settings-fields.png)
+![Avsnittet Fält i Mängdningsarbetsytans Definitioner som listar mät- och utrymmesfälten, deras gäller-regler och fältuppsättningarna](screenshots/takeoff-settings-fields.png)
 
 - **Lägg till fält** öppnar redigeraren. **Etikett** är vad Egenskaper
   visar. **Nyckel** är den stabila identifieraren som används av
   mängdscheman och CSV och kan inte ändras efter att fältet skapats.
   **Omfattning** är **Mätning** eller **Utrymme**; utrymmesfält visas i
-  utrymmesformuläret i registret (**Visa → Utrymmen…**).
+  utrymmesformuläret i vyn **Utrymmen**.
 - Välj en **Typ**: text, tal, tal med enhet, ja eller nej, datum, ett av
   alternativen eller flera av alternativen. Ett alternativs id förblir
   stabilt medan dess etikett kan ändras. Talfält kan ange ett lägsta och ett
@@ -1257,8 +1260,8 @@ enumalternativ som används kan inte tas bort. Skapa ett nytt fält när
 befintliga data måste behålla sin typ.
 
 Fältvärden visas inte i markeringstabellen eller i mängdernas CSV/XLSX-
-rapporter. De visas som kolumner i mängdscheman (**Visa → Mängdning**, sedan
-**Nytt mängdschema…**) och i mängdschemats CSV-rundvandring. Se
+rapporter. De visas som kolumner i mängdscheman (arbetsytans **Mängdscheman**,
+sedan **+ Nytt schema…**) och i mängdschemats CSV-rundvandring. Se
 [Kända begränsningar](limitations.md).
 
 ### Fästning
@@ -1278,25 +1281,28 @@ fästavståndet i Inställningar från 2 till 24 skärmpixlar.
 
 ## Rum och utrymmen
 
-Öppna **Visa → Utrymmen…** (`Ctrl+Alt+R`) för att behålla ett register över
-byggnader, våningar, rum och zoner bredvid ritningen. Registret är en
-trädtabell: en byggnad innehåller våningar, och en våning innehåller rum eller
-zoner. Varje rad visar det indragna namnet och rumsnumret, typen, överordnad
-byggnad och våning, arean med sin källa (uppmätt, manuell eller saknad) och
-radåtgärderna. Sökfältet ovanför tabellen filtrerar på namn, rumsnummer eller
-typ och håller byggnaden och våningen för en träff synlig; chippen ovanför
-listan sammanfattar hur många utrymmen som saknar area ännu, hur många
-areamätningar som är markerade och hur många rumsnamn som saknar utrymme.
+Öppna vyn **Utrymmen** i **Mängdningsarbetsytan** (**Visa → Utrymmen…** eller
+`Ctrl+Alt+R`) för att behålla ett register över byggnader, våningar, rum och
+zoner bredvid ritningen. Vyn har ett sökbart utrymmesträd i vänsterpanelen,
+hela utrymmesformuläret i mitten och en detaljinspektör till höger. En byggnad
+innehåller våningar, och en våning innehåller rum eller zoner. Varje rad i
+trädet visar det indragna namnet och rumsnumret, typen, arean med sin källa
+(uppmätt, manuell eller saknad) och radåtgärderna. Sökfältet filtrerar på namn,
+rumsnummer eller typ och håller byggnaden och våningen för en träff synlig;
+utökade och ihopfällda grenar är sessionsdata.
 
-![Utrymmesregister med en byggnad, en våning och två rum, med märken för uppmätt och manuell area](screenshots/spaces.png)
+![Vyn Utrymmen i Mängdningsarbetsytan med en byggnad, en våning och två rum, med märken för uppmätt och manuell area](screenshots/spaces.png)
 
 - **Nytt utrymme** lägger till ett utrymme. Välj **Typ**, **Överordnat**, och
-  sedan det rumsnummer, namn, våning, användning och status som gäller.
-  **Sida** länkar utrymmet till en ritningssida; länken är valfri.
-- **Redigera** ändrar valfritt av dessa värden, inklusive det överordnade.
+  sedan det rumsnummer, namn, våning, användning och status som gäller;
+  **Areakälla** väljer uppmätt eller manuell area. **Sida** länkar utrymmet till
+  en ritningssida; länken är valfri. Anpassade fält med omfattningen Utrymme
+  visas i samma formulär.
+- Redigering ändrar valfritt av dessa värden, inklusive det överordnade.
   Ett utrymme kan inte bli sitt eget överordnade eller hamna under ett av
   sina egna barn.
-- Använd pilknapparna för att ändra ordning på ett utrymme bland dess syskon.
+- Använd **•••**-menyn på en rad för att flytta ett utrymme uppåt eller nedåt
+  bland dess syskon, visa dess kopplade mätning på ritningen eller ta bort det.
 
 ### Areakälla
 
@@ -1316,20 +1322,26 @@ areamätningar som är markerade och hur många rumsnamn som saknar utrymme.
 ### Koppla en mätning
 
 1. Markera en eller flera areamätningar på ritningen.
-2. Öppna **Visa → Utrymmen…** och använd länkåtgärden på utrymmesraden.
-   Hinten under knapparna namnger hur många areamätningar som är markerade.
+2. Öppna vyn **Utrymmen**. I vänsterpanelen använder du utrymmesradens
+   länkåtgärd (**Länka vald mätning till …**) och **Avlänka** för markerade
+   kopplade mätningar; inspektören till höger erbjuder också **Länka mätning…**
+   för att välja en areamätning till det valda utrymmet och en avlänkkontroll
+   bredvid varje kopplad mätning. Varje länk, flytt och avlänkning är ett
+   ångrasteg.
 
 En länk flyttar mätningen in i utrymmet; om du länkar den till ett annat
-utrymme flyttas den igen. Låsta mätningar kan inte kopplas, och endast
-areamätningar kan kopplas. Sökåtgärden på en utrymmesrad markerar den första
-synliga kopplade mätningen och zoomar till den.
+utrymme flyttas den igen. Låsta och dolda mätningar kan inte kopplas, och
+endast areamätningar kan kopplas. Inspektören flaggar en kopplad mätning som är
+dold, låst, utanför mängdning eller saknar sidskala. **Visa på ritningen** i en
+utrymmesrads **•••**-meny markerar den första synliga kopplade mätningen och
+zoomar till den.
 
 ### Skapa rum från rumstexten
 
-Mätningar bär redan ett rumsnamn. **Skapa rum från rumstexten** skapar ett
-uppmätt rum per unikt rumsnamn och rapporterar hur många namn som redan hade
-ett rum. Den länkar aldrig en mätning: länka dem själv så ingen area visas
-utan en avsiktlig åtgärd.
+Mätningar bär redan ett rumsnamn. I **Utrymmen**-panelens vänsterpanel skapar
+**Skapa rum från rumstexten** ett uppmätt rum per unikt rumsnamn och rapporterar
+hur många namn som redan hade ett rum. Den länkar aldrig en mätning: länka dem
+själv så ingen area visas utan en avsiktlig åtgärd.
 
 ### Ta bort ett utrymme
 
@@ -1345,9 +1357,9 @@ sidlänk, vilket rapporteras efter borttagningen.
 
 ### Anpassade fält för utrymmen
 
-Fält som skapats med omfattningen **Utrymme** i **Visa → Mängdning –
-inställningar… → Fält** visas i utrymmesformuläret. Värden sparas med
-utrymmet i ett ångrasteg.
+Fält som skapats med omfattningen **Utrymme** i
+**Mängdningsarbetsyta → Definitioner → Fält** visas i utrymmesformuläret.
+Värden sparas med utrymmet i ett ångrasteg.
 
 ## Verktygslådan
 
@@ -1414,8 +1426,8 @@ fältuppsättning eller urval.
   vägar, medan kontextuella `?` förklarar begrepp på plats. Projektändringar
   är ett ångra-steg per massåtgärd; lokala skrivningar sparas direkt.
 - **Mängdmallar som verktyg.** Verktygslådan har ingen fäst mallkollektion. I
-  **Spara som mall…** (fliken Mängdning eller Mängdningsinställningar →
-  Tabeller) markerar du **Lägg även till som verktyg i Verktygslådan** och
+  **Spara som mall…** (i arbetsytans **Mängdscheman**, under **Fler åtgärder**)
+  markerar du **Lägg även till som verktyg i Verktygslådan** och
   väljer ett kompatibelt set: projektmål erbjuder projektets set, biblioteksmål
   erbjuder datorns set och **Båda** erbjuder båda. Spårningen lagrar mallen i
   målet och lägger till en mallreferensruta (endast id och ägare, ingen kopia av
@@ -1598,8 +1610,8 @@ fältuppsättning eller urval.
 - **Fältuppsättningsverktyg.** En sparad projektfältuppsättning kan ligga i
   vilket eget set som helst som ett fältuppsättningsverktyg i tillämpningsläge
   (ingen separat kategori i verktygsfältet). Spara ett med **Spara som
-  fältuppsättningsverktyg…** på en rad i **Mängdning – inställningar → Fält**
-  eller i fältredigeraren, eller med **Lägg till fältuppsättningsverktyg…** i
+  fältuppsättningsverktyg…** på en rad i **Mängdningsarbetsyta → Definitioner →
+  Fält** eller i fältredigeraren, eller med **Lägg till fältuppsättningsverktyg…** i
   ett sets huvud eller meny: välj projektets fältuppsättning, namnge verktyget,
   välj ett befintligt eget set eller skapa ett nytt och välj **Projektet**,
   **Den här datorn** eller **Båda**. Verktyget lagrar en värdeögonblicksbild av
@@ -1696,78 +1708,156 @@ Ladda själv ned `.svg`-filen, kontrollera licensen och användarrättigheterna 
 
 GridScalr paketerar inte externa bibliotek, har ingen anknytning till eller godkännande från Wikimedia, Wikipedia eller ISO och certifierar inte ISO-efterlevnad eller riktigheten i en tredjepartssymbol. Det inbyggda symbolbiblioteket består av GridScalrs egna tolkningar och är separat från SVG-verktyg. Du ansvarar för att kontrollera att symbolens betydelse, licens och användning passar ditt projekt.
 
-## Mängdningsinställningar
+## Mängdningsarbetsyta
 
-Varje mängdningsinställning finns i ett nav: **Visa → Mängdning –
-inställningar…**, kugghjulet i huvudet på fliken Mängdning, eller den enda
-radlänken **Mängdning – inställningar** i **Projektinställningar →
-Visning**. Navet redigerar projektdata, så det vägras i en session med
-endast visning. Om du öppnar det skrivs ingenting.
+**Mängdningsarbetsytan** (**Visa → Mängdningsarbetsyta**, `Ctrl+Alt+W`) är ett
+helfönsterläge ovanpå ritningen. Det är inte en flyttbar dialog: använd
+**Ritningen** i huvudet för att gå tillbaka. Huvudet visar projektets
+underrubrik, en **Hjälp**-knapp och kugghjulet **Definitioner**; i ett smalare
+fönster även panelknapparna för vänsterpanel och inspektör. Att öppna
+arbetsytan skriver ingenting.
 
-Navet har fyra flikar, och varje begrepp har ett hem:
+Arbetsytan har tre primära vyer — **Mängdscheman**, **Beställning** och
+**Utrymmen** — plus **Definitioner** med tre avsnitt: **Objekt**, **Fält** och
+**Nyckeltal**. Mängdscheman, mallar och placering finns under **Mängdscheman**;
+det finns ingen separat Schema-flik. Varje begrepp har ett hem över samma
+levande projektdata, så en ändring i en vy är ett ångrasteg överallt. Aktiv vy,
+valt mängdschema och rad, filter, sökning, kolumn- och grupperingsöverstyrningar,
+utökade grupper och scrollposition är bara sessionsdata: de återställs när
+projektets identitet ändras och sparas aldrig i projektfilen.
+
+Arbetsytan anpassar sig efter fönstrets bredd. Vid 1440 px och bredare sitter
+vänsterpanel, mitt och inspektör sida vid sida; från 1200 till 1439 px används
+kompakta bredder för panelerna; under 1200 px blir vänsterpanel och inspektör
+överläggspaneler som öppnas från knappar i huvudet, med en skuggridå,
+fokusåtergång och mitten dold för hjälpmedel medan den täcks. Minsta
+appfönster är 1040 × 680 px, och layouten får inte överflöda i sidled vid
+minimifönstret eller vid 1920 × 1080.
+
+De äldre menyvalen leder till samma fönster: **Visa → Mängdning –
+inställningar…** öppnar **Definitioner → Objekt**, **Visa → Beställning…**
+(`Ctrl+Alt+Q`) öppnar **Beställning**, **Visa → Utrymmen…** (`Ctrl+Alt+R`)
+öppnar **Utrymmen** och **Visa → Öppna mängdytan…** öppnar **Mängdscheman**.
+`Ctrl+Alt+S` växlar fortfarande den kompakta dockan i ritningen. Åtgärden
+**Redigera objekt ”…”** i Egenskaper öppnar **Definitioner → Objekt** på
+motsvarande objekt. Länken **Mängdning – inställningar** i
+**Projektinställningar → Visning** och kugghjulet i dockan öppnar **Definitioner
+→ Objekt** utan mål. **Nyckeltal** nås från fliken **Definitioner** i arbetsytan,
+inte via en djuplänk.
+
+Nästlade redigerare är fortsatt de befintliga flyttbara, icke-modala dialogerna
+ovanpå arbetsytan: mängdschemabyggaren, placering/radintervall, CSV-import,
+mallguiden, spara som mall, fältredigeraren, spara fältuppsättningsverktyg och
+objektets inline-redigerare ersätter inte arbetsytan och nollställer inte dess
+valda vy eller rad. När en stängs återgår du till samma tillstånd efter att vyn
+uppdaterats.
+
+I en session med endast visning öppnas arbetsytan läsbar i stället för att
+vägras. Banderollen och en notering i panelen anger orsaken (**Endast visning:
+redigering är avstängd. Välj Ta över för att redigera i banderollen.**).
+Redigeringskontroller är inaktiverade med den orsaken, medan navigering, hjälp,
+sökning, filter, radval och scrollning fortsätter att fungera; skrivskyddade
+exportregler är oförändrade.
+
+### Definitioner
+
+Öppna **Definitioner** från fliken eller kugghjulet och välj ett av tre avsnitt:
 
 - **Objekt** – mätta objekt (kategorier) och räknade objekt (antalstyper) i en
-  grupperad V5-tabell under underrubrikerna **Mätobjekt** och **Räknade
-  objekt** med levande radantal, sökfält och filtret **Alla / Mätt / Räknat**
-  ovanför. Den kompakta tilläggsraden frågar om det nya objektet är mätt
-  eller räknat; raden döljs efter ett lyckat tillägg och **Nytt objekt** öppnar
-  den igen. Projektets standardkategori, spill och avrundning samt enheter
-  ligger i en kompakt rad utan fästning nedanför tilläggsraden.
-  Inställningstabellen visar **Objekt**, **Typ**, **Enhet**, **Standard**,
-  **Används av** och **Åtgärder**; Mängd-arbetsytans objektvy visar samma
-  rader med **Objekt**, **Typ**, **Standard**, **Gäller** och **Åtgärder**.
-  **Redigera** öppnar en kompakt rad med inline-namngivning, valfria spill-
-  och avrundningsöverskrivningar för mätta objekt eller glyfväljaren för
-  räknade objekt; överflödesmenyn innehåller flytta upp och flytta ned för
-  mätta objekt och ta bort för båda typerna. Ett tomt mätt objekt tas bort
-  direkt om det inte är standardkategorin, som frågar efter en ny
-  standardkategori; ett använt frågar vart mätningarna ska flyttas. Ett räknat
-  objekt flyttar sina räkningar till **Övrigt**, med en bekräftelse som namnger
-  antalet när räkningar använder det. Borttagning tar bort definitionen, men
-  befintliga mätningar flyttas till vald kategori och antal till **Övrigt**
-  med sina mängder kvar; kategoriborttagning uppdaterar standardkategorin och
-  sparade markeringsvyer, och båda typerna rensar mängdschemafilter.
-- **Fält** – mät- och utrymmesfälten med deras gäller-regler, plus
-  fältuppsättningarna. Varje fältuppsättningsrad har **Spara som
-  fältuppsättningsverktyg…** för en ögonblicksbild i Verktygslådan, och
-  **Hantera fält…** öppnar samma fältredigerare som inspektören använder.
-- **Schema** – de sparade mängdscheman med **Redigera mängdschema…**,
-  **Duplicera**, **Ta bort** och **Nytt mängdschema…**. Om du öppnar fliken
-  skapas aldrig ett schema.
-- **Nyckeltal** – de fyra nyckeltalen med en omkopplare **Visa nyckeltal**. **Matas av**
-  listar kategorierna som matar Väggar och antalstyperna som matar Dörrar;
-  Rum och Area förklarar att de läser utrymmesregistret. Under dem skapar,
-  visar/döljer och tar **Egna nyckeltal** bort användardefinierade nyckeltal (se
-  [Nyckeltal](#nyckeltal)).
+  kanonisk tabell med sex kolumner: **Objekt**, **Typ**, **Enhet**,
+  **Standard**, **Används av** och **Åtgärder**. De infogade tilläggs- och
+  redigeringsraderna, ordnings- och borttagningsåtgärderna och den redigerbara
+  standardraden för standardkategori, spill, avrundning och projektets enheter
+  delas med resten av arbetsytan. Ett tomt mätt objekt tas bort direkt om det
+  inte är standardkategorin, som frågar efter en ny standardkategori; ett
+  använt frågar vart mätningarna ska flyttas. Ett räknat objekt flyttar sina
+  räkningar till **Övrigt**, med en bekräftelse som namnger antalet när
+  räkningar använder det. Båda behåller befintliga mängder och rensar
+  mängdschemafilter, och kategoriborttagning uppdaterar standardkategorin och
+  sparade markeringsvyer.
+- **Fält** – mät- och utrymmesfälten med deras gäller-regler och
+  fältuppsättningarna. **Hantera fält…** öppnar samma fältredigerare som
+  inspektören använder, och varje fältuppsättningsrad erbjuder **Spara som
+  fältuppsättningsverktyg…** för en ögonblicksbild i Verktygslådan.
+- **Nyckeltal** – de fyra inbyggda nyckeltalen med synlighet och
+  **Matas av**-källor, plus egna nyckeltal (se [Nyckeltal](#nyckeltal)). Arbetsytan
+  upprepar inte KPI-korten: de synliga nyckeltalen visas i ritningens docka,
+  och inställningarna här styr dem direkt.
 
-![Fliken Schema i Mängdning – inställningar med de sparade mängdscheman och åtgärden Nytt mängdschema](screenshots/takeoff-settings-tables.png)
-
-Navet öppnas bredare än de andra inställningsfönstren så att objekttabellen
-med sex kolumner får plats. Både inställningsfliken och Mängd-arbetsytan
-använder den gemensamma V5-tabellen: kolumnerna scrollar i sidled inuti
-tabellen i ett smalare fönster, och **Åtgärder** står alltid sist på varje
-rad i stället för att vara fäst. **Nytt objekt** och tilläggsraden bryter
-ovanför tabellen när det behövs.
-
-Djuplänkar öppnar navet på rätt flik och rad: ett tomt nycktals **Konfigurera**
-öppnar Nyckeltal på det nyckeltalet (Rum och Area öppnar i stället
-utrymmesregistret), och **Redigera objekt ”…”** i Egenskaper öppnar Objekt
-på det objektet. Se [Mängdning och mängdscheman](#mängdning-och-mängdscheman),
-[Räkna](#räkna) och [Anpassade fält](#anpassade-fält).
+Den gemensamma V5-tabellen scrollar kolumner i sidled inuti tabellen i ett
+smalt fönster; **Åtgärder** står alltid sist på varje rad i stället för att
+vara fäst, och **Nytt objekt** och tilläggsraden bryter ovanför tabellen när
+det behövs.
 
 ## Mängdning och mängdscheman
 
-**Visa → Mängdning** (`Ctrl+Alt+S`) öppnar fliken **Mängdning** i
-högerdockan. Fliken sitter bredvid **Egenskaper** och
-**Projektinställningar**; inspektören expanderas när den öppnas. Panelen
-läser projektet live och om du öppnar den skrivs ingenting: ett mängdschema
-skapas endast genom en explicit åtgärd.
+**Visa → Mängdning** (`Ctrl+Alt+S`) växlar den kompakta **Mängdning**-dockan i
+högerdockan, bredvid **Egenskaper** och **Projektinställningar**. Den är en
+skrivskyddad förhandsvisning: nyckeltalen, en väljare för sparade scheman och
+högst de första sex raderna (med noten **Visar … av …** när tabellen fortsätter),
+plus **Öppna arbetsyta** och kugghjulet för Definitioner. Den har inga
+skapa-, placera- eller exportåtgärder och inga filterchips. Dockan läser
+projektet live och att öppna den skriver ingenting: ett mängdschema skapas bara
+genom en uttrycklig åtgärd i arbetsytan. Se
+[Mängdningsarbetsyta](#mängdningsarbetsyta).
 
-![Fliken Mängdning med fyra nyckeltal, ett Rums-mängdschema, filter för sida och utrymme och en live-tabell](screenshots/takeoff-tab.png)
+### Mängdscheman
+
+**Mängdscheman** är mängdschemats hem. Vänsterpanelen listar sparade scheman med
+ett sökfält och **+ Nytt schema…**. Det valda schemat visar sin källmärkning,
+radantal och sidfot; huvudåtgärderna är **Nytt mängdjobb…**, **Redigera
+mängdschema…** och **Placera på ritning…**, och menyn **Fler åtgärder**
+innehåller **Exportera CSV…**, **Importera CSV…**, **Duplicera schema**,
+**Spara som mall…** och **Ta bort schema…**. **Underlag**-raden ovanför vyn
+rapporterar areor som saknar utrymme, rum som saknar area, sidor utan skala och
+rumsnamn utan utrymme; varje antal länkar till vyn eller filtret där det kan
+åtgärdas.
+
+Tabellens verktygsfält, radsökning, **Kolumner** och gruppering är bara
+sessionens överstyrningar av det sparade schemat: **Rensa filter** återställer
+dem till de sparade värdena. Beständiga ändringar sker bara i byggaren
+**Redigera mängdschema…**; celler redigeras inte direkt i rutnätet. Ett schema
+läser en källa (mätningar eller utrymmen).
+
+- **Radens underlag.** Klicka, `Enter` eller `Space` på en rad för att markera
+  den och visa **Radens underlag** i detaljinspektören: källa och
+  kategori-/rum-/utrymmeskontext, ingående mätningar, separata rad- och
+  schemauppsättningar av uteslutningar grupperade efter orsak samt
+  utrymmesarean. Dubbelklicka en rad eller välj **Visa på ritningen** för att
+  navigera till och visa den; en utrymmesrad öppnar sin första synliga kopplade
+  mätning, eller sin sida när ingenting är kopplat.
+- **Radens utrymmeslänk.** För en objektrad som motsvarar exakt en synlig,
+  olåst areamätning erbjuder inspektören **Länka till utrymme…** eller **Byt
+  utrymme…** och **Saknar utrymme** för att avlänka i ett ångrasteg.
+  Grupperade, icke-mätnings-, dolda eller på annat sätt olösliga rader döljer
+  eller inaktiverar åtgärden med orsaken; det befintliga urvalsbaserade
+  länkflödet i [Rum och utrymmen](#rum-och-utrymmen) finns kvar.
+- Tabellen är virtualiserad: ett schema med tusentals rader scrollar utan att
+  rendera varje rad.
+
+### Förhandsvisning och live-tabeller
+
+När projektet saknar sparat schema visar **Mängdscheman** den etiketterade vyn
+**Förhandsgranskning – kan inte placeras**: en rad per mätkategori med
+objektsantal, längd, nettoarea och enhet, och totaler för längd och area.
+Förhandsvisningen kan inte placeras, redigeras eller exporteras som CSV. Den
+erbjuder **Skapa mängdschema**, som lägger till standardmängdschemat, och
+**Skapa mängdschema och placera…**, som lägger till det och öppnar
+placeringsdialogen i samma ångrasteg. Att öppna vyn skapar aldrig ett schema.
+Dockan visar samma inbyggda förhandsvisning utan skapaåtgärderna.
+
+Ett sparat mängdschema visar sina egna kolumner, gruppering, sortering och
+totaler; en total som blandar enheter visas separat för varje enhet, så en
+längd och en area aldrig adderas till ett vilseledande tal. Dolda objekt och
+dolda lager utesluts från varje tabell och nyckeltal, medan låsta objekt ingår.
+Sidfoten noterar dolda objekt och tabellen varnar när den sparade definitionen
+har ogiltiga referenser.
+
+![Mängdschemavyn i Mängdningsarbetsytan med sparade mängdscheman och åtgärder i huvudet](screenshots/takeoff-settings-tables.png)
 
 ### Nyckeltal
 
-De fyra nyckeltalen är **Rum**, **Area**, **Väggar** och **Dörrar**.
+De fyra inbyggda nyckeltalen är **Rum**, **Area**, **Väggar** och **Dörrar**.
 
 - **Rum** räknar utrymmena av typen Rum. **Area** summerar deras härledda
   areor; ett rum utan användbar area namnges i nyckeltalets not och räknas inte
@@ -1776,69 +1866,61 @@ De fyra nyckeltalen är **Rum**, **Area**, **Väggar** och **Dörrar**.
   nyckeltalet Väggar. **Dörrar** summerar delar per objekt för
   räkningsobjekt vars antalstyp matar nyckeltalet Dörrar.
 - Nyckeltalkällor är explicita och härleds aldrig från ett namn. En saknad källa
-  visar 0 med en åtgärd **Konfigurera** i stället för ett felaktigt tal.
-- **Mängdning – inställningar → Nyckeltal → Matas av** bockar för kategorierna
-  som matar Väggar och antalstyperna som matar Dörrar. **Konfigurera** på
-  valfritt nyckeltal öppnar fliken Nyckeltal på det nyckeltalet; **Konfigurera** på nyckeltalet
-  Rum eller Area öppnar utrymmesregistret.
-
-![Fliken Nyckeltal i Mängdning – inställningar med Vägg-kategorin som matar nyckeltalet Väggar och Dörr-antalstypen som matar nyckeltalet Dörrar](screenshots/takeoff-settings-cards.png)
-
+  visar 0 med en not i stället för ett felaktigt tal.
+- **Definitioner → Nyckeltal → Matas av** bockar för kategorierna som matar
+  Väggar och antalstyperna som matar Dörrar; Rum och Area förklarar att de läser
+  **Utrymmen** och erbjuder **Öppna Utrymmen**. Öppna **Definitioner →
+  Nyckeltal** från arbetsytans flik eller kugghjul; dockans nyckeltal är bara
+  visning och har ingen konfigureringsknapp.
 - Dolda objekt och lager utesluts från varje nyckeltal och tabell; låsta objekt
   ingår. Väggmätningar utan sidskala namnges i nyckeltalets not.
 
-**Mängdning – inställningar → Nyckeltal** slår på eller av vart och ett av de fyra
-nyckeltalen. Varje nytt projekt börjar med alla fyra synliga, och varje omkopplare
-är ett ångrasteg.
+![Avsnittet Nyckeltal i Mängdningsarbetsytans Definitioner med Vägg-kategorin som matar nyckeltalet Väggar och Dörr-antalstypen som matar nyckeltalet Dörrar](screenshots/takeoff-settings-cards.png)
 
-**Egna nyckeltal.** Under de fyra nyckeltalen i **Mängdning – inställningar →
-Nyckeltal** (och i mängdarbetsytans vy **Nyckeltal**) skapar **Lägg till nyckeltal**
-ett nyckeltal med egen titel: välj **Typ** – **Kategori**, **Antalstyp**, **Rum**
-eller **Rumsarea** – och för de två första det objekt som nyckeltalet räknar.
-Nyckeltalet visas sedan efter de inbyggda nyckeltalen på fliken Mängdning och i
-arbetsytans Översikt, med egen omkopplare **Visa nyckeltal** och **Ta bort** (ett
-ångrasteg vardera). Talet beräknas alltid från källan – en kategoris
-nettomängd i dess naturenhet, en antalstyps räknade delar, rummens antal i
-registret eller summan av härledda rumsareor – så det kan aldrig skrivas in
-eller skrivas över för hand, och mätningar utanför mängdning räknas aldrig.
-Om källkategorin eller antalstypen senare tas bort visar nyckeltalet 0 med en
-åtgärd **Konfigurera** i stället för ett felaktigt tal. De inbyggda nyckeltalen
-behåller sina fasta titlar och formler; bara deras synlighet och matar-källor
-kan ändras.
+**Definitioner → Nyckeltal** slår på eller av vart och ett av de fyra
+nyckeltalen. Varje nytt projekt börjar med alla fyra synliga, och varje
+omkopplare är ett ångrasteg.
 
-### Live-tabell
+**Egna nyckeltal.** I **Definitioner → Nyckeltal** skapar **Lägg till
+nyckeltal…** ett nyckeltal med egen titel: välj **Typ** – **Kategori**,
+**Antalstyp**, **Rum** eller **Rumsarea** – och för de två första det objekt som
+nyckeltalet räknar. Nyckeltalet visas sedan efter de inbyggda nyckeltalen i
+dockan, med egen omkopplare **Visa nyckeltal** och **Ta bort** (ett ångrasteg
+vardera). Talet beräknas alltid från källan – en kategoris nettomängd i dess
+naturenhet, en antalstyps räknade delar, rummens antal i registret eller summan
+av härledda rumsareor – så det kan aldrig skrivas in eller skrivas över för
+hand, och mätningar utanför mängdning räknas aldrig. Om källkategorin eller
+antalstypen senare tas bort visar nyckeltalet 0 med en not i stället för ett
+felaktigt tal. De inbyggda nyckeltalen behåller sina fasta titlar och formler;
+bara deras synlighet och matar-källor kan ändras.
 
-Under nyckeltalen väljer väljaren **Förhandsgranskning – kan inte placeras**, en
-inbyggd förhandsvisning av de synliga mätningarna, eller ett av projektets
-mängdscheman. När projektet har sparade mängdscheman öppnas fliken på det
-första av dem; om du väljer förhandsvisningen från väljaren visas den
-inbyggda tabellen utan att erbjuda ett annat standardschema.
+![Mängdningsdockan med nyckeltal, en väljare för mängdscheman och en kompakt skrivskyddad förhandsvisningstabell](screenshots/takeoff-tab.png)
 
-- **Förhandsgranskning – kan inte placeras** visar en rad per
-  mätkategori: objektsantalet, längden i projektets längdenhet,
-  nettoarean (tillägg minus avdrag) och radens enhet. Tabellen totaliserar
-  längden och arean. Förhandsvisningen kan inte placeras, redigeras eller
-  exporteras som CSV. I ett projekt utan mängdschema erbjuder den **Skapa
-  mängdschema**, som lägger till standardmängdschemat, och **Skapa
-  mängdschema och placera…**, som lägger till det och öppnar
-  placeringsdialogen i samma ångrasteg. **Nytt mängdschema…** öppnar
-  fortfarande byggaren för ditt eget schema.
-- Ett lagrat mängdschema visar sina egna kolumner, gruppering, sortering
-  och totaler.
-- Chippen **Sida**, **Kategori** och **Utrymme** avgränsar tabellen ovanpå
-  mängdschemats egna filter. **Rensa filter** återställer den fullständiga
-  tabellen.
-- Om du markerar en rad visas mätningen på ritningen. En utrymmesrad öppnar
-  den första synliga kopplade mätningen, eller utrymmets sida när ingenting
-  är kopplat.
-- Tabellen är virtualiserad: ett mängdschema med tusentals rader scrollar
-  utan att rendera varje rad.
+**Spåra en beställningsmängd.** I **Beställning** markerar du en rad för att se
+**Radens underlag** i detaljinspektören: de räknade mätningarna markeras på
+ritningen (bara ett urval – inget skrivs och inget ångrasteg läggs till), och
+spårningen visar uppdelningen för beställningsmängder (brutto − avdrag = netto,
+sedan spill, sedan avrundning uppåt till beställningsmängden) och **Inte
+räknat – varför** grupperat efter orsak: dolt, utanför mängdning, utanför
+aktuella filter, saknad sidskala, klämt avdrag eller ingen källa konfigurerad
+för ett nyckeltal. Gruppen utanför mängdning kan visas i Markeringar eller
+läggas tillbaka i mängdning i ett ångrasteg (låsta objekt hoppas över), och en
+filtrerad grupp erbjuder **Rensa filter**; övriga grupper är bara förklaringar.
+Spårning ändrar aldrig vad som räknas.
 
 ### Börja ett mängdjobb från en mall
 
-**Nytt mängdjobb…** i Mängd-flikens huvud öppnar en guide i två steg. Steg 1 erbjuder tre färdiga mallar (**Dörrar & golv**, **Betong & schakt**, **El & uttag**), dina sparade mallar — märkta **I det här projektet** eller **Mallbiblioteket** — och **Tom start (som idag)**, som stänger guiden utan att ändra något. En projektmall med trasiga referenser markeras med en varning och kan raderas där (ett ångrasteg). Steg 2, **Dina saker**, visar exakt vad mallen kommer att skapa, återanvända eller uppdatera; där projektet redan har samma sak med annat innehåll väljer du **Föredra befintlig** eller **Skapa ny** per konflikt, och Starta förblir inaktiverad tills varje val är gjort. Steget erbjuder också kompakta valfria formulär för ett eget fält, en egen kategori och en egen antalstyp samt huvudkategorins spill, avrundningssteg och tabellbredd — allt valfritt, och ingenting skrivs förrän du trycker **Starta**. Starta tillämpar definitionerna, mängdinställningarna, kortkällorna och starttabellen som ett enda ångrasteg; att tillämpa en mall två gånger skapar inga dubbletter (inbyggda objekt som golvkategorin och dörrantalstypen återanvänds via stabil identitet, aldrig via namn). En mall är ett recept, aldrig ett lås: allt den skapar är vanliga definitioner som du kan döpa om eller ta bort efteråt.
+**Nytt mängdjobb…** i **Mängdscheman**-huvudet öppnar en guide i två steg. Steg 1 erbjuder tre färdiga mallar (**Dörrar & golv**, **Betong & schakt**, **El & uttag**), dina sparade mallar — märkta **I det här projektet** eller **Mallbiblioteket** — och **Tom start (som idag)**, som stänger guiden utan att ändra något. En projektmall med trasiga referenser markeras med en varning och kan raderas där (ett ångrasteg). Steg 2, **Dina saker**, visar exakt vad mallen kommer att skapa, återanvända eller uppdatera; där projektet redan har samma sak med annat innehåll väljer du **Föredra befintlig** eller **Skapa ny** per konflikt, och Starta förblir inaktiverad tills varje val är gjort. Steget erbjuder också kompakta valfria formulär för ett eget fält, en egen kategori och en egen antalstyp samt huvudkategorins spill, avrundningssteg och tabellbredd — allt valfritt, och ingenting skrivs förrän du trycker **Starta**. Starta tillämpar definitionerna, mängdinställningarna, nyckeltalskällorna och starttabellen som ett enda ångrasteg; att tillämpa en mall två gånger skapar inga dubbletter (inbyggda objekt som golvkategorin och dörrantalstypen återanvänds via stabil identitet, aldrig via namn). En mall är ett recept, aldrig ett lås: allt den skapar är vanliga definitioner som du kan döpa om eller ta bort efteråt.
 
-Mallar sparas med **Spara som mall…** på fliken Mängdning och på fliken **Tabeller** i Mängdningsinställningar: en ögonblicksbild av aktuella mängddefinitioner går till det här projektet som standard, med enkel växel till det app-lokala mallbiblioteket på den här datorn eller till båda — en mall med samma namn ersätts bara efter uttrycklig bekräftelse. Markera **Lägg även till som verktyg i Verktygslådan** för att lägga till en referensruta i ett kompatibelt set i samma sparning. Från guiden kan du också exportera en mall som JSON-fil och importera en till biblioteket, så en mall kan färdas mellan datorer utan projektpaket.
+Mallar sparas med **Spara som mall…** under **Fler åtgärder** i
+**Mängdscheman**-huvudet: en ögonblicksbild av aktuella mängddefinitioner går
+till det här projektet som standard, med enkel växel till det app-lokala
+mallbiblioteket på den här datorn eller till båda — en mall med samma namn
+ersätts bara efter uttrycklig bekräftelse. Markera **Lägg även till som verktyg
+i Verktygslådan** för att lägga till en referensruta i ett kompatibelt set i
+samma sparning. Från guiden kan du också exportera en mall som JSON-fil och
+importera en till biblioteket, så en mall kan färdas mellan datorer utan
+projektpaket.
 
 ### Skapa ett mängdschema
 
@@ -1846,22 +1928,22 @@ När ett projekt saknar mängdschema lägger **Skapa mängdschema** i
 förhandsvisningen till **Standard**-mängdschemat. Det använder
 mätkällan med en rad per objekt och kolumnerna **Objekt**, **Antal**,
 **Enhet** och **Värde**, och det har inga filter. Det nya schemat markeras i
-väljaren, så **Placera på ritning…**, **Redigera mängdschema…** och
-**Exportera CSV…** fungerar omedelbart, och **Importera CSV…** följer den
-vanliga regeln en rad per objekt. Att skapa det är ett ångrasteg.
-Standardschemat är ett vanligt mängdschema: byt namn på det, ändra dess
-kolumner, filter, gruppering och totaler i byggaren som vilket annat som
+både dockan och arbetsytan, så **Placera på ritning…**, **Redigera
+mängdschema…** och **Exportera CSV…** fungerar omedelbart, och **Importera
+CSV…** följer den vanliga regeln en rad per objekt. Att skapa det är ett
+ångrasteg. Standardschemat är ett vanligt mängdschema: byt namn på det, ändra
+dess kolumner, filter, gruppering och totaler i byggaren som vilket annat som
 helst.
 
-![Fliken Mängdning med det etiketterade tillståndet Förhandsgranskning – kan inte placeras och båda skapaåtgärderna](screenshots/takeoff-preview.png)
+![Mängdschemavyn i Mängdningsarbetsytan med det etiketterade tillståndet Förhandsgranskning – kan inte placeras och båda skapaåtgärderna](screenshots/takeoff-preview.png)
 
-![Standard-mängdschemat i fliken Mängdning efter skapande, med kolumnerna Objekt, Antal, Enhet och Värde](screenshots/takeoff-standard-table.png)
+![Standard-mängdschemat i Mängdschemavyn efter skapande, med kolumnerna Objekt, Antal, Enhet och Värde](screenshots/takeoff-standard-table.png)
 
 **Skapa mängdschema och placera…** skapar samma schema, markerar det och
 öppnar placeringsdialogen. Om du bekräftar skrivs schemat och placeringen i
 ett ångrasteg, och **Avbryt** skriver ingenting.
 
-**Nytt mängdschema…** öppnar byggaren:
+**+ Nytt schema…** i panelen Mängdscheman öppnar byggaren:
 
 1. **Namnge** mängdschemat och välj **Källa**: mätningar eller utrymmen.
 2. **Rader** är **En rad per objekt** eller **Grupperad**. Grupperad visar
@@ -1914,8 +1996,9 @@ inte gäller för utrymmeskällan namnges som otillämpligt och ignoreras.
 
 ### Placera ett mängdschema på ritningen
 
-Markera ett lagrat mängdschema i mängdschemaväljaren och välj **Placera på
-ritning…** i panelhuvudet. Dialogen frågar efter **Sida**, tabellens
+Markera ett sparat mängdschema i arbetsytans **Mängdscheman** (eller i dockans
+väljare) och välj **Placera på ritning…** i Mängdscheman-huvudet. Dialogen
+frågar efter **Sida**, tabellens
 **Bredd** i millimeter, en valfri **Första rad** och **Antal rader** (eller
 **Alla rader**), och om rubrikraden och totalerna ska visas. Tabellen hamnar
 nära sidans övre vänstra hörn; en andra placering förskjuts så att två
@@ -1983,8 +2066,9 @@ summa. En avdragsarea bidrar med ett negativt värde.
 
 ### Redigera ett mängdschema i Excel (CSV)
 
-Markera ett lagrat mängdschema i mängdschemaväljaren. **Exportera CSV…**
-skriver en UTF-8-fil med en BOM och avgränsaren som matchar appspråket:
+Markera ett sparat mängdschema i arbetsytans **Mängdscheman** och välj
+**Exportera CSV…** under **Fler åtgärder** i huvudet. Filen är UTF-8 med en BOM
+och avgränsaren som matchar appspråket:
 engelska använder komman och punkter, svenska använder semikolon och
 decimalkomman. Första kolumnen är **ID** och andra **Typ** (**item** eller
 **space**); varje synlig mängdschema-kolumn följer som `Label [key]`,
@@ -2673,38 +2757,45 @@ valda läget.
 
 ## Beställning
 
-Öppna **Visa → Beställning…** (`Ctrl/Cmd+Alt+Q`) för att sammanfatta de
-mätningar som för närvarande ingår enligt filtren. Beställning är
-upphandlingsvyn: den tillämpar spill och avrundning på den synliga
-mängdningen och lagrar aldrig en andra kopia av talen. Objekten och deras
-spill, avrundning och delar definieras i **Mängdning – inställningar →
-Objekt**.
+Öppna vyn **Beställning** i **Mängdningsarbetsytan** (**Visa → Beställning…**,
+`Ctrl/Cmd+Alt+Q`, eller fliken **Beställning** i arbetsytan) för att sammanfatta
+de mätningar som för närvarande ingår enligt filtren. Den tidigare fristående
+Beställningsdialogen är avvecklad; det äldre menyvalet och kortkommandot öppnar
+denna vy. Beställning är upphandlingsvyn: den tillämpar spill och avrundning på
+den synliga mängdningen och lagrar aldrig en andra kopia av talen. Objekten och
+deras spill, avrundning och delar definieras i **Mängdningsarbetsyta →
+Definitioner → Objekt**.
 
-Varje rad täcker en kategori, ett rum och en mätningstyp; antalsrader bär
-också antalstypen, så dörrar, fönster och uttag förblir separata. Varje rad
-visar brutto, avdrag, netto, spill, beställningsmängd och objektsantal.
-Kategori- och rumshuvuden ger delsummor, och en totalrad sammanfattar varje
-mätningstyp.
+Vyn har en filterpanel, den levande sammanfattningstabellen med brutto, avdrag,
+netto, spill och beställningsmängd, och en detaljinspektör med den valda radens
+spårning. Varje rad täcker en kategori, ett rum och en mätningstyp; antalsrader
+bär också antalstypen, så dörrar, fönster och uttag förblir separata. Kategori-
+och rumshuvuden ger delsummor, och en totalrad sammanfattar varje mätningstyp.
 
 - Filtrera efter aktuell eller alla sidor, en kategori, en rumssubsträng,
-  eller någon kombination av mätlager.
+  eller någon kombination av mätlager. Filtren gäller bara sessionen och
+  återställs med arbetsytan; inget sparas i projektet.
 - Dolda objekt och dolda lager utesluts som standard och rapporteras i en
   not. Låsta objekt ingår.
-- **Inkludera dolda objekt och lager** räknar dem i live-dialogen.
+- **Inkludera dolda objekt och lager** räknar dem i live-vyn.
 - Areaavdrag dras av endast inom samma kategori och rum. Om ett avdrag
   överstiger sin bruttoarea begränsas nettot till noll och raden visar en
   varning.
 - Längd- och areavärden använder projektenheterna, inklusive yd². Antal
   använder alltid pcs och grupperas efter antalstyp.
 - Mätningar utan skala utesluts och räknas i en not.
+- Mätningar utanför mängdning rapporteras med åtgärden **Visa** som öppnar
+  Markeringarnas lista **Utanför mängdning**; de kan läggas tillbaka i
+  mängdning från Markeringar i ett ångrasteg (låsta objekt hoppas över).
 
 Mängder härleds från de aktuella objekten varje gång data ändras och lagras
-aldrig i projektfilen.
+aldrig i projektfilen. Markera en rad för att se dess uppdelning och ingående
+källor i **Radens underlag**; **Inte räknat – varför** grupperar uteslutningar
+efter orsak.
 
 ### Spill och avrundning
 
-Ange projektstandarder under **Visa → Mängdning – inställningar… →
-Objekt**:
+Ange projektstandarder under **Mängdningsarbetsyta → Definitioner → Objekt**:
 
 - **Spill** är en procent av nettot, från 0 till 100.
 - **Avrundningssteg** styr hur beställningsmängder avrundas uppåt. Ett steg
@@ -2717,13 +2808,13 @@ Objekt**:
 
 ### Exportera mängdrapporter
 
-Använd knapparna **CSV**, **Excel** eller **PDF** i
-Beställningsdialogen, eller **Arkiv → Exportera → Mängder till CSV /
-Mängder till Excel… / Mängdrapport (PDF)**.
+Använd **Exportera CSV…**, **Exportera Excel…** eller **Exportera PDF…** i
+Beställningsvyns huvud, eller **Arkiv → Exportera → Mängder till CSV / Mängder
+till Excel… / Mängdrapport (PDF)**.
 
 Rapporter täcker varje sida och varje kategori, utesluter dolda objekt och
-dolda lager, och inkluderar låsta objekt. Dialogfilter påverkar inte den
-exporterade rapporten. Rapporter genereras på begäran och lagras aldrig i
+dolda lager, och inkluderar låsta objekt. Beställningsvyns filter påverkar inte
+den exporterade rapporten. Rapporter genereras på begäran och lagras aldrig i
 projektfilen.
 
 - CSV är UTF-8 med BOM och CRLF-radbrytningar. Som standard följer
@@ -2989,6 +3080,11 @@ statusraden säger **Endast visning**, och inget kommando ändrar projektet:
   sidindex i projektet.
 - Export, paket och **Arkiv → Spara en kopia…** fortsätter att fungera. En
   vanlig Spara och Spara som vägras.
+- **Mängdningsarbetsytan** öppnas läsbar i en session med endast visning: varje
+  vy och rad kan navigeras, sökas och filtreras och hjälpen är tillgänglig,
+  medan redigeringskontroller är inaktiverade med orsaken för endast visning
+  och Beställnings-exporter följer de vanliga skrivskyddade reglerna. Även
+  dockans förhandsvisning förblir läsbar.
 - Rit- och mätverktyg, inline-redigerare, dragning, storleksändring,
   rotation, vertexredigeringar, bulkredigeringar, objektkommandon,
   lager- och kategoriändringar, sidändringar, egenskapsfält, ta bort och
@@ -3274,17 +3370,19 @@ Dialogen använder samma kategorimeny som Inställningar:
   areaetiketter visar `P 14,48 m` i stället för `Omkrets 14,48 m`;
   enskilda mätningar kan överskrida etikettstorleken i Egenskaper.
 - **Visning** – visa rutnätsöverlägg, visa skalreferens, fäst till geometri,
-  fästavstånd och en länkrad **Mängdning – inställningar**. Fästningen träffar
+  fästavstånd och en länkrad **Mängdning – inställningar** som öppnar
+  **Mängdningsarbetsytan** på **Definitioner → Objekt**. Fästningen träffar
   hörn, ändpunkter, mittpunkter och skärningar inom det valda avståndet i
   skärmpixlar. Popopen **Arbetsyta** i kontextraden ger snabb åtkomst till
   samma enheter och guider.
 - **Stämplar** – projektets egna stämpelförinställningar, plus **Läs in
   appens standardvärden i projektet** för att kopiera inställningslistan.
 
-Mängdningsdata finns i **Visa → Mängdning – inställningar…** (`Objekt`,
-`Fält`, `Schema`, `Kort`): standardkategorin, spillprocenten,
-avrundningssteget, mätta och räknade objekt, anpassade fält och
-fältuppsättningar, sparade mängdscheman och kortens synlighet/källor.
+Mängdningsdata finns i **Mängdningsarbetsytan**: **Definitioner** innehåller
+**Objekt** (standardkategori, spillprocent, avrundningssteg, mätta och räknade
+objekt), **Fält** (anpassade fält och fältuppsättningar) och **Nyckeltal**
+(synlighet och källor); **Mängdscheman** innehåller sparade mängdscheman, mallar
+och placering.
 
 Projektinställningar lagras i `.gridscalr`-filen och kan ångras medan
 projektet är öppet. Inställningar, panelutformning, lagerfärger och
@@ -3387,13 +3485,13 @@ sammanfattningsroll. Migreringen schema 27 → 28 lägger endast till tomma
 arrayer och de fyra standard sammanfattningskorten: den gör inte om
 befintlig rumstext till utrymmen, tilldelar inga sammanfattningsroller och
 ger inga objekt anpassade värden. Fältredigeraren, avsnittet **Fält** i
-Egenskaper, utrymmesregistret, mängdschemabyggaren, fliken Mängdning och den
-placerade tabellen levererades med Drift Slice 1; en placerad tabell ritas
-från sin definition vid renderingstid och ingenting kopieras på objektet.
-CSV-rundvandringen för scheman levererades med samma avsnitt; XLSX och
-CSV-import för andra projektdata förblir utanför det. Schema 28 är därför
-formatet som 1.0 levererar; 1.0 självt förblir uppskjutet tills
-släppkvalitetsporten är uppfylld. Schema 29 lade till sparade mängdmallar och
+Egenskaper, utrymmesregistret, mängdschemabyggaren, mängdningsdockan/arbetsytan
+och den placerade tabellen levererades med Drift Slice 1 och senare delar; en
+placerad tabell ritas från sin definition vid renderingstid och ingenting
+kopieras på objektet. CSV-rundvandringen för scheman levererades med samma
+avsnitt; XLSX och CSV-import för andra projektdata förblir utanför det. Schema
+28 var därför formatet som 1.0.0 levererades på; 1.1.0 följde på samma schema
+utan migrering, och den enhetliga Mängdningsarbetsytan ändrar inget schema. Schema 29 lade till sparade mängdmallar och
 flaggan för att utesluta objekt från mängdning. Schema 30 lägger till det
 valfria projektets verktygslåda och `dynamicText` utan att migreringen skapar
 något innehåll. Schema 32 lägger till lokal `clipPath`-data i den
@@ -3421,8 +3519,9 @@ Den fullständiga listan finns i **Hjälp → Kortkommandon** och i
 - `Ctrl/Cmd+L` öppnar eller stänger markeringslistan.
 - `Ctrl/Cmd+Alt+T` öppnar eller stänger Verktygslådan; `Esc` avbryter ett
   aktiverat verktyg eller stänger panelen.
-- `Ctrl/Cmd+Alt+S` öppnar fliken Mängdning, och `Ctrl/Cmd+Alt+Q` öppnar
-  Beställning.
+- `Ctrl/Cmd+Alt+S` växlar Mängdningsdockan, `Ctrl/Cmd+Alt+W` öppnar
+  Mängdningsarbetsytan, `Ctrl/Cmd+Alt+Q` öppnar vyn Beställning och
+  `Ctrl/Cmd+Alt+R` öppnar Utrymmen.
 - `PageUp` / `PageDown` byter sida.
 - `Space` + drag panorera temporärt.
 

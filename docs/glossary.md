@@ -7,10 +7,12 @@ stable identifier in the project file; only the displayed text is translated.
 | English | Swedish | Notes |
 | --- | --- | --- |
 | takeoff | mängdning | The act of measuring drawings to produce procurement quantities. |
+| Takeoff workspace | Mängdningsarbetsyta | The full-window takeoff mode with **Schedules**, **Order**, **Spaces** and **Definitions** (Mängdscheman, Beställning, Utrymmen, Definitioner); opened by **View → Takeoff workspace** (`Ctrl+Alt+W`). |
+| Definitions | Definitioner | The workspace area for **Objects**, **Fields** and **Key figures** (Objekt, Fält, Nyckeltal); there is no separate Schema tab. |
 | takeoff table | mängdschema | A saved definition of columns, filters, grouping, sorting and totals that can be placed on a drawing. |
-| card | kort | One of four fixed KPIs in the Takeoff tab; a card counts only what its sources feed it. |
+| card | kort | One of the four built-in (or custom) key figures shown in the Takeoff dock; a card counts only what its sources feed it. |
 | card source | kortkälla | The category or count type a Walls or Doors card reads. |
-| order | beställning | The procurement view with waste, rounding and export (**View → Order…**). |
+| order | beställning | The procurement view with waste, rounding and export in the workspace **Order** view (**View → Order…** or `Ctrl+Alt+Q`). |
 | markup | markering | Any measurement, drawing or symbol placed on a drawing. |
 | layer | lager | A measurement or drawing layer. Layers are never mixed. |
 | quantity | mängd | A calculated length, area, volume, count, angle or slope. |
@@ -38,7 +40,9 @@ stable identifier in the project file; only the displayed text is translated.
 | report logo | rapportlogotyp | Optional image embedded in the project and shown on the report. |
 | custom field | anpassat fält | A project-defined typed value on a measurement or a space. |
 | space | utrymme | A building, floor, room or zone in the space register. |
-| space register | utrymmesregister | The space tree opened from **View → Spaces…** (`Utrymmen…`). |
+| space register | utrymmesregister | The space tree in the workspace **Spaces** view (**View → Spaces…**, `Utrymmen…`). |
+| Row basis | Radens underlag | The workspace inspector's derived explanation of a selected row: included sources, exclusions and totals. |
+| Basis | Underlag | The readiness strip in **Schedules** that counts missing spaces, areas, room names and page scales with links to where they can be fixed. |
 | measured area | mätt area | A space area derived from its linked area measurements; never stored. |
 | manual area | manuell area | The explicit `areaM2`, used only while no measurement is linked. |
 

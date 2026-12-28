@@ -31,7 +31,7 @@ src/
   app/diagnosticsFlows.ts diagnostics text, copy and report flow
   app/recoveryHost.ts   session-recovery host wiring for autosave, leases and banners
   features/              feature modules; see docs/adr/0001-feature-modules.md
-  features/countTypes/index.ts public surface for the counted-object rows of the Takeoff settings hub
+  features/countTypes/index.ts public surface for the counted-object rows of the workspace Definitions Objects view
   features/countTypes/ui.ts counted-object V5 rows: rename, glyph, usage, compact edit row and delete request
   features/projectPackage/model.ts package manifest validation, safe archive names and portable project paths
   features/projectPackage/controller.ts package creation and open-package flows, checksums and progress
@@ -269,6 +269,14 @@ src/
   styles/reference.css   reference page navigation and follow-primary control
   styles/status.css      status, storage and welcome details
   styles/responsive.css  laptop widths and high OS scaling
+  styles/takeoff-workspace.css full-window Takeoff workspace shell, header, tabs and panels
+  styles/takeoff-workspace-views.css Schedules, Order and Spaces view layouts
+  styles/takeoff-workspace-order.css Beställning table and controls
+  styles/takeoff-workspace-order-inspector.css Beställning trace and inspector details
+  styles/takeoff-workspace-definitions.css Definitions Objekt, Fält and Nyckeltal layouts
+  styles/takeoff-workspace-cards.css key-figure cards and sources
+  styles/takeoff-workspace-inspector.css shared workspace inspector details
+  styles/takeoff-workspace-responsive.css 1200–1439 compact rails and <1200 overlay drawers
   ui/contextBar.ts       tool-specific context bar, drawing target layer and measurement summary
   ui/editSafeRender.ts   shell render scheduling: background deferral, focus restore and render coalescing
   ui/editFieldSnapshot.ts focused-field snapshot, rebuild match and value/caret/scroll restore
@@ -469,17 +477,18 @@ src/
   canvas/selectionGhostDraft.ts canvas composition and copy-template ghost outline rendering
   styles/toolChestSelections.css selection tile preview, save dialog and inspector action styles
   features/layerTree/ layer tree view rows, inherited state, drag/keyboard nesting, subtree duplicate and delete plan, page-removal keep rules
-  features/spaces/ space register dialog, space tree, derived room area, measurement links and room-from-text creation
+  features/spaces/ shared space model, derived room area, links, room-from-text creation and form/read-only builders mounted by the workspace Spaces view
   features/spaces/model/area.ts pure derived area from visible linked area measurements
-  features/takeoffTemplates/ template snapshot builder, pure apply plan and execution, factory catalogue, wizard and save-as-template UI (schema 29)
   features/spaces/model/tree.ts tree order, subtree ids, reparent rules and sibling moves
+  features/spaces/model/links.ts link/unlink validation, selection-driven rules and hidden/locked/excluded reasons
   features/spaces/model/mutations.ts create, update, delete, link and unlink as caller-owned undo steps
   features/spaces/model/roomText.ts explicit room creation from existing room text
-  features/spaces/ui/dialog.ts V5 register window, section head/toolbar, selection-driven link/unlink, reveal scroll/focus and form state
-  features/spaces/ui/form.ts space editor with space-scope custom fields
-  features/spaces/ui/list.ts register table controller, search filtering, inline delete confirmation and sibling moves
-  features/spaces/ui/row.ts register row cells, tree indentation, path breadcrumb, source pills and row actions
-  features/schedules/index.ts public surface for the schedule engine, cards and the Takeoff tab
+  features/spaces/model/suggestion.ts room-text suggestion and overlap rules
+  features/spaces/ui/form.ts production space form with typed space-scope custom fields
+  features/spaces/ui/row.ts shared space-kind labels for the workspace tree and form
+  features/spaces/ui/readOnly.ts, messages.ts, registerActions.ts and suggestion.ts shared view-only, message, action and suggestion-chip helpers
+  features/takeoffTemplates/ template snapshot builder, pure apply plan and execution, factory catalogue, wizard and save-as-template UI (schema 29)
+  features/schedules/index.ts public surface for the schedule engine, cards, CSV round-trip and workspace Schedules/dock providers
   features/schedules/layout.ts shared canvas/PDF placed-table layout: fit, rows, cells, rules and background bands
   features/schedules/layoutStyle.ts placed-table band roles, `--table-*` token resolution and the readable-ink fallback
   features/schedules/model/fields.ts built-in and custom `<field>` references, column resolution and default columns
@@ -491,30 +500,32 @@ src/
   features/schedules/sources/measurements.ts measurement rows from visible items with the existing quantity rules
   features/schedules/sources/spaces.ts space rows reusing the derived area from features/spaces
   features/schedules/summary.ts four KPI cards from summaryRole and the built-in category table
-  features/schedules/ui/panel.ts right-dock Takeoff tab with cards, chips, picker and empty state
-  features/schedules/ui/panelNotice.ts labelled no-table preview, standard-table actions and the disabled reason
+  features/schedules/ui/panel.ts compact read-only right-dock Takeoff preview with cards, picker, six-row preview built from tableParts and the shared empty state
+  features/schedules/ui/panelNotice.ts shared read-only empty state for takeoff tables (no create actions)
   features/schedules/ui/placement.ts placement options, create and create-and-place in one undo step
   features/schedules/ui/builder.ts takeoff table builder with a live 20-row preview and one-undo save
   features/schedules/ui/builderActions.ts Save/Duplicate/Delete header actions and the target-revalidating delete confirmation
-  features/schedules/ui/panelTable.ts virtualised live table and the pure row window
-  features/takeoffSettings/index.ts public surface of the Takeoff settings hub; also exports the four shared section builders the takeoff workspace mounts as lenses
-  features/takeoffDialog/index.ts public surface of the unified takeoff workspace dialog
-  features/takeoffDialog/model.ts pure lens order, card-focus and waste-entry rules
-  features/takeoffDialog/ui/dialog.ts movable Mängd shell, lens navigation, deep-link focus and the live overview subscription
-  features/takeoffDialog/ui/lenses.ts lens mounts over the hub sections and the quantities panel, with section-level view-only disabling
-  features/takeoffDialog/ui/overview.ts KPI cards, order headline numbers, outside-takeoff notice and deep links
-  features/takeoffDialog/ui/trace.ts trace region: session selection of counted sources, breakdown line and per-group actions
+  features/schedules/ui/panelTable.ts virtualised live schedule table and pure row window used by the workspace Schedules view (not the dock preview)
+  features/schedules/ui/tableParts.ts shared table caption, head, row and group-row renderers used by the dock preview, builder preview and virtualised Schedules table
+  features/takeoffWorkspace/index.ts public surface of the full-window unified Takeoff workspace (Mängdscheman, Beställning, Utrymmen and Definitions; no Schema tab)
+  features/takeoffWorkspace/model/ navigation, alias and legacy-target mapping; session state and project identity reset; Definitioner Objects/Fields/Key figures filters and selection; readiness, Row basis and row space-link selectors; Order trace and Spaces tree/inspector models
+  features/takeoffWorkspace/host.ts app-shell mount, open/close wiring and focus/refresh hooks for the workspace
+  features/takeoffWorkspace/controller*.ts shell controller, view-only gating, deep-link focus, schedule/Order/Spaces/Definitions state, one-mutation link/unlink and nested-dialog return wiring
+  features/takeoffWorkspace/ui/workspace.ts, workspaceHeader.ts, tabs.ts, workspaceDrawers.ts, readiness.ts, help.ts and focus.ts full-window shell, tabs, Help, Definitions gear, Basis readiness strip, responsive drawers and focus restoration
+  features/takeoffWorkspace/ui/schedules.ts, schedulesRail.ts, schedulesChrome.ts, schedulesActions.ts, schedulesColumns.ts, schedulesInspector.ts, underlag*.ts and spaceLinkPicker.ts Schedules host, rail, session toolbar/filters/columns, actions, Row basis inspector and row space-link picker
+  features/takeoffWorkspace/ui/schedulesPreview.ts workspace labelled Preview – cannot be placed notice, built-in category preview table and standard-table create actions
+  features/takeoffWorkspace/ui/order*.ts Beställning host, inspector and trace actions over the existing quantities engine, exports and filters
+  features/takeoffWorkspace/ui/spaces*.ts, spacesRail.ts, spacesTreeRow.ts and spacesInspector*.ts Spaces tree, full production form, link picker and delete/confirm state
+  features/takeoffWorkspace/ui/definitioner*.ts and cardVisibility.ts Definitioner Objekt, Fält and Nyckeltal sections over the shared builders, filters and inspector
+  features/takeoffSettings/index.ts shared public surface for Objects/defaults builders and key-figure feed models mounted by the workspace Definitions view
   features/takeoffSettings/model.ts pure card feeds, applies-to labels and effective waste and rounding
-  features/takeoffSettings/ui/dialog.ts four-tab hub window and the deep-link target
   features/takeoffSettings/ui/objects.ts shared V5 Objects view, add form and deep-link focus
+  features/takeoffSettings/ui/objectWorkspace.ts workspace Objects section layout, heading and inspector wiring
   features/takeoffSettings/ui/objectHeader.ts shared V5 Objects head, search placement, New object and add row
   features/takeoffSettings/ui/categoryRows.ts measured-object V5 rows with compact edit row and overflow actions
   features/takeoffSettings/ui/objectDelete.ts object delete confirmations and target revalidation
   features/takeoffSettings/ui/objectDefaults.ts compact project-defaults strip (default category, waste, rounding, units)
   features/takeoffSettings/ui/groupRow.ts Objects group subhead with live count pill and help trigger
-  features/takeoffSettings/ui/fields.ts field and field-set list with the editor entry
-  features/takeoffSettings/ui/tables.ts saved table list, builder entry, duplicate and delete
-  features/takeoffSettings/ui/cards.ts four cards, visibility and Fed by lists
   features/dialogHost/index.ts public surface of the movable, non-modal dialog window host
   features/dialogHost/model.ts pure stacking order, viewport clamping and destructive-target revalidation
   features/dialogHost/controller.ts dialog stack, header drag, focus return and Escape routing
@@ -528,8 +539,8 @@ src/
   features/transientOverlay/index.ts public surface of the flyout, menu and popover registry
   features/transientOverlay/model.ts pure monotonic transient order above the dialog band
   features/transientOverlay/controller.ts one Escape route and z-index assignment for every transient surface
-  app/summaryFlow.ts     Ctrl+Alt+S and the View → Takeoff action
-  app/altShortcuts.ts    Ctrl+Alt+W/Q/R workspace and window shortcuts
+  app/summaryFlow.ts     Ctrl+Alt+S dock toggle and the View → Takeoff action
+  app/altShortcuts.ts    Ctrl+Alt+W/Q/R workspace, Order, Spaces and window shortcuts
   io/platform.ts         Tauri/browser file I/O, dialogs, recents, SHA-256 entry point
   io/platformError.ts    Rust command error codes to localized messages
   io/writeGuard.ts       conservative source-path matching for every save and export
@@ -670,8 +681,9 @@ module exposes `index.ts` and separates pure model, controller, UI and IO
 core files; the feature directories are the authoritative list on disk. Newer
 modules beyond the original map include `fields/`, `spaces/`, `schedules/`
 (model, sources, summary, layout, builder, panel), `takeoffTemplates/`,
-`takeoffSettings/` (objects, fields, tables, cards, custom key figures),
-`takeoffDialog/`, `quantities/`, `toolChest/` (project + IndexedDB homes, resources,
+`takeoffWorkspace/` (full-window Schedules, Order, Spaces, Definitions and
+responsive drawers), `takeoffSettings/` (shared Objects/defaults builders and
+key-figure feed model), `quantities/`, `toolChest/` (project + IndexedDB homes, resources,
 storage budget, thumbnails, exchange v1/v2, image/SVG/field-set/selection/rawSvg
 tools, subgroup manager), `dialogHost/`, `transientOverlay/`, `helpTip/`,
 `shareByEmail/`, `printSheet/`, `projectPackage/`, `projectImport/`,
@@ -695,9 +707,9 @@ The data-integrity work is accepted and progressively implemented. The source
 map above describes the current schema 34 code. Schema 28 is the first drift
 slice: custom field definitions, field sets, spaces, schedules, schedule
 placements and card visibility settings are stored and validated. Their editors,
-the Takeoff tab, the Takeoff settings hub, table rendering, the CSV round-trip
-and PDF table export shipped in 0.29.0 and the Takeoff UI effort; 1.0 remains
-deferred.
+the Takeoff dock and unified Takeoff workspace, table rendering, the CSV round-trip
+and PDF table export shipped from 0.29.0 onward; 1.0 shipped on schema 28 and the
+workspace adds no schema change.
 
 - [ADR 0010](adr/0010-project-file-integrity.md): conditional project writes,
   conflict copies, scoped autosave and advisory lock leases.
