@@ -77,7 +77,7 @@
         "name": "Bruttoarea och nettoarea: skillnaden och avdraget",
         "url": "https://majorjohndoe.github.io/gridscalr/sv/guider/bruttoarea-nettoarea/",
         "inLanguage": "sv",
-        "dateModified": "2026-11-24",
+        "dateModified": "2026-12-28",
         "isPartOf": {
           "@type": "WebSite",
           "name": "GridScalr",
@@ -197,7 +197,7 @@
             avdrag, och den ska vara medveten.
           </p>
           <p class="guide-meta">
-            Uppdaterad 24 november 2026 · 5 min läsning · Granskad mot GridScalr 0.32.0
+            Uppdaterad 28 december 2026 · 5 min läsning
           </p>
         </div>
       </section>
@@ -267,10 +267,11 @@
           </p>
           <h2 id="to-order">Från netto till beställning</h2>
           <p>
-            Beställningsdialogen läser objekten, inte ett separat kalkylark. Varje rad visar brutto,
-            avdrag, netto, spill och beställningsmängd för en kategori, ett rum och en mättyp.
-            Spillet räknas på nettot, aldrig på bruttot, eftersom material köps för den yta som
-            faktiskt ska täckas.
+            Vyn <b>Beställning</b> i <b>Mängdningsarbetsytan</b> läser objekten, inte ett separat
+            kalkylark. Varje rad visar brutto, avdrag, netto, spill och beställningsmängd för en
+            kategori, ett rum och en mättyp. Spillet räknas på nettot, aldrig på bruttot, eftersom
+            material köps för den yta som faktiskt ska täckas; spill och avrundning ställs in i
+            <b>Definitioner → Objekt</b>.
           </p>
           <p>
             Dolda objekt och dolda lager utesluts från beräkningen, medan låsta men synliga objekt
@@ -283,17 +284,22 @@
               class="shot-link"
               href="{{ROOT}}screenshots/site/sv/order.webp"
               data-lightbox
-              aria-label="Klicka för full storlek: "
+              aria-label="Klicka för full storlek: Vyn Beställning visar brutto, avdrag, netto, spill och beställningsmängd per rad; här har lagerytan inget avdrag."
             >
               <img
                 src="{{ROOT}}screenshots/site/sv/order.webp"
                 width="1920"
                 height="1080"
                 loading="lazy"
-                alt="Beställningsdialogen visar brutto, avdrag, netto, spill och beställningsmängd per rad; här har lagerytan inget avdrag."
+                alt="Vyn Beställning i GridScalrs Mängdningsarbetsyta visar brutto, avdrag, netto, spill och beställningsmängd per rad; här har lagerytan inget avdrag."
               />
             </a>
-            <figcaption><span></span></figcaption>
+            <figcaption>
+              <span
+                >Vyn Beställning visar brutto, avdrag, netto, spill och beställningsmängd per rad;
+                här har lagerytan inget avdrag.</span
+              >
+            </figcaption>
           </figure>
           <h2 id="check">Kontrollera före export</h2>
           <p>
@@ -303,9 +309,9 @@
             behöver dem.
           </p>
           <p>
-            Mängdschemat och PDF-rapporten läser samma rader som beställningsdialogen. Ser talen fel
-            ut på ett ställe är de fel överallt, och det är poängen: det finns en källa och ingen
-            andra kopia att stämma av.
+            Vyn <b>Mängdscheman</b>, vyn <b>Beställning</b> och PDF-rapporten läser samma rader. Ser
+            talen fel ut på ett ställe är de fel överallt, och det är poängen: det finns en källa
+            och ingen andra kopia att stämma av.
           </p>
           <figure class="big-shot">
             <div class="big-shot-bar"><span>Kontrollera före export</span></div>
@@ -313,17 +319,19 @@
               class="shot-link"
               href="{{ROOT}}screenshots/site/sv/table.webp"
               data-lightbox
-              aria-label="Klicka för full storlek: "
+              aria-label="Klicka för full storlek: Vyn Mängdscheman grupperar de uppmätta objekten per kategori."
             >
               <img
                 src="{{ROOT}}screenshots/site/sv/table.webp"
                 width="1920"
                 height="1080"
                 loading="lazy"
-                alt="Schemat grupperar de uppmätta objekten per kategori, bredvid planen."
+                alt="Vyn Mängdscheman i GridScalrs Mängdningsarbetsyta grupperar de uppmätta objekten per kategori."
               />
             </a>
-            <figcaption><span></span></figcaption>
+            <figcaption>
+              <span>Vyn Mängdscheman grupperar de uppmätta objekten per kategori.</span>
+            </figcaption>
           </figure>
 
           <h2 id="mistakes">Vanliga fel</h2>
@@ -387,8 +395,8 @@
             <p class="eyebrow">Prova själv</p>
             <h2>Jämför brutto och netto i demot</h2>
             <p>
-              Demoprojektet har en uppmätt lageryta och ett separat avdrag, så beställningsdialogen
-              går att kontrollera rad för rad.
+              Demoprojektet har en uppmätt lageryta och ett separat avdrag, så vyn Beställning går
+              att kontrollera rad för rad.
             </p>
           </div>
           <div class="actions">

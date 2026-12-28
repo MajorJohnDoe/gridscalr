@@ -74,7 +74,7 @@
         "name": "Rumsarea: uppmätt, manuell och kopplad",
         "url": "https://majorjohndoe.github.io/gridscalr/sv/guider/rumsarea/",
         "inLanguage": "sv",
-        "dateModified": "2026-11-24",
+        "dateModified": "2026-12-28",
         "isPartOf": {
           "@type": "WebSite",
           "name": "GridScalr",
@@ -123,7 +123,7 @@
           },
           {
             "@type": "Question",
-            "name": "Vad betyder Saknas?",
+            "name": "Vad betyder Saknar yta?",
             "acceptedAnswer": {
               "@type": "Answer",
               "text": "Rummet har ingen användbar area: inget är kopplat, eller en kopplad mätning saknar skala. GridScalr visar varningen i stället för en halv summa."
@@ -190,7 +190,7 @@
             granskningsbar.
           </p>
           <p class="guide-meta">
-            Uppdaterad 24 november 2026 · 5 min läsning · Granskad mot GridScalr 0.32.0
+            Uppdaterad 28 december 2026 · 5 min läsning
           </p>
         </div>
       </section>
@@ -212,19 +212,25 @@
           <div class="answer-box">
             <h2>Kort svar</h2>
             <p>
-              Rita rummet som en areamätning, öppna Visa → Utrymmen… och koppla mätningen till
-              rummet. Ett uppmätt rum summerar sina synliga kopplade areor minus avdrag, medan ett
-              manuellt värde bara är en reserv. Ett rum utan användbar area visar Saknas i stället
-              för en halv summa.
+              Rita rummet som en areamätning, öppna vyn <b>Utrymmen</b> i
+              <b>Mängdningsarbetsytan</b> (<b>Visa → Utrymmen…</b>, <code>Ctrl+Alt+R</code>) och
+              koppla mätningen till rummet. Ett uppmätt rum summerar sina synliga kopplade areor
+              minus avdrag, medan ett manuellt värde bara är en reserv. Ett rum utan användbar area
+              visar Saknar yta i stället för en halv summa.
             </p>
           </div>
 
           <h2 id="register">Bygg registret först</h2>
           <p>
-            Utrymmesregistret på <b>Visa → Utrymmen…</b> är ett träd: en byggnad innehåller
-            våningar, och en våning innehåller rum eller zoner. Varje rum har rumsnummer, namn,
-            våning, användning och status och kan kopplas till en ritningssida. Strukturen är det
-            som gör att areor kan läsas per våning och byggnad i stället för som en platt lista.
+            Utrymmesregistret är vyn <b>Utrymmen</b> i <b>Mängdningsarbetsytan</b> (<b
+              >Visa → Utrymmen…</b
+            >, <code>Ctrl+Alt+R</code>, eller fliken <b>Utrymmen</b>). Ett sökbart träd sitter i
+            vänsterpanelen, hela utrymmesformuläret i mitten och en detaljinspektör till höger: en
+            byggnad innehåller våningar, och en våning innehåller rum eller zoner. Varje rum har
+            rumsnummer, namn, våning, användning och status och kan kopplas till en ritningssida.
+            Formuläret registrerar också typ, areakälla och typade anpassade fält definierade i
+            <b>Definitioner → Fält</b>. Strukturen är det som gör att areor kan läsas per våning och
+            byggnad i stället för som en platt lista.
           </p>
           <p>
             <b>Skapa rum från rumstexten</b> utgår från rumsnamnen som redan finns på mätningarna.
@@ -237,17 +243,22 @@
               class="shot-link"
               href="{{ROOT}}screenshots/site/sv/spaces.webp"
               data-lightbox
-              aria-label="Klicka för full storlek: "
+              aria-label="Klicka för full storlek: Vyn Utrymmen i Mängdningsarbetsytan visar formuläret Kontor med en manuell area på 24,5 m² och trädet med det uppmätta lagret på 484 m²."
             >
               <img
                 src="{{ROOT}}screenshots/site/sv/spaces.webp"
                 width="1920"
                 height="1080"
                 loading="lazy"
-                alt="Utrymmesregistret visar en saknad area på en våning och en uppmätt lagerlokal på 484 m² bredvid ett manuellt kontor på 24,5 m²."
+                alt="Vyn Utrymmen i GridScalrs Mängdningsarbetsyta visar formuläret Kontor med en manuell area på 24,5 m² och trädet med det uppmätta lagret på 484 m²."
               />
             </a>
-            <figcaption><span></span></figcaption>
+            <figcaption>
+              <span
+                >Utrymmesregistret är vyn Utrymmen i Mängdningsarbetsytan, med trädet, hela
+                utrymmesformuläret och inspektören för kopplade mätningar.</span
+              >
+            </figcaption>
           </figure>
           <h2 id="measured-manual">Uppmätt eller manuell area</h2>
           <p>
@@ -263,23 +274,24 @@
           </p>
           <h2 id="link">Koppla mätningarna</h2>
           <p>
-            Markera en eller flera areamätningar på ritningen, öppna <b>Visa → Utrymmen…</b> och
-            använd kopplingsåtgärden på rumsraden. Hjälptexten under knapparna anger hur många
-            areamätningar som är markerade. Bara areamätningar kan kopplas, och en låst mätning kan
-            inte kopplas.
+            Markera en eller flera areamätningar på ritningen, öppna vyn <b>Utrymmen</b> (eller
+            <b>Visa → Utrymmen…</b>) och använd länkåtgärden på rumsraden; inspektören erbjuder
+            också <b>Länka mätning…</b> för att välja en areamätning till det valda utrymmet och en
+            avlänkkontroll bredvid varje kopplad mätning. Bara areamätningar kan kopplas, och en
+            låst mätning kan inte kopplas. Varje koppling, flytt och avlänkning är ett ångrasteg.
           </p>
           <p>
             En koppling flyttar mätningen till rummet; kopplas den till ett annat rum flyttas den
-            igen. Sökåtgärden på en rumsrad markerar den första synliga kopplade mätningen och
-            zoomar till den, vilket är snabbaste sättet att kontrollera att rätt polygon hör till
-            rätt rum.
+            igen. Radens <b>Fler åtgärder</b>-meny erbjuder <b>Visa på ritningen</b> för en synlig
+            kopplad mätning, vilket markerar den och zoomar till ritningen; inspektören erbjuder
+            också <b>Visa på ritningen</b> och <b>Öppna i Egenskaper</b>.
           </p>
           <h2 id="warnings">Läs varningarna</h2>
           <p>
-            <b>Saknas</b> betyder att rummet inte har någon användbar area: inget är kopplat, eller
-            en kopplad mätning saknar skala. GridScalr faller aldrig tillbaka på ett manuellt värde
-            av sig själv och visar aldrig en halv summa som om den vore komplett. En saknad area är
-            en uppmaning att mäta, koppla eller sätta en manuell reserv, inte en siffra att
+            <b>Saknar yta</b> betyder att rummet inte har någon användbar area: inget är kopplat,
+            eller en kopplad mätning saknar skala. GridScalr faller aldrig tillbaka på ett manuellt
+            värde av sig själv och visar aldrig en halv summa som om den vore komplett. En saknad
+            area är en uppmaning att mäta, koppla eller sätta en manuell reserv, inte en siffra att
             ignorera.
           </p>
           <p>
@@ -290,15 +302,17 @@
           </p>
           <h2 id="check">Kontrollera per våning och byggnad</h2>
           <p>
-            Korten <b>Rum</b> och <b>Area</b> läser utrymmesregistret, så en våning med ett saknat
-            rum syns som en namngiven varning i stället för en nolla. Arbeta uppifrån och ned: varje
-            våning ska ha sina rum, varje uppmätt rum ska ha minst en kopplad area, och varje
-            manuellt värde ska ha en anledning.
+            Nyckeltalen <b>Rum</b> och <b>Area</b> läser utrymmesregistret, så en våning med ett
+            saknat rum syns som en namngiven varning i stället för en nolla. Arbeta uppifrån och
+            ned: varje våning ska ha sina rum, varje uppmätt rum ska ha minst en kopplad area, och
+            varje manuellt värde ska ha en anledning.
           </p>
           <p>
-            Registret är en dialog som öppnas från <b>Visa → Utrymmen…</b>, inte en dockad panel.
-            Koppla mätningarna först och öppna registret igen efter ett urvalsbyte, eftersom
-            dialogen inte byggs om när urvalet bakom den ändras.
+            Utrymmesregistret är vyn <b>Utrymmen</b> i <b>Mängdningsarbetsytan</b>, inte en flyttbar
+            dialog eller en dockad panel. Det uppdateras från det levande projektet, och arbetsytan
+            öppnas läsbar i en session med endast visning med redigeringskontroller inaktiverade
+            och orsaken för endast visning visad. Utökade trädgrenar, vald vy och scrollposition är
+            bara sessionsdata och återställs när projektets identitet ändras.
           </p>
           <figure class="big-shot">
             <div class="big-shot-bar"><span>Kontrollera per våning och byggnad</span></div>
@@ -325,7 +339,7 @@
             <li>
               Sätta en manuell area och räkna med att den uppdateras när en mätning kopplas senare.
             </li>
-            <li>Lämna ett rum som Saknas och behandla det som noll i summan.</li>
+            <li>Lämna ett rum där area saknas (Saknar yta) och behandla det som noll i summan.</li>
             <li>Skapa rum från rumstexten och anta att mätningarna kopplas automatiskt.</li>
           </ul>
 
@@ -339,7 +353,7 @@
               </p>
             </details>
             <details>
-              <summary>Vad betyder Saknas?</summary>
+              <summary>Vad betyder Saknar yta?</summary>
               <p>
                 Rummet har ingen användbar area: inget är kopplat, eller en kopplad mätning saknar
                 skala. GridScalr visar varningen i stället för en halv summa.
@@ -378,7 +392,7 @@
             <h2>Koppla demorummen</h2>
             <p>
               Demoprojektet har en byggnad, en våning, en uppmätt lagerlokal och ett manuellt
-              kontor, så registret kan kontrolleras mot planen.
+              kontor, så vyn Utrymmen kan kontrolleras mot planen.
             </p>
           </div>
           <div class="actions">

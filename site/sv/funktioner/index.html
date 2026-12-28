@@ -171,7 +171,7 @@
             <a href="#layers-rooms">Lager och objekt</a>
             <a href="#rooms">Area per rum</a>
             <a href="#operation-cards">Driftkort</a>
-            <a href="#quantities">Mängder och beställning</a>
+            <a href="#quantities">Mängdningsarbetsyta och beställning</a>
             <a href="#export">Export och rapporter</a>
             <a href="#all-features">Komplett funktionslista</a>
           </nav>
@@ -250,7 +250,7 @@
                     PDF-export.
                   </li>
                   <li>
-                    Kategori, rum, avdragsytor och låsta sid skalor gör mängdningen granskningsbar.
+                    Kategori, rum, avdragsytor och låsta sidskalor gör mängdningen granskningsbar.
                   </li>
                 </ul>
                 <p class="feature-role">
@@ -263,18 +263,19 @@
                     class="shot-link"
                     href="{{ROOT}}screenshots/site/sv/calibration.webp"
                     data-lightbox
-                    aria-label="Kalibrera mot ett känt mått eller utskriven skala och lås den per sida."
+                    aria-label="Kalibrera mot ett känt mått på 10 m och välj att tillämpa skalan på alla sidor eller uppdatera befintliga mätningar."
                   >
                     <img
                       src="{{ROOT}}screenshots/site/sv/calibration.webp"
                       width="1920"
                       height="1080"
                       loading="lazy"
-                      alt="Kalibreringsdialogen i GridScalr där ett känt mått på 10 m sätter sidans skala."
+                      alt="Kalibreringsdialogen i GridScalr med ett känt mått på 10 m i meter och alternativ att tillämpa skalan på alla sidor eller uppdatera befintliga mätningar."
                     />
                   </a>
                   <figcaption>
-                    Kalibrera mot ett känt mått eller utskriven skala och lås den per sida.
+                    Kalibrera mot ett känt mått och välj att tillämpa skalan på alla sidor eller
+                    uppdatera befintliga mätningar.
                   </figcaption>
                 </figure>
               </div>
@@ -330,8 +331,12 @@
                 <p class="eyebrow">Rum</p>
                 <h2>Varje rum håller sin egen area</h2>
                 <p>
-                  Koppla mätningarna till ett rum så summerar rummet dem: uppmätt eller manuellt,
-                  med avdrag dragna. En saknad mätning flaggas i stället för att visa en halv summa.
+                  Öppna vyn <b>Utrymmen</b> i <b>Mängdningsarbetsytan</b> (<b>Visa → Utrymmen…</b>,
+                  <code>Ctrl+Alt+R</code>) för att hålla byggnader, våningar, rum och zoner bredvid
+                  ritningen. Koppla mätningarna till ett rum så summerar rummet dem: uppmätt eller
+                  manuellt, med avdrag dragna. Hela utrymmesformuläret registrerar typ, överordnat,
+                  rumsnummer, våning, användning, status, sida, areakälla och typade anpassade
+                  fält. En saknad mätning flaggas i stället för att visa en halv summa.
                 </p>
                 <p class="feature-role">
                   <strong>Bra för:</strong> areauppföljning per våning och hyresgäst.
@@ -343,18 +348,19 @@
                     class="shot-link"
                     href="{{ROOT}}screenshots/site/sv/spaces.webp"
                     data-lightbox
-                    aria-label="Area per rum, med byggnad och våning ovanför och flagga när en area saknas."
+                    aria-label="Klicka för full storlek: Vyn Utrymmen i Mängdningsarbetsytan visar area per rum, med byggnad och våning ovanför och flagga när en area saknas."
                   >
                     <img
                       src="{{ROOT}}screenshots/site/sv/spaces.webp"
                       width="1920"
                       height="1080"
                       loading="lazy"
-                      alt="Utrymmesregistret i GridScalr med byggnad, våning och rum som visar uppmätta och manuella areor."
+                      alt="Vyn Utrymmen i GridScalrs Mängdningsarbetsyta med byggnad, våning och rum som visar uppmätta och manuella areor."
                     />
                   </a>
                   <figcaption>
-                    Area per rum, med byggnad och våning ovanför och flagga när en area saknas.
+                    Area per rum i vyn Utrymmen i Mängdningsarbetsytan, med byggnad och våning
+                    ovanför och flagga när en area saknas.
                   </figcaption>
                 </figure>
               </div>
@@ -406,20 +412,56 @@
             <section class="feature-row reverse" id="quantities">
               <div class="feature-copy">
                 <p class="eyebrow">Mängder</p>
-                <h2>Granska mängder och beställningsinställningar</h2>
+                <h2>Granska mängder i Mängdningsarbetsytan</h2>
                 <p>
-                  Mängderna beräknas från samma objektdata som du mätt och räknat. Granska
-                  bruttomängd, avdrag, nettomängd, spill och beställningsmängd innan något lämnar
-                  appen.
+                  Mängderna beräknas från samma objektdata som du mätt och räknat.
+                  <b>Mängdningsarbetsytan</b> (<b>Visa → Mängdningsarbetsyta</b>,
+                  <code>Ctrl+Alt+W</code>) samlar de tre primära vyerna <b>Mängdscheman</b>,
+                  <b>Beställning</b> och <b>Utrymmen</b> tillsammans med <b>Definitioner</b> för
+                  <b>Objekt</b>, <b>Fält</b> och <b>Nyckeltal</b>; det finns ingen separat
+                  Schema-flik. Granska bruttomängd, avdrag, nettomängd, spill och beställningsmängd
+                  innan något lämnar appen.
                 </p>
                 <ul class="feature-list">
-                  <li>Gruppera mängder efter kategori, rum och sida.</li>
-                  <li>Spillprocent, avrundning och minsta beställningsmängd.</li>
-                  <li>Separat mängdrad för varje antalstyp.</li>
+                  <li>
+                    Tre primära vyer — Mängdscheman, Beställning och Utrymmen — plus Definitioner
+                    med Objekt, Fält och Nyckeltal.
+                  </li>
+                  <li>
+                    Mängdscheman för levande mängdscheman, mallar och placering; filter, sökning,
+                    kolumner och gruppering i verktygsfältet är bara sessionens överstyrningar och
+                    återställs när projektets identitet ändras, medan beständiga ändringar sker i
+                    mängdschemabyggaren Redigera mängdschema….
+                  </li>
+                  <li>
+                    Beställning visar brutto, avdrag, netto, spill och beställningsmängd per rad,
+                    med inspektören Radens underlag och åtgärderna Exportera CSV…, Exportera Excel…
+                    och Exportera PDF….
+                  </li>
+                  <li>
+                    Spillprocent och avrundningssteg per objekt eller projektstandard, med separata
+                    mängdrader för varje antalstyp.
+                  </li>
                   <li>
                     Ingen sparad sammanställning: varje rapport härleds från aktuellt projekt.
                   </li>
                 </ul>
+                <p>
+                  Den kompakta <b>Mängdning</b>-dockan (<b>Visa → Mängdning</b>,
+                  <code>Ctrl+Alt+S</code>) är en skrivskyddad förhandsvisning med nyckeltal, en
+                  väljare för sparade mängdscheman, en kort tabellförhandsvisning och
+                  <b>Öppna arbetsyta</b>. Arbetsytan anpassar sig efter fönstret: tre paneler vid
+                  1440 px och bredare, kompakta panelbredder vid 1200–1439 px och överläggspaneler
+                  under 1200 px, med ett minsta fönster på 1040 × 680. I en session med endast
+                  visning öppnas arbetsytan läsbar med redigeringskontroller inaktiverade och
+                  panelnoten <b>Endast visning: redigering är avstängd. Välj Ta över för att
+                  redigera i banderollen.</b>; sökning, filter, radval, navigering och hjälp
+                  fortsätter att fungera. Nästlade byggare och redigerare är fortsatt flyttbara,
+                  icke-modala dialoger ovanpå arbetsytan och återgår till samma vy och rad. Äldre
+                  menyval som <b>Visa → Beställning…</b> (<code>Ctrl+Alt+Q</code>) och
+                  <b>Visa → Utrymmen…</b> (<code>Ctrl+Alt+R</code>) öppnar dessa vyer, och
+                  <b>Visa → Mängdning – inställningar…</b> öppnar <b>Definitioner → Objekt</b>.
+                </p>
                 <p class="feature-role">
                   <strong>Passar för:</strong> inköp, överlämning till entreprenör och intern
                   granskning.
@@ -431,19 +473,19 @@
                     class="shot-link"
                     href="{{ROOT}}screenshots/site/sv/order.webp"
                     data-lightbox
-                    aria-label="Brutto, avdrag, netto, spill och beställningsmängd per rum, från samma mätningar."
+                    aria-label="Klicka för full storlek: Brutto, avdrag, netto, spill och beställningsmängd per rum i vyn Beställning i Mängdningsarbetsytan, från samma mätningar."
                   >
                     <img
                       src="{{ROOT}}screenshots/site/sv/order.webp"
                       width="1920"
                       height="1080"
                       loading="lazy"
-                      alt="Beställningsdialogen i GridScalr med brutto, avdrag, netto, spill och beställningsmängd per rum."
+                      alt="Vyn Beställning i GridScalrs Mängdningsarbetsyta med brutto, avdrag, netto, spill och beställningsmängd per rum, filter och exportåtgärder."
                     />
                   </a>
                   <figcaption>
-                    Brutto, avdrag, netto, spill och beställningsmängd per rum, från samma
-                    mätningar.
+                    Brutto, avdrag, netto, spill och beställningsmängd per rum i vyn Beställning, från
+                    samma mätningar.
                   </figcaption>
                 </figure>
               </div>
@@ -536,7 +578,7 @@
                     <li>Sidnummer läggs bara till i slutet</li>
                     <li>Sidminiatyrer, sidnamn och byggnad/våning</li>
                     <li>Duplicera sidor och radera sidor explicit</li>
-                    <li>Anpassa, zooma, delad vy och låsta sid skalor</li>
+                    <li>Anpassa, zooma, delad vy och låsta sidskalor</li>
                   </ul>
                 </div>
                 <div>
@@ -557,6 +599,11 @@
                     <li>Kategorier, rum och avdrag</li>
                     <li>Synlighet, lås, massändringar och urklipp</li>
                     <li>Markeringar-vyer, kolumner, filter och gruppering</li>
+                    <li>
+                      Enhetlig Mängdningsarbetsyta med Mängdscheman, Beställning, Utrymmen och
+                      Definitioner
+                    </li>
+                    <li>Kompakt skrivskyddad Mängdning-docka med Öppna arbetsyta</li>
                     <li>Revisionsmoln, hänvisningar, stämplar, deltan och text</li>
                     <li>Fastighetssymboler med besiktningsstatus</li>
                   </ul>
@@ -567,6 +614,9 @@
                     <li>Referenspanel och revisionsjämförelse</li>
                     <li>PDF-textsökning och lokal engelsk/svensk OCR</li>
                     <li>Brutto, avdrag, netto, spill och beställningsmängd</li>
+                    <li>Beställningsvy med Radens underlag, filter och ett skrivskyddat arbetsyteläge</li>
+                    <li>Responsiv trepanelsarbetsyta med flyttbara icke-modala redigerare</li>
+                    <li>Definitioner för Objekt, Fält och Nyckeltal</li>
                     <li>CSV, XLSX och utskriftsvänlig PDF-rapport</li>
                     <li>Ritnings-PDF, markering-CSV, projekt-JSON och PNG</li>
                     <li>E-postutkast med ritnings-PDF:en bifogad</li>
