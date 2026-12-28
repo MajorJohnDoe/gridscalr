@@ -77,7 +77,7 @@
         "name": "Mängdning med spill och avrundning – rätt beställning",
         "url": "https://majorjohndoe.github.io/gridscalr/sv/guider/spill-och-avrundning/",
         "inLanguage": "sv",
-        "dateModified": "2026-11-24",
+        "dateModified": "2026-12-28",
         "isPartOf": {
           "@type": "WebSite",
           "name": "GridScalr",
@@ -121,7 +121,7 @@
             "name": "Ska spill läggas på brutto eller netto?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "På netto. Brutto innehåller avdrag som inte ska beställas; spelet gäller det som faktiskt beställs."
+              "text": "På netto. Brutto innehåller avdrag som inte ska beställas; spillet gäller det som faktiskt beställs."
             }
           },
           {
@@ -129,7 +129,7 @@
             "name": "Var sätter jag spill och avrundning?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Per objekt eller kategori i mängdinställningarna, så att olika material kan följa olika regler i samma projekt."
+              "text": "Per objekt eller kategori i Mängdningsarbetsytan under Definitioner → Objekt, så att olika material kan följa olika regler i samma projekt."
             }
           },
           {
@@ -137,7 +137,7 @@
             "name": "Kan jag se beställningsmängden före export?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Ja. Beställningsdialogen visar brutto, avdrag, netto, spill och beställningsmängd per rum."
+              "text": "Ja. Vyn Beställning i Mängdningsarbetsytan visar brutto, avdrag, netto, spill och beställningsmängd per rum."
             }
           }
         ]
@@ -197,7 +197,7 @@
             avrundade en gång.
           </p>
           <p class="guide-meta">
-            Uppdaterad 24 november 2026 · 5 min läsning · Granskad mot GridScalr 0.32.0
+            Uppdaterad 28 december 2026 · 5 min läsning
           </p>
         </div>
       </section>
@@ -245,9 +245,10 @@
           </p>
           <h2 id="order">Beställningsmängden</h2>
           <p>
-            Dialogen visar brutto, avdrag, netto, spill och beställningsmängd per rum. Samma tal
-            finns i schemat, Excel-arbetsboken och den utskriftsvänliga PDF:en, eftersom allt
-            härleds från objekten.
+            Vyn <b>Beställning</b> i <b>Mängdningsarbetsytan</b> visar brutto, avdrag, netto, spill
+            och beställningsmängd per rum. Samma tal finns i vyn <b>Mängdscheman</b>,
+            Excel-arbetsboken och den utskriftsvänliga PDF:en, eftersom allt härleds från objekten.
+            Spill och avrundning ställs in i <b>Definitioner → Objekt</b>.
           </p>
           <figure class="big-shot">
             <div class="big-shot-bar"><span>Beställningsmängden</span></div>
@@ -255,14 +256,14 @@
               class="shot-link"
               href="{{ROOT}}screenshots/site/sv/order.webp"
               data-lightbox
-              aria-label="Klicka för full storlek: Lager: 484 m² brutto, 0 avdrag, 48,4 m² spill och 532,5 m² att beställa."
+              aria-label="Klicka för full storlek: Vyn Beställning i Mängdningsarbetsytan: Lager 484 m² brutto, 0 avdrag, 48,4 m² spill och 532,5 m² att beställa."
             >
               <img
                 src="{{ROOT}}screenshots/site/sv/order.webp"
                 width="1920"
                 height="1080"
                 loading="lazy"
-                alt="Lager: 484 m² brutto, 0 avdrag, 48,4 m² spill och 532,5 m² att beställa."
+                alt="Vyn Beställning i GridScalrs Mängdningsarbetsyta: Lager 484 m² brutto, 0 avdrag, 48,4 m² spill och 532,5 m² att beställa."
               />
             </a>
             <figcaption>
@@ -273,7 +274,7 @@
           <ul>
             <li>Varje rum har en area eller ett antal.</li>
             <li>Avdragen ligger i rätt rum.</li>
-            <li>Spelet matchar materialet, inte rapporten.</li>
+            <li>Spillet matchar materialet, inte rapporten.</li>
             <li>Avrundningen är satt per objekt.</li>
             <li>Revisionen matchar planen du mätte.</li>
             <li>Dolda objekt och lager är medvetna.</li>
@@ -284,18 +285,18 @@
               class="shot-link"
               href="{{ROOT}}screenshots/site/sv/table.webp"
               data-lightbox
-              aria-label="Klicka för full storlek: Schemat och beställningsdialogen läser samma uppmätta objekt."
+              aria-label="Klicka för full storlek: Vyn Mängdscheman och vyn Beställning läser samma uppmätta objekt."
             >
               <img
                 src="{{ROOT}}screenshots/site/sv/table.webp"
                 width="1920"
                 height="1080"
                 loading="lazy"
-                alt="Schemat och beställningsdialogen läser samma uppmätta objekt."
+                alt="Vyn Mängdscheman i GridScalrs Mängdningsarbetsyta, där vyn Mängdscheman och vyn Beställning läser samma uppmätta objekt."
               />
             </a>
             <figcaption>
-              <span>Schemat och beställningsdialogen läser samma uppmätta objekt.</span>
+              <span>Vyn Mängdscheman och vyn Beställning läser samma uppmätta objekt.</span>
             </figcaption>
           </figure>
 
@@ -314,22 +315,22 @@
             <details open>
               <summary>Ska spill läggas på brutto eller netto?</summary>
               <p>
-                På netto. Brutto innehåller avdrag som inte ska beställas; spelet gäller det som
+                På netto. Brutto innehåller avdrag som inte ska beställas; spillet gäller det som
                 faktiskt beställs.
               </p>
             </details>
             <details>
               <summary>Var sätter jag spill och avrundning?</summary>
               <p>
-                Per objekt eller kategori i mängdinställningarna, så att olika material kan följa
-                olika regler i samma projekt.
+                Per objekt eller kategori i Mängdningsarbetsytan under Definitioner → Objekt, så att
+                olika material kan följa olika regler i samma projekt.
               </p>
             </details>
             <details>
               <summary>Kan jag se beställningsmängden före export?</summary>
               <p>
-                Ja. Beställningsdialogen visar brutto, avdrag, netto, spill och beställningsmängd
-                per rum.
+                Ja. Vyn Beställning i Mängdningsarbetsytan visar brutto, avdrag, netto, spill och
+                beställningsmängd per rum.
               </p>
             </details>
           </div>
@@ -355,7 +356,8 @@
             <p class="eyebrow">Prova själv</p>
             <h2>Kontrollera de fyra talen</h2>
             <p>
-              Öppna demoprojektet och jämför beställningsdialogen med schemat och PDF-rapporten.
+              Öppna demoprojektet och jämför vyn Beställning med vyn Mängdscheman och
+              PDF-rapporten.
             </p>
           </div>
           <div class="actions">

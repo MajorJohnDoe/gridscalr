@@ -74,6 +74,7 @@
         "featureList": [
           "Kalibrera PDF- och TIF-ritningar och mät längder, areor, vinklar, lutningar och volymer",
           "Räkna dörrar, fönster, inventarier och egna objekttyper och granska en antalstabell",
+          "Granska mängdscheman, beställning och utrymmen i en gemensam Mängdningsarbetsyta",
           "Jämför revisioner sida vid sida eller i överlägg och exportera en jämförelse-PDF",
           "Sök i PDF-textlager och kör lokal OCR på engelska och svenska på skannade ritningar",
           "Exportera mängder som CSV, XLSX och en utskriftsvänlig PDF-rapport",
@@ -220,7 +221,7 @@
               class="shot-link"
               href="../screenshots/site/sv/hero.webp"
               data-lightbox
-              aria-label="Klicka för full storlek: <b>Area 484 m²</b> markerad i lagret Mätningar, med rum, kategori och avdrag i egenskapspanelen."
+              aria-label="Klicka för full storlek: <b>Area 484 m²</b> markerad i lagret Mätningar, med omkrets, kategori, rum, etikett och anpassade fält i egenskapspanelen."
             >
               <img
                 src="../screenshots/site/sv/hero.webp"
@@ -232,8 +233,8 @@
             </a>
             <figcaption>
               <span
-                ><b>Area 484 m²</b> markerad i lagret Mätningar, med rum, kategori och avdrag i
-                egenskapspanelen.</span
+                ><b>Area 484 m²</b> markerad i lagret Mätningar, med omkrets, kategori, rum, etikett
+                och anpassade fält i egenskapspanelen.</span
               ><span>Klicka för full storlek</span>
             </figcaption>
           </figure>
@@ -273,29 +274,30 @@
           </div>
           <figure class="big-shot">
             <div class="big-shot-bar">
-              <span><b>Utrymmen</b> · byggnad, våningar och rum</span>
+              <span><b>Mängdningsarbetsyta</b> · vyn Utrymmen</span>
               <span class="bar-right"
-                ><span>Uppmätt och manuell area</span><span>Saknad area flaggas</span></span
+                ><span>Uppmätt och manuell area</span><span>Underlag kontrolleras live</span></span
               >
             </div>
             <a
               class="shot-link"
               href="../screenshots/site/sv/spaces.webp"
               data-lightbox
-              aria-label="Klicka för full storlek: <b>Area per rum</b>, med byggnad och våning ovanför. Uppmätt area kommer från de kopplade mätningarna."
+              aria-label="Klicka för full storlek: <b>Vyn Utrymmen</b> i Mängdningsarbetsytan med byggnad, våning och rum. Uppmätt area kommer från de kopplade mätningarna; en manuell area är en reserv."
             >
               <img
                 src="../screenshots/site/sv/spaces.webp"
                 width="1920"
                 height="1080"
                 loading="lazy"
-                alt="Utrymmesregistret i GridScalr med byggnad, våning och rum, där lagret visar uppmätt area 484 m² och kontoret en manuell area."
+                alt="Vyn Utrymmen i GridScalrs Mängdningsarbetsyta med byggnad, våning och rum, som visar ett uppmätt lager på 484 m² och ett manuellt kontor på 24,5 m²."
               />
             </a>
             <figcaption>
               <span
-                ><b>Area per rum</b>, med byggnad och våning ovanför. Uppmätt area kommer från de
-                kopplade mätningarna.</span
+                ><b>Vyn Utrymmen i Mängdningsarbetsytan</b>, med byggnad och våning ovanför.
+                Uppmätt area kommer från de kopplade mätningarna; en manuell area är en
+                reserv.</span
               >
             </figcaption>
           </figure>
@@ -358,9 +360,15 @@
             <h2>Från area till beställningsmängd</h2>
             <div class="task-body">
               <p>
-                Mängden räknas från objekten i projektet, inte från ett andra kalkylark. Brutto,
-                avdrag, netto, spill och beställningsmängd visas per rum och kategori — och
-                exporteras till Excel, CSV eller en utskriftsvänlig rapport.
+                Mängden räknas från objekten i projektet, inte från ett andra kalkylark. Granska
+                brutto, avdrag, netto, spill och beställningsmängd per rum och kategori i vyn
+                <b>Beställning</b> i <b>Mängdningsarbetsytan</b> — med <b>Mängdscheman</b> för
+                levande mängdscheman, <b>Utrymmen</b> för rumsregistret och <b>Definitioner</b> för
+                <b>Objekt</b>, <b>Fält</b> och <b>Nyckeltal</b>. Öppna den via
+                <b>Visa → Mängdningsarbetsyta</b> (<code>Ctrl+Alt+W</code>); den kompakta
+                <b>Mängdning</b>-dockan (<b>Visa → Mängdning</b>, <code>Ctrl+Alt+S</code>) är en
+                skrivskyddad förhandsvisning. Exportera till Excel, CSV eller en utskriftsvänlig
+                rapport.
               </p>
               <a class="more-link" href="mangdning/">Se mängdning</a>
             </div>
@@ -373,7 +381,7 @@
           </div>
           <figure class="big-shot">
             <div class="big-shot-bar">
-              <span><b>Beställning</b> · live-sammanställning per rum</span>
+              <span><b>Beställning</b> · live-sammanställning i Mängdningsarbetsytan</span>
               <span class="bar-right"
                 ><span>Netto 484 m²</span><span>Beställning 532,5 m²</span></span
               >
@@ -382,14 +390,14 @@
               class="shot-link"
               href="../screenshots/site/sv/order.webp"
               data-lightbox
-              aria-label="Klicka för full storlek: <b>Lager: 484 m² brutto</b>, 0 avdrag, 48,4 m² spill och 532,5 m² att beställa."
+              aria-label="Klicka för full storlek: <b>Lager: 484 m² brutto</b>, 0 avdrag, 48,4 m² spill och 532,5 m² att beställa i vyn Beställning i Mängdningsarbetsytan."
             >
               <img
                 src="../screenshots/site/sv/order.webp"
                 width="1920"
                 height="1080"
                 loading="lazy"
-                alt="Beställningsdialogen i GridScalr med brutto, avdrag, netto, spill och beställningsmängd per rum, samt exportknappar för CSV, Excel och PDF."
+                alt="Vyn Beställning i GridScalrs Mängdningsarbetsyta med brutto, avdrag, netto, spill och beställningsmängd per rum, filter och knapparna Exportera CSV, Exportera Excel och Exportera PDF."
               />
             </a>
             <figcaption>
@@ -410,7 +418,7 @@
               <h2>Siffrorna går att kontrollera</h2>
               <p>
                 Varje mängd går att spåra till en geometri på en sida. Avdraget dras från
-                bruttoarean, spelet läggs på nettot och avrundningen sker sist — per objekt, inte
+                bruttoarean, spillet läggs på nettot och avrundningen sker sist — per objekt, inte
                 per rapport.
               </p>
               <p class="note">
@@ -462,27 +470,29 @@
 
           <figure class="big-shot">
             <div class="big-shot-bar">
-              <span><b>Mängdschema</b> · grupperat per kategori</span>
-              <span class="bar-right"><span>Filter per rum</span><span>Summa per grupp</span></span>
+              <span><b>Mängdscheman</b> · mängdschema grupperat per kategori</span>
+              <span class="bar-right"
+                ><span>Grupperat per kategori</span><span>Radens underlag i inspektören</span></span
+              >
             </div>
             <a
               class="shot-link"
               href="../screenshots/site/sv/table.webp"
               data-lightbox
-              aria-label="Klicka för full storlek: Schemat i panelen och rapporten läser samma data. Det finns ingen andra kopia att hålla uppdaterad."
+              aria-label="Klicka för full storlek: Vyn Mängdscheman i Mängdningsarbetsytan grupperar det valda mängdschemat per kategori, med Radens underlag i inspektören. Rapporten läser samma data; det finns ingen andra kopia att hålla uppdaterad."
             >
               <img
                 src="../screenshots/site/sv/table.webp"
                 width="1920"
                 height="1080"
                 loading="lazy"
-                alt="Mängdschemat i GridScalr med grupper per kategori och rader för etikett, rum och kategori, bredvid en plan över mellanbjälklaget i skala 1:50."
+                alt="Vyn Mängdscheman i GridScalrs Mängdningsarbetsyta med mängdschemat Mängdschema grupperat per kategori och Radens underlag i inspektören."
               />
             </a>
             <figcaption>
               <span
-                >Schemat i panelen och rapporten läser samma data. Det finns ingen andra kopia att
-                hålla uppdaterad.</span
+                >Mängdschemat i vyn Mängdscheman och rapporten läser samma data. Det finns ingen
+                andra kopia att hålla uppdaterad.</span
               >
             </figcaption>
           </figure>
@@ -612,20 +622,20 @@
                 class="shot-link"
                 href="../screenshots/site/sv/calibration.webp"
                 data-lightbox
-                aria-label="Klicka för full storlek: Skalan sparas per sida och varje mätning behåller den skala den skapades med."
+                aria-label="Klicka för full storlek: Kalibreringsdialogen anger sidans skala från ett känt mått på 10 m, med alternativ att tillämpa den på alla sidor och uppdatera befintliga mätningar."
               >
                 <img
                   src="../screenshots/site/sv/calibration.webp"
                   width="1920"
                   height="1080"
                   loading="lazy"
-                  alt="Kalibreringsdialogen i GridScalr där ett känt mått på 10 m sätter sidans skala, med möjlighet att låsa per sida."
+                  alt="Kalibreringsdialogen i GridScalr med ett känt mått på 10 m i meter och alternativ att tillämpa skalan på alla sidor eller uppdatera befintliga mätningar."
                 />
               </a>
               <figcaption>
                 <span
-                  >Skalan sparas per sida och varje mätning behåller den skala den skapades
-                  med.</span
+                  >Ange sidans skala från ett känt mått på 10 m, med alternativ att tillämpa den på
+                  alla sidor och uppdatera befintliga mätningar.</span
                 >
               </figcaption>
             </figure>

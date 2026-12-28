@@ -77,7 +77,7 @@
         "name": "Mäta area i PDF — steg för steg med kalibrering",
         "url": "https://majorjohndoe.github.io/gridscalr/sv/guider/mata-area-pdf/",
         "inLanguage": "sv",
-        "dateModified": "2026-11-24",
+        "dateModified": "2026-12-28",
         "isPartOf": {
           "@type": "WebSite",
           "name": "GridScalr",
@@ -192,7 +192,7 @@
             Från kalibrering till nettoarea och mängd — arbetsgången som ger samma svar två gånger.
           </p>
           <p class="guide-meta">
-            Uppdaterad 24 november 2026 · 5 min läsning · Granskad mot GridScalr 0.32.0
+            Uppdaterad 28 december 2026 · 5 min läsning
           </p>
         </div>
       </section>
@@ -216,7 +216,8 @@
             <p>
               Kalibrera sidan mot ett känt mått eller den utskrivna skalan, rita arean som rektangel
               eller polygon, markera schakt och öppningar som avdrag och koppla mätningen till
-              rummet. Nettoarean räknas om automatiskt och följer med ut i mängden.
+              rummet i vyn <b>Utrymmen</b> i <b>Mängdningsarbetsytan</b>. Nettoarean räknas om
+              automatiskt och följer med ut i mängden.
             </p>
           </div>
 
@@ -295,8 +296,9 @@
             en egen mätning som dras från nettot, så bruttoarean finns kvar.
           </p>
           <p>
-            Koppla mätningen till rummet i utrymmesregistret. Rummet summerar då sina kopplade
-            mätningar, och en ändrad mätning uppdaterar rumsarean.
+            Öppna vyn <b>Utrymmen</b> i <b>Mängdningsarbetsytan</b> (<b>Visa → Utrymmen…</b>,
+            <code>Ctrl+Alt+R</code>) och koppla mätningen till rummet. Rummet summerar då sina
+            kopplade mätningar, och en ändrad mätning uppdaterar rumsarean.
           </p>
           <figure class="big-shot">
             <div class="big-shot-bar"><span>Dra av och koppla till rummet</span></div>
@@ -304,29 +306,29 @@
               class="shot-link"
               href="{{ROOT}}screenshots/site/sv/spaces.webp"
               data-lightbox
-              aria-label="Klicka för full storlek: Utrymmesregistret visar den uppmätta lagerytan på 484 m² och kontorets manuella area."
+              aria-label="Klicka för full storlek: Vyn Utrymmen i Mängdningsarbetsytan visar den uppmätta lagerytan på 484 m² och ett manuellt kontor på 24,5 m²."
             >
               <img
                 src="{{ROOT}}screenshots/site/sv/spaces.webp"
                 width="1920"
                 height="1080"
                 loading="lazy"
-                alt="Utrymmesregistret visar den uppmätta lagerytan på 484 m² och kontorets manuella area."
+                alt="Vyn Utrymmen i GridScalrs Mängdningsarbetsyta visar den uppmätta lagerytan på 484 m² och ett manuellt kontor på 24,5 m²."
               />
             </a>
             <figcaption>
               <span
-                >Utrymmesregistret visar den uppmätta lagerytan på 484 m² och kontorets manuella
-                area.</span
+                >Vyn Utrymmen i Mängdningsarbetsytan visar den uppmätta lagerytan på 484 m² och ett
+                manuellt kontor på 24,5 m².</span
               >
             </figcaption>
           </figure>
           <h2 id="check">Kontrollera netto och exportera</h2>
           <p>
             Före export: kontrollera att varje rum har en area, att avdragen ligger i rätt rum och
-            att spill och avrundning gäller rätt material. Beställningsdialogen visar brutto,
-            avdrag, netto, spill och beställningsmängd per rum. Samma tal finns i schemat och
-            rapporten.
+            att spill och avrundning gäller rätt material. Vyn <b>Beställning</b> i
+            <b>Mängdningsarbetsytan</b> visar brutto, avdrag, netto, spill och beställningsmängd per
+            rum. Samma tal finns i vyn <b>Mängdscheman</b> och rapporten.
           </p>
           <figure class="big-shot">
             <div class="big-shot-bar"><span>Kontrollera netto och exportera</span></div>
@@ -334,18 +336,18 @@
               class="shot-link"
               href="{{ROOT}}screenshots/site/sv/table.webp"
               data-lightbox
-              aria-label="Klicka för full storlek: Schemat grupperar de uppmätta objekten per kategori, bredvid planen."
+              aria-label="Klicka för full storlek: Vyn Mängdscheman grupperar de uppmätta objekten per kategori."
             >
               <img
                 src="{{ROOT}}screenshots/site/sv/table.webp"
                 width="1920"
                 height="1080"
                 loading="lazy"
-                alt="Schemat grupperar de uppmätta objekten per kategori, bredvid planen."
+                alt="Vyn Mängdscheman i GridScalrs Mängdningsarbetsyta grupperar de uppmätta objekten per kategori."
               />
             </a>
             <figcaption>
-              <span>Schemat grupperar de uppmätta objekten per kategori, bredvid planen.</span>
+              <span>Vyn Mängdscheman grupperar de uppmätta objekten per kategori.</span>
             </figcaption>
           </figure>
 

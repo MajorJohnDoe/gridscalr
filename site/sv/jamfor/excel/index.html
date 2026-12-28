@@ -71,7 +71,7 @@
         "name": "GridScalr och Excel: när räcker kalkylarket?",
         "url": "https://majorjohndoe.github.io/gridscalr/sv/jamfor/excel/",
         "inLanguage": "sv",
-        "dateModified": "2026-11-24",
+        "dateModified": "2026-12-28",
         "isPartOf": {
           "@type": "WebSite",
           "name": "GridScalr",
@@ -115,7 +115,7 @@
             "name": "Kan jag exportera mängder till Excel?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Ja. Beställning Excel skriver en arbetsbok med blad för sammanställning, kategori, rum, sida och markeringar, alla härledda från de uppmätta objekten. Beställning CSV och Beställning PDF exporterar samma data."
+              "text": "Ja. Exportera Excel i vyn Beställning i Mängdningsarbetsytan skriver en arbetsbok med blad för sammanställning, kategori, rum, sida och markeringar, alla härledda från de uppmätta objekten. Exportera CSV och Exportera PDF exporterar samma data."
             }
           },
           {
@@ -123,7 +123,7 @@
             "name": "Kan jag redigera i Excel och importera tillbaka?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Ja, via en CSV för en mängdtabell. Förhandsgranskningen visar ändrade och avvisade rader, och bara befintliga mätningar och utrymmen uppdateras via stabila ID."
+              "text": "Ja, via en CSV för en mängdtabell i vyn Mängdscheman. Förhandsgranskningen visar ändrade och avvisade rader, och bara befintliga mätningar och utrymmen uppdateras via stabila ID."
             }
           },
           {
@@ -185,7 +185,7 @@
             ifrån. Frågan är vilket jobbet behöver.
           </p>
           <p class="guide-meta">
-            Uppdaterad 24 november 2026 · 5 min läsning · Granskad mot GridScalr 0.32.0
+            Uppdaterad 28 december 2026 · 5 min läsning
           </p>
         </div>
       </section>
@@ -288,10 +288,10 @@
           <h2 id="when-gridscalr">När ritningen är källan</h2>
           <p>
             GridScalr gör nytta när mängden måste tåla en fråga. Mätningen är kopplad till en sida,
-            en kategori och ett rum; avdraget är ett eget objekt; beställningsdialogen visar brutto,
-            avdrag, netto, spill och beställningsmängd från samma objekt som matar tabellen och
-            rapporten. När en ritning revideras behåller sidan sin identitet och ändringen kan
-            granskas.
+            en kategori och ett rum; avdraget är ett eget objekt; vyn <b>Beställning</b> i
+            <b>Mängdningsarbetsytan</b> visar brutto, avdrag, netto, spill och beställningsmängd från
+            samma objekt som matar tabellen och rapporten. När en ritning revideras behåller sidan
+            sin identitet och ändringen kan granskas.
           </p>
           <p>
             Det är också därför appen vägrar gissa. En saknad skala, ett dolt lager eller ett rum
@@ -303,26 +303,32 @@
               class="shot-link"
               href="{{ROOT}}screenshots/site/sv/order.webp"
               data-lightbox
-              aria-label="Klicka för full storlek: "
+              aria-label="Klicka för full storlek: Vyn Beställning visar brutto, avdrag, netto, spill och beställningsmängd per rad, härledda från de uppmätta objekten."
             >
               <img
                 src="{{ROOT}}screenshots/site/sv/order.webp"
                 width="1920"
                 height="1080"
                 loading="lazy"
-                alt="Beställningsdialogen visar brutto, avdrag, netto, spill och beställningsmängd per rad, härledda från de uppmätta objekten."
+                alt="Vyn Beställning i GridScalrs Mängdningsarbetsyta visar brutto, avdrag, netto, spill och beställningsmängd per rad, härledda från de uppmätta objekten."
               />
             </a>
-            <figcaption><span></span></figcaption>
+            <figcaption>
+              <span
+                >Vyn Beställning visar brutto, avdrag, netto, spill och beställningsmängd per rad,
+                härledda från de uppmätta objekten.</span
+              >
+            </figcaption>
           </figure>
           <h2 id="handover">Flytta mellan dem</h2>
           <p>
-            Överlämningen är medveten i båda riktningarna. <b>Beställning CSV</b>,
-            <b>Beställning Excel</b> och <b>Beställning PDF</b> är exporter av samma objektdata;
-            Excel-arbetsboken lägger till blad för sammanställning, kategori, rum, sida och
-            markeringar. En mängdtabell kan också exportera CSV för redigering och importera
-            tillbaka den: GridScalr visar en förhandsgranskning, uppdaterar bara befintliga rader
-            via stabila ID och behandlar referens- och härledda kolumner som skrivskyddade.
+            Överlämningen är medveten i båda riktningarna. Vyn Beställning exporterar samma
+            objektdata med <b>Exportera CSV…</b>, <b>Exportera Excel…</b> och
+            <b>Exportera PDF…</b>; Excel-arbetsboken lägger till blad för sammanställning, kategori,
+            rum, sida och markeringar. En mängdtabell i vyn <b>Mängdscheman</b> kan också exportera
+            CSV för redigering och importera tillbaka den: GridScalr visar en förhandsgranskning,
+            uppdaterar bara befintliga rader via stabila ID och behandlar referens- och härledda
+            kolumner som skrivskyddade.
           </p>
           <p>
             Den praktiska uppdelningen är alltså: mät och ta fram mängder i GridScalr, låt sedan
@@ -335,17 +341,19 @@
               class="shot-link"
               href="{{ROOT}}screenshots/site/sv/table.webp"
               data-lightbox
-              aria-label="Klicka för full storlek: "
+              aria-label="Klicka för full storlek: Vyn Mängdscheman i Mängdningsarbetsytan grupperar de uppmätta objekten per kategori."
             >
               <img
                 src="{{ROOT}}screenshots/site/sv/table.webp"
                 width="1920"
                 height="1080"
                 loading="lazy"
-                alt="Schemat grupperar de uppmätta objekten per kategori, bredvid planen."
+                alt="Vyn Mängdscheman i GridScalrs Mängdningsarbetsyta med mängdschemat Mängdschema grupperat per kategori och Radens underlag i inspektören."
               />
             </a>
-            <figcaption><span></span></figcaption>
+            <figcaption>
+              <span>Mängdtabellen i vyn Mängdscheman grupperar de uppmätta objekten per kategori.</span>
+            </figcaption>
           </figure>
 
           <h2 id="mistakes">Vanliga fel</h2>
@@ -367,16 +375,17 @@
             <details open>
               <summary>Kan jag exportera mängder till Excel?</summary>
               <p>
-                Ja. Beställning Excel skriver en arbetsbok med blad för sammanställning, kategori,
-                rum, sida och markeringar, alla härledda från de uppmätta objekten. Beställning CSV
-                och Beställning PDF exporterar samma data.
+                Ja. Exportera Excel i vyn Beställning i Mängdningsarbetsytan skriver en arbetsbok
+                med blad för sammanställning, kategori, rum, sida och markeringar, alla härledda från
+                de uppmätta objekten. Exportera CSV och Exportera PDF exporterar samma data.
               </p>
             </details>
             <details>
               <summary>Kan jag redigera i Excel och importera tillbaka?</summary>
               <p>
-                Ja, via en CSV för en mängdtabell. Förhandsgranskningen visar ändrade och avvisade
-                rader, och bara befintliga mätningar och utrymmen uppdateras via stabila ID.
+                Ja, via en CSV för en mängdtabell i vyn Mängdscheman. Förhandsgranskningen visar
+                ändrade och avvisade rader, och bara befintliga mätningar och utrymmen uppdateras
+                via stabila ID.
               </p>
             </details>
             <details>
@@ -409,8 +418,8 @@
             <p class="eyebrow">Prova själv</p>
             <h2>Prova exporten i demot</h2>
             <p>
-              Demoprojektet har en färdig mängdning, så beställningsdialogen, arbetsboken och CSV:n
-              kan jämföras med samma objekt.
+              Demoprojektet har en färdig mängdning, så vyn Beställning, arbetsboken och CSV:n kan
+              jämföras med samma objekt.
             </p>
           </div>
           <div class="actions">
