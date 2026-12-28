@@ -13,12 +13,12 @@ export const shots = [
     title: "Measurement takeoff",
     alt: "GridScalr showing a calibrated industrial floor plan with the Warehouse floor area selected and its Properties panel with category, room, area mode, fields and field set.",
     description:
-      "A calibrated industrial takeoff with rectangle areas, counts, a deduction, drawing annotations and custom field values on the selected area.",
+      "A calibrated industrial takeoff with rectangle areas, counts, a deduction and drawing annotations; the selected Warehouse floor area's category, room, area mode, Fields section and field set are shown in Properties.",
     sv: {
       title: "Mätning och mängdning",
       alt: "GridScalr med en kalibrerad industriritning över en planlösning med golvytan Warehouse floor markerad och panelen Egenskaper med kategori, rum, arealäge, fält och fältuppsättning.",
       description:
-        "En kalibrerad industrimängdning med rektangulära areor, antal objekt, ett avdrag, anteckningar på ritningen och anpassade fältvärden på den markerade ytan.",
+        "En kalibrerad industrimängdning med rektangulära areor, antal objekt, ett avdrag och anteckningar på ritningen; den markerade golvytan Warehouse floor visar kategori, rum, arealäge, fältavsnittet och fältuppsättningen i Egenskaper.",
     },
   },
   {
@@ -239,12 +239,12 @@ export const shots = [
   {
     file: "symbols.png",
     title: "Symbol library",
-    alt: "The GridScalr symbol library opened from the tool rail, with searchable fire, evacuation, HVAC, electrical, building and waste symbols, a selected extinguisher on the plan and Markups grouped by symbol category and status.",
+    alt: "The GridScalr symbol library opened from the tool rail, with searchable fire, evacuation, HVAC, electrical, building and waste symbols, the fire extinguisher symbol armed for placement, and the Markups list grouped by symbol category with a status column.",
     description:
       "Place vector facility symbols with category colours, rotation and inspection status, then review them in the Markups list.",
     sv: {
       title: "Symbolbibliotek",
-      alt: "Symbolbiblioteket i GridScalr öppnat från verktygslisten, med sökbara symboler för brand, utrymning, ventilation, el, byggnad och avfall, en vald brandsläckare på ritningen och Markeringar grupperade efter symbolkategori och status.",
+      alt: "Symbolbiblioteket i GridScalr öppnat från verktygslisten, med sökbara symboler för brand, utrymning, ventilation, el, byggnad och avfall, brandsläckaren vald för placering och Markeringar grupperade efter symbolkategori med statuskolumn.",
       description:
         "Placera vektorsymboler för anläggningar med kategorifärger, rotation och besiktningsstatus och granska dem sedan i Markeringslistan.",
     },
@@ -252,12 +252,12 @@ export const shots = [
   {
     file: "images.png",
     title: "Embedded images",
-    alt: "The GridScalr plan with an embedded inspection photo of a loading dock selected, showing image handles and the Properties panel with image mode, opacity and rotation controls.",
+    alt: "The GridScalr plan with an embedded inspection photo of a loading dock selected, showing image handles and the Properties panel with image mode and opacity controls.",
     description:
       "Embed PNG or JPEG photos in a project, place them above the PDF or below markups, and adjust size, rotation and opacity.",
     sv: {
       title: "Inbäddade bilder",
-      alt: "Ritningen i GridScalr med ett inbäddat inspektionsfoto av en lastkaj markerat, med bildhandtag och panelen Egenskaper med kontroller för bildläge, opacitet och rotation.",
+      alt: "Ritningen i GridScalr med ett inbäddat inspektionsfoto av en lastkaj markerat, med bildhandtag och panelen Egenskaper med kontroller för bildläge och opacitet.",
       description:
         "Bädda in PNG- eller JPEG-foton i ett projekt, placera dem över PDF:en eller under markeringarna och justera storlek, rotation och opacitet.",
     },
@@ -340,25 +340,25 @@ export const shots = [
   {
     file: "preferences-data.png",
     title: "Preferences — Data",
-    alt: "The GridScalr Preferences dialog on the Data category with autosave controls, rolling backup retention, the recovery center action and the recent-file list.",
+    alt: "The GridScalr Preferences dialog on the Data category with autosave recovery controls, rolling backup retention and the Open backup manager action.",
     description:
-      "Autosave, rolling backups and recovery records are app-level preferences stored on this computer, never in the project file.",
+      "Autosave, rolling backups and recovery records are app-level settings and local recovery data stored on this computer, never in the project file.",
     sv: {
       title: "Inställningar – Data",
-      alt: "Dialogen Inställningar i GridScalr på kategorin Data med kontroller för autosparning, bevarande av rullande säkerhetskopior, åtgärden för återställningscentret och listan över senaste filer.",
+      alt: "Dialogen Inställningar i GridScalr på kategorin Data med kontroller för autosparning, bevarande av rullande säkerhetskopior och åtgärden Öppna säkerhetskopiering…",
       description:
-        "Autosparning, rullande säkerhetskopior och återställningsposter är appinställningar som sparas på den här datorn, aldrig i projektfilen.",
+        "Autosparning, rullande säkerhetskopior och återställningsposter är appinställningar och lokal återställningsdata som sparas på den här datorn, aldrig i projektfilen.",
     },
   },
   {
     file: "recovery-center.png",
     title: "Recovery center",
-    alt: "The GridScalr Recovery center listing stored autosaves and checkpoints with their time, size, project and base-version state.",
+    alt: "The GridScalr Recovery center on the Autosaves tab with a stored autosave record for the open project showing its save time, size and status, plus the Checkpoints tab.",
     description:
       "One dialog for every local autosave and structural checkpoint, with explicit restore and delete.",
     sv: {
       title: "Återställningscenter",
-      alt: "Återställningscentret i GridScalr som listar lagrade autosparningar och kontrollpunkter med tidpunkt, storlek, projekt och tillstånd för basfilversionen.",
+      alt: "Återställningscentret i GridScalr på fliken Autosparningar med en lagrad autosparningspost för det öppna projektet som visar tidpunkt, storlek och status, plus fliken Kontrollpunkter.",
       description:
         "En dialog för alla lokala autosparningar och strukturella kontrollpunkter, med uttrycklig återställning och borttagning.",
     },
@@ -381,23 +381,23 @@ export const shots = [
     title: "Custom fields",
     alt: "The GridScalr Custom fields dialog over the Takeoff workspace Definitions Fields section, with the Fields tab set to Measurement scope and listing the Fire class and Condition fields.",
     description:
-      "Define typed property data once in the field editor, group it into field sets and fill it in for each measurement or space from Properties.",
+      "Define typed property data once in the field editor and group it into field sets; measurement fields are filled in Properties and space fields in the Spaces view form.",
     sv: {
       title: "Anpassade fält",
       alt: "Dialogen Anpassade fält i GridScalr ovanpå avsnittet Fält i mängdningsarbetsytans Definitioner, med fliken Fält inställd på omfattningen Mätning och listan över fälten Fire class och Condition.",
       description:
-        "Definiera typade egenskapsdata en gång i fältredigeraren, gruppera dem i fältuppsättningar och fyll i dem för varje mätning eller utrymme i Egenskaper.",
+        "Definiera typade egenskapsdata en gång i fältredigeraren och gruppera dem i fältuppsättningar; mätningsfält fylls i i Egenskaper och utrymmesfält i utrymmesformuläret i vyn Utrymmen.",
     },
   },
   {
     file: "takeoff-settings-fields.png",
     title: "Takeoff workspace — Definitions: Fields",
-    alt: "The GridScalr Takeoff workspace Definitions Fields section listing the measurement and space fields with their applies-to rules and the field sets, with the Manage fields action and the field definition inspector.",
+    alt: "The GridScalr Takeoff workspace Definitions Fields section listing the Fire class and Condition measurement fields with their applies-to rules and the Fire data field set, with the Manage fields action and the field definition inspector.",
     description:
       "Fields and field sets live in the Takeoff workspace Definitions Fields section; Manage fields… opens the same field editor the inspector uses, and each field set can be saved as a Tool Chest field-set tool.",
     sv: {
       title: "Mängdningsarbetsyta – Definitioner: Fält",
-      alt: "Avsnittet Fält i Definitioner i GridScalrs mängdningsarbetsyta som listar mät- och utrymmesfälten med deras gäller-regler och fältuppsättningarna, med åtgärden Hantera fält… och inspektören för fältdefinitionen.",
+      alt: "Avsnittet Fält i Definitioner i GridScalrs mängdningsarbetsyta som listar mätfälten Fire class och Condition med deras gäller-regler och fältuppsättningen Fire data, med åtgärden Hantera fält… och inspektören för fältdefinitionen.",
       description:
         "Fält och fältuppsättningar ligger i avsnittet Fält under mängdningsarbetsytans Definitioner; Hantera fält… öppnar samma fältredigerare som inspektören använder, och varje fältuppsättning kan sparas som ett fältuppsättningsverktyg i Verktygslådan.",
     },
@@ -485,12 +485,12 @@ export const shots = [
     title: "Takeoff workspace — Definitions: Key figures",
     alt: "The GridScalr Takeoff workspace Definitions Key figures section with the Rooms, Area, Walls and Doors key figures, their visibility switches and the Fed by category list for Walls and count-type list for Doors, plus the Add key figure action and key figure inspector.",
     description:
-      "The workspace does not repeat the KPI cards: visible key figures appear in the drawing dock, and Definitions Key figures sets their visibility and Fed by sources; a key figure reads the ticked categories or count types, never a name.",
+      "The workspace does not repeat the KPI cards: visible key figures appear in the drawing dock, and Definitions Key figures sets their visibility and Fed by sources; category and count key figures read the ticked categories or count types, never a name, while Rooms and Area read the space register.",
     sv: {
       title: "Mängdningsarbetsyta – Definitioner: Nyckeltal",
       alt: "Avsnittet Nyckeltal i Definitioner i GridScalrs mängdningsarbetsyta med nyckeltalen Rum, Area, Väggar och Dörrar, deras synlighetsomkopplare och listan Matas av för kategorier till Väggar och antalstyper till Dörrar, plus åtgärden Lägg till nyckeltal och inspektören för nyckeltalet.",
       description:
-        "Arbetsytan upprepar inte KPI-korten: de synliga nyckeltalen visas i ritningens docka, och Definitioner → Nyckeltal styr deras synlighet och Matas av-källor; ett nyckeltal läser de markerade kategorierna eller antalstyperna, aldrig ett namn.",
+        "Arbetsytan upprepar inte KPI-korten: de synliga nyckeltalen visas i ritningens docka, och Definitioner → Nyckeltal styr deras synlighet och Matas av-källor; nyckeltal för kategorier och antalstyper läser de markerade kategorierna eller antalstyperna, aldrig ett namn, medan Rum och Area läser utrymmesregistret.",
     },
   },
   {

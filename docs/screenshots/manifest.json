@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-28T14:59:13.469Z",
+  "generatedAt": "2026-12-28T15:27:48.076Z",
   "appVersion": "1.1.0",
   "sourceFingerprint": "f3e64b3fef3b0e5670ed6f0c75f2f48994261bf33032a115ce285033ef96cda5",
   "viewport": {
@@ -12,7 +12,7 @@
       "file": "hero.png",
       "title": "Measurement takeoff",
       "alt": "GridScalr showing a calibrated industrial floor plan with the Warehouse floor area selected and its Properties panel with category, room, area mode, fields and field set.",
-      "description": "A calibrated industrial takeoff with rectangle areas, counts, a deduction, drawing annotations and custom field values on the selected area."
+      "description": "A calibrated industrial takeoff with rectangle areas, counts, a deduction and drawing annotations; the selected Warehouse floor area's category, room, area mode, Fields section and field set are shown in Properties."
     },
     {
       "file": "theme-steel.png",
@@ -125,13 +125,13 @@
     {
       "file": "symbols.png",
       "title": "Symbol library",
-      "alt": "The GridScalr symbol library opened from the tool rail, with searchable fire, evacuation, HVAC, electrical, building and waste symbols, a selected extinguisher on the plan and Markups grouped by symbol category and status.",
+      "alt": "The GridScalr symbol library opened from the tool rail, with searchable fire, evacuation, HVAC, electrical, building and waste symbols, the fire extinguisher symbol armed for placement, and the Markups list grouped by symbol category with a status column.",
       "description": "Place vector facility symbols with category colours, rotation and inspection status, then review them in the Markups list."
     },
     {
       "file": "images.png",
       "title": "Embedded images",
-      "alt": "The GridScalr plan with an embedded inspection photo of a loading dock selected, showing image handles and the Properties panel with image mode, opacity and rotation controls.",
+      "alt": "The GridScalr plan with an embedded inspection photo of a loading dock selected, showing image handles and the Properties panel with image mode and opacity controls.",
       "description": "Embed PNG or JPEG photos in a project, place them above the PDF or below markups, and adjust size, rotation and opacity."
     },
     {
@@ -173,13 +173,13 @@
     {
       "file": "preferences-data.png",
       "title": "Preferences \u2014 Data",
-      "alt": "The GridScalr Preferences dialog on the Data category with autosave controls, rolling backup retention, the recovery center action and the recent-file list.",
-      "description": "Autosave, rolling backups and recovery records are app-level preferences stored on this computer, never in the project file."
+      "alt": "The GridScalr Preferences dialog on the Data category with autosave recovery controls, rolling backup retention and the Open backup manager action.",
+      "description": "Autosave, rolling backups and recovery records are app-level settings and local recovery data stored on this computer, never in the project file."
     },
     {
       "file": "recovery-center.png",
       "title": "Recovery center",
-      "alt": "The GridScalr Recovery center listing stored autosaves and checkpoints with their time, size, project and base-version state.",
+      "alt": "The GridScalr Recovery center on the Autosaves tab with a stored autosave record for the open project showing its save time, size and status, plus the Checkpoints tab.",
       "description": "One dialog for every local autosave and structural checkpoint, with explicit restore and delete."
     },
     {
@@ -192,12 +192,12 @@
       "file": "fields.png",
       "title": "Custom fields",
       "alt": "The GridScalr Custom fields dialog over the Takeoff workspace Definitions Fields section, with the Fields tab set to Measurement scope and listing the Fire class and Condition fields.",
-      "description": "Define typed property data once in the field editor, group it into field sets and fill it in for each measurement or space from Properties."
+      "description": "Define typed property data once in the field editor and group it into field sets; measurement fields are filled in Properties and space fields in the Spaces view form."
     },
     {
       "file": "takeoff-settings-fields.png",
       "title": "Takeoff workspace \u2014 Definitions: Fields",
-      "alt": "The GridScalr Takeoff workspace Definitions Fields section listing the measurement and space fields with their applies-to rules and the field sets, with the Manage fields action and the field definition inspector.",
+      "alt": "The GridScalr Takeoff workspace Definitions Fields section listing the Fire class and Condition measurement fields with their applies-to rules and the Fire data field set, with the Manage fields action and the field definition inspector.",
       "description": "Fields and field sets live in the Takeoff workspace Definitions Fields section; Manage fields\u2026 opens the same field editor the inspector uses, and each field set can be saved as a Tool Chest field-set tool."
     },
     {
@@ -240,7 +240,7 @@
       "file": "takeoff-settings-cards.png",
       "title": "Takeoff workspace \u2014 Definitions: Key figures",
       "alt": "The GridScalr Takeoff workspace Definitions Key figures section with the Rooms, Area, Walls and Doors key figures, their visibility switches and the Fed by category list for Walls and count-type list for Doors, plus the Add key figure action and key figure inspector.",
-      "description": "The workspace does not repeat the KPI cards: visible key figures appear in the drawing dock, and Definitions Key figures sets their visibility and Fed by sources; a key figure reads the ticked categories or count types, never a name."
+      "description": "The workspace does not repeat the KPI cards: visible key figures appear in the drawing dock, and Definitions Key figures sets their visibility and Fed by sources; category and count key figures read the ticked categories or count types, never a name, while Rooms and Area read the space register."
     },
     {
       "file": "takeoff-settings-tables.png",
@@ -274,7 +274,7 @@
           "file": "sv/hero.png",
           "title": "M\u00e4tning och m\u00e4ngdning",
           "alt": "GridScalr med en kalibrerad industriritning \u00f6ver en planl\u00f6sning med golvytan Warehouse floor markerad och panelen Egenskaper med kategori, rum, areal\u00e4ge, f\u00e4lt och f\u00e4ltupps\u00e4ttning.",
-          "description": "En kalibrerad industrim\u00e4ngdning med rektangul\u00e4ra areor, antal objekt, ett avdrag, anteckningar p\u00e5 ritningen och anpassade f\u00e4ltv\u00e4rden p\u00e5 den markerade ytan."
+          "description": "En kalibrerad industrim\u00e4ngdning med rektangul\u00e4ra areor, antal objekt, ett avdrag och anteckningar p\u00e5 ritningen; den markerade golvytan Warehouse floor visar kategori, rum, areal\u00e4ge, f\u00e4ltavsnittet och f\u00e4ltupps\u00e4ttningen i Egenskaper."
         },
         {
           "file": "sv/theme-steel.png",
@@ -387,13 +387,13 @@
         {
           "file": "sv/symbols.png",
           "title": "Symbolbibliotek",
-          "alt": "Symbolbiblioteket i GridScalr \u00f6ppnat fr\u00e5n verktygslisten, med s\u00f6kbara symboler f\u00f6r brand, utrymning, ventilation, el, byggnad och avfall, en vald brandsl\u00e4ckare p\u00e5 ritningen och Markeringar grupperade efter symbolkategori och status.",
+          "alt": "Symbolbiblioteket i GridScalr \u00f6ppnat fr\u00e5n verktygslisten, med s\u00f6kbara symboler f\u00f6r brand, utrymning, ventilation, el, byggnad och avfall, brandsl\u00e4ckaren vald f\u00f6r placering och Markeringar grupperade efter symbolkategori med statuskolumn.",
           "description": "Placera vektorsymboler f\u00f6r anl\u00e4ggningar med kategorif\u00e4rger, rotation och besiktningsstatus och granska dem sedan i Markeringslistan."
         },
         {
           "file": "sv/images.png",
           "title": "Inb\u00e4ddade bilder",
-          "alt": "Ritningen i GridScalr med ett inb\u00e4ddat inspektionsfoto av en lastkaj markerat, med bildhandtag och panelen Egenskaper med kontroller f\u00f6r bildl\u00e4ge, opacitet och rotation.",
+          "alt": "Ritningen i GridScalr med ett inb\u00e4ddat inspektionsfoto av en lastkaj markerat, med bildhandtag och panelen Egenskaper med kontroller f\u00f6r bildl\u00e4ge och opacitet.",
           "description": "B\u00e4dda in PNG- eller JPEG-foton i ett projekt, placera dem \u00f6ver PDF:en eller under markeringarna och justera storlek, rotation och opacitet."
         },
         {
@@ -435,13 +435,13 @@
         {
           "file": "sv/preferences-data.png",
           "title": "Inst\u00e4llningar \u2013 Data",
-          "alt": "Dialogen Inst\u00e4llningar i GridScalr p\u00e5 kategorin Data med kontroller f\u00f6r autosparning, bevarande av rullande s\u00e4kerhetskopior, \u00e5tg\u00e4rden f\u00f6r \u00e5terst\u00e4llningscentret och listan \u00f6ver senaste filer.",
-          "description": "Autosparning, rullande s\u00e4kerhetskopior och \u00e5terst\u00e4llningsposter \u00e4r appinst\u00e4llningar som sparas p\u00e5 den h\u00e4r datorn, aldrig i projektfilen."
+          "alt": "Dialogen Inst\u00e4llningar i GridScalr p\u00e5 kategorin Data med kontroller f\u00f6r autosparning, bevarande av rullande s\u00e4kerhetskopior och \u00e5tg\u00e4rden \u00d6ppna s\u00e4kerhetskopiering\u2026",
+          "description": "Autosparning, rullande s\u00e4kerhetskopior och \u00e5terst\u00e4llningsposter \u00e4r appinst\u00e4llningar och lokal \u00e5terst\u00e4llningsdata som sparas p\u00e5 den h\u00e4r datorn, aldrig i projektfilen."
         },
         {
           "file": "sv/recovery-center.png",
           "title": "\u00c5terst\u00e4llningscenter",
-          "alt": "\u00c5terst\u00e4llningscentret i GridScalr som listar lagrade autosparningar och kontrollpunkter med tidpunkt, storlek, projekt och tillst\u00e5nd f\u00f6r basfilversionen.",
+          "alt": "\u00c5terst\u00e4llningscentret i GridScalr p\u00e5 fliken Autosparningar med en lagrad autosparningspost f\u00f6r det \u00f6ppna projektet som visar tidpunkt, storlek och status, plus fliken Kontrollpunkter.",
           "description": "En dialog f\u00f6r alla lokala autosparningar och strukturella kontrollpunkter, med uttrycklig \u00e5terst\u00e4llning och borttagning."
         },
         {
@@ -454,12 +454,12 @@
           "file": "sv/fields.png",
           "title": "Anpassade f\u00e4lt",
           "alt": "Dialogen Anpassade f\u00e4lt i GridScalr ovanp\u00e5 avsnittet F\u00e4lt i m\u00e4ngdningsarbetsytans Definitioner, med fliken F\u00e4lt inst\u00e4lld p\u00e5 omfattningen M\u00e4tning och listan \u00f6ver f\u00e4lten Fire class och Condition.",
-          "description": "Definiera typade egenskapsdata en g\u00e5ng i f\u00e4ltredigeraren, gruppera dem i f\u00e4ltupps\u00e4ttningar och fyll i dem f\u00f6r varje m\u00e4tning eller utrymme i Egenskaper."
+          "description": "Definiera typade egenskapsdata en g\u00e5ng i f\u00e4ltredigeraren och gruppera dem i f\u00e4ltupps\u00e4ttningar; m\u00e4tningsf\u00e4lt fylls i i Egenskaper och utrymmesf\u00e4lt i utrymmesformul\u00e4ret i vyn Utrymmen."
         },
         {
           "file": "sv/takeoff-settings-fields.png",
           "title": "M\u00e4ngdningsarbetsyta \u2013 Definitioner: F\u00e4lt",
-          "alt": "Avsnittet F\u00e4lt i Definitioner i GridScalrs m\u00e4ngdningsarbetsyta som listar m\u00e4t- och utrymmesf\u00e4lten med deras g\u00e4ller-regler och f\u00e4ltupps\u00e4ttningarna, med \u00e5tg\u00e4rden Hantera f\u00e4lt\u2026 och inspekt\u00f6ren f\u00f6r f\u00e4ltdefinitionen.",
+          "alt": "Avsnittet F\u00e4lt i Definitioner i GridScalrs m\u00e4ngdningsarbetsyta som listar m\u00e4tf\u00e4lten Fire class och Condition med deras g\u00e4ller-regler och f\u00e4ltupps\u00e4ttningen Fire data, med \u00e5tg\u00e4rden Hantera f\u00e4lt\u2026 och inspekt\u00f6ren f\u00f6r f\u00e4ltdefinitionen.",
           "description": "F\u00e4lt och f\u00e4ltupps\u00e4ttningar ligger i avsnittet F\u00e4lt under m\u00e4ngdningsarbetsytans Definitioner; Hantera f\u00e4lt\u2026 \u00f6ppnar samma f\u00e4ltredigerare som inspekt\u00f6ren anv\u00e4nder, och varje f\u00e4ltupps\u00e4ttning kan sparas som ett f\u00e4ltupps\u00e4ttningsverktyg i Verktygsl\u00e5dan."
         },
         {
@@ -502,7 +502,7 @@
           "file": "sv/takeoff-settings-cards.png",
           "title": "M\u00e4ngdningsarbetsyta \u2013 Definitioner: Nyckeltal",
           "alt": "Avsnittet Nyckeltal i Definitioner i GridScalrs m\u00e4ngdningsarbetsyta med nyckeltalen Rum, Area, V\u00e4ggar och D\u00f6rrar, deras synlighetsomkopplare och listan Matas av f\u00f6r kategorier till V\u00e4ggar och antalstyper till D\u00f6rrar, plus \u00e5tg\u00e4rden L\u00e4gg till nyckeltal och inspekt\u00f6ren f\u00f6r nyckeltalet.",
-          "description": "Arbetsytan upprepar inte KPI-korten: de synliga nyckeltalen visas i ritningens docka, och Definitioner \u2192 Nyckeltal styr deras synlighet och Matas av-k\u00e4llor; ett nyckeltal l\u00e4ser de markerade kategorierna eller antalstyperna, aldrig ett namn."
+          "description": "Arbetsytan upprepar inte KPI-korten: de synliga nyckeltalen visas i ritningens docka, och Definitioner \u2192 Nyckeltal styr deras synlighet och Matas av-k\u00e4llor; nyckeltal f\u00f6r kategorier och antalstyper l\u00e4ser de markerade kategorierna eller antalstyperna, aldrig ett namn, medan Rum och Area l\u00e4ser utrymmesregistret."
         },
         {
           "file": "sv/takeoff-settings-tables.png",
