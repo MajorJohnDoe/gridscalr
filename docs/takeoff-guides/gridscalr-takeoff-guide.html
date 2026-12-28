@@ -159,7 +159,7 @@
 <section id="helhet">
   <h2>2. Helhetsbilden: allt hänger ihop</h2>
   <p>Här är hela arbetsflödet i en enda bild. Varje ruta är ett steg. Pilarna visar ordningen.</p>
-  <div class="flow" role="img" aria-label="Flöde: PDF-ritning in, kalibrera, mät area längd och antal, kategorisera och koppla rum, fyll fältvärden, ställ in objekt fält tabeller och kort en gång, bygg en mängdtabell, placera tabellen på ritningen, exportera.">
+  <div class="flow" role="img" aria-label="Flöde: PDF-ritning in, kalibrera, mät area längd och antal, kategorisera och koppla rum, fyll fältvärden, ställ in objekt fält mängdscheman och nyckeltal en gång, bygg ett mängdschema, placera tabellen på ritningen, exportera.">
     <div class="step"><b>PDF in</b><span>öppna ritningen i projektet</span></div>
     <div class="arrow" aria-hidden="true">→</div>
     <div class="step"><b>Kalibrera</b><span>säg hur stor ritningen är i verkligheten</span></div>
@@ -170,7 +170,7 @@
     <div class="arrow" aria-hidden="true">→</div>
     <div class="step"><b>Fyll i fältvärden</b><span>till exempel brandklass på dörren</span></div>
     <div class="arrow" aria-hidden="true">→</div>
-    <div class="step"><b>Ställ in en gång</b><span>objekttyper, fält, tabeller och kort</span></div>
+    <div class="step"><b>Ställ in en gång</b><span>objekt, fält, mängdscheman och nyckeltal</span></div>
     <div class="arrow" aria-hidden="true">→</div>
     <div class="step"><b>Bygg tabell</b><span>välj kolumner, gruppering och summor</span></div>
     <div class="arrow" aria-hidden="true">→</div>
@@ -178,7 +178,7 @@
     <div class="arrow" aria-hidden="true">→</div>
     <div class="step"><b>Exportera</b><span>beställningslista, rapporter och ritning</span></div>
   </div>
-  <p>Det viktigaste att förstå: <strong>allt är samma underliggande data visat på olika sätt</strong>. Mätningen du ritar en gång på golvet syns på ritningen. Den syns i markeringslistan. Den räknas med i rummet. Den hamnar i mängdtabellen, på korten, i beställningslistan och i exporten. Du matar alltså in uppgiften en enda gång, på ritningen. Resten är vyer som läser samma uppgift.</p>
+  <p>Det viktigaste att förstå: <strong>allt är samma underliggande data visat på olika sätt</strong>. Mätningen du ritar en gång på golvet syns på ritningen. Den syns i markeringslistan. Den räknas med i rummet. Den hamnar i mängdtabellen, i nyckeltalen, i beställningslistan och i exporten. Du matar alltså in uppgiften en enda gång, på ritningen. Resten är vyer som läser samma uppgift.</p>
   <div class="tip">
     <p><strong>Tumregel:</strong> Om en siffra ser fel ut någonstans, åtgärda den nästan alltid vid källan — alltså på själva mätningen på ritningen. Ändra en gång där, så rättas alla vyer samtidigt.</p>
   </div>
@@ -231,8 +231,8 @@
   <h3>Steg 4: Fyll i fältvärden i Egenskaper</h3>
   <p>Nu lägger du till de uppgifter som bara du känner till och som varken längden eller arean kan berätta: till exempel dörrens brandklass och bredd. Det gör du i panelen <strong>Egenskaper</strong> <span class="en">(Properties)</span> när du har markerat dörren.</p>
   <figure>
-    <img src="../screenshots/fields-inspector.png" alt="Egenskaper för en vald golvyta med avsnittet Fält som visar ett textvärde för brandklass och ett val för skick, samt knappen för att tillämpa en fältuppsättning">
-    <figcaption>Egenskaper för en vald yta. Avsnittet <strong>Fält</strong> <span class="en">(Fields)</span> visar värdena för de egna fälten.</figcaption>
+    <img src="../screenshots/fields-inspector.png" alt="Egenskaper för den valda golvytan Warehouse floor med avsnittet Fält som visar Fire class EI30 och Condition Good, fältuppsättningen Fire data och beskedet att två värden fylldes i från fältuppsättningen">
+    <figcaption>Egenskaper för en vald yta. Avsnittet <strong>Fält</strong> <span class="en">(Fields)</span> visar värdena för de egna fälten, och en använd fältuppsättning bekräftar hur många värden som fylldes i.</figcaption>
   </figure>
   <ol class="explain">
     <li>Definiera fälten en gång i förväg, till exempel <strong>Brandklass</strong> <span class="en">(Fire class)</span> som text och <strong>Dörrbredd</strong> som tal med enhet mm. Hur det går till står i avsnitt 4f längre ner.</li>
@@ -241,19 +241,19 @@
     <li>Har många dörrar samma värden? Skapa en <strong>fältuppsättning</strong> <span class="en">(Field set)</span> en gång och fyll i standardvärdena med ett knapptryck på varje dörr.</li>
   </ol>
 
-  <h3>Steg 5: Koppla golvareorna till rummen i registret</h3>
-  <p>Rummets namn på mätningen är bra, men registret <strong>Utrymmen</strong> <span class="en">(Spaces)</span> är det som håller byggnad, våningsplan och rum samlade med sina areor. Koppla varje golvyta till sitt rum en gång, så räknar registret arean åt dig.</p>
+  <h3>Steg 5: Koppla golvareorna till rummen i vyn Utrymmen</h3>
+  <p>Rummets namn på mätningen är bra, men vyn <strong>Utrymmen</strong> <span class="en">(Spaces)</span> i Mängdningsarbetsytan är det som håller byggnad, våningsplan och rum samlade med sina areor. Koppla varje golvyta till sitt rum en gång, så räknar vyn arean åt dig.</p>
   <figure>
-    <img src="../screenshots/spaces.png" alt="Registret Utrymmen med en byggnad, ett våningsplan och två rum, med ett uppmätt areamärke och ett manuellt areamärke">
-    <figcaption>Registret <strong>Utrymmen</strong> <span class="en">(Spaces)</span> med byggnad, våning och rum. Märkena visar om arean är uppmätt eller manuell.</figcaption>
+    <img src="../screenshots/spaces.png" alt="Vyn Utrymmen i Mängdningsarbetsytan med utrymmesträdet Main building, Ground floor och två rum till vänster, hela utrymmesformuläret i mitten och inspektören Kopplade areamätningar till höger för det valda rummet Office med dess manuella area">
+    <figcaption>Vyn <strong>Utrymmen</strong> <span class="en">(Spaces)</span> med byggnad, våning och rum i trädet, utrymmesformuläret i mitten och de kopplade areamätningarna till höger. Märkena visar om arean är uppmätt eller manuell.</figcaption>
   </figure>
   <ol class="explain">
-    <li>Öppna registret via <strong>Visa → Utrymmen…</strong> <span class="en">(View → Spaces…)</span>. Skapa byggnad och våning om de saknas, och ett rum per rum på planet.</li>
-    <li>Markera golvytan på ritningen. Klicka på raden för rätt rum och välj <strong>Länka vald mätning</strong> <span class="en">(Link selected measurement)</span>.</li>
-    <li>Nu räknar rummet sin area från den länkade mätningen. Finns ingen kopplad mätning visas i stället en manuell area som du skriver in själv — så länge ingen mätning är kopplad.</li>
+    <li>Öppna vyn <strong>Utrymmen</strong> i Mängdningsarbetsytan via <strong>Visa → Utrymmen…</strong> <span class="en">(View → Spaces…)</span> eller Ctrl+Alt+R. Skapa byggnad, våning och ett rum per utrymme i trädet till vänster; formuläret i mitten redigerar typ, överordnat, rumsnummer, våning, användning, status, areakälla och sida.</li>
+    <li>Markera golvytan på ritningen. I inspektören <strong>Kopplade areamätningar</strong> till höger väljer du <strong>Länka mätning…</strong> <span class="en">(Link measurement…)</span> för rätt rum — eller markerar rummet i trädet och väljer <strong>Länka vald mätning</strong> <span class="en">(Link selected measurement)</span> i radmenyn.</li>
+    <li>Nu räknar rummet sin area från den länkade mätningen. Finns ingen kopplad mätning visas i stället en manuell area som du skriver in själv — så länge ingen mätning är kopplad. Ett rum utan både länkad mätning och manuell area visar <strong>Saknar yta</strong> <span class="en">(Missing area)</span>.</li>
     <li>Tips: <strong>Skapa rum från rumstexten</strong> <span class="en">(Create rooms from the room text)</span> skapar ett rum per unikt rumsnamn som du redan har skrivit på mätningarna. Kopplingarna gör du själv efteråt, medvetet.</li>
   </ol>
-  <p>Det var allt för själva dataarbetet. Nu ska samma data bara visas på sätt som är lättlästa: en lista att kontrollera, kort med nyckeltal, en beställningslista och en tabell på ritningen. Det är avsnitt 4.</p>
+  <p>Det var allt för själva dataarbetet. Nu ska samma data bara visas på sätt som är lättlästa: sparade mängdscheman, nyckeltal i dockan, en beställningsvy och en tabell på ritningen. Det är avsnitt 4.</p>
 </section>
 
 <section id="delar">
@@ -274,8 +274,8 @@
 
   <h3>4b. Markeringslistan</h3>
   <figure>
-    <img src="../screenshots/count-schedule.png" alt="Markeringslistan grupperad efter antalstyp med kolumnen Antalstyp synlig och rader för dörrar, fönster och fixturer">
-    <figcaption>Markeringslistan <span class="en">(Markups list)</span> grupperad efter antalstyp. Raderna visar dörrar, fönster och fixturer var för sig.</figcaption>
+    <img src="../screenshots/count-schedule.png" alt="Markeringstabellen i GridScalr med kolumnen Antalstyp synlig och grupperingen Antalstabell, som visar räknade rader grupperade efter antalstyp och rum">
+    <figcaption>Markeringslistan <span class="en">(Markups list)</span> med kolumnen Antalstyp och grupperingen Antalstabell. Raderna visar räknade objekt grupperade per typ och rum.</figcaption>
   </figure>
   <ol class="explain">
     <li>Öppna listan med <strong>Visa → Markeringslista…</strong> <span class="en">(View → Markups list…)</span> eller kortkommandot Ctrl+L. Här finns varje objekt i hela projektet samlat, sida för sida.</li>
@@ -300,8 +300,8 @@
 
   <h3>4d. Egenskaper med fältvärden</h3>
   <figure>
-    <img src="../screenshots/fields-inspector.png" alt="Egenskaper för en vald golvyta med avsnittet Fält som visar ett textvärde för brandklass och ett val för skick, samt knappen för att tillämpa en fältuppsättning">
-    <figcaption>Avsnittet <strong>Fält</strong> i Egenskaper för en vald yta, med ett textvärde, ett val ur en lista och knappen <strong>Tillämpa fältuppsättning</strong> <span class="en">(Apply field set)</span>.</figcaption>
+    <img src="../screenshots/fields-inspector.png" alt="Egenskaper för den valda golvytan Warehouse floor med avsnittet Fält som visar Fire class EI30 och Condition Good, fältuppsättningen Fire data och beskedet att två värden fylldes i från fältuppsättningen">
+    <figcaption>Avsnittet <strong>Fält</strong> i Egenskaper för en vald yta, med värdena Fire class EI30 och Condition Good, fältuppsättningen <strong>Fire data</strong> <span class="en">(Fire data)</span> och knappen <strong>Tillämpa fältuppsättning</strong> <span class="en">(Apply field set)</span>.</figcaption>
   </figure>
   <ol class="explain">
     <li>Markera en dörr eller en yta på ritningen. Egenskaper visar först vad programmet har räknat fram: längd, area eller antal.</li>
@@ -311,36 +311,39 @@
     <li>Är ett fält markerat som obligatoriskt och fortfarande tomt, varnar programmet — men projektet sparas ändå. Du hinner alltså fylla i senare.</li>
   </ol>
 
-  <h3>4e. Mängdningsinställningar — Objekttyper <span class="en">(Objects)</span></h3>
+  <h3>4e. Mängdningsarbetsytan — Definitioner: Objekt <span class="en">(Definitions: Objects)</span></h3>
+  <p><strong>Mängdningsarbetsytan</strong> <span class="en">(Takeoff workspace)</span> öppnas med <strong>Visa → Mängdningsarbetsyta</strong> <span class="en">(View → Takeoff workspace)</span> eller Ctrl+Alt+W. Det är ett helfönsterläge ovanpå ritningen — inte en flyttbar dialog — och du går tillbaka med <strong>Ritningen</strong> <span class="en">(Drawing)</span> i huvudet. Arbetsytan har tre primära vyer — <strong>Mängdscheman</strong> <span class="en">(Schedules)</span>, <strong>Beställning</strong> <span class="en">(Order)</span> och <strong>Utrymmen</strong> <span class="en">(Spaces)</span> — plus <strong>Definitioner</strong> <span class="en">(Definitions)</span> med tre avsnitt: <strong>Objekt</strong> <span class="en">(Objects)</span>, <strong>Fält</strong> <span class="en">(Fields)</span> och <strong>Nyckeltal</strong> <span class="en">(Key figures)</span>. Det finns ingen separat Schema-flik: sparade mängdscheman, mallar och placering hanteras i <strong>Mängdscheman</strong>.</p>
+  <p>De äldre menyvalen öppnar samma arbetsyta: <strong>Visa → Mängdning – inställningar…</strong> <span class="en">(View → Takeoff settings…)</span> öppnar Definitioner → Objekt, <strong>Visa → Beställning…</strong> <span class="en">(View → Order…)</span> öppnar Beställning, <strong>Visa → Utrymmen…</strong> <span class="en">(View → Spaces…)</span> öppnar Utrymmen och <strong>Visa → Öppna mängdytan…</strong> <span class="en">(View → Open takeoff workspace…)</span> öppnar Mängdscheman. Kortkommandona Ctrl+Alt+W (arbetsytan), Ctrl+Alt+Q (Beställning), Ctrl+Alt+R (Utrymmen) och Ctrl+Alt+S (den kompakta dockan) gör samma sak.</p>
+  <p>Arbetsytan anpassar sig efter fönstrets bredd: vid 1440 px och bredare sitter vänsterpanel, mitt och inspektör sida vid sida; från 1200 till 1439 px används kompakta panelbredder; under 1200 px blir vänsterpanel och inspektör överläggspaneler som öppnas från knappar i huvudet. Minsta appfönster är 1040 × 680 px. Nästlade redigerare — mängdschemabyggaren, placering, CSV-import, mallguiden, fältredigeraren och spara som mall — är fortsatt flyttbara, icke-modala dialoger ovanpå arbetsytan och återgår till samma vy och rad när de stängs. I en session med endast visning öppnas arbetsytan läsbar med redigeringskontroller inaktiverade och panelnoten <strong>Endast visning: redigering är avstängd. Välj Ta över för att redigera i banderollen.</strong>; navigering, sökning, filter, radval och hjälp fortsätter att fungera.</p>
   <figure>
-    <img src="../screenshots/takeoff-settings-objects.png" alt="Fliken Objekt i mängdningsinställningarna med uppmätta kategorier och räknade typer grupperade under rubrikerna Mätobjekt och Räknade objekt, samt en egen räknad typ med symbolväljare">
-    <figcaption>Fliken <strong>Objekt</strong> <span class="en">(Objects)</span> i <strong>Mängdning – inställningar</strong> <span class="en">(Takeoff settings)</span>. Uppmätta kategorier och räknade typer står i samma lista.</figcaption>
+    <img src="../screenshots/takeoff-settings-objects.png" alt="Avsnittet Objekt i Definitioner i GridScalrs mängdningsarbetsyta med den kanoniska sexkolumntabellen över mätta kategorier och räknade typer, standardraden för standardkategori, spill, avrundning och enheter, den anpassade antalstypen Socket med sin symbolväljare samt inspektören för objektdefinitionen">
+    <figcaption>Fliken <strong>Definitioner</strong> med avsnittet <strong>Objekt</strong> <span class="en">(Objects)</span>. Mätta kategorier och räknade typer står i samma sexkolumntabell, med projektets standardvärden överst och den valda objektdefinitionen till höger.</figcaption>
   </figure>
   <ol class="explain">
-    <li>Öppna via <strong>Visa → Mängdning – inställningar…</strong> <span class="en">(View → Takeoff settings…)</span>. Här bor alla inställningar för mängdning samlade på ett ställe — fyra flikar, en per sak.</li>
-    <li><strong>Mätobjekt</strong> <span class="en">(Measured objects)</span> är kategorier för längder och areor. I exemplet: kategorin Golv.</li>
-    <li><strong>Räknade objekt</strong> <span class="en">(Counted objects)</span> är saker du räknar, till exempel Dörr. Varje räknad typ får en egen symbol på ritningen — välj den med symbolväljaren på raden.</li>
-    <li>Lägg till en egen typ med <strong>Lägg till objekt</strong> <span class="en">(Add object)</span>. Du får först välja om det är något uppmätt eller något räknat.</li>
-    <li>I det fasta området över listan bor projektets standardvärden: standardkategori, spill och avrundning. De påverkar beställningsmängderna — se avsnitt 4i.</li>
-    <li>Den inbyggda typen Dörr kan inte döpas om eller tas bort. Egna typer kan det — och raderar du en räknad typ flyttas dess räknade dörrar till typen Övrigt, med bekräftelse först.</li>
+    <li>Öppna <strong>Visa → Mängdningsarbetsyta</strong> (Ctrl+Alt+W) och välj fliken <strong>Definitioner → Objekt</strong> — eller det äldre menyvalet <strong>Visa → Mängdning – inställningar…</strong>, som öppnar samma sak. Fliken Definitioner har tre avsnitt: Objekt, Fält och Nyckeltal.</li>
+    <li>Tabellen har sex kolumner: <strong>Objekt</strong> <span class="en">(Object)</span>, <strong>Typ</strong> <span class="en">(Type)</span>, <strong>Enhet</strong> <span class="en">(Unit)</span>, <strong>Standard</strong> <span class="en">(Default)</span>, <strong>Används av</strong> <span class="en">(Used by)</span> och <strong>Åtgärder</strong> <span class="en">(Actions)</span>. <strong>Mätobjekt</strong> <span class="en">(Measured)</span> är kategorier för längder och areor; <strong>Räknade objekt</strong> <span class="en">(Counted)</span> är saker du räknar, till exempel Dörr.</li>
+    <li>Standardraden överst ställer projektets <strong>standardkategori</strong>, <strong>spill</strong> och <strong>avrundning</strong> samt enheterna för alla mätobjekt. Spill och avrundning kan överskridas per objekt i tabellens Standard-kolumn. Se avsnitt 4i om hur värdena påverkar beställningen.</li>
+    <li>Lägg till en egen typ med <strong>+ Nytt objekt</strong> <span class="en">(New object)</span> och välj Mätt eller Räknat. Varje räknad typ väljer sin symbol i symbolväljaren; inbyggda typer och anpassade typer kan redigeras eller tas bort enligt tabellens regler.</li>
+    <li>Borttagning tar bort definitionen men behåller mängderna: mätningar flyttas till vald kategori och antal till <strong>Övrigt</strong> <span class="en">(Other)</span>. Kategoriborttagning uppdaterar standardkategorin och sparade markeringsvyer, och båda uppdaterar mängdschemafilter.</li>
+    <li>Inspektören till höger visar den valda definitionen: typ, enhet, spill, avrundning och användning, med <strong>Redigera objektet…</strong> <span class="en">(Edit object…)</span>. En delad objektdefinition läses av Mängdscheman, Beställning, Utrymmen och ritningens docka.</li>
   </ol>
 
-  <h3>4f. Mängdningsinställningar — Fält <span class="en">(Fields)</span></h3>
+  <h3>4f. Mängdningsarbetsytan — Definitioner: Fält <span class="en">(Definitions: Fields)</span></h3>
   <figure>
-    <img src="../screenshots/takeoff-settings-fields.png" alt="Fliken Fält i mängdningsinställningarna som listar fält för mätningar och utrymmen med deras tillämpningsregler och fältuppsättningarna, med knappen Hantera fält">
-    <figcaption>Fliken <strong>Fält</strong> <span class="en">(Fields)</span> listar fälten för mätningar och utrymmen, vad de gäller för, och fältuppsättningarna.</figcaption>
+    <img src="../screenshots/takeoff-settings-fields.png" alt="Avsnittet Fält i Definitioner i GridScalrs mängdningsarbetsyta som listar mätfälten Fire class och Condition med deras gäller-regler och fältuppsättningen Fire data, med åtgärden Hantera fält… och inspektören för fältdefinitionen">
+    <figcaption>Avsnittet <strong>Fält</strong> <span class="en">(Fields)</span> listar fälten för mätningar och utrymmen, deras omfattning och gäller-regler, fältuppsättningarna och inspektören för den valda fältdefinitionen.</figcaption>
   </figure>
   <ol class="explain">
-    <li>Fliken <strong>Fält</strong> visar alla egna fält du har skapat, uppdelade efter om de gäller för <strong>mätningar</strong> eller för <strong>utrymmen</strong> <span class="en">(Scope)</span>.</li>
-    <li>Öppna redigeraren med <strong>Hantera fält…</strong> <span class="en">(Manage fields…)</span>. Där ger du fältet en etikett — det som syns i Egenskaper — en stabil nyckel som tabeller och filer använder, och en typ: text, tal, tal med enhet, ja eller nej, datum eller val ur lista.</li>
+    <li>I <strong>Definitioner → Fält</strong> ligger alla egna fält, uppdelade efter om de gäller för <strong>mätningar</strong> eller <strong>utrymmen</strong> <span class="en">(Scope)</span>. Listan visar typ, omfattning, gäller-regel och hur många värden fältet används av.</li>
+    <li><strong>Hantera fält…</strong> <span class="en">(Manage fields…)</span> öppnar samma flyttbara fältredigerare som inspektören använder. Där ger du fältet en etikett, en stabil nyckel som tabeller och filer använder, och en typ: text, tal, tal med enhet, ja eller nej, datum eller val ur lista.</li>
     <li>Vill du bara se fältet på dörrar? Kryssa i under <strong>Endast för dessa mätningar</strong> <span class="en">(Only for these measurements)</span>. Lämnar du allt omarkerat gäller fältet för alla mätningar.</li>
-    <li>Markera fältet som <strong>Obligatoriskt</strong> <span class="en">(Required)</span> om värdet ska fyllas i på varje dörr, och sätt ett <strong>Standardvärde</strong> <span class="en">(Default value)</span> om fältuppsättningar ska kunna fylla i det.</li>
-    <li><strong>Fältuppsättningar</strong> <span class="en">(Field sets)</span> grupperar fält du ofta fyller i tillsammans. En uppsättning för “branddörr” kan fylla i brandklass och bredd på en gång.</li>
+    <li>Markera fältet som <strong>Obligatoriskt</strong> <span class="en">(Required)</span> om värdet ska fyllas i, och sätt ett <strong>Standardvärde</strong> <span class="en">(Default value)</span> om fältuppsättningar ska kunna fylla i det.</li>
+    <li><strong>Fältuppsättningar</strong> <span class="en">(Field sets)</span> grupperar fält du ofta fyller i tillsammans. En uppsättning för “branddörr” kan fylla i brandklass och bredd på en gång, och en rad kan sparas som <strong>Spara som fältuppsättningsverktyg…</strong> <span class="en">(Save as field-set tool…)</span> i Verktygslådan.</li>
     <li>Byter du typ på ett fält som redan har värden sparade går det inte — skapa ett nytt fält i stället och låt det gamla vara kvar. Läs mer i användarguiden, avsnittet om anpassade fält.</li>
   </ol>
   <figure>
-    <img src="../screenshots/fields.png" alt="Dialogen för anpassade fält med fälten brandklass och skick för mätningar, en redigerare för typade värden och en fältuppsättning för branddata">
-    <figcaption>Så ser fältredigeraren ut. Här definieras fälten brandklass och skick en gång — sedan fylls värdena i per mätning i Egenskaper.</figcaption>
+    <img src="../screenshots/fields.png" alt="Dialogen Anpassade fält i GridScalr ovanpå avsnittet Fält i mängdningsarbetsytans Definitioner, med fliken Fält inställd på omfattningen Mätning och listan över fälten Fire class och Condition">
+    <figcaption>Den flyttbara fältredigeraren <strong>Anpassade fält</strong> <span class="en">(Custom fields)</span> över arbetsytan. Här definieras fälten brandklass och skick en gång — sedan fylls värdena i per mätning i Egenskaper eller per utrymme i Utrymmen.</figcaption>
   </figure>
   <ol class="explain">
     <li>Typen avgör vilken sorts ruta som visas i Egenskaper: en textruta, ett talfält eller en lista att välja i.</li>
@@ -348,99 +351,96 @@
     <li>Tar du bort ett fält som har sparade värden frågar programmet först och berättar hur många värden som berörs. Värdena tas bort i samma ångrasteg.</li>
   </ol>
 
-  <h3>4g. Mängdningsinställningar — Tabeller <span class="en">(Tables)</span></h3>
+  <h3>4g. Mängdscheman <span class="en">(Schedules)</span></h3>
+  <p><strong>Mängdscheman</strong> är hemmavyn för sparade mängdscheman, mallar och placering. Att öppna vyn skapar ingenting; ett mängdschema finns först när du medvetet skapar det.</p>
   <figure>
-    <img src="../screenshots/takeoff-settings-tables.png" alt="Fliken Tabeller i mängdningsinställningarna med de sparade mängdtabellerna och åtgärderna Redigera, Duplicera och Ta bort samt knappen Nytt mängdschema">
-    <figcaption>Fliken <strong>Tabeller</strong> — i programmet heter fliken <strong>Schema</strong> <span class="en">(Tables)</span> — med dina sparade mängdtabeller.</figcaption>
+    <img src="../screenshots/takeoff-settings-tables.png" alt="Vyn Mängdscheman i GridScalrs mängdningsarbetsyta med sparade mängdscheman i vänsterpanelen, huvudåtgärderna Redigera mängdschema…, Nytt mängdjobb…, Placera på ritning… och Fler åtgärder, sessionsfilter och kolumner över den levande tabellen samt inspektören Radens underlag">
+    <figcaption><strong>Mängdscheman</strong> med sparade scheman i vänsterpanelen, åtgärderna i huvudet, sessionens filter och kolumner över den levande tabellen och <strong>Radens underlag</strong> till höger.</figcaption>
   </figure>
   <ol class="explain">
-    <li>Här ligger varje sparad <strong>mängdtabell</strong> <span class="en">(Takeoff table)</span> — i programmet mängdschema — med knapparna <strong>Redigera</strong> <span class="en">(Edit takeoff table…)</span>, <strong>Duplicera</strong> <span class="en">(Duplicate)</span> och <strong>Ta bort</strong> <span class="en">(Delete)</span>.</li>
-    <li>Knappen <strong>Nytt mängdschema</strong> <span class="en">(New takeoff table…)</span> öppnar tabellbyggaren, som vi går igenom i avsnitt 4k.</li>
-    <li>Att bara öppna den här fliken skapar ingenting. En tabell finns först när du medvetet skapar den.</li>
-    <li>En tabell som ligger placerad på en ritning kan inte tas bort förrän den placerade tabellen har tagits bort — så den aldrig försvinner från ritningen av misstag.</li>
+    <li>Vänsterpanelen listar sparade scheman med sökfält och <strong>+ Nytt schema…</strong> <span class="en">(New schedule…)</span>. Varje rad visar källan — Mätningar eller Utrymmen — och radantalet.</li>
+    <li>Huvudets åtgärder är <strong>Redigera mängdschema…</strong> <span class="en">(Edit takeoff table…)</span>, <strong>Nytt mängdjobb…</strong> <span class="en">(New takeoff job…)</span>, <strong>Placera på ritning…</strong> <span class="en">(Place on drawing…)</span> och menyn <strong>Fler åtgärder</strong> <span class="en">(More actions)</span> med <strong>Exportera CSV…</strong>, <strong>Importera CSV…</strong>, <strong>Duplicera schema</strong>, <strong>Spara som mall…</strong> och <strong>Ta bort schema…</strong>.</li>
+    <li>Verktygsfältets filter, radsökning, <strong>Kolumner…</strong> <span class="en">(Columns…)</span> och gruppering är bara sessionens överstyrningar av det sparade schemat. <strong>Rensa filter</strong> <span class="en">(Clear filters)</span> återställer dem; beständiga ändringar sker i byggaren <strong>Redigera mängdschema…</strong>.</li>
+    <li><strong>Underlag</strong>-raden <span class="en">(Basis)</span> ovanför vyn rapporterar areor som saknar utrymme, rum som saknar area, sidor utan skala och rumsnamn utan utrymme. Varje antal länkar till vyn eller filtret där det kan åtgärdas.</li>
+    <li>Klicka, Enter eller Space på en rad för att markera den och visa <strong>Radens underlag</strong> <span class="en">(Row basis)</span> i inspektören: källa, kategori-, rum- och utrymmeskontext, ingående mätningar, uteslutningar och utrymmesarea. Dubbelklicka raden eller välj <strong>Visa på ritningen</strong> <span class="en">(Show on drawing)</span> för att navigera till den; <strong>Öppna i Egenskaper</strong> <span class="en">(Open in Properties)</span> öppnar mätningen i Egenskaper. För en objektrad som motsvarar en enda synlig, olåst areamätning erbjuder inspektören även <strong>Länka till utrymme…</strong> / <strong>Byt utrymme…</strong> och <strong>Saknar utrymme</strong>.</li>
+    <li>Saknar projektet helt sparade scheman visar <strong>Mängdscheman</strong> en etiketterad förhandsvisning: <strong>Förhandsgranskning – kan inte placeras</strong> <span class="en">(Preview — cannot be placed)</span>, med knapparna <strong>Skapa mängdschema</strong> och <strong>Skapa mängdschema och placera…</strong>. Förhandsvisningen kan inte placeras, redigeras eller exporteras som CSV. Att skapa standardmängdschemat lägger till <strong>Standard</strong> med kolumnerna Objekt, Antal, Enhet och Värde (<span class="en">Object, Count, Unit, Value</span>) och en rad per objekt, i ett ångrasteg.</li>
+    <li>Tabellen är virtualiserad, så ett schema med tusentals rader scrollar utan att rendera varje rad. Dolda objekt och lager utesluts; låsta objekt ingår.</li>
   </ol>
-
-  <h3>4h. Mängdningsinställningar — Kort <span class="en">(Cards)</span></h3>
   <figure>
-    <img src="../screenshots/takeoff-settings-cards.png" alt="Fliken Kort i mängdningsinställningarna med de fyra korten, deras synlighetsomkopplare och listorna över vad som matar korten Väggar och Dörrar">
-    <figcaption>Fliken <strong>Kort</strong> <span class="en">(Cards)</span> med de fyra korten, omkopplaren <strong>Visa kort</strong> <span class="en">(Show card)</span> och listorna under <strong>Matas av</strong> <span class="en">(Fed by)</span>.</figcaption>
+    <img src="../screenshots/takeoff-standard-table.png" alt="Vyn Mängdscheman i GridScalrs mängdningsarbetsyta med ett sparat mängdschema som listar en rad per objekt i kolumnerna Label, Category, Value och Unit, med schemats filter och inspektören Radens underlag">
+    <figcaption>Ett sparat mängdschema i vyn Mängdscheman. Skärmbilden visar demoprojektets schema <strong>Takeoff table</strong> med kolumnerna Label, Category, Value och Unit — inte standardmängdschemat <strong>Standard</strong>, som har kolumnerna Objekt, Antal, Enhet och Värde. Så här kan ett sparat schema se ut; du kan döpa om och ändra det i byggaren.</figcaption>
+  </figure>
+
+  <h3>4h. Definitioner: Nyckeltal <span class="en">(Key figures)</span></h3>
+  <figure>
+    <img src="../screenshots/takeoff-settings-cards.png" alt="Avsnittet Nyckeltal i Definitioner i GridScalrs mängdningsarbetsyta med nyckeltalen Rum, Area, Väggar och Dörrar, deras synlighetsomkopplare och listan Matas av för kategorier till Väggar och antalstyper till Dörrar, plus åtgärden Lägg till nyckeltal och inspektören för nyckeltalet">
+    <figcaption>Avsnittet <strong>Nyckeltal</strong> <span class="en">(Key figures)</span> styr de inbyggda nyckeltalen <strong>Rum</strong>, <strong>Area</strong>, <strong>Väggar</strong> och <strong>Dörrar</strong>, deras synlighet och <strong>Matas av</strong>-källor, plus egna nyckeltal.</figcaption>
   </figure>
   <ol class="explain">
-    <li>Fliken Mängdning visar fyra små <strong>nyckeltalspaneler</strong> — så kallade KPI-kort <span class="en">(KPI cards)</span>: <strong>Rum</strong> <span class="en">(Rooms)</span>, <strong>Area</strong>, <strong>Väggar</strong> <span class="en">(Walls)</span> och <strong>Dörrar</strong> <span class="en">(Doors)</span>.</li>
-    <li>Rum räknar rummen i registret. Area summerar deras areor. Ett rum utan användbar area nämns i en notis på kortet — det räknas inte som noll tyst.</li>
-    <li>Väggar summerar längderna i de kategorier du kryssar i under <strong>Matas av</strong>. Dörrar summerar styckena för de antalstyper du kryssar i där. I exemplet kryssar du i antalstypen Dörr — då visar kortet 14 om du har ritat 14 dörrar.</li>
-    <li>Kortens källor bestäms aldrig av ett namn. Finns ingen källa vald visar kortet 0 med knappen <strong>Konfigurera</strong> <span class="en">(Configure)</span> i stället för en felaktig siffra.</li>
-    <li>Slå av ett kort med omkopplaren <strong>Visa kort</strong> om du inte behöver det. Varje växling är ett eget ångrasteg.</li>
-    <li>Dolda objekt och lager räknas aldrig med i korten. Låsta objekt räknas däremot med.</li>
+    <li>Arbetsytan upprepar inte KPI-korten. De synliga nyckeltalen visas i ritningens kompakta <strong>Mängdning</strong>-docka, och inställningarna under <strong>Definitioner → Nyckeltal</strong> styr dem direkt.</li>
+    <li><strong>Rum</strong> räknar utrymmena av typen Rum i utrymmesregistret. <strong>Area</strong> summerar deras härledda areor; ett rum utan användbar area namnges i nyckeltalets not och räknas inte tyst som noll.</li>
+    <li><strong>Väggar</strong> summerar de synliga längdmätningarna i de kategorier du kryssar i under <strong>Matas av</strong> <span class="en">(Fed by)</span>. <strong>Dörrar</strong> summerar delar per objekt för de antalstyper du kryssar i där. I exemplet räcker det att kryssa i antalstypen Dörr — då visar nyckeltalet antalet dörrar.</li>
+    <li>Nyckeltalkällor är alltid explicita och härleds aldrig från ett namn. En saknad källa visar 0 med en not i stället för ett felaktigt tal.</li>
+    <li><strong>Egna nyckeltal.</strong> <strong>Lägg till nyckeltal…</strong> <span class="en">(Add key figure…)</span> skapar ett nyckeltal med egen titel: välj typ — Kategori, Antalstyp, Rum eller Rumsarea — och källa. Det visas efter de inbyggda nyckeltalen i dockan med egen <strong>Visa nyckeltal</strong> och <strong>Ta bort</strong>. Talet beräknas alltid från källan och kan aldrig skrivas in eller skrivas över för hand; saknas källan visas 0 med en not. De inbyggda nyckeltalens titlar och formler är fasta.</li>
+    <li>Dolda objekt och lager räknas aldrig med i nyckeltalen. Låsta objekt räknas däremot med.</li>
   </ol>
 
   <h3>4i. Beställning med spill, avrundning och beställningsmängd</h3>
   <figure>
-    <img src="../screenshots/quantities.png" alt="Dialogen Beställning med brutto, avdrag, netto, spill och beställningsmängder per kategori och rum">
-    <figcaption>Dialogen <strong>Beställning</strong> <span class="en">(Order)</span> med brutto, avdrag, netto, spill och beställningsmängd per kategori och rum.</figcaption>
+    <img src="../screenshots/quantities.png" alt="Vyn Beställning i GridScalrs mängdningsarbetsyta med filterpanelen, en levande sammanfattningstabell över brutto, avdrag, netto, spill och beställningsmängder per kategori och rum samt detaljinspektören Beställning">
+    <figcaption>Vyn <strong>Beställning</strong> <span class="en">(Order)</span> i Mängdningsarbetsytan med filter, brutto, avdrag, netto, spill och beställningsmängd per kategori och rum, och exportknapparna i huvudet.</figcaption>
   </figure>
   <ol class="explain">
-    <li>Öppna med <strong>Visa → Beställning…</strong> <span class="en">(View → Order…)</span>. Det här är inköpsvyn: den tar dina mätningar och räknar om dem till det som ska beställas.</li>
-    <li>Varje rad är en kategori, ett rum och en sorts mätning. Dörrarna får egna rader per antalstyp, så dörrar, fönster och uttag aldrig blandas ihop.</li>
-    <li><strong>Brutto</strong> är det uppmätta före avdrag. <strong>Avdrag</strong> är ytor du har ritat som Dra av. <strong>Netto</strong> är brutto minus avdrag.</li>
-    <li><strong>Spill</strong> <span class="en">(Waste)</span> är en procentsats av nettot — till exempel 5 procent extra golv för spill vid kapning. Den ställer du in på fliken Objekt, för hela projektet eller per kategori.</li>
-    <li><strong>Avrundning</strong> <span class="en">(Rounding)</span> rundar alltid upp till ett steg — till exempel packar golv i lådor om 2,5 m². Steg 0 betyder ingen avrundning. Antal rundas alltid till hela stycken, och beställningsmängden blir aldrig lägre än nettot.</li>
-    <li><strong>Beställningsmängd</strong> <span class="en">(Order quantity)</span> är slutresultatet per rad: nettot plus spill, avrundat uppåt. Totalt att beställa summeras längst ner.</li>
-    <li>Filtrera på sida, kategori, rum eller lager högst upp. Dolda objekt och lager utesluts som standard — det står i en notis där nere. Kryssar du i <strong>Inkludera dolda objekt och lager</strong> <span class="en">(Include hidden items and layers)</span> räknas även de, bara i den här dialogen.</li>
-    <li>Siffrorna i dialogen är alltid uträknade på nytt från mätningarna. De sparas aldrig i projektfilen, så de kan aldrig bli föråldrade.</li>
+    <li>Öppna vyn med <strong>Visa → Beställning…</strong> <span class="en">(View → Order…)</span>, Ctrl+Alt+Q eller fliken <strong>Beställning</strong> i arbetsytan. Den tidigare fristående Beställningsdialogen är avvecklad; det äldre menyvalet och kortkommandot öppnar denna vy. Beställning är inköpsvyn: den tillämpar spill och avrundning på den synliga mängdningen och lagrar aldrig en andra kopia av talen.</li>
+    <li>Varje rad kombinerar en kategori, ett rum och en mätningstyp; antalsrader bär också antalstypen, så dörrar, fönster och uttag aldrig blandas ihop. Kategori- och rumshuvuden ger delsummor, och en totalrad sammanfattar varje mätningstyp.</li>
+    <li><strong>Brutto</strong> <span class="en">(Gross)</span> är det uppmätta före avdrag. <strong>Avdrag</strong> <span class="en">(Deduct)</span> är ytor du har ritat som Dra av. <strong>Netto</strong> <span class="en">(Net)</span> är brutto minus avdrag. <strong>Spill</strong> <span class="en">(Waste)</span> är en procentsats av nettot — till exempel 5 procent extra golv för spill vid kapning. <strong>Avrundningssteg</strong> <span class="en">(Rounding)</span> rundar alltid uppåt; steg 0 betyder ingen avrundning, och antal rundas alltid till hela stycken. <strong>Beställningsmängd</strong> <span class="en">(Order quantity)</span> är nettot plus spill, avrundat uppåt, och aldrig lägre än nettot.</li>
+    <li>Spill och avrundning ställs in under <strong>Definitioner → Objekt</strong>, för hela projektet eller per kategori/objekt.</li>
+    <li>Filtrera på aktuell eller alla sidor, kategori, rum och lager i vänsterpanelen. Filtren gäller bara sessionen och återställs med <strong>Återställ filter</strong> <span class="en">(Reset filters)</span>. Dolda objekt och lager utesluts som standard och rapporteras i en not; kryssa i <strong>Inkludera dolda objekt och lager</strong> <span class="en">(Include hidden items and layers)</span> för att räkna dem i live-vyn. Låsta objekt ingår. Mätningar utan skala utesluts och räknas i en not; areaavdrag dras av inom samma kategori och rum och begränsas till noll med varning om avdraget överstiger brutto.</li>
+    <li>Markera en rad för att se <strong>Radens underlag</strong> <span class="en">(Row basis)</span> i detaljinspektören: uppdelningen brutto − avdrag = netto, spill, avrundningssteg och beställningsmängd, ingående källor, samt <strong>Räknades inte – varför</strong> grupperat efter orsak. Gruppen Utanför mängdning kan visas i Markeringar eller läggas tillbaka i mängdning i ett ångrasteg; övriga grupper är förklaringar. Spårningen markerar källorna på ritningen bakom utan att skriva något.</li>
+    <li>Siffrorna räknas alltid om från mätningarna och sparas aldrig i projektfilen, så de kan aldrig bli föråldrade. Exportknapparna i vyns huvud heter <strong>Exportera CSV…</strong>, <strong>Exportera Excel…</strong> och <strong>Exportera PDF…</strong>.</li>
   </ol>
 
-  <h3>4j. Fliken Mängdning och förhandsvisningen</h3>
+  <h3>4j. Den kompakta Mängdning-dockan och förhandsvisningen</h3>
+  <p><strong>Mängdning</strong> <span class="en">(Takeoff)</span> i högerdockan, bredvid <strong>Egenskaper</strong> och <strong>Projektinställningar</strong>, växlas med <strong>Visa → Mängdning</strong> <span class="en">(View → Takeoff)</span> eller Ctrl+Alt+S. Den är en skrivskyddad förhandsvisning och skriver ingenting när du öppnar den.</p>
   <figure>
-    <img src="../screenshots/takeoff-tab.png" alt="Fliken Mängdning med korten Rum, Area, Väggar och Dörrar, en väljare för mängdtabeller, filter för sida och utrymme, och en levande tabell över rum">
-    <figcaption>Fliken <strong>Mängdning</strong> <span class="en">(Takeoff)</span> med de fyra korten överst och en levande tabell över rummen under.</figcaption>
+    <img src="../screenshots/takeoff-tab.png" alt="Den kompakta mängdningsdockan i GridScalr ovanpå ritningen med nyckeltalen Rum, Area, Väggar och Dörrar, en väljare för mängdscheman och en kort skrivskyddad förhandsvisning av det valda mängdschemat, plus Öppna arbetsyta och kugghjulet för Definitioner">
+    <figcaption>Den kompakta <strong>Mängdning</strong>-dockan med nyckeltal, väljare för sparade mängdscheman, en kort förhandsvisning av det valda schemat och <strong>Öppna arbetsyta</strong> <span class="en">(Open workspace)</span>. Den har inga skapa-, placera- eller exportåtgärder och inga filterchips.</figcaption>
+  </figure>
+  <figure>
+    <img src="../screenshots/takeoff-preview.png" alt="Den kompakta mängdningsdockan i GridScalr ovanpå ritningen utan sparade mängdscheman, med de fyra nyckeltalen och den inbyggda skrivskyddade förhandsvisningstabellen över synliga mätningar per kategori">
+    <figcaption>Utan sparade mängdscheman visar dockan den inbyggda förhandsvisningen: en rad per mätkategori med antal, längd, area och enhet. Att öppna dockan skapar ingenting.</figcaption>
   </figure>
   <ol class="explain">
-    <li>Öppna fliken med <strong>Visa → Mängdning</strong> <span class="en">(View → Takeoff)</span>. Den sitter i högerpanelen bredvid Egenskaper. Att öppna fliken skriver ingenting i projektet.</li>
-    <li>Korten högst upp är ögonblicksbilderna från avsnitt 4h: antal rum, total area, väggmeter och antal dörrar.</li>
-    <li>Väljaren väljer vilken tabell som visas under korten. Det finns alltid den inbyggda <strong>Förhandsvisningen</strong> <span class="en">(Preview)</span> — och dina egna sparade tabeller.</li>
+    <li>Dockan visar de nyckeltal som är påslagna under <strong>Definitioner → Nyckeltal</strong>, en väljare för sparade mängdscheman och högst de första sex raderna (med noten <strong>Visar … av …</strong> <span class="en">(Showing … of …)</span> när tabellen fortsätter), plus <strong>Öppna arbetsyta</strong> och kugghjulet för Definitioner.</li>
+    <li>Väljaren väljer vilket sparat mängdschema som förhandsvisas. Saknas sparade scheman visas den inbyggda förhandsvisningen, som inte kan placeras, redigeras eller exporteras som CSV.</li>
+    <li>Dockan läser projektet live och visar dolda objekt och lager uteslutna men låsta objekt inkluderade. Ett mängdschema skapas bara genom en uttrycklig åtgärd i arbetsytans <strong>Mängdscheman</strong> — till exempel <strong>Skapa mängdschema</strong> i förhandsvisningen eller <strong>+ Nytt schema…</strong>. Se avsnitt 4g.</li>
   </ol>
-  <figure>
-    <img src="../screenshots/takeoff-preview.png" alt="Fliken Mängdning med de fyra korten och tillståndet Förhandsvisning som inte kan placeras, med knapparna Skapa mängdschema och Skapa mängdschema och placera">
-    <figcaption>Förhandsvisningen kan inte placeras på ritningen. Den erbjuder i stället att skapa en riktig tabell.</figcaption>
-  </figure>
-  <ol class="explain">
-    <li>Förhandsvisningen visar en rad per kategori: hur många objekt, total längd och nettoarea. Den går inte att placera på ritningen, redigera eller exportera.</li>
-    <li>Knappen <strong>Skapa mängdschema</strong> <span class="en">(Create takeoff table)</span> lägger till standardtabellen med kolumnerna Objekt, Antal, Enhet och Värde — en rad per objekt.</li>
-    <li>Knappen <strong>Skapa mängdschema och placera…</strong> <span class="en">(Create takeoff table and place…)</span> gör samma sak och öppnar direkt dialogen för att placera tabellen på ritningen.</li>
-    <li>Filtren <strong>Sida</strong>, <strong>Kategori</strong> och <strong>Utrymme</strong> över tabellen smalnar av det du ser, ovanpå tabellens egna filter. Klicka på <strong>Rensa filter</strong> <span class="en">(Clear filters)</span> för att visa hela tabellen igen. Klicka på en rad för att se mätningen på ritningen.</li>
-  </ol>
-  <figure>
-    <img src="../screenshots/takeoff-standard-table.png" alt="Fliken Mängdning som visar standardtabellen med kolumnerna Objekt, Antal, Enhet och Värde, en rad per objekt">
-    <figcaption>Standardtabellen efter skapandet. Den är en vanlig mängdtabell — du kan döpa om den och ändra kolumner i byggaren.</figcaption>
-  </figure>
 
-  <h3>4k. Tabellbyggaren</h3>
+  <h3>4k. Mängdschemabyggaren <span class="en">(Edit takeoff table)</span></h3>
   <figure>
-    <img src="../screenshots/schedule-builder.png" alt="Byggaren för mängdtabeller med namn, källa för mätningar, kolumner, gruppering, sortering, totaler, filter och en levande förhandsvisning bredvid kontrollerna">
-    <figcaption>Byggaren <span class="en">(Takeoff table builder)</span> med namn, källa, kolumner, gruppering, sortering, totaler, filter och levande förhandsvisning.</figcaption>
+    <img src="../screenshots/schedule-builder.png" alt="Dialogen Redigera mängdschema i GridScalr ovanpå vyn Mängdscheman med Spara och Fler åtgärder i huvudet, statusen Sparat, källa och namn, radläget Per objekt eller Grupperad, synliga kolumner och en live-förhandsvisning bredvid kontrollerna">
+    <figcaption>Byggaren <strong>Redigera mängdschema</strong> <span class="en">(Edit takeoff table)</span> är en flyttbar, icke-modal dialog ovanpå arbetsytan med namn, källa, kolumner, gruppering, sortering, totaler, filter och levande förhandsvisning. <strong>Spara</strong> <span class="en">(Save)</span> är den enda primära åtgärden i huvudet; Duplicera och Ta bort ligger under <strong>Fler åtgärder</strong> <span class="en">(More actions)</span>.</figcaption>
   </figure>
   <ol class="explain">
-    <li>Öppna byggaren med knappen <strong>+ Ny</strong> på fliken Mängdning, eller via fliken Tabeller i inställningarna. Ge tabellen ett <strong>namn</strong> och välj <strong>källa</strong> <span class="en">(Source)</span>: mätningar eller utrymmen.</li>
-    <li>Välj <strong>rader</strong> <span class="en">(Rows)</span>: <strong>Per objekt</strong> <span class="en">(Per item)</span> ger en rad per mätning — det är den formen som kan gå runt via CSV (avsnitt 4m). <strong>Grupperad</strong> <span class="en">(Grouped)</span> ger en rad per grupp med delsummor, till exempel alla dörrar i ett rum på en rad.</li>
-    <li><strong>Kolumner</strong> <span class="en">(Columns)</span> väljer vad som syns: inbyggda fält som Objekt, Antal, Enhet och Värde, plus dina egna fält som Brandklass. Lägg till, dölj, döp om rubriken och dra i handtaget för att ändra ordningen.</li>
-    <li><strong>Gruppera efter</strong> <span class="en">(Group by)</span> samlar raderna, till exempel per rum. <strong>Sortering</strong> <span class="en">(Sort)</span> ordnar dem, stigande eller fallande.</li>
-    <li><strong>Totaler</strong> <span class="en">(Totals)</span> lägger till summa, antal, medelvärde, lägsta eller högsta värde för ett fält. En total som skulle blanda olika enheter visas i stället var enhet för sig — en längd och en area läggs aldrig ihop till en missvisande siffra.</li>
-    <li><strong>Filter</strong> <span class="en">(Filters)</span> smalnar av tabellen innan du sparar: sida, kategori, antalstyp, objekttyp och utrymme — och även egna fält, till exempel “bara dörrar där Brandklass är EI30”.</li>
+    <li>Öppna byggaren med <strong>+ Nytt schema…</strong> <span class="en">(New schedule…)</span> i Mängdscheman, med <strong>Redigera mängdschema…</strong> för ett sparat schema, eller genom att dubbelklicka en placerad tabell. Ge schemat ett <strong>namn</strong> och välj <strong>källa</strong> <span class="en">(Source)</span>: mätningar eller utrymmen.</li>
+    <li>Välj <strong>rader</strong> <span class="en">(Rows)</span>: <strong>En rad per objekt</strong> <span class="en">(Per item)</span> ger en rad per mätning — det är den formen som kan gå runt via CSV (avsnitt 4m). <strong>Grupperad</strong> <span class="en">(Grouped)</span> ger en rad per grupp med delsummor, till exempel alla dörrar i ett rum på en rad, och är skrivskyddad för CSV.</li>
+    <li><strong>Kolumner</strong> <span class="en">(Columns)</span> väljer vad som syns: inbyggda fält som Objekt, Antal, Enhet och Värde, plus dina egna fält som Brandklass. Lägg till, dölj, döp om rubriken och dra i handtaget eller använd pilknapparna för att ändra ordningen.</li>
+    <li><strong>Gruppera efter</strong> <span class="en">(Group by)</span> samlar raderna, till exempel per rum. <strong>Sortering</strong> <span class="en">(Sort)</span> ordnar dem, stigande eller fallande. <strong>Totaler</strong> <span class="en">(Totals)</span> lägger till summa, antal, medelvärde, lägsta eller högsta värde för ett fält; en total som skulle blanda olika enheter visas i stället per enhet.</li>
+    <li><strong>Filter</strong> <span class="en">(Filters)</span> smalnar av tabellen innan du sparar: sida, kategori, antalstyp, objekttyp och utrymme — och även egna fält, till exempel “bara dörrar där Brandklass är EI30”. Ogiltiga typade värden rapporteras innan de sparas.</li>
     <li>Förhandsvisningen bredvid kontrollerna visar de första 20 raderna med de verkliga totalerna över alla rader som filtret släpper igenom. Du ser alltså resultatet medan du bygger.</li>
-    <li><strong>Spara</strong> <span class="en">(Save)</span> är den enda stora knappen i byggarens huvud. Den sparar tabellens definition som ett enda ångrasteg och håller fönstret öppet. Duplicera och Ta bort finns bakom <strong>Fler åtgärder</strong> <span class="en">(More actions)</span>.</li>
+    <li><strong>Spara</strong> <span class="en">(Save)</span> sparar definitionen i ett enda ångrasteg och håller fönstret öppet på samma utkast; rubriken visar om utkastet är sparat eller har osparade ändringar. <strong>Duplicera</strong> och <strong>Ta bort</strong> ligger under <strong>Fler åtgärder</strong>; ett schema som ligger placerat på en ritning kan inte tas bort förrän den placerade tabellen har tagits bort. En kolumn, grupp, sortering eller total som inte längre kan lösas upp visas som <strong>Okänt fält</strong> i stället för att döljas.</li>
   </ol>
 
   <h3>4l. Tabellen på ritningen</h3>
   <figure>
-    <img src="../screenshots/placed-table.png" alt="En mängdtabell placerad på en kalibrerad planritning och markerad, med radintervall, rubrikrad och totaler i Egenskaper">
-    <figcaption>En placerad tabell på ritningen, markerad, med radintervall och totaler i Egenskaper.</figcaption>
+    <img src="../screenshots/placed-table.png" alt="En mängdtabell placerad på en kalibrerad planritning och markerad, med redigera- och radintervallsknappar, reglagen Visa rubrikraden och Visa totalsumma samt varningen och knappen Fortsätt på ny tabell i Egenskaper">
+    <figcaption>En placerad tabell på ritningen, markerad, med kontrollerna <strong>Redigera mängdschema…</strong>, <strong>Byt radintervall…</strong>, <strong>Visa rubrikraden</strong> och <strong>Visa totalsumma</strong> i Egenskaper. Varningen visar att fler rader finns och erbjuder <strong>Fortsätt på ny tabell</strong>.</figcaption>
   </figure>
   <ol class="explain">
-    <li>Välj en sparad tabell på fliken Mängdning och klicka på <strong>Placera på ritning…</strong> <span class="en">(Place on drawing…)</span>. I dialogen väljer du sida, <strong>bredd</strong> <span class="en">(Width)</span> i millimeter, eventuellt första rad och antal rader — eller Alla rader — samt om rubrikraden och totalerna ska synas.</li>
+    <li>Välj ett sparat schema i <strong>Mängdscheman</strong> och klicka på <strong>Placera på ritning…</strong> <span class="en">(Place on drawing…)</span>. I dialogen väljer du sida, <strong>bredd</strong> <span class="en">(Width)</span> i millimeter, eventuellt första rad och antal rader — eller <strong>Alla rader</strong> — samt om rubrikraden och totalerna ska synas.</li>
     <li>Tabellen hamnar nära övre vänstra hörnet av sidan. En andra tabell hamnar lite förskjuten, så de aldrig ligger exakt ovanpå varandra.</li>
     <li>Flytta tabellen genom att dra i den. Ändra storlek med handtagen i hörnen. Rotera med handtaget ovanför. Rotationen följer med när du ändrar storlek.</li>
-    <li>Ändra radintervallet, rubrikraden och totalerna i Egenskaper när tabellen är markerad. Dubbelklicka på tabellen för att öppna byggaren.</li>
+    <li>Använd <strong>Redigera mängdschema…</strong> eller <strong>Byt radintervall…</strong> i Egenskaper eller kontextmenyn, och slå på eller av rubrikrad och totaler. Dubbelklicka på tabellen för att öppna byggaren.</li>
     <li>Tabellen är <strong>levande</strong>: den kopierar ingenting, utan läser tabelldefinitionen och mätningarna direkt. Ändrar du en dörr eller en area ändras tabellen ögonblickligen.</li>
     <li>Den kan döljas och låsas som vilket objekt som helst. En dold tabell syns inte, kan inte klickas på och exporteras inte. En låst tabell kan varken flyttas, ändras eller tas bort.</li>
     <li>Får inte alla rader plats i rutan låter programmet dig <strong>fortsätta på en ny tabell</strong> <span class="en">(Continue on a new table)</span> direkt under den första, med samma bredd och kolumner. Text förkortas med tre punkter i stället för att kapas tyst — och rader som inte får plats rapporteras.</li>
@@ -449,30 +449,30 @@
 
   <h3>4m. CSV-rundresan: ut till Excel och tillbaka</h3>
   <figure>
-    <img src="../screenshots/schedule-csv.png" alt="Dialogen för att importera mängdtabell som CSV, med en ändrad rad, värden före och efter, oförändrade rader och knappen för att tillämpa ändringarna">
+    <img src="../screenshots/schedule-csv.png" alt="Dialogen Importera mängdschema-CSV i GridScalr ovanpå vyn Mängdscheman med filen schedule.csv, en sammanfattning av ändrade, oförändrade och avvisade rader, den ändrade raden med värden före och efter samt åtgärden Använd 1 ändrad rad">
     <figcaption>Importdialogen visar en provkörning: ändrade rader med värden före och efter, innan något skrivs i projektet.</figcaption>
   </figure>
   <ol class="explain">
-    <li>CSV är en enkel textfil med värden i rutor, som Excel kan öppna. Välj en sparad tabell av typen <strong>Per objekt</strong> och klicka på <strong>Exportera CSV…</strong> <span class="en">(Export CSV…)</span> på fliken Mängdning.</li>
-    <li>Filen får svenska decimalkomman och semikolon som avskiljare när programmet visar svenska — det är det format Excel förväntar sig här.</li>
+    <li>CSV är en enkel textfil med värden i rutor, som Excel kan öppna. Ett mängdschema med <strong>En rad per objekt</strong> exporteras via <strong>Fler åtgärder → Exportera CSV…</strong> i vyn Mängdscheman.</li>
+    <li>Filen får svenska decimalkomman och semikolon som avskiljare när programmet visar svenska — det är det format Excel förväntar sig här. På engelska används komma och punkt.</li>
     <li>Öppna filen i Excel, ändra till exempel brandklass eller rumsnamn i rutorna och spara som CSV igen. Ändra inte i kolumnerna ID och Typ — de säger vilken mätning varje rad är.</li>
-    <li>Välj tabellen igen och klicka på <strong>Importera CSV…</strong> <span class="en">(Import CSV…)</span>. Programmet visar först en provkörning: vilka rader som ändras, med värden före och efter, vilka som är oförändrade och vilka som innehåller fel.</li>
-    <li>En rad med ett ogiltigt värde avvisas helt och skrivs aldrig. Rader med okända eller dubbla ID avvisas också, och skrivskyddade kolumner — som sida, lager och den beräknade arean — importeras inte.</li>
+    <li>Välj schemat igen och använd <strong>Fler åtgärder → Importera CSV…</strong>. Programmet visar först en provkörning: vilka rader som ändras, med värden före och efter, vilka som är oförändrade och vilka som innehåller fel.</li>
+    <li>En rad med ett ogiltigt värde avvisas helt och skrivs aldrig. Rader med okända eller dubbla ID avvisas också, och skrivskyddade kolumner — som sida, lager, kategori, utrymme, värde, enhet och area — importeras inte.</li>
     <li>Klicka på <strong>Använd</strong> <span class="en">(Apply)</span> för att skriva ändringarna. Importen uppdaterar bara befintliga mätningar och rum via deras stabila ID. Den skapar aldrig nya mätningar, rum, fält eller tabeller.</li>
     <li>Hela importen är ett enda ångrasteg — ångra en gång så är alla rader tillbaka som de var.</li>
-    <li>En grupperad tabell kan exporteras för att läsas, men den kan inte importeras tillbaka. Endast formen Per objekt går runt. Det finns ännu ingen import eller export av tabeller som Excel-arbetsbok — CSV är rundresan.</li>
+    <li>Ett grupperat mängdschema kan exporteras för att läsas, men det kan inte importeras tillbaka. Endast formen En rad per objekt går runt. Det finns ännu ingen import eller export av mängdscheman som Excel-arbetsbok — CSV är rundresan.</li>
   </ol>
 
   <h3>4n. Export: rapporter och ritningen</h3>
   <figure>
-    <img src="../screenshots/quantities.png" alt="Dialogen Beställning med brutto, avdrag, netto, spill och beställningsmängder per kategori och rum, samt knappar för att exportera som CSV, Excel och PDF">
-    <figcaption>Dialogen Beställning. Knapparna längst ner exporterar beställningsrapporten som CSV, Excel eller PDF.</figcaption>
+    <img src="../screenshots/quantities.png" alt="Vyn Beställning i GridScalrs mängdningsarbetsyta med brutto, avdrag, netto, spill och beställningsmängder per kategori och rum samt knapparna Exportera CSV…, Exportera Excel… och Exportera PDF… i huvudet">
+    <figcaption>Vyn <strong>Beställning</strong> <span class="en">(Order)</span> med <strong>Exportera CSV…</strong> <span class="en">(Export CSV…)</span>, <strong>Exportera Excel…</strong> <span class="en">(Export Excel…)</span> och <strong>Exportera PDF…</strong> <span class="en">(Export PDF…)</span> i huvudet.</figcaption>
   </figure>
   <ol class="explain">
-    <li><strong>Beställningsrapporterna</strong> skapas på beställning: klicka på knapparna CSV, Excel eller PDF i dialogen Beställning, eller välj via <strong>Arkiv → Exportera</strong> <span class="en">(File → Export)</span>.</li>
-    <li>Rapporterna täcker alla sidor och alla kategorier. De utesluter dolda objekt och dolda lager och tar med låsta objekt. Filtren i dialogen påverkar inte exporten — rapporten är alltid hela projektet.</li>
+    <li><strong>Beställningsrapporterna</strong> skapas på beställning: klicka på <strong>Exportera CSV…</strong>, <strong>Exportera Excel…</strong> eller <strong>Exportera PDF…</strong> i Beställning-vyns huvud, eller välj <strong>Arkiv → Exportera → Mängder till CSV / Mängder till Excel… / Mängdrapport (PDF)</strong> <span class="en">(File → Export → Quantities to CSV / Quantities to Excel… / Quantity report (PDF))</span>.</li>
+    <li>Rapporterna täcker alla sidor och alla kategorier. De utesluter dolda objekt och dolda lager och tar med låsta objekt. Filtren i Beställning påverkar inte exporten — rapporten är alltid hela projektet.</li>
     <li><strong>CSV-rapporten</strong> är en textfil med värden i rutor. På svenska används semikolon och decimalkomma, så filen öppnas rätt i Excel. Antal förblir hela tal.</li>
-    <li><strong>Excel-arbetsboken</strong> har flikar för sammandrag, per kategori, per rum, per sida, alla markeringar och källnoteringar. Den byggs av samma mätdata som CSV:n och blir aldrig en andra sanningskälla vid sidan av.</li>
+    <li><strong>Excel-arbetsboken</strong> har blad för sammandrag, per kategori, per rum, per sida, alla markeringar och källnoteringar. Den byggs av samma mätdata som CSV:n och blir aldrig en andra sanningskälla vid sidan av.</li>
     <li><strong>PDF-rapporten</strong> är en utskriftsvänlig A4-rapport med avsnitt per kategori, delsummor, totaler, sidnummer och en notis om dolda objekt som har uteslutits.</li>
     <li><strong>Ritningsexporten</strong> sparar ritningen som PDF med dina mätningar och tabeller utritade som text och linjer. Samma tabell som du ser på skärmen kommer med i filen — och originalritningen ändras aldrig.</li>
     <li>Rapporterna sparas aldrig i projektfilen. Varje export räknas om från mätningarna just då, så en exporterad fil kan aldrig smyga sig förbi ett senare rättat mått utan att du märker det i nästa export.</li>
@@ -483,15 +483,15 @@
   <h2>5. Varför det känns krångligt — och hur du tänker</h2>
   <p>Om mängdning i GridScalr känns krångligt är det sällan för att varje del är svår. Det är för att programmet visar tre olika sorters saker, och de ser ut som om de vore en enda stor hög. Sortera dem i tre lager — så blir bilden tydlig.</p>
   <table class="layers-table">
-    <tr><th>Lager 1: Inställningar</th><td>Beskriver <em>typer och regler</em>. Objekttyper, egna fält, spill och avrundning, vilka tabeller som finns och vad korten läser. Det här är ett <strong>engångsjobb</strong>: du ställer in det en gång per projekt (eller per kontor) och rör det sedan sällan.</td></tr>
+    <tr><th>Lager 1: Inställningar</th><td>Beskriver <em>typer och regler</em>. Objekttyper, egna fält, spill och avrundning, vilka mängdscheman som finns och vad nyckeltalen läser. Det här är ett <strong>engångsjobb</strong>: du ställer in det en gång per projekt (eller per kontor) och rör det sedan sällan.</td></tr>
     <tr><th>Lager 2: Din data</th><td>Är mätningarna själva. Varje dörr du placerar, varje golvyta du ritar, varje värde du skriver i Egenskaper. Det här är <strong>det enda du matar in</strong> i det dagliga arbetet.</td></tr>
-    <tr><th>Lager 3: Vyer</th><td>Visar samma data på olika sätt. Korten, mängdtabellerna, beställningslistan, den placerade tabellen och alla exporter <strong>läser</strong> datan — de äger inga egna siffror och lagrar inga kopior.</td></tr>
+    <tr><th>Lager 3: Vyer</th><td>Visar samma data på olika sätt. Nyckeltalen, mängdschemana, beställningslistan, den placerade tabellen och alla exporter <strong>läser</strong> datan — de äger inga egna siffror och lagrar inga kopior.</td></tr>
   </table>
   <p><strong>Tre lager, inte tre program.</strong> Inställningarna säger <em>vad</em> en dörr är och vilka uppgifter den ska ha. Datan säger <em>att den här dörren finns där, med brandklass EI30</em>. Vyerna säger <em>så här ser alla dörrar ut samlade</em>. När något ser fel ut frågar du dig: är det inställningen, datan eller bara vyn jag tittar på?</p>
   <ul>
     <li>Ser en siffra fel ut i en vy? Åtgärda datan — mätningen på ritningen.</li>
     <li>Saknas en uppgift helt, till exempel brandklass på alla dörrar? Då saknas fältet i inställningarna, eller värdet på mätningarna.</li>
-    <li>Visar ett kort noll trots att du har mätt? Kortet får sin källa i inställningarna — kryssa i rätt kategori eller antalstyp under Matas av.</li>
+    <li>Visar ett nyckeltal noll trots att du har mätt? Nyckeltalet får sin källa i inställningarna — kryssa i rätt kategori eller antalstyp under Matas av.</li>
   </ul>
   <div class="tip">
     <p><strong>En snäll arbetsregel:</strong> Gör inställningarna färdiga först (objekttyper, fält, spill och avrundning). Rita sedan alla mätningar i lugn och ro. Bygg tabellerna sist, när datan finns. Den ordningen gör att varje lager får vara klart innan nästa börjar.</p>
@@ -521,13 +521,16 @@
     <tr><td>spill</td><td>(Waste)</td><td>Extra procent av nettot som läggs till för spill, till exempel vid kapning av golv.</td></tr>
     <tr><td>avrundning</td><td>(Rounding)</td><td>Beställningsmängden rundas alltid upp till ett steg, till exempel hela lådor. Steg 0 betyder ingen avrundning.</td></tr>
     <tr><td>beställning, beställningsmängd</td><td>(Order, Order quantity)</td><td>Beställning är inköpsvyn. Beställningsmängden är nettot plus spill, avrundat uppåt — det som ska beställas.</td></tr>
-    <tr><td>nyckeltalspanel, kort</td><td>(KPI card)</td><td>De fyra små sammandragen Rum, Area, Väggar och Dörrar överst på fliken Mängdning.</td></tr>
-    <tr><td>mängdtabell, mängdschema</td><td>(Takeoff table)</td><td>En sparad tabell som visar dina mätningar med valda kolumner, gruppering och summor. I programmet heter den mängdschema.</td></tr>
-    <tr><td>förhandsvisning</td><td>(Preview)</td><td>Den inbyggda översikten som inte kan placeras på ritningen. Skapa en tabell för att placera, redigera eller exportera.</td></tr>
-    <tr><td>tabellbyggaren</td><td>(Takeoff table builder)</td><td>Fönstret där du väljer kolumner, gruppering, sortering, totaler och filter för en tabell.</td></tr>
+    <tr><td>mängdningsarbetsyta</td><td>(Takeoff workspace)</td><td>Helfönsterläget för mängdning med vyerna Mängdscheman, Beställning och Utrymmen samt Definitioner (Objekt, Fält, Nyckeltal). Ingen separat Schema-flik.</td></tr>
+    <tr><td>mängdschema</td><td>(Schedules, Takeoff table)</td><td>En sparad tabell som visar dina mätningar eller utrymmen med valda kolumner, gruppering och summor. Sparade mängdscheman, mallar och placering bor i vyn Mängdscheman.</td></tr>
+    <tr><td>radens underlag</td><td>(Row basis)</td><td>Inspektörens förklaring av en vald rad: källor, uppdelning och uteslutna grupper med orsaker.</td></tr>
+    <tr><td>förhandsvisning</td><td>(Preview)</td><td>Den inbyggda översikten som inte kan placeras på ritningen; syns i Mängdning-dockan och i Mängdscheman när inget sparat schema finns. Skapa ett mängdschema för att placera, redigera eller exportera.</td></tr>
+    <tr><td>tabellbyggaren</td><td>(Edit takeoff table)</td><td>Den flyttbara, icke-modala dialogen där du väljer kolumner, gruppering, sortering, totaler och filter för ett mängdschema.</td></tr>
     <tr><td>placerad tabell</td><td>(Placed table)</td><td>En levande tabell på ritningen. Den flyttas, skalas och låses som vilket objekt som helst och uppdateras när datan ändras.</td></tr>
     <tr><td>egenskaper</td><td>(Properties)</td><td>Panelen som visar den markerade mätningen och där du fyller i kategori, rum och fältvärden.</td></tr>
-    <tr><td>ut och in med CSV</td><td>(Export CSV…, Import CSV…)</td><td>CSV-rundresan: exportera tabellen till Excel, ändra värden där och importera tillbaka efter en provkörning.</td></tr>
+    <tr><td>nyckeltalspanel, nyckeltal</td><td>(KPI card, Key figure)</td><td>De små sammandragen Rum, Area, Väggar och Dörrar — och egna nyckeltal — i den kompakta Mängdning-dockan. Deras synlighet och källor ställs under Definitioner → Nyckeltal.</td></tr>
+    <tr><td>saknar yta, saknar utrymme</td><td>(Missing area, Missing space)</td><td>Saknar yta: rum i Utrymmen utan länkad areamätning och utan manuell area. Saknar utrymme: en area som ännu inte är kopplad till något utrymme.</td></tr>
+    <tr><td>ut och in med CSV</td><td>(Export CSV…, Import CSV…)</td><td>CSV-rundresan: exportera schemat via Fler åtgärder till Excel, ändra värden där och importera tillbaka efter en provkörning.</td></tr>
   </table>
 
   <h3>Vanliga misstag — och vad du gör i stället</h3>
@@ -536,16 +539,16 @@
     <ul>
       <li><strong>Dolda saker räknas inte.</strong> Ett dolt objekt eller ett dolt lager utesluts överallt. Visa lagret igen — eller kryssa i <strong>Inkludera dolda objekt och lager</strong> i Beställning om du medvetet vill ta med dem där.</li>
       <li><strong>Utan skala räknas mätningen inte.</strong> En längd eller area på en okalibrerad sida visas i PDF-punkter och utesluts från alla mängder. Kalibrera sidan (steg 1).</li>
-      <li><strong>Fel kategori eller filter.</strong> Är kategorin en annan än den du tittar på, eller är ett filter påslaget i dialogen, syns raden inte där du letar. Återställ filtren och titta igen.</li>
-      <li><strong>Kortet får ingen matning.</strong> Visar Dörrar-kortet 0 trots att du har ritat dörrar? Kryssa i antalstypen Dörr under Matas av på fliken Kort i inställningarna.</li>
+      <li><strong>Fel kategori eller filter.</strong> Är kategorin en annan än den du tittar på, eller är ett filter påslaget i vyn Beställning, syns raden inte där du letar. Återställ filtren och titta igen.</li>
+      <li><strong>Nyckeltalet får ingen matning.</strong> Visar Dörrar-nyckeltalet 0 trots att du har ritat dörrar? Kryssa i antalstypen Dörr under Matas av för Nyckeltalet Dörrar under Definitioner → Nyckeltal.</li>
     </ul>
     <p>En tröst: <strong>låsta saker räknas med</strong>. Låst betyder bara att de inte kan flyttas eller raderas — de syns, räknas och exporteras som vanligt.</p>
   </div>
   <ul>
-    <li><strong>Rummet visar “Saknar yta”.</strong> Rummet har varken en kopplad areamätning eller en manuell area. Koppla golvytan till rummet i registret Utrymmen, eller skriv in en manuell area.</li>
-    <li><strong>“Var tog brandklassen vägen i listan?”</strong> Egna fältvärden syns inte i markeringslistan och inte i mängdrapporternas CSV- eller Excel-filer. De syns i Egenskaper och som kolumner i dina mängdtabeller.</li>
-    <li><strong>Jag öppnade inställningarna men inget skapades.</strong> Det stämmer: att öppna Mängdning – inställningar eller fliken Mängdning skriver ingenting. En tabell skapas först när du klickar på Skapa mängdschema eller + Ny.</li>
-    <li><strong>Grupperad tabell går inte att importera.</strong> Det är med flit: bara formen Per objekt går runt via CSV. Grupperade tabeller är för att läsas och placeras.</li>
+    <li><strong>Rummet visar “Saknar yta”.</strong> Rummet har varken en kopplad areamätning eller en manuell area. Koppla golvytan till rummet i vyn Utrymmen med <strong>Länka mätning…</strong>, eller skriv in en manuell area. En area som saknar utrymme visas i stället som <strong>Saknar utrymme</strong> i schemat och Underlag-raden.</li>
+    <li><strong>“Var tog brandklassen vägen i listan?”</strong> Egna fältvärden syns inte i markeringslistan och inte i mängdrapporternas CSV- eller Excel-filer. De syns i Egenskaper och som kolumner i dina mängdscheman.</li>
+    <li><strong>Jag öppnade arbetsytan men inget skapades.</strong> Det stämmer: att öppna Mängdningsarbetsytan eller dockan skriver ingenting. Ett mängdschema skapas först när du klickar på Skapa mängdschema / Skapa mängdschema och placera… eller <strong>+ Nytt schema…</strong> i Mängdscheman.</li>
+    <li><strong>Grupperad tabell går inte att importera.</strong> Det är med flit: bara formen En rad per objekt går runt via CSV. Grupperade tabeller är för att läsas och placeras.</li>
     <li><strong>Jag vill ändra fälttyp men det går inte.</strong> Ett fält som redan har sparade värden behåller sin typ. Skapa ett nytt fält med rätt typ i stället för att ändra det gamla.</li>
     <li><strong>Jag ändrade en siffra i Excel men den kom aldrig tillbaka.</strong> Kontrollera provkörningen vid importen: raden ska stå som ändrad, inte avvisad. Ogiltiga värden, okända ID och ändrat projekt medan förhandsgranskningen var öppen avvisas med besked.</li>
   </ul>
@@ -554,15 +557,15 @@
   <p>Det här är den kortaste vägen till en första färdig mängdtabell för exemplet. Inställningarna på punkt 2 gör du en gång för hela projektet.</p>
   <ol class="checklist">
     <li>Kalibrera sidan mot ett känt mått (steg 1). Lås skalan om den stämmer.</li>
-    <li>I <strong>Mängdning – inställningar</strong>: kontrollera kategorin Golv och antalstypen Dörr på fliken Objekt. Skapa fälten Brandklass och Dörrbredd på fliken Fält. Kryssa i Dörr under Matas av på fliken Kort.</li>
+    <li>I <strong>Mängdningsarbetsytan → Definitioner</strong>: kontrollera kategorin Golv och antalstypen Dörr under <strong>Objekt</strong>. Skapa fälten Brandklass och Dörrbredd under <strong>Fält</strong>. Kryssa i Dörr under Matas av för Nyckeltalet Dörrar under <strong>Nyckeltal</strong>.</li>
     <li>Rita alla dörrar med verktyget Räkna, med rum angivet. Rita alla golvareor med verktyget Area, och dra av schakt och toaletter där de finns.</li>
     <li>Markera dörrarna och fyll i brandklass och bredd i Egenskaper. Använd en fältuppsättning om många dörrar är lika.</li>
-    <li>Koppla varje golvyta till sitt rum i registret Utrymmen.</li>
-    <li>Öppna fliken <strong>Mängdning</strong>. Läs av korten Rum, Area och Dörrar — de ska stämma med det du ritade.</li>
-    <li>Klicka på <strong>Skapa mängdschema</strong>. Standardtabellen visas direkt.</li>
-    <li>Öppna tabellen i byggaren (+ Ny eller Redigera) och lägg till kolumnerna Brandklass och Rum om du vill se dem. Spara.</li>
-    <li>Placera tabellen på ritningen med <strong>Placera på ritning…</strong> och dra den till en tom yta av planet.</li>
-    <li>Öppna <strong>Beställning</strong> och kontrollera spill, avrundning och beställningsmängder. Exportera rapporten när siffrorna stämmer.</li>
+    <li>Koppla varje golvyta till sitt rum i vyn Utrymmen.</li>
+    <li>Öppna Mängdningsarbetsytan och vyn <strong>Beställning</strong>, eller titta på Mängdning-dockan. Läs av nyckeltalen Rum, Area och Dörrar — de ska stämma med det du ritade.</li>
+    <li>I <strong>Mängdscheman</strong>: klicka på <strong>Skapa mängdschema</strong> i förhandsvisningen (finns när inget sparat schema finns). Standardmängdschemat visas direkt.</li>
+    <li>Öppna schemat i byggaren (<strong>Redigera mängdschema…</strong> eller <strong>+ Nytt schema…</strong>) och lägg till kolumnerna Brandklass och Rum om du vill se dem. Spara.</li>
+    <li>Placera tabellen på ritningen med <strong>Placera på ritning…</strong> i Mängdscheman-huvudet och dra den till en tom yta av planet.</li>
+    <li>Öppna vyn <strong>Beställning</strong> och kontrollera spill, avrundning och beställningsmängder. Exportera rapporten när siffrorna stämmer.</li>
   </ol>
   <div class="tip">
     <p><strong>Klart!</strong> Du har nu mängdat ett helt våningsplan: kalibrerat, mätt, kategoriserat, kopplat rum, fyllt i egna uppgifter, byggt en tabell, placerat den på ritningen och räknat fram beställningsmängder. Varje senare projekt blir snabbare, eftersom inställningarna på punkt 2 redan är på plats.</p>
