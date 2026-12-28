@@ -71,7 +71,7 @@
         "name": "GridScalr and Excel: when is a spreadsheet enough?",
         "url": "https://majorjohndoe.github.io/gridscalr/compare/excel/",
         "inLanguage": "en",
-        "dateModified": "2026-11-24",
+        "dateModified": "2026-12-28",
         "isPartOf": {
           "@type": "WebSite",
           "name": "GridScalr",
@@ -115,7 +115,7 @@
             "name": "Can I export quantities to Excel?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Yes. Order Excel writes a workbook with summary, category, room, page and markup sheets, all derived from the measured items. Order CSV and Order PDF export the same data."
+              "text": "Yes. Export Excel in the Order view of the Takeoff workspace writes a workbook with summary, category, room, page and markup sheets, all derived from the measured items. Export CSV and Export PDF export the same data."
             }
           },
           {
@@ -123,7 +123,7 @@
             "name": "Can I edit in Excel and import the result?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Yes, through a takeoff table CSV. The dry run shows changed and rejected rows, and only existing measurements and spaces are updated by stable ID."
+              "text": "Yes, through a takeoff table CSV in the Schedules view. The dry run shows changed and rejected rows, and only existing measurements and spaces are updated by stable ID."
             }
           },
           {
@@ -185,7 +185,7 @@
             from. The question is which of those your job needs.
           </p>
           <p class="guide-meta">
-            Updated 24 November 2026 · 5 min read · Checked against GridScalr 0.32.0
+            Updated 28 December 2026 · 5 min read
           </p>
         </div>
       </section>
@@ -289,10 +289,10 @@
           <h2 id="when-gridscalr">When the drawing is the source</h2>
           <p>
             GridScalr earns its place when the quantity has to survive a question. The measurement
-            is linked to a page, a category and a room; the deduction is its own object; the order
-            dialog shows gross, deduction, net, waste and order quantity from the same items that
-            feed the table and the report. When a drawing is reissued, the page keeps its identity
-            and the change can be reviewed.
+            is linked to a page, a category and a room; the deduction is its own object; the
+            <b>Order</b> view of the <b>Takeoff workspace</b> shows gross, deduction, net, waste and
+            order quantity from the same items that feed the table and the report. When a drawing
+            is reissued, the page keeps its identity and the change can be reviewed.
           </p>
           <p>
             That is also why the app refuses to guess. A missing scale, a hidden layer or a room
@@ -304,25 +304,31 @@
               class="shot-link"
               href="{{ROOT}}screenshots/site/en/order.webp"
               data-lightbox
-              aria-label="Click to enlarge: "
+              aria-label="Click to enlarge: The Order view shows gross, deduction, net, waste and order quantity per row, derived from the measured items."
             >
               <img
                 src="{{ROOT}}screenshots/site/en/order.webp"
                 width="1920"
                 height="1080"
                 loading="lazy"
-                alt="The order dialog shows gross, deduction, net, waste and order quantity per row, derived from the measured items."
+                alt="Order view of the GridScalr Takeoff workspace shows gross, deduction, net, waste and order quantity per row, derived from the measured items."
               />
             </a>
-            <figcaption><span></span></figcaption>
+            <figcaption>
+              <span
+                >The Order view shows gross, deduction, net, waste and order quantity per row,
+                derived from the measured items.</span
+              >
+            </figcaption>
           </figure>
           <h2 id="handover">Moving between them</h2>
           <p>
-            The handover is deliberate in both directions. <b>Order CSV</b>, <b>Order Excel</b> and
-            <b>Order PDF</b> are exports of the same item data; the Excel workbook adds summary,
-            category, room, page and markup sheets. A takeoff table can also export CSV for editing
-            and import it back: GridScalr shows a dry run, applies only existing rows by stable ID,
-            and treats reference and derived columns as read-only.
+            The handover is deliberate in both directions. The Order view exports the same item
+            data with <b>Export CSV…</b>, <b>Export Excel…</b> and <b>Export PDF…</b>; the Excel
+            workbook adds summary, category, room, page and markup sheets. A takeoff table in the
+            <b>Schedules</b> view can also export CSV for editing and import it back: GridScalr
+            shows a dry run, applies only existing rows by stable ID, and treats reference and
+            derived columns as read-only.
           </p>
           <p>
             So the practical split is: measure and take off in GridScalr, then let the buyer sort,
@@ -335,17 +341,19 @@
               class="shot-link"
               href="{{ROOT}}screenshots/site/en/table.webp"
               data-lightbox
-              aria-label="Click to enlarge: "
+              aria-label="Click to enlarge: The Schedules view of the Takeoff workspace groups the measured objects by category."
             >
               <img
                 src="{{ROOT}}screenshots/site/en/table.webp"
                 width="1920"
                 height="1080"
                 loading="lazy"
-                alt="The schedule groups the measured objects by category, beside the plan."
+                alt="Schedules view of the GridScalr Takeoff workspace with the Quantity schedule grouped by category and Row basis in the inspector."
               />
             </a>
-            <figcaption><span></span></figcaption>
+            <figcaption>
+              <span>The takeoff table in the Schedules view groups the measured objects by category.</span>
+            </figcaption>
           </figure>
 
           <h2 id="mistakes">Common mistakes</h2>
@@ -367,16 +375,17 @@
             <details open>
               <summary>Can I export quantities to Excel?</summary>
               <p>
-                Yes. Order Excel writes a workbook with summary, category, room, page and markup
-                sheets, all derived from the measured items. Order CSV and Order PDF export the same
-                data.
+                Yes. Export Excel in the Order view of the Takeoff workspace writes a workbook with
+                summary, category, room, page and markup sheets, all derived from the measured
+                items. Export CSV and Export PDF export the same data.
               </p>
             </details>
             <details>
               <summary>Can I edit in Excel and import the result?</summary>
               <p>
-                Yes, through a takeoff table CSV. The dry run shows changed and rejected rows, and
-                only existing measurements and spaces are updated by stable ID.
+                Yes, through a takeoff table CSV in the Schedules view. The dry run shows changed
+                and rejected rows, and only existing measurements and spaces are updated by stable
+                ID.
               </p>
             </details>
             <details>
@@ -409,7 +418,7 @@
             <p class="eyebrow">Try it</p>
             <h2>Try the export on the demo</h2>
             <p>
-              The demo project has a finished takeoff, so the order dialog, the workbook and the CSV
+              The demo project has a finished takeoff, so the Order view, the workbook and the CSV
               can be compared with the same items.
             </p>
           </div>

@@ -77,7 +77,7 @@
         "name": "Quantity takeoff with waste and rounding",
         "url": "https://majorjohndoe.github.io/gridscalr/guides/waste-and-rounding/",
         "inLanguage": "en",
-        "dateModified": "2026-11-24",
+        "dateModified": "2026-12-28",
         "isPartOf": {
           "@type": "WebSite",
           "name": "GridScalr",
@@ -129,7 +129,7 @@
             "name": "Where do I set waste and rounding?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Per object or category in the takeoff settings, so different materials can follow different rules in one project."
+              "text": "Per object or category in the Takeoff workspace under Definitions → Objects, so different materials can follow different rules in one project."
             }
           },
           {
@@ -137,7 +137,7 @@
             "name": "Can I see the order quantity before exporting?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Yes. The order dialog shows gross, deduction, net, waste and order quantity per room."
+              "text": "Yes. The Order view of the Takeoff workspace shows gross, deduction, net, waste and order quantity per room."
             }
           }
         ]
@@ -193,7 +193,7 @@
             object, rounded once.
           </p>
           <p class="guide-meta">
-            Updated 24 November 2026 · 5 min read · Checked against GridScalr 0.32.0
+            Updated 28 December 2026 · 5 min read
           </p>
         </div>
       </section>
@@ -241,9 +241,10 @@
           </p>
           <h2 id="order">The order quantity</h2>
           <p>
-            The dialog shows gross, deduction, net, waste and order quantity per room. The same
-            numbers appear in the schedule, the Excel workbook and the print-ready PDF, because they
-            are all derived from the objects.
+            The <b>Order</b> view of the <b>Takeoff workspace</b> shows gross, deduction, net, waste
+            and order quantity per room. The same numbers appear in the <b>Schedules</b> view, the
+            Excel workbook and the print-ready PDF, because they are all derived from the objects.
+            Waste and rounding are set in <b>Definitions → Objects</b>.
           </p>
           <figure class="big-shot">
             <div class="big-shot-bar"><span>The order quantity</span></div>
@@ -251,14 +252,14 @@
               class="shot-link"
               href="{{ROOT}}screenshots/site/en/order.webp"
               data-lightbox
-              aria-label="Click to enlarge: Warehouse: 484 m² gross, 0 deduction, 48.4 m² waste and 532.5 m² to order."
+              aria-label="Click to enlarge: The Order view of the Takeoff workspace: Warehouse 484 m² gross, 0 deduction, 48.4 m² waste and 532.5 m² to order."
             >
               <img
                 src="{{ROOT}}screenshots/site/en/order.webp"
                 width="1920"
                 height="1080"
                 loading="lazy"
-                alt="Warehouse: 484 m² gross, 0 deduction, 48.4 m² waste and 532.5 m² to order."
+                alt="Order view of the GridScalr Takeoff workspace: Warehouse 484 m² gross, 0 deduction, 48.4 m² waste and 532.5 m² to order."
               />
             </a>
             <figcaption>
@@ -282,18 +283,18 @@
               class="shot-link"
               href="{{ROOT}}screenshots/site/en/table.webp"
               data-lightbox
-              aria-label="Click to enlarge: The schedule and the order dialog read the same measured objects."
+              aria-label="Click to enlarge: The Schedules view and the Order view read the same measured objects."
             >
               <img
                 src="{{ROOT}}screenshots/site/en/table.webp"
                 width="1920"
                 height="1080"
                 loading="lazy"
-                alt="The schedule and the order dialog read the same measured objects."
+                alt="Schedules view of the GridScalr Takeoff workspace where the Schedules view and the Order view read the same measured objects."
               />
             </a>
             <figcaption>
-              <span>The schedule and the order dialog read the same measured objects.</span>
+              <span>The Schedules view and the Order view read the same measured objects.</span>
             </figcaption>
           </figure>
 
@@ -317,15 +318,15 @@
             <details>
               <summary>Where do I set waste and rounding?</summary>
               <p>
-                Per object or category in the takeoff settings, so different materials can follow
-                different rules in one project.
+                Per object or category in the Takeoff workspace under Definitions → Objects, so
+                different materials can follow different rules in one project.
               </p>
             </details>
             <details>
               <summary>Can I see the order quantity before exporting?</summary>
               <p>
-                Yes. The order dialog shows gross, deduction, net, waste and order quantity per
-                room.
+                Yes. The Order view of the Takeoff workspace shows gross, deduction, net, waste and
+                order quantity per room.
               </p>
             </details>
           </div>
@@ -351,7 +352,7 @@
             <p class="eyebrow">Try it</p>
             <h2>Check the four numbers</h2>
             <p>
-              Open the demo project and compare the order dialog with the schedule and the PDF
+              Open the demo project and compare the Order view with the Schedules view and the PDF
               report.
             </p>
           </div>

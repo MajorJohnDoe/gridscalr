@@ -74,6 +74,7 @@
         "featureList": [
           "Calibrate PDF and TIF drawings and measure lengths, areas, angles, slopes and volumes",
           "Count doors, windows, fixtures and custom object types, then review a count schedule",
+          "Review schedules, order quantities and spaces in one Takeoff workspace",
           "Compare revisions in side-by-side or overlay mode and export a comparison PDF",
           "Search PDF text layers and run local English and Swedish OCR on scanned drawings",
           "Export quantities as CSV, XLSX and a print-friendly PDF report",
@@ -288,29 +289,29 @@
           </div>
           <figure class="big-shot">
             <div class="big-shot-bar">
-              <span><b>Space register</b> · building, floors and rooms</span>
+              <span><b>Takeoff workspace</b> · Spaces view</span>
               <span class="bar-right"
-                ><span>Measured and manual area</span><span>Missing area is flagged</span></span
+                ><span>Measured and manual area</span><span>Basis checks live</span></span
               >
             </div>
             <a
               class="shot-link"
               href="screenshots/site/en/spaces.webp"
               data-lightbox
-              aria-label="Click to enlarge: <b>Area per room</b>, with building and floor above. Measured area comes from the linked measurements."
+              aria-label="Click to enlarge: <b>Spaces view</b> of the Takeoff workspace with building, floor and rooms. Measured area comes from the linked measurements; a manual area is a fallback."
             >
               <img
                 src="screenshots/site/en/spaces.webp"
                 width="1920"
                 height="1080"
                 loading="lazy"
-                alt="Space register in GridScalr with a building, a floor and rooms, showing a measured 484 m² warehouse and a manual office area."
+                alt="Spaces view in the GridScalr Takeoff workspace with a building, a floor and rooms, showing a measured 484 m² warehouse and a manual 24.5 m² office."
               />
             </a>
             <figcaption>
               <span
-                ><b>Area per room</b>, with building and floor above. Measured area comes from the
-                linked measurements.</span
+                ><b>Spaces view of the Takeoff workspace</b>, with building and floor above.
+                Measured area comes from the linked measurements; a manual area is a fallback.</span
               >
             </figcaption>
           </figure>
@@ -378,8 +379,13 @@
             <div class="task-body">
               <p>
                 Quantities are calculated from the objects in the project, not from a second
-                spreadsheet. Gross, deductions, net, waste and order quantity are shown per room and
-                category — and exported to Excel, CSV or a print-ready report.
+                spreadsheet. Review gross, deductions, net, waste and order quantity per room and
+                category in the <b>Order</b> view of the <b>Takeoff workspace</b> — with
+                <b>Schedules</b> for live takeoff tables, <b>Spaces</b> for the room register and
+                <b>Definitions</b> for <b>Objects</b>, <b>Fields</b> and <b>Key figures</b>. Open it
+                from <b>View → Takeoff workspace</b> (<code>Ctrl+Alt+W</code>); the compact
+                <b>Takeoff</b> dock (<b>View → Takeoff</b>, <code>Ctrl+Alt+S</code>) stays a
+                read-only preview. Export to Excel, CSV or a print-ready report.
               </p>
               <a class="more-link" href="quantity-takeoff/">See quantity takeoff</a>
             </div>
@@ -392,21 +398,21 @@
           </div>
           <figure class="big-shot">
             <div class="big-shot-bar">
-              <span><b>Order</b> · live summary per room</span>
+              <span><b>Order</b> · live summary in the Takeoff workspace</span>
               <span class="bar-right"><span>Net 484 m²</span><span>Order 532.5 m²</span></span>
             </div>
             <a
               class="shot-link"
               href="screenshots/site/en/order.webp"
               data-lightbox
-              aria-label="Click to enlarge: <b>Warehouse: 484 m² gross</b>, 0 deduction, 48.4 m² waste and 532.5 m² to order."
+              aria-label="Click to enlarge: <b>Warehouse: 484 m² gross</b>, 0 deduction, 48.4 m² waste and 532.5 m² to order in the Order view of the Takeoff workspace."
             >
               <img
                 src="screenshots/site/en/order.webp"
                 width="1920"
                 height="1080"
                 loading="lazy"
-                alt="Order dialog in GridScalr with gross, deduction, net, waste and order quantity per room, and export buttons for CSV, Excel and PDF."
+                alt="Order view of the GridScalr Takeoff workspace with gross, deduction, net, waste and order quantity per room, filters and Export CSV, Export Excel and Export PDF buttons."
               />
             </a>
             <figcaption>
@@ -479,27 +485,27 @@
 
           <figure class="big-shot">
             <div class="big-shot-bar">
-              <span><b>Quantity schedule</b> · grouped by category</span>
-              <span class="bar-right"><span>Filter per room</span><span>Sum per group</span></span>
+              <span><b>Schedules</b> · takeoff table grouped by category</span>
+              <span class="bar-right"><span>Grouped by category</span><span>Row basis inspector</span></span>
             </div>
             <a
               class="shot-link"
               href="screenshots/site/en/table.webp"
               data-lightbox
-              aria-label="Click to enlarge: The schedule in the panel and the report read the same data. There is no second copy to keep updated."
+              aria-label="Click to enlarge: The Schedules view of the Takeoff workspace groups the selected takeoff table by category, with Row basis in the inspector. The report reads the same data; there is no second copy to keep updated."
             >
               <img
                 src="screenshots/site/en/table.webp"
                 width="1920"
                 height="1080"
                 loading="lazy"
-                alt="Quantity schedule in GridScalr with category groups and rows for label, room and category, beside a mezzanine plan at 1:50."
+                alt="Schedules view of the GridScalr Takeoff workspace with the Quantity schedule grouped by category and Row basis in the inspector."
               />
             </a>
             <figcaption>
               <span
-                >The schedule in the panel and the report read the same data. There is no second
-                copy to keep updated.</span
+                >The takeoff table in the Schedules view and the report read the same data. There is
+                no second copy to keep updated.</span
               >
             </figcaption>
           </figure>
@@ -628,20 +634,20 @@
                 class="shot-link"
                 href="screenshots/site/en/calibration.webp"
                 data-lightbox
-                aria-label="Click to enlarge: The page scale is stored per sheet and each measurement keeps the scale it was created with."
+                aria-label="Click to enlarge: The calibration dialog sets the page scale from a known 10 m length, with options to apply it to all pages and update existing measurements."
               >
                 <img
                   src="screenshots/site/en/calibration.webp"
                   width="1920"
                   height="1080"
                   loading="lazy"
-                  alt="Calibration dialog in GridScalr where a known 10 m dimension sets the page scale, with a per-page lock option."
+                  alt="Calibration dialog in GridScalr with a known 10 m length in metres and options to apply the scale to all pages or update existing measurements."
                 />
               </a>
               <figcaption>
                 <span
-                  >The page scale is stored per sheet and each measurement keeps the scale it was
-                  created with.</span
+                  >Set the page scale from a known 10 m length, with options to apply it to all pages
+                  and update existing measurements.</span
                 >
               </figcaption>
             </figure>

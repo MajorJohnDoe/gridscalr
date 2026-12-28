@@ -71,7 +71,7 @@
         "name": "Room areas: measured, manual and linked",
         "url": "https://majorjohndoe.github.io/gridscalr/guides/room-areas/",
         "inLanguage": "en",
-        "dateModified": "2026-11-24",
+        "dateModified": "2026-12-28",
         "isPartOf": {
           "@type": "WebSite",
           "name": "GridScalr",
@@ -187,7 +187,7 @@
             makes the area reviewable.
           </p>
           <p class="guide-meta">
-            Updated 24 November 2026 · 5 min read · Checked against GridScalr 0.32.0
+            Updated 28 December 2026 · 5 min read
           </p>
         </div>
       </section>
@@ -209,19 +209,25 @@
           <div class="answer-box">
             <h2>Short answer</h2>
             <p>
-              Draw the room as an area measurement, open View → Spaces… and link the measurement to
-              the room. A measured room sums its visible linked areas minus deductions, while a
-              manual value is only a fallback. A room without a usable area shows Missing instead of
-              a partial sum.
+              Draw the room as an area measurement, open the <b>Spaces</b> view of the
+              <b>Takeoff workspace</b> (<b>View → Spaces…</b>, <code>Ctrl+Alt+R</code>) and link the
+              measurement to the room. A measured room sums its visible linked areas minus
+              deductions, while a manual value is only a fallback. A room without a usable area
+              shows Missing instead of a partial sum.
             </p>
           </div>
 
           <h2 id="register">Build the register first</h2>
           <p>
-            The space register at <b>View → Spaces…</b> is a tree: a building contains floors, and a
-            floor contains rooms or zones. Each room has a room number, a name, a floor, a usage and
-            a status, and can optionally be linked to one drawing page. The structure is what lets
-            you read areas per floor and per building instead of one flat list.
+            The space register is the <b>Spaces</b> view of the <b>Takeoff workspace</b>
+            (<b>View → Spaces…</b>, <code>Ctrl+Alt+R</code>, or the <b>Spaces</b> tab). A searchable
+            tree sits in the left rail, the full space form in the centre and a details inspector
+            on the right: a building
+            contains floors, and a floor contains rooms or zones. Each room has a room number, a
+            name, a floor, a usage and a status, and can optionally be linked to one drawing page.
+            The form also records kind, area source and typed custom fields defined in
+            <b>Definitions → Fields</b>. The structure is what lets you read areas per floor and per
+            building instead of one flat list.
           </p>
           <p>
             <b>Create rooms from the room text</b> starts from the room names already on the
@@ -234,17 +240,22 @@
               class="shot-link"
               href="{{ROOT}}screenshots/site/en/spaces.webp"
               data-lightbox
-              aria-label="Click to enlarge: "
+              aria-label="Click to enlarge: The Spaces view of the Takeoff workspace shows the Office form with a manual 24.5 m² area and the tree with the measured 484 m² warehouse."
             >
               <img
                 src="{{ROOT}}screenshots/site/en/spaces.webp"
                 width="1920"
                 height="1080"
                 loading="lazy"
-                alt="The space register shows a missing area on a floor and a measured 484 m² warehouse beside a manual 24.5 m² office."
+                alt="Spaces view of the GridScalr Takeoff workspace showing the Office form with a manual 24.5 m² area and the tree with the measured 484 m² warehouse."
               />
             </a>
-            <figcaption><span></span></figcaption>
+            <figcaption>
+              <span
+                >The space register is the Spaces view of the Takeoff workspace, with the tree, the
+                full space form and the linked-measurement inspector.</span
+              >
+            </figcaption>
           </figure>
           <h2 id="measured-manual">Measured or manual area</h2>
           <p>
@@ -260,15 +271,17 @@
           </p>
           <h2 id="link">Link the measurements</h2>
           <p>
-            Select one or more area measurements on the drawing, open <b>View → Spaces…</b> and use
-            the link action on the room row. The hint under the buttons names how many area
-            measurements are selected. Only area measurements can be linked, and a locked
-            measurement cannot be linked.
+            Select one or more area measurements on the drawing, open the <b>Spaces</b> view (or
+            <b>View → Spaces…</b>) and use the link action on the room row; the inspector also offers
+            <b>Link measurement…</b> to choose an area measurement for the selected space and an
+            unlink control beside each linked measurement. Only area measurements can be linked, and
+            a locked measurement cannot be linked. Every link, move and unlink is one undo step.
           </p>
           <p>
             A link moves the measurement into the room; linking it to another room moves it again.
-            The search action on a room selects its first visible linked measurement and zooms to
-            it, which is the fastest way to check that the right polygon belongs to the right room.
+            The row's <b>More actions</b> menu offers <b>Show on drawing</b> for a visible linked
+            measurement, which selects it and zooms to the drawing; the inspector also offers
+            <b>Show on drawing</b> and <b>Open in Properties</b>.
           </p>
           <h2 id="warnings">Read the warnings</h2>
           <p>
@@ -286,15 +299,17 @@
           </p>
           <h2 id="check">Check per floor and building</h2>
           <p>
-            The <b>Rooms</b> and <b>Area</b> cards read the space register, so a floor with a
+            The <b>Rooms</b> and <b>Area</b> key figures read the space register, so a floor with a
             missing room shows up as a named warning rather than a zero. Work from the building
             down: every floor should have its rooms, every measured room should have at least one
             linked area, and every manual value should have a reason.
           </p>
           <p>
-            The register is a dialog opened from <b>View → Spaces…</b>, not a dock panel. Link the
-            measurements first and reopen the register after a selection change, because the dialog
-            does not rebuild itself when the selection behind it changes.
+            The space register is the <b>Spaces</b> view of the <b>Takeoff workspace</b>, not a
+            floating dialog or a dock panel. It refreshes from the live project, and the workspace
+            opens readable in a view-only session with editing controls disabled and the view-only
+            reason shown. Expanded tree branches, the selected view and scroll position are
+            session-only and reset when the project identity changes.
           </p>
           <figure class="big-shot">
             <div class="big-shot-bar"><span>Check per floor and building</span></div>
@@ -376,7 +391,7 @@
             <h2>Link the demo rooms</h2>
             <p>
               The demo project has a building, a floor, a measured warehouse and a manual office, so
-              the register can be checked against the plan.
+              the Spaces view can be checked against the plan.
             </p>
           </div>
           <div class="actions">
