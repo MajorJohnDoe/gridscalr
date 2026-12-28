@@ -207,19 +207,22 @@ objekt.
 
 ### 4. Granska mängder och beställningsinställningar
 
-Öppna **Visa → Beställning…** (`Ctrl/Cmd+Alt+Q`). Varje rad kombinerar en
-kategori, ett rum och en mätningstyp och visar brutto, avdrag, netto, spill och
-beställningsmängd.
+Öppna arbetsytans vy **Beställning** (**Visa → Beställning…**, `Ctrl/Cmd+Alt+Q`,
+eller **Visa → Mängdningsarbetsyta** och fliken **Beställning**). Varje rad
+kombinerar en kategori, ett rum och en mätningstyp och visar brutto, avdrag,
+netto, spill och beställningsmängd.
 
-![Beställningsdialog med kategorier, rum, avdrag, spill och beställningsmängder](screenshots/quantities.png)
+![Beställningsvyn i mängdningsarbetsytan med kategorier, rum, avdrag, spill och beställningsmängder](screenshots/quantities.png)
 
-Ange projektets spillprocent och avrundningssteg under **Visa → Mängdning –
-inställningar… → Objekt**. Ett mätt objekt kan åsidosätta endera värdet i samma
-lista. Avrundning går alltid uppåt och beställningsmängden är aldrig lägre än
-nettot.
+Ange projektets spillprocent och avrundningssteg under **Visa →
+Mängdningsarbetsyta → Definitioner → Objekt**. Ett mätt objekt kan åsidosätta
+endera värdet i samma lista. Avrundning går alltid uppåt och
+beställningsmängden är aldrig lägre än nettot.
 
-Mätningar utan sidskala utesluts och rapporteras i dialogen. Dolda objekt och
-dolda lager utesluts också som standard.
+Mätningar utan sidskala utesluts och rapporteras i vyn. Dolda objekt och
+dolda lager utesluts också som standard; vyfiltren gäller bara sessionen och
+noteringen om mätningar utanför mängdning erbjuder **Visa** för att öppna
+Markeringarnas lista **Utanför mängdning**.
 
 ### 5. Exportera upphandlingsrapporten
 
@@ -230,8 +233,8 @@ logotyp…** bäddar in en PNG eller JPEG inuti projektfilen; logotypen visas p�
 mängd-PDF:en och i Excel-sammanställningen. Dessa fält reser med
 `.gridscalr`-filen och överlever projektpacketering.
 
-Använd **Beställning CSV**, **Beställning Excel** eller **Beställning PDF**
-i Beställningsdialogen, eller **Arkiv → Exportera**.
+Använd **Exportera CSV…**, **Exportera Excel…** eller **Exportera PDF…** i
+Beställningsvyns huvud, eller **Arkiv → Exportera**.
 
 - CSV är avsedd för kalkylbladsimporter och enkla upphandlingsverktyg. Den är
   UTF-8 med BOM och radslut med CRLF. Som standard följer avgränsaren och
@@ -246,8 +249,8 @@ i Beställningsdialogen, eller **Arkiv → Exportera**.
   upprepade rubriker och sidnummer.
 - Rapportrubriker och talformat följer det valda gränssnittsspråket.
 
-Rapporter täcker alltid varje sida och varje kategori. Dialogfilter påverkar
-bara den levande sammanställningen, inte den exporterade rapporten.
+Rapporter täcker alltid varje sida och varje kategori. Beställningsvyns filter
+påverkar bara den levande sammanställningen, inte den exporterade rapporten.
 
 ### 6. Jämför revideringen före beställning
 
@@ -440,22 +443,26 @@ fastighetsförvaltare behöver ett rumsregister, en levande area- och
 mängduppföljning, och en tabell som kan gå till Excel och tillbaka utan att
 lämna det lokala projektet.
 
-All mängdningsinställning finns i **Visa → Mängdning – inställningar…**, en hubb
-med flikarna **Objekt**, **Fält**, **Schema** och **Kort**. Fliken Objekt listar
-mätta objekt (kategorier) och räknade objekt (antalstyper) tillsammans; Fält
-håller de typade egenskaperna och fältuppsättningarna; Schema hanterar de
-sparade mängdschemanen; och Kort anger de fyra KPI-korten och vad som matar dem.
+All mängdningsinställning finns i **Mängdningsarbetsytan** (**Visa →
+Mängdningsarbetsyta**): vyn **Mängdscheman** för levande mängdscheman, vyn
+**Beställning** för upphandlingsmängder, vyn **Utrymmen** för rumsregistret och
+**Definitioner** för **Objekt**, **Fält** och **Nyckeltal**. Det finns ingen
+separat Schema-flik; scheman, mallar och placering finns i **Mängdscheman**.
+Arbetsytan öppnas läsbar i en session med endast visning, med redigeringskontroller
+inaktiverade och orsaken för endast visning visad. Nästlade byggare och
+redigerare är fortsatt flyttbara, icke-modala dialoger ovanpå arbetsytan och
+återgår till samma vy och rad.
 
 ### 1. Definiera egenskapsfälten
 
-Öppna **Visa → Mängdning – inställningar… → Fält → Hantera fält…**. Lägg till de
+Öppna **Visa → Mängdningsarbetsyta → Definitioner → Fält → Hantera fält…**. Lägg till de
 typade värden fastigheten använder, såsom brandklass, komponenttyp eller skick.
 Välj **Omfattning** först: **Mätning**-fält fylls i på det valda ritobjektet, och
 **Utrymme**-fält fylls i i utrymmesformuläret. Ett fälts **Nyckel** är permanent
 eftersom mängdscheman och CSV använder den, medan etiketten kan ändras.
 Gruppera fält som vanligtvis fylls i tillsammans till en **fältuppsättning**.
 För att återanvända en fältuppsättning i ett annat projekt väljer du **Spara som
-fältuppsättningsverktyg…** på dess rad i **Mängdning – inställningar → Fält**
+fältuppsättningsverktyg…** på dess rad i **Definitioner → Fält**
 (eller **Lägg till fältuppsättningsverktyg…** i Verktygslådan), sparar den i
 projektet eller på den här datorn och tillämpar rutan i Verktygslådan där.
 Förhandsvisningen frågar per konfliktfält eller konfliktfältuppsättning om du
@@ -464,13 +471,13 @@ skriver aldrig över befintliga fältdefinitioner eller objektvärden.
 
 ### 2. Bygg rumsregistret
 
-Öppna **Visa → Utrymmen…**. Lägg till byggnaden, sedan en våning, sedan varje
+Öppna arbetsytans vy **Utrymmen** (**Visa → Utrymmen…**). Lägg till byggnaden, sedan en våning, sedan varje
 rum eller zon under den. Ett rum bär sitt rumsnummer, namn, våning, användning
 och status, och en valfri sidlänk. Använd **Skapa rum från rumstexten** för att
 börja från rumsnamnen som redan finns på mätningarna, och flytta sedan rummen
 under rätt byggnad och våning.
 
-![Utrymmesregister med en byggnad, våningar och rum, samt mätta och manuella areamärken](screenshots/spaces.png)
+![Vyn Utrymmen i mängdningsarbetsytan med en byggnad, våningar och rum, samt mätta och manuella areamärken](screenshots/spaces.png)
 
 Ett **Mätt** rum hämtar sin area från de synliga areamätningar som är kopplade
 till det, tillägg minus avdrag, omräknade till m². Dolda objekt och dolda lager
@@ -481,33 +488,33 @@ arean som saknad i stället för att visa en delsumma.
 
 ### 3. Koppla areamätningarna
 
-Markera en eller flera areamätningar på ritningen, öppna **Visa → Utrymmen…**,
-och använd **Länka vald mätning** på rumsraden (**Avlänka** tar bort de
-markerade kopplade mätningarna igen). Ledtråden under knapparna namnger hur
-många areamätningar som är markerade. **Visa på ritningen** i ett rums
+Markera en eller flera areamätningar på ritningen, öppna arbetsytans vy
+**Utrymmen**, och använd rumsradens länkåtgärd eller inspektörens väljare
+**Länka mätning…** (**Avlänka** tar bort de markerade kopplade mätningarna
+igen). **Visa på ritningen** i ett rums
 **•••**-meny markerar och zoomar till dess första synliga kopplade mätning. Att koppla samma
 mätning till ett annat rum flyttar den. Att ta bort ett rum frågar först,
 kopplar bort dess mätningar men tar aldrig bort dem, och ett rum med
 underordnade utrymmen behålls tills barnen har flyttats eller tagits bort.
 
-### 4. Ange kortens källor
+### 4. Ange nyckeltalens källor
 
-Öppna **Visa → Mängdning – inställningar… → Kort**. Kryssa kategorierna som
+Öppna **Visa → Mängdningsarbetsyta → Definitioner → Nyckeltal**. Kryssa kategorierna som
 matar **Väggar** och antalstyperna som matar **Dörrar** under **Matas av**. **Rum**
-och **Area** läser utrymmesregistret. De fyra korten läser de kryssrutorna,
-aldrig namn; ett kort utan källa visar 0 med en åtgärd **Konfigurera** så att en
+och **Area** läser utrymmesregistret. De fyra nyckeltalen läser de källorna,
+aldrig namn; ett nyckeltal utan källa visar 0 med en not så att en
 saknad källa syns i stället för ett rimligt men felaktigt tal.
 
 ### 5. Bygg och placera mängdschemat
 
-Öppna fliken Mängdning. Utan ett sparat schema visar fliken den etiketterade
+Öppna **Visa → Mängdningsarbetsyta → Mängdscheman**. Utan ett sparat schema visar vyn den etiketterade
 förhandsgranskningen först: **Skapa mängdschema** lägger till
 standardmängdschemat med kolumnerna **Objekt**, **Antal**, **Enhet** och **Värde**
 och en rad per objekt, och **Skapa mängdschema och placera…** lägger till det
-och öppnar placeringsdialogen i ett ångrasteg. Att öppna fliken skapar aldrig
+och öppnar placeringsdialogen i ett ångrasteg. Att öppna vyn skapar aldrig
 ett schema av sig självt.
 
-För att bygga ditt eget schema väljer du **Nytt mängdschema…**, namnger det,
+För att bygga ditt eget schema väljer du **+ Nytt schema…** i panelen Mängdscheman, namnger det,
 väljer **Källa** (mätningar eller utrymmen) och radläget, och väljer sedan
 kolumner från de inbyggda fälten och de anpassade fälten. Lägg till gruppering,
 sortering, totaler och filter; förhandsgranskningen använder den verkliga
@@ -516,7 +523,7 @@ motorn över de filtrerade raderna. **Spara** skriver definitionen i ett
 
 ![Mängdschemabyggare med kolumner, gruppering, totaler och förhandsgranskning i realtid](screenshots/schedule-builder.png)
 
-Markera det sparade mängdschemat och välj **Placera på ritning…**. Välj sida,
+Markera det sparade mängdschemat i **Mängdscheman** och välj **Placera på ritning…** i dess huvud. Välj sida,
 bredden i millimeter, radintervallet eller **Alla rader**, och om rubriken och
 totalerna ska visas. Det placerade schemat är ett levande ritobjekt: det
 flyttas, ändrar storlek på, roterar, låser, döljer och exporteras med sidan,
@@ -531,7 +538,7 @@ totaler som vektortext och linjer, eller exportera mängdschemats CSV för Excel
 
 ### 6. Redigera i Excel och importera tillbaka
 
-Välj **Exportera CSV…** på ett mängdschema med en rad per objekt. Filen använder
+Välj **Exportera CSV…** under **Fler åtgärder** i Mängdscheman-huvudet på ett mängdschema med en rad per objekt. Filen använder
 appspråkets avgränsare och decimaltecken, en UTF-8-BOM och en kolumn `ID` plus
 en kolumn `Label [key]` per synligt mängdschemafält. Redigera etiketter, rum,
 taggar, utrymmesfälten och anpassade värden i Excel och välj sedan **Importera
@@ -548,8 +555,8 @@ visningsetiketter, inte stabila referenser.
 ### Kontrollista
 
 - Varje rum har en förälder och en användbar area, eller en namngiven varning.
-- Källorna till Väggar- och Dörrar-korten är avsiktliga, och korttotalerna
-  matchar planen.
+- Källorna till nyckeltalen Väggar och Dörrar är avsiktliga, och nyckeltalens
+  totaler matchar planen.
 - Mängdschemats kolumner, filter och totaler matchar upphandlingsstrukturen.
 - Det placerade schemat får plats i sin ruta och har en fortsättning om det
   inte gör det.

@@ -1,11 +1,13 @@
 # Dialog design guidelines
 
 **Status:** V5 shared standard · 2026-12-24 · shared layer landed in L1 (#649);
-L2 migrated Mängd, Takeoff settings, Preferences and Project settings; L3
-migrated the Group 3–4 forms, editors and file flows; L4 migrated the Group 5–6
-messages, recovery, Help, report and diagnostics surfaces; phase 7 (#670)
-migrated and cleaned up **Hantera verktygslådan** across L1–L4d. All 40
-Före/Efter pairs now use `.dlg`.
+L2 migrated Mängd, Takeoff settings, Preferences and Project settings (the Mängd
+dialog and Takeoff settings hub were later retired in favour of the unified
+full-window Takeoff workspace, whose nested builders and editors keep this V5
+dialog standard); L3 migrated the Group 3–4 forms, editors and file flows; L4
+migrated the Group 5–6 messages, recovery, Help, report and diagnostics surfaces;
+phase 7 (#670) migrated and cleaned up **Hantera verktygslådan** across L1–L4d.
+All 40 Före/Efter pairs now use `.dlg`.
 
 This document is the visual and interaction language for every dialog in
 GridScalr. It follows the approved V5 Före/Efter mockup and the shared
@@ -144,8 +146,8 @@ values shown are the fixed dark reference.
   migration debt.
 - **Header icon tile:** 30 × 30 px, radius `--radius-card` (5 px), accent wash
   background with a subtle accent border and an 18 px icon. It gives each
-  surface a family identity: toolbox for Tool Chest, chart/workspace for Mängd,
-  gear for Inställningar.
+  surface a family identity: toolbox for Tool Chest, chart/schedule for the
+  Takeoff workspace and its nested editors, gear for Inställningar.
 - **Tabs:** 12 px, weight 600; optional 14 px icon. Count pills are 10 px,
   weight 700, pill radius.
 - **Section headings in content:** 13 px, weight 600–650, sentence case.
@@ -183,7 +185,8 @@ values shown are the fixed dark reference.
 - **Top tabs:** edge-to-edge row (`.dlg-tabs`) with a 2 px accent rule under the
   active tab, optional 14 px icon and count pill. Use top tabs for **2–4**
   sections; side categories are for 5+ categories (the Tool Chest reference and
-  Mängd workspace keep their approved top-tab modes).
+  the full-window Takeoff workspace keep their approved top-tab modes; the
+  workspace is a top-level application mode, not a `.dlg` dialog).
 - **Side categories:** for settings-like surfaces with **5+ categories**, use a
   216 px scrollable category rail (`.d-cat-layout` / `.d-side-rail` /
   `.d-side-nav`) on `--dialog-side` with a 1 px right border and an optional
@@ -219,9 +222,15 @@ to the viewport with a 16–32 px margin and keep the header reachable.
 | Standard dialog | `a-std` | 720 px wide | Export options, share, table editor |
 | Wide reading dialog | `a-std-wide` | 780 px wide | Reading/review surfaces |
 | Help reading dialog | `a-std-wide h-help` | 1000 × 700 px | **Hjälp** |
-| Settings / categories | `a-settings h-settings` | 1000 × 640 px | **Inställningar**, Projektinställningar, Mängdning – inställningar, Projektdiagnostik |
+| Settings / categories | `a-settings h-settings` | 1000 × 640 px | **Inställningar**, Projektinställningar, Projektdiagnostik |
 | Workspace / library | `a-workspace h-workspace` | 1320 × 700 px | **Hantera verktygslådan** reference |
-| Mängd workspace | `a-workspace a-1080 h-workspace` | 1080 × 700 px | **Mängd** |
+
+The former **Mängd** dialog (1080 × 700 px) and **Mängdning – inställningar**
+hub are retired and replaced by the unified full-window **Takeoff workspace**.
+The workspace is an application mode rather than a `.dlg` dialog; its nested
+editors (schedule builder, placement/row range, CSV import, template wizard and
+save-as-template, fields editor, field-set tool save and object inline editor)
+use the V5 dialog standard above.
 
 - Tokens: `--dialog-width-prompt`, `--dialog-width-form`,
   `--dialog-width-standard`, `--dialog-width-wide`, `--dialog-width-settings`,
@@ -373,8 +382,9 @@ to the viewport with a 16–32 px margin and keep the header reachable.
 
 ## 8. Content, terminology and localization
 
-- Use the product glossary: **Mängd**, **Beställning**, **Objekt**, **Fält**,
-  **Schema**, **Nyckeltal**, **Inställningar**, **Projektinställningar**,
+- Use the product glossary: **Mängdningsarbetsyta**, **Mängdscheman**,
+  **Beställning**, **Utrymmen**, **Definitioner**, **Objekt**, **Fält**,
+  **Nyckeltal**, **Inställningar**, **Projektinställningar**,
   **Verktygslådan / Tool Chest**, **Projektet**, **Den här datorn**.
 - Titles and button labels are sentence case (Swedish and English). Prefer
   concrete labels: "Flytta till…", "Kopiera till…", "Ny undergrupp…", "Skapa
@@ -427,21 +437,25 @@ to the viewport with a 16–32 px margin and keep the header reachable.
   filters, view toggle and sort on one row; right inspector for selected tools
   or compact set actions; empty set with drop zone plus example table; no footer
   status line and no duplicate stats in the inspector.
-- **Mängd:** 1080 × 700 px workspace dialog with top lens tabs (Översikt, Objekt,
-  Fält, Schema, Nyckeltal, Beställning); Overview uses unboxed section headings,
-  four raised KPI cards and hairline order rows with accent configuration links;
-  contextual `?` help tips explain concepts; no duplicated intro paragraphs;
-  footer has only the close action.
+- **Takeoff workspace (Mängdningsarbetsyta):** full-window mode over the drawing,
+  not a `.dlg` dialog. Top primary tabs **Mängdscheman**, **Beställning** and
+  **Utrymmen**, plus **Definitioner** with **Objekt**, **Fält** and **Nyckeltal**
+  (no Schema tab). Three panes at 1440 px and wider, compact rails at 1200–1439 px
+  and header-toggled overlay drawers below 1200 px down to the 1040 × 680 minimum
+  window; header has Back to drawing, title, Help and the Definitions gear.
+  Contextual `?` help tips explain concepts; nested builders and editors remain
+  movable non-modal V5 dialogs. The former Mängd dialog is retired.
 - **Inställningar (app preferences):** 1000 × 640 px category dialog with a left
   side column (*Allmänt, Arbetsyta, Lager, Stämplar, Data, Diagnostik*) on
   `--dialog-side`; right pane uses section headings, raised cards for grouped
   settings, hairline rows for toggles, choice cards / segmented controls for
   mutually exclusive values, and a search field in Data; footer has only Close.
-- **Projektinställningar / Mängdning – inställningar / Projektdiagnostik:**
-  1000 × 640 px; Projektinställningar keeps the 5-category side rail;
-  Mängdning – inställningar and Projektdiagnostik use top tabs for 4 sections
-  (`Objects`/`Fields`/`Tables`/`Key figures` and
-  `Project`/`Sources`/`Loading`/`Repairs` respectively).
+- **Projektinställningar / Projektdiagnostik:** 1000 × 640 px;
+  Projektinställningar keeps the 5-category side rail; Projektdiagnostik uses top
+  tabs for 4 sections (`Project`/`Sources`/`Loading`/`Repairs`). The retired
+  Mängdning – inställningar hub no longer exists; its Objects, Fields and Key
+  figures editors live in the workspace **Definitions** area and its schedules in
+  **Mängdscheman**.
 - **Hjälp:** 1000 × 700 px with the 196 px chapter/content rail (five topic tabs
   and the current topic's table of contents) and reading pane with its search
   toolbar and image lightbox. Reading prose keeps a bounded measure (~86ch) so
@@ -458,7 +472,8 @@ to the viewport with a 16–32 px margin and keep the header reachable.
 ## 11. Pull-request checklist
 
 - [ ] Uses `dialogHost`/ADR 0017 behavior; header is drag handle; no visible
-      "flyttbar dialog" marker; close/actions accessible.
+      "flyttbar dialog" marker; close/actions accessible. The full-window Takeoff
+      workspace is not wrapped in a dialog shell; its nested editors are.
 - [ ] Token-only colours; all dark themes use the fixed ramp; Light Green and
       Light Grey verified; AA contrast gate green; no new palette literals.
 - [ ] Shell follows the shared 6 px radius, 1 px borders, compact 7 × 14 header

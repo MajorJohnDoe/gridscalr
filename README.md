@@ -83,35 +83,43 @@ and [macOS Gatekeeper](#macos-gatekeeper) before the first launch.
   and ellipses, and count doors, windows, radiators, fixtures and custom object
   types as pieces, with a separate quantity row per type.
 - Record your own property data on a measurement. Define text, number, number
-  with unit, yes/no, date, single-choice and multi-choice fields in
-  **View → Takeoff settings… → Fields**, restrict a field to item kinds, categories or
-  count types, mark it required, give it a default and group fields into named
-  sets that fill their defaults in one action. Typed inputs validate inline, a
-  stored value that no longer matches is reported instead of reinterpreted, and
-  a field's type cannot change while it holds values.
-- Keep a register of buildings, floors, rooms and zones under **View → Spaces…**.
+  with unit, yes/no, date, single-choice and multi-choice fields in the
+  **Takeoff workspace** under **Definitions → Fields** (the legacy
+  **View → Takeoff settings…** entry opens the same workspace), restrict a
+  field to item kinds, categories or count types, mark it required, give it a
+  default and group fields into named sets that fill their defaults in one
+  action. Typed inputs validate inline, a stored value that no longer matches is
+  reported instead of reinterpreted, and a field's type cannot change while it
+  holds values.
+- Keep a register of buildings, floors, rooms and zones in the **Spaces** view of
+  the **Takeoff workspace** (also opened by **View → Spaces…** or `Ctrl+Alt+R`).
   A room's area is derived from the visible area measurements linked to it, add
   minus subtract, so it is never a second copy of the drawing; a manual value is
   used only while nothing is linked. Create rooms from the room names already on
   measurements, fill space-scoped fields in the space form, and delete a space
   without deleting its measurements.
-- Build live takeoff tables from measurements or rooms in **View → Takeoff**
-  (`Ctrl+Alt+S`): four key figures for rooms, area, walls and doors, chosen
-  columns, grouping, sorting, filters and totals. All takeoff setup lives in one
-  **View → Takeoff settings…** hub with the **Objects**, **Fields**, **Tables**
-  and **Key figures** tabs. A project without a table shows a labelled preview with
-  **Create takeoff table** and **Create takeoff table and place…**; opening the
-  tab never creates one. **Place on drawing…** puts a
-  takeoff table on a drawing page, where it moves, resizes, rotates, locks and
-  hides like any drawing item, updates when the drawing or the definition
-  changes, continues a long range on a second table instead of clipping, and
-  exports as vector text and lines in the drawing PDF. The placed table is drawn
-  as a banded sheet with a grey header, group headers, subtotals and a grand
-  total, and looks the same on the drawing and in the PDF. A one-row-per-item
-  takeoff table also round-trips through **Export CSV…** and **Import CSV…** with
-  stable IDs, a `Label [key]` header, a locale-aware delimiter and BOM, formula
-  escaping and a dry-run conflict report; a grouped takeoff table exports
-  read-only.
+- Manage the takeoff in one full-window **Takeoff workspace**
+  (`Ctrl+Alt+W`): **Schedules** for live takeoff tables from measurements or
+  spaces, **Order** for procurement quantities, **Spaces** for the register, and
+  **Definitions** for **Objects**, **Fields** and **Key figures** (there is no
+  separate Schema tab; schedules, templates and placement live in **Schedules**).
+  The dock (`Ctrl+Alt+S`) keeps a compact read-only preview of the KPI cards and
+  the selected table; edit, place and export in the workspace. Its session state
+  — active view, selected schedule and row, filters, grouping and scroll — is
+  never written to the project. The workspace opens readable in a view-only
+  session with editing controls disabled and the view-only reason shown. A
+  project without a table shows a labelled preview with **Create takeoff table**
+  and **Create takeoff table and place…**; opening the view never creates one.
+  **Place on drawing…** puts a takeoff table on a drawing page, where it moves,
+  resizes, rotates, locks and hides like any drawing item, updates when the
+  drawing or the definition changes, continues a long range on a second table
+  instead of clipping, and exports as vector text and lines in the drawing PDF.
+  The placed table is drawn as a banded sheet with a grey header, group headers,
+  subtotals and a grand total, and looks the same on the drawing and in the PDF.
+  A one-row-per-item takeoff table also round-trips through **Export CSV…** and
+  **Import CSV…** with stable IDs, a `Label [key]` header, a locale-aware
+  delimiter and BOM, formula escaping and a dry-run conflict report; a grouped
+  takeoff table exports read-only.
 - Keep reusable tools in **Verktygslådan / Tool Chest** (`Ctrl+Alt+T`): user
   tool sets with icons, tags and optional colours across the project (schema
   31) and this computer, mixed tool types with copy-on-place placement, PNG/JPEG
@@ -146,9 +154,10 @@ and [macOS Gatekeeper](#macos-gatekeeper) before the first launch.
   Layers and Markups lists share one focus, selection, drag, filter and collapse
   model, with every keyboard move announced and applied as one undo step.
 - Review gross, deduction, net, waste and order quantities per category,
-  room and page in **View → Order…**, then export a CSV, an Excel workbook or a
-  print-friendly PDF report. Add optional facility, client, project number,
-  revision, author and notes plus a report logo in Project settings.
+  room and page in the workspace **Order** view (**View → Order…** or
+  `Ctrl+Alt+Q`), then export a CSV, an Excel workbook or a print-friendly PDF
+  report. Add optional facility, client, project number, revision, author and
+  notes plus a report logo in Project settings.
 - Switch between English and Swedish in Preferences. The interface, reports,
   XLSX/CSV headings and number formatting follow the selected language, and the
   full in-app help — quick start, user guide, workflows and keyboard shortcuts —
@@ -276,7 +285,7 @@ The **Pages**, **Layers** and **Markups** lists share one interaction model:
 
 | Measure and annotate | Review quantities |
 | --- | --- |
-| ![Length tool active with the Layers panel and measurement context](docs/screenshots/measure.png) | ![Order dialog with deductions, waste and order quantities](docs/screenshots/quantities.png) |
+| ![Length tool active with the Layers panel and measurement context](docs/screenshots/measure.png) | ![Order view of the takeoff workspace with deductions, waste and order quantities](docs/screenshots/quantities.png) |
 | **Drawing and measurement layers.** Tools stay on the matching layer type, with categories, rooms and deductions. | **Live procurement quantities.** Review gross, deduction, net, waste and order quantities before export. |
 
 | Markups and layers | Drawing export |
@@ -291,8 +300,8 @@ The **Pages**, **Layers** and **Markups** lists share one interaction model:
 
 | Takeoff and takeoff tables | Rooms and spaces |
 | --- | --- |
-| ![Takeoff tab with four key figures, a takeoff table picker and a live room table](docs/screenshots/takeoff-tab.png) | ![Space register with a building, floors and rooms, measured and manual area badges](docs/screenshots/spaces.png) |
-| **One live view.** Four key figures and a takeoff table read the project data without storing a second copy. | **Areas from the drawing.** A room's area is derived from the visible area measurements linked to it. |
+| ![Takeoff dock with four key figures, a takeoff table picker and a compact read-only preview table](docs/screenshots/takeoff-tab.png) | ![Spaces view of the takeoff workspace with a building, floors and rooms, measured and manual area badges](docs/screenshots/spaces.png) |
+| **One live view.** Four key figures and a compact preview in the dock; the full workspace edits, places and exports without storing a second copy. | **Areas from the drawing.** A room's area is derived from the visible area measurements linked to it. |
 
 | Custom fields | Excel round-trip |
 | --- | --- |
@@ -503,19 +512,30 @@ builder for compatibility and non-inventory legacy surfaces.
 flyouts, top menus and popovers above the dialog band and routes Escape to the
 topmost surface, so no host is identified by a CSS class name.
 `src/features/helpTip/` owns the contextual (?) help control used across the
-Mängd dialog: pure flip/clamp placement, a body-portalled popup registered
-with the transient overlay (so no dialog boundary clips it), and hover,
-keyboard-focus and click/tap opening with Escape dismissal.
-`src/features/takeoffSettings/` owns the
-Takeoff settings hub: one window with the Objects, Fields, Tables and Key figures tabs,
-the unified measured/counted object list, the card visibility switches and the
-**Fed by** lists. The CSV import is bounded to a UTF-8 file
-of 10 MB and 20 000 rows, updates existing rows by stable ID and applies as one
-undo step. `src/app/exportFlows.ts` writes the schedule CSV;
-`src/app/summaryFlow.ts` opens the import dialog.
-`src/features/takeoffTemplates/` owns schema-29 takeoff templates: the pure
-snapshot/apply/execute model, the factory catalogue, the **New takeoff job…** wizard in the
-Takeoff tab and save-as-template into the project or the app-local template
+workspace and dialogs: pure flip/clamp placement, a body-portalled popup
+registered with the transient overlay (so no dialog boundary clips it), and
+hover, keyboard-focus and click/tap opening with Escape dismissal.
+`src/features/takeoffWorkspace/` owns the full-window **Takeoff workspace**:
+its pure navigation/alias, session, readiness, row-basis and link models, the
+controller and the UI for **Schedules**, **Order**, **Spaces** and
+**Definitions** (**Objects**, **Fields**, **Key figures**), with view-only
+gating, responsive drawers (three panes at 1440 px and wider, compact rails
+from 1200–1439 px, header-toggled overlay drawers below 1200 px, down to the
+1040 × 680 minimum window) and session-only view state. Nested editors stay
+existing movable, non-modal dialogs over the workspace. The legacy
+**Takeoff settings…**, **Order…**, **Spaces…** and **Open takeoff
+workspace…** menu entries alias into the same window.
+`src/features/takeoffSettings/` owns the shared Objects editor and object
+defaults, add/edit/reorder/delete builders and card feed model that the
+workspace **Definitions** view mounts; `src/features/schedules/` supplies the
+schedule panel, builder, placement, compact read-only dock preview and CSV
+round-trip. The CSV import is bounded to a UTF-8 file of 10 MB and 20 000 rows,
+updates existing rows by stable ID and applies as one undo step.
+`src/app/exportFlows.ts` writes the schedule CSV; `src/app/summaryFlow.ts`
+opens the import dialog. `src/features/takeoffTemplates/` owns schema-29
+takeoff templates: the pure snapshot/apply/execute model, the factory
+catalogue, the **New takeoff job…** wizard in the workspace **Schedules**
+header and save-as-template into the project or the app-local template
 library, including the optional reference tile in a compatible Tool Chest set.
 `src/features/rawSvgRaster/` owns the raw SVG fallback raster pipeline:
 intrinsic-aspect-aware 256–4096 px display buckets from the placed rectangle,

@@ -1,16 +1,19 @@
 # Roadmap
 
-GridScalr `1.0.0` is published and `1.1.0` is prepared. This page records the current status, the foundation
+GridScalr `1.1.0` is published; `1.0.0` was the first Store release. This page records the current status, the foundation
 workstreams, the release quality gate and the backlog. It is not a schedule.
 Detailed planning documents live in `docs/plan/`; the historical
 implementation plans are in [`docs/plan/archive/`](plan/archive/README.md).
 
-Current version: **1.1.0 (prepared; pending the release run)** · Latest published: **1.0.0** · Project-file schema: **34 (additive on the frozen schema 28 format)**
+Current version: **1.1.0** · Latest published: **1.1.0 (2026-12-12)** · Project-file schema: **34 (additive on the frozen schema 28 format)**
 
-`1.1.0` is prepared and pending the release run: the tag, the GitHub Release, the Store submission and the landing-site update follow after this preparation merges, and `1.0.0` remains the latest published release until then. The maintainer's manual Windows pass items remain pending and are not claimed. It remains a
-quality gate, not a target date. Work is organised by foundation slices so the
-product can release pre-1.0 minors while the base becomes stable. Feature
-details belong in GitHub issues, not in a version-numbered roadmap.
+`1.1.0` was published on 2026-12-12 ([`release-notes/1.1.0.md`](release-notes/1.1.0.md));
+the workspace and foundation work after it builds on schema 34 and remains a
+quality gate, not a target date. The maintainer's manual Windows pass items for
+earlier releases remain pending and are not claimed. Work is organised by
+foundation slices so the product can release pre-1.0 minors while the base
+becomes stable. Feature details belong in GitHub issues, not in a
+version-numbered roadmap.
 
 **0.29.0 is the first Drift Slice**, released on schema 28:
 [`release-notes/0.29.0.md`](release-notes/0.29.0.md). 1.0 remains a quality gate,
@@ -198,6 +201,9 @@ effort shipped as **0.30.0** on 2026-11-20
 ([`release-notes/0.30.0.md`](release-notes/0.30.0.md)) with no schema change, and
 the phase records are in
 [`plan/takeoff-improvements-handover.md`](plan/takeoff-improvements-handover.md).
+The hub and the older Mängd/Order/Spaces dialogs were later superseded by the
+unified full-window **Takeoff workspace** (Schedules, Order, Spaces and
+Definitions; no schema change).
 
 **Performance panel** shipped as **0.32.0** on 2026-11-23
 ([`release-notes/0.32.0.md`](release-notes/0.32.0.md)): an opt-in recorder and
@@ -297,16 +303,15 @@ items that remain open are recorded in the release checklist
 ([#432](https://github.com/MajorJohnDoe/gridscalr/issues/432),
 [#433](https://github.com/MajorJohnDoe/gridscalr/issues/433)).
 
-**1.1.0 is prepared** ([`release-notes/1.1.0.md`](release-notes/1.1.0.md)):
-version `1.1.0` with schema 28 unchanged and no migration. The tag, GitHub
-Release, Store submission and landing-site update follow after this
-preparation merges; until then `1.0.0` remains the latest published release.
+**1.1.0 was published** on 2026-12-12 ([`release-notes/1.1.0.md`](release-notes/1.1.0.md)):
+version `1.1.0` with schema 28 unchanged and no migration. It is the latest
+published release.
 
 Schema 28 shipped in 0.29.0, not in the released 0.28.0 binary. The quality gate
 for 1.0 is unchanged: Windows, macOS and Linux artifacts, the two interface
 languages, portable packages, tested large-project performance, and
-production-ready save, recovery and source handling. `1.1.0` is prepared
-against the same gate, not on a date; its manual Windows items remain
+production-ready save, recovery and source handling. `1.1.0` shipped against
+the same gate, not on a date; its manual Windows items remain
 maintainer-pending and are not claimed.
 
 Schema history and migration rules are documented in
@@ -541,7 +546,7 @@ full list.
 | Page order | Complete in schema 24: ordered `PageRecord[]`, stable page IDs, insert/reorder/duplicate/delete, empty projects and **Replace source…**. See [ADR 0011](adr/0011-page-list-and-source-replacement.md). |
 | Source storage | Complete in schema 25: explicit reference and managed-copy modes, consolidation, detach, the source-changed banner, relink and package inclusion. The managed folder is fixed at `<project>.drawings/`; see [ADR 0012](adr/0012-source-storage-modes.md). |
 | Layer hierarchy | Complete in schema 26: optional `parentId`, tree order, visibility/lock inheritance, subtree deletion and page-removal keep rules, the Layers panel tree with inherited-state indicators and subtree duplication, and nested optional-content headings in the PDF export. Grouping never restacks a drawing. See [ADR 0014](adr/0014-layer-hierarchy.md). |
-| Custom fields, spaces and schedules | Complete on schema 28 in 0.29.0: typed custom fields and field sets, the space register with derived-area rules, schedules and placements, card visibility settings and `summaryRole` on categories and count types. The Takeoff settings hub and the standard takeoff table followed in the Takeoff UI effort (#299), with no schema change; `1.0.0` is prepared from schema 28. See [`plan/drift-slice-1.md`](plan/drift-slice-1.md) and [`plan/takeoff-handover.md`](plan/takeoff-handover.md). |
+| Custom fields, spaces and schedules | Complete on schema 28 in 0.29.0: typed custom fields and field sets, the space register with derived-area rules, schedules and placements, card visibility settings and `summaryRole` on categories and count types. The Takeoff settings hub and the standard takeoff table followed in the Takeoff UI effort (#299), then were superseded by the unified full-window Takeoff workspace (no schema change); `1.0.0` shipped from schema 28 and `1.1.0` shipped on 2026-12-12 on the same schema. See [`plan/drift-slice-1.md`](plan/drift-slice-1.md) and [`plan/takeoff-handover.md`](plan/takeoff-handover.md). |
 | Windows code signing | Deferred. Unsigned installers, checksums and SmartScreen instructions. Revisit in [#56](https://github.com/MajorJohnDoe/gridscalr/issues/56). |
 | macOS signing and notarization | Deferred. Document the Gatekeeper path. Revisit in [#56](https://github.com/MajorJohnDoe/gridscalr/issues/56). |
 | Windows and Linux ARM64 | Deferred until there is demand. |

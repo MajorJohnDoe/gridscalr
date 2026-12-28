@@ -777,8 +777,11 @@ revalidation (gone, changed and unchanged). `tests/transientOverlay.test.ts`
 puts two registered transient surfaces over a dialog and proves Escape closes the
 topmost transient first, including a surface with no known class name, then the
 first one, and only then the dialog. `tests/dialogFocus.test.ts` keeps the
-safe-initial-focus contract. `tests/takeoffSettingsUi.test.ts` proves a nested
-field editor stacks on the hub and repaints it on return. The accessibility,
+safe-initial-focus contract. `tests/takeoffWorkspaceDefinitioner.test.ts` proves a nested
+field editor stacks over the workspace and refreshes it on return.
+`tests/takeoffWorkspaceShellPolish.test.ts` and `tests/takeoffWorkspaceSpacesActions.test.ts`
+cover the workspace view-only note, disabled editors, active navigation/search and absence
+of a refusal toast. The accessibility,
 touch-target and UI-scale gates then run against the real non-modal dialogs, and
 `npm run test:docs-capture` opens every captured dialog through its documented
 locator. `tests/dialogV5Shell.test.ts` covers the additive V5 `.dlg` shell,
@@ -835,9 +838,9 @@ they are part of the release checklist in [`releasing.md`](releasing.md).
 | Preferences dialog | **Settings → Preferences…** |
 | Welcome screen | The startup screen before a project opens, with seeded recent rows |
 | Danger confirmation dialog | **Clear recent files** in Preferences, whose confirm action is a `.btn-danger` button |
-| Order dialog | `Ctrl/Cmd+Alt+Q` |
+| Order dialog | `Ctrl/Cmd+Alt+Q` opens the workspace **Order** view (legacy surface label retained) |
 | Drawing export dialog | **File → Export → Drawing PDF…** |
-| Spaces register dialog | **View → Spaces…** |
+| Spaces register dialog | **View → Spaces…** opens the workspace **Spaces** view (legacy surface label retained) |
 | Help dialog | `F1` |
 | Help About tab | The **About** tab in the Help dialog |
 | Recovery center dialog | **Settings → Preferences… → Recovery** |
@@ -846,21 +849,21 @@ they are part of the release checklist in [`releasing.md`](releasing.md).
 | Project doctor Sources tab | The **Sources** tab in the Project doctor dialog |
 | Project doctor Loading tab | The **Loading** tab in the Project doctor dialog |
 | Project doctor Repairs tab | The **Repairs** tab in the Project doctor dialog |
-| Custom fields dialog | **View → Takeoff settings… → Fields → Manage fields…** |
+| Custom fields dialog | Workspace **Definitions → Fields → Manage fields…** (also **View → Takeoff settings… → Fields → Manage fields…**) |
 | Selection tool save dialog | Right-click a two-item drawing selection and choose **Save as selection tool…** |
 | Custom fields inspector section | Select a measurement; the **Fields** section in Properties |
-| Takeoff dock tab | `Ctrl/Cmd+Alt+S`, with seeded card sources and takeoff tables |
-| Place takeoff table dialog | **Place on drawing…** with a stored takeoff table selected |
+| Takeoff dock tab | `Ctrl/Cmd+Alt+S` toggles the compact read-only dock preview with seeded card sources and takeoff tables |
+| Place takeoff table dialog | **Place on drawing…** with a saved takeoff table selected |
 | Placed table inspector section | Select the seeded placed table; its section in Properties |
-| Takeoff table builder dialog | **New takeoff table…** in the Takeoff tab |
-| Takeoff table CSV import dialog | **Import CSV…** with a stored one-row-per-item takeoff table selected |
-| Takeoff settings Objects tab | The Takeoff tab gear, then **Objects** |
-| Takeoff settings Fields tab | The Takeoff tab gear, then **Fields** |
-| Takeoff settings Tables tab | The Takeoff tab gear, then **Tables** |
-| Takeoff settings Cards tab | The Takeoff tab gear, then **Cards** |
-| New takeoff job wizard step 1 | **New takeoff job…** in the Takeoff tab head |
+| Takeoff table builder dialog | **+ New schedule…** in the workspace **Schedules** rail |
+| Takeoff table CSV import dialog | **Import CSV…** from **More actions** with a saved one-row-per-item takeoff table selected |
+| Takeoff settings Objects tab | Workspace **Definitions → Objects** (legacy surface label retained) |
+| Takeoff settings Fields tab | Workspace **Definitions → Fields** (legacy surface label retained) |
+| Takeoff settings Tables tab | Workspace **Schedules** view with saved schedules (legacy surface label retained) |
+| Takeoff settings Cards tab | Workspace **Definitions → Key figures** (legacy surface label retained) |
+| New takeoff job wizard step 1 | **New takeoff job…** in the workspace **Schedules** header |
 | New takeoff job wizard step 2 | The wizard after choosing the Doors & floor factory template |
-| Takeoff workspace dialog | **Open takeoff workspace…** in the Takeoff tab head, Overview lens |
+| Takeoff workspace dialog | **View → Takeoff workspace** (`Ctrl+Alt+W`), Schedules view (full-window mode; legacy surface label retained) |
 
 A **serious** or **critical** axe violation fails the run. Moderate, minor and
 best-practice findings are printed with their target and are not hidden: there is
@@ -870,8 +873,10 @@ ran, and that the run raises no page errors.
 
 Each of the 7 palettes — **Steel**, **Medium Gray**, **Light Green**, **Light Gray**,
 **Dark Gray**, **Navy** and **Slate** — runs the same thirty-eight surfaces, so
-the gate records 266 palette/surface checks (272 with the six Swedish re-runs). The measurement flyout, the four Takeoff settings tabs and the report-a-problem dialog run a second
-time in Swedish, so a localized label that clips or breaks an accessible name
+the gate records 266 palette/surface checks (274 with the eight Swedish re-runs).
+The measurement flyout, the four workspace surfaces behind the Objects, Fields,
+Schedules and Key figures entries, the Order and Spaces views, and the
+report-a-problem dialog run a second time in Swedish, so a localized label that clips or breaks an accessible name
 fails too. The palette is
 chosen through **Settings → Preferences…**, which is itself one of the checked
 surfaces. A contrast regression in any palette fails the run, and
@@ -896,9 +901,10 @@ override controls, the Manage Tool Chest workspace dialog (Library and Storage
 tabs), the raw SVG fallback results dialog (including its disabled
 raw action and desktop-only note), the selection tool save dialog, the
 measurement flyout, the expanded Layers panel, the Markups panel, the Project
-settings, Preferences, Order, Help, recovery center, report-a-problem and
-Project doctor dialogs, and the Custom fields, Spaces register and Custom fields
-inspector sections must measure at least
+settings, Preferences, Help, recovery center, report-a-problem and Project
+doctor dialogs, the Takeoff dock, the Order, Spaces and Definitions workspace
+views, the schedule placement, builder and CSV import dialogs, and the Custom
+fields dialog and inspector section must measure at least
 **24 × 24 CSS px**, the WCAG 2.2 AA Success Criterion 2.5.8 minimum:
 
 - a checkbox or radio is measured through its wrapping label, because the label
@@ -930,11 +936,13 @@ the top bar, context bar, Pages/Layers panel, Properties panel and status bar do
 not clip their content, the canvas keeps at least 240 CSS px, every menu item
 stays inside the window, and the raw SVG fallback results dialog, the selection
 tool save dialog, the measurement flyout, Project settings, Custom fields,
-Spaces, Help, recovery center, report-a-problem, Project doctor, Takeoff table
-builder, Place takeoff table and Takeoff table CSV import dialogs open entirely
-inside the viewport. It also opens the Takeoff tab with a seeded room and
-measurement schedule and checks the placed-table inspector section for
-horizontal overflow. A menu that is taller than the window scrolls inside its
+Help, recovery center, report-a-problem, Project doctor, Takeoff table builder,
+Place takeoff table and Takeoff table CSV import dialogs open entirely inside
+the viewport. It also opens the full-window Takeoff workspace (Schedules, Order,
+Spaces and Definitions views) at every scale, checks that the workspace stays
+inside the viewport without horizontal overflow and that the old takeoff
+dialog/hub shells never open, exercises the Objects search and clear-filter
+state, and checks the placed-table inspector section for horizontal overflow. A menu that is taller than the window scrolls inside its
 panel (`max-height: calc(100vh - 16px)`), which keeps its last item reachable at
 200 %.
 
@@ -1114,8 +1122,8 @@ Check each row in both English and Swedish, and at 100 % and 200 % UI scale.
 - the main shell with a selected markup (`hero.png`);
 - the Properties panel for the selected measurement (`measurement-inspector.png`), pinning the label-size spacing;
 - the Markups and Layers panels (`markups.png`);
-- the Order dialog (`quantities.png`);
-- the Takeoff settings Objects tab with a custom counted object (`takeoff-settings-objects.png`);
+- the workspace Order view (`quantities.png`);
+- the workspace Definitions → Objects view with a custom counted object (`count-types.png`);
 - the Tool Chest panel with seeded image, SVG and selection tool tiles and thumbnails (`toolchest.png`);
 - the selection tool save dialog opened from a real two-item drawing selection (`selection-tool.png`).
 
