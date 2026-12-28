@@ -2,10 +2,10 @@
 import { afterEach, describe, expect, it } from "vitest";
 import * as takeoffWorkspaceWiring from "../src/app/takeoffWorkspaceWiring";
 import { t } from "../src/i18n";
-import { layersForKind } from "../src/model/layers";
+import { addLayer, layersForKind, setLayerVisibleOnPage } from "../src/model/layers";
 import { store } from "../src/state/store";
 import { pageIdFor } from "./helpers/pages";
-import { toasts, tws } from "./helpers/takeoffWorkspace";
+import { area, toasts, tws } from "./helpers/takeoffWorkspace";
 import {
   FORM_LABELS,
   addArea,
@@ -32,6 +32,7 @@ describe("takeoff workspace Utrymmen", () => {
     const { project, ground, kitchen } = standardProject();
     const fire = project.fieldDefinitions.find((field) => field.key === "spaceFire")!;
     const sprinkler = project.fieldDefinitions.find((field) => field.key === "spaceSprinkler")!;
+    const selectionItem = addArea(project);
     store.setProject(project, null);
     const before = snapshot();
     h.open();
@@ -61,6 +62,14 @@ describe("takeoff workspace Utrymmen", () => {
     expect(h.rowFor("Ground")).toBeDefined();
     expect(h.rowFor("House")).toBeDefined();
     expect(h.rowFor("Hall")).toBeUndefined();
+    const search = h.searchInput();
+    search.focus();
+    store.setSelection({
+      layerId: layersForKind(project, "measure")[0].id,
+      itemId: selectionItem.id,
+    });
+    expect(document.activeElement).toBe(search);
+    expect(search.value).toBe("kitchen");
     h.typeSearch("zzz");
     expect(view().querySelectorAll(".space-row")).toHaveLength(0);
     expect(view().querySelector(".tws-spaces-empty-search")?.textContent).toContain(
@@ -131,6 +140,10 @@ describe("takeoff workspace Utrymmen", () => {
       t("spaces.created", { name: "Attic" }),
     );
 
+    h.rowFor("Attic")!.querySelector<HTMLButtonElement>(".space-edit-btn")!.click();
+    expect(h.labelled<HTMLInputElement>("Fire class")!.value).toBe("EI60");
+    h.buttonIn("Cancel")!.click();
+
     const revision = store.revision;
     h.rowFor("Kitchen")!.querySelector<HTMLButtonElement>(".space-edit-btn")!.click();
     expect(h.labelled<HTMLInputElement>("Name")!.value).toBe("Kitchen");
@@ -192,6 +205,18 @@ describe("takeoff workspace Utrymmen", () => {
       store.project!.layers.flatMap((entry) => entry.items).find((item) => item.id === area.id)!;
     const inlineConfirm = () => view().querySelector<HTMLElement>(".inline-confirm");
     const confirmSlot = () => view().querySelector<HTMLElement>(".tws-space-confirm-slot")!;
+    const linkAction = () =>
+      view().querySelector<HTMLButtonElement>(
+        `[data-space-id="${kitchen.id}"] .space-link-action`,
+      )!;
+    const unlinkAction = () =>
+      view().querySelector<HTMLButtonElement>(
+        `[data-space-id="${kitchen.id}"] .space-unlink-action`,
+      );
+
+    expect(linkAction().getAttribute("aria-label")).toBe("Link selected measurement to Kitchen");
+    expect(linkAction().classList.contains("is-prominent")).toBe(false);
+    expect(unlinkAction()).toBeNull();
 
     h.openOverflow("Beta");
     popupItem("Move up").click();
@@ -200,14 +225,17 @@ describe("takeoff workspace Utrymmen", () => {
     expect(store.project!.spaces.slice(-2).map((space) => space.name)).toEqual(["Alpha", "Beta"]);
 
     store.setSelection({ layerId: layer.id, itemId: area.id });
+    expect(linkAction().classList.contains("is-prominent")).toBe(true);
     const revisions = store.revision;
     h.labelled<HTMLButtonElement>("Link selected measurement to Kitchen")!.click();
     expect(storedArea().spaceId).toBe(kitchen.id);
     expect(store.revision).toBe(revisions + 1);
     expect(h.rowFor("Kitchen")?.textContent).toContain("1 m²");
+    expect(unlinkAction()).not.toBeNull();
     h.labelled<HTMLButtonElement>("Unlink the selected measurements from Kitchen")!.click();
     expect(storedArea().spaceId).toBeUndefined();
     expect(store.revision).toBe(revisions + 2);
+    expect(unlinkAction()).toBeNull();
     store.undo();
     expect(storedArea().spaceId).toBe(kitchen.id);
 
@@ -254,6 +282,27 @@ describe("takeoff workspace Utrymmen", () => {
     expect(confirmSlot().hidden).toBe(true);
     expect(toasts().map((node) => node.textContent)).toContain(
       t("dialogs.target.missing", { kind: t("dialogs.targetKind.space"), name: "Hall" }),
+    );
+  });
+
+  it("links a hidden-layer measurement without counting it and surfaces the hidden-only warning", () => {
+    const { project, kitchen } = standardProject();
+    const hidden = addLayer(project, "measure", "Hidden");
+    setLayerVisibleOnPage(hidden, pageIdFor(1), false);
+    const item = area(project, "item_hidden_space", {}, hidden.id);
+    store.setProject(project, null);
+    h.open();
+    store.setSelection({ layerId: hidden.id, itemId: item.id });
+    h.labelled<HTMLButtonElement>("Link selected measurement to Kitchen")!.click();
+    const stored = store
+      .project!.layers.find((layer) => layer.id === hidden.id)!
+      .items.find((entry) => entry.id === item.id)!;
+    expect(stored.spaceId).toBe(kitchen.id);
+    expect(h.rowFor("Kitchen")?.querySelector(".tws-space-meta.is-warn")?.textContent).toBe(
+      t("spaces.area.missing"),
+    );
+    expect(view().querySelector('[data-tws-mount="spaces-inspector"]')?.textContent).toContain(
+      t("spaces.warning.hiddenOnly"),
     );
   });
 });
