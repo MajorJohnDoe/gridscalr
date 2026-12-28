@@ -365,10 +365,6 @@ async function main() {
   } else {
     console.log("FRICTION: trace has no breakdown line for the clicked row");
   }
-  await closeWorkspace(workspaceViews);
-  await page.keyboard.press("Control+0");
-  await page.waitForTimeout(300);
-  await shot("16-trace-selection.png");
 
   // 5) Place the template's table on the drawing (prefilled width).
   const scheduleValue = await page.evaluate(() => {
@@ -391,7 +387,7 @@ async function main() {
   await placement.waitFor();
   await page.waitForTimeout(250);
   logStep("placement dialog", await textOf(placement));
-  await shot("17-placement-dialog.png", placement);
+  await shot("16-placement-dialog.png", placement);
   await placement.getByRole("button", { name: /^(Placera|Place)$/ }).click();
   await placement.waitFor({ state: "detached" });
   await waitForToastsGone(page).catch(() => undefined);
@@ -422,7 +418,7 @@ async function main() {
     "placed schedule items",
     JSON.stringify((await items()).filter((item) => item.kind === "schedule")),
   );
-  await shot("18-placed-table.png");
+  await shot("17-placed-table.png");
   // Closeup clip: the three-row table is a thin strip at fit framing.
   const tableClip = await page.evaluate(() => {
     const store = window.__gridscalr.store;
@@ -444,10 +440,10 @@ async function main() {
   });
   if (tableClip && tableClip.width > 40 && tableClip.height > 20) {
     await page.screenshot({
-      path: resolve(outputDir, "19-placed-table-closeup.png"),
+      path: resolve(outputDir, "18-placed-table-closeup.png"),
       clip: tableClip,
     });
-    console.log("shot 19-placed-table-closeup.png");
+    console.log("shot 18-placed-table-closeup.png");
   }
 
   console.log(`\nCapture complete: ${outputDir}`);
