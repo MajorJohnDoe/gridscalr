@@ -1324,10 +1324,10 @@ utökade och ihopfällda grenar är sessionsdata.
 1. Markera en eller flera areamätningar på ritningen.
 2. Öppna vyn **Utrymmen**. I vänsterpanelen använder du utrymmesradens
    länkåtgärd (**Länka vald mätning till …**) och **Avlänka** för markerade
-   kopplade mätningar; inspektören till höger erbjuder också **Länka mätning…**
-   för att välja en areamätning till det valda utrymmet och en avlänkkontroll
-   bredvid varje kopplad mätning. Varje länk, flytt och avlänkning är ett
-   ångrasteg.
+   kopplade mätningar; inspektören till höger erbjuder också **Länka mätning…**,
+   som öppnar en dialog med areamätningarna som kan länkas till det valda
+   utrymmet, och en avlänkkontroll bredvid varje kopplad mätning. Varje länk,
+   flytt och avlänkning är ett ångrasteg.
 
 En länk flyttar mätningen in i utrymmet; om du länkar den till ett annat
 utrymme flyttas den igen. Låsta och dolda mätningar kan inte kopplas, och

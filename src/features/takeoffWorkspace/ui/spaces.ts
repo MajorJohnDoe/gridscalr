@@ -21,6 +21,7 @@ export interface SpacesRenderState {
 export interface SpacesView {
   panel: HTMLElement;
   render: (state: SpacesRenderState) => void;
+  deactivate: () => void;
   dispose: () => void;
 }
 
@@ -89,7 +90,11 @@ export function createSpacesView(options: SpacesViewOptions = {}): SpacesView {
 
   return {
     panel,
-    render: (state) => controller?.render(state),
+    render: (state) => {
+      if (!state.active) inspector.closePicker();
+      controller?.render(state);
+    },
+    deactivate: () => inspector.closePicker(),
     dispose: () => {
       controller?.dispose();
       controller = null;

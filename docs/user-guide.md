@@ -538,7 +538,7 @@ Open the **Spaces** view of the **Takeoff workspace** (**View → Spaces…** or
 ### Link a measurement
 
 1. Select one or more area measurements on the drawing.
-2. Open the **Spaces** view. In the left rail, use the space row's link action (**Link selected measurement to …**) and **Unlink** for selected linked measurements; the right-hand inspector also offers **Link measurement…** to pick an area measurement for the selected space and an unlink control beside each linked measurement. Every link, move and unlink is one undo step.
+2. Open the **Spaces** view. In the left rail, use the space row's link action (**Link selected measurement to …**) and **Unlink** for selected linked measurements; the right-hand inspector also offers **Link measurement…**, which opens a dialog listing the area measurements that can be linked to the selected space, and an unlink control beside each linked measurement. Every link, move and unlink is one undo step.
 
 A link moves the measurement into the space; linking it to another space moves it again. Locked and hidden measurements cannot be linked, and only area measurements can be linked. The inspector flags a linked measurement that is hidden, locked, excluded from takeoff or has no page scale. **Show on drawing** in a row's **•••** menu selects the first visible linked measurement and zooms to it.
 

@@ -401,8 +401,7 @@
 }
 .tws-spaces-inspector .tws-spaces-insp-area-lines,
 .tws-spaces-inspector .tws-spaces-insp-list,
-.tws-spaces-inspector .tws-spaces-insp-row-main,
-.tws-spaces-inspector .tws-spaces-insp-option-text {
+.tws-spaces-inspector .tws-spaces-insp-row-main {
   margin: 8px 0 0;
   padding: 0;
   list-style: none;
@@ -411,8 +410,7 @@
   gap: 6px;
   min-width: 0;
 }
-.tws-spaces-inspector .tws-spaces-insp-row-main,
-.tws-spaces-inspector .tws-spaces-insp-option-text {
+.tws-spaces-inspector .tws-spaces-insp-row-main {
   flex: 1;
   gap: 2px;
   margin: 0;
@@ -421,40 +419,7 @@
   padding: 6px 8px;
 }
 .tws-spaces-inspector .tws-spaces-insp-picker-wrap {
-  position: relative;
   margin-top: 8px;
-}
-.tws-spaces-inspector .tws-spaces-insp-picker-menu {
-  position: absolute;
-  inset: calc(100% + 6px) 0 auto;
-  max-height: 240px;
-  overflow: auto;
-  padding: 5px;
-  border: 1px solid var(--dialog-border-strong);
-  border-radius: var(--radius-card);
-  background: var(--dialog-pop);
-  box-shadow: var(--dialog-shadow);
-  z-index: 75;
-}
-.tws-spaces-inspector .tws-spaces-insp-option {
-  width: 100%;
-  min-height: 24px;
-  display: flex;
-  gap: 7px;
-  padding: 6px 7px;
-  border: 0;
-  border-radius: var(--radius-control);
-  background: transparent;
-  color: var(--dialog-text-2);
-  font: inherit;
-  font-size: 11px;
-  text-align: left;
-  cursor: pointer;
-}
-.tws-spaces-inspector .tws-spaces-insp-option:hover,
-.tws-spaces-inspector .tws-spaces-insp-option:focus-visible {
-  background: var(--dialog-hover);
-  color: var(--dialog-text);
 }
 .tws-spaces-inspector .tws-spaces-insp-actions {
   margin-top: 12px;
@@ -462,6 +427,128 @@
 .tws-spaces-inspector .tws-space-insp-action {
   align-items: center;
   gap: 5px;
+}
+
+/* ---------- Utrymmen link-measurement picker dialog ---------- */
+.tws-spaces-insp-picker-dialog .dlg-body {
+  padding: 14px 16px;
+}
+.tws-spaces-insp-picker-body,
+.tws-spaces-insp-picker-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.tws-spaces-insp-picker-body {
+  gap: 8px;
+}
+.tws-spaces-insp-picker-dialog .tws-spaces-insp-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 9px 11px;
+  border: 1px solid var(--dialog-border);
+  border-radius: var(--radius-control);
+  background: var(--dialog-panel);
+  color: var(--dialog-text-2);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.tws-spaces-insp-picker-dialog .tws-spaces-insp-option:hover {
+  border-color: var(--dialog-border-strong);
+  background: var(--dialog-hover);
+  color: var(--dialog-text);
+}
+.tws-spaces-insp-picker-dialog .tws-spaces-insp-option:focus-visible {
+  border-color: var(--dialog-accent);
+  background: var(--dialog-accent-soft);
+  color: var(--dialog-text);
+  outline: 2px solid var(--dialog-accent);
+  outline-offset: 1px;
+}
+.tws-spaces-insp-picker-dialog .tws-spaces-insp-option-icon {
+  display: inline-flex;
+  flex: none;
+  align-self: flex-start;
+  margin-top: 2px;
+  color: var(--dialog-text-3);
+}
+.tws-spaces-insp-picker-dialog .tws-spaces-insp-option-icon .icon {
+  width: 16px;
+  height: 16px;
+}
+.tws-spaces-insp-picker-dialog .tws-spaces-insp-option-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.tws-spaces-insp-picker-dialog .tws-spaces-insp-option-label {
+  color: var(--dialog-text);
+  font-size: 12px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.tws-spaces-insp-picker-dialog .tws-spaces-insp-option-context {
+  max-width: none;
+  color: var(--dialog-text-3);
+  font-size: 10.5px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.tws-spaces-insp-picker-dialog .tws-spaces-insp-option-side {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  max-width: 45%;
+}
+.tws-spaces-insp-picker-dialog .tws-spaces-insp-option-area {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tws-spaces-insp-picker-dialog .tws-spaces-insp-option-action {
+  display: inline-flex;
+  flex: none;
+  color: var(--dialog-text-3);
+}
+.tws-spaces-insp-picker-dialog .tws-spaces-insp-option-action .icon {
+  width: 16px;
+  height: 16px;
+}
+.tws-spaces-insp-picker-dialog .tws-spaces-insp-option:hover .tws-spaces-insp-option-action,
+.tws-spaces-insp-picker-dialog
+  .tws-spaces-insp-option:focus-visible
+  .tws-spaces-insp-option-action {
+  color: var(--dialog-accent);
+}
+.tws-spaces-insp-picker-dialog .tws-spaces-insp-picker-empty {
+  margin: 0;
+  padding: 24px 12px;
+  border: 1px dashed var(--dialog-border-strong);
+  border-radius: var(--radius-card);
+  background: var(--dialog-panel);
+  color: var(--dialog-text-3);
+  font-size: 11.5px;
+  line-height: 1.5;
+  text-align: center;
+}
+@media (max-width: 640px) {
+  .tws-spaces-insp-picker-dialog .tws-spaces-insp-option {
+    flex-wrap: wrap;
+  }
+  .tws-spaces-insp-picker-dialog .tws-spaces-insp-option-side {
+    width: 100%;
+    max-width: none;
+    justify-content: space-between;
+    padding-left: 26px;
+  }
 }
 
 @media (pointer: coarse) {
