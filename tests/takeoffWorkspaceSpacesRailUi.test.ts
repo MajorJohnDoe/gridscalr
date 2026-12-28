@@ -3,9 +3,11 @@ import { afterEach, describe, expect, it } from "vitest";
 import * as takeoffWorkspaceWiring from "../src/app/takeoffWorkspaceWiring";
 import { openTakeoffWorkspace } from "../src/features/takeoffWorkspace";
 import { t } from "../src/i18n";
+import { formatNumber } from "../src/i18n/format";
 import { store } from "../src/state/store";
 import { toasts, tws } from "./helpers/takeoffWorkspace";
 import {
+  addArea,
   addSpace,
   baseProject,
   cleanupSpacesWorkspace,
@@ -77,6 +79,46 @@ describe("takeoff workspace Utrymmen tree rail and form", () => {
     key(hallRow, " ");
     expect(h.rowFor("Hall")!.getAttribute("aria-selected")).toBe("true");
     expect(h.labelled<HTMLInputElement>("Name")!.value).toBe("Hall");
+  });
+
+  it("renders live tree numbers, meta and kind labels in the rail and inspector", () => {
+    const { project, house, kitchen } = standardProject();
+    addSpace(project, "Roof", "zone", house.id);
+    addArea(project, { spaceId: kitchen.id });
+    store.setProject(project, null);
+    h.open();
+    const before = snapshot();
+    expect(h.rowFor("Kitchen")!.querySelector(".tws-space-kind-icon svg")).not.toBeNull();
+    expect(h.rowFor("Kitchen")!.querySelector(".tws-space-number")?.textContent).toBe("101");
+    const measured = h.rowFor("Kitchen")!.querySelector<HTMLElement>(".tws-space-meta")!;
+    expect(measured.textContent).toBe(t("spaces.areaValue", { area: formatNumber(1, 2) }));
+    expect(measured.classList.contains("is-warn")).toBe(false);
+    expect(h.rowFor("Hall")!.querySelector(".tws-space-meta.is-warn")?.textContent).toBe(
+      t("spaces.area.missing"),
+    );
+    expect(h.rowFor("House")!.querySelector(".tws-space-meta")).toBeNull();
+    expect(h.rowFor("Ground")!.querySelector(".tws-space-meta")).toBeNull();
+
+    for (const [name, kind] of [
+      ["House", "building"],
+      ["Ground", "floor"],
+      ["Kitchen", "room"],
+      ["Roof", "zone"],
+    ] as const) {
+      h.rowFor(name)!.querySelector<HTMLButtonElement>(".space-edit-btn")!.click();
+      expect(view().querySelector(".tws-spaces-insp-kind")?.textContent).toBe(
+        t(`fields.spaceKind.${kind}`),
+      );
+    }
+    h.typeSearch("room");
+    expect(h.rowFor("Kitchen")).toBeDefined();
+    expect(h.rowFor("Hall")).toBeDefined();
+    expect(h.rowFor("House")).toBeDefined();
+    expect(h.rowFor("Roof")).toBeUndefined();
+    h.typeSearch("101");
+    expect(h.rowFor("Kitchen")).toBeDefined();
+    expect(h.rowFor("Hall")).toBeUndefined();
+    expectUnchanged(before);
   });
 
   it("discards dirty drafts deterministically and keeps same-row edits", () => {

@@ -2,7 +2,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { t } from "../src/i18n";
 import { openFieldsDialog } from "../src/features/fields";
-import { openSpacesDialog, createSpace, emptySpaceDraft } from "../src/features/spaces";
 import {
   openPlacementDialog,
   openScheduleBuilder,
@@ -105,53 +104,6 @@ describe("L3 form/editor V5 parity (#649)", () => {
     pressEscape();
     await done;
     expect(document.querySelector(".fields-dialog")).toBeNull();
-  });
-
-  it("opens the space register as a V5 window with a wrapped search input", async () => {
-    const project = makeProject();
-    createSpace(project, {
-      ...emptySpaceDraft(project.spaces),
-      name: "Ground floor",
-      kind: "floor",
-    });
-    store.setProject(project, null);
-    const done = openSpacesDialog();
-    const root = expectL3Shell(document.querySelector(".spaces-window"), {
-      className: "spaces-window",
-      archetype: "a-std",
-      footer: 1,
-    });
-    const search = root.querySelector<HTMLInputElement>(".spaces-search");
-    expect(search).not.toBeNull();
-    expect(search?.closest(".d-search")).not.toBeNull();
-    expect(search?.closest(".spaces-search-wrap")).not.toBeNull();
-    expect(search?.getAttribute("aria-label")).toBe(t("spaces.searchAria"));
-    expect(root.querySelectorAll(".spaces-add.d-btn.is-primary")).toHaveLength(1);
-    expect(root.querySelector(".spaces-add svg")).not.toBeNull();
-    expect(root.querySelector(".spaces-room-text.d-btn.is-outline svg")).not.toBeNull();
-    expect(root.querySelector(".spaces-register-head .d-section-title")?.textContent).toBe(
-      t("spaces.registerTitle"),
-    );
-    expect(root.querySelector(".spaces-intro")?.textContent).toBe(t("spaces.intro"));
-    const table = root.querySelector<HTMLTableElement>(".spaces-table-wrap .d-table.spaces-table");
-    expect(table).not.toBeNull();
-    const headers = [...table!.querySelectorAll("thead th")];
-    expect(headers.map((th) => th.textContent)).toEqual([
-      t("spaces.name"),
-      t("spaces.kind"),
-      t("spaces.columns.location"),
-      t("spaces.columns.area"),
-      t("spaces.columns.source"),
-      t("spaces.columns.actions"),
-    ]);
-    for (const th of headers) expect(th.getAttribute("scope")).toBe("col");
-    expect(root.querySelectorAll(".spaces-table tbody tr.space-row")).toHaveLength(1);
-    expect(root.querySelector(".space-row .space-path")?.textContent).toBe("\u2014");
-    expect(root.querySelector(".space-row .space-source-pill")?.textContent).toBe("Missing");
-    expect(root.querySelector(".d-card.space-list")).toBeNull();
-    pressEscape();
-    await done;
-    expect(document.querySelector(".spaces-window")).toBeNull();
   });
 
   it("opens the takeoff builder with header actions and the placement variant in its form state", async () => {
