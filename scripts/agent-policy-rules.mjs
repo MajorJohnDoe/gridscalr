@@ -147,13 +147,15 @@ export function agentPolicyProblems({
     if (!shellRules[0] || shellRules[0].resource !== "*" || shellRules[0].effect !== "deny") {
       issues.push(`${configPath}: shell allowlist must start with a deny * rule.`);
     }
-    if (
-      shellRules.some(
-        (rule) =>
-          rule.effect === "allow" && /^gh issue create(?: |$)/.test(String(rule.resource ?? "")),
-      )
-    ) {
-      issues.push(`${configPath}: gh issue create must stay out of the common allowlist.`);
+    for (const command of ["gh issue create", "gh run rerun"]) {
+      const pattern = new RegExp(`^${command}(?: |$)`);
+      if (
+        shellRules.some(
+          (rule) => rule.effect === "allow" && pattern.test(String(rule.resource ?? "")),
+        )
+      ) {
+        issues.push(`${configPath}: ${command} must stay out of the common allowlist.`);
+      }
     }
     const policies = Array.isArray(config.policies) ? config.policies : [];
     if (
@@ -274,6 +276,9 @@ export function agentPolicyProblems({
     if (!hasRule(rules, "shell", "gh run download *", "allow")) {
       issues.push("conductor: narrow Release artifact download allow is missing.");
     }
+    if (!hasRule(rules, "shell", "gh run rerun *", "allow")) {
+      issues.push("conductor: gh run rerun allow is missing.");
+    }
     const workflowDeny = rules.findIndex(
       (rule) =>
         rule.action === "shell" && rule.resource === "gh workflow *" && rule.effect === "deny",
@@ -309,6 +314,7 @@ export function agentPolicyProblems({
       "gh issue create *",
       "gh workflow *",
       "gh run download *",
+      "gh run rerun *",
       "gh release *",
       "gh api *",
       "git tag *",
@@ -321,15 +327,12 @@ export function agentPolicyProblems({
         issues.push(`worker: missing shell deny ${resource}.`);
       }
     }
-    if (
-      rules.some(
-        (rule) =>
-          rule.action === "shell" &&
-          rule.effect === "allow" &&
-          /^gh issue create(?: |$)/.test(String(rule.resource ?? "")),
-      )
-    ) {
+    const workerShell = rules.filter((rule) => rule.action === "shell" && rule.effect === "allow");
+    if (workerShell.some((rule) => String(rule.resource ?? "").startsWith("gh issue create"))) {
       issues.push("worker: must not be allowed to create issues.");
+    }
+    if (workerShell.some((rule) => String(rule.resource ?? "").startsWith("gh run rerun"))) {
+      issues.push("worker: must not be allowed to rerun CI runs.");
     }
     if (rules.some((rule) => rule.action === "edit" && rule.effect === "deny")) {
       issues.push("worker: protected paths must stay editable by an authorised Meta PR.");
@@ -383,6 +386,9 @@ export function agentPolicyProblems({
       if (!hasRule(rules, "shell", resource, "deny")) {
         issues.push(`reviewer: missing shell deny ${resource}.`);
       }
+    }
+    if (!hasRule(rules, "shell", "gh run rerun *", "deny")) {
+      issues.push("reviewer: missing shell deny gh run rerun *");
     }
   }
   return issues;

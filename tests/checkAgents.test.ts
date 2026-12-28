@@ -325,6 +325,16 @@ describe("agent model pin, permissions and subagent-depth baseline", () => {
     expect(agentPolicyProblems({ configText, agentTexts: downloadAllow }).join("\n")).toContain(
       "conductor: narrow Release artifact download allow is missing",
     );
+    const rerunAllow = new Map(agentTexts);
+    rerunAllow.set(
+      ".opencode/agents/conductor.md",
+      rerunAllow
+        .get(".opencode/agents/conductor.md")!
+        .replace('  - action: shell\n    resource: "gh run rerun *"\n    effect: allow', ""),
+    );
+    expect(agentPolicyProblems({ configText, agentTexts: rerunAllow }).join("\n")).toContain(
+      "conductor: gh run rerun allow is missing.",
+    );
     const issueCreateAllow = new Map(agentTexts);
     issueCreateAllow.set(
       ".opencode/agents/conductor.md",
@@ -358,6 +368,29 @@ describe("agent model pin, permissions and subagent-depth baseline", () => {
     expect(agentPolicyProblems({ configText, agentTexts: workerIssueAllow }).join("\n")).toContain(
       "worker: must not be allowed to create issues",
     );
+    const workerRerunDeny = new Map(agentTexts);
+    workerRerunDeny.set(
+      ".opencode/agents/worker.md",
+      workerRerunDeny
+        .get(".opencode/agents/worker.md")!
+        .replace('  - action: shell\n    resource: "gh run rerun *"\n    effect: deny', ""),
+    );
+    expect(agentPolicyProblems({ configText, agentTexts: workerRerunDeny }).join("\n")).toContain(
+      "worker: missing shell deny gh run rerun *",
+    );
+    const workerRerunAllow = new Map(agentTexts);
+    workerRerunAllow.set(
+      ".opencode/agents/worker.md",
+      workerRerunAllow
+        .get(".opencode/agents/worker.md")!
+        .replace(
+          '  - action: shell\n    resource: "gh run rerun *"\n    effect: deny',
+          '  - action: shell\n    resource: "gh run rerun *"\n    effect: allow',
+        ),
+    );
+    expect(agentPolicyProblems({ configText, agentTexts: workerRerunAllow }).join("\n")).toContain(
+      "worker: must not be allowed to rerun CI runs.",
+    );
     const reviewerIssueDeny = new Map(agentTexts);
     reviewerIssueDeny.set(
       ".opencode/agents/reviewer.md",
@@ -367,6 +400,16 @@ describe("agent model pin, permissions and subagent-depth baseline", () => {
     );
     expect(agentPolicyProblems({ configText, agentTexts: reviewerIssueDeny }).join("\n")).toContain(
       "reviewer: missing shell deny gh issue create *",
+    );
+    const reviewerRerunDeny = new Map(agentTexts);
+    reviewerRerunDeny.set(
+      ".opencode/agents/reviewer.md",
+      reviewerRerunDeny
+        .get(".opencode/agents/reviewer.md")!
+        .replace('  - action: shell\n    resource: "gh run rerun *"\n    effect: deny', ""),
+    );
+    expect(agentPolicyProblems({ configText, agentTexts: reviewerRerunDeny }).join("\n")).toContain(
+      "reviewer: missing shell deny gh run rerun *",
     );
     const commonIssueAllow = JSON.parse(configText) as {
       permissions: { action: string; resource: string; effect: string }[];
@@ -382,6 +425,20 @@ describe("agent model pin, permissions and subagent-depth baseline", () => {
         agentTexts,
       }).join("\n"),
     ).toContain("gh issue create must stay out of the common allowlist");
+    const commonRerunAllow = JSON.parse(configText) as {
+      permissions: { action: string; resource: string; effect: string }[];
+    };
+    commonRerunAllow.permissions.push({
+      action: "shell",
+      resource: "gh run rerun *",
+      effect: "allow",
+    });
+    expect(
+      agentPolicyProblems({
+        configText: JSON.stringify(commonRerunAllow),
+        agentTexts,
+      }).join("\n"),
+    ).toContain("gh run rerun must stay out of the common allowlist");
     const issuePolicy = JSON.parse(configText) as {
       policies: { action: string; resource: string; effect: string }[];
     };

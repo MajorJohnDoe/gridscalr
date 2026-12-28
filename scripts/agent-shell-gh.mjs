@@ -1,8 +1,8 @@
 /**
  * GitHub CLI validators for the agent shell guard.
  * Shared file/path and token-exposure checks used by the command policy,
- * the conductor-only issue creation command, exact Release build dispatch
- * and Windows artifact download exception.
+ * the conductor-only issue creation command, exact Release build dispatch,
+ * failed CI run rerun and Windows artifact download exception.
  */
 import {
   fail,
@@ -192,6 +192,41 @@ function checkConductorWorkflowRun(rest) {
   return pass();
 }
 
+function checkConductorRunRerun(rest) {
+  const [runId, ...flags] = rest;
+  if (typeof runId !== "string" || !/^\d+$/.test(runId)) {
+    return fail("gh", "gh run rerun requires a numeric run id");
+  }
+  const seen = new Set();
+  for (let index = 0; index < flags.length; index += 1) {
+    const token = flags[index];
+    if (typeof token !== "string" || !token.startsWith("--")) {
+      return fail("gh", `unexpected gh argument ${token ?? ""}`);
+    }
+    const long = parseLongOption(token);
+    if (!long || !["--failed", "--repo"].includes(long.name)) {
+      return fail("gh", `gh option ${long?.name ?? token} is not allowed`);
+    }
+    if (long.hasValue) {
+      return fail("gh", `gh run rerun ${long.name} does not accept an attached value`);
+    }
+    if (seen.has(long.name)) {
+      return fail("gh", `duplicate gh option ${long.name}`);
+    }
+    seen.add(long.name);
+    if (long.name === "--failed") continue;
+    const value = flags[index + 1];
+    index += 1;
+    if (typeof value !== "string" || !value || value.startsWith("-")) {
+      return fail("gh", "gh option --repo needs a value");
+    }
+    if (value !== GRIDSCALR_REPO) {
+      return fail("gh", "gh run rerun --repo may only target MajorJohnDoe/gridscalr");
+    }
+  }
+  return pass();
+}
+
 function checkConductorRunDownload(rest, root) {
   const [runId, ...flags] = rest;
   if (typeof runId !== "string" || !/^\d+$/.test(runId)) {
@@ -228,6 +263,12 @@ export function checkGh(role, root, args) {
       return fail("role_denied", "only the conductor may dispatch release.yml on owner request");
     }
     return checkGhArgs([...rest], root) ?? checkConductorWorkflowRun(rest);
+  }
+  if (command === "run" && subcommand === "rerun") {
+    if (role !== "conductor") {
+      return fail("role_denied", "only the conductor may rerun failed CI runs");
+    }
+    return checkGhArgs([...rest], root) ?? checkConductorRunRerun(rest);
   }
   if (command === "run" && subcommand === "download") {
     if (role !== "conductor") {

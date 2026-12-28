@@ -34,6 +34,9 @@ permissions:
     resource: "gh run download *"
     effect: deny
   - action: shell
+    resource: "gh run rerun *"
+    effect: deny
+  - action: shell
     resource: "gh release *"
     effect: deny
   - action: shell

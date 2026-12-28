@@ -104,6 +104,12 @@ describe("agent role configuration and protected intent", () => {
           rule.effect === "allow" && /^gh issue create(?: |$)/.test(String(rule.resource ?? "")),
       ),
     ).toBe(false);
+    expect(
+      shellRules.some(
+        (rule) =>
+          rule.effect === "allow" && /^gh run rerun(?: |$)/.test(String(rule.resource ?? "")),
+      ),
+    ).toBe(false);
     const resources = policies.map((rule) => rule.resource);
     for (const pattern of [
       "shell:git push origin main*",
@@ -159,6 +165,7 @@ describe("agent role configuration and protected intent", () => {
       ["shell", "gh issue create *"],
       ["shell", "gh workflow *"],
       ["shell", "gh run download *"],
+      ["shell", "gh run rerun *"],
       ["shell", "gh release *"],
       ["shell", "gh api *"],
       ["shell", "git tag *"],
@@ -194,6 +201,14 @@ describe("agent role configuration and protected intent", () => {
           rule.action === "shell" &&
           rule.effect === "allow" &&
           /^gh issue create\b/.test(rule.resource),
+      ),
+    ).toBe(false);
+    expect(
+      workerRules.some(
+        (rule) =>
+          rule.action === "shell" &&
+          rule.effect === "allow" &&
+          /^gh run rerun\b/.test(rule.resource),
       ),
     ).toBe(false);
     for (const protectedPath of [
@@ -242,6 +257,7 @@ describe("agent role configuration and protected intent", () => {
       ["gh issue create *", "deny"],
       ["gh workflow *", "deny"],
       ["gh run download *", "deny"],
+      ["gh run rerun *", "deny"],
       ["git push *", "deny"],
       ["git commit *", "deny"],
       ["git add *", "deny"],
@@ -332,7 +348,11 @@ describe("agent role configuration and protected intent", () => {
           rule.action === "shell" && rule.resource === "gh workflow *" && rule.effect === "deny",
       ),
     ).toBe(true);
-    for (const resource of ["gh workflow run release.yml*", "gh run download *"]) {
+    for (const resource of [
+      "gh workflow run release.yml*",
+      "gh run download *",
+      "gh run rerun *",
+    ]) {
       expect(
         conductorRules.some(
           (rule) =>
