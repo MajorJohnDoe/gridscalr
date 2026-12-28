@@ -20,11 +20,7 @@ import {
   registerTransientOverlay,
   type TransientOverlayHandle,
 } from "../features/transientOverlay";
-import {
-  legacyTakeoffSettingsTarget,
-  legacyWorkspaceTarget,
-  openTakeoffWorkspace,
-} from "../features/takeoffWorkspace";
+import { legacyTakeoffSettingsTarget, openTakeoffWorkspace } from "../features/takeoffWorkspace";
 import { APP_SHORTCUTS } from "./shortcuts";
 import { t } from "../i18n";
 import { fileMenu } from "./menus/fileMenu";
@@ -170,7 +166,7 @@ function buildMenus(actions: PanelActions): MenuDefinition[] {
         action(
           t("takeoffDialog.open"),
           () => {
-            openTakeoffWorkspace(legacyWorkspaceTarget());
+            openTakeoffWorkspace();
           },
           {
             disabled: !hasProject,

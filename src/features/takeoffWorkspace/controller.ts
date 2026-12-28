@@ -384,7 +384,7 @@ export function attachTakeoffWorkspace(options: TakeoffWorkspaceHost): TakeoffWo
   return controller;
 }
 
-/** Public entry shared by tests and the later cutover: opens or navigates. */
+/** Public entry: resumes the remembered session view or an explicit target. */
 export function openTakeoffWorkspace(target?: unknown): boolean {
   return active?.open(target) ?? false;
 }

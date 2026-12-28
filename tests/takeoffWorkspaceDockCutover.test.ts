@@ -143,7 +143,8 @@ describe("takeoff workspace legacy dock and menu cutover", () => {
     openViewMenu(bar);
     menuItem("Open takeoff workspace…").click();
     expect(isTakeoffWorkspaceOpen()).toBe(true);
-    expect(tab(mounted.host, "schedules").getAttribute("aria-selected")).toBe("true");
+    expect(tab(mounted.host, "definitions").getAttribute("aria-selected")).toBe("true");
+    expect(sectionButton(mounted.host, "objects").getAttribute("aria-pressed")).toBe("true");
     expect(oldShellPresent()).toBe(false);
     back(mounted.host);
 
@@ -190,7 +191,8 @@ describe("takeoff workspace legacy dock and menu cutover", () => {
     openViewMenu(svBar);
     menuItem("Öppna mängdytan…").click();
     expect(isTakeoffWorkspaceOpen()).toBe(true);
-    expect(tab(mounted.host, "schedules").getAttribute("aria-selected")).toBe("true");
+    expect(tab(mounted.host, "definitions").getAttribute("aria-selected")).toBe("true");
+    expect(sectionButton(mounted.host, "objects").getAttribute("aria-pressed")).toBe("true");
     back(mounted.host);
 
     openViewMenu(svBar);

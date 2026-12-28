@@ -764,23 +764,22 @@ export async function clearSchedules(page) {
  * Opens the unified takeoff workspace on its Mängdscheman view and returns the
  * `.tws` root. From the dock it clicks the stable `.schedules-takeoff-workspace`
  * class (its localized label changes to "Open workspace" in L3c2b, so do not
- * match the label). An already-open workspace is reused and switched to the
- * schedules view so nested-dialog helpers stay deterministic.
+ * match the label). An already-open workspace is reused; a reopened workspace
+ * may restore its last active view, so the helper switches to Mängdscheman
+ * explicitly to keep nested-dialog helpers deterministic.
  */
 export async function openWorkspaceSchedules(page) {
   const workspace = page.locator(".tws");
-  if (await workspace.isVisible().catch(() => false)) {
-    const schedulesView = workspace.locator("#tws-view-schedules");
-    if (!(await schedulesView.isVisible().catch(() => false))) {
-      await workspace.locator('[data-tws-tab="schedules"]').click();
-    }
-    await schedulesView.waitFor({ state: "visible" });
-    return workspace;
+  if (!(await workspace.isVisible().catch(() => false))) {
+    const summary = await openSummaryTab(page);
+    await summary.locator(".schedules-takeoff-workspace").click();
+    await workspace.waitFor({ state: "visible" });
   }
-  const summary = await openSummaryTab(page);
-  await summary.locator(".schedules-takeoff-workspace").click();
-  await workspace.waitFor({ state: "visible" });
-  await workspace.locator("#tws-view-schedules").waitFor({ state: "visible" });
+  const schedulesView = workspace.locator("#tws-view-schedules");
+  if (!(await schedulesView.isVisible().catch(() => false))) {
+    await workspace.locator('[data-tws-tab="schedules"]').click();
+  }
+  await schedulesView.waitFor({ state: "visible" });
   return workspace;
 }
 

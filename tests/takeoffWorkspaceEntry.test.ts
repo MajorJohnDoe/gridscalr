@@ -183,7 +183,8 @@ describe("takeoff workspace entry", () => {
     };
     expect(altShortcut(keyEvent("KeyW"), actions)).toBe(true);
     expect(isTakeoffWorkspaceOpen()).toBe(true);
-    expect(tab(mounted.host, "schedules").getAttribute("aria-selected")).toBe("true");
+    expect(tab(mounted.host, "definitions").getAttribute("aria-selected")).toBe("true");
+    expect(sectionButton(mounted.host, "objects").getAttribute("aria-pressed")).toBe("true");
     expect(tws(mounted.host).querySelector<HTMLElement>(".tws-viewonly")!.hidden).toBe(false);
     expect(tws(mounted.host).querySelector(".view-only-note")?.textContent).toBe(
       t("viewOnly.panelNote"),
@@ -214,7 +215,8 @@ describe("takeoff workspace entry", () => {
     openTakeoffWorkspace({ view: "definitions", section: "fields" });
     expect(tab(mounted.host, "definitions").getAttribute("aria-selected")).toBe("true");
     expect(altShortcut(keyEvent("KeyW"), actions)).toBe(true);
-    expect(tab(mounted.host, "schedules").getAttribute("aria-selected")).toBe("true");
+    expect(tab(mounted.host, "definitions").getAttribute("aria-selected")).toBe("true");
+    expect(sectionButton(mounted.host, "fields").getAttribute("aria-pressed")).toBe("true");
 
     expect(altShortcut(keyEvent("KeyQ"), actions)).toBe(true);
     expect(tab(mounted.host, "order").getAttribute("aria-selected")).toBe("true");
@@ -298,7 +300,8 @@ describe("takeoff workspace entry", () => {
     openViewMenu(bar);
     menuItem("Open takeoff workspace…").click();
     expect(isTakeoffWorkspaceOpen()).toBe(true);
-    expect(tab(mounted.host, "schedules").getAttribute("aria-selected")).toBe("true");
+    expect(tab(mounted.host, "definitions").getAttribute("aria-selected")).toBe("true");
+    expect(sectionButton(mounted.host, "objects").getAttribute("aria-pressed")).toBe("true");
     expect(document.querySelector(".takeoff-settings-window")).toBeNull();
     expect(document.querySelector(".takeoff-dialog-window")).toBeNull();
     (tws(mounted.host).querySelector(".tws-back") as HTMLButtonElement).click();

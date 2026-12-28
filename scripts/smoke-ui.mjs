@@ -1207,8 +1207,9 @@ try {
   await markupsPanel.getByRole("searchbox", { name: "Filter markups" }).fill("");
   await page.waitForTimeout(200);
 
-  // The unified takeoff workspace opens from the dock Takeoff tab head into
-  // its Mängdscheman view; Beställning has row selection and trace.
+  // The dock's Open workspace resumes the last active view (Beställning from
+  // the trace/notice flow above); Mängdscheman is one tab click away. Beställning
+  // has row selection and trace.
   {
     const schedulesPanel = page.locator(".schedules-panel");
     if (!(await schedulesPanel.isVisible())) {
@@ -1218,6 +1219,8 @@ try {
     await schedulesPanel.locator(".schedules-takeoff-workspace").click();
     const workspace = page.locator(".tws");
     await workspace.waitFor({ state: "visible" });
+    await workspace.locator("#tws-view-order").waitFor({ state: "visible" });
+    await workspace.locator("#tws-tab-schedules").click();
     const schedulesView = workspace.locator('[data-tws-view="schedules"]');
     await schedulesView.waitFor({ state: "visible" });
     assert.equal(
