@@ -1251,7 +1251,7 @@ medan övriga fält fortsätter att spara normalt. Ett lagrat värde som inte
 längre matchar sitt fält rapporteras med en tydlig åtgärd; GridScalr
 tolkar det aldrig om som en annan typ.
 
-![Redigerare för anpassade fält med ett textfält, ett valfält och en fältuppsättning](screenshots/fields.png)
+![Dialogen Anpassade fält i GridScalr ovanpå avsnittet Fält i mängdningsarbetsytans Definitioner, med fliken Fält inställd på omfattningen Mätning och listan över fälten Fire class och Condition](screenshots/fields.png)
 
 ![Avsnittet Fält i Egenskaper för en markerad våningarea med ett textvärde, ett valvärde och en fältuppsättningsåtgärd](screenshots/fields-inspector.png)
 
@@ -1291,7 +1291,7 @@ trädet visar det indragna namnet och rumsnumret, typen, arean med sin källa
 rumsnummer eller typ och håller byggnaden och våningen för en träff synlig;
 utökade och ihopfällda grenar är sessionsdata.
 
-![Vyn Utrymmen i Mängdningsarbetsytan med en byggnad, en våning och två rum, med märken för uppmätt och manuell area](screenshots/spaces.png)
+![Vyn Utrymmen i GridScalrs mängdningsarbetsyta med utrymmesträdet för Main building, Ground floor och två rum i vänsterpanelen, hela utrymmesformuläret i mitten och inspektören för kopplade areamätningar till höger med det valda rummet Office och dess manuella area](screenshots/spaces.png)
 
 - **Nytt utrymme** lägger till ett utrymme. Välj **Typ**, **Överordnat**, och
   sedan det rumsnummer, namn, våning, användning och status som gäller;
@@ -1896,17 +1896,19 @@ bara deras synlighet och matar-källor kan ändras.
 
 ![Mängdningsdockan med nyckeltal, en väljare för mängdscheman och en kompakt skrivskyddad förhandsvisningstabell](screenshots/takeoff-tab.png)
 
-**Spåra en beställningsmängd.** I **Beställning** markerar du en rad för att se
-**Radens underlag** i detaljinspektören: de räknade mätningarna markeras på
-ritningen (bara ett urval – inget skrivs och inget ångrasteg läggs till), och
-spårningen visar uppdelningen för beställningsmängder (brutto − avdrag = netto,
-sedan spill, sedan avrundning uppåt till beställningsmängden) och **Inte
-räknat – varför** grupperat efter orsak: dolt, utanför mängdning, utanför
-aktuella filter, saknad sidskala, klämt avdrag eller ingen källa konfigurerad
-för ett nyckeltal. Gruppen utanför mängdning kan visas i Markeringar eller
-läggas tillbaka i mängdning i ett ångrasteg (låsta objekt hoppas över), och en
-filtrerad grupp erbjuder **Rensa filter**; övriga grupper är bara förklaringar.
-Spårning ändrar aldrig vad som räknas.
+**Spåra en beställningsmängd.** I **Beställning** markerar du en rad för att visa
+**Radens underlag** i detaljinspektören. Radmarkeringen är bara sessionsdata
+och skriver ingenting: den lägger inte till något ångrasteg och markerar inga
+objekt på ritningen; använd **Visa på ritningen** och **Öppna i Egenskaper**
+för att visa mätningen på ritningen eller öppna den i Egenskaper. Spårningen
+visar uppdelningen för beställningsmängder (brutto − avdrag = netto, sedan
+spill, sedan avrundning uppåt till beställningsmängden) och
+**Inte räknat – varför** grupperat efter orsak: dolt, utanför mängdning,
+utanför aktuella filter, saknad sidskala, klämt avdrag eller ingen källa
+konfigurerad för ett nyckeltal. Gruppen utanför mängdning kan visas i
+Markeringar eller läggas tillbaka i mängdning i ett ångrasteg (låsta objekt
+hoppas över), och en filtrerad grupp erbjuder **Rensa filter**; övriga
+grupper är bara förklaringar. Spårning ändrar aldrig vad som räknas.
 
 ### Börja ett mängdjobb från en mall
 
@@ -1935,9 +1937,9 @@ CSV…** följer den vanliga regeln en rad per objekt. Att skapa det är ett
 dess kolumner, filter, gruppering och totaler i byggaren som vilket annat som
 helst.
 
-![Mängdschemavyn i Mängdningsarbetsytan med det etiketterade tillståndet Förhandsgranskning – kan inte placeras och båda skapaåtgärderna](screenshots/takeoff-preview.png)
+![Den kompakta mängdningsdockan i GridScalr ovanpå ritningen utan sparade mängdscheman, med de fyra nyckeltalen och den inbyggda skrivskyddade förhandsvisningstabellen över synliga mätningar per kategori](screenshots/takeoff-preview.png)
 
-![Standard-mängdschemat i Mängdschemavyn efter skapande, med kolumnerna Objekt, Antal, Enhet och Värde](screenshots/takeoff-standard-table.png)
+![Vyn Mängdscheman i GridScalrs mängdningsarbetsyta med ett sparat mängdschema som listar en rad per objekt i kolumnerna Etikett, Kategori, Värde och Enhet, med schemats filter och inspektören Radens underlag](screenshots/takeoff-standard-table.png)
 
 **Skapa mängdschema och placera…** skapar samma schema, markerar det och
 öppnar placeringsdialogen. Om du bekräftar skrivs schemat och placeringen i

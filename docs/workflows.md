@@ -238,7 +238,7 @@ optional page link. Use **Create rooms from the room text** to start from the
 room names already on the measurements, then move the rooms under the right
 building and floor.
 
-![Spaces view of the takeoff workspace with a building, floors and rooms, and measured and manual area badges](screenshots/spaces.png)
+![The GridScalr Takeoff workspace Spaces view with the space tree for Main building, Ground floor and two rooms in the left rail, the full space form in the centre and the linked area measurements inspector on the right showing the selected Office room's manual area](screenshots/spaces.png)
 
 A **Measured** room takes its area from the visible area measurements linked to
 it, additions minus deductions, converted to m². Hidden items and hidden layers

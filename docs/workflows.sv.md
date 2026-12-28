@@ -477,7 +477,7 @@ och status, och en valfri sidlänk. Använd **Skapa rum från rumstexten** för 
 börja från rumsnamnen som redan finns på mätningarna, och flytta sedan rummen
 under rätt byggnad och våning.
 
-![Vyn Utrymmen i mängdningsarbetsytan med en byggnad, våningar och rum, samt mätta och manuella areamärken](screenshots/spaces.png)
+![Vyn Utrymmen i GridScalrs mängdningsarbetsyta med utrymmesträdet för Main building, Ground floor och två rum i vänsterpanelen, hela utrymmesformuläret i mitten och inspektören för kopplade areamätningar till höger med det valda rummet Office och dess manuella area](screenshots/spaces.png)
 
 Ett **Mätt** rum hämtar sin area från de synliga areamätningar som är kopplade
 till det, tillägg minus avdrag, omräknade till m². Dolda objekt och dolda lager
