@@ -1,19 +1,11 @@
 /**
- * Public surface of the Takeoff settings hub. One modal owns the Objects,
- * Fields, Tables and Cards tabs; the shell imports only this index.
- *
- * The four section builders are also exported: they are the shared mount
- * functions of the hub tabs. The unified takeoff workspace (`takeoffDialog`)
- * mounts the same builders as lenses, so an object, field or table edit has
- * exactly one editor whether it starts in the hub or in a lens.
+ * Public surface of the shared takeoff rules and Objects view. The unified
+ * takeoff workspace imports only this index: the model keeps the pure card,
+ * object and effective waste/rounding rules, and `objectsSection` is the one
+ * Objects editor it mounts as a lens.
  */
-export { openTakeoffSettingsDialog } from "./ui/dialog";
 export { objectsSection } from "./ui/objects";
-export { fieldsSection } from "./ui/fields";
-export { tablesSection } from "./ui/tables";
-export { cardsSection } from "./ui/cards";
 export {
-  TAKEOFF_SETTINGS_TABS,
   TAKEOFF_CARD_IDS,
   addCustomSummaryCard,
   cardFeed,
@@ -21,18 +13,10 @@ export {
   customSummaryCardSourceLabel,
   effectiveRounding,
   effectiveWaste,
-  isTakeoffSettingsTab,
   objectKindCounts,
   objectNameMatches,
   removeCustomSummaryCard,
   setCustomSummaryCardVisible,
   setSummaryCardVisible,
 } from "./model";
-export type {
-  CardFeed,
-  CustomSummaryCardDraft,
-  ObjectKindCounts,
-  ObjectKindFilter,
-  TakeoffSettingsTab,
-  TakeoffSettingsTarget,
-} from "./model";
+export type { CardFeed, CustomSummaryCardDraft, ObjectKindCounts, ObjectKindFilter } from "./model";

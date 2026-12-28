@@ -5,7 +5,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 
 import { closeAllDialogs } from "../src/features/dialogHost";
-import { openTakeoffSettingsDialog } from "../src/features/takeoffSettings";
 import { openPreferencesDialog } from "../src/ui/preferencesDialog";
 import { openSettingsDialog } from "../src/ui/settingsDialog";
 import { store } from "../src/state/store";
@@ -117,26 +116,7 @@ describe("L2 V5 dialog parity (#649)", () => {
     expect(root.querySelector(".settings-section h3")?.textContent).toBeTruthy();
   });
 
-  it("moves roving focus with arrows and Home/End in the migrated tab strips", async () => {
-    void openTakeoffSettingsDialog();
-    await nextFrame();
-    const root = document.querySelector<HTMLElement>(".takeoff-settings-window")!;
-    const tabs = [...root.querySelectorAll<HTMLButtonElement>('.dlg-tab[role="tab"]')];
-    tabs[0].focus();
-    keydown(tabs[0], "ArrowRight");
-    expect(tabs[1].getAttribute("aria-selected")).toBe("true");
-    expect(tabs[1].tabIndex).toBe(0);
-    expect(tabs[0].tabIndex).toBe(-1);
-    expect(document.activeElement).toBe(tabs[1]);
-    expect(root.querySelector<HTMLElement>('[data-tab-panel="fields"]')?.hidden).toBe(false);
-    expect(root.querySelector<HTMLElement>('[data-tab-panel="objects"]')?.hidden).toBe(true);
-    keydown(tabs[1], "End");
-    expect(tabs[3].getAttribute("aria-selected")).toBe("true");
-    keydown(tabs[3], "Home");
-    expect(tabs[0].getAttribute("aria-selected")).toBe("true");
-    expect(document.activeElement).toBe(tabs[0]);
-    closeAllDialogs();
-    document.querySelectorAll(".dialog-layer").forEach((node) => node.remove());
+  it("moves roving focus with arrows and Home/End in the migrated settings side rail", () => {
     openSettingsDialog();
     const settings = document.querySelector<HTMLElement>(".project-settings-window")!;
     const cats = [...settings.querySelectorAll<HTMLButtonElement>('.d-cat[role="tab"]')];
@@ -151,7 +131,7 @@ describe("L2 V5 dialog parity (#649)", () => {
     );
   });
 
-  it("renders V5 check rows, side-rail labels and wrapping Objects search", async () => {
+  it("renders V5 check rows and side-rail labels", async () => {
     openSettingsDialog();
     await nextFrame();
     const settings = document.querySelector<HTMLElement>(".project-settings-window")!;
@@ -176,14 +156,5 @@ describe("L2 V5 dialog parity (#649)", () => {
     const diagnosticsRow = preferences.querySelector<HTMLLabelElement>(".settings-check-row")!;
     expect(diagnosticsRow.classList.contains("d-check")).toBe(true);
     expect(diagnosticsRow.querySelector('input[type="checkbox"]')).toBeTruthy();
-
-    closeAllDialogs();
-    document.querySelectorAll(".dialog-layer").forEach((node) => node.remove());
-    void openTakeoffSettingsDialog();
-    await nextFrame();
-    const search = document.querySelector<HTMLElement>(".takeoff-object-search")!;
-    expect(search.classList.contains("d-search")).toBe(true);
-    expect(search.querySelector("input")).toBeTruthy();
-    expect(document.querySelector("input.takeoff-object-search")).toBeNull();
   });
 });
