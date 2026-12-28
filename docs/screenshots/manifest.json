@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-28T15:27:48.076Z",
+  "generatedAt": "2026-12-28T15:38:37.409Z",
   "appVersion": "1.1.0",
   "sourceFingerprint": "f3e64b3fef3b0e5670ed6f0c75f2f48994261bf33032a115ce285033ef96cda5",
   "viewport": {
@@ -441,7 +441,7 @@
         {
           "file": "sv/recovery-center.png",
           "title": "\u00c5terst\u00e4llningscenter",
-          "alt": "\u00c5terst\u00e4llningscentret i GridScalr p\u00e5 fliken Autosparningar med en lagrad autosparningspost f\u00f6r det \u00f6ppna projektet som visar tidpunkt, storlek och status, plus fliken Kontrollpunkter.",
+          "alt": "\u00c5terst\u00e4llningscentret i GridScalr p\u00e5 fliken Autospar med en lagrad autosparningspost f\u00f6r det \u00f6ppna projektet som visar tidpunkt, storlek och status, plus fliken Kontrollpunkter.",
           "description": "En dialog f\u00f6r alla lokala autosparningar och strukturella kontrollpunkter, med uttrycklig \u00e5terst\u00e4llning och borttagning."
         },
         {

@@ -358,7 +358,7 @@ export const shots = [
       "One dialog for every local autosave and structural checkpoint, with explicit restore and delete.",
     sv: {
       title: "Återställningscenter",
-      alt: "Återställningscentret i GridScalr på fliken Autosparningar med en lagrad autosparningspost för det öppna projektet som visar tidpunkt, storlek och status, plus fliken Kontrollpunkter.",
+      alt: "Återställningscentret i GridScalr på fliken Autospar med en lagrad autosparningspost för det öppna projektet som visar tidpunkt, storlek och status, plus fliken Kontrollpunkter.",
       description:
         "En dialog för alla lokala autosparningar och strukturella kontrollpunkter, med uttrycklig återställning och borttagning.",
     },
