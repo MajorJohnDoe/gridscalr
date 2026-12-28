@@ -114,16 +114,34 @@
   color: var(--dialog-text-3);
 }
 
-.d-search input {
+/*
+ * The .d-search wrapper owns the only border, background and focus ring. An
+ * inner input may also carry .d-input (the workspace search fields do), so
+ * neutralise its own box, radius and focus shadow here; otherwise it draws a
+ * detached inset ring inside the wrapper (issue #751).
+ */
+.d-search input,
+.d-search .d-input {
   flex: 1;
   min-width: 0;
   height: 28px;
   padding: 0;
   border: 0;
+  border-radius: 0;
   background: transparent;
   color: var(--dialog-text);
   font: inherit;
   outline: none;
+  box-shadow: none;
+}
+
+.d-search input:focus,
+.d-search input:focus-visible,
+.d-search .d-input:focus,
+.d-search .d-input:focus-visible {
+  border: 0;
+  outline: none;
+  box-shadow: none;
 }
 
 .d-search input::placeholder {
