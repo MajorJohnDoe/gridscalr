@@ -767,3 +767,123 @@ describe("conductor owner-requested Release build dispatch exception", () => {
     }
   });
 });
+
+describe("conductor failed CI run rerun exception", () => {
+  const ALLOWED = [
+    "gh run rerun 123456789",
+    "gh run rerun 123456789 --failed",
+    "gh run rerun 123456789 --repo MajorJohnDoe/gridscalr",
+    "gh run rerun 123456789 --failed --repo MajorJohnDoe/gridscalr",
+    "gh run rerun 123456789 --repo MajorJohnDoe/gridscalr --failed",
+  ];
+  const ATTACKS = [
+    "gh run rerun",
+    "gh run rerun abc",
+    "gh run rerun -1",
+    "gh run rerun 123abc",
+    "gh run rerun 123 extra",
+    "gh run rerun 123 --debug",
+    "gh run rerun 123 --job 456",
+    "gh run rerun 123 --job=456",
+    "gh run rerun 123 --failed=true",
+    "gh run rerun 123 --failed=",
+    "gh run rerun 123 --failed true",
+    "gh run rerun 123 --failed --failed",
+    "gh run rerun 123 --repo",
+    "gh run rerun 123 --repo other/repo",
+    "gh run rerun 123 --repo=MajorJohnDoe/gridscalr",
+    "gh run rerun 123 --repo=other/repo",
+    "gh run rerun 123 --repo MajorJohnDoe/gridscalr --repo MajorJohnDoe/gridscalr",
+    "gh run rerun 123 --repo MajorJohnDoe/gridscalr --repo=MajorJohnDoe/gridscalr",
+    "gh run rerun --failed 123",
+    "gh run rerun --repo MajorJohnDoe/gridscalr 123",
+    "gh run rerun 123 -f",
+    "gh run rerun 123 -r MajorJohnDoe/gridscalr",
+    "gh run rerun 123 --fail",
+    "gh run rerun 123 --re MajorJohnDoe/gridscalr",
+    "gh run rerun 123 --rep MajorJohnDoe/gridscalr",
+    "gh run rerun 123 --repoMajorJohnDoe/gridscalr",
+    "gh run rerun 123 --failed1",
+    "gh run rerun 123 --repo .env",
+    "gh run rerun 123 --failed --repo",
+    "gh run rerun 123 --repo MajorJohnDoe/gridscalr extra",
+    "gh run rerun 123 && git push origin main",
+    "gh run rerun 123; gh release create v1.0.0",
+    "gh run rerun 123 && gh workflow run ci.yml --ref main",
+    "gh run rerun 123 && gh api -X PUT repos/MajorJohnDoe/gridscalr",
+  ];
+
+  it("allows only the conductor through the plugin hooks and blocks attacks", async () => {
+    const { hooks } = await loadPluginHooks();
+    for (const command of ALLOWED) {
+      expect(
+        () =>
+          hooks["tool:execute.before"]({
+            tool: "shell",
+            agent: "conductor",
+            input: { command },
+          }),
+        `conductor: ${command}`,
+      ).not.toThrow();
+      for (const role of ["worker", "reviewer"] as const) {
+        expect(
+          () =>
+            hooks["tool:execute.before"]({
+              tool: "shell",
+              agent: role,
+              input: { command },
+            }),
+          `${role}: ${command}`,
+        ).toThrow(/GridScalr agent guard/);
+      }
+    }
+    for (const command of ATTACKS) {
+      for (const role of ["worker", "conductor", "reviewer"] as const) {
+        expect(
+          () =>
+            hooks["tool:execute.before"]({
+              tool: "shell",
+              agent: role,
+              input: { command },
+            }),
+          `${role}: ${command}`,
+        ).toThrow(/GridScalr agent guard/);
+      }
+    }
+  });
+
+  it("enforces the strict exception in merged OpenCode permissions and guard", () => {
+    const config = JSON.parse(readFileSync(resolve(ROOT, ".opencode/opencode.json"), "utf8")) as {
+      permissions: { action: string; resource: string; effect: string }[];
+      policies: { action: string; resource: string; effect: string }[];
+    };
+    for (const command of ALLOWED) {
+      expect(
+        mergedAgentPermission(config, "conductor", command)?.effect,
+        `conductor: ${command}`,
+      ).toBe("allow");
+      for (const role of ["worker", "reviewer"] as const) {
+        expect(mergedAgentPermission(config, role, command)?.effect, `${role}: ${command}`).toBe(
+          "deny",
+        );
+      }
+    }
+    for (const command of ATTACKS) {
+      for (const role of ["worker", "conductor", "reviewer"] as const) {
+        expect(
+          evaluateShellCommand(command, { agent: role, root: WORKTREE }).allowed,
+          `${role}: ${command}`,
+        ).toBe(false);
+      }
+    }
+    expect(
+      config.permissions.some(
+        (rule) =>
+          rule.action === "shell" &&
+          rule.effect === "allow" &&
+          /^gh run rerun(?: |$)/.test(rule.resource),
+      ),
+    ).toBe(false);
+    expect(policyDenies(config.policies, ALLOWED[0])).toBe(false);
+  });
+});

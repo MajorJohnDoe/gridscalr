@@ -139,6 +139,9 @@ permissions:
     resource: "gh run download *"
     effect: deny
   - action: shell
+    resource: "gh run rerun *"
+    effect: deny
+  - action: shell
     resource: "git push *"
     effect: deny
   - action: shell

@@ -53,9 +53,9 @@ unknown agent role or thrown exception returns a deny; the tool hook throws
 
 | Role | Purpose | Edit | Shell | Subagents | Merge |
 | --- | --- | --- | --- | --- | --- |
-| `conductor` | plans phases, runs review, verifies CI, merges after human gate | only `docs/*`, `README.md`, `AGENTS.md` | worktree lifecycle, `gh pr merge`/comment, issue create/comment/edit, exact clean-main fast-forward, exact owner-requested `release.yml` dispatch on `main` and `gridscalr-windows` download into `exports/`, common allowlist | only `worker`, `reviewer`, `explore` | only role intended to merge under the exact-SHA or scoped-batch Meta gate; exact `git merge --ff-only origin/main` cleanup only |
-| `worker` | implements one issue on one branch, commits, pushes branch, opens ready PR | yes, including Meta paths (human gate decides merge) | branch work and branch push only, common allowlist; no workflow dispatch, artifact download or issue creation | denied | denied |
-| `reviewer` | read-only two-axis review of an exact commit | denied | read-only Git/gh views and `pwd`/`cd` only; no write, comment, issue creation, push or merge | denied | denied |
+| `conductor` | plans phases, runs review, verifies CI, merges after human gate | only `docs/*`, `README.md`, `AGENTS.md` | worktree lifecycle, `gh pr merge`/comment, issue create/comment/edit, strict failed-run rerun, exact clean-main fast-forward, exact owner-requested `release.yml` dispatch on `main` and `gridscalr-windows` download into `exports/`, common allowlist | only `worker`, `reviewer`, `explore` | only role intended to merge under the exact-SHA or scoped-batch Meta gate; exact `git merge --ff-only origin/main` cleanup only |
+| `worker` | implements one issue on one branch, commits, pushes branch, opens ready PR | yes, including Meta paths (human gate decides merge) | branch work and branch push only, common allowlist; no rerun, workflow dispatch, artifact download or issue creation | denied | denied |
+| `reviewer` | read-only two-axis review of an exact commit | denied | read-only Git/gh views and `pwd`/`cd` only; no write, comment, issue creation, rerun, push or merge | denied | denied |
 
 The explicit model pin is `opencode-go/deepseek-v4.1-flash` in all three files.
 Conductor, worker and reviewer independence comes from fresh contexts, the
@@ -80,11 +80,11 @@ the narrow command families needed for local verification, Git branch work,
 commands, `cd`, `mkdir -p` and the documented `export PATH=…`/`PATH=…`
 environment prefixes. The common allowlist is refined by each agent's
 frontmatter: conductor-only merge/comment/issue-creation/worktree/branch cleanup
-rules, the single exact clean-main fast-forward allow and the narrow
-owner-requested Release build dispatch/download allows are added there, worker
-shell denies cover merge, comment, issue creation, main/tag, release, workflow
-dispatch, artifact download, config and worktree removal, and the reviewer's
-shell is read-only.
+rules, the single exact clean-main fast-forward allow, the strict failed-run
+rerun allow and the narrow owner-requested Release build dispatch/download
+allows are added there, worker shell denies cover merge, comment, issue
+creation, main/tag, release, workflow dispatch, rerun, artifact download, config
+and worktree removal, and the reviewer's shell is read-only.
 
 `scripts/agent-shell-parse.mjs` parses the command before it runs. It handles
 quoting, chains (`;`, `&&`, `||`, `|`), subshells and brace groups, redirections,
@@ -105,9 +105,10 @@ Blocked categories include:
   `git merge --ff-only origin/main` fast-forward below, rebase/reset/clean and
   branch switching;
 - `gh api`, workflow dispatch other than the conductor's exact `release.yml`
-  exception below, `gh issue create` for non-conductor roles, release/publish,
-  `gh pr review`, `gh auth token`, `gh auth status --show-token`/`-t` and GitHub
-  settings commands;
+  exception below, `gh run rerun` for non-conductor roles or non-strict forms,
+  `gh issue create` for non-conductor roles, release/publish, `gh pr review`,
+  `gh auth token`, `gh auth status --show-token`/`-t` and GitHub settings
+  commands;
 - `.git` writes and explicit `.git` access, Git config/hooks/fsmonitor/filter
   changes including `-c` overrides and dangerous `GIT_*` environment prefixes;
 - force worktree/branch removal and worker/reviewer worktree mutation;
@@ -151,6 +152,22 @@ strictly `MajorJohnDoe/gridscalr` and optional comma-separated non-empty
 options, secrets, unsafe paths and chains containing a blocked command or
 injected/encoded forms stay blocked; worker and reviewer are role-denied, and the
 command is never in the common allowlist.
+
+The single failed-run rerun exception is narrow and conductor-only. Only
+`gh run rerun <numeric-run-id>` with at most optional `--failed` and optional
+`--repo MajorJohnDoe/gridscalr` (as separate arguments, run id first) is
+allowed. Non-numeric ids, other flags/subcommands (including `--debug` and
+`--job`), short forms, option abbreviations, attached/equals values such as
+`--failed=...` or `--repo=...`, duplicate flags, missing values, other repos,
+extra positional arguments and chains that reach any other `gh` surface or
+blocked command stay denied. Worker and reviewer are role-denied, and
+`gh run rerun` is never in the common allowlist. Before rerunning, the conductor
+must inspect the run's workflow and event with `gh run view` and may rerun only
+a failed or cancelled CI/CodeQL/Dependency-review run on a pull request or
+`main` for an infrastructure flake; never rerun the Release build or any
+workflow that publishes or uses release secrets, and stop if the run is one. A
+rerun does not change the reviewed head SHA and never bypasses review, approval
+or required checks; tags, releases and GitHub settings remain human-only.
 
 The single Release build exception is narrow and conductor-only, on an explicit
 owner request for a Release/test build. Only `gh workflow run release.yml --ref

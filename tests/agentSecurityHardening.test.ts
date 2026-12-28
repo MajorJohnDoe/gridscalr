@@ -358,6 +358,7 @@ describe("agent security documentation and handover", () => {
       "credentials",
       "scoped batch approval",
       "gh issue create",
+      "gh run rerun",
     ]) {
       expect(doc.toLowerCase(), phrase).toContain(phrase.toLowerCase());
     }

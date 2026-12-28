@@ -147,6 +147,12 @@ then download only `gridscalr-windows` with
 `gh run download <numeric-run-id> --name gridscalr-windows --dir exports` (or
 `exports/<label>`); tags, releases/publication and GitHub settings stay
 human-only and every other workflow/ref/flag/artifact/directory stays blocked.
+For an infrastructure flake on a pull request or `main`, inspect the run's
+workflow/event and rerun only a failed or cancelled CI/CodeQL/Dependency-review
+run with strict `gh run rerun <numeric-run-id>` (optional `--failed`, optional
+`--repo MajorJohnDoe/gridscalr`); never rerun Release build or any workflow that
+publishes or uses release secrets, and reruns never change the reviewed head SHA
+or bypass review, approval or checks.
 Stop only for a real blocker, a P0 finding, a failing or unsafe migration, a
 missing product decision, three review rounds without convergence, missing Meta
 approval, or an explicit user stop.
@@ -606,9 +612,14 @@ The loop is bounded by a green local candidate, not by a clock.
 - **Classify the failure before changing code.** If the failing step is a setup
   step — `actions/checkout`, `setup-node`, `rust-toolchain`, an `apt-get` or
   Playwright install, a cache restore, an artifact download — it is an
-  environment failure. Re-run the job once. If it repeats, record it as an
-  environment finding and stop. Never change application code to satisfy a
-  package mirror.
+  environment failure. Inspect the run's workflow/event, then rerun the failed
+  or cancelled CI/CodeQL/Dependency-review run once with strict
+  `gh run rerun <numeric-run-id>` (optional `--failed`, optional
+  `--repo MajorJohnDoe/gridscalr`); never rerun the Release build or any
+  workflow that publishes or uses release secrets. Reruns do not change the
+  reviewed head SHA or bypass review, approval or checks. If it repeats, record
+  it as an environment finding and stop. Never change application code to
+  satisfy a package mirror.
 - **One run at a time.** Before pushing a branch, check
   `gh run list --branch <branch> --limit 3`. A rebase or re-push cancels the
   older run only because CI has a `concurrency` group; do not create a second
