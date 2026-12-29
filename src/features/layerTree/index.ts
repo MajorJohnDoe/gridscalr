@@ -38,6 +38,7 @@ export { LayerTreeController } from "./controller";
 export type { LayerTreeControllerOptions } from "./controller";
 export {
   itemDragStartRejection,
+  itemDropLabelAbove,
   itemDropTargetId,
   itemLayerMoveRejection,
   itemSourceKind,

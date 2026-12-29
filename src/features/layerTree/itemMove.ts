@@ -98,3 +98,16 @@ export function itemDropTargetId(
   }
   return null;
 }
+
+/**
+ * Whether a target row's label should sit above the row instead of below it.
+ * Measured against the scrolling viewport, not the full list content, so a row
+ * near the visible bottom never places the label where the dock body clips it.
+ */
+export function itemDropLabelAbove(
+  row: { top: number; bottom: number },
+  viewport: { top: number; bottom: number },
+  clearance = 28,
+): boolean {
+  return viewport.bottom - row.bottom < clearance && row.top - viewport.top > clearance;
+}

@@ -159,9 +159,12 @@ export function buildLayerItems(
       if (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")) {
         event.preventDefault();
         event.stopPropagation();
+        // Capture the rect before selecting: selection can synchronously
+        // re-render the Layers panel and detach this row, which would make a
+        // later rect measurement the zero box at the viewport origin.
+        const rect = row.getBoundingClientRect();
         if (!store.isSelected(ref)) store.setSelection(ref);
         layerView.itemAnchor = key;
-        const rect = row.getBoundingClientRect();
         showSelectionMenuAt(rect.left + 24, rect.top + Math.min(rect.height, 44), actions);
         return;
       }

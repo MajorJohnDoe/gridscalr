@@ -141,6 +141,8 @@ afterEach(() => {
   store.closeProject();
   root?.remove();
   root = null;
+  document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  document.querySelectorAll(".popover").forEach((node) => node.remove());
   document.querySelectorAll(".toast-stack").forEach((stack) => stack.replaceChildren());
 });
 
@@ -288,6 +290,49 @@ describe("Layers item pointer drag", () => {
 
     expect(findItem(store.project!, "item_measure")!.layer.id).toBe(source.id);
     expect(store.canUndo).toBe(false);
+  });
+
+  it("places a bottom-target drop label above using the scrolling viewport", () => {
+    const { project, source, target, draw } = makeProject();
+    layerView.expanded = new Set([source.id]);
+    const { dockBody } = mount(project);
+    stubLayout(dockBody, { [source.id]: 0, [target.id]: 300, [draw.id]: 100 });
+    const tree = dockBody.querySelector<HTMLElement>(".layer-tree")!;
+    tree.getBoundingClientRect = () => rect(0, 0, 300, 900);
+    dockBody.getBoundingClientRect = () => rect(0, 0, 300, 360);
+    const targetNode = layerNode(dockBody, target.id);
+    targetNode.querySelector<HTMLElement>(".layer-row")!.getBoundingClientRect = () =>
+      rect(320, 0, 260, 28);
+
+    const held = pressAndMove({ target: itemRow(dockBody), x: 10, y: 10 }, { x: 100, y: 330 });
+    const label = targetNode.querySelector<HTMLElement>(".layer-item-drop-label");
+    expect(targetNode.classList.contains("is-item-drop-target")).toBe(true);
+    expect(label?.classList.contains("is-above")).toBe(true);
+    held.release({ x: 100, y: 330 });
+  });
+
+  it.each([
+    ["Shift+F10", { key: "F10", shiftKey: true }],
+    ["ContextMenu", { key: "ContextMenu" }],
+  ])("anchors the %s menu to an unselected focused item row", (_name, init) => {
+    const { project, source } = makeProject();
+    layerView.expanded = new Set([source.id]);
+    const { dockBody } = mount(project);
+    stubLayout(dockBody, { [source.id]: 100 });
+    const row = itemRow(dockBody);
+    const ref = { layerId: source.id, itemId: "item_measure" };
+    expect(store.isSelected(ref)).toBe(false);
+    row.focus();
+    row.getBoundingClientRect = () => rect(120, 20, 220, 30);
+
+    row.dispatchEvent(new KeyboardEvent("keydown", { ...init, bubbles: true, cancelable: true }));
+
+    const popover = document.querySelector<HTMLElement>(".popover");
+    expect(popover).not.toBeNull();
+    expect(popover?.style.left).toBe("46px");
+    expect(popover?.style.top).toBe("152px");
+    expect(row.isConnected).toBe(false);
+    expect(store.ui.selection).toEqual([ref]);
   });
 
   it("allows a hidden target layer and labels the result as hidden", () => {

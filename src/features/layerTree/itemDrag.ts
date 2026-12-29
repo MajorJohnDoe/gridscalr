@@ -3,6 +3,7 @@ import type { Project, SelectionRef } from "../../model/types";
 import { LiveRegion, ListDragFeedback, PointerRowDrag } from "../listInteraction";
 import {
   itemDragStartRejection,
+  itemDropLabelAbove,
   itemDropTargetId,
   itemLayerMoveRejection,
   itemSourceKind,
@@ -232,10 +233,8 @@ export class LayerItemDragController {
     node.classList.add(valid ? "is-item-drop-target" : "is-item-drop-reject");
     const row = node.querySelector<HTMLElement>(".layer-row") ?? node;
     const rowRect = row.getBoundingClientRect();
-    const listRect = this.list?.getBoundingClientRect();
-    const placeAbove = Boolean(
-      listRect && listRect.bottom - rowRect.bottom < 28 && rowRect.top - listRect.top > 28,
-    );
+    const viewportRect = this.scroll?.getBoundingClientRect() ?? this.list?.getBoundingClientRect();
+    const placeAbove = Boolean(viewportRect && itemDropLabelAbove(rowRect, viewportRect));
     const label = document.createElement("span");
     label.className = `layer-item-drop-label ${valid ? "is-valid" : "is-reject"}${
       placeAbove ? " is-above" : ""

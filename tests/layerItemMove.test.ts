@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   itemDragStartRejection,
+  itemDropLabelAbove,
   itemDropTargetId,
   itemLayerMoveRejection,
   itemSourceKind,
@@ -154,6 +155,15 @@ describe("item layer move rules", () => {
     expect(itemDropTargetId(rects, 50, 80)).toBe("b");
     expect(itemDropTargetId(rects, 250, 20)).toBeNull();
     expect(itemDropTargetId(rects, 50, 50)).toBeNull();
+  });
+
+  it("places a drop label above only near the bottom of the visible viewport", () => {
+    const viewport = { top: 40, bottom: 400 };
+    expect(itemDropLabelAbove({ top: 380, bottom: 394 }, viewport)).toBe(true);
+    expect(itemDropLabelAbove({ top: 300, bottom: 320 }, viewport)).toBe(false);
+    expect(itemDropLabelAbove({ top: 10, bottom: 30 }, viewport)).toBe(false);
+    // A tall list content box below the viewport must not hide the label.
+    expect(itemDropLabelAbove({ top: 380, bottom: 394 }, { top: 40, bottom: 900 })).toBe(false);
   });
 
   it("moves a hidden measurement without changing its hidden flag", () => {
