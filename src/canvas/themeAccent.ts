@@ -9,8 +9,16 @@
 
 const FALLBACK_ACCENT = "#35c2a1";
 const FALLBACK_ON_ACCENT = "#101619";
+const FALLBACK_DANGER = "#f49696";
+const FALLBACK_WARNING = "#fad48f";
 
-let cached: { key: string; accent: string; onAccent: string } | null = null;
+let cached: {
+  key: string;
+  accent: string;
+  onAccent: string;
+  danger: string;
+  warning: string;
+} | null = null;
 
 function themeKey(): string {
   if (typeof document === "undefined") return "";
@@ -24,7 +32,12 @@ function readToken(computed: CSSStyleDeclaration | null, token: string, fallback
 }
 
 /** Accent pair used by the interaction and crop renderers. */
-export function canvasAccent(): { accent: string; onAccent: string } {
+export function canvasAccent(): {
+  accent: string;
+  onAccent: string;
+  danger: string;
+  warning: string;
+} {
   const key = themeKey();
   if (cached && cached.key === key) return cached;
   const root = typeof document === "undefined" ? null : document.documentElement;
@@ -33,6 +46,8 @@ export function canvasAccent(): { accent: string; onAccent: string } {
     key,
     accent: readToken(computed, "--jade", FALLBACK_ACCENT),
     onAccent: readToken(computed, "--on-accent", FALLBACK_ON_ACCENT),
+    danger: readToken(computed, "--danger", FALLBACK_DANGER),
+    warning: readToken(computed, "--warning", FALLBACK_WARNING),
   };
   return cached;
 }

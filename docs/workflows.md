@@ -249,14 +249,24 @@ the area is reported as missing instead of showing a partial sum.
 
 ### 3. Link the area measurements
 
-Select one or more area measurements on the drawing, open the **Spaces** view
-of the workspace, and use the room row's link action or the inspector's **Link
-measurement…** picker (**Unlink** removes the selected linked measurements
-again). **Show on drawing** in a room's **•••**
-menu selects and zooms to its first visible linked measurement. Linking the same measurement
-to another room moves it. Deleting a room asks first, unlinks its measurements
-but never deletes them, and a room with child spaces is kept until the children
-are moved or deleted.
+Open the **Spaces** view of the workspace and choose the **+** link action or
+**−** unlink action on a room row. The workspace minimises and a movable panel
+appears above the drawing. Click one or more visible, unlocked area
+measurements on the drawing (or use the panel list), then confirm **Add
+measurements** or **Unlink measurements** to apply the whole selection in one
+undo step and return to the room in the **Spaces** view; **Cancel** or Escape
+returns unchanged. Link selections use the theme accent with solid outlines;
+unlink selections use the danger colour with dashed outlines, both translucent
+so the drawing stays readable. Already-linked or not-linked measurements,
+locked, hidden and non-area targets are explained and cannot be selected;
+measurements excluded from takeoff or without page scale stay selectable with
+warnings, and stale selections are skipped and reported on confirm. The
+inspector's **Link measurement…** picker remains available for single links.
+**Show on drawing** in a room's **•••** menu selects and zooms to its first
+visible linked measurement. Linking the same measurement to another room moves
+it. Deleting a room asks first, unlinks its measurements but never deletes
+them, and a room with child spaces is kept until the children are moved or
+deleted.
 
 ### 4. Set the key figure sources
 

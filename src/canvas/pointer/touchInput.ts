@@ -2,6 +2,7 @@ import type { Point } from "../../model/types";
 import { store } from "../../state/store";
 import type { GestureKind } from "../../features/gestureRender";
 import { TouchNavigation } from "../touchNavigation";
+import { isSpaceLinkFlowActive } from "../../features/spaceLinkFlow";
 import type { Viewport } from "../viewport";
 
 export interface TouchInputContext {
@@ -114,7 +115,13 @@ export class TouchInput {
 
   private startLongPress(event: PointerEvent): void {
     this.cancelLongPress();
-    if (event.pointerType !== "touch" || store.ui.activeTool !== "select") return;
+    if (
+      event.pointerType !== "touch" ||
+      store.ui.activeTool !== "select" ||
+      isSpaceLinkFlowActive()
+    ) {
+      return;
+    }
     this.touchLongPressStart = { x: event.clientX, y: event.clientY };
     this.touchLongPressTimer = window.setTimeout(() => {
       this.touchLongPressTimer = null;

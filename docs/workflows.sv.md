@@ -488,14 +488,23 @@ arean som saknad i stället för att visa en delsumma.
 
 ### 3. Koppla areamätningarna
 
-Markera en eller flera areamätningar på ritningen, öppna arbetsytans vy
-**Utrymmen**, och använd rumsradens länkåtgärd eller inspektörens väljare
-**Länka mätning…** (**Avlänka** tar bort de markerade kopplade mätningarna
-igen). **Visa på ritningen** i ett rums
-**•••**-meny markerar och zoomar till dess första synliga kopplade mätning. Att koppla samma
-mätning till ett annat rum flyttar den. Att ta bort ett rum frågar först,
-kopplar bort dess mätningar men tar aldrig bort dem, och ett rum med
-underordnade utrymmen behålls tills barnen har flyttats eller tagits bort.
+Öppna arbetsytans vy **Utrymmen** och välj **+**-länkåtgärden eller
+**−**-avlänkåtgärden på en rumsrad. Arbetsytan minimeras och en flyttbar panel
+visas ovanför ritningen. Klicka på en eller flera synliga, olåsta areamätningar
+på ritningen (eller använd panelens lista) och bekräfta **Lägg till mätningar**
+eller **Avlänka mätningar** för att tillämpa hela urvalet i ett ångrasteg och
+återvända till rummet i vyn **Utrymmen**; **Avbryt** eller Escape återvänder
+utan ändringar. Länkval använder temats accentfärg med heldragna konturer och
+avlänkval farofärgen med streckade konturer, båda genomskinliga så ritningen
+förblir läsbar. Redan kopplade eller inte kopplade mätningar, låsta, dolda och
+icke-areamål förklaras och kan inte väljas; mätningar utanför mängdning eller
+utan sidskala går att välja med varningar, och inaktuella val hoppas över och
+rapporteras vid bekräftelse. Inspektörens väljare **Länka mätning…** finns kvar
+för enstaka länkar. **Visa på ritningen** i ett rums **•••**-meny markerar och
+zoomar till dess första synliga kopplade mätning. Att koppla samma mätning till
+ett annat rum flyttar den. Att ta bort ett rum frågar först, kopplar bort dess
+mätningar men tar aldrig bort dem, och ett rum med underordnade utrymmen behålls
+tills barnen har flyttats eller tagits bort.
 
 ### 4. Ange nyckeltalens källor
 

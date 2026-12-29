@@ -537,10 +537,13 @@ Open the **Spaces** view of the **Takeoff workspace** (**View → Spaces…** or
 
 ### Link a measurement
 
-1. Select one or more area measurements on the drawing.
-2. Open the **Spaces** view. In the left rail, use the space row's link action (**Link selected measurement to …**) and **Unlink** for selected linked measurements; the right-hand inspector also offers **Link measurement…**, which opens a dialog listing the area measurements that can be linked to the selected space, and an unlink control beside each linked measurement. Every link, move and unlink is one undo step.
+1. Open the **Spaces** view in the **Takeoff workspace** and use the **+** link action (**Link measurements to …**) or **−** unlink action (**Unlink measurements from …**) on a space row. The workspace minimises so the drawing is visible.
+2. A movable, non-modal panel stays above the drawing. Click one or more visible, unlocked area measurements on the drawing (or use the panel's measurement list), then choose **Add measurements** or **Unlink measurements**; **Cancel** or `Esc` ends the flow without changing anything.
+3. Confirmation applies the whole selection in one undo step and returns to the **Spaces** view with the target space selected. Cancel returns to the same workspace view, draft and focus.
 
-A link moves the measurement into the space; linking it to another space moves it again. Locked and hidden measurements cannot be linked, and only area measurements can be linked. The inspector flags a linked measurement that is hidden, locked, excluded from takeoff or has no page scale. **Show on drawing** in a row's **•••** menu selects the first visible linked measurement and zooms to it.
+Link selections use the theme accent with solid outlines and unlink selections use the danger colour with dashed outlines, both at reduced opacity so the drawing geometry and layers remain readable. Invalid targets (hidden, locked, not an area measurement, already linked, or not linked to this space) are explained in the panel and on the drawing; measurements excluded from takeoff or without a page scale stay selectable with warnings, and measurements that become ineligible before confirmation are skipped and reported. The panel can be dragged with pointer, pen or touch and is clamped to the viewport, including narrow windows. While the flow is open, page navigation, zoom, pan and undo/redo remain available, and the ordinary drawing selection is left untouched. The right-hand inspector also offers **Link measurement…**, which opens a dialog listing the area measurements that can be linked to the selected space, and an unlink control beside each linked measurement. Every link, move and unlink is one undo step.
+
+A link moves the measurement into the space; linking it to another space moves it again. Locked and hidden measurements cannot be linked (or selected in the drawing-side flow), and only area measurements can be linked. The inspector flags a linked measurement that is hidden, locked, excluded from takeoff or has no page scale. **Show on drawing** in a row's **•••** menu selects the first visible linked measurement and zooms to it.
 
 ### Create rooms from the room text
 
@@ -626,7 +629,7 @@ The shared V5 table scrolls columns sideways inside the table in a narrow window
 The table toolbar and row search, **Columns** picker and grouping are session-only overrides over the saved schedule definition: **Clear filters** resets them to the saved values. Persistent edits happen only in the **Edit takeoff table…** builder; grid cells are not edited in place. One schedule reads one source (measurements or spaces).
 
 - **Row basis.** Click, `Enter` or `Space` on a row to select it and show its **Row basis** in the details inspector: the source and category/room/space context, included measurements, separate row and saved-schedule exclusions grouped by reason, and space-area details. Double-click a row or choose **Show on drawing** to navigate to and reveal it; a space row opens its first visible linked measurement, or its page when nothing is linked.
-- **Row space link.** For an item row that resolves to exactly one visible, unlocked area measurement, the inspector offers **Link to space…** or **Change space…** and **No space** to unlink it in one undo step. Grouped, non-measurement, hidden or otherwise unresolvable rows hide or disable the action with the reason; the existing selection-based link flow in [Rooms and spaces](#rooms-and-spaces) stays available.
+- **Row space link.** For an item row that resolves to exactly one visible, unlocked area measurement, the inspector offers **Link to space…** or **Change space…** and **No space** to unlink it in one undo step. Grouped, non-measurement, hidden or otherwise unresolvable rows hide or disable the action with the reason; the drawing-side multi-select flow in [Rooms and spaces](#rooms-and-spaces) stays available.
 - The table is virtualised: a schedule with thousands of rows scrolls without rendering every row.
 
 ### Preview and live tables

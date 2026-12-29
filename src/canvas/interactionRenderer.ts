@@ -17,6 +17,7 @@ import type { MarkupItem, Point } from "../model/types";
 import { store } from "../state/store";
 import { CALIBRATION_COLOR } from "./draftRenderer";
 import { canvasAccent } from "./themeAccent";
+import { drawSpaceLinkFlowInteraction } from "../features/spaceLinkFlow";
 import { hexAlpha, roundRect, snapLabel } from "./geometry";
 import { groupHandles } from "./pointer/groupHandles";
 import { selectionHandles } from "./selectionHandles";
@@ -71,6 +72,7 @@ export function drawInteraction(
     }
     ctx.restore();
   }
+  if (drawSpaceLinkFlowInteraction(ctx, context)) return;
   const hierarchy = buildLayerHierarchy(store.project.layers);
   const selected = resolveSelection(store.project, store.ui.selection).filter(
     (entry) =>

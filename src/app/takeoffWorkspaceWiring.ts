@@ -1,5 +1,6 @@
 import {
   attachTakeoffWorkspace,
+  closeTakeoffWorkspace,
   legacyOrderTarget,
   legacySpacesTarget,
   openTakeoffWorkspace,
@@ -7,6 +8,11 @@ import {
   type TakeoffWorkspaceController,
   type TakeoffWorkspaceHostActions,
 } from "../features/takeoffWorkspace";
+import {
+  configureSpaceLinkFlowHost,
+  disposeSpaceLinkFlow,
+  type SpaceLinkFlowRestoreOutcome,
+} from "../features/spaceLinkFlow";
 import { setSummaryOpen } from "../features/schedules";
 import { setInspectorCollapsed } from "../ui/sidebar";
 import type { PanelActions } from "../ui/panels";
@@ -67,6 +73,32 @@ export function attach(
     },
     ...hostActions,
   });
+  configureSpaceLinkFlowHost({
+    suspendWorkspace: () => closeTakeoffWorkspace(),
+    restoreWorkspace: (outcome) => restoreFlowWorkspace(refs.takeoffWorkspaceHost, outcome),
+  });
+}
+
+function restoreFlowWorkspace(host: HTMLElement, outcome: SpaceLinkFlowRestoreOutcome): void {
+  if (!outcome.cancelled) {
+    openTakeoffWorkspace({ view: "spaces", focusId: outcome.spaceId, pulse: true });
+    return;
+  }
+  if (!openTakeoffWorkspace()) return;
+  const row = [...host.querySelectorAll<HTMLElement>("[data-space-id]")].find(
+    (node) => node.dataset.spaceId === outcome.spaceId,
+  );
+  const action = row?.querySelector<HTMLButtonElement>(
+    outcome.mode === "link" ? ".space-link-action" : ".space-unlink-action",
+  );
+  const target =
+    (action && !action.disabled ? action : null) ??
+    row?.querySelector<HTMLButtonElement>(".space-edit-btn") ??
+    row ??
+    host.querySelector<HTMLElement>("[data-tws-view-heading='spaces']");
+  if (!target) return;
+  target.focus({ preventScroll: true });
+  target.scrollIntoView?.({ block: "nearest" });
 }
 
 /** Reopens the workspace at its last active view and Definitioner section. */
@@ -85,6 +117,7 @@ export function openSpaces(): void {
 }
 
 export function dispose(): void {
+  disposeSpaceLinkFlow();
   active?.dispose();
   active = null;
 }

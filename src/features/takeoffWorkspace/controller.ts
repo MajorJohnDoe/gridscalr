@@ -1,5 +1,6 @@
 import { LANGUAGE_CHANGED_EVENT } from "../../i18n";
 import { store } from "../../state/store";
+import { startSpaceLinkFlow } from "../spaceLinkFlow";
 import {
   normalizeTakeoffWorkspaceTarget,
   type TakeoffDefinitionsSection,
@@ -212,6 +213,7 @@ class Controller implements TakeoffWorkspaceController {
       onSelectSchedule: (scheduleId) => this.selectSchedule(scheduleId),
       onScheduleSessionChange: (change) => this.changeScheduleSession(change),
       onRowSpaceLink: takeoffRowSpaceLinkHandler(() => this.state),
+      onStartSpaceLink: startSpaceLinkFlow,
       ...createTakeoffOrderShellHandlers(this.sessionDeps),
       ...createTakeoffDefinitionsShellHandlers(this.sessionDeps),
       onRefresh: () => this.refresh(),

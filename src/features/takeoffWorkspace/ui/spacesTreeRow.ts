@@ -223,7 +223,7 @@ export function buildSpaceTreeRow(
         event.stopPropagation();
         callbacks.onLinkSelected(space);
       },
-      `d-iconbtn sm space-link-action${state.selectedAreaCount ? " is-prominent" : ""}`,
+      "d-iconbtn sm space-link-action",
     );
     link.dataset.treeLink = space.id;
     applySpaceControlState(link, false, state.readOnly, state.reasonId);

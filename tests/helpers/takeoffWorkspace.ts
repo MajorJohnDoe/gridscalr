@@ -3,6 +3,7 @@ import {
   type TakeoffWorkspaceController,
   type TakeoffWorkspaceHostActions,
 } from "../../src/features/takeoffWorkspace";
+import { configureSpaceLinkFlowHost } from "../../src/features/spaceLinkFlow";
 import { addItem, createProject, defaultDocument, layersForKind } from "../../src/model/layers";
 import type { MarkupItem, Project, ScheduleDefinition, Space } from "../../src/model/types";
 import { store } from "../../src/state/store";
@@ -103,6 +104,28 @@ export function mountWorkspace(hostActions: TakeoffWorkspaceHostActions = {}): M
       host.classList.toggle("is-open", open);
     },
     ...hostActions,
+  });
+  configureSpaceLinkFlowHost({
+    suspendWorkspace: () => controller.close(),
+    restoreWorkspace: (outcome) => {
+      if (!outcome.cancelled) {
+        controller.open({ view: "spaces", focusId: outcome.spaceId, pulse: true });
+        return;
+      }
+      if (!controller.open()) return;
+      const row = [...host.querySelectorAll<HTMLElement>("[data-space-id]")].find(
+        (node) => node.dataset.spaceId === outcome.spaceId,
+      );
+      const action = row?.querySelector<HTMLButtonElement>(
+        outcome.mode === "link" ? ".space-link-action" : ".space-unlink-action",
+      );
+      const target =
+        (action && !action.disabled ? action : null) ??
+        row?.querySelector<HTMLButtonElement>(".space-edit-btn") ??
+        row ??
+        host.querySelector<HTMLElement>("[data-tws-view-heading='spaces']");
+      target?.focus({ preventScroll: true });
+    },
   });
   return { host, toggles, controller };
 }

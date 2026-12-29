@@ -1321,20 +1321,37 @@ utökade och ihopfällda grenar är sessionsdata.
 
 ### Koppla en mätning
 
-1. Markera en eller flera areamätningar på ritningen.
-2. Öppna vyn **Utrymmen**. I vänsterpanelen använder du utrymmesradens
-   länkåtgärd (**Länka vald mätning till …**) och **Avlänka** för markerade
-   kopplade mätningar; inspektören till höger erbjuder också **Länka mätning…**,
-   som öppnar en dialog med areamätningarna som kan länkas till det valda
-   utrymmet, och en avlänkkontroll bredvid varje kopplad mätning. Varje länk,
-   flytt och avlänkning är ett ångrasteg.
+1. Öppna vyn **Utrymmen** i **Mängdningsarbetsytan** och använd utrymmesradens
+   **+**-länkåtgärd (**Länka mätningar till …**) eller **−**-avlänkåtgärd
+   (**Avlänka mätningar från …**). Arbetsytan minimeras så ritningen blir synlig.
+2. En flyttbar, icke-modal panel ligger kvar ovanför ritningen. Klicka på en
+   eller flera synliga, olåsta areamätningar på ritningen (eller använd panelens
+   mätlista) och välj **Lägg till mätningar** eller **Avlänka mätningar**;
+   **Avbryt** eller `Esc` avslutar utan att ändra något.
+3. Bekräftelse tillämpar hela urvalet i ett ångrasteg och återvänder till vyn
+   **Utrymmen** med målutrymmet markerat. Avbryt återvänder till samma vy,
+   utkast och fokus.
+
+Länkval markeras med temats accentfärg och heldragna konturer och avlänkval med
+farofärgen och streckade konturer, båda med reduced opacitet så ritningens
+geometri och lager förblir läsbara. Ogiltiga mål (dolda, låsta, inte
+areamätning, redan kopplade eller inte kopplade till utrymmet) förklaras i
+panelen och på ritningen; mätningar utanför mängdning eller utan sidskala går
+fortfarande att välja med varningar, och mätningar som blir ogiltiga före
+bekräftelse hoppas över och rapporteras. Panelen kan dras med pekare, penna
+eller touch och kläms till fönstret, även i smala fönster. Medan flödet är öppet
+fungerar sidnavigering, zoom, panorering och ångra/gör om, och ritningens
+vanliga markering påverkas inte. Inspektören till höger erbjuder också **Länka
+mätning…**, som öppnar en dialog med areamätningarna som kan länkas till det
+valda utrymmet, och en avlänkkontroll bredvid varje kopplad mätning. Varje
+länk, flytt och avlänkning är ett ångrasteg.
 
 En länk flyttar mätningen in i utrymmet; om du länkar den till ett annat
-utrymme flyttas den igen. Låsta och dolda mätningar kan inte kopplas, och
-endast areamätningar kan kopplas. Inspektören flaggar en kopplad mätning som är
-dold, låst, utanför mängdning eller saknar sidskala. **Visa på ritningen** i en
-utrymmesrads **•••**-meny markerar den första synliga kopplade mätningen och
-zoomar till den.
+utrymme flyttas den igen. Låsta och dolda mätningar kan inte kopplas (eller
+väljas i ritningsflödet), och endast areamätningar kan kopplas. Inspektören
+flaggar en kopplad mätning som är dold, låst, utanför mängdning eller saknar
+sidskala. **Visa på ritningen** i en utrymmesrads **•••**-meny markerar den
+första synliga kopplade mätningen och zoomar till den.
 
 ### Skapa rum från rumstexten
 
@@ -1834,8 +1851,8 @@ läser en källa (mätningar eller utrymmen).
   olåst areamätning erbjuder inspektören **Länka till utrymme…** eller **Byt
   utrymme…** och **Saknar utrymme** för att avlänka i ett ångrasteg.
   Grupperade, icke-mätnings-, dolda eller på annat sätt olösliga rader döljer
-  eller inaktiverar åtgärden med orsaken; det befintliga urvalsbaserade
-  länkflödet i [Rum och utrymmen](#rum-och-utrymmen) finns kvar.
+  eller inaktiverar åtgärden med orsaken; ritningsflödets
+  flermarkeringsflöde i [Rum och utrymmen](#rum-och-utrymmen) finns kvar.
 - Tabellen är virtualiserad: ett schema med tusentals rader scrollar utan att
   rendera varje rad.
 
