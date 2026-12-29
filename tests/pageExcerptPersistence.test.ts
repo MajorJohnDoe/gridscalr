@@ -292,6 +292,27 @@ describe("page excerpt lossless persistence", () => {
     expect(validateProject(copy).filter((issue) => issue.severity === "error")).toEqual([]);
   });
 
+  it("ignores and reports stale embedded excerpt bytes beside a source path", () => {
+    const project = createProject(defaultDocument("Plan.pdf", 1));
+    project.id = "project_stale_excerpt";
+    const doc = project.documents[0];
+    doc.path = "/drawings/Plan.pdf";
+    doc.relativePath = "Plan.pdf";
+    doc.sha256 = "a".repeat(64);
+    doc.embeddedPdf = "JVBERi0xLjQK";
+    storePendingExcerpt(doc.id, new Uint8Array([1, 2, 3]), project.id, "b".repeat(64));
+    expect(excerptDocumentBytes(doc, project.id)).toBeNull();
+    retainPendingExcerpts(project);
+    expect(pendingExcerptBytes(doc.id, project.id)).toBeNull();
+    expect(validateProject(project)).toContainEqual(
+      expect.objectContaining({
+        code: "embeddedExcerptWithPath",
+        severity: "warning",
+        entity: { kind: "document", id: doc.id },
+      }),
+    );
+  });
+
   it("keeps embedded excerpt PDFs self-contained in packages and backup restore checks", async () => {
     const setup = await projectWithExcerpt();
     await persistExcerptDocument(

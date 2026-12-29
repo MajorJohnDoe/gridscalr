@@ -1,5 +1,6 @@
 import { fileSize, isTauri, pathExists, readFileBytes, sha256Hex } from "../io/platform";
 import { resolveRelativePath } from "../io/projectFile";
+import { isPendingPdfExcerpt } from "../model/documentSource";
 import type { Project } from "../model/types";
 import { store } from "../state/store";
 
@@ -68,7 +69,7 @@ export async function checkSourceStatuses(
     // optional provenance for a rebuild, so a missing scan is not a missing
     // source and is not reported as one.
     if (document.kind === "tiff" && (document.embeddedPdf || document.derivedPdf)) continue;
-    if (document.kind === "pdf" && document.embeddedPdf) continue;
+    if (isPendingPdfExcerpt(document)) continue;
     const storage = document.storage === "managed" ? "managed" : "reference";
     const path = resolvedDocumentPath(document, projectPath);
     if (!path) continue;

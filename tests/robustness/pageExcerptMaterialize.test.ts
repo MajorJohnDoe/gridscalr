@@ -158,4 +158,17 @@ describe("page excerpt materialization helpers", () => {
     );
     expect(readFileSync(setup.sourcePath)).toEqual(Buffer.from(setup.sourceBytes));
   });
+
+  it("never materializes or keeps stale embedded bytes whose hash disagrees with the document", async () => {
+    const setup = await projectWithExcerpt();
+    const document = setup.project.documents[1];
+    document.sha256 = "0".repeat(64);
+    const target = path.join(setup.directory, "Stale.gridscalr");
+    const result = await materializeProjectExcerpts(setup.project, target);
+    expect(result.written).toBe(0);
+    expect(document.embeddedPdf).toBeUndefined();
+    expect(document.path).toBeNull();
+    expect(pendingExcerptBytes(document.id, setup.project.id)).toBeNull();
+    expect(existsSync(managedDrawingsFolder(target)!)).toBe(false);
+  });
 });

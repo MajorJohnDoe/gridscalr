@@ -3496,6 +3496,7 @@ export type MessageKey =
   | "projectIntegrity.issue.invalidDerivedPdfCache"
   | "projectIntegrity.issue.derivedPdfCacheStale"
   | "projectIntegrity.issue.managedSourceMissingRelativePath"
+  | "projectIntegrity.issue.embeddedExcerptWithPath"
   | "projectIntegrity.issue.invalidOriginalSourceHash"
   | "projectIntegrity.issue.outsideProjectReference"
   | "projectIntegrity.issue.invalidExcludedPage"

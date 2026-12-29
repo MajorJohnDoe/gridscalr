@@ -1,6 +1,7 @@
 import { derivedCachePath } from "../derivedPdfCache";
 import { pathExists } from "../../io/platform";
 import { resolveRelativePath, sourceDocumentPaths } from "../../io/projectFile";
+import { isPendingPdfExcerpt } from "../../model/documentSource";
 import type { DocumentRef, Project } from "../../model/types";
 import { store } from "../../state/store";
 import { t } from "../../i18n";
@@ -57,7 +58,7 @@ export async function missingSources(
   const missing: { name: string; path: string }[] = [];
   for (const document of project.documents) {
     if (document.kind === "template") continue;
-    if (document.kind === "pdf" && document.embeddedPdf) continue;
+    if (isPendingPdfExcerpt(document)) continue;
     if (document.kind === "tiff") {
       // A cache-backed scan travels as its derived cache; its original scan is
       // never included too, so only the cache has to exist.
@@ -86,7 +87,7 @@ export function prepareDocuments(
 ): PackageSourceRequest[] {
   const documents: PackageSourceRequest[] = [];
   for (const document of project.documents) {
-    if (document.kind !== "pdf" || document.embeddedPdf) continue;
+    if (document.kind !== "pdf" || isPendingPdfExcerpt(document)) continue;
     const archivePath = documentPaths.get(document.id);
     const path = sourcePathFor(document, projectPath);
     if (!archivePath || !path) continue;

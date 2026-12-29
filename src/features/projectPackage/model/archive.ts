@@ -1,5 +1,6 @@
 import { DERIVED_CACHE_ARCHIVE_PREFIX } from "../../derivedPdfCache";
 import { documentSourceKey } from "../../sourceStorage";
+import { isPendingPdfExcerpt } from "../../../model/documentSource";
 import type { Project } from "../../../model/types";
 
 const WINDOWS_RESERVED = new Set([
@@ -115,8 +116,9 @@ export function documentArchivePaths(project: Project): Map<string, string> {
   for (const document of project.documents) {
     if (document.kind !== "pdf") continue;
     // A pending derived excerpt PDF travels embedded in the project JSON, not
-    // as a separate documents/ archive entry.
-    if (document.embeddedPdf) continue;
+    // as a separate documents/ archive entry. A PDF with a source path is
+    // archived normally even if stale embedded bytes are still present.
+    if (isPendingPdfExcerpt(document)) continue;
     const sourceKey = documentSourceKey(document);
     const existing = bySource.get(sourceKey);
     if (existing) {

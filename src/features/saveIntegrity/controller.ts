@@ -19,8 +19,14 @@ import {
   notifyDerivedCacheBudget,
 } from "../derivedPdfCache";
 import { store } from "../../state/store";
-import { materializeProjectExcerpts, serializeProjectCopyWithExcerpts } from "../pageExcerpt";
+import {
+  materializeProjectExcerpts,
+  restorePendingExcerpts,
+  serializeProjectCopyWithExcerpts,
+  snapshotPendingExcerpts,
+} from "../pageExcerpt";
 import type { BackupPorts } from "./backupController";
+import { restoreProjectDocuments, snapshotProjectDocuments } from "./documentSnapshot";
 import {
   buildConflictComparison,
   summarizeProjectVersion,
@@ -85,12 +91,6 @@ async function readDiskVersion(
   } catch {
     return { project: null, summary: null, error: true };
   }
-}
-
-function restoreRelativePaths(project: Project, previous: (string | null)[]): void {
-  project.documents.forEach((document, index) => {
-    document.relativePath = previous[index] ?? null;
-  });
 }
 
 /** Checks both the current project and a parse round trip of its serialized text. */
@@ -164,7 +164,12 @@ async function writeSuccessfully(
   protectedPaths: readonly string[],
   markSaved: boolean,
 ): Promise<boolean> {
-  const previousPaths = project.documents.map((document) => document.relativePath);
+  const documentSnapshots = snapshotProjectDocuments(project);
+  const pendingSnapshots = snapshotPendingExcerpts();
+  const restore = (): void => {
+    restoreProjectDocuments(documentSnapshots);
+    restorePendingExcerpts(pendingSnapshots);
+  };
   let previousText: string | null = null;
   if (markSaved) {
     try {
@@ -191,7 +196,7 @@ async function writeSuccessfully(
       }),
     );
     if (!(await validateBeforeWrite(project, ports, json))) {
-      restoreRelativePaths(project, previousPaths);
+      restore();
       return false;
     }
     const stamp = await ports.write(path, json, expectedSha256, protectedPaths);
@@ -208,7 +213,7 @@ async function writeSuccessfully(
     }
     return true;
   } catch (error) {
-    restoreRelativePaths(project, previousPaths);
+    restore();
     throw error;
   }
 }
@@ -283,7 +288,12 @@ async function saveInBrowser(
   ports: SaveIntegrityPorts,
   protectedPaths: readonly string[],
 ): Promise<boolean> {
-  const previousPaths = project.documents.map((document) => document.relativePath);
+  const documentSnapshots = snapshotProjectDocuments(project);
+  const pendingSnapshots = snapshotPendingExcerpts();
+  const restore = (): void => {
+    restoreProjectDocuments(documentSnapshots);
+    restorePendingExcerpts(pendingSnapshots);
+  };
   try {
     updateRelativeDocumentPaths(project, null);
     // Browser downloads have no folder: derived excerpt bytes stay embedded so
@@ -293,11 +303,11 @@ async function saveInBrowser(
     // Validate the payload before handing it to the download fallback. The
     // browser has no path, so it can never claim a conditional write.
     if (!(await validateBeforeWrite(project, ports, json))) {
-      restoreRelativePaths(project, previousPaths);
+      restore();
       return false;
     }
     if (!(await ports.browserSave(json, suggestedProjectName(project), protectedPaths))) {
-      restoreRelativePaths(project, previousPaths);
+      restore();
       return false;
     }
     store.fileStamp = null;
@@ -305,7 +315,7 @@ async function saveInBrowser(
     ports.notify(t("app.projectDownloaded"), "success");
     return true;
   } catch (error) {
-    restoreRelativePaths(project, previousPaths);
+    restore();
     throw error;
   }
 }

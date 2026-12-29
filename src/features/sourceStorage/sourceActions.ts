@@ -1,4 +1,5 @@
 import { t } from "../../i18n";
+import type { DocumentRef } from "../../model/types";
 import { pickPdf, readFileBytes, sha256Hex } from "../../io/platform";
 import { describeError } from "../../io/platformError";
 import { relativeDocumentPath } from "../../io/projectFile";
@@ -6,6 +7,7 @@ import { sourceFileHash } from "./files";
 import { store } from "../../state/store";
 import { confirmDialog, messageDialog } from "../../ui/dialogs";
 import type { DialogTarget } from "../../ui/dialogs";
+import { clearPendingExcerpt } from "../pageExcerpt";
 import { cloneDocument, findDocument, resolveDocumentPath, restoreDocument } from "./documents";
 import { detachManagedCopy } from "./managedCopy";
 import { isManagedDocument } from "./mode";
@@ -20,6 +22,32 @@ function documentTarget(id: string, name: string): DialogTarget {
     name,
     resolve: () => (store.project?.documents.some((entry) => entry.id === id) ? id : null),
   };
+}
+
+function restoreSourceDocument(documentId: string, before: DocumentRef): void {
+  store.applySourceStorageChange((documents) => {
+    const target = documents.find((entry) => entry.id === documentId);
+    if (target) restoreDocument(target, before);
+  });
+}
+
+/** Reloads the renderer document, rolling the source change back if it fails. */
+async function reloadOrRestore(
+  host: SourceStorageHost,
+  documentId: string,
+  before: DocumentRef,
+): Promise<void> {
+  let reloaded: boolean;
+  try {
+    reloaded = await host.reloadDocument(documentId);
+  } catch (error) {
+    restoreSourceDocument(documentId, before);
+    throw error;
+  }
+  if (!reloaded) {
+    restoreSourceDocument(documentId, before);
+    throw new Error(t("sourceStorage.reloadFailed"));
+  }
 }
 
 export async function detachDocumentFromSource(
@@ -84,7 +112,9 @@ export async function acceptCurrentSource(
     if (!target) return;
     target.sha256 = info.sha256;
     target.sizeBytes = info.sizeBytes;
+    delete target.embeddedPdf;
   });
+  clearPendingExcerpt(documentId);
   host.afterChange();
   host.notify(t("sourceStorage.useCurrentDone", { name: document.name }), "success");
 }
@@ -136,14 +166,10 @@ export async function reloadSource(host: SourceStorageHost, documentId: string):
       target.path = path;
       target.sha256 = hash;
       target.sizeBytes = bytes.byteLength;
+      delete target.embeddedPdf;
     });
-    if (!(await host.reloadDocument(documentId))) {
-      store.applySourceStorageChange((documents) => {
-        const target = documents.find((entry) => entry.id === documentId);
-        if (target) restoreDocument(target, before);
-      });
-      throw new Error(t("sourceStorage.reloadFailed"));
-    }
+    await reloadOrRestore(host, documentId, before);
+    clearPendingExcerpt(documentId);
     host.afterChange();
     host.notify(t("sourceStorage.reloaded", { name: document.name }), "success");
   } catch (error) {
@@ -242,14 +268,10 @@ export async function relinkSource(host: SourceStorageHost, documentId: string):
       target.storage = "reference";
       target.originalPath = undefined;
       target.originalSha256 = undefined;
+      delete target.embeddedPdf;
     });
-    if (!(await host.reloadDocument(documentId))) {
-      store.applySourceStorageChange((documents) => {
-        const target = documents.find((entry) => entry.id === documentId);
-        if (target) restoreDocument(target, before);
-      });
-      throw new Error(t("sourceStorage.reloadFailed"));
-    }
+    await reloadOrRestore(host, documentId, before);
+    clearPendingExcerpt(documentId);
     host.afterChange();
     host.notify(t("sourceStorage.relinked", { name: document.name }), "success");
   } catch (error) {

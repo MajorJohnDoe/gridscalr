@@ -9,6 +9,7 @@ import {
   serializeProjectCopy,
 } from "../../../io/projectFile";
 import { assertWritablePath, sameFilePath } from "../../../io/writeGuard";
+import { isPendingPdfExcerpt } from "../../../model/documentSource";
 import type { DocumentRef, Project } from "../../../model/types";
 import { excerptFileName } from "../model/document";
 import { writeExcerptBinary } from "./files";
@@ -16,6 +17,14 @@ import { writeExcerptBinary } from "./files";
 interface PendingExcerpt {
   bytes: Uint8Array;
   projectId?: string;
+  sha256?: string;
+}
+
+export interface PendingExcerptSnapshot {
+  documentId: string;
+  bytes: Uint8Array;
+  projectId?: string;
+  sha256?: string;
 }
 
 /** Derived PDFs not yet written to a project folder, keyed by document id. */
@@ -25,20 +34,51 @@ export function storePendingExcerpt(
   documentId: string,
   bytes: Uint8Array,
   projectId?: string,
+  sha256?: string,
 ): void {
   pending.set(documentId, {
     bytes: bytes.slice(),
     ...(projectId ? { projectId } : {}),
+    ...(sha256 ? { sha256: sha256.toLowerCase() } : {}),
   });
 }
 
-export function pendingExcerptBytes(documentId: string, projectId?: string): Uint8Array | null {
+function pendingEntry(documentId: string, projectId?: string): PendingExcerpt | undefined {
   const entry = pending.get(documentId);
-  if (!entry) return null;
+  if (!entry) return undefined;
   if (projectId !== undefined && entry.projectId !== undefined && entry.projectId !== projectId) {
-    return null;
+    return undefined;
   }
-  return entry.bytes;
+  return entry;
+}
+
+function pendingMatchesDocument(entry: PendingExcerpt, document: DocumentRef): boolean {
+  if (!entry.sha256 || !document.sha256) return true;
+  return entry.sha256 === document.sha256.toLowerCase();
+}
+
+export function pendingExcerptBytes(documentId: string, projectId?: string): Uint8Array | null {
+  return pendingEntry(documentId, projectId)?.bytes ?? null;
+}
+
+export function snapshotPendingExcerpts(): PendingExcerptSnapshot[] {
+  return [...pending].map(([documentId, entry]) => ({
+    documentId,
+    bytes: entry.bytes.slice(),
+    ...(entry.projectId ? { projectId: entry.projectId } : {}),
+    ...(entry.sha256 ? { sha256: entry.sha256 } : {}),
+  }));
+}
+
+export function restorePendingExcerpts(snapshots: readonly PendingExcerptSnapshot[]): void {
+  pending.clear();
+  for (const snapshot of snapshots) {
+    pending.set(snapshot.documentId, {
+      bytes: snapshot.bytes.slice(),
+      ...(snapshot.projectId ? { projectId: snapshot.projectId } : {}),
+      ...(snapshot.sha256 ? { sha256: snapshot.sha256 } : {}),
+    });
+  }
 }
 
 export function clearPendingExcerpt(documentId: string): void {
@@ -47,6 +87,12 @@ export function clearPendingExcerpt(documentId: string): void {
 
 export function clearAllPendingExcerpts(): void {
   pending.clear();
+}
+
+/** Clears pending/embedded excerpt bytes when a document gets a new source. */
+export function clearDocumentExcerpt(document: DocumentRef): void {
+  delete document.embeddedPdf;
+  clearPendingExcerpt(document.id);
 }
 
 /**
@@ -61,24 +107,23 @@ export function retainPendingExcerpts(project: Project | null): void {
   }
   const keep = new Set<string>();
   for (const document of project.documents) {
-    if (document.kind === "pdf" && !document.path && !document.relativePath) {
-      keep.add(document.id);
-    }
+    if (document.kind !== "pdf" || document.path || document.relativePath) continue;
+    const entry = pending.get(document.id);
+    if (!entry) continue;
+    if (entry.projectId !== undefined && entry.projectId !== project.id) continue;
+    if (!pendingMatchesDocument(entry, document)) continue;
+    keep.add(document.id);
   }
-  for (const [id, entry] of [...pending]) {
-    if (!keep.has(id)) {
-      pending.delete(id);
-      continue;
-    }
-    if (entry.projectId !== undefined && entry.projectId !== project.id) pending.delete(id);
+  for (const id of [...pending.keys()]) {
+    if (!keep.has(id)) pending.delete(id);
   }
 }
 
-/** Decodes embedded derived excerpt bytes for a PDF document, if present and valid. */
+/** Decodes embedded derived excerpt bytes for a pathless PDF document. */
 export function embeddedExcerptBytes(document: DocumentRef): Uint8Array | null {
-  if (document.kind !== "pdf" || !document.embeddedPdf) return null;
+  if (!isPendingPdfExcerpt(document)) return null;
   try {
-    const bytes = base64ToBytes(document.embeddedPdf);
+    const bytes = base64ToBytes(document.embeddedPdf!);
     return bytes.byteLength ? bytes : null;
   } catch {
     return null;
@@ -86,12 +131,14 @@ export function embeddedExcerptBytes(document: DocumentRef): Uint8Array | null {
 }
 
 /**
- * Bytes for a pending or embedded derived excerpt PDF. Pending bytes win over
- * embedded ones, but another project's pending bytes never bind.
+ * Bytes for a pending or embedded derived excerpt PDF. Only a PDF document
+ * without a source/materialized path can use pending bytes; pending bytes win
+ * over embedded ones, and another project's bytes never bind.
  */
 export function excerptDocumentBytes(document: DocumentRef, projectId?: string): Uint8Array | null {
-  const pendingBytes = pendingExcerptBytes(document.id, projectId);
-  if (pendingBytes?.byteLength) return pendingBytes;
+  if (document.kind !== "pdf" || document.path || document.relativePath) return null;
+  const entry = pendingEntry(document.id, projectId);
+  if (entry?.bytes.byteLength && pendingMatchesDocument(entry, document)) return entry.bytes;
   return embeddedExcerptBytes(document);
 }
 
@@ -192,16 +239,33 @@ export async function persistExcerptDocument(
     await writeExcerptToProject({ project, projectPath, document, bytes, sha256: hash });
     return;
   }
-  storePendingExcerpt(document.id, bytes, project.id);
+  storePendingExcerpt(document.id, bytes, project.id, hash);
   document.embeddedPdf = bytesToBase64(bytes);
+}
+
+async function verifiedExcerptBytes(
+  document: DocumentRef,
+  projectId: string,
+): Promise<{ bytes: Uint8Array; hash: string } | null> {
+  const bytes = excerptDocumentBytes(document, projectId);
+  if (!bytes) return null;
+  const hash = (await sha256Hex(bytes)).toLowerCase();
+  if (document.sha256 && document.sha256.toLowerCase() !== hash) return null;
+  return { bytes, hash };
+}
+
+function discardStaleExcerpt(document: DocumentRef, clearPending: boolean): void {
+  delete document.embeddedPdf;
+  if (clearPending) clearPendingExcerpt(document.id);
 }
 
 /**
  * Materializes pending or embedded excerpt PDFs before a project is serialized.
  * On desktop with a project folder each derived PDF is written and cleared from
  * the JSON; without a folder (browser or unsaved desktop) pending bytes are
- * embedded so a download or recovery snapshot stays lossless. A failed write
- * rejects so the save reports failure instead of producing a lossy project.
+ * embedded so a download or recovery snapshot stays lossless. Stale embedded
+ * bytes beside a source path are discarded, and a failed write rejects so the
+ * save reports failure instead of producing a lossy project.
  */
 export async function materializeProjectExcerpts(
   project: Project,
@@ -210,13 +274,20 @@ export async function materializeProjectExcerpts(
   let written = 0;
   for (const document of project.documents) {
     if (document.kind !== "pdf") continue;
-    const bytes = excerptDocumentBytes(document, project.id);
-    if (!bytes) continue;
+    if (document.embeddedPdf && (document.path || document.relativePath)) {
+      discardStaleExcerpt(document, true);
+      continue;
+    }
+    const resolved = await verifiedExcerptBytes(document, project.id);
+    if (!resolved) {
+      discardStaleExcerpt(document, true);
+      continue;
+    }
+    const { bytes, hash } = resolved;
     if (!isTauri || !projectPath) {
       if (!document.embeddedPdf) document.embeddedPdf = bytesToBase64(bytes);
       continue;
     }
-    const hash = document.sha256 || (await sha256Hex(bytes));
     await writeExcerptToProject({ project, projectPath, document, bytes, sha256: hash });
     written += 1;
   }
@@ -236,10 +307,17 @@ export async function materializeProjectCopyExcerpts(
   let written = 0;
   for (const document of project.documents) {
     if (document.kind !== "pdf") continue;
-    const bytes = excerptDocumentBytes(document, project.id);
-    if (!bytes) continue;
+    if (document.embeddedPdf && (document.path || document.relativePath)) {
+      discardStaleExcerpt(document, false);
+      continue;
+    }
+    const resolved = await verifiedExcerptBytes(document, project.id);
+    if (!resolved) {
+      if (document.embeddedPdf) discardStaleExcerpt(document, false);
+      continue;
+    }
+    const { bytes, hash } = resolved;
     if (isTauri && copyPath) {
-      const hash = document.sha256 || (await sha256Hex(bytes));
       await writeExcerptToProject({
         project,
         projectPath: copyPath,

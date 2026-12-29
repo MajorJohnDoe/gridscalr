@@ -3494,6 +3494,7 @@
   "projectIntegrity.issue.invalidDerivedPdfCache": "A TIF document has an invalid derived-PDF cache marker.",
   "projectIntegrity.issue.derivedPdfCacheStale": "A TIF document's derived-PDF cache does not match its source and is rebuilt.",
   "projectIntegrity.issue.managedSourceMissingRelativePath": "A managed source has no relative path.",
+  "projectIntegrity.issue.embeddedExcerptWithPath": "A PDF document has both a source path and embedded excerpt bytes; the source path wins and the embedded bytes are ignored.",
   "projectIntegrity.issue.invalidOriginalSourceHash": "A managed source has an invalid original checksum.",
   "projectIntegrity.issue.outsideProjectReference": "A document references a drawing outside the project folder.",
   "projectIntegrity.issue.invalidExcludedPage": "A document excludes a page outside its page count.",

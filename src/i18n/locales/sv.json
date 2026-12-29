@@ -3494,6 +3494,7 @@
   "projectIntegrity.issue.invalidDerivedPdfCache": "Ett TIF-dokument har en ogiltig cache-markering för sin härledda PDF.",
   "projectIntegrity.issue.derivedPdfCacheStale": "Cache-markeringen för ett TIF-dokuments härledda PDF matchar inte källan och byggs om.",
   "projectIntegrity.issue.managedSourceMissingRelativePath": "En hanterad källa saknar relativ sökväg.",
+  "projectIntegrity.issue.embeddedExcerptWithPath": "Ett PDF-dokument har både en källsökväg och inbäddade markeringsbyte; källsökvägen gäller och de inbäddade byten ignoreras.",
   "projectIntegrity.issue.invalidOriginalSourceHash": "En hanterad källa har en ogiltig originalkontrollsumma.",
   "projectIntegrity.issue.outsideProjectReference": "Ett dokument refererar en ritning utanför projektmappen.",
   "projectIntegrity.issue.invalidExcludedPage": "Ett dokument utesluter en sida utanför sitt sidantal.",

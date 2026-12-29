@@ -65,6 +65,7 @@ export { renderSourcePreview } from "./io/preview";
 export type { SourcePreview, SourcePreviewTask } from "./io/preview";
 export {
   clearAllPendingExcerpts,
+  clearDocumentExcerpt,
   clearPendingExcerpt,
   embeddedExcerptBytes,
   excerptDocumentBytes,
@@ -72,12 +73,14 @@ export {
   materializeProjectExcerpts,
   pendingExcerptBytes,
   persistExcerptDocument,
+  restorePendingExcerpts,
   retainPendingExcerpts,
   serializeProjectCopyWithExcerpts,
+  snapshotPendingExcerpts,
   storePendingExcerpt,
   writeExcerptToProject,
 } from "./io/managedStore";
-export type { ExcerptWriteOptions } from "./io/managedStore";
+export type { ExcerptWriteOptions, PendingExcerptSnapshot } from "./io/managedStore";
 export { openExcerptCropDialog } from "./ui/cropDialog";
 export type { CropDialogOptions } from "./ui/cropDialog";
 export { runAddPageExcerpt } from "./controller/addPage";

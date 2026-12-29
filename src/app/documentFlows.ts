@@ -318,6 +318,7 @@ export async function loadProjectData(
       if (documentRef.storage !== "managed") documentRef.relativePath = null;
       documentRef.sizeBytes = bytes.byteLength;
       if (hash) documentRef.sha256 = hash;
+      if (documentRef.path || documentRef.relativePath) delete documentRef.embeddedPdf;
     }
     loaded.push(document);
     loadedById.set(documentRef.id, document);

@@ -16,6 +16,7 @@ import {
   type SourceReplacementResult,
 } from "../features/pageModel";
 import { prepareReplacementDocument, preservesManagedStorage } from "../features/sourceStorage";
+import { clearPendingExcerpt } from "../features/pageExcerpt";
 import { pickDrawing } from "../io/platform";
 import { isTiff } from "../io/tiff";
 import { describeError } from "../io/platformError";
@@ -219,6 +220,9 @@ export async function replaceSourceFlow(
       toast(t("replace.failed"), "warning");
       return;
     }
+    // An in-place replacement reuses the document id; drop any pending excerpt
+    // bytes from the previous source so they can never bind to the new file.
+    if (applied.updatedDocument) clearPendingExcerpt(documentId);
 
     commitSourceReplacement(applied, renderer, documentIndex, proxy, newPageCount);
     host.thumbnails()?.clear();

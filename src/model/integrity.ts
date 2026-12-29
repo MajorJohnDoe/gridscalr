@@ -7,6 +7,7 @@ import { validateSchema29 } from "./schema29Integrity";
 import { validateSchema30 } from "./schema30Integrity";
 import { validateSchema31 } from "./schema31Integrity";
 import { validateSchema34 } from "./schema34Integrity";
+import { isPendingPdfExcerpt } from "./documentSource";
 import type { ImageAsset, MarkupItem, PageRecord, Project } from "./types";
 
 /**
@@ -204,6 +205,11 @@ export function validateProject(project: Project): ProjectIssue[] {
     if (document.originalSha256 !== undefined && !SHA256_PATTERN.test(document.originalSha256)) {
       issues.push(
         issue("warning", "invalidOriginalSourceHash", { kind: "document", id: document.id }),
+      );
+    }
+    if (document.kind === "pdf" && document.embeddedPdf && !isPendingPdfExcerpt(document)) {
+      issues.push(
+        issue("warning", "embeddedExcerptWithPath", { kind: "document", id: document.id }),
       );
     }
     if (document.kind === "tiff") {

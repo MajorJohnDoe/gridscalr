@@ -128,6 +128,12 @@ describe("restore link plan", () => {
     ).toBe(false);
     expect(
       documentNeedsSource(
+        projectWith({ path: null, relativePath: null, embeddedPdf: "AA==" }).documents[0],
+      ),
+    ).toBe(false);
+    expect(documentNeedsSource(projectWith({ embeddedPdf: "AA==" }).documents[0])).toBe(true);
+    expect(
+      documentNeedsSource(
         projectWith({ copiedFrom: { documentId: "doc_source", page: 1 } }).documents[0],
       ),
     ).toBe(false);
@@ -155,6 +161,7 @@ describe("applying a restore link plan", () => {
       storage: "managed",
       originalPath: "/old/place/drawings/Plan.pdf",
       originalSha256: "abc",
+      embeddedPdf: "AA==",
     });
     applyRestoreRelink(project.documents[0], "/new/place/Recovered.pdf", "Recovered.pdf");
     expect(project.documents[0]).toMatchObject({
@@ -165,5 +172,6 @@ describe("applying a restore link plan", () => {
       originalPath: undefined,
       originalSha256: undefined,
     });
+    expect(project.documents[0].embeddedPdf).toBeUndefined();
   });
 });
