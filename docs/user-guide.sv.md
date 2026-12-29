@@ -2555,8 +2555,17 @@ sidan öppnas.
   `Shift`-klick markerar intervallet mellan det senast klickade objektet
   och det aktuella, så att Egenskaper och högerklicksmenyn kan redigera
   flera objekt på en gång.
+- Dra en objektrad till en annan lagerrad av samma slag för att flytta
+  objektet dit, till exempel mellan två mätlager. Ett giltigt mål markeras och
+  visar **Flytta hit**; ett ritlager eller låst lager avvisar släppet och
+  anger varför, och ett dolt mål märks **Flytta till dolt lager**. Låsta objekt
+  kan inte dras, `Esc` avbryter en dragning, och flytten är ett ångrasteg som
+  behåller objektets ID, sida, geometri, kategori, rum och anpassade fält. Det
+  flyttade objektet markeras och dess nya lager öppnas.
 - `Shift+F10` eller menyatangenten öppnar lagermenyn från den fokuserade
-  raden. `Enter` eller `Space` gör det fokuserade lagret till mållager.
+  lagerraden, eller objektmenyn (inklusive **Flytta till lager**) från en
+  fokuserad objektrad. `Enter` eller `Space` gör det fokuserade lagret till
+  mållager.
 - Sidor, Lager och Markeringar delar samma fokus-, urvals-, drag- och
   tangentbordskonventioner. Den delade modellen beskrivs i
   **Kortkommandon** och **Arkitektur**.
@@ -2567,8 +2576,8 @@ sidan öppnas.
   ritlager på den aktuella sidan, och **+** i mätlageravsnittet för att lägga
   till ett mätlager. Knappen **papperskorgen** bredvid tar bort de markerade
   lagren, inklusive en hel flermarkering.
-- Flytta det markerade objektet till ett annat lager från Egenskaper eller
-  högerklicksmenyn.
+- Flytta det markerade objektet till ett annat lager från Egenskaper,
+  objektmenyn eller genom att dra dess rad i Lagerpanelen till mållagret.
 
 ![Sidorelaterade mätlager expanderade med den aktuella sidans areor, längder och antal](screenshots/layers.png)
 

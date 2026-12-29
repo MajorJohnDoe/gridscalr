@@ -135,6 +135,13 @@ och flyttning är vardera ett ångrasteg. Sökfältet avgränsar listan utan att
 ändra ordningen; en filtrerad dragning behåller lagren den inte visade på deras
 befintliga platser, och en sökning öppnar förfadersvägen för varje träff.
 
+Att dra en objektrad till en lagerrad av samma slag flyttar objektet dit som
+ett ångrasteg. Ett giltigt mål markeras och visar **Flytta hit**, medan ett
+ritlager eller låst lager avvisar släppet och anger orsaken; ett dolt mål
+märks som dolt. Låsta objekt kan inte dras och `Esc` avbryter. Objektmenyns
+undermeny **Flytta till lager** (`Shift+F10` eller menyknappen på objektraden)
+är tangentbordsvägen.
+
 ## Panelen Markeringar
 
 | Åtgärd                                          | Kortkommando |

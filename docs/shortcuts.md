@@ -128,6 +128,13 @@ search field narrows the list without changing the order; a filtered drag keeps
 the layers it did not show in their existing slots, and a search opens the
 ancestor path of every hit.
 
+Dragging an item row onto a layer row of the same kind moves the item there as
+one undo step. A valid target highlights and labels **Move here**, while a
+drawing layer or locked layer refuses the drop and states the reason; a hidden
+target is labelled as hidden. Locked items cannot be dragged and `Esc` cancels.
+The item menu's **Move to layer** submenu (`Shift+F10` or the Menu key on the
+item row) is the keyboard route.
+
 ## Markups panel
 
 | Action | Shortcut |
