@@ -323,7 +323,7 @@ describe("Layers item pointer drag", () => {
     const ref = { layerId: source.id, itemId: "item_measure" };
     expect(store.isSelected(ref)).toBe(false);
     row.focus();
-    row.getBoundingClientRect = () => rect(120, 20, 220, 30);
+    row.getBoundingClientRect = () => (row.isConnected ? rect(120, 20, 220, 30) : rect(0, 0, 0, 0));
 
     row.dispatchEvent(new KeyboardEvent("keydown", { ...init, bubbles: true, cancelable: true }));
 
@@ -331,6 +331,8 @@ describe("Layers item pointer drag", () => {
     expect(popover).not.toBeNull();
     expect(popover?.style.left).toBe("46px");
     expect(popover?.style.top).toBe("152px");
+    expect(popover?.style.left).not.toBe("26px");
+    expect(popover?.style.top).not.toBe("8px");
     expect(row.isConnected).toBe(false);
     expect(store.ui.selection).toEqual([ref]);
   });
