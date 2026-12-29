@@ -3,8 +3,9 @@ import { pageIdAt } from "../../model/pages";
 import type { SelectionRef } from "../../model/types";
 import { store, type ChangeReason, type ToolId } from "../../state/store";
 import { THEME_CHANGED_EVENT } from "../../theme/theme";
-import { toast } from "../../ui/toast";
+import { clearToasts, toast } from "../../ui/toast";
 import { invalidateSpaceLinkFlowCanvases, setSpaceLinkFlowCanvasSource } from "./canvas";
+import { hostRestore, hostSuspend, type SpaceLinkFlowRestoreOutcome } from "./host";
 import { installSpaceLinkFlowKeyboard } from "./keyboard";
 import {
   applySpaceLinkFlow,
@@ -30,17 +31,6 @@ import {
  * the one conditional mutation and restores the workspace on confirm/cancel.
  */
 
-export interface SpaceLinkFlowRestoreOutcome {
-  cancelled: boolean;
-  spaceId: string;
-  mode: SpaceLinkFlowMode;
-}
-
-export interface SpaceLinkFlowHost {
-  suspendWorkspace?: () => void;
-  restoreWorkspace?: (outcome: SpaceLinkFlowRestoreOutcome) => void;
-}
-
 interface FlowNotice {
   tone: "info" | "warning";
   text: () => string;
@@ -61,24 +51,11 @@ interface ActiveFlow {
   confirming: boolean;
 }
 
-let host: SpaceLinkFlowHost = {};
 let active: ActiveFlow | null = null;
 let enforcingSelectTool = false;
 
-export function configureSpaceLinkFlowHost(next: SpaceLinkFlowHost): void {
-  host = { ...next };
-}
-
 export function isSpaceLinkFlowActive(): boolean {
   return active !== null;
-}
-
-function hostSuspend(): void {
-  host.suspendWorkspace?.();
-}
-
-function hostRestore(outcome: SpaceLinkFlowRestoreOutcome): void {
-  host.restoreWorkspace?.(outcome);
 }
 
 function update(): void {
@@ -117,6 +94,18 @@ function setNotice(tone: "info" | "warning", text: () => string): void {
 function noteToolLocked(): void {
   if (!active) return;
   setNotice("warning", () => t("spaceLinkFlow.notice.toolLocked"));
+}
+
+function noteToolChestLocked(): void {
+  if (!active) return;
+  setNotice("warning", () => t("spaceLinkFlow.notice.toolChestLocked"));
+}
+
+/** Rejects Tool Chest entry/placement during the flow and shows the panel notice. */
+export function rejectSpaceLinkFlowToolChest(): boolean {
+  if (!active) return false;
+  noteToolChestLocked();
+  return true;
 }
 
 function onLanguageChange(): void {
@@ -341,10 +330,14 @@ export function startSpaceLinkFlow(spaceId: string, mode: SpaceLinkFlowMode): bo
     confirming: false,
   };
   active = flow;
+  clearToasts();
   hostSuspend();
-  if (store.ui.activeTool !== "select") store.setTool("select");
+  store.setTool("select");
   document.body.classList.add("space-link-flow-active");
-  flow.disposeToolRail = installSpaceLinkFlowToolRailLock(noteToolLocked);
+  flow.disposeToolRail = installSpaceLinkFlowToolRailLock({
+    onToolBlocked: noteToolLocked,
+    onToolChestBlocked: noteToolChestLocked,
+  });
   flow.disposeKeyboard = installSpaceLinkFlowKeyboard({
     isInsidePanel: (target) =>
       target instanceof Element && Boolean(target.closest(".space-link-flow-panel")),

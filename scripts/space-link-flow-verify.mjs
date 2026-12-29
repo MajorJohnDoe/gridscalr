@@ -2,9 +2,11 @@ import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import {
+  closeTakeoffWorkspace,
   launchBrowser,
   openDemoProject,
   openSpacesRegister,
+  seedToolChest,
   setLanguage,
   settlePage,
   startVite,
@@ -15,12 +17,21 @@ import {
   canvasClick,
   ensureTree,
   openFlow,
-  runTouchScenario,
   seed,
   selectedIds,
   setTheme,
   workspaceOpen,
 } from "./space-link-flow-verify-helpers.mjs";
+import {
+  verifyCanonicalPanelState,
+  verifyDesktopHint,
+  verifySpacePan,
+  verifyToastStacking,
+  verifyToolChestLocked,
+  verifyToolChestUnlocked,
+} from "./space-link-flow-verify-interactions.mjs";
+import { verifyKeyboardFlows } from "./space-link-flow-verify-keyboard.mjs";
+import { runTouchScenario } from "./space-link-flow-verify-touch.mjs";
 
 const OUT = resolve(".planning/ui-review-755");
 
@@ -41,6 +52,7 @@ try {
   page.on("pageerror", (error) => errors.push(error.message));
   await openDemoProject(page, { base: vite.base });
   report.seeded = await seed(page);
+  await seedToolChest(page);
   await settlePage(page);
   await page.evaluate(() => window.__gridscalr.store.setTool("area"));
   await page.evaluate(() =>
@@ -58,78 +70,10 @@ try {
   const rail = await ensureTree(page, workspace);
 
   // Keyboard-only open, candidate arrows/Space, Tab and Enter confirm, then undo.
-  const kitchenLink = rail.locator('[data-space-id="space_verify_kitchen"] .space-link-action');
-  await kitchenLink.focus();
-  await page.keyboard.press("Enter");
-  let panel = page.locator(".space-link-flow-panel");
-  await panel.waitFor({ state: "visible" });
-  assert.equal(
-    await page.evaluate(() => Boolean(document.activeElement?.closest(".space-link-flow-panel"))),
-    true,
-  );
-  let selectedKeyboard = 0;
-  let confirmedKeyboard = false;
-  for (let step = 0; step < 90 && !confirmedKeyboard; step += 1) {
-    const active = await page.evaluate(() => ({
-      candidate: document.activeElement?.dataset?.spaceLinkCandidate ?? null,
-      confirm:
-        document.activeElement?.classList?.contains("space-link-flow-confirm") &&
-        !document.activeElement.disabled,
-    }));
-    if (active.candidate && selectedKeyboard < 2) {
-      await page.keyboard.press("Space");
-      selectedKeyboard += 1;
-      if (selectedKeyboard === 1) await page.keyboard.press("ArrowDown");
-    } else if (active.confirm) {
-      await page.keyboard.press("Enter");
-      confirmedKeyboard = true;
-    } else {
-      await page.keyboard.press("Tab");
-    }
-  }
-  assert.equal(confirmedKeyboard, true, "keyboard-only flow should reach and activate confirm");
-  await workspaceOpen(page, workspace);
-  assert.equal(
-    await workspace.locator('[data-space-id="space_verify_kitchen"]').getAttribute("aria-selected"),
-    "true",
-  );
-  const keyboardRevision = await page.evaluate(() => window.__gridscalr.store.revision);
-  await page.evaluate(() => window.__gridscalr.store.undo());
-  await page.waitForTimeout(140);
-  assert.deepEqual(await selectedIds(page, ["item_floor_living", "item_verify_already"]), baseline);
-  report.keyboardOnly = { selectedKeyboard, confirmed: true, undoRevision: keyboardRevision };
-
-  // Keyboard cancel returns focus to the originating row and changes nothing.
-  const beforeCancelRevision = await page.evaluate(() => window.__gridscalr.store.revision);
-  await rail.locator('[data-space-id="space_verify_kitchen"] .space-link-action').focus();
-  await page.keyboard.press("Enter");
-  await panel.waitFor({ state: "visible" });
-  for (let step = 0; step < 30; step += 1) {
-    if (await page.evaluate(() => Boolean(document.activeElement?.dataset?.spaceLinkCandidate))) {
-      break;
-    }
-    await page.keyboard.press("Tab");
-  }
-  await page.keyboard.press("Space");
-  await page.keyboard.press("Escape");
-  await workspaceOpen(page, workspace);
-  assert.equal(await page.evaluate(() => window.__gridscalr.store.revision), beforeCancelRevision);
-  assert.equal(
-    await page.evaluate(
-      () => document.activeElement?.closest('[data-space-id="space_verify_kitchen"]') !== null,
-    ),
-    true,
-    "Escape should restore focus to the originating row",
-  );
-  assert.equal(
-    await workspace.locator('[data-space-id="space_verify_kitchen"]').getAttribute("aria-selected"),
-    "true",
-    "Escape should return to Utrymmen with the target space selected",
-  );
-  report.keyboardCancel = { focusRestored: true, unchanged: true, targetSelected: true };
+  Object.assign(report, await verifyKeyboardFlows(page, workspace, rail, baseline));
 
   // Link flow with top menu/editable/tool guard, canvas click, warnings, drag and narrow/themes.
-  panel = await openFlow(page, rail, "space_verify_kitchen", "link");
+  let panel = await openFlow(page, rail, "space_verify_kitchen", "link");
   await page.locator('.menu-trigger[data-menu="file"]').click();
   await page.locator(".menu-root").waitFor({ state: "visible" });
   await page.keyboard.press("Escape");
@@ -160,6 +104,9 @@ try {
     /Drawing tools are unavailable/,
   );
   report.toolLock = { disabled: true, noticeShown: true };
+  report.hint = await verifyDesktopHint(page, panel);
+  report.spacePan = await verifySpacePan(page, panel);
+  report.toolChestLock = await verifyToolChestLocked(page, panel);
 
   await canvasClick(page, "item_floor_living");
   assert.equal(
@@ -206,8 +153,27 @@ try {
     order.indexOf("item_verify_many_17") < order.indexOf("item_verify_locked"),
     "eligible candidates should sort before unavailable rows",
   );
-  await panel.locator(".space-link-flow-selected-row .space-link-flow-remove").last().click();
+  const removeButtons = panel.locator(".space-link-flow-selected-row .space-link-flow-remove");
+  const removedLabel = await removeButtons.last().getAttribute("aria-label");
+  await removeButtons.last().scrollIntoViewIfNeeded();
+  const removeScroll = await scroll.evaluate((node) => node.scrollTop);
+  await removeButtons.last().click();
   assert.equal(await panel.locator(".space-link-flow-selected-row").count(), 3);
+  const focusAfterRemove = await page.evaluate(
+    () => document.activeElement?.getAttribute("aria-label") ?? null,
+  );
+  const expectedFocus = await panel
+    .locator(".space-link-flow-selected-row .space-link-flow-remove")
+    .last()
+    .getAttribute("aria-label");
+  assert.notEqual(focusAfterRemove, removedLabel);
+  assert.equal(focusAfterRemove, expectedFocus);
+  const removeScrollAfter = await scroll.evaluate((node) => node.scrollTop);
+  assert.ok(
+    Math.abs(removeScrollAfter - removeScroll) <= 1,
+    `removing a selected row should keep scroll (${removeScroll} -> ${removeScrollAfter})`,
+  );
+  report.focusAfterRemove = { focused: focusAfterRemove, scrollUnchanged: true };
   const header = panel.locator(".space-link-flow-header");
   const box = await panel.boundingBox();
   const headerBox = await header.boundingBox();
@@ -237,8 +203,9 @@ try {
 
   await setLanguage(page, "sv");
   assert.match(await panel.locator("#space-link-flow-title").innerText(), /^Länka mätningar till/);
+  assert.match(await panel.locator(".space-link-flow-hint").innerText(), /Ctrl\/Cmd/);
   await setLanguage(page, "en");
-  report.languageSwitch = { relabelled: true };
+  report.languageSwitch = { relabelled: true, hint: true };
 
   await page.setViewportSize({ width: 900, height: 700 });
   await settlePage(page);
@@ -294,7 +261,8 @@ try {
   report.linkConfirm = { oneUndo: true, selectedSpace: "space_verify_kitchen", afterLink };
   await waitForToastsGone(page);
 
-  // Unlink from the now-populated room: cancel then confirm and undo in one step.
+  // Unlink from the now-populated room: enabled panel in both themes, cancel, then confirm/undo.
+  await setTheme(page, "steel");
   const unlinkRev = await page.evaluate(() => window.__gridscalr.store.revision);
   panel = await openFlow(page, rail, "space_verify_kitchen", "unlink");
   await canvasClick(page, "item_floor_living");
@@ -304,6 +272,14 @@ try {
       .getAttribute("aria-pressed"),
     "true",
   );
+  await page.screenshot({ path: resolve(OUT, "verify-unlink-panel-steel.png") });
+  await setTheme(page, "light-green");
+  assert.equal(
+    await panel.isVisible(),
+    true,
+    "closing Preferences must keep the unlink panel open",
+  );
+  await page.screenshot({ path: resolve(OUT, "verify-unlink-panel-light-green.png") });
   await panel.locator(".space-link-flow-cancel").click();
   await workspaceOpen(page, workspace);
   assert.equal(await page.evaluate(() => window.__gridscalr.store.revision), unlinkRev);
@@ -318,11 +294,16 @@ try {
   await page.evaluate(() => window.__gridscalr.store.undo());
   await page.waitForTimeout(160);
   assert.equal((await selectedIds(page, ["item_floor_living"]))[0][1], "space_verify_kitchen");
-  report.unlinkFlow = { cancelUnchanged: true, confirmOneUndo: true };
+  report.unlinkFlow = {
+    cancelUnchanged: true,
+    confirmOneUndo: true,
+    screenshots: ["verify-unlink-panel-steel.png", "verify-unlink-panel-light-green.png"],
+  };
 
   // Empty/no-eligible states: blocked unlink, all-linked page and empty page.
   panel = await openFlow(page, rail, "space_verify_empty", "unlink");
   assert.match(await panel.innerText(), /available to unlink/);
+  report.emptyUnlinkCanonical = await verifyCanonicalPanelState(page, panel, /available to unlink/);
   await page.screenshot({ path: resolve(OUT, "verify-empty-unlink.png") });
   assert.equal(await panel.locator(".space-link-flow-confirm").isDisabled(), true);
   await page.keyboard.press("Escape");
@@ -332,15 +313,26 @@ try {
   await page.evaluate(() => window.__gridscalr.store.setPage(3));
   await page.waitForTimeout(160);
   assert.match(await panel.innerText(), /can be linked/);
+  report.emptyLinkCanonical = await verifyCanonicalPanelState(page, panel, /can be linked/);
   await page.screenshot({ path: resolve(OUT, "verify-empty-link.png") });
   await page.evaluate(() => window.__gridscalr.store.setPage(4));
   await page.waitForTimeout(160);
   assert.match(await panel.innerText(), /No area measurements on this page/);
   assert.equal(await panel.locator(".space-link-flow-confirm").isDisabled(), true);
+  report.emptyPageCanonical = await verifyCanonicalPanelState(
+    page,
+    panel,
+    /No area measurements on this page/,
+  );
   await page.keyboard.press("Escape");
   await workspaceOpen(page, workspace);
   await page.evaluate(() => window.__gridscalr.store.setPage(1));
   report.emptyStates = { unlink: true, allLinked: true, noArea: true };
+
+  report.toastStack = await verifyToastStacking(page, workspace, rail);
+  await closeTakeoffWorkspace(page);
+  await workspace.waitFor({ state: "hidden" });
+  report.toolChestAfter = await verifyToolChestUnlocked(page);
 
   // Coarse touch context at narrow width with the real touch-target controls.
   report.touch = await runTouchScenario(browser, vite.base, OUT);

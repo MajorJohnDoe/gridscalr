@@ -1,10 +1,8 @@
-import assert from "node:assert/strict";
-import { resolve } from "node:path";
-import { openDemoProject, openSpacesRegister, settlePage } from "./ui-harness.mjs";
-
 export const SHOTS = [
   "verify-link-panel-steel.png",
   "verify-link-panel-light-green.png",
+  "verify-unlink-panel-steel.png",
+  "verify-unlink-panel-light-green.png",
   "verify-link-warnings-selected.png",
   "verify-link-narrow-900.png",
   "verify-link-narrow-600.png",
@@ -113,7 +111,7 @@ export async function ensureTree(page, workspace) {
   return rail;
 }
 
-async function canvasPoint(page, itemId) {
+export async function canvasPoint(page, itemId) {
   return page.evaluate((id) => {
     const item = window.__gridscalr.store.project.layers
       .flatMap((layer) => layer.items)
@@ -160,6 +158,18 @@ export async function setTheme(page, theme) {
   await prefs.waitFor({ state: "detached" });
 }
 
+export async function triggerToastViaPreferences(page) {
+  await page.locator('.menu-trigger[data-menu="settings"]').click();
+  await page.getByRole("menuitem", { name: "Preferences…" }).click();
+  const prefs = page.getByRole("dialog", { name: "Preferences" });
+  await prefs.waitFor();
+  await prefs.locator('.d-cat[data-section="workspace"]').click();
+  await prefs.getByRole("button", { name: "Expand both panels" }).click();
+  await page.keyboard.press("Escape");
+  await prefs.waitFor({ state: "detached" });
+  await page.locator(".toast").last().waitFor({ state: "visible" });
+}
+
 export async function selectedIds(page, ids) {
   return page.evaluate(
     (wanted) =>
@@ -169,42 +179,4 @@ export async function selectedIds(page, ids) {
         .map((item) => [item.id, item.spaceId ?? null]),
     ids,
   );
-}
-
-export async function runTouchScenario(browser, base, outDir) {
-  const touchContext = await browser.newContext({
-    viewport: { width: 1280, height: 800 },
-    deviceScaleFactor: 1,
-    hasTouch: true,
-  });
-  const touchPage = await touchContext.newPage();
-  await openDemoProject(touchPage, { base });
-  await seed(touchPage);
-  await settlePage(touchPage);
-  await touchPage.setViewportSize({ width: 600, height: 700 });
-  await settlePage(touchPage);
-  const touchWorkspace = await openSpacesRegister(touchPage);
-  const touchRailToggle = touchWorkspace.locator('[data-tws-layout-toggle="rail"]');
-  if (await touchRailToggle.isVisible()) await touchRailToggle.click();
-  const touchRail = await ensureTree(touchPage, touchWorkspace);
-  assert.equal(await touchPage.evaluate(() => matchMedia("(pointer: coarse)").matches), true);
-  const touchPanel = await openFlow(touchPage, touchRail, "space_verify_kitchen", "link");
-  const touchCandidate = touchPanel.locator(".space-link-flow-candidate:not(:disabled)").first();
-  const touchSize = await touchCandidate.evaluate((node) => {
-    const rect = node.getBoundingClientRect();
-    return { width: rect.width, height: rect.height };
-  });
-  assert.ok(
-    touchSize.height >= 40 && touchSize.width >= 24,
-    `touch candidate ${JSON.stringify(touchSize)}`,
-  );
-  await touchCandidate.click();
-  await touchPage.waitForTimeout(140);
-  const touchBox = await touchPanel.boundingBox();
-  assert.ok(touchBox.width <= 584 + 1, `touch narrow panel width ${touchBox.width}`);
-  await touchPage.screenshot({ path: resolve(outDir, "verify-touch-narrow.png") });
-  await touchPage.keyboard.press("Escape");
-  await touchPanel.waitFor({ state: "detached" });
-  await touchContext.close();
-  return { coarse: true, candidate: touchSize, width: touchBox.width };
 }

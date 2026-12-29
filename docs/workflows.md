@@ -261,9 +261,17 @@ so the drawing stays readable. Already-linked or not-linked measurements,
 locked, hidden and non-area targets are explained, cannot be selected and are
 listed after the selectable ones under **Unavailable on this page**;
 measurements excluded from takeoff or without page scale stay selectable with
-warnings, and stale selections are skipped and reported on confirm. The panel
-footer stays visible while the lists scroll. Drawing tools are locked while the
-flow is open; use `Space`+drag or middle-drag to pan, the wheel or `Ctrl/Cmd +/−` to zoom, and `Page Up`/`Page Down` to change pages. The inspector's **Link
+warnings, and stale selections are skipped and reported on confirm. Empty and
+no-eligible pages show one explanation in the panel body with the next step
+instead of repeating it in the footer. The panel footer stays visible while the
+lists scroll; removing a selected row moves focus to the adjacent remove control
+or its measurement toggle without jumping the list. Drawing tools and the Tool
+Chest are locked while the flow is open; use `Space`+drag, middle-drag or
+two-finger drag to pan, the wheel, pinch or `Ctrl/Cmd +/−` to zoom, and
+`Page Up`/`Page Down` to change pages. The hint follows the pointer (tap and
+two-finger on coarse touch, keyboard shortcuts on desktop); a touch tap selects
+on release and is cancelled by movement or a second finger, while two-finger
+pan/pinch leaves the selection unchanged. The inspector's **Link
 measurement…** picker remains available for single links.
 **Show on drawing** in a room's **•••** menu selects and zooms to its first
 visible linked measurement. Linking the same measurement to another room moves

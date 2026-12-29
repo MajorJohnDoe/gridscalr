@@ -1,29 +1,23 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
-  configureSpaceLinkFlowHost,
-  disposeSpaceLinkFlow,
   isSpaceLinkFlowActive,
   spaceLinkFlowCanvasClick,
   startSpaceLinkFlow,
 } from "../src/features/spaceLinkFlow";
-import {
-  openTakeoffWorkspace,
-  type TakeoffWorkspaceController,
-} from "../src/features/takeoffWorkspace";
 import { currentLocale, setLanguagePreference, t } from "../src/i18n";
 import type { Project } from "../src/model/types";
 import { store } from "../src/state/store";
+import { toast } from "../src/ui/toast";
 import {
-  area,
-  makeWorkspaceProject,
-  mountWorkspace,
-  room,
-  toasts,
-} from "./helpers/takeoffWorkspace";
-
-let mounted: TakeoffWorkspaceController | null = null;
-let host: HTMLElement | null = null;
+  cleanupFlowTest,
+  flowCandidate,
+  flowPanel,
+  flowRowAction,
+  flowSquare,
+  mountFlowSpaces,
+} from "./helpers/spaceLinkFlow";
+import { area, makeWorkspaceProject, room, toasts } from "./helpers/takeoffWorkspace";
 
 function fixture(id = "project_flow_ui") {
   const project = makeWorkspaceProject(id);
@@ -35,51 +29,13 @@ function fixture(id = "project_flow_ui") {
   return { project, kitchen };
 }
 
-function square(offset: number) {
-  return [
-    { x: offset, y: 0 },
-    { x: offset + 100, y: 0 },
-    { x: offset + 100, y: 100 },
-    { x: offset, y: 100 },
-  ];
-}
-
 function mountSpaces(project: Project) {
-  store.setProject(project, null);
-  const workspace = mountWorkspace();
-  host = workspace.host;
-  mounted = workspace.controller;
-  expect(openTakeoffWorkspace({ view: "spaces" })).toBe(true);
-}
-
-function panel(): HTMLElement {
-  const node = document.querySelector<HTMLElement>(".space-link-flow-panel");
-  if (!node) throw new Error("flow panel is not open");
-  return node;
-}
-
-function candidate(id: string): HTMLButtonElement {
-  return panel().querySelector<HTMLButtonElement>(`[data-space-link-candidate="${id}"]`)!;
-}
-
-function rowLink(spaceId: string, mode: "link" | "unlink" = "link"): HTMLButtonElement {
-  return document.querySelector<HTMLButtonElement>(
-    `[data-space-id="${spaceId}"] ${mode === "link" ? ".space-link-action" : ".space-unlink-action"}`,
-  )!;
+  return mountFlowSpaces(project);
 }
 
 afterEach(async () => {
-  disposeSpaceLinkFlow();
-  configureSpaceLinkFlowHost({});
-  mounted?.dispose();
-  mounted = null;
-  host = null;
-  store.closeProject();
-  document.body.classList.remove("space-link-flow-active");
-  for (const child of [...document.body.children]) {
-    if (child.classList.contains("toast-stack")) child.replaceChildren();
-    else child.remove();
-  }
+  vi.restoreAllMocks();
+  cleanupFlowTest();
   if (currentLocale() !== "en") await setLanguagePreference("en");
 });
 
@@ -89,12 +45,21 @@ describe("space link/unlink flow panel UI", () => {
     const locked = area(project, "item_locked", {
       label: "Locked area",
       locked: true,
-      points: square(300),
+      points: flowSquare(300),
     });
-    area(project, "item_slab", { label: "Slab", points: square(0) });
+    area(project, "item_slab", { label: "Slab", points: flowSquare(0) });
     mountSpaces(project);
-    rowLink(kitchen.id).click();
-    const root = panel();
+    toast("Stale notice", "info");
+    expect(document.querySelectorAll(".toast")).toHaveLength(1);
+    flowRowAction(kitchen.id, "link").click();
+    expect(document.querySelectorAll(".toast")).toHaveLength(0);
+    const root = flowPanel();
+    const heading = root.querySelector<HTMLElement>("#space-link-flow-title")!;
+    expect(heading.tagName).toBe("H2");
+    const sectionHeadings = [
+      ...root.querySelectorAll<HTMLElement>(".space-link-flow-section-title"),
+    ];
+    expect(sectionHeadings.map((entry) => entry.tagName)).toEqual(["H3", "H3"]);
     const header = root.querySelector<HTMLElement>(".space-link-flow-header")!;
     expect(header.querySelector(".space-link-flow-grip")).toBeNull();
     expect(header.querySelector(".space-link-flow-mode")).toBeNull();
@@ -127,10 +92,10 @@ describe("space link/unlink flow panel UI", () => {
       "item_slab",
       "item_locked",
     ]);
-    expect(root.querySelector(".space-link-flow-group-title")?.textContent).toBe(
-      t("spaceLinkFlow.unavailableTitle", { count: 1 }),
-    );
-    expect(candidate(locked.id).disabled).toBe(true);
+    const groupHeading = root.querySelector<HTMLElement>(".space-link-flow-group-title");
+    expect(groupHeading?.tagName).toBe("H4");
+    expect(groupHeading?.textContent).toBe(t("spaceLinkFlow.unavailableTitle", { count: 1 }));
+    expect(flowCandidate(locked.id)!.disabled).toBe(true);
     for (const button of candidates) {
       expect(button.querySelector("div, p, ul, ol, li, section")).toBeNull();
       for (const child of button.querySelectorAll("*")) {
@@ -155,12 +120,12 @@ describe("space link/unlink flow panel UI", () => {
     for (let index = 0; index < 26; index += 1) {
       area(project, `item_many_${index}`, {
         label: `Many measurement ${index}`,
-        points: square(index * 110),
+        points: flowSquare(index * 110),
       });
     }
     mountSpaces(project);
-    rowLink(kitchen.id).click();
-    const root = panel();
+    flowRowAction(kitchen.id, "link").click();
+    const root = flowPanel();
     const scroll = root.querySelector<HTMLElement>(".space-link-flow-scroll")!;
     const descriptor = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "scrollIntoView");
     const scrollIntoView = vi.fn();
@@ -171,14 +136,19 @@ describe("space link/unlink flow panel UI", () => {
     });
     try {
       scroll.scrollTop = 180;
-      const last = candidate("item_many_25");
+      const last = flowCandidate("item_many_25")!;
       last.focus();
       last.click();
       expect(scroll.scrollTop).toBe(180);
-      expect(candidate("item_many_25")).not.toBe(last);
-      expect(document.activeElement).toBe(candidate("item_many_25"));
+      expect(flowCandidate("item_many_25")).not.toBe(last);
+      expect(document.activeElement).toBe(flowCandidate("item_many_25"));
       expect(scrollIntoView).toHaveBeenCalledWith({ block: "nearest", inline: "nearest" });
       expect(root.querySelectorAll(".space-link-flow-selected-row")).toHaveLength(1);
+      const remove = root.querySelector<HTMLButtonElement>(".space-link-flow-remove")!;
+      expect(remove.getAttribute("aria-label")).toBe(
+        t("spaceLinkFlow.removeAria", { label: "Many measurement 25" }),
+      );
+      expect(remove.title).toBe(remove.getAttribute("aria-label"));
       expect(root.querySelector(".space-link-flow-actions")).toBeTruthy();
       expect(root.querySelector(".space-link-flow-confirm")?.hasAttribute("disabled")).toBe(false);
     } finally {
@@ -192,12 +162,12 @@ describe("space link/unlink flow panel UI", () => {
     const locked = area(project, "item_locked", {
       label: "Locked area",
       locked: true,
-      points: square(300),
+      points: flowSquare(300),
     });
-    area(project, "item_slab", { label: "Slab", points: square(0) });
+    area(project, "item_slab", { label: "Slab", points: flowSquare(0) });
     mountSpaces(project);
-    rowLink(kitchen.id).click();
-    const root = panel();
+    flowRowAction(kitchen.id, "link").click();
+    const root = flowPanel();
     const title = root.querySelector<HTMLElement>("#space-link-flow-title")!;
     const close = root.querySelector<HTMLButtonElement>(".space-link-flow-close")!;
     const live = root.querySelector<HTMLElement>(".space-link-flow-live")!;
@@ -205,7 +175,7 @@ describe("space link/unlink flow panel UI", () => {
     const cancel = root.querySelector<HTMLButtonElement>(".space-link-flow-cancel")!;
     const instruction = root.querySelector<HTMLElement>(".space-link-flow-instruction")!;
     const hint = root.querySelector<HTMLElement>(".space-link-flow-hint")!;
-    const lockedTextEn = candidate(locked.id).querySelector(
+    const lockedTextEn = flowCandidate(locked.id)!.querySelector(
       ".space-link-flow-row-reason",
     )?.textContent;
     expect(lockedTextEn).toBe(t("spaceLinkFlow.reason.locked"));
@@ -213,7 +183,7 @@ describe("space link/unlink flow panel UI", () => {
     expect(live.textContent).toBe(t("spaceLinkFlow.notice.empty"));
 
     await setLanguagePreference("sv");
-    expect(panel()).toBe(root);
+    expect(flowPanel()).toBe(root);
     expect(title.textContent).toBe(t("spaceLinkFlow.titleLink", { name: "Kitchen" }));
     expect(close.getAttribute("aria-label")).toBe(t("spaceLinkFlow.closeAria"));
     expect(live.textContent).toBe(t("spaceLinkFlow.notice.empty"));
@@ -224,31 +194,83 @@ describe("space link/unlink flow panel UI", () => {
     expect(root.querySelector(".space-link-flow-mode")?.textContent).toBe(
       t("spaceLinkFlow.legendLink"),
     );
-    const lockedTextSv = candidate(locked.id).querySelector(
+    const lockedTextSv = flowCandidate(locked.id)!.querySelector(
       ".space-link-flow-row-reason",
     )?.textContent;
     expect(lockedTextSv).toBe(t("spaceLinkFlow.reason.locked"));
     expect(lockedTextSv).not.toBe(lockedTextEn);
   });
 
+  it("switches between touch and desktop hints on coarse-pointer changes and language relabel", async () => {
+    const { project, kitchen } = fixture();
+    area(project, "item_slab", { label: "Slab", points: flowSquare(0) });
+    mountSpaces(project);
+    const original = Object.getOwnPropertyDescriptor(window, "matchMedia");
+    let coarse = true;
+    const listeners: Array<() => void> = [];
+    const removeSpy = vi.fn();
+    const fireChange = () => {
+      for (const listener of listeners) listener();
+    };
+    const query = {
+      get matches() {
+        return coarse;
+      },
+      media: "(pointer: coarse)",
+      addEventListener: (_type: string, callback: () => void) => {
+        listeners.push(callback);
+      },
+      removeEventListener: removeSpy,
+    } as unknown as MediaQueryList;
+    Object.defineProperty(window, "matchMedia", {
+      configurable: true,
+      writable: true,
+      value: vi.fn(() => query),
+    });
+    try {
+      flowRowAction(kitchen.id, "link").click();
+      const hint = () => flowPanel().querySelector<HTMLElement>(".space-link-flow-hint")!;
+      expect(hint().textContent).toBe(t("spaceLinkFlow.touchHint"));
+      expect(hint().textContent).not.toBe(t("spaceLinkFlow.keyboardHint"));
+      coarse = false;
+      fireChange();
+      expect(hint().textContent).toBe(t("spaceLinkFlow.keyboardHint"));
+      expect(hint().textContent).toMatch(/Ctrl\/Cmd/);
+      await setLanguagePreference("sv");
+      expect(hint().textContent).toBe(t("spaceLinkFlow.keyboardHint"));
+      coarse = true;
+      fireChange();
+      expect(hint().textContent).toBe(t("spaceLinkFlow.touchHint"));
+      expect(hint().textContent).toMatch(/tvåfingersdrag/);
+      flowPanel().querySelector<HTMLButtonElement>(".space-link-flow-cancel")!.click();
+      expect(removeSpy).toHaveBeenCalledWith("change", listeners[0]);
+    } finally {
+      if (original) Object.defineProperty(window, "matchMedia", original);
+      else delete (window as Partial<Window>).matchMedia;
+    }
+  });
+
   it("explains the unlink no-eligible state and closes with X unchanged", () => {
     const { project, kitchen } = fixture();
-    area(project, "item_slab", { label: "Slab", points: square(0) });
-    mountSpaces(project);
+    area(project, "item_slab", { label: "Slab", points: flowSquare(0) });
+    const { host } = mountSpaces(project);
     expect(startSpaceLinkFlow(kitchen.id, "unlink")).toBe(true);
-    expect(panel().querySelector(".space-link-flow-no-eligible")?.textContent).toBe(
-      t("spaceLinkFlow.noEligibleUnlink"),
-    );
-    expect(
-      panel().querySelector(".space-link-flow-confirm")?.classList.contains("is-solid-danger"),
-    ).toBe(true);
-    expect(panel().querySelector(".space-link-flow-confirm-reason")?.textContent).toBe(
-      t("spaceLinkFlow.reason.noEligibleUnlink"),
-    );
-    panel().querySelector<HTMLButtonElement>(".space-link-flow-close")!.click();
+    const root = flowPanel();
+    const bodyReason = root.querySelector<HTMLElement>("#space-link-flow-body-reason");
+    expect(bodyReason?.textContent).toBe(t("spaceLinkFlow.noEligibleUnlink"));
+    expect(root.querySelector(".space-link-flow-no-eligible")).toBe(bodyReason);
+    expect(root.querySelectorAll("#space-link-flow-body-reason")).toHaveLength(1);
+    const footerReason = root.querySelector<HTMLElement>("#space-link-flow-confirm-reason");
+    expect(footerReason?.hidden).toBe(true);
+    expect(footerReason?.textContent).toBe("");
+    const confirm = root.querySelector<HTMLButtonElement>(".space-link-flow-confirm")!;
+    expect(confirm.classList.contains("is-solid-danger")).toBe(true);
+    expect(confirm.disabled).toBe(true);
+    expect(confirm.getAttribute("aria-describedby")).toBe("space-link-flow-body-reason");
+    root.querySelector<HTMLButtonElement>(".space-link-flow-close")!.click();
     expect(isSpaceLinkFlowActive()).toBe(false);
     expect(toasts()).toHaveLength(0);
-    expect(host!.hidden).toBe(false);
+    expect(host.hidden).toBe(false);
     expect(
       document.querySelector(`[data-space-id="${kitchen.id}"]`)?.getAttribute("aria-selected"),
     ).toBe("true");
@@ -256,19 +278,19 @@ describe("space link/unlink flow panel UI", () => {
 
   it("shows the unlink danger confirm and restores the previous tool from the X close", () => {
     const { project, kitchen } = fixture();
-    const linked = area(project, "item_linked", { label: "Linked", points: square(0) });
+    const linked = area(project, "item_linked", { label: "Linked", points: flowSquare(0) });
     linked.spaceId = kitchen.id;
     mountSpaces(project);
     store.setTool("pan");
     const before = { revision: store.revision, json: JSON.stringify(store.project) };
-    rowLink(kitchen.id, "unlink").click();
+    flowRowAction(kitchen.id, "unlink").click();
     expect(
-      panel().querySelector(".space-link-flow-confirm")?.classList.contains("is-solid-danger"),
+      flowPanel().querySelector(".space-link-flow-confirm")?.classList.contains("is-solid-danger"),
     ).toBe(true);
-    expect(panel().querySelector(".space-link-flow-cancel")?.classList.contains("is-ghost")).toBe(
-      true,
-    );
-    panel().querySelector<HTMLButtonElement>(".space-link-flow-close")!.click();
+    expect(
+      flowPanel().querySelector(".space-link-flow-cancel")?.classList.contains("is-ghost"),
+    ).toBe(true);
+    flowPanel().querySelector<HTMLButtonElement>(".space-link-flow-close")!.click();
     expect(isSpaceLinkFlowActive()).toBe(false);
     expect(store.ui.activeTool).toBe("pan");
     expect({ revision: store.revision, json: JSON.stringify(store.project) }).toEqual(before);

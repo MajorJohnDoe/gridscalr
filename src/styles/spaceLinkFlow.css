@@ -299,8 +299,21 @@
   cursor: not-allowed;
 }
 
+body.space-link-flow-active .toolchest-panel {
+  opacity: 0.55;
+}
+
+body.space-link-flow-active .toolchest-panel * {
+  cursor: not-allowed;
+}
+
 body.space-link-flow-active {
   user-select: none;
+}
+
+/* Keep the active flow panel above toasts (panel 1998, dialogs start at 2000). */
+body.space-link-flow-active .toast-stack {
+  z-index: 1997;
 }
 
 @media (max-width: 640px) {
@@ -327,7 +340,7 @@ body.space-link-flow-active {
   .space-link-flow-panel .d-btn,
   .space-link-flow-close.d-iconbtn,
   .space-link-flow-remove.d-iconbtn {
-    min-height: 40px;
+    min-height: 44px;
   }
 
   .space-link-flow-candidate,
@@ -337,6 +350,6 @@ body.space-link-flow-active {
 
   .space-link-flow-close.d-iconbtn,
   .space-link-flow-remove.d-iconbtn {
-    min-width: 40px;
+    min-width: 44px;
   }
 }

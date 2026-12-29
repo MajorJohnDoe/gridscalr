@@ -164,10 +164,37 @@ async function expectFocusInside(page, selector, check) {
 }
 
 async function assertAndAnalyzeSpaceLinkFlow(page, workspace, spacesRail, check) {
+  const label = `${check.themeLabel} ${check.surfaceLabel}`;
   await spacesRail.locator('[data-space-id="space_demo_office"] .space-link-action').click();
   const panel = page.locator(".space-link-flow-panel");
   await panel.waitFor({ state: "visible" });
   await expectFocusInside(page, ".space-link-flow-panel", check);
+  assert.equal(
+    await panel.locator("#space-link-flow-title").evaluate((node) => node.tagName),
+    "H2",
+    `${label}: panel title should be an h2`,
+  );
+  const sectionTags = await panel
+    .locator(".space-link-flow-section-title")
+    .evaluateAll((nodes) => nodes.map((node) => node.tagName));
+  assert.ok(
+    sectionTags.length >= 2 && sectionTags.every((tag) => tag === "H3"),
+    `${label}: list sections should be h3 headings`,
+  );
+  if ((await panel.locator(".space-link-flow-group-title").count()) > 0) {
+    const groupTags = await panel
+      .locator(".space-link-flow-group-title")
+      .evaluateAll((nodes) => nodes.map((node) => node.tagName));
+    assert.ok(
+      groupTags.every((tag) => tag === "H4"),
+      `${label}: unavailable groups should be h4 headings`,
+    );
+  }
+  assert.match(
+    await panel.locator(".space-link-flow-hint").innerText(),
+    /Ctrl\/Cmd/,
+    `${label}: desktop hint should name Ctrl/Cmd zoom`,
+  );
   assert.equal(
     await panel.locator(".space-link-flow-live").getAttribute("role"),
     "status",
@@ -185,7 +212,36 @@ async function assertAndAnalyzeSpaceLinkFlow(page, workspace, spacesRail, check)
     `${check.themeLabel} ${check.surfaceLabel}: close X needs its own accessible name`,
   );
   const enabled = panel.locator(".space-link-flow-candidate:not(:disabled)");
-  if ((await enabled.count()) > 0) await enabled.first().click();
+  if ((await enabled.count()) > 0) {
+    const first = enabled.first();
+    const id = await first.getAttribute("data-space-link-candidate");
+    const candidateName = await first.locator(".space-link-flow-row-title").innerText();
+    await first.click();
+    const selectedRow = panel.locator(".space-link-flow-selected-row").first();
+    assert.equal(
+      await selectedRow.locator("button").count(),
+      1,
+      `${label}: selected row should expose one remove action`,
+    );
+    const remove = selectedRow.locator(".space-link-flow-remove");
+    const removeLabel = await remove.getAttribute("aria-label");
+    assert.ok(
+      removeLabel && removeLabel.includes(candidateName),
+      `${label}: remove control should name the selected measurement`,
+    );
+    assert.equal(
+      await remove.getAttribute("title"),
+      removeLabel,
+      `${label}: remove tooltip should match its accessible name`,
+    );
+    await remove.click();
+    assert.equal(
+      await page.evaluate(() => document.activeElement?.dataset?.spaceLinkCandidate ?? null),
+      id,
+      `${label}: focus after removing a selected row should return to its candidate toggle`,
+    );
+    await panel.locator(`[data-space-link-candidate="${id}"]`).click();
+  }
   await analyze(page, check, ".space-link-flow-panel");
   await page.keyboard.press("Escape");
   await panel.waitFor({ state: "detached" });

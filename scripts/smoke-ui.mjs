@@ -1469,6 +1469,44 @@ try {
     await spacesRail.locator('[data-space-id="space_demo_office"] .space-link-action').click();
     await flowPanel.waitFor({ state: "visible" });
     assert.equal(await spacesWorkspace.isVisible(), false, "flow should minimise the workspace");
+    assert.match(
+      await flowPanel.locator(".space-link-flow-hint").innerText(),
+      /Ctrl\/Cmd/,
+      "desktop flow hint should name Ctrl/Cmd zoom",
+    );
+    const toolChestButton = page.locator("[data-toolchest-btn]");
+    assert.equal(await toolChestButton.getAttribute("aria-disabled"), "true");
+    await toolChestButton.dispatchEvent("click");
+    assert.equal(await page.locator(".toolchest-panel").count(), 0);
+    assert.match(
+      await flowPanel.locator(".space-link-flow-live").innerText(),
+      /Tool Chest tools are unavailable/,
+    );
+    const panBeforeSpace = await page.evaluate(() => ({
+      x: window.__gridscalr.store.ui.panX,
+      y: window.__gridscalr.store.ui.panY,
+    }));
+    await flowPanel.focus();
+    const canvasBox = await page.locator("#canvas-interaction").boundingBox();
+    await page.keyboard.down("Space");
+    await page.mouse.move(canvasBox.x + canvasBox.width / 2, canvasBox.y + canvasBox.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(
+      canvasBox.x + canvasBox.width / 2 + 40,
+      canvasBox.y + canvasBox.height / 2 + 24,
+      { steps: 4 },
+    );
+    await page.mouse.up();
+    await page.keyboard.up("Space");
+    await page.waitForTimeout(120);
+    const panAfterSpace = await page.evaluate(() => ({
+      x: window.__gridscalr.store.ui.panX,
+      y: window.__gridscalr.store.ui.panY,
+    }));
+    assert.ok(
+      panAfterSpace.x !== panBeforeSpace.x || panAfterSpace.y !== panBeforeSpace.y,
+      "Space+drag with the flow panel focused should pan the drawing",
+    );
     const firstFlowPoint = await flowCanvasPoint();
     await page.mouse.click(firstFlowPoint.x, firstFlowPoint.y);
     await page.waitForTimeout(120);
@@ -1478,6 +1516,15 @@ try {
         .getAttribute("aria-pressed"),
       "true",
       "canvas pointer click should select the eligible area measurement",
+    );
+    const flowRemove = flowPanel.locator(".space-link-flow-remove");
+    await flowRemove.focus();
+    await flowRemove.click();
+    assert.equal(await flowPanel.locator(".space-link-flow-selected-row").count(), 0);
+    assert.equal(
+      await page.evaluate(() => document.activeElement?.dataset?.spaceLinkCandidate ?? null),
+      "item_floor_living",
+      "removing the only selected row should focus its candidate toggle",
     );
     await flowPanel.locator(".space-link-flow-cancel").click();
     await flowPanel.waitFor({ state: "detached" });
@@ -1491,6 +1538,11 @@ try {
     );
     assert.equal(await floorSpace(), floorBeforeFlow);
     assert.equal(await page.evaluate(() => window.__gridscalr.store.revision), revisionBeforeFlow);
+    assert.equal(
+      await toolChestButton.getAttribute("aria-disabled"),
+      null,
+      "cancelling the flow should unlock the Tool Chest button",
+    );
 
     const officeLinkAction = spacesRail.locator(
       '[data-space-id="space_demo_office"] .space-link-action',

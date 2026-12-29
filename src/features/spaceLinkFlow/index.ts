@@ -7,15 +7,18 @@
  */
 
 export {
-  configureSpaceLinkFlowHost,
   disposeSpaceLinkFlow,
   cancelActiveSpaceLinkFlow,
   isSpaceLinkFlowActive,
+  rejectSpaceLinkFlowToolChest,
   spaceLinkFlowCanvasClick,
   startSpaceLinkFlow,
+} from "./controller";
+export {
+  configureSpaceLinkFlowHost,
   type SpaceLinkFlowHost,
   type SpaceLinkFlowRestoreOutcome,
-} from "./controller";
+} from "./host";
 export {
   drawSpaceLinkFlowInteraction,
   drawSpaceLinkFlowOverlay,

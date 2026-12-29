@@ -1,5 +1,6 @@
 import type { PointerHost, ToolChestDropRef } from "./PointerHost";
 import { localFromClient } from "./primitives";
+import { isSpaceLinkFlowActive, rejectSpaceLinkFlowToolChest } from "../../features/spaceLinkFlow";
 
 /**
  * Canvas drag-and-drop seam for tiles dragged from the Tool Chest. The
@@ -13,6 +14,10 @@ export function installToolChestDrop(element: HTMLCanvasElement, host: PointerHo
     if (!host.dropToolChest || host.isViewOnly()) return;
     const types = Array.from(event.dataTransfer?.types ?? []);
     if (!types.includes("application/x-gridscalr-tool")) return;
+    if (isSpaceLinkFlowActive()) {
+      if (event.dataTransfer) event.dataTransfer.dropEffect = "none";
+      return;
+    }
     event.preventDefault();
     if (event.dataTransfer) event.dataTransfer.dropEffect = "copy";
   };
@@ -20,6 +25,12 @@ export function installToolChestDrop(element: HTMLCanvasElement, host: PointerHo
     if (!host.dropToolChest || host.isViewOnly()) return;
     const types = Array.from(event.dataTransfer?.types ?? []);
     if (!types.includes("application/x-gridscalr-tool")) return;
+    if (isSpaceLinkFlowActive()) {
+      event.preventDefault();
+      event.stopPropagation();
+      rejectSpaceLinkFlowToolChest();
+      return;
+    }
     const raw = event.dataTransfer?.getData("application/x-gridscalr-tool") ?? "";
     let ref: ToolChestDropRef | null = null;
     if (raw) {

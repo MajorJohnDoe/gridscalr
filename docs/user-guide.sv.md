@@ -1340,19 +1340,29 @@ areamätning, redan kopplade eller inte kopplade till utrymmet) förklaras i
 panelen och på ritningen och listas efter de valbara mätningarna under
 **Inte tillgängliga på sidan**; mätningar utanför mängdning eller utan sidskala
 går fortfarande att välja med varningar, och mätningar som blir ogiltiga före
-bekräftelse hoppas över och rapporteras. Panelen har ett fast huvud och en fast
-sidfot runt en rullningsbar lista; bekräfta och avbryt förblir synliga när
-många mätningar rullas, och panelen kan dras med pekare, penna eller touch och
-kläms till fönstret, även i smala fönster. Medan flödet är öppet är ritverktygen
-låsta med en notis i panelen; använd `Space` + dra eller mittenknappen för att
-panorera, mushjulet eller `Ctrl/Cmd +/−` för att zooma, `Page Up`/`Page Down`
-för sidor samt ångra/gör om eller spara. Esc, Avbryt, stängningskrysset eller
-panelens standardavslut avbryter utan ändringar. Redigerbara fält, toppmenyer,
-dialoger och modala ytor behåller sin egen tangentbordshantering, och ritningens
-vanliga markering påverkas inte. Inspektören till höger erbjuder också **Länka
-mätning…**, som öppnar en dialog med areamätningarna som kan länkas till det
-valda utrymmet, och en avlänkkontroll bredvid varje kopplad mätning. Varje
-länk, flytt och avlänkning är ett ångrasteg.
+bekräftelse hoppas över och rapporteras. Tomma sidor och sidor utan valbara
+mätningar visar en förklaring i panelkroppen med nästa steg (byt sida eller
+avbryt) i stället för att upprepa den i sidfoten. Panelen har ett fast huvud och
+en fast sidfot runt en rullningsbar lista; bekräfta och avbryt förblir synliga
+när många mätningar rullas, och när en vald rad tas bort flyttas fokus till
+nästa eller föregående borttagningskontroll (eller motsvarande mätknapp när
+ingen återstår) utan att listan hoppar. Panelen kan dras med pekare, penna eller
+touch och kläms till fönstret, även i smala fönster. Ledtexten följer
+inmatningen: skrivbordet anger `Space` + dra, mittenknappen, mushjulet och
+`Ctrl/Cmd`-zoom, medan en grov pekskärm anger tryck och tvåfingersdrag/-nyp.
+Medan flödet är öppet är ritverktygen och Verktygslådan låsta med en notis i
+panelen; använd `Space` + dra, mittenknappen eller tvåfingersdrag för att
+panorera, mushjulet, nyp eller `Ctrl/Cmd +/−` för att zooma, `Page Up`/`Page Down`
+för sidor samt ångra/gör om eller spara. På touch väljer ett tryck en yta; ett
+tryck som avbryts av rörelse eller ett andra finger väljer ingenting, och
+tvåfingersdrag/-nyp lämnar markeringen och notisen oförändrade. Esc, Avbryt,
+stängningskrysset eller panelens standardavslut avbryter utan ändringar.
+Redigerbara fält, toppmenyer, dialoger och modala ytor behåller sin egen
+tangentbordshantering, och ritningens vanliga markering påverkas inte.
+Inspektören till höger erbjuder också **Länka mätning…**, som öppnar en dialog
+med areamätningarna som kan länkas till det valda utrymmet, och en
+avlänkkontroll bredvid varje kopplad mätning. Varje länk, flytt och avlänkning
+är ett ångrasteg.
 
 En länk flyttar mätningen in i utrymmet; om du länkar den till ett annat
 utrymme flyttas den igen. Låsta och dolda mätningar kan inte kopplas (eller
