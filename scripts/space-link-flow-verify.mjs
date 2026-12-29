@@ -10,7 +10,6 @@ import {
   setLanguage,
   settlePage,
   startVite,
-  waitForToastsGone,
 } from "./ui-harness.mjs";
 import {
   SHOTS,
@@ -22,8 +21,8 @@ import {
   setTheme,
   workspaceOpen,
 } from "./space-link-flow-verify-helpers.mjs";
+import { verifyEmptyStates } from "./space-link-flow-verify-empty.mjs";
 import {
-  verifyCanonicalPanelState,
   verifyDesktopHint,
   verifySpacePan,
   verifyToastStacking,
@@ -31,7 +30,13 @@ import {
   verifyToolChestUnlocked,
 } from "./space-link-flow-verify-interactions.mjs";
 import { verifyKeyboardFlows } from "./space-link-flow-verify-keyboard.mjs";
+import { verifyPanelGrowthClamp } from "./space-link-flow-verify-panel.mjs";
 import { runTouchScenario } from "./space-link-flow-verify-touch.mjs";
+import {
+  verifyCandidateWarnings,
+  verifyLinkWarningToasts,
+  verifySelectedWarningRows,
+} from "./space-link-flow-verify-warnings.mjs";
 
 const OUT = resolve(".planning/ui-review-755");
 
@@ -116,23 +121,22 @@ try {
     "true",
     "actual canvas click should select an eligible area",
   );
+  report.warnings = await verifyCandidateWarnings(panel);
   const excluded = panel.locator('[data-space-link-candidate="item_verify_excluded"]');
   const noScale = panel.locator('[data-space-link-candidate="item_verify_noscale"]');
-  const hidden = panel.locator('[data-space-link-candidate="item_verify_hidden"]');
-  const locked = panel.locator('[data-space-link-candidate="item_verify_locked"]');
-  const already = panel.locator('[data-space-link-candidate="item_verify_already"]');
-  assert.equal(await hidden.isDisabled(), true);
-  assert.equal(await locked.isDisabled(), true);
-  assert.equal(await already.isDisabled(), true);
-  assert.match(await hidden.innerText(), /Hidden measurements cannot be selected/);
-  assert.match(await locked.innerText(), /Locked measurements cannot be selected/);
-  assert.match(await already.innerText(), /already linked/i);
-  assert.match(await excluded.innerText(), /excluded/i);
-  assert.match(await noScale.innerText(), /scale/i);
   await excluded.click();
   await noScale.click();
-  const many = panel.locator('[data-space-link-candidate="item_verify_many_17"]');
+  assert.equal(await panel.locator(".space-link-flow-selected-row").count(), 3);
+  report.selectedWarnings = await verifySelectedWarningRows(panel);
   const scroll = panel.locator(".space-link-flow-scroll");
+  await scroll.evaluate((node) => {
+    node.scrollTop = 0;
+    node.scrollLeft = 0;
+  });
+  await settlePage(page);
+  const warningsShot = resolve(OUT, "verify-link-warnings-selected.png");
+  await page.screenshot({ path: warningsShot });
+  const many = panel.locator('[data-space-link-candidate="item_verify_many_17"]');
   await scroll.evaluate((node) => {
     node.scrollTop = node.scrollHeight;
   });
@@ -144,8 +148,6 @@ try {
     await page.evaluate(() => document.activeElement?.dataset?.spaceLinkCandidate),
     "item_verify_many_17",
   );
-  const warningsShot = resolve(OUT, "verify-link-warnings-selected.png");
-  await page.screenshot({ path: warningsShot });
   const order = await panel
     .locator(".space-link-flow-candidate")
     .evaluateAll((nodes) => nodes.map((node) => node.dataset.spaceLinkCandidate));
@@ -188,7 +190,11 @@ try {
   await page.mouse.move(box.x + 80, box.y + 18, { steps: 5 });
   await page.mouse.up();
   report.multiSelect = { selected: 4, afterRemove: 3, order, clamped, preservedScroll };
-
+  await scroll.evaluate((node) => {
+    node.scrollTop = 0;
+    node.scrollLeft = 0;
+  });
+  await settlePage(page);
   await page.screenshot({ path: resolve(OUT, "verify-link-panel-steel.png") });
 
   await setTheme(page, "light-green");
@@ -198,6 +204,10 @@ try {
     "closing Preferences with Escape must not close the flow",
   );
   assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), "light-green");
+  await scroll.evaluate((node) => {
+    node.scrollTop = 0;
+  });
+  await settlePage(page);
   await page.screenshot({ path: resolve(OUT, "verify-link-panel-light-green.png") });
   report.themeDialog = { theme: "light-green", flowStayedOpen: true };
 
@@ -208,6 +218,10 @@ try {
   report.languageSwitch = { relabelled: true, hint: true };
 
   await page.setViewportSize({ width: 900, height: 700 });
+  await settlePage(page);
+  await scroll.evaluate((node) => {
+    node.scrollTop = 0;
+  });
   await settlePage(page);
   assert.equal(
     await panel.locator(".space-link-flow-confirm").evaluate((node) => {
@@ -230,12 +244,18 @@ try {
     true,
     "confirm footer stays visible at 600×700",
   );
+  await scroll.evaluate((node) => {
+    node.scrollTop = 0;
+  });
+  await settlePage(page);
   await page.screenshot({ path: resolve(OUT, "verify-link-narrow-600.png") });
   await page.setViewportSize({ width: 1280, height: 800 });
   await settlePage(page);
   report.narrow = { w900FooterVisible: true, w600Width: narrowBox.width };
 
   const preConfirmRevision = await page.evaluate(() => window.__gridscalr.store.revision);
+  const linkedTargets = ["item_floor_living", "item_verify_excluded", "item_verify_noscale"];
+  const beforeLink = await selectedIds(page, linkedTargets);
   await panel.locator(".space-link-flow-confirm").click();
   await workspaceOpen(page, workspace);
   assert.equal(
@@ -246,20 +266,33 @@ try {
     await page.evaluate(() => window.__gridscalr.store.revision),
     preConfirmRevision + 1,
   );
-  const afterLink = await selectedIds(page, [
-    "item_floor_living",
-    "item_verify_excluded",
-    "item_verify_noscale",
-  ]);
+  const afterLink = await selectedIds(page, linkedTargets);
   assert.ok(afterLink.every(([, spaceId]) => spaceId === "space_verify_kitchen"));
   assert.equal((await selectedIds(page, ["item_verify_many_17"]))[0][1], null);
   assert.equal(
     await page.evaluate(() => JSON.stringify(window.__gridscalr.store.ui.selection)),
     ordinarySelection,
   );
+  const warningToasts = await verifyLinkWarningToasts(page);
   await page.screenshot({ path: resolve(OUT, "verify-after-confirm.png") });
-  report.linkConfirm = { oneUndo: true, selectedSpace: "space_verify_kitchen", afterLink };
-  await waitForToastsGone(page);
+  await page.evaluate(() => window.__gridscalr.store.undo());
+  assert.deepEqual(await selectedIds(page, linkedTargets), beforeLink);
+  const undoRevision = await page.evaluate(() => window.__gridscalr.store.revision);
+  await page.evaluate(() => window.__gridscalr.store.redo());
+  assert.deepEqual(await selectedIds(page, linkedTargets), afterLink);
+  const redoRevision = await page.evaluate(() => window.__gridscalr.store.revision);
+  report.linkConfirm = {
+    oneUndo: true,
+    undoRestored: true,
+    redoRestored: true,
+    undoRevision,
+    redoRevision,
+    selectedSpace: "space_verify_kitchen",
+    afterLink,
+    warningToasts,
+  };
+
+  report.panelGrowth = await verifyPanelGrowthClamp(page, workspace, rail, OUT);
 
   // Unlink from the now-populated room: enabled panel in both themes, cancel, then confirm/undo.
   await setTheme(page, "steel");
@@ -272,6 +305,10 @@ try {
       .getAttribute("aria-pressed"),
     "true",
   );
+  await panel.locator(".space-link-flow-scroll").evaluate((node) => {
+    node.scrollTop = 0;
+  });
+  await settlePage(page);
   await page.screenshot({ path: resolve(OUT, "verify-unlink-panel-steel.png") });
   await setTheme(page, "light-green");
   assert.equal(
@@ -279,6 +316,10 @@ try {
     true,
     "closing Preferences must keep the unlink panel open",
   );
+  await panel.locator(".space-link-flow-scroll").evaluate((node) => {
+    node.scrollTop = 0;
+  });
+  await settlePage(page);
   await page.screenshot({ path: resolve(OUT, "verify-unlink-panel-light-green.png") });
   await panel.locator(".space-link-flow-cancel").click();
   await workspaceOpen(page, workspace);
@@ -292,43 +333,19 @@ try {
   assert.equal((await selectedIds(page, ["item_floor_living"]))[0][1], null);
   await page.screenshot({ path: resolve(OUT, "verify-after-unlink.png") });
   await page.evaluate(() => window.__gridscalr.store.undo());
-  await page.waitForTimeout(160);
+  await page.waitForFunction(
+    () =>
+      window.__gridscalr.store.project.layers
+        .flatMap((layer) => layer.items)
+        .find((item) => item.id === "item_floor_living")?.spaceId === "space_verify_kitchen",
+  );
   assert.equal((await selectedIds(page, ["item_floor_living"]))[0][1], "space_verify_kitchen");
   report.unlinkFlow = {
     cancelUnchanged: true,
     confirmOneUndo: true,
     screenshots: ["verify-unlink-panel-steel.png", "verify-unlink-panel-light-green.png"],
   };
-
-  // Empty/no-eligible states: blocked unlink, all-linked page and empty page.
-  panel = await openFlow(page, rail, "space_verify_empty", "unlink");
-  assert.match(await panel.innerText(), /available to unlink/);
-  report.emptyUnlinkCanonical = await verifyCanonicalPanelState(page, panel, /available to unlink/);
-  await page.screenshot({ path: resolve(OUT, "verify-empty-unlink.png") });
-  assert.equal(await panel.locator(".space-link-flow-confirm").isDisabled(), true);
-  await page.keyboard.press("Escape");
-  await workspaceOpen(page, workspace);
-
-  panel = await openFlow(page, rail, "space_verify_full", "link");
-  await page.evaluate(() => window.__gridscalr.store.setPage(3));
-  await page.waitForTimeout(160);
-  assert.match(await panel.innerText(), /can be linked/);
-  report.emptyLinkCanonical = await verifyCanonicalPanelState(page, panel, /can be linked/);
-  await page.screenshot({ path: resolve(OUT, "verify-empty-link.png") });
-  await page.evaluate(() => window.__gridscalr.store.setPage(4));
-  await page.waitForTimeout(160);
-  assert.match(await panel.innerText(), /No area measurements on this page/);
-  assert.equal(await panel.locator(".space-link-flow-confirm").isDisabled(), true);
-  report.emptyPageCanonical = await verifyCanonicalPanelState(
-    page,
-    panel,
-    /No area measurements on this page/,
-  );
-  await page.keyboard.press("Escape");
-  await workspaceOpen(page, workspace);
-  await page.evaluate(() => window.__gridscalr.store.setPage(1));
-  report.emptyStates = { unlink: true, allLinked: true, noArea: true };
-
+  Object.assign(report, await verifyEmptyStates(page, workspace, rail, OUT));
   report.toastStack = await verifyToastStacking(page, workspace, rail);
   await closeTakeoffWorkspace(page);
   await workspace.waitFor({ state: "hidden" });

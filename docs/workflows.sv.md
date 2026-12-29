@@ -508,9 +508,10 @@ mätknapp utan att listan hoppar. Ritverktygen och Verktygslådan är låsta med
 flödet är öppet; använd `Space` + dra, mittenknappen eller tvåfingersdrag för
 att panorera, mushjulet, nyp eller `Ctrl/Cmd +/−` för att zooma och
 `Page Up`/`Page Down` för att byta sida. Ledtexten följer pekaren (tryck och
-tvåfinger på grov touch, tangentbordsgenvägar på skrivbord); ett tryck väljer
-vid släpp och avbryts av rörelse eller ett andra finger, medan tvåfingersdrag
-och -nyp lämnar markeringen oförändrad. Inspektörens väljare **Länka mätning…**
+tvåfinger på grov touch, tangentbordsgenvägar på skrivbord, och på touch
+hänvisar den till Avbryt eller stängningskrysset); ett tryck väljer vid släpp
+och avbryts av rörelse eller ett andra finger, medan tvåfingersdrag och -nyp
+lämnar markeringen oförändrad. Inspektörens väljare **Länka mätning…**
 finns kvar för enstaka länkar. **Visa på ritningen** i ett rums **•••**-meny markerar och
 zoomar till dess första synliga kopplade mätning. Att koppla samma mätning till
 ett annat rum flyttar den. Att ta bort ett rum frågar först, kopplar bort dess

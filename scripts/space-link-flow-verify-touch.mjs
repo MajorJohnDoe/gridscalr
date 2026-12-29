@@ -25,8 +25,19 @@ export async function runTouchScenario(browser, base, outDir) {
   const touchPanel = await openFlow(touchPage, touchRail, "space_demo_warehouse", "unlink");
   await settlePage(touchPage);
   const touchHint = await touchPanel.locator(".space-link-flow-hint").innerText();
-  assert.match(touchHint, /Tap an area to select/);
-  assert.doesNotMatch(touchHint, /Ctrl\/Cmd/);
+  assert.match(touchHint, /Tap measurements to select/);
+  assert.doesNotMatch(touchHint, /Esc|Ctrl\/Cmd/);
+  const touchHintStyle = await touchPanel.locator(".space-link-flow-hint").evaluate((node) => {
+    const style = getComputedStyle(node);
+    return {
+      fontSize: Number.parseFloat(style.fontSize),
+      lineHeight: Number.parseFloat(style.lineHeight),
+      overflow: node.scrollWidth > node.clientWidth + 1,
+    };
+  });
+  assert.ok(touchHintStyle.fontSize >= 11, `coarse hint font ${touchHintStyle.fontSize}px`);
+  assert.ok(touchHintStyle.lineHeight > touchHintStyle.fontSize, "hint line-height must breathe");
+  assert.equal(touchHintStyle.overflow, false, "coarse hint must wrap without overflow");
   const touchSizes = await touchPanel.locator("button").evaluateAll((nodes) =>
     nodes
       .filter((node) => node.getClientRects().length > 0)
@@ -66,7 +77,14 @@ export async function runTouchScenario(browser, base, outDir) {
     `tap target should be inside the canvas: ${JSON.stringify({ measurePoint, canvasBox })}`,
   );
   await touchPage.touchscreen.tap(measurePoint.x, measurePoint.y);
-  await touchPage.waitForTimeout(220);
+  await touchPage.waitForFunction(
+    () =>
+      document
+        .querySelector('[data-space-link-candidate="item_floor_living"]')
+        ?.getAttribute("aria-pressed") === "true",
+    null,
+    { timeout: 2500 },
+  );
   assert.equal(
     await touchPanel
       .locator('[data-space-link-candidate="item_floor_living"]')
@@ -96,10 +114,19 @@ export async function runTouchScenario(browser, base, outDir) {
         y: point.y + step * 10,
       })),
     });
-    await touchPage.waitForTimeout(60);
+    await touchPage.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => resolve())),
+    );
   }
   await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-  await touchPage.waitForTimeout(220);
+  await touchPage.waitForFunction(
+    (startPan) => {
+      const ui = window.__gridscalr.store.ui;
+      return ui.panX !== startPan.panX || ui.panY !== startPan.panY;
+    },
+    { panX: panBefore.panX, panY: panBefore.panY },
+    { timeout: 2500 },
+  );
   const panAfter = await touchPage.evaluate(() => ({
     panX: window.__gridscalr.store.ui.panX,
     panY: window.__gridscalr.store.ui.panY,
@@ -126,8 +153,8 @@ export async function runTouchScenario(browser, base, outDir) {
   await setLanguage(touchPage, "sv");
   await settlePage(touchPage);
   const swedishHint = await touchPanel.locator(".space-link-flow-hint").innerText();
-  assert.match(swedishHint, /Tryck på en yta/);
-  assert.doesNotMatch(swedishHint, /Ctrl\/Cmd/);
+  assert.match(swedishHint, /Tryck på mätningar/);
+  assert.doesNotMatch(swedishHint, /Esc|Ctrl\/Cmd/);
   const svOverflow = await touchPanel.evaluate((node) => ({
     scrollWidth: node.scrollWidth,
     clientWidth: node.clientWidth,
@@ -137,6 +164,52 @@ export async function runTouchScenario(browser, base, outDir) {
     `Swedish touch hint should not overflow: ${JSON.stringify(svOverflow)}`,
   );
   await touchPage.screenshot({ path: resolve(outDir, "verify-touch-narrow.png") });
+
+  // Drag near the bottom, raise a panel notice at narrow width and confirm the
+  // panel stays clamped with a reachable footer in the coarse layout.
+  const touchViewport = touchPage.viewportSize();
+  const touchHeaderBox = await touchPanel.locator(".space-link-flow-header").boundingBox();
+  await touchPage.mouse.move(touchHeaderBox.x + 80, touchHeaderBox.y + 18);
+  await touchPage.mouse.down();
+  await touchPage.mouse.move(touchHeaderBox.x + 80, touchViewport.height - 4, { steps: 5 });
+  await touchPage.mouse.up();
+  await touchPage.locator('.tool-rail [data-tool="pan"]').dispatchEvent("click");
+  await touchPage
+    .locator(".space-link-flow-live")
+    .filter({ hasText: /Ritverktyg är inte tillgängliga/ })
+    .waitFor({ state: "visible" });
+  await settlePage(touchPage);
+  const touchClamp = await touchPanel.evaluate((node) => {
+    const rect = node.getBoundingClientRect();
+    const confirm = node.querySelector(".space-link-flow-confirm");
+    const cancel = node.querySelector(".space-link-flow-cancel");
+    const inside = (box) =>
+      box.left >= 7.5 &&
+      box.top >= 7.5 &&
+      box.right <= innerWidth - 7.5 &&
+      box.bottom <= innerHeight - 7.5;
+    const hit = (element) => {
+      const box = element.getBoundingClientRect();
+      const target = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+      return Boolean(target && (target === element || element.contains(target)));
+    };
+    return {
+      within: inside(rect),
+      footerWithin:
+        inside(confirm.getBoundingClientRect()) && inside(cancel.getBoundingClientRect()),
+      confirmHit: hit(confirm),
+      cancelHit: hit(cancel),
+    };
+  });
+  assert.equal(touchClamp.within, true, "dragged narrow panel should stay inside the viewport");
+  assert.equal(
+    touchClamp.footerWithin,
+    true,
+    "coarse footer actions should stay inside the viewport",
+  );
+  assert.equal(touchClamp.confirmHit, true, "coarse Confirm should stay clickable");
+  assert.equal(touchClamp.cancelHit, true, "coarse Cancel should stay clickable");
+
   await setLanguage(touchPage, "en");
   await touchPage.keyboard.press("Escape");
   await touchPanel.waitFor({ state: "detached" });
@@ -146,6 +219,8 @@ export async function runTouchScenario(browser, base, outDir) {
   return {
     coarse: true,
     hint: "touch",
+    hintFontSize: touchHintStyle.fontSize,
+    hintLineHeight: touchHintStyle.lineHeight,
     buttons: touchSizes.length,
     minButton: {
       width: Math.min(...touchSizes.map((size) => size.width)),
@@ -156,5 +231,7 @@ export async function runTouchScenario(browser, base, outDir) {
     twoFingerPan: true,
     selectionAfterGesture: 1,
     swedishHint: true,
+    noticeClamped: touchClamp.within,
+    footerClickable: touchClamp.confirmHit && touchClamp.cancelHit,
   };
 }

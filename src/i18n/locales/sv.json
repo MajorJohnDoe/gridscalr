@@ -2118,7 +2118,7 @@
   "spaceLinkFlow.dragHint": "Dra för att flytta panelen",
   "spaceLinkFlow.closeAria": "Stäng utan ändringar",
   "spaceLinkFlow.keyboardHint": "Esc avbryter · blanksteg + dra eller mittenknapp panorerar · mushjul eller Ctrl/Cmd +/− zoomar",
-  "spaceLinkFlow.touchHint": "Tryck på en yta för att välja · tvåfingersdrag panorerar eller nypzoomar · Esc avbryter",
+  "spaceLinkFlow.touchHint": "Tryck på mätningar för att välja · tvåfingersdrag för att panorera eller nyp för att zooma · stäng eller avbryt med knapparna",
   "spaceLinkFlow.reason.select": "Välj minst en mätning.",
   "spaceLinkFlow.reason.noArea": "Det finns inga areamätningar på den här sidan.",
   "spaceLinkFlow.reason.noEligibleLink": "Inga areamätningar på den här sidan kan länkas.",

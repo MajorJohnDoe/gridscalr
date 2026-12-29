@@ -223,10 +223,27 @@ describe("space link flow canvas visuals and CSS contract", () => {
     expect(css).toMatch(/\.space-link-flow-hint\s*\{/);
     expect(css).toMatch(/\.space-link-flow-group-title\s*\{/);
     expect(css).toMatch(/\.space-link-flow-panel \.d-btn\.is-solid-danger:hover/);
-    expect(css).toMatch(/body\.space-link-flow-active \.toast-stack\s*\{[^}]*z-index:\s*1997/);
+    expect(css).toMatch(
+      /\.space-link-flow-hint\s*\{[\s\S]*?font-size:\s*12px[\s\S]*?line-height:\s*1\.4/,
+    );
+    expect(css).not.toMatch(/\.toast-stack\s*\{[^}]*z-index:\s*1997/);
+    expect(css).toMatch(
+      /body\.space-link-flow-active\[data-space-link-flow-toast-x="left"\] \.toast-stack\s*\{[^}]*left:\s*16px/,
+    );
+    expect(css).toMatch(
+      /body\.space-link-flow-active\[data-space-link-flow-toast-y="top"\] \.toast-stack\s*\{[^}]*top:\s*16px/,
+    );
+    expect(css).toMatch(
+      /body\.space-link-flow-active \.toast\s*\{[^}]*max-width:\s*min\(380px, var\(--space-link-flow-toast-width/,
+    );
     expect(css).toMatch(/body\.space-link-flow-active \.toolchest-panel\s*\{/);
     expect(css).not.toMatch(/space-link-flow-grip/);
     expect(css).not.toMatch(/space-link-flow-confirm\.is-(?:link|unlink)/);
     expect(css).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(/i);
+    const dialogsCss = readFileSync(
+      resolve(__dirname, "..", "src", "styles", "dialogs.css"),
+      "utf8",
+    );
+    expect(dialogsCss).toMatch(/\.toast-stack\s*\{[\s\S]*?z-index:\s*3000/);
   });
 });

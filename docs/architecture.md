@@ -476,6 +476,8 @@ src/
   features/toolChest/ui/selectionSaveDialog.ts multi-selection save dialog, summary and localized refusals
   canvas/selectionGhostDraft.ts canvas composition and copy-template ghost outline rendering
   styles/toolChestSelections.css selection tile preview, save dialog and inspector action styles
+  styles/spaceLinkFlow.css drawing-side link/unlink panel skeleton, actions, coarse controls and toast lane placement
+  styles/spaceLinkFlowRows.css link/unlink row, flag pill and area pill styles
   features/layerTree/ layer tree view rows, inherited state, drag/keyboard nesting, subtree duplicate and delete plan, page-removal keep rules
   features/spaces/ shared space model, derived room area, links, room-from-text creation and form/read-only builders mounted by the workspace Spaces view
   features/spaces/model/area.ts pure derived area from visible linked area measurements
@@ -487,6 +489,16 @@ src/
   features/spaces/ui/form.ts production space form with typed space-scope custom fields
   features/spaces/ui/row.ts shared space-kind labels for the workspace tree and form
   features/spaces/ui/readOnly.ts, messages.ts, registerActions.ts and suggestion.ts shared view-only, message, action and suggestion-chip helpers
+  features/spaceLinkFlow/index.ts public surface for the drawing-side multi-select link/unlink flow (issue 755)
+  features/spaceLinkFlow/model.ts pure candidate eligibility, flags, hit targeting and one-pass link/unlink apply
+  features/spaceLinkFlow/canvas.ts canvas overlay highlights and invalidation
+  features/spaceLinkFlow/ui.ts movable non-modal panel skeleton, viewport clamping, focus/scroll retention and toast lane placement
+  features/spaceLinkFlow/panelContent.ts legend, selected/candidate lists, keyboard navigation and canonical empty/no-eligible body states
+  features/spaceLinkFlow/rows.ts selected/candidate row builders, mode icons, flag pills, area pills and localized reasons
+  features/spaceLinkFlow/host.ts workspace suspend/restore host hooks
+  features/spaceLinkFlow/controller.ts flow lifecycle, tool/Tool Chest notices, one-undo mutation and workspace restore
+  features/spaceLinkFlow/keyboard.ts panel keyboard ownership, Escape routing and modifier allowlist
+  features/spaceLinkFlow/toolRail.ts tool rail and Tool Chest lock interception with restoration
   features/takeoffTemplates/ template snapshot builder, pure apply plan and execution, factory catalogue, wizard and save-as-template UI (schema 29)
   features/schedules/index.ts public surface for the schedule engine, cards, CSV round-trip and workspace Schedules/dock providers
   features/schedules/layout.ts shared canvas/PDF placed-table layout: fit, rows, cells, rules and background bands
@@ -586,6 +598,7 @@ scripts/make-demo-project.mjs deterministic documentation project
 scripts/make-legacy-fixtures.mjs generator for the schema 1–34 migration corpus
 scripts/ui-harness.mjs shared Playwright server and demo-project helpers
 scripts/smoke-ui.mjs Playwright smoke test for open, measure, help and save
+scripts/space-link-flow-verify.mjs reproducible browser verification harness for the space link/unlink flow (helpers, keyboard, interactions, panel growth and touch modules)
 scripts/canvas-regression.mjs pointer-level canvas gesture regressions
 scripts/benchmark-history.mjs synthetic undo/history benchmark with 2,000+ items
 scripts/benchmark-large-project.mjs reference project benchmark for 150 pages and 15,000 items

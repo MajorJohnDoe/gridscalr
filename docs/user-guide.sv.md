@@ -1348,8 +1348,9 @@ när många mätningar rullas, och när en vald rad tas bort flyttas fokus till
 nästa eller föregående borttagningskontroll (eller motsvarande mätknapp när
 ingen återstår) utan att listan hoppar. Panelen kan dras med pekare, penna eller
 touch och kläms till fönstret, även i smala fönster. Ledtexten följer
-inmatningen: skrivbordet anger `Space` + dra, mittenknappen, mushjulet och
-`Ctrl/Cmd`-zoom, medan en grov pekskärm anger tryck och tvåfingersdrag/-nyp.
+inmatningen: skrivbordet anger Esc, `Space` + dra, mittenknappen, mushjulet och
+`Ctrl/Cmd`-zoom, medan en grov pekskärm anger tryck och tvåfingersdrag/-nyp samt
+hänvisar till Avbryt eller stängningskrysset.
 Medan flödet är öppet är ritverktygen och Verktygslådan låsta med en notis i
 panelen; använd `Space` + dra, mittenknappen eller tvåfingersdrag för att
 panorera, mushjulet, nyp eller `Ctrl/Cmd +/−` för att zooma, `Page Up`/`Page Down`

@@ -39,7 +39,6 @@ export async function verifyKeyboardFlows(page, workspace, rail, baseline) {
   );
   const keyboardRevision = await page.evaluate(() => window.__gridscalr.store.revision);
   await page.evaluate(() => window.__gridscalr.store.undo());
-  await page.waitForTimeout(140);
   assert.deepEqual(await selectedIds(page, ["item_floor_living", "item_verify_already"]), baseline);
 
   const beforeCancelRevision = await page.evaluate(() => window.__gridscalr.store.revision);

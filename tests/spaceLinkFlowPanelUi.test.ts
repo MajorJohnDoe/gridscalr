@@ -232,9 +232,12 @@ describe("space link/unlink flow panel UI", () => {
       const hint = () => flowPanel().querySelector<HTMLElement>(".space-link-flow-hint")!;
       expect(hint().textContent).toBe(t("spaceLinkFlow.touchHint"));
       expect(hint().textContent).not.toBe(t("spaceLinkFlow.keyboardHint"));
+      expect(hint().textContent).toMatch(/Tap measurements to select/);
+      expect(hint().textContent).not.toMatch(/Esc|Ctrl\/Cmd/);
       coarse = false;
       fireChange();
       expect(hint().textContent).toBe(t("spaceLinkFlow.keyboardHint"));
+      expect(hint().textContent).toMatch(/Esc/);
       expect(hint().textContent).toMatch(/Ctrl\/Cmd/);
       await setLanguagePreference("sv");
       expect(hint().textContent).toBe(t("spaceLinkFlow.keyboardHint"));
@@ -242,12 +245,38 @@ describe("space link/unlink flow panel UI", () => {
       fireChange();
       expect(hint().textContent).toBe(t("spaceLinkFlow.touchHint"));
       expect(hint().textContent).toMatch(/tvåfingersdrag/);
+      expect(hint().textContent).not.toMatch(/Esc/);
       flowPanel().querySelector<HTMLButtonElement>(".space-link-flow-cancel")!.click();
       expect(removeSpy).toHaveBeenCalledWith("change", listeners[0]);
     } finally {
       if (original) Object.defineProperty(window, "matchMedia", original);
       else delete (window as Partial<Window>).matchMedia;
     }
+  });
+
+  it("uses plus for link candidates, minus for unlink candidates and check when selected", () => {
+    const { project, kitchen } = fixture();
+    const slab = area(project, "item_slab", { label: "Slab", points: flowSquare(0) });
+    const linked = area(project, "item_linked", { label: "Linked", points: flowSquare(150) });
+    linked.spaceId = kitchen.id;
+    mountSpaces(project);
+    flowRowAction(kitchen.id, "link").click();
+    const rowIcon = (id: string) =>
+      flowCandidate(id)!
+        .querySelector<HTMLElement>(".space-link-flow-row-icon svg path")!
+        .getAttribute("d");
+    expect(rowIcon(slab.id)).toBe("M12 5v14M5 12h14");
+    flowCandidate(slab.id)!.click();
+    expect(rowIcon(slab.id)).toBe("m4 12 5 5L20 6");
+    flowPanel().querySelector<HTMLButtonElement>(".space-link-flow-cancel")!.click();
+
+    flowRowAction(kitchen.id, "unlink").click();
+    expect(flowPanel().dataset.mode).toBe("unlink");
+    for (const id of [linked.id, slab.id]) {
+      expect(rowIcon(id)).toBe("M5 12h14");
+    }
+    flowCandidate(linked.id)!.click();
+    expect(rowIcon(linked.id)).toBe("m4 12 5 5L20 6");
   });
 
   it("explains the unlink no-eligible state and closes with X unchanged", () => {

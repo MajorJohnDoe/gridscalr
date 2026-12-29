@@ -181,8 +181,8 @@
 .space-link-flow-hint {
   margin: 0;
   color: var(--dialog-text-3);
-  font-size: 10.5px;
-  line-height: 1.3;
+  font-size: 12px;
+  line-height: 1.4;
 }
 
 .space-link-flow-scroll {
@@ -311,9 +311,33 @@ body.space-link-flow-active {
   user-select: none;
 }
 
-/* Keep the active flow panel above toasts (panel 1998, dialogs start at 2000). */
-body.space-link-flow-active .toast-stack {
-  z-index: 1997;
+/*
+ * Toasts keep their normal 3000 stacking above dialogs (2000+) and the panel
+ * (1998); while the flow is active they move to the corner opposite the panel
+ * and cap their width to the free side so the footer stays clickable.
+ */
+body.space-link-flow-active[data-space-link-flow-toast-x="left"] .toast-stack {
+  left: 16px;
+  right: auto;
+}
+
+body.space-link-flow-active[data-space-link-flow-toast-x="right"] .toast-stack {
+  left: auto;
+  right: 16px;
+}
+
+body.space-link-flow-active[data-space-link-flow-toast-y="top"] .toast-stack {
+  top: 16px;
+  bottom: auto;
+}
+
+body.space-link-flow-active[data-space-link-flow-toast-y="bottom"] .toast-stack {
+  top: auto;
+  bottom: 40px;
+}
+
+body.space-link-flow-active .toast {
+  max-width: min(380px, var(--space-link-flow-toast-width, 380px));
 }
 
 @media (max-width: 640px) {

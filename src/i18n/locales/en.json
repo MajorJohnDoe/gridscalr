@@ -2118,7 +2118,7 @@
   "spaceLinkFlow.dragHint": "Drag to move the panel",
   "spaceLinkFlow.closeAria": "Close without changes",
   "spaceLinkFlow.keyboardHint": "Esc cancels · Space+drag or middle-drag pans · wheel or Ctrl/Cmd +/− zooms",
-  "spaceLinkFlow.touchHint": "Tap an area to select · two-finger drag pans or pinch-zooms · Esc cancels",
+  "spaceLinkFlow.touchHint": "Tap measurements to select · two-finger drag to pan or pinch to zoom · close or cancel with the buttons",
   "spaceLinkFlow.reason.select": "Select at least one measurement.",
   "spaceLinkFlow.reason.noArea": "There are no area measurements on this page.",
   "spaceLinkFlow.reason.noEligibleLink": "No area measurements on this page can be linked.",

@@ -119,10 +119,33 @@ export function createSpaceLinkFlowPanel(
     panel.style.left = `${Math.round(position.x)}px`;
     panel.style.top = `${Math.round(position.y)}px`;
   };
-  const onResize = () => {
+  const TOAST_MIN_SPACE = 140;
+  const placeToasts = () => {
+    const rect = panel.getBoundingClientRect();
+    const width = rect.width || panel.offsetWidth || 360;
+    const height = rect.height || panel.offsetHeight || 480;
+    const viewportWidth = window.innerWidth;
+    const viewportHeight = window.innerHeight;
+    const freeLeft = Math.max(0, position.x - 8);
+    const freeRight = Math.max(0, viewportWidth - (position.x + width) - 8);
+    const freeAbove = Math.max(0, position.y - 8);
+    const freeBelow = Math.max(0, viewportHeight - (position.y + height) - 8);
+    const horizontal = freeLeft >= freeRight ? "left" : "right";
+    const vertical = freeAbove > freeBelow ? "top" : "bottom";
+    const verticalFits = freeAbove >= TOAST_MIN_SPACE || freeBelow >= TOAST_MIN_SPACE;
+    const horizontalRoom = (horizontal === "left" ? freeLeft : freeRight) - 16;
+    const widthLimit = verticalFits ? 380 : Math.max(160, Math.min(380, horizontalRoom));
+    document.body.dataset.spaceLinkFlowToastX = horizontal;
+    document.body.dataset.spaceLinkFlowToastY = vertical;
+    document.body.style.setProperty("--space-link-flow-toast-width", `${widthLimit}px`);
+  };
+  const layoutPanel = () => {
+    if (!placed) return;
     position = clamp(position);
     applyPosition();
+    placeToasts();
   };
+  const onResize = () => layoutPanel();
   const onDragDown = (event: PointerEvent) => {
     if ((event.target as HTMLElement | null)?.closest("button")) return;
     event.preventDefault();
@@ -133,6 +156,7 @@ export function createSpaceLinkFlowPanel(
     if (!dragOffset) return;
     position = clamp({ x: event.clientX - dragOffset.x, y: event.clientY - dragOffset.y });
     applyPosition();
+    placeToasts();
   };
   const onDragEnd = (event: PointerEvent) => {
     dragOffset = null;
@@ -143,6 +167,9 @@ export function createSpaceLinkFlowPanel(
   header.addEventListener("pointerup", onDragEnd);
   header.addEventListener("pointercancel", onDragEnd);
   window.addEventListener("resize", onResize);
+  const resizeObserver =
+    typeof ResizeObserver === "function" ? new ResizeObserver(() => layoutPanel()) : null;
+  resizeObserver?.observe(panel);
   panel.addEventListener("keydown", (event) => {
     if (event.key === "Escape") return;
     if (event.ctrlKey || event.metaKey) return;
@@ -237,8 +264,8 @@ export function createSpaceLinkFlowPanel(
         x: window.innerWidth - 376,
         y: Math.min(72, Math.max(8, window.innerHeight - 480 - 96)),
       });
-      applyPosition();
     }
+    layoutPanel();
     if (hadFocus) {
       const nodes = [...panel.querySelectorAll<HTMLElement>("[data-flow-focus]")];
       let next = focusKey
@@ -282,6 +309,10 @@ export function createSpaceLinkFlowPanel(
       header.removeEventListener("pointerup", onDragEnd);
       header.removeEventListener("pointercancel", onDragEnd);
       window.removeEventListener("resize", onResize);
+      resizeObserver?.disconnect();
+      delete document.body.dataset.spaceLinkFlowToastX;
+      delete document.body.dataset.spaceLinkFlowToastY;
+      document.body.style.removeProperty("--space-link-flow-toast-width");
       panel.remove();
     },
   };

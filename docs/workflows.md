@@ -269,9 +269,10 @@ or its measurement toggle without jumping the list. Drawing tools and the Tool
 Chest are locked while the flow is open; use `Space`+drag, middle-drag or
 two-finger drag to pan, the wheel, pinch or `Ctrl/Cmd +/−` to zoom, and
 `Page Up`/`Page Down` to change pages. The hint follows the pointer (tap and
-two-finger on coarse touch, keyboard shortcuts on desktop); a touch tap selects
-on release and is cancelled by movement or a second finger, while two-finger
-pan/pinch leaves the selection unchanged. The inspector's **Link
+two-finger on coarse touch, keyboard shortcuts on desktop, with touch pointing
+to Cancel or the close X); a touch tap selects on release and is cancelled by
+movement or a second finger, while two-finger pan/pinch leaves the selection
+unchanged. The inspector's **Link
 measurement…** picker remains available for single links.
 **Show on drawing** in a room's **•••** menu selects and zooms to its first
 visible linked measurement. Linking the same measurement to another room moves

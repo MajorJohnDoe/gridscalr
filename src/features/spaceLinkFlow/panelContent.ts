@@ -130,7 +130,7 @@ export function renderContent(
           ),
         );
       }
-      list.append(buildCandidateRow(candidate, callbacks, flow.targetSpaceId));
+      list.append(buildCandidateRow(candidate, callbacks, flow.targetSpaceId, flow.mode));
     }
     bindCandidateNav(list);
     candidatesSection.append(list);

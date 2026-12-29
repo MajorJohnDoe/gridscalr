@@ -131,6 +131,7 @@ export function buildCandidateRow(
   candidate: SpaceLinkFlowCandidate,
   callbacks: SpaceLinkFlowRowCallbacks,
   targetSpaceId: string,
+  mode: SpaceLinkFlowMode,
 ): HTMLButtonElement {
   const button = el(
     "button",
@@ -142,7 +143,11 @@ export function buildCandidateRow(
   button.dataset.flowFocus = `toggle:${candidate.ref.layerId}:${candidate.ref.itemId}`;
   button.dataset.spaceLinkCandidate = candidate.ref.itemId;
   button.setAttribute("aria-pressed", String(candidate.selected));
-  const iconBox = markSpan("space-link-flow-row-icon", candidate.selected ? "check" : "plus", 15);
+  const iconBox = markSpan(
+    "space-link-flow-row-icon",
+    candidate.selected ? "check" : mode === "link" ? "plus" : "minus",
+    15,
+  );
   const main = el("span", "space-link-flow-row-main");
   main.append(
     el("span", "space-link-flow-row-title", candidate.label),

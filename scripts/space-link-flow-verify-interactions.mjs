@@ -1,11 +1,19 @@
 import assert from "node:assert/strict";
 import { settlePage } from "./ui-harness.mjs";
-import { triggerToastViaPreferences, workspaceOpen } from "./space-link-flow-verify-helpers.mjs";
+import {
+  openPreferencesAndToast,
+  triggerToastViaPreferences,
+  workspaceOpen,
+} from "./space-link-flow-verify-helpers.mjs";
 
 export async function verifyDesktopHint(page, panel) {
   const text = await panel.locator(".space-link-flow-hint").innerText();
+  assert.match(text, /Esc/);
+  assert.match(text, /Space\+drag/);
+  assert.match(text, /middle-drag/);
+  assert.match(text, /wheel/);
   assert.match(text, /Ctrl\/Cmd/);
-  assert.doesNotMatch(text, /Tap an area to select/);
+  assert.doesNotMatch(text, /Tap measurements to select/);
   return { desktop: true, text };
 }
 
@@ -44,7 +52,14 @@ export async function verifySpacePan(page, panel) {
   await page.mouse.move(startX + 48, startY + 32, { steps: 4 });
   await page.mouse.up();
   await page.keyboard.up("Space");
-  await page.waitForTimeout(140);
+  await page.waitForFunction(
+    (start) => {
+      const ui = window.__gridscalr.store.ui;
+      return ui.panX !== start.panX || ui.panY !== start.panY;
+    },
+    { panX: before.panX, panY: before.panY },
+    { timeout: 2500 },
+  );
   const afterRoot = await snapshot();
   assert.notEqual(
     afterRoot.panX,
@@ -65,7 +80,14 @@ export async function verifySpacePan(page, panel) {
   await firstCandidate.focus();
   const panBeforeButton = await snapshot();
   await page.keyboard.press("Space");
-  await page.waitForTimeout(120);
+  await page.waitForFunction(
+    (id) =>
+      document
+        .querySelector(`[data-space-link-candidate="${id}"]`)
+        ?.getAttribute("aria-pressed") === "true",
+    candidateId,
+    { timeout: 2500 },
+  );
   assert.equal(
     await panel
       .locator(`[data-space-link-candidate="${candidateId}"]`)
@@ -78,7 +100,14 @@ export async function verifySpacePan(page, panel) {
   assert.equal(afterButtonOn.panY, panBeforeButton.panY, "Space on a panel button must not pan");
   await panel.locator(`[data-space-link-candidate="${candidateId}"]`).focus();
   await page.keyboard.press("Space");
-  await page.waitForTimeout(120);
+  await page.waitForFunction(
+    (id) =>
+      document
+        .querySelector(`[data-space-link-candidate="${id}"]`)
+        ?.getAttribute("aria-pressed") === "false",
+    candidateId,
+    { timeout: 2500 },
+  );
   assert.equal(
     await panel
       .locator(`[data-space-link-candidate="${candidateId}"]`)
@@ -195,14 +224,46 @@ export async function verifyToastStacking(page, workspace, rail) {
   const viewport = page.viewportSize();
   await page.mouse.move(viewport.width - 80, viewport.height - 28, { steps: 6 });
   await page.mouse.up();
-  await triggerToastViaPreferences(page);
+
+  // A toast raised while a non-modal dialog is open stays visible above it.
+  const prefs = await openPreferencesAndToast(page);
+  const overDialog = await page.evaluate(() => {
+    const stack = document.querySelector(".toast-stack");
+    const toast = document.querySelector(".toast");
+    const dialogLayer = document.querySelector(".dialog-layer");
+    const toastRect = toast.getBoundingClientRect();
+    const hit = document.elementFromPoint(
+      toastRect.x + toastRect.width / 2,
+      toastRect.y + toastRect.height / 2,
+    );
+    return {
+      dialogPresent:
+        Boolean(dialogLayer) && Boolean(dialogLayer.querySelector(".modal, .dlg, [role='dialog']")),
+      toastHit: Boolean(hit && (hit === toast || toast.contains(hit))),
+      stackZ: Number(getComputedStyle(stack).zIndex),
+      dialogZ: dialogLayer ? Number(getComputedStyle(dialogLayer).zIndex) : null,
+    };
+  });
+  assert.equal(overDialog.dialogPresent, true, "Preferences dialog should be open");
+  assert.ok(
+    overDialog.stackZ > overDialog.dialogZ,
+    `toast ${overDialog.stackZ} must stay above dialog ${overDialog.dialogZ}`,
+  );
+  assert.equal(overDialog.toastHit, true, "toast should stay visible above the open dialog");
+  await page.keyboard.press("Escape");
+  await prefs.waitFor({ state: "detached" });
   await settlePage(page);
-  assert.ok((await page.locator(".toast").count()) > 0, "flow toast should be visible");
+
   const layers = await page.evaluate(() => {
     const panelNode = document.querySelector(".space-link-flow-panel");
+    const footer = panelNode.querySelector(".space-link-flow-actions");
     const stack = document.querySelector(".toast-stack");
+    const toast = document.querySelector(".toast");
     const panelRect = panelNode.getBoundingClientRect();
-    const toastRect = document.querySelector(".toast").getBoundingClientRect();
+    const footerRect = footer.getBoundingClientRect();
+    const toastRect = toast.getBoundingClientRect();
+    const overlaps = (a, b) =>
+      a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
     const pointIn = (node) => {
       const rect = node.getBoundingClientRect();
       const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
@@ -211,20 +272,20 @@ export async function verifyToastStacking(page, workspace, rail) {
     return {
       panelZ: Number(getComputedStyle(panelNode).zIndex),
       stackZ: Number(getComputedStyle(stack).zIndex),
-      overlap:
-        panelRect.left < toastRect.right &&
-        panelRect.right > toastRect.left &&
-        panelRect.top < toastRect.bottom &&
-        panelRect.bottom > toastRect.top,
+      overlapsPanel: overlaps(panelRect, toastRect),
+      overlapsFooter: overlaps(footerRect, toastRect),
+      toastVisible: pointIn(toast),
       confirmTop: pointIn(document.querySelector(".space-link-flow-confirm")),
       cancelTop: pointIn(document.querySelector(".space-link-flow-cancel")),
     };
   });
-  assert.ok(layers.overlap, "toast should overlap the dragged panel footer area");
   assert.ok(
-    layers.panelZ > layers.stackZ,
-    `panel ${layers.panelZ} must stay above toast ${layers.stackZ}`,
+    layers.stackZ > layers.panelZ,
+    `toast ${layers.stackZ} must stay above panel ${layers.panelZ}`,
   );
+  assert.equal(layers.toastVisible, true, "flow toast should remain visible");
+  assert.equal(layers.overlapsPanel, false, "toast lane should avoid the dragged panel");
+  assert.equal(layers.overlapsFooter, false, "toast lane should avoid the panel footer");
   assert.equal(layers.confirmTop, true);
   assert.equal(layers.cancelTop, true);
   await panel.locator(".space-link-flow-confirm").click({ trial: true });
@@ -236,7 +297,10 @@ export async function verifyToastStacking(page, workspace, rail) {
     toastPresent: true,
     panelZ: layers.panelZ,
     stackZ: layers.stackZ,
-    overlap: true,
+    dialogZ: overDialog.dialogZ,
+    toastAboveDialog: true,
+    toastVisible: true,
+    footerClear: true,
     confirmClickable: true,
     cancelClickable: true,
   };

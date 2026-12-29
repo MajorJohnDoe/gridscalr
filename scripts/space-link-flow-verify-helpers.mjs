@@ -6,6 +6,7 @@ export const SHOTS = [
   "verify-link-warnings-selected.png",
   "verify-link-narrow-900.png",
   "verify-link-narrow-600.png",
+  "verify-panel-growth-clamp.png",
   "verify-after-confirm.png",
   "verify-after-unlink.png",
   "verify-empty-link.png",
@@ -34,9 +35,7 @@ export async function seed(page) {
     };
     const rect = (x, y, size = 44) => [
       { x, y },
-      { x: x + size, y },
       { x: x + size, y: y + size },
-      { x, y: y + size },
     ];
     const make = (id, label, x, y, extra = {}) => ({
       ...base,
@@ -45,7 +44,9 @@ export async function seed(page) {
       label,
       points: extra.points ?? rect(x, y),
     });
+    const page3Id = project.pages[2]?.id ?? null;
     let page1Areas = 0;
+    let page3Areas = 0;
     store.mutate((live) => {
       const layer = live.layers.find((entry) => entry.kind === "measure");
       layer.items = layer.items.filter((item) => !item.id.startsWith("item_verify_"));
@@ -65,38 +66,51 @@ export async function seed(page) {
         room("space_verify_empty", "Verify no unlink"),
       );
       const extra = [
-        make("item_verify_excluded", "Excluded verify", 90, 310, { excludedFromTakeoff: true }),
-        make("item_verify_noscale", "No scale verify", 150, 310, { scale: undefined }),
-        make("item_verify_locked", "Locked verify", 210, 310, { locked: true }),
-        make("item_verify_hidden", "Hidden verify", 270, 310, { visible: false }),
-        make("item_verify_already", "Already linked verify", 330, 310, {
+        make("item_verify_excluded", "Probe alpha", 90, 310, { excludedFromTakeoff: true }),
+        make("item_verify_noscale", "Probe beta", 150, 310, { scale: null }),
+        make("item_verify_locked", "Probe gamma", 210, 310, { locked: true }),
+        make("item_verify_hidden", "Probe delta", 270, 310, { visible: false }),
+        make("item_verify_already", "Probe epsilon", 330, 310, {
           spaceId: "space_verify_kitchen",
         }),
-        make("item_verify_unlink_locked", "Unlink locked verify", 390, 310, {
+        make("item_verify_unlink_locked", "Probe zeta", 390, 310, {
           locked: true,
           spaceId: "space_verify_empty",
         }),
       ];
+      if (page3Id) {
+        extra.push(
+          make("item_verify_p3_noscale", "Probe theta", 520, 310, {
+            pageId: page3Id,
+            spaceId: "space_verify_full",
+            scale: null,
+          }),
+        );
+      }
       for (let index = 0; index < 18; index += 1) {
         extra.push(
-          make(`item_verify_many_${index}`, `Many verify ${index}`, 1180 + index * 30, 900, {
+          make(`item_verify_many_${index}`, `Probe many ${index}`, 1180 + index * 30, 900, {
             points: rect(1180 + index * 30, 900, 20),
           }),
         );
       }
       layer.items.push(...extra);
-      const noScale = layer.items.find((item) => item.id === "item_verify_noscale");
-      delete noScale.scale;
       const groundYard = live.layers
         .flatMap((entry) => entry.items)
         .find((item) => item.id === "item_ground_yard");
-      if (groundYard) groundYard.spaceId = "space_verify_full";
+      if (groundYard) {
+        groundYard.spaceId = "space_verify_full";
+        groundYard.excludedFromTakeoff = true;
+      }
       page1Areas = layer.items.filter(
         (item) => item.kind === "area" && item.pageId === template.pageId,
       ).length;
+      page3Areas = page3Id
+        ? layer.items.filter((item) => item.kind === "area" && item.pageId === page3Id).length
+        : 0;
     }, "change");
     store.setPage(1);
-    return { revision: store.revision, page1Areas };
+    return { revision: store.revision, page1Areas, page3Areas };
   });
 }
 
@@ -105,7 +119,6 @@ export async function ensureTree(page, workspace) {
   await rail.locator(".tws-space-tree").waitFor({ state: "visible" });
   if ((await rail.locator('[data-space-id="space_verify_kitchen"]').count()) === 0) {
     await rail.locator('[data-tree-toggle="space_demo_floor"]').click();
-    await page.waitForTimeout(120);
   }
   await rail.locator('[data-space-id="space_verify_kitchen"]').waitFor({ state: "visible" });
   return rail;
@@ -131,7 +144,7 @@ export async function canvasPoint(page, itemId) {
 export async function canvasClick(page, itemId) {
   const point = await canvasPoint(page, itemId);
   await page.mouse.click(point.x, point.y);
-  await page.waitForTimeout(140);
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => resolve())));
 }
 
 export async function openFlow(page, rail, spaceId, mode) {
@@ -158,16 +171,21 @@ export async function setTheme(page, theme) {
   await prefs.waitFor({ state: "detached" });
 }
 
-export async function triggerToastViaPreferences(page) {
+export async function openPreferencesAndToast(page) {
   await page.locator('.menu-trigger[data-menu="settings"]').click();
   await page.getByRole("menuitem", { name: "Preferences…" }).click();
   const prefs = page.getByRole("dialog", { name: "Preferences" });
   await prefs.waitFor();
   await prefs.locator('.d-cat[data-section="workspace"]').click();
   await prefs.getByRole("button", { name: "Expand both panels" }).click();
+  await page.locator(".toast").last().waitFor({ state: "visible" });
+  return prefs;
+}
+
+export async function triggerToastViaPreferences(page) {
+  const prefs = await openPreferencesAndToast(page);
   await page.keyboard.press("Escape");
   await prefs.waitFor({ state: "detached" });
-  await page.locator(".toast").last().waitFor({ state: "visible" });
 }
 
 export async function selectedIds(page, ids) {
