@@ -1,0 +1,379 @@
+/*
+ * Drawing-side link/unlink flow (issue 755): movable non-modal panel above
+ * the drawing plus canvas cursor. Semantic tokens only, no palette literals.
+ */
+
+.space-link-flow-panel {
+  position: fixed;
+  width: 360px;
+  max-width: calc(100vw - 16px);
+  max-height: min(76vh, 640px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  color: var(--dialog-text);
+  background: var(--dialog-panel);
+  border: 1px solid var(--dialog-border);
+  border-radius: var(--radius);
+  box-shadow: var(--dialog-shadow);
+  font-size: 12px;
+  line-height: 1.4;
+  outline: none;
+}
+
+.space-link-flow-panel:focus-visible {
+  outline: 2px solid var(--dialog-accent);
+  outline-offset: 1px;
+}
+
+.space-link-flow-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  min-height: 40px;
+  padding: 7px 9px;
+  background: var(--dialog-head);
+  border-bottom: 1px solid var(--dialog-border);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.space-link-flow-header:active {
+  cursor: grabbing;
+}
+
+.space-link-flow-mode-icon .icon,
+.space-link-flow-row-icon .icon,
+.space-link-flow-swatch-icon .icon {
+  display: block;
+}
+
+.space-link-flow-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 650;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.space-link-flow-mode {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--dialog-accent-line);
+  background: var(--dialog-accent-soft);
+  color: var(--dialog-text);
+  font-size: 10.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.space-link-flow-mode.is-unlink {
+  border-color: var(--dialog-danger-line);
+  background: var(--dialog-danger-soft);
+}
+
+.space-link-flow-mode-icon {
+  display: inline-flex;
+}
+
+.space-link-flow-panel[data-mode="link"] .space-link-flow-mode-icon {
+  color: var(--dialog-accent);
+}
+
+.space-link-flow-panel[data-mode="unlink"] .space-link-flow-mode-icon {
+  color: var(--dialog-danger);
+}
+
+.space-link-flow-close.d-iconbtn,
+.space-link-flow-remove.d-iconbtn {
+  min-width: 32px;
+  min-height: 32px;
+  flex: 0 0 auto;
+}
+
+.space-link-flow-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 10px 10px;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.space-link-flow-top {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.space-link-flow-instruction {
+  margin: 0;
+  color: var(--dialog-text-2);
+  line-height: 1.4;
+}
+
+.space-link-flow-live {
+  margin: 0;
+  padding: 5px 7px;
+  border: 1px solid var(--dialog-border);
+  border-radius: var(--radius-control);
+  background: var(--dialog-inset);
+  color: var(--dialog-text);
+  font-size: 11.5px;
+}
+
+.space-link-flow-live.is-warning {
+  border-color: var(--dialog-warn-line);
+  background: var(--dialog-warn-soft);
+}
+
+.space-link-flow-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  color: var(--dialog-text-3);
+  font-size: 11px;
+}
+
+.space-link-flow-swatch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 12px;
+  border: 2px solid var(--dialog-warn);
+  border-style: dotted;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--dialog-warn) 12%, transparent);
+}
+
+.space-link-flow-swatch.is-link {
+  border-color: var(--dialog-accent);
+  border-style: solid;
+  background: color-mix(in srgb, var(--dialog-accent) 22%, transparent);
+}
+
+.space-link-flow-swatch.is-unlink {
+  border-color: var(--dialog-danger);
+  border-style: dashed;
+  background: color-mix(in srgb, var(--dialog-danger) 22%, transparent);
+}
+
+.space-link-flow-swatch.is-link .space-link-flow-swatch-icon {
+  color: var(--dialog-accent);
+}
+
+.space-link-flow-swatch.is-unlink .space-link-flow-swatch-icon {
+  color: var(--dialog-danger);
+}
+
+.space-link-flow-hint {
+  margin: 0;
+  color: var(--dialog-text-3);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.space-link-flow-scroll {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  overflow: auto;
+  padding-right: 2px;
+}
+
+.space-link-flow-section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 6px;
+  border-top: 1px solid var(--dialog-border);
+}
+
+.space-link-flow-section-title {
+  margin: 0;
+  color: var(--dialog-text-3);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.space-link-flow-empty,
+.space-link-flow-skip-hint,
+.space-link-flow-group-title {
+  margin: 0;
+  color: var(--dialog-text-3);
+  font-size: 11.5px;
+}
+
+.space-link-flow-skip-hint {
+  color: var(--dialog-warn);
+}
+
+.space-link-flow-group-title {
+  margin-top: 4px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--dialog-text-3);
+}
+
+.space-link-flow-actions {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--dialog-border);
+}
+
+.space-link-flow-action-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.space-link-flow-confirm-reason {
+  margin: 0;
+  color: var(--dialog-warn);
+  font-size: 11px;
+}
+
+.space-link-flow-panel .d-btn {
+  min-height: 32px;
+  padding: 6px 12px;
+}
+
+.space-link-flow-panel .d-btn.is-solid-danger:hover {
+  border-color: var(--dialog-danger);
+  background: color-mix(in srgb, var(--dialog-danger) 86%, var(--dialog-panel));
+  color: var(--dialog-danger-ink);
+}
+
+.space-link-flow-panel .d-btn.is-solid-danger:active {
+  border-color: var(--dialog-danger);
+  background: color-mix(in srgb, var(--dialog-danger) 74%, var(--dialog-panel));
+  color: var(--dialog-danger-ink);
+}
+
+.space-link-flow-panel .d-btn:focus-visible {
+  outline: 2px solid var(--dialog-accent);
+  outline-offset: 1px;
+}
+
+.space-link-flow-panel .d-btn.is-solid-danger:focus-visible {
+  outline-color: var(--dialog-danger);
+}
+
+.space-link-flow-panel .d-btn:disabled {
+  cursor: not-allowed;
+  border-color: var(--dialog-border);
+  background: var(--dialog-inset);
+  color: var(--dialog-text-3);
+  box-shadow: none;
+}
+
+.space-link-flow-active
+  .canvas-host:not([data-cursor="grab"]):not([data-cursor="grabbing"])
+  .canvas-interaction {
+  cursor: pointer;
+}
+
+.space-link-flow-active .tool-rail .tool-btn[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+body.space-link-flow-active .toolchest-panel {
+  opacity: 0.55;
+}
+
+body.space-link-flow-active .toolchest-panel * {
+  cursor: not-allowed;
+}
+
+body.space-link-flow-active {
+  user-select: none;
+}
+
+/*
+ * Toasts keep their normal 3000 stacking above dialogs (2000+) and the panel
+ * (1998); while the flow is active they move to the corner opposite the panel
+ * and cap their width to the free side so the footer stays clickable.
+ */
+body.space-link-flow-active[data-space-link-flow-toast-x="left"] .toast-stack {
+  left: 16px;
+  right: auto;
+}
+
+body.space-link-flow-active[data-space-link-flow-toast-x="right"] .toast-stack {
+  left: auto;
+  right: 16px;
+}
+
+body.space-link-flow-active[data-space-link-flow-toast-y="top"] .toast-stack {
+  top: 16px;
+  bottom: auto;
+}
+
+body.space-link-flow-active[data-space-link-flow-toast-y="bottom"] .toast-stack {
+  top: auto;
+  bottom: 40px;
+}
+
+body.space-link-flow-active .toast {
+  max-width: min(380px, var(--space-link-flow-toast-width, 380px));
+}
+
+@media (max-width: 640px) {
+  .space-link-flow-panel {
+    width: calc(100vw - 16px);
+    max-height: min(64vh, 520px);
+  }
+
+  .space-link-flow-candidate,
+  .space-link-flow-selected-row {
+    flex-wrap: wrap;
+  }
+
+  .space-link-flow-row-side {
+    width: 100%;
+  }
+
+  .space-link-flow-candidate {
+    min-height: 44px;
+  }
+}
+
+@media (pointer: coarse) {
+  .space-link-flow-panel .d-btn,
+  .space-link-flow-close.d-iconbtn,
+  .space-link-flow-remove.d-iconbtn {
+    min-height: 44px;
+  }
+
+  .space-link-flow-candidate,
+  .space-link-flow-selected-row {
+    min-height: 44px;
+  }
+
+  .space-link-flow-close.d-iconbtn,
+  .space-link-flow-remove.d-iconbtn {
+    min-width: 44px;
+  }
+}

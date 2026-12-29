@@ -27,6 +27,7 @@ import {
   type ToolChestSource,
 } from "./model/sourceFilter";
 import { setToolChestActiveSet } from "../../state/toolChestSession";
+import { rejectSpaceLinkFlowToolChest } from "../spaceLinkFlow";
 import type { TokenValues } from "./model/tokens";
 import {
   getLocalLibraryResources,
@@ -99,6 +100,7 @@ export function isToolChestPanelOpen(): boolean {
 }
 
 export function openToolChestPanel(): void {
+  if (rejectSpaceLinkFlowToolChest()) return;
   previousLeftTab = store.ui.leftTab === "toolchest" ? previousLeftTab : store.ui.leftTab;
   store.setLeftTab("toolchest");
   setToolChestSidebarCollapsed(false);
@@ -109,6 +111,7 @@ export function closeToolChestPanel(): void {
 }
 
 export function toggleToolChestPanel(): void {
+  if (rejectSpaceLinkFlowToolChest()) return;
   if (isToolChestPanelOpen()) closeToolChestPanel();
   else openToolChestPanel();
 }

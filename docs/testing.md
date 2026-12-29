@@ -25,7 +25,7 @@ changed, then `npm run check:local` and `npm run check:affected` before you push
 | `npm run test:count` | Count types, placement, pieces per object, Markups filtering and quantities. |
 | `npm run test:touch` | Two-finger pan, pinch zoom, pen priority, palm rejection, long-press and one-finger count placement. |
 | `npm run test:a11y` | Automated axe check of the welcome screen, the shell, the Tool Chest panel and the Manage Tool Chest workspace dialog (including its empty-set state), the shipped dialogs including the raw SVG fallback results dialog, the danger confirmation and the custom-fields and placed-table inspector sections; serious and critical violations fail. |
-| `npm run test:touch-targets` | Every visible control on the shell, Layers, Markups, the Manage Tool Chest workspace dialog and the main dialogs is at least 24 × 24 CSS px with an emulated coarse pointer. |
+| `npm run test:touch-targets` | Every visible control on the shell, Layers, Markups, the Manage Tool Chest workspace dialog and the main dialogs is at least 24 × 24 CSS px with an emulated coarse pointer; Space link/unlink panel controls are at least 44 × 44 CSS px in wide and narrow layouts. |
 | `npm run test:ui-scale` | The shell, menus and dialogs — including the Manage Tool Chest workspace — stay usable at 100 %, 150 % and 200 % UI scale. |
 | `npm run check:performance` | The deterministic reference project against the budgets in [`limitations.md`](limitations.md). |
 | `npm run test:visual` | Browser and dialog pixel comparison against the committed documentation screenshots. |
@@ -822,7 +822,7 @@ they are part of the release checklist in [`releasing.md`](releasing.md).
 ### Automated accessibility check
 
 `npm run test:a11y` opens the demo project in the browser fallback, injects
-`axe-core` through `@axe-core/playwright` and analyses thirty-eight surfaces:
+`axe-core` through `@axe-core/playwright` and analyses thirty-nine surfaces:
 
 | Surface | What is opened |
 | --- | --- |
@@ -841,6 +841,7 @@ they are part of the release checklist in [`releasing.md`](releasing.md).
 | Order dialog | `Ctrl/Cmd+Alt+Q` opens the workspace **Order** view (legacy surface label retained) |
 | Drawing export dialog | **File → Export → Drawing PDF…** |
 | Spaces register dialog | **View → Spaces…** opens the workspace **Spaces** view (legacy surface label retained) |
+| Space link/unlink panel | **+** on an **Utrymmen** room row opens the movable drawing-side flow panel with candidate and selected rows, h2/h3/h4 headings, a pointer-aware hint, a persistent live region and the confirm/cancel footer |
 | Help dialog | `F1` |
 | Help About tab | The **About** tab in the Help dialog |
 | Recovery center dialog | **Settings → Preferences… → Recovery** |
@@ -869,14 +870,18 @@ A **serious** or **critical** axe violation fails the run. Moderate, minor and
 best-practice findings are printed with their target and are not hidden: there is
 no allowlist, so a new serious rule fails immediately. The script also asserts
 that each dialog receives focus when it opens, that every palette/surface pair
-ran, and that the run raises no page errors.
+ran, and that the run raises no page errors. For the Space link/unlink panel it
+checks the heading hierarchy (h2 title, h3 sections, h4 unavailable group), the
+desktop `Ctrl/Cmd` hint, one remove action per selected row with a matching
+accessible name and tooltip, and focus returning to the matching measurement
+toggle after the selected row is removed.
 
 Each of the 7 palettes — **Steel**, **Medium Gray**, **Light Green**, **Light Gray**,
-**Dark Gray**, **Navy** and **Slate** — runs the same thirty-eight surfaces, so
-the gate records 266 palette/surface checks (274 with the eight Swedish re-runs).
+**Dark Gray**, **Navy** and **Slate** — runs the same thirty-nine surfaces, so
+the gate records 273 palette/surface checks (282 with the nine Swedish re-runs).
 The measurement flyout, the four workspace surfaces behind the Objects, Fields,
-Schedules and Key figures entries, the Order and Spaces views, and the
-report-a-problem dialog run a second time in Swedish, so a localized label that clips or breaks an accessible name
+Schedules and Key figures entries, the Order, Spaces and space link/unlink
+surfaces, and the report-a-problem dialog run a second time in Swedish, so a localized label that clips or breaks an accessible name
 fails too. The palette is
 chosen through **Settings → Preferences…**, which is itself one of the checked
 surfaces. A contrast regression in any palette fails the run, and
@@ -915,6 +920,14 @@ fields dialog and inspector section must measure at least
   feature-specific controls (such as the raw fallback action) raised in their
   own stylesheet under the same media query. The mouse layout is deliberately
   denser and is unchanged, so the visual baselines do not move.
+
+The Space link/unlink panel is measured in both its wide and 600 px narrow
+coarse layouts. Its close X, candidates, selected-row remove and Cancel/Confirm
+controls must measure at least **44 × 44 CSS px** (the run prints the measured
+flow-panel control count and minimum size alongside the overall pass). The
+current gate measures **1,253 controls across 40 surfaces**, including 10
+flow-panel controls (5 wide and 5 narrow) at a 44 × 44 minimum, and asserts that
+the panel does not overflow horizontally in the narrow layout.
 
 A failure prints the surface, control, measured size and the minimum. Raise the
 control in the `(pointer: coarse)` block; do not lower

@@ -54,6 +54,7 @@ export interface WorkspaceShellCallbacks {
   onSelectSchedule: (scheduleId: string) => void;
   onScheduleSessionChange: (change: TakeoffScheduleSessionChange) => void;
   onRowSpaceLink?: (scheduleId: string, rowId: string, targetSpaceId: string | null) => void;
+  onStartSpaceLink?: (spaceId: string, mode: "link" | "unlink") => void;
   onOrderSessionChange?: (selection: TakeoffOrderSelectionState) => void;
   onOrderRestoreExcluded?: (refs: readonly SelectionRef[]) => void;
   onOrderClearFilters?: () => void;
@@ -158,6 +159,7 @@ export function createWorkspaceShell(callbacks: WorkspaceShellCallbacks): Worksp
     reasonId: VIEW_ONLY_REASON_ID,
     navigateToItem: callbacks.navigateToItem,
     openProperties: callbacks.openProperties,
+    onStartSpaceLink: callbacks.onStartSpaceLink,
     onManageFields: () =>
       callbacks.onNavigate({
         view: "definitions",

@@ -249,14 +249,36 @@ the area is reported as missing instead of showing a partial sum.
 
 ### 3. Link the area measurements
 
-Select one or more area measurements on the drawing, open the **Spaces** view
-of the workspace, and use the room row's link action or the inspector's **Link
-measurement…** picker (**Unlink** removes the selected linked measurements
-again). **Show on drawing** in a room's **•••**
-menu selects and zooms to its first visible linked measurement. Linking the same measurement
-to another room moves it. Deleting a room asks first, unlinks its measurements
-but never deletes them, and a room with child spaces is kept until the children
-are moved or deleted.
+Open the **Spaces** view of the workspace and choose the **+** link action or
+**−** unlink action on a room row. The workspace minimises and a movable panel
+appears above the drawing. Click one or more visible, unlocked area
+measurements on the drawing (or use the panel list), then confirm **Add
+measurements** or **Unlink measurements** to apply the whole selection in one
+undo step and return to the room in the **Spaces** view; **Cancel** or Escape
+returns to the same room with the project unchanged. Link selections use the theme accent with solid outlines;
+unlink selections use the danger colour with dashed outlines, both translucent
+so the drawing stays readable. Already-linked or not-linked measurements,
+locked, hidden and non-area targets are explained, cannot be selected and are
+listed after the selectable ones under **Unavailable on this page**;
+measurements excluded from takeoff or without page scale stay selectable with
+warnings, and stale selections are skipped and reported on confirm. Empty and
+no-eligible pages show one explanation in the panel body with the next step
+instead of repeating it in the footer. The panel footer stays visible while the
+lists scroll; removing a selected row moves focus to the adjacent remove control
+or its measurement toggle without jumping the list. Drawing tools and the Tool
+Chest are locked while the flow is open; use `Space`+drag, middle-drag or
+two-finger drag to pan, the wheel, pinch or `Ctrl/Cmd +/−` to zoom, and
+`Page Up`/`Page Down` to change pages. The hint follows the pointer (tap and
+two-finger on coarse touch, keyboard shortcuts on desktop, with touch pointing
+to Cancel or the close X); a touch tap selects on release and is cancelled by
+movement or a second finger, while two-finger pan/pinch leaves the selection
+unchanged. The inspector's **Link
+measurement…** picker remains available for single links.
+**Show on drawing** in a room's **•••** menu selects and zooms to its first
+visible linked measurement. Linking the same measurement to another room moves
+it. Deleting a room asks first, unlinks its measurements but never deletes
+them, and a room with child spaces is kept until the children are moved or
+deleted.
 
 ### 4. Set the key figure sources
 

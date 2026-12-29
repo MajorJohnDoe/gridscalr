@@ -12,6 +12,7 @@ export interface SpacesViewOptions {
   navigateToItem?: (pageId: PageId, layerId: string, itemId: string) => void;
   openProperties?: (pageId: PageId, layerId: string, itemId: string) => void;
   onManageFields?: () => void;
+  onStartSpaceLink?: (spaceId: string, mode: "link" | "unlink") => void;
   reasonId?: string;
 }
 export interface SpacesRenderState {
@@ -44,8 +45,14 @@ export function createSpacesView(options: SpacesViewOptions = {}): SpacesView {
     onToggleExpanded: (spaceId) => controller?.toggleExpanded(spaceId),
     onMoveSpace: (spaceId, direction) => controller?.moveSpace(spaceId, direction),
     onRevealSpace: (measurement) => controller?.revealMeasurement(measurement),
-    onLinkSelected: (space) => controller?.linkSelected(space),
-    onUnlinkSelected: (space) => controller?.unlinkSelected(space),
+    onLinkSelected: (space) => {
+      if (options.onStartSpaceLink) options.onStartSpaceLink(space.id, "link");
+      else controller?.linkSelected(space);
+    },
+    onUnlinkSelected: (space) => {
+      if (options.onStartSpaceLink) options.onStartSpaceLink(space.id, "unlink");
+      else controller?.unlinkSelected(space);
+    },
     onRequestDelete: (spaceId) => controller?.requestDelete(spaceId),
   });
   const center = createSpacesCenter({

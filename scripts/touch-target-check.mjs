@@ -212,12 +212,49 @@ try {
   const spacesWorkspace = await openSpacesRegister(page);
   await spacesWorkspace.locator("#tws-view-spaces").waitFor({ state: "visible" });
   await collect("spaces", ".tws");
+  const flowPanel = page.locator(".space-link-flow-panel");
+  await spacesWorkspace.locator('[data-space-id="space_demo_office"] .space-link-action').click();
+  await flowPanel.waitFor({ state: "visible" });
+  const flowCandidate = flowPanel.locator(".space-link-flow-candidate:not(:disabled)");
+  if ((await flowCandidate.count()) > 0) await flowCandidate.first().click();
+  await collect("space-link-flow", ".space-link-flow-panel");
+  await page.setViewportSize({ width: 600, height: 720 });
+  await settlePage(page);
+  await collect("space-link-flow-narrow", ".space-link-flow-panel");
+  const narrowOverflow = await flowPanel.evaluate((node) => ({
+    scrollWidth: node.scrollWidth,
+    clientWidth: node.clientWidth,
+  }));
+  assert.ok(
+    narrowOverflow.scrollWidth <= narrowOverflow.clientWidth + 1,
+    `flow panel should not overflow horizontally at 600px (${narrowOverflow.scrollWidth} > ${narrowOverflow.clientWidth})`,
+  );
+  const flowTargets = surfaces
+    .filter((entry) => entry.surface.startsWith("space-link-flow"))
+    .flatMap((entry) => entry.controls.map((control) => ({ ...control, surface: entry.surface })));
+  assert.ok(
+    flowTargets.length > 0,
+    "Space link/unlink panel should expose visible coarse controls",
+  );
+  const flowFailures = touchTargetFailures(flowTargets, 44);
+  assert.deepEqual(
+    flowFailures,
+    [],
+    `Space link/unlink panel controls must be at least 44×44 CSS px: ` +
+      flowFailures.map((failure) => formatTouchTargetFailure(failure, 44)).join("; "),
+  );
+  console.log(
+    `Space link/unlink panel coarse targets: ${flowTargets.length} controls across wide and narrow panels ` +
+      `(minimum ${Math.min(...flowTargets.map((c) => c.width))}×${Math.min(...flowTargets.map((c) => c.height))} px; required 44×44).`,
+  );
+  await page.keyboard.press("Escape");
+  await flowPanel.waitFor({ state: "detached" });
+  await spacesWorkspace.locator("#tws-view-spaces").waitFor({ state: "visible" });
+  await page.setViewportSize({ width: 1440, height: 900 });
   await closeTakeoffWorkspace(page);
   await spacesWorkspace.waitFor({ state: "hidden" });
-
   await openMarkupsItem(page, "item_floor_living");
   await collect("fields-inspector", ".selection-section");
-
   await openSummaryTab(page);
   await collect("summary", ".schedules-panel");
   const placement = await openSchedulePlacementDialog(page);

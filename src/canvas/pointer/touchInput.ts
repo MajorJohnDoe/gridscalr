@@ -2,7 +2,8 @@ import type { Point } from "../../model/types";
 import { store } from "../../state/store";
 import type { GestureKind } from "../../features/gestureRender";
 import { TouchNavigation } from "../touchNavigation";
-import type { Viewport } from "../viewport";
+import { isSpaceLinkFlowActive, spaceLinkFlowCanvasClick } from "../../features/spaceLinkFlow";
+import { screenToPage, type Viewport } from "../viewport";
 
 export interface TouchInputContext {
   viewport(): Viewport;
@@ -26,6 +27,7 @@ export class TouchInput {
   private touchLongPressTimer: number | null = null;
   private touchLongPressStart: Point | null = null;
   private touchLongPressFired = false;
+  private flowTap: { pointerId: number; x: number; y: number } | null = null;
   private readonly touchNavigation: TouchNavigation;
 
   constructor(
@@ -71,7 +73,16 @@ export class TouchInput {
     if (event.pointerType !== "touch") return false;
     this.cancelLongPress();
     this.resetLongPressFired();
-    if (this.touchNavigation.pointerDown(event)) return true;
+    if (this.touchNavigation.pointerDown(event)) {
+      if (isSpaceLinkFlowActive()) event.preventDefault();
+      this.flowTap = null;
+      return true;
+    }
+    if (isSpaceLinkFlowActive()) {
+      event.preventDefault();
+      this.flowTap = { pointerId: event.pointerId, x: event.clientX, y: event.clientY };
+      return true;
+    }
     this.startLongPress(event);
     return false;
   }
@@ -79,7 +90,19 @@ export class TouchInput {
   move(event: PointerEvent): boolean {
     if (event.pointerType !== "touch") return false;
     this.trackLongPress(event);
+    if (this.flowTap) {
+      if (
+        event.pointerId === this.flowTap.pointerId &&
+        Math.hypot(event.clientX - this.flowTap.x, event.clientY - this.flowTap.y) > 10
+      ) {
+        this.flowTap = null;
+      }
+    }
     if (this.touchNavigation.pointerMove(event)) {
+      event.preventDefault();
+      return true;
+    }
+    if (isSpaceLinkFlowActive()) {
       event.preventDefault();
       return true;
     }
@@ -101,7 +124,20 @@ export class TouchInput {
       }
       return true;
     }
-    return this.touchNavigation.pointerUp(event);
+    const tap = this.flowTap?.pointerId === event.pointerId ? this.flowTap : null;
+    if (tap) this.flowTap = null;
+    const navigation = this.touchNavigation.pointerUp(event);
+    if (!tap) return navigation;
+    if (
+      isSpaceLinkFlowActive() &&
+      !navigation &&
+      event.type !== "pointercancel" &&
+      Math.hypot(event.clientX - tap.x, event.clientY - tap.y) <= 10
+    ) {
+      const local = this.context.localFromClient(event.clientX, event.clientY);
+      spaceLinkFlowCanvasClick(screenToPage(this.context.viewport(), local));
+    }
+    return true;
   }
 
   cancelLongPress(): void {
@@ -114,7 +150,13 @@ export class TouchInput {
 
   private startLongPress(event: PointerEvent): void {
     this.cancelLongPress();
-    if (event.pointerType !== "touch" || store.ui.activeTool !== "select") return;
+    if (
+      event.pointerType !== "touch" ||
+      store.ui.activeTool !== "select" ||
+      isSpaceLinkFlowActive()
+    ) {
+      return;
+    }
     this.touchLongPressStart = { x: event.clientX, y: event.clientY };
     this.touchLongPressTimer = window.setTimeout(() => {
       this.touchLongPressTimer = null;

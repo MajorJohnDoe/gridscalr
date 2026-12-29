@@ -186,7 +186,7 @@ describe("takeoff workspace Utrymmen review regressions", () => {
     expectUnchanged(before);
   });
 
-  it("updates an open delete confirmation on link/unlink without stealing focus", () => {
+  it("keeps an open delete confirmation on cancel and clears stale confirmation on flow confirm", () => {
     const { project, kitchen } = standardProject();
     const area = addArea(project);
     const layer = layersForKind(project, "measure")[0];
@@ -198,29 +198,38 @@ describe("takeoff workspace Utrymmen review regressions", () => {
     expect(confirmSlot.querySelector(".inline-confirm-text")?.textContent).toBe(
       t("spaces.deleteConfirm", { name: "Kitchen", count: 0 }),
     );
-    const firstLink = view().querySelector<HTMLButtonElement>(
-      '[aria-label="Link selected measurement to Kitchen"]',
+    const link = view().querySelector<HTMLButtonElement>(
+      `[aria-label="${t("spaces.linkAria", { name: "Kitchen" })}"]`,
     )!;
-    firstLink.focus();
-    firstLink.click();
-    expect(confirmSlot.querySelector(".inline-confirm-text")?.textContent).toBe(
-      t("spaces.deleteConfirm", { name: "Kitchen", count: 1 }),
-    );
-    const linked = view().querySelector<HTMLButtonElement>(
-      '[aria-label="Link selected measurement to Kitchen"]',
-    )!;
-    expect(document.activeElement).toBe(linked);
-    expect(confirmSlot.contains(document.activeElement)).toBe(false);
-    const unlink = view().querySelector<HTMLButtonElement>(
-      '[aria-label="Unlink the selected measurements from Kitchen"]',
-    )!;
-    unlink.focus();
-    unlink.click();
+    link.focus();
+    link.click();
+    expect(h.mounted.host.hidden).toBe(true);
+    document.querySelector<HTMLButtonElement>(".space-link-flow-cancel")!.click();
+    expect(h.mounted.host.hidden).toBe(false);
+    expect(document.activeElement).toBe(link);
     expect(confirmSlot.querySelector(".inline-confirm-text")?.textContent).toBe(
       t("spaces.deleteConfirm", { name: "Kitchen", count: 0 }),
     );
-    expect(document.activeElement).toBe(view().querySelector(`[data-space-id="${kitchen.id}"]`));
     expect(confirmSlot.contains(document.activeElement)).toBe(false);
+
+    link.click();
+    const panel = document.querySelector<HTMLElement>(".space-link-flow-panel")!;
+    panel.querySelector<HTMLButtonElement>(`[data-space-link-candidate="${area.id}"]`)!.click();
+    panel.querySelector<HTMLButtonElement>(".space-link-flow-confirm")!.click();
+    expect(h.mounted.host.hidden).toBe(false);
+    expect(
+      view().querySelector(`[data-space-id="${kitchen.id}"]`)?.getAttribute("aria-selected"),
+    ).toBe("true");
+    expect(view().querySelector(".inline-confirm")).toBeNull();
+    expect(h.labelled<HTMLInputElement>("Name")!.value).toBe("Kitchen");
+    expect(document.activeElement).toBe(
+      view().querySelector<HTMLButtonElement>(`[data-space-id="${kitchen.id}"] .space-edit-btn`),
+    );
+    view().querySelector<HTMLButtonElement>(".tws-space-delete")!.click();
+    expect(
+      view().querySelector<HTMLElement>(".tws-space-confirm-slot .inline-confirm-text")
+        ?.textContent,
+    ).toBe(t("spaces.deleteConfirm", { name: "Kitchen", count: 1 }));
   });
 
   it("preserves room-text focus across undo rerenders and falls back when zero pending", () => {

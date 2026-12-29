@@ -19,6 +19,7 @@ import {
 import { buildLayerHierarchy } from "../model/layerHierarchy";
 import { deleteItems, translateItems } from "../model/commands";
 import { perfSpan } from "../features/perfMonitor";
+import { registerSpaceLinkFlowCanvas } from "../features/spaceLinkFlow";
 import { prepareRawSvgPageRasters, rawSvgRasterController } from "../features/rawSvgRaster";
 import {
   createRawSvgRasterLookup,
@@ -423,7 +424,14 @@ export class CanvasView {
 
     this.pointers.attach();
 
-    this.unsubscribe = store.subscribe((reason) => this.onStoreChange(reason));
+    const unsubscribeStore = store.subscribe((reason) => this.onStoreChange(reason));
+    const unregisterFlow = options.readOnly
+      ? () => undefined
+      : registerSpaceLinkFlowCanvas(() => this.invalidate());
+    this.unsubscribe = () => {
+      unsubscribeStore();
+      unregisterFlow();
+    };
     this.resize();
     void ensureLabelFonts().then(() => {
       if (!this.sceneProject) return;

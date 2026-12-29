@@ -214,7 +214,7 @@ describe("takeoff workspace Utrymmen", () => {
         `[data-space-id="${kitchen.id}"] .space-unlink-action`,
       );
 
-    expect(linkAction().getAttribute("aria-label")).toBe("Link selected measurement to Kitchen");
+    expect(linkAction().getAttribute("aria-label")).toBe(t("spaces.linkAria", { name: "Kitchen" }));
     expect(linkAction().classList.contains("is-prominent")).toBe(false);
     expect(unlinkAction()).toBeNull();
 
@@ -225,14 +225,27 @@ describe("takeoff workspace Utrymmen", () => {
     expect(store.project!.spaces.slice(-2).map((space) => space.name)).toEqual(["Alpha", "Beta"]);
 
     store.setSelection({ layerId: layer.id, itemId: area.id });
-    expect(linkAction().classList.contains("is-prominent")).toBe(true);
+    expect(linkAction().classList.contains("is-prominent")).toBe(false);
     const revisions = store.revision;
-    h.labelled<HTMLButtonElement>("Link selected measurement to Kitchen")!.click();
+    h.labelled<HTMLButtonElement>(t("spaces.linkAria", { name: "Kitchen" }))!.click();
+    expect(storedArea().spaceId).toBeUndefined();
+    expect(store.revision).toBe(revisions);
+    expect(h.mounted.host.hidden).toBe(true);
+    const linkPanel = document.querySelector<HTMLElement>(".space-link-flow-panel")!;
+    expect(linkPanel.querySelector(".space-link-flow-titles")).toBeNull();
+    linkPanel.querySelector<HTMLButtonElement>(`[data-space-link-candidate="${area.id}"]`)!.click();
+    linkPanel.querySelector<HTMLButtonElement>(".space-link-flow-confirm")!.click();
     expect(storedArea().spaceId).toBe(kitchen.id);
     expect(store.revision).toBe(revisions + 1);
+    expect(h.mounted.host.hidden).toBe(false);
     expect(h.rowFor("Kitchen")?.textContent).toContain("1 m²");
     expect(unlinkAction()).not.toBeNull();
-    h.labelled<HTMLButtonElement>("Unlink the selected measurements from Kitchen")!.click();
+    h.labelled<HTMLButtonElement>(t("spaces.unlinkAria", { name: "Kitchen" }))!.click();
+    const unlinkPanel = document.querySelector<HTMLElement>(".space-link-flow-panel")!;
+    unlinkPanel
+      .querySelector<HTMLButtonElement>(`[data-space-link-candidate="${area.id}"]`)!
+      .click();
+    unlinkPanel.querySelector<HTMLButtonElement>(".space-link-flow-confirm")!.click();
     expect(storedArea().spaceId).toBeUndefined();
     expect(store.revision).toBe(revisions + 2);
     expect(unlinkAction()).toBeNull();
@@ -285,24 +298,35 @@ describe("takeoff workspace Utrymmen", () => {
     );
   });
 
-  it("links a hidden-layer measurement without counting it and surfaces the hidden-only warning", () => {
+  it("keeps existing hidden links counted out and blocks hidden measurements in the flow", () => {
     const { project, kitchen } = standardProject();
     const hidden = addLayer(project, "measure", "Hidden");
     setLayerVisibleOnPage(hidden, pageIdFor(1), false);
-    const item = area(project, "item_hidden_space", {}, hidden.id);
+    const item = area(project, "item_hidden_space", { spaceId: kitchen.id }, hidden.id);
+    const hideSecond = addLayer(project, "measure", "Hidden pick");
+    setLayerVisibleOnPage(hideSecond, pageIdFor(1), false);
+    const hiddenCandidate = area(project, "item_hidden_pick", {}, hideSecond.id);
     store.setProject(project, null);
     h.open();
-    store.setSelection({ layerId: hidden.id, itemId: item.id });
-    h.labelled<HTMLButtonElement>("Link selected measurement to Kitchen")!.click();
-    const stored = store
-      .project!.layers.find((layer) => layer.id === hidden.id)!
-      .items.find((entry) => entry.id === item.id)!;
-    expect(stored.spaceId).toBe(kitchen.id);
     expect(h.rowFor("Kitchen")?.querySelector(".tws-space-meta.is-warn")?.textContent).toBe(
       t("spaces.area.missing"),
     );
     expect(view().querySelector('[data-tws-mount="spaces-inspector"]')?.textContent).toContain(
       t("spaces.warning.hiddenOnly"),
     );
+    h.labelled<HTMLButtonElement>(t("spaces.linkAria", { name: "Kitchen" }))!.click();
+    const panel = document.querySelector<HTMLElement>(".space-link-flow-panel")!;
+    const hiddenRow = panel.querySelector<HTMLButtonElement>(
+      `[data-space-link-candidate="${hiddenCandidate.id}"]`,
+    )!;
+    expect(hiddenRow.disabled).toBe(true);
+    expect(hiddenRow.textContent).toContain(t("spaceLinkFlow.reason.hidden"));
+    expect(panel.textContent).toContain(t("takeoffWorkspace.spaces.inspector.flagHidden"));
+    panel.querySelector<HTMLButtonElement>(".space-link-flow-cancel")!.click();
+    expect(
+      store.project!.layers.flatMap((l) => l.items).find((i) => i.id === hiddenCandidate.id)
+        ?.spaceId,
+    ).toBeUndefined();
+    expect(item.spaceId).toBe(kitchen.id);
   });
 });

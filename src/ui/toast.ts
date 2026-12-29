@@ -14,6 +14,11 @@ function ensureStack(): HTMLElement {
   return stack;
 }
 
+/** Clears visible toasts, e.g. stale notices before a drawing-side flow. */
+export function clearToasts(): void {
+  stack?.replaceChildren();
+}
+
 export function toast(message: string, kind: ToastKind = "info", duration = 4200): void {
   const host = ensureStack();
   const node = el("div", `toast toast-${kind}`);

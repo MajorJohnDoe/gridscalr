@@ -488,14 +488,35 @@ arean som saknad i stället för att visa en delsumma.
 
 ### 3. Koppla areamätningarna
 
-Markera en eller flera areamätningar på ritningen, öppna arbetsytans vy
-**Utrymmen**, och använd rumsradens länkåtgärd eller inspektörens väljare
-**Länka mätning…** (**Avlänka** tar bort de markerade kopplade mätningarna
-igen). **Visa på ritningen** i ett rums
-**•••**-meny markerar och zoomar till dess första synliga kopplade mätning. Att koppla samma
-mätning till ett annat rum flyttar den. Att ta bort ett rum frågar först,
-kopplar bort dess mätningar men tar aldrig bort dem, och ett rum med
-underordnade utrymmen behålls tills barnen har flyttats eller tagits bort.
+Öppna arbetsytans vy **Utrymmen** och välj **+**-länkåtgärden eller
+**−**-avlänkåtgärden på en rumsrad. Arbetsytan minimeras och en flyttbar panel
+visas ovanför ritningen. Klicka på en eller flera synliga, olåsta areamätningar
+på ritningen (eller använd panelens lista) och bekräfta **Lägg till mätningar**
+eller **Avlänka mätningar** för att tillämpa hela urvalet i ett ångrasteg och
+återvända till rummet i vyn **Utrymmen**; **Avbryt** eller Escape återvänder
+till samma rum med projektet oförändrat. Länkval använder temats accentfärg med heldragna konturer och
+avlänkval farofärgen med streckade konturer, båda genomskinliga så ritningen
+förblir läsbar. Redan kopplade eller inte kopplade mätningar, låsta, dolda och
+icke-areamål förklaras, kan inte väljas och listas efter de valbara under **Inte
+tillgängliga på sidan**; mätningar utanför mängdning eller utan sidskala går
+att välja med varningar, och inaktuella val hoppas över och rapporteras vid
+bekräftelse. Tomma sidor och sidor utan valbara mätningar visar en förklaring i
+panelkroppen med nästa steg i stället för att upprepa den i sidfoten. Panelens
+sidfot förblir synlig medan listorna rullas; när en vald rad tas bort flyttas
+fokus till nästa eller föregående borttagningskontroll eller motsvarande
+mätknapp utan att listan hoppar. Ritverktygen och Verktygslådan är låsta medan
+flödet är öppet; använd `Space` + dra, mittenknappen eller tvåfingersdrag för
+att panorera, mushjulet, nyp eller `Ctrl/Cmd +/−` för att zooma och
+`Page Up`/`Page Down` för att byta sida. Ledtexten följer pekaren (tryck och
+tvåfinger på grov touch, tangentbordsgenvägar på skrivbord, och på touch
+hänvisar den till Avbryt eller stängningskrysset); ett tryck väljer vid släpp
+och avbryts av rörelse eller ett andra finger, medan tvåfingersdrag och -nyp
+lämnar markeringen oförändrad. Inspektörens väljare **Länka mätning…**
+finns kvar för enstaka länkar. **Visa på ritningen** i ett rums **•••**-meny markerar och
+zoomar till dess första synliga kopplade mätning. Att koppla samma mätning till
+ett annat rum flyttar den. Att ta bort ett rum frågar först, kopplar bort dess
+mätningar men tar aldrig bort dem, och ett rum med underordnade utrymmen behålls
+tills barnen har flyttats eller tagits bort.
 
 ### 4. Ange nyckeltalens källor
 

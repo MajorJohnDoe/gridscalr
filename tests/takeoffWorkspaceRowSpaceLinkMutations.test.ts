@@ -93,7 +93,7 @@ describe("Mängdscheman Radens underlag row-space link mutations", () => {
     expect(toasts()).toHaveLength(unlinkToastCount);
   });
 
-  it("keeps the existing Utrymmen selection link/unlink flow unchanged", () => {
+  it("drives the drawing-side multi-select flow from the Utrymmen row with one undo step", () => {
     const project = measurementProject("project_space_link_register_regression");
     const kitchen = room(project, "space_kitchen", "Kitchen");
     const item = area(project, "item_slab", { label: "Slab" });
@@ -108,15 +108,34 @@ describe("Mängdscheman Radens underlag row-space link mutations", () => {
     expect(link.disabled).toBe(false);
     const revision = store.revision;
     link.click();
+    expect(store.revision).toBe(revision);
+    expect(h.storedItem()?.spaceId).toBeUndefined();
+    expect(mounted.host.hidden).toBe(true);
+    const panel = document.querySelector<HTMLElement>(".space-link-flow-panel")!;
+    expect(panel.dataset.mode).toBe("link");
+    panel.querySelector<HTMLButtonElement>(`[data-space-link-candidate="${item.id}"]`)!.click();
+    expect(store.revision).toBe(revision);
+    panel.querySelector<HTMLButtonElement>(".space-link-flow-confirm")!.click();
     expect(store.revision).toBe(revision + 1);
     expect(h.storedItem()?.spaceId).toBe(kitchen.id);
+    expect(mounted.host.hidden).toBe(false);
+    expect(inspectorElement(mounted)).toBeTruthy();
+    expect(mounted.controller.session.view).toBe("spaces");
+
     const unlinkButton = mounted.host.querySelector<HTMLButtonElement>(
       `button[aria-label="${t("spaces.unlinkAria", { name: "Kitchen" })}"]`,
     )!;
     unlinkButton.click();
+    const unlinkPanel = document.querySelector<HTMLElement>(".space-link-flow-panel")!;
+    expect(unlinkPanel.dataset.mode).toBe("unlink");
+    unlinkPanel
+      .querySelector<HTMLButtonElement>(`[data-space-link-candidate="${item.id}"]`)!
+      .click();
+    unlinkPanel.querySelector<HTMLButtonElement>(".space-link-flow-confirm")!.click();
     expect(h.storedItem()?.spaceId).toBeUndefined();
     store.undo();
     expect(h.storedItem()?.spaceId).toBe(kitchen.id);
-    expect(inspectorElement(mounted)).toBeTruthy();
+    store.undo();
+    expect(h.storedItem()?.spaceId).toBeUndefined();
   });
 });

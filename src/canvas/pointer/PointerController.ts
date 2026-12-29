@@ -29,6 +29,7 @@ import { beginSelection, updateHover } from "./targets";
 import type { DragState, MarqueeState } from "./pointerState";
 import type { PointerHost } from "./PointerHost";
 import { installToolChestDrop, removeToolChestDrop } from "./dropToolChest";
+import { spaceLinkFlowCanvasClick } from "../../features/spaceLinkFlow";
 /** Owns pointer input independent of a particular gesture (see PointerHost). */
 export class PointerController {
   private spaceDown = false;
@@ -260,6 +261,7 @@ export class PointerController {
     if (event.button !== 0) return;
 
     const page = this.host.toPage(screen);
+    if (spaceLinkFlowCanvasClick(page)) return;
     const tool = store.ui.activeTool;
     if (tool === "select") {
       if (this.host.placeToolChestCopy?.(this.host.snapPoint(page)))

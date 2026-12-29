@@ -103,6 +103,7 @@ describe("accessibility gate rules", () => {
       "quantities",
       "drawing-export",
       "spaces",
+      "space-link-flow",
       "help",
       "help-about",
       "recovery-center",

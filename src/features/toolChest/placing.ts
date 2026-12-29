@@ -53,6 +53,7 @@ import { currentTokenValues, nowIso, setsForHome, state, type ArmedTool } from "
 import type { ToolChestSource } from "./model/sourceFilter";
 import { loadDisplayName } from "./io/localLibrary";
 import { getTileDragRef, setTileDragRef } from "./dragRef";
+import { isSpaceLinkFlowActive, rejectSpaceLinkFlowToolChest } from "../spaceLinkFlow";
 /**
  * Arming and placing tools. Properties tools activate the matching canvas
  * tool with the stored settings applied as session defaults, so the normal
@@ -85,19 +86,22 @@ function stopArmedWatcher(): void {
   armedWatcher = null;
 }
 
+function resetArmed(armed: ArmedTool): void {
+  if (!hasArmedOverrides(armed)) return;
+  restoringOverrides = true;
+  try {
+    resetArmedOverrides(armed);
+  } finally {
+    restoringOverrides = false;
+  }
+}
+
 export function disarmTool(): void {
   if (!state.armed) return;
   const armed = state.armed;
   state.armed = null;
   stopArmedWatcher();
-  if (hasArmedOverrides(armed)) {
-    restoringOverrides = true;
-    try {
-      resetArmedOverrides(armed);
-    } finally {
-      restoringOverrides = false;
-    }
-  }
+  resetArmed(armed);
   store.setTool("select");
 }
 
@@ -126,6 +130,7 @@ export async function armTool(
     if (store.readOnly) toast(t("viewOnly.disabled"), "warning");
     return false;
   }
+  if (rejectSpaceLinkFlowToolChest()) return false;
   const set = findToolSet(setsForHome(source), setId);
   const tool = set?.tools.find((entry) => entry.id === toolId);
   if (!tool) return false;
@@ -170,30 +175,16 @@ export async function armTool(
     const armed = state.armed;
     if (reason === "tool") {
       const expected = canvasToolFor(armed.tool);
-      if (expected && store.ui.activeTool !== expected) {
+      if (isSpaceLinkFlowActive() || (expected && store.ui.activeTool !== expected)) {
         state.armed = null;
         stopArmedWatcher();
-        if (hasArmedOverrides(armed)) {
-          restoringOverrides = true;
-          try {
-            resetArmedOverrides(armed);
-          } finally {
-            restoringOverrides = false;
-          }
-        }
+        resetArmed(armed);
       }
       return;
     }
     if (reason !== "change") return;
     if (totalItemCount() <= armedItemBaseline) return;
-    if (hasArmedOverrides(armed)) {
-      restoringOverrides = true;
-      try {
-        resetArmedOverrides(armed);
-      } finally {
-        restoringOverrides = false;
-      }
-    }
+    resetArmed(armed);
     if (!armed.repeat) {
       disarmTool();
       return;
@@ -213,7 +204,7 @@ export async function armTool(
 /** Ghost draft for an armed copy-mode tool, or null when nothing is armed. */
 export function toolChestGhost(anchor: Point): Draft | null {
   const armed = state.armed;
-  if (!armed || armed.tool.mode !== "copy") return null;
+  if (!armed || armed.tool.mode !== "copy" || isSpaceLinkFlowActive()) return null;
   if (armed.tool.type === "image") {
     const image = armed.image ?? createArmedImageState(armed.tool);
     const settings = effectiveImageSettings(image);
@@ -243,6 +234,7 @@ export function placeToolChestCopy(anchor: Point): boolean {
   const armed = state.armed;
   const project = store.project;
   if (!armed || !project || armed.tool.mode !== "copy") return false;
+  if (rejectSpaceLinkFlowToolChest()) return false;
   if (store.readOnly) {
     toast(t("viewOnly.disabled"), "warning");
     return true;
@@ -270,6 +262,7 @@ function doPlaceCopy(anchor: Point, values: TokenValues): boolean {
   const armed = state.armed;
   const project = store.project;
   if (!armed || !project) return false;
+  if (rejectSpaceLinkFlowToolChest()) return false;
   if (armed.tool.type === "selection") return placeSelectionComposition(armed, anchor, values);
   const pageId = currentPageId(project, store.ui.page);
   if (!pageId) return false;
@@ -342,14 +335,7 @@ function doPlaceCopy(anchor: Point, values: TokenValues): boolean {
     store.setSelection({ layerId, itemId: item.id });
     recordRecent(armed.source, armed.setId, armed.tool.id);
     toast(t("toolChest.placed", { name: armed.tool.name }), "success");
-    if (hasArmedOverrides(armed)) {
-      restoringOverrides = true;
-      try {
-        resetArmedOverrides(armed);
-      } finally {
-        restoringOverrides = false;
-      }
-    }
+    resetArmed(armed);
     if (!armed.repeat) disarmTool();
     else armedItemBaseline = totalItemCount();
   }
@@ -368,6 +354,7 @@ export async function dropToolChestTool(
   const drag = ref ?? getTileDragRef();
   if (!drag) return false;
   setTileDragRef(null);
+  if (rejectSpaceLinkFlowToolChest()) return false;
   const set = findToolSet(setsForHome(drag.source), drag.setId);
   const tool = set?.tools.find((entry) => entry.id === drag.toolId);
   if (!tool || tool.type === "templateRef" || tool.type === "fieldSet") return false;

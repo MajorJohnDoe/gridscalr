@@ -94,8 +94,8 @@ describe("takeoff workspace Utrymmen actions and lifecycle", () => {
     expectViewOnlyDisabled(view().querySelector<HTMLButtonElement>(".spaces-room-text")!, note.id);
     expect(h.searchInput().disabled).toBe(false);
     for (const label of [
-      "Link selected measurement to Kitchen",
-      "Unlink the selected measurements from Kitchen",
+      t("spaces.linkAria", { name: "Kitchen" }),
+      t("spaces.unlinkAria", { name: "Kitchen" }),
     ]) {
       expectViewOnlyDisabled(h.labelled<HTMLButtonElement>(label)!, note.id);
     }
@@ -115,7 +115,7 @@ describe("takeoff workspace Utrymmen actions and lifecycle", () => {
     store.setReadOnly(false);
     expect(root.querySelector<HTMLElement>(".tws-viewonly")!.hidden).toBe(true);
     expect(h.buttonIn("New space")!.disabled).toBe(false);
-    expect(h.labelled<HTMLButtonElement>("Link selected measurement to Kitchen")!.disabled).toBe(
+    expect(h.labelled<HTMLButtonElement>(t("spaces.linkAria", { name: "Kitchen" }))!.disabled).toBe(
       false,
     );
     store.setReadOnly(true);
