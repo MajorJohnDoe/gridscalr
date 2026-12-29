@@ -19,7 +19,7 @@ import {
   notifyDerivedCacheBudget,
 } from "../derivedPdfCache";
 import { store } from "../../state/store";
-import { materializeProjectExcerpts } from "../pageExcerpt";
+import { materializeProjectExcerpts, serializeProjectCopyWithExcerpts } from "../pageExcerpt";
 import type { BackupPorts } from "./backupController";
 import {
   buildConflictComparison,
@@ -226,7 +226,7 @@ async function saveConflictedCopy(
     attempt += 1;
     copyPath = conflictedCopyPath(targetPath, now, attempt);
   }
-  const json = serializeProjectCopy(project, copyPath);
+  const json = await serializeProjectCopyWithExcerpts(project, copyPath);
   await ports.write(copyPath, json, null, protectedPaths);
   ports.notify(t("saveIntegrity.conflictedCopySaved", { path: copyPath }), "success");
   return true;
@@ -286,6 +286,9 @@ async function saveInBrowser(
   const previousPaths = project.documents.map((document) => document.relativePath);
   try {
     updateRelativeDocumentPaths(project, null);
+    // Browser downloads have no folder: derived excerpt bytes stay embedded so
+    // the downloaded project reopens with its excerpt pages intact.
+    await materializeProjectExcerpts(project, null);
     const json = serializeProject(project);
     // Validate the payload before handing it to the download fallback. The
     // browser has no path, so it can never claim a conditional write.
@@ -334,7 +337,7 @@ export async function saveProjectWithIntegrity(
     const expected = isSaveAs ? null : store.fileStamp;
     const current = await ports.readStamp(path);
     if (!isSaveAs && classifyConflict(expected, current) !== "clean") {
-      return resolveConflict(project, path, current, ports, protectedPaths);
+      return await resolveConflict(project, path, current, ports, protectedPaths);
     }
     try {
       return await writeSuccessfully(
@@ -347,7 +350,7 @@ export async function saveProjectWithIntegrity(
       );
     } catch (error) {
       if (error instanceof ProjectWriteConflictError) {
-        return resolveConflict(project, path, error.current, ports, protectedPaths);
+        return await resolveConflict(project, path, error.current, ports, protectedPaths);
       }
       throw error;
     }

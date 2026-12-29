@@ -24,6 +24,7 @@ type SourceKind = "pdf" | "excerpt" | "sheet" | "blank" | "empty";
  */
 export async function chooseProjectSource(
   mode: SheetSourceMode,
+  flags: { emptyProject?: boolean } = {},
 ): Promise<ProjectSourceChoice | null> {
   let source: SourceKind = "pdf";
   let primary: HTMLButtonElement | null = null;
@@ -128,11 +129,12 @@ export async function chooseProjectSource(
           ? t("sheet.source.pageName")
           : t("sheet.source.sheetName");
     nameInput.setAttribute("aria-label", nameLabel.textContent);
+    const excerptNeedsPicker = mode === "new" || flags.emptyProject === true;
     note.textContent =
       source === "pdf"
         ? t("sheet.source.notePdf")
         : source === "excerpt"
-          ? t(mode === "new" ? "sheet.source.noteExcerptNew" : "sheet.source.noteExcerptAdd")
+          ? t(excerptNeedsPicker ? "sheet.source.noteExcerptNew" : "sheet.source.noteExcerptAdd")
           : source === "empty"
             ? t("sheet.source.noteEmptyProject")
             : source === "blank"
@@ -140,7 +142,7 @@ export async function chooseProjectSource(
               : t("sheet.source.noteSheet");
     if (primary) {
       primary.textContent =
-        source === "pdf" || (source === "excerpt" && mode === "new")
+        source === "pdf" || (source === "excerpt" && excerptNeedsPicker)
           ? t("sheet.source.chooseFile")
           : source === "excerpt"
             ? t("sheet.source.chooseArea")

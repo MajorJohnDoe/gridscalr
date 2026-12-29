@@ -27,7 +27,7 @@ import {
   openDocument,
 } from "./documentImport";
 import { sheetBytes } from "./sheetFlows";
-import { pendingExcerptBytes } from "../features/pageExcerpt";
+import { excerptDocumentBytes, retainPendingExcerpts } from "../features/pageExcerpt";
 
 export interface DocumentFlowHost {
   closeSearch(): void;
@@ -96,6 +96,7 @@ export async function loadNewPdf(
     const created = createProject(documentRef);
     created.settings.stampPresets = loadGlobalStampPresets();
     await host.installDocuments([pdf], created, null, false);
+    retainPendingExcerpts(created);
     if (copyRecommended) await host.applySourceStorage(documentRef.id);
     if (path) {
       addRecent({ kind: "pdf", path, name, at: new Date().toISOString() });
@@ -276,9 +277,9 @@ export async function loadProjectData(
       }
     }
 
-    if (!bytes && documentRef.kind === "pdf" && !documentRef.path && !documentRef.relativePath) {
-      const pending = pendingExcerptBytes(documentRef.id);
-      if (pending?.byteLength) bytes = pending;
+    if (!bytes && documentRef.kind === "pdf") {
+      const excerpt = excerptDocumentBytes(documentRef, project.id);
+      if (excerpt?.byteLength) bytes = excerpt;
     }
 
     if (!bytes) {
@@ -324,6 +325,7 @@ export async function loadProjectData(
   }
 
   await host.installDocuments(loaded, project, projectPath, dirty);
+  retainPendingExcerpts(project);
   if (projectPath) {
     addRecent({
       kind: "project",

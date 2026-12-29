@@ -9,6 +9,7 @@ import type { PageThumbnailService } from "../pdf/thumbnails";
 import type { PdfRenderer } from "../pdf/pdfRenderer";
 import { store } from "../state/store";
 import { toast } from "../ui/toast";
+import { retainPendingExcerpts } from "../features/pageExcerpt";
 import { loadProjectData as loadProjectDataFlow, type DocumentFlowHost } from "./documentFlows";
 import type { ImageFlowHost } from "./imageFlows";
 import type { PageActionHost } from "./pageActions";
@@ -201,6 +202,7 @@ export function createFlowHosts(ports: FlowHostPorts): FlowHosts {
       installProject: async (project) => {
         project.settings.stampPresets = loadGlobalStampPresets();
         await ports.installDocuments([], project, null, false);
+        retainPendingExcerpts(project);
       },
       detachDocument: (documentId) => {
         const project = store.project;

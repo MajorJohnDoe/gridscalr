@@ -25,7 +25,9 @@ export function portableProjectJson(
     // The checksum stays as provenance for the managed copy.
     document.originalPath = null;
     if (document.kind === "pdf") {
-      document.relativePath = documentPaths.get(document.id) ?? null;
+      document.relativePath = document.embeddedPdf
+        ? null
+        : (documentPaths.get(document.id) ?? null);
       const override = overrides[document.id];
       if (override) {
         document.sha256 = override.sha256;

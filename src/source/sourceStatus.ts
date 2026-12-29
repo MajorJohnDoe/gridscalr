@@ -53,7 +53,8 @@ function resolvedDocumentPath(
  * The project doctor reuses this check for a project that is not open yet, so
  * it takes the project and its path explicitly instead of reading the store.
  * `cache` is the monitor's per-path hash cache; a caller that checks once can
- * leave it out. An embedded TIF page needs no external file and is skipped.
+ * leave it out. An embedded TIF page or embedded derived excerpt PDF needs no
+ * external file and is skipped.
  */
 export async function checkSourceStatuses(
   project: Project,
@@ -67,6 +68,7 @@ export async function checkSourceStatuses(
     // optional provenance for a rebuild, so a missing scan is not a missing
     // source and is not reported as one.
     if (document.kind === "tiff" && (document.embeddedPdf || document.derivedPdf)) continue;
+    if (document.kind === "pdf" && document.embeddedPdf) continue;
     const storage = document.storage === "managed" ? "managed" : "reference";
     const path = resolvedDocumentPath(document, projectPath);
     if (!path) continue;

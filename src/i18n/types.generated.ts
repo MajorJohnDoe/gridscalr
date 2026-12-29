@@ -3181,6 +3181,7 @@ export type MessageKey =
   | "pageExcerpt.createPage"
   | "pageExcerpt.invalidSource"
   | "pageExcerpt.invalidSourcePage"
+  | "pageExcerpt.encryptedSource"
   | "pageExcerpt.invalidCrop"
   | "pageExcerpt.openDerivedFailed"
   | "pageExcerpt.storageUnavailable"

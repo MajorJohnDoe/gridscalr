@@ -3179,6 +3179,7 @@
   "pageExcerpt.createPage": "Skapa sida",
   "pageExcerpt.invalidSource": "Ritningen har inga sidor att markera.",
   "pageExcerpt.invalidSourcePage": "Källsidan kunde inte hittas.",
+  "pageExcerpt.encryptedSource": "PDF-filen är krypterad eller lösenordsskyddad, så en markering kan inte skapas från den. Öppna en okrypterad kopia och försök igen.",
   "pageExcerpt.invalidCrop": "Det valda området är tomt.",
   "pageExcerpt.openDerivedFailed": "Den nya sidan kunde inte öppnas.",
   "pageExcerpt.storageUnavailable": "Projektmappen är inte tillgänglig för den nya sidan.",

@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 import { PDFDocument } from "pdf-lib";
+import { t } from "../src/i18n";
 import { largestCenteredCrop } from "../src/features/pageExcerpt/model/crop";
 import { pageGeometry } from "../src/features/pageExcerpt/model/geometry";
 import {
@@ -12,6 +13,26 @@ import {
 import { buildExcerptPdf } from "../src/features/pageExcerpt/io/derivePdf";
 import { sourcePdfBytes } from "../src/features/pageExcerpt/io/source";
 import { syntheticPdf, withPdfjs } from "./helpers/pageExcerptPdf";
+
+function encryptedPdf(): Uint8Array {
+  const objects = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >>",
+    "<< /Filter /Standard /V 1 /R 2 /O <00> /U <00> /P -4 >>",
+  ];
+  let out = "%PDF-1.4\n";
+  const offsets: number[] = [];
+  objects.forEach((body, index) => {
+    offsets.push(Buffer.byteLength(out, "utf8"));
+    out += `${index + 1} 0 obj\n${body}\nendobj\n`;
+  });
+  const xref = Buffer.byteLength(out, "utf8");
+  out += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  for (const offset of offsets) out += `${String(offset).padStart(10, "0")} 00000 n \n`;
+  out += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R /Encrypt 4 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return new TextEncoder().encode(out);
+}
 
 describe("page excerpt PDF derivation", () => {
   it("builds one target-sized page for every paper and preserves vector text", async () => {
@@ -142,6 +163,22 @@ describe("page excerpt PDF derivation", () => {
       expect(text).toContain("ROTATED EXCERPT");
     });
     expect(source).toEqual(before);
+  });
+
+  it("rejects password-protected PDFs with a localized explanation", async () => {
+    const encrypted = encryptedPdf();
+    const before = encrypted.slice();
+    const crop = { x: 0, y: 0, width: 200, height: 150 };
+    await expect(
+      buildExcerptPdf({
+        sourceBytes: encrypted,
+        sourcePage: 1,
+        crop,
+        paper: "A4",
+        orientation: "portrait",
+      }),
+    ).rejects.toThrow(t("pageExcerpt.encryptedSource"));
+    expect(encrypted).toEqual(before);
   });
 
   it("converts TIF sources through the derived-PDF path without touching the scan", async () => {

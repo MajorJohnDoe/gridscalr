@@ -114,6 +114,9 @@ export function documentArchivePaths(project: Project): Map<string, string> {
   const bySource = new Map<string, string>();
   for (const document of project.documents) {
     if (document.kind !== "pdf") continue;
+    // A pending derived excerpt PDF travels embedded in the project JSON, not
+    // as a separate documents/ archive entry.
+    if (document.embeddedPdf) continue;
     const sourceKey = documentSourceKey(document);
     const existing = bySource.get(sourceKey);
     if (existing) {

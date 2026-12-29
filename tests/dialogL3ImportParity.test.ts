@@ -156,6 +156,23 @@ describe("L3 import and source V5 parity (#649)", () => {
     expect(addPrimary.textContent).toBe(t("sheet.source.chooseArea"));
     addPrimary.click();
     await expect(addPending).resolves.toEqual({ kind: "excerpt" });
+
+    const emptyAddPending = chooseProjectSource("add", { emptyProject: true });
+    const emptyAddRoot = expectL3Shell(document.querySelector(".sheet-source-window"), {
+      className: "sheet-source-window",
+      archetype: "a-form",
+      footer: 2,
+    });
+    chooseRadio(emptyAddRoot, "sheet-source", "excerpt");
+    expect(emptyAddRoot.querySelector(".export-note")?.textContent).toBe(
+      t("sheet.source.noteExcerptNew"),
+    );
+    const emptyPrimary = emptyAddRoot.querySelector<HTMLButtonElement>(
+      '.dlg-foot button[data-action="continue"]',
+    )!;
+    expect(emptyPrimary.textContent).toBe(t("sheet.source.chooseFile"));
+    emptyPrimary.click();
+    await expect(emptyAddPending).resolves.toEqual({ kind: "excerpt" });
   });
 
   it("opens Välj sidor with lazy thumbnails, selection summary and validation/toggle state", async () => {

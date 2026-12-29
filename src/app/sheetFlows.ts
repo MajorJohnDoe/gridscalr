@@ -14,7 +14,11 @@ import { pickDrawing } from "../io/platform";
 import { logEvent } from "../features/diagnostics";
 import { messageDialog } from "../ui/dialogs";
 import { toast } from "../ui/toast";
-import { runAddPageExcerpt, type ExcerptAddHost } from "../features/pageExcerpt";
+import {
+  retainPendingExcerpts,
+  runAddPageExcerpt,
+  type ExcerptAddHost,
+} from "../features/pageExcerpt";
 import {
   DEFAULT_SHEET_TEMPLATE_ID,
   buildStaticSheetPdf,
@@ -88,6 +92,7 @@ export async function createSheetProject(
   const pdf = await openDocument(bytes, documentRef.name);
   if (!pdf) return;
   await host.installDocuments([pdf], project, null, false);
+  retainPendingExcerpts(project);
   toast(t("sheet.created", { name: project.name }), "success");
 }
 
@@ -121,7 +126,9 @@ export async function addPageFlow(host: SheetFlowHost): Promise<void> {
   }
   let excerpt = false;
   try {
-    const choice = await chooseProjectSource("add");
+    const choice = await chooseProjectSource("add", {
+      emptyProject: store.project.pages.length === 0,
+    });
     if (!choice) return;
     if (choice.kind === "pdf") {
       await host.openPdfFlow();

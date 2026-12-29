@@ -65,6 +65,7 @@ export function restoreLinkBases(
 export function documentNeedsSource(document: DocumentRef): boolean {
   if (document.kind === "template") return false;
   if (document.kind === "tiff" && document.embeddedPdf) return false;
+  if (document.kind === "pdf" && document.embeddedPdf) return false;
   if (document.copiedFrom) return false;
   return true;
 }

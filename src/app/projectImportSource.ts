@@ -1,6 +1,7 @@
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import type { ImportDocumentOverride, ImportSourceMismatch } from "../features/projectImport";
 import { derivedCachePath, loadDerivedPdfBytes, scanCandidates } from "../features/derivedPdfCache";
+import { embeddedExcerptBytes } from "../features/pageExcerpt";
 import { isTauri, pathExists, pickPdf, readFileBytes } from "../io/platform";
 import { resolveRelativePath } from "../io/projectFile";
 import { documentStartPage, includedLocalPages } from "../model/documents";
@@ -112,8 +113,8 @@ export class ProjectImportSource {
         this.availability.set(document.id, available);
         continue;
       }
-      let available = false;
-      if (isTauri) {
+      let available = Boolean(document.embeddedPdf);
+      if (!available && isTauri) {
         for (const candidate of this.candidates(document)) {
           if (await pathExists(candidate)) {
             available = true;
@@ -372,6 +373,13 @@ export class ProjectImportSource {
           } catch {
             // Try the next candidate.
           }
+        }
+      }
+      if (!bytes) {
+        const embedded = embeddedExcerptBytes(document);
+        if (embedded) {
+          bytes = embedded;
+          path = null;
         }
       }
       if (!bytes) {

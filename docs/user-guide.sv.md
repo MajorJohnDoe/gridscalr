@@ -416,7 +416,7 @@ Både **Arkiv → Nytt projekt…** och **Lägg till sidor…** erbjuder **Skapa
 - **Markera området:** dra ramen för att flytta den, dra ett hörnhandtag för att ändra storlek med papperets proportioner låsta, eller panorera, zooma och anpassa ritningen. Fokusera ramen eller ett hörnhandtag och använd piltangenterna för exakt förflyttning; håll `Shift` för större steg. Dra bakgrunden, använd mushjulet eller nyp för att zooma, eller håll `Space` medan du drar för att panorera. Området hålls alltid inom källsidan och området utanför dämpas.
 - **Papper:** välj A4, A3 eller A2 och stående eller liggande. Standardorienteringen följer källsidan.
 - **Skala:** när källsidan är kalibrerad får den nya sidan automatiskt motsvarande skala och markeringsvyn visar den resulterande skalan. En okalibrerad källa förblir **Ej i skala tills du kalibrerar den nya sidan**. Ett nytt projekt startat från en PDF eller TIF saknar lagrad kalibrering, så dess markering börjar utan skala.
-- **Vad som skapas:** den nya sidan är en vanlig projektsida med en vektor-PDF av markeringen som behåller den ursprungliga texten, så verktyg, etiketter, lager, rum, spara/öppna igen, export och paket fungerar som för vilken sida som helst. En TIF-källa omvandlas först till sin befintliga härledda PDF. Originalfilen PDF eller TIF ändras aldrig, och markerings-PDF:en lagras som en hanterad kopia i `<projekt>.drawings/` när projektet sparas. Polygon- eller frihandsmarkeringar och redigering av markeringen efter skapandet stöds inte.
+- **Vad som skapas:** den nya sidan är en vanlig projektsida med en vektor-PDF av markeringen som behåller den ursprungliga texten, så verktyg, etiketter, lager, rum, spara/öppna igen, export och paket fungerar som för vilken sida som helst. En TIF-källa omvandlas först till sin befintliga härledda PDF. Originalfilen PDF eller TIF ändras aldrig. På skrivbordet skriver en sparning av projektet markerings-PDF:en till en hanterad kopia i `<projekt>.drawings/`; tills dess (ospordat projekt, återställningsögonblick, webbläsarfall eller en kopia) färdas dess byte i projektets inbäddade markeringsfält så att återöppning förblir förlustfri. **Spara en kopia…** och konfliktkopior skriver väntande markeringar till kopians egen drawings-mapp. Polygon- eller frihandsmarkeringar, krypterade PDF:er och redigering av markeringen efter skapandet stöds inte.
 
 ### Öppna en ritning
 
@@ -2904,8 +2904,9 @@ projektfilen.
   fortsätter arbeta där.
 - **Arkiv → Spara en kopia…** skriver en säkerhetskopia utan att ändra det
   öppna projektet eller dess sparade tillstånd. Kopian lagrar dokumentlänkar
-  relativt till sin egen mapp, så den förblir användbar på egen hand. Använd
-  den före en riskabel redigering eller före flytt av ett projekt.
+  relativt till sin egen mapp, så den förblir användbar på egen hand; väntande
+  härledda markerings-PDF:er skrivs till kopians egen drawings-mapp. Använd den
+  före en riskabel redigering eller före flytt av ett projekt.
 - **Arkiv → Underhåll → Säkerhetskopiera nu…** skriver en säkerhetskopia på
   begäran i den lokala appdatamappen.
 - **Arkiv → Underhåll → Säkerhetskopior…** listar varje säkerhetskopia för

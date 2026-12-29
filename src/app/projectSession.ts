@@ -14,19 +14,17 @@ import {
   saveTextFile,
   writeTextFile,
 } from "../io/platform";
-import {
-  parseProject,
-  serializeProject,
-  serializeProjectCopy,
-  sourceDocumentPaths,
-  suggestedProjectName,
-} from "../io/projectFile";
+import { parseProject, sourceDocumentPaths, suggestedProjectName } from "../io/projectFile";
 import { assertWritablePath } from "../io/writeGuard";
 import { describeError } from "../io/platformError";
 import { logEvent } from "../features/diagnostics";
 import { perfSpanAsync } from "../features/perfMonitor";
 import { chooseProjectSource, type SheetSourceChoice } from "../features/schematics";
-import { runNewProjectExcerpt, type ExcerptProjectHost } from "../features/pageExcerpt";
+import {
+  runNewProjectExcerpt,
+  serializeProjectCopyWithExcerpts,
+  type ExcerptProjectHost,
+} from "../features/pageExcerpt";
 import { openDocument } from "./documentImport";
 import { messageDialog, unsavedChangesDialog } from "../ui/dialogs";
 import { toast } from "../ui/toast";
@@ -404,7 +402,7 @@ export class ProjectSession {
       );
       if (!isTauri) {
         const result = await saveTextFile(
-          serializeProject(sourceProject),
+          await serializeProjectCopyWithExcerpts(sourceProject, null),
           suggested,
           projectFilters(),
           {
@@ -419,7 +417,7 @@ export class ProjectSession {
       const path = await chooseSavePath(suggested, projectFilters());
       if (!path) return false;
       assertWritablePath(path, protectedPaths);
-      const json = serializeProjectCopy(sourceProject, path);
+      const json = await serializeProjectCopyWithExcerpts(sourceProject, path);
       await writeTextFile(path, json, { forbiddenPaths: protectedPaths });
       addRecent({
         kind: "project",

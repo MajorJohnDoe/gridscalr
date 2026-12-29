@@ -529,9 +529,10 @@ export interface DocumentRef {
   excludedPages?: number[];
   sizeBytes: number;
   /**
-   * Only for kind "tiff": base64 encoded PDF derived from the TIFF. Optional
-   * from schema 27, where a `derivedPdf` cache may hold the derived PDF
-   * instead. A document keeps its embedded bytes until a cache is built.
+   * Base64 encoded PDF derived by GridScalr. For kind "tiff" the PDF derived
+   * from the TIFF (optional from schema 27 beside a `derivedPdf` cache). For
+   * kind "pdf" only a derived page-excerpt PDF not yet in a managed file; an
+   * ordinary PDF is never embedded. Cleared once written and verified.
    */
   embeddedPdf?: string;
   /** Only for kind "tiff" and schema 27 onward: the rebuildable cache marker. */

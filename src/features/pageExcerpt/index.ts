@@ -66,10 +66,14 @@ export type { SourcePreview, SourcePreviewTask } from "./io/preview";
 export {
   clearAllPendingExcerpts,
   clearPendingExcerpt,
+  embeddedExcerptBytes,
+  excerptDocumentBytes,
+  materializeProjectCopyExcerpts,
   materializeProjectExcerpts,
   pendingExcerptBytes,
   persistExcerptDocument,
   retainPendingExcerpts,
+  serializeProjectCopyWithExcerpts,
   storePendingExcerpt,
   writeExcerptToProject,
 } from "./io/managedStore";

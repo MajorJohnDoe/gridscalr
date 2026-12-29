@@ -22,11 +22,11 @@ const MAX_PREVIEW_SIDE = 2048;
 export function renderSourcePreview(page: PDFPageProxy): SourcePreviewTask {
   const base = page.getViewport({ scale: 1 });
   const longest = Math.max(base.width, base.height, 1);
-  const scale = Math.min(2, Math.max(0.25, MAX_PREVIEW_SIDE / longest));
+  const scale = Math.min(2, MAX_PREVIEW_SIDE / longest);
   const viewport = base.clone({ scale });
   const canvas = document.createElement("canvas");
-  canvas.width = Math.max(1, Math.ceil(viewport.width));
-  canvas.height = Math.max(1, Math.ceil(viewport.height));
+  canvas.width = Math.max(1, Math.min(MAX_PREVIEW_SIDE, Math.ceil(viewport.width)));
+  canvas.height = Math.max(1, Math.min(MAX_PREVIEW_SIDE, Math.ceil(viewport.height)));
   const task = page.render({
     canvas,
     viewport,

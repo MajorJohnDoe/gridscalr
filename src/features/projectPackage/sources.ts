@@ -57,6 +57,7 @@ export async function missingSources(
   const missing: { name: string; path: string }[] = [];
   for (const document of project.documents) {
     if (document.kind === "template") continue;
+    if (document.kind === "pdf" && document.embeddedPdf) continue;
     if (document.kind === "tiff") {
       // A cache-backed scan travels as its derived cache; its original scan is
       // never included too, so only the cache has to exist.
@@ -85,7 +86,7 @@ export function prepareDocuments(
 ): PackageSourceRequest[] {
   const documents: PackageSourceRequest[] = [];
   for (const document of project.documents) {
-    if (document.kind !== "pdf") continue;
+    if (document.kind !== "pdf" || document.embeddedPdf) continue;
     const archivePath = documentPaths.get(document.id);
     const path = sourcePathFor(document, projectPath);
     if (!archivePath || !path) continue;

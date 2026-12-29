@@ -115,7 +115,7 @@ src/
   features/schematics/ operation-card templates, sheet fields, schematic symbol catalogue surface, fit and dialogs
   features/pageExcerpt/ crop an area of a drawing onto a new A4/A3/A2 page; public surface in index.ts
   features/pageExcerpt/model/ paper sizes, aspect-locked crop math, page geometry, view transforms and scale derivation
-  features/pageExcerpt/io/ derived single-page PDF builder, source PDF/TIF conversion, preview renderer and managed-file writes
+  features/pageExcerpt/io/ derived single-page PDF builder, source PDF/TIF conversion, preview renderer, pending/embedded bytes and managed-file writes for saves and copies
   features/pageExcerpt/controller/ add-page and new-project excerpt flows and source-page descriptors
   features/pageExcerpt/ui/ V5 crop dialog, source/paper/orientation controls and pointer/keyboard/touch interaction
   features/schematics/symbols/registry.ts localized symbol labels, search text and render-plan wrappers

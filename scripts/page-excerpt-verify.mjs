@@ -11,11 +11,13 @@ import {
   waitForApp,
   waitForToastsGone,
 } from "./ui-harness.mjs";
+import { waitForCanvasInk } from "./page-excerpt-verify-canvas.mjs";
 
 /** Browser verification for Skapa från markering (#765), using the real dialogs. */
 const port = Number(process.env.GRIDSCALR_PAGE_EXCERPT_PORT ?? 1452);
-const artifactDir = resolve(repoRoot, "visual-regression-failures");
+const artifactDir = resolve(repoRoot, "artifacts", "page-excerpt-765");
 const fixturePdf = resolve(repoRoot, "fixtures", "industrial-plan.pdf");
+const fixtureTif = resolve(repoRoot, "fixtures", "tiff", "rgb8-deflate.tif");
 let vite;
 let browser;
 
@@ -54,7 +56,36 @@ async function frameAspect(dialog) {
   return box.width / box.height;
 }
 
-async function verifyNewProjectExcerpt(page) {
+async function assertPartialCrop(dialog, label) {
+  const frame = await dialog.locator(".excerpt-frame").boundingBox();
+  const source = await dialog.locator(".excerpt-source-canvas").boundingBox();
+  assert.ok(frame && source, `${label}: crop frame and source canvas must exist`);
+  assert.ok(
+    frame.width < source.width * 0.75 || frame.height < source.height * 0.75,
+    `${label}: crop must be a genuine partial area, got frame ${frame.width}x${frame.height} in ${source.width}x${source.height}`,
+  );
+}
+
+async function assertRenderedExcerpt(page, label) {
+  const stats = await waitForCanvasInk(page);
+  await settlePage(page);
+  assert.equal(stats.loadingVisible, false, `${label}: loading indicator must be hidden`);
+  assert.ok(
+    stats.ink > 400,
+    `${label}: expected non-background pixels in crop area, got ${stats.ink}`,
+  );
+  assert.ok(
+    stats.coverage > 0.003,
+    `${label}: rendered crop coverage too small (${stats.coverage})`,
+  );
+  assert.ok(
+    Math.max(stats.spanX, stats.spanY) > 0.2,
+    `${label}: rendered content does not span the expected crop region (${stats.spanX}/${stats.spanY})`,
+  );
+  return stats;
+}
+
+async function verifyNewProjectExcerpt(page, sourceHash) {
   await page.goto(vite.base, { waitUntil: "domcontentloaded" });
   await waitForApp(page);
   const source = await openSourceChoice(page, { mode: "new", title: "New project" });
@@ -77,8 +108,10 @@ async function verifyNewProjectExcerpt(page) {
     await dialog.locator(".excerpt-scale").textContent(),
     "Not to scale until you calibrate the new page",
   );
-  assert.ok(Math.abs((await frameAspect(dialog)) - 297 / 210) < 0.02);
-  assert.equal(await dialog.locator(".excerpt-handle").count(), 4);
+  await dialog.locator(".d-seg").nth(0).getByRole("button", { name: "A3" }).click();
+  await dialog.locator(".d-seg").nth(1).getByRole("button", { name: "Portrait" }).click();
+  assert.ok(Math.abs((await frameAspect(dialog)) - 297 / 420) < 0.02);
+  await assertPartialCrop(dialog, "new project A3 portrait");
 
   const leftBefore = await dialog.locator(".excerpt-frame").evaluate((node) => node.style.left);
   await dialog.locator(".excerpt-frame").focus();
@@ -91,11 +124,11 @@ async function verifyNewProjectExcerpt(page) {
   await page.screenshot({ path: cropShot });
   await dialog.getByRole("button", { name: "Create project" }).click();
   await page.waitForFunction(
-    () => window.__gridscalr.store.project?.documents[0]?.name === "industrial-plan – A4.pdf",
+    () => window.__gridscalr.store.project?.documents[0]?.name === "industrial-plan – A3.pdf",
     null,
     { timeout: 20_000 },
   );
-  await settlePage(page);
+  const pageStats = await assertRenderedExcerpt(page, "new project A3 portrait");
   const state = await page.evaluate(() => {
     const project = window.__gridscalr.store.project;
     const doc = project.documents[0];
@@ -115,7 +148,7 @@ async function verifyNewProjectExcerpt(page) {
   await page.keyboard.press("Control+Shift+f");
   const search = page.locator(".search-panel");
   await search.waitFor();
-  await search.getByLabel("Search drawing text").fill("GROUND FLOOR PLAN");
+  await search.getByLabel("Search drawing text").fill("WAREHOUSE");
   await search.locator(".search-result").first().waitFor({ timeout: 20_000 });
   const resultCount = await search.locator(".search-result").count();
   assert.ok(resultCount > 0, "derived excerpt should keep extractable PDF text");
@@ -124,10 +157,11 @@ async function verifyNewProjectExcerpt(page) {
   const projectShot = resolve(artifactDir, "page-excerpt-new-project-page.png");
   await settlePage(page);
   await page.screenshot({ path: projectShot });
-  return { cropShot, projectShot, resultCount };
+  assert.equal(await sha256(fixturePdf), sourceHash, "source PDF bytes must stay unchanged");
+  return { cropShot, projectShot, resultCount, pageStats };
 }
 
-async function verifyAddPageExcerpt(page) {
+async function verifyAddPageExcerpt(page, sourceHash) {
   await openDemoProject(page, { base: vite.base });
   const before = await page.evaluate(() => ({
     pages: window.__gridscalr.store.project.pages.length,
@@ -186,6 +220,7 @@ async function verifyAddPageExcerpt(page) {
   assert.ok(Math.abs((await frameAspect(dialog)) - 594 / 420) < 0.02);
   await dialog.locator(".d-seg").nth(1).getByRole("button", { name: "Portrait" }).click();
   assert.ok(Math.abs((await frameAspect(dialog)) - 420 / 594) < 0.02);
+  await assertPartialCrop(dialog, "add page A2 portrait");
 
   const dialogShot = resolve(artifactDir, "page-excerpt-add-dialog.png");
   await settlePage(page);
@@ -196,12 +231,10 @@ async function verifyAddPageExcerpt(page) {
     before.pages + 1,
     { timeout: 20_000 },
   );
-  await page.waitForFunction(
-    () => !document.querySelector(".canvas-loading")?.classList.contains("is-visible"),
-    null,
-    { timeout: 20_000 },
-  );
-  await settlePage(page);
+  await page.waitForFunction(() => window.__gridscalr.canvas.pageSize() !== undefined, null, {
+    timeout: 20_000,
+  });
+  const pageStats = await assertRenderedExcerpt(page, "added A2 portrait page");
   const after = await page.evaluate(() => {
     const project = window.__gridscalr.store.project;
     return {
@@ -229,9 +262,39 @@ async function verifyAddPageExcerpt(page) {
     before.source.map((entry) => entry.ppm),
     "source page calibrations must stay unchanged",
   );
+  await waitForToastsGone(page);
   const addedShot = resolve(artifactDir, "page-excerpt-added-page.png");
+  await settlePage(page);
   await page.screenshot({ path: addedShot });
-  return { dialogShot, addedShot, sourcePages: before.pages };
+  assert.equal(await sha256(fixturePdf), sourceHash, "source PDF bytes must stay unchanged");
+  return { dialogShot, addedShot, sourcePages: before.pages, pageStats };
+}
+
+async function verifyTiffExcerpt(page, sourceHash) {
+  await page.goto(vite.base, { waitUntil: "domcontentloaded" });
+  await waitForApp(page);
+  const source = await openSourceChoice(page, { mode: "new", title: "New project" });
+  const chooserPromise = page.waitForEvent("filechooser");
+  await source.getByRole("button", { name: "Choose file…" }).click();
+  await (await chooserPromise).setFiles(fixtureTif);
+  const dialog = await waitForExcerptReady(page);
+  assert.equal(await dialog.locator(".excerpt-page-select").count(), 0);
+  await dialog.getByRole("button", { name: "Create project" }).click();
+  await page.waitForFunction(
+    () => window.__gridscalr.store.project?.documents[0]?.name === "rgb8-deflate – A4.pdf",
+    null,
+    { timeout: 20_000 },
+  );
+  const pageStats = await assertRenderedExcerpt(page, "TIF new project A4");
+  assert.equal(await sha256(fixtureTif), sourceHash, "source TIF bytes must stay unchanged");
+  const sourceDoc = await page.evaluate(() => {
+    const doc = window.__gridscalr.store.project.documents[0];
+    return { name: doc.name, kind: doc.kind, path: doc.path, storage: doc.storage };
+  });
+  assert.equal(sourceDoc.name, "rgb8-deflate – A4.pdf");
+  assert.equal(sourceDoc.kind, "pdf");
+  assert.equal(sourceDoc.path, null);
+  return pageStats;
 }
 
 async function verifyCoarseTargets() {
@@ -271,30 +334,45 @@ async function verifyCoarseTargets() {
 
 try {
   await mkdir(artifactDir, { recursive: true });
+  const pdfHashBefore = await sha256(fixturePdf);
+  const tifHashBefore = await sha256(fixtureTif);
   vite = await startVite({ port });
   browser = await launchBrowser();
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   const pageErrors = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
 
-  const created = await verifyNewProjectExcerpt(page);
-  const added = await verifyAddPageExcerpt(page);
+  const created = await verifyNewProjectExcerpt(page, pdfHashBefore);
+  const added = await verifyAddPageExcerpt(page, pdfHashBefore);
+  const tiff = await verifyTiffExcerpt(page, tifHashBefore);
   await verifyCoarseTargets();
   assert.deepEqual(pageErrors, [], `page errors: ${pageErrors.join("; ")}`);
 
-  const artifacts = {
-    "page-excerpt-new-project-crop.png": await sha256(created.cropShot),
-    "page-excerpt-new-project-page.png": await sha256(created.projectShot),
-    "page-excerpt-add-dialog.png": await sha256(added.dialogShot),
-    "page-excerpt-added-page.png": await sha256(added.addedShot),
-  };
+  const artifactPaths = [
+    "page-excerpt-new-project-crop.png",
+    "page-excerpt-new-project-page.png",
+    "page-excerpt-add-dialog.png",
+    "page-excerpt-added-page.png",
+  ];
+  const artifacts = {};
+  for (const name of artifactPaths) {
+    artifacts[name] = await sha256(resolve(artifactDir, name));
+  }
   console.log(
     JSON.stringify(
       {
         ok: true,
         searchResults: created.resultCount,
         addPageSourcePages: added.sourcePages,
+        newProjectInk: created.pageStats,
+        addedPageInk: added.pageStats,
+        tiffPageInk: tiff,
+        artifactDir,
         artifacts,
+        sourcesUnchanged: {
+          pdf: (await sha256(fixturePdf)) === pdfHashBefore,
+          tif: (await sha256(fixtureTif)) === tifHashBefore,
+        },
       },
       null,
       2,

@@ -1,4 +1,4 @@
-import { PDFDocument, PDFNumber, degrees, PDFName } from "pdf-lib";
+import { EncryptedPDFError, PDFDocument, PDFNumber, degrees, PDFName } from "pdf-lib";
 import { clampCrop, type CropRect } from "../model/crop";
 import { pageGeometry, pdfPlacement } from "../model/geometry";
 import {
@@ -51,10 +51,28 @@ export interface ExcerptPdfResult {
   crop: CropRect;
 }
 
+function isEncryptedPdfError(error: unknown): boolean {
+  if (error instanceof EncryptedPDFError) return true;
+  if (typeof error !== "object" || error === null) return false;
+  const record = error as { name?: unknown; message?: unknown };
+  if (record.name === "EncryptedPDFError") return true;
+  return (
+    typeof record.message === "string" && /PDFDocument\.load.*is encrypted/i.test(record.message)
+  );
+}
+
 export async function buildExcerptPdfResult(
   options: BuildExcerptPdfOptions,
 ): Promise<ExcerptPdfResult> {
-  const source = await PDFDocument.load(options.sourceBytes.slice());
+  let source: PDFDocument;
+  try {
+    source = await PDFDocument.load(options.sourceBytes.slice());
+  } catch (error) {
+    if (isEncryptedPdfError(error)) {
+      throw new Error(t("pageExcerpt.encryptedSource"), { cause: error });
+    }
+    throw error;
+  }
   const pages = source.getPages();
   const index = Math.round(options.sourcePage) - 1;
   if (!Number.isInteger(index) || index < 0 || index >= pages.length) {

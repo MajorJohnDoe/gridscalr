@@ -3,6 +3,7 @@ import { documentPageOrder, pageOrderSignature } from "../model/pages";
 import type { Project } from "../model/types";
 import type { PdfRenderer } from "../pdf/pdfRenderer";
 import type { ChangeReason } from "../state/store";
+import { retainPendingExcerpts } from "../features/pageExcerpt";
 import {
   RendererDocumentRegistry,
   type ImportedRendererDocument,
@@ -62,6 +63,7 @@ export class RendererStoreSync {
 
   /** Starts a new project; the renderer was constructed with its page order. */
   reset(project: Project | null, previousRenderer?: PdfRenderer | null): void {
+    retainPendingExcerpts(project);
     this.registry.reset(project, previousRenderer);
   }
 

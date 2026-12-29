@@ -4,7 +4,11 @@ import type { PickedPdf } from "../../../io/platform";
 import { createProject } from "../../../model/layers";
 import { normalizeProjectName } from "../../../model/projectName";
 import type { Project } from "../../../model/types";
-import { clearPendingExcerpt, storePendingExcerpt } from "../io/managedStore";
+import {
+  clearPendingExcerpt,
+  persistExcerptDocument,
+  retainPendingExcerpts,
+} from "../io/managedStore";
 import { sourcePdfBytes } from "../io/source";
 import { sourceStem } from "../model/document";
 import { openExcerptCropDialog } from "../ui/cropDialog";
@@ -60,8 +64,9 @@ export async function runNewProjectExcerpt(host: ExcerptProjectHost): Promise<vo
       }
       await host.discardRecovery();
       await host.resetProject();
-      storePendingExcerpt(derived.documentRef.id, derived.bytes);
+      await persistExcerptDocument(project, null, derived.documentRef, derived.bytes);
       await host.installProject(project, pdf);
+      retainPendingExcerpts(project);
       installed = true;
       host.notify(
         derived.calibration

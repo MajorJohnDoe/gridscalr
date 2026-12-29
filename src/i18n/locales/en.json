@@ -3179,6 +3179,7 @@
   "pageExcerpt.createPage": "Create page",
   "pageExcerpt.invalidSource": "The drawing has no pages to crop.",
   "pageExcerpt.invalidSourcePage": "The source page could not be found.",
+  "pageExcerpt.encryptedSource": "This PDF is encrypted or password protected, so a selection cannot be created from it. Open an unencrypted copy and try again.",
   "pageExcerpt.invalidCrop": "The selected area is empty.",
   "pageExcerpt.openDerivedFailed": "The new page could not be opened.",
   "pageExcerpt.storageUnavailable": "The project folder is not available for the new page.",
