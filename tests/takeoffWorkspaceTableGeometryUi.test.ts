@@ -1,7 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest";
 import { openTakeoffWorkspace } from "../src/features/takeoffWorkspace";
-import { clearScheduleCache, SCHEDULE_ROW_HEIGHT } from "../src/features/schedules";
+import {
+  clearScheduleCache,
+  SCHEDULE_ROW_HEIGHT,
+  settlePanelTable,
+} from "../src/features/schedules";
 import { removeItem } from "../src/model/layers";
 import { store } from "../src/state/store";
 import { closeActiveModal } from "../src/ui/dialogs";
@@ -16,8 +20,9 @@ import {
 } from "./helpers/takeoffWorkspace";
 
 let mounted: MountedWorkspace | null = null;
-type GeometryProperty = "clientHeight" | "scrollTop" | "scrollLeft";
+type GeometryProperty = "clientHeight" | "scrollTop" | "scrollLeft" | "getBoundingClientRect";
 let savedDescriptors: Array<[GeometryProperty, object, PropertyDescriptor | undefined]> = [];
+const HEADER_HEIGHT = 39;
 
 function ownerOf(name: GeometryProperty): object {
   let proto: object | null = HTMLElement.prototype;
@@ -29,7 +34,7 @@ function ownerOf(name: GeometryProperty): object {
 }
 
 /** Models a real browser: detached wrappers have no layout and ignore scroll writes. */
-function installAttachedGeometry(height = 420): void {
+function installAttachedGeometry(height = 420, headerHeight = HEADER_HEIGHT): void {
   const positions = new WeakMap<Element, { top: number; left: number }>();
   const position = (node: Element) => {
     let value = positions.get(node);
@@ -44,6 +49,31 @@ function installAttachedGeometry(height = 420): void {
     savedDescriptors.push([name, owner, Object.getOwnPropertyDescriptor(owner, name)]);
     Object.defineProperty(owner, name, { configurable: true, ...descriptor });
   };
+  const zeroRect = {
+    x: 0,
+    y: 0,
+    width: 0,
+    height: 0,
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    toJSON: () => ({}),
+  } as DOMRect;
+  const originalRect = savedRectDescriptor();
+  define("getBoundingClientRect", {
+    value(this: Element) {
+      if (this.isConnected && this.matches(".schedules-table thead")) {
+        return {
+          ...zeroRect,
+          height: headerHeight,
+          bottom: headerHeight,
+        } as DOMRect;
+      }
+      return originalRect?.value ? originalRect.value.call(this) : zeroRect;
+    },
+    writable: true,
+  });
   define("clientHeight", {
     get(this: Element) {
       return this.isConnected && this.classList.contains("schedules-table-wrap") ? height : 0;
@@ -67,6 +97,16 @@ function installAttachedGeometry(height = 420): void {
       position(this).left = Math.max(0, Number(value) || 0);
     },
   });
+}
+
+function savedRectDescriptor(): PropertyDescriptor | undefined {
+  let proto: object | null = HTMLElement.prototype;
+  while (proto) {
+    const descriptor = Object.getOwnPropertyDescriptor(proto, "getBoundingClientRect");
+    if (descriptor) return descriptor;
+    proto = Object.getPrototypeOf(proto);
+  }
+  return undefined;
 }
 
 function restoreGeometry(): void {
@@ -105,6 +145,30 @@ async function scrollTable(scrollTop: number, scrollLeft = 0): Promise<void> {
   element.scrollLeft = scrollLeft;
   element.dispatchEvent(new Event("scroll"));
   await nextFrame();
+}
+
+function modeledRowView(rowElement: HTMLElement, viewportHeight: number, headerHeight: number) {
+  const table = rowElement.closest("table")!;
+  const container = rowElement.closest<HTMLElement>(".schedules-table-wrap")!;
+  let y = headerHeight;
+  for (const tr of table.querySelectorAll<HTMLTableRowElement>("tbody tr")) {
+    if (tr === rowElement) {
+      const scrollTop = container.scrollTop;
+      return {
+        top: y,
+        bottom: y + SCHEDULE_ROW_HEIGHT,
+        visibleTop: scrollTop + headerHeight,
+        visibleBottom: scrollTop + viewportHeight,
+      };
+    }
+    if (tr.classList.contains("schedules-spacer")) {
+      const cell = tr.querySelector<HTMLElement>("td");
+      y += Number.parseFloat(cell?.style.height ?? "0") || 0;
+    } else {
+      y += SCHEDULE_ROW_HEIGHT;
+    }
+  }
+  throw new Error("row is not inside the table body");
 }
 
 afterEach(() => {
@@ -211,10 +275,47 @@ describe("Mängdscheman virtual table attached geometry", () => {
     expect(fallback).toBeTruthy();
     expect(fallback.getAttribute("aria-selected")).toBe("true");
     expect(document.activeElement).toBe(fallback);
-    expect(wrap().scrollTop).toBe(1015);
+    expect(wrap().scrollTop).toBe(1054);
+    const fallbackView = modeledRowView(fallback, 420, HEADER_HEIGHT);
+    expect(fallbackView.top).toBeGreaterThanOrEqual(fallbackView.visibleTop);
+    expect(fallbackView.bottom).toBeLessThanOrEqual(fallbackView.visibleBottom);
     await nextFrame();
     expect(row(DEEP_ID)).toBe(fallback);
     expect(document.activeElement).toBe(fallback);
+  });
+
+  it("scrolls a row above the viewport directly below the sticky header", () => {
+    installAttachedGeometry();
+    store.setProject(largeProject("project_top_branch"), null);
+    mounted = mountWorkspace();
+    expect(openTakeoffWorkspace()).toBe(true);
+    const container = wrap();
+    container.scrollTop = 1500;
+    settlePanelTable(container, { focusedRowId: "measurement:item_bulk_10" });
+    const target = row("measurement:item_bulk_10")!;
+    expect(target).toBeTruthy();
+    expect(document.activeElement).toBe(target);
+    expect(container.scrollTop).toBe(11 * SCHEDULE_ROW_HEIGHT);
+    const targetView = modeledRowView(target, 420, HEADER_HEIGHT);
+    expect(targetView.top).toBe(targetView.visibleTop);
+    expect(targetView.bottom).toBeLessThanOrEqual(targetView.visibleBottom);
+  });
+
+  it("uses the measured sticky header height in bottom-branch fallback scrolling", () => {
+    installAttachedGeometry(420, 31);
+    store.setProject(largeProject("project_measured_header"), null);
+    mounted = mountWorkspace();
+    expect(openTakeoffWorkspace()).toBe(true);
+    const container = wrap();
+    container.scrollTop = 0;
+    settlePanelTable(container, {
+      focusedRowId: "measurement:missing",
+      fallbackRowId: "measurement:item_bulk_20",
+    });
+    expect(container.scrollTop).toBe(31 + 22 * SCHEDULE_ROW_HEIGHT - 420);
+    const target = row("measurement:item_bulk_20")!;
+    expect(target).toBeTruthy();
+    expect(document.activeElement).toBe(target);
   });
 
   it("resets scroll and skips stale focus restoration when project identity changes", async () => {

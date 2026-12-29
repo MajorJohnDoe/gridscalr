@@ -25,6 +25,8 @@ import { panelTotalRows } from "./panelTotals";
  */
 
 export const SCHEDULE_ROW_HEIGHT = 41;
+/** Workspace sticky `.schedules-table thead th` height; used when layout is unavailable. */
+const SCHEDULE_HEADER_HEIGHT = 39;
 const OVERSCAN = 8;
 
 export interface TableWindow {
@@ -257,11 +259,25 @@ export function panelTable(options: PanelTableOptions): HTMLElement {
     }
     if (targetIndex >= 0) {
       const height = wrap.clientHeight > 0 ? wrap.clientHeight : SCHEDULE_ROW_HEIGHT * 10;
+      const measuredHeader =
+        wrap.querySelector<HTMLElement>("thead")?.getBoundingClientRect().height ?? 0;
+      const headerHeight =
+        Number.isFinite(measuredHeader) && measuredHeader > 0
+          ? measuredHeader
+          : SCHEDULE_HEADER_HEIGHT;
       const top = targetIndex * SCHEDULE_ROW_HEIGHT;
       const bottom = top + SCHEDULE_ROW_HEIGHT;
       const current = wrap.scrollTop;
-      if (top < current) wrap.scrollTop = top;
-      else if (bottom > current + height) wrap.scrollTop = Math.max(0, bottom - height);
+      if (top < current) {
+        // Scroll position `top` places the row's content top directly below the
+        // sticky header: row top = header + top, unobstructed viewport top =
+        // scrollTop + header.
+        wrap.scrollTop = top;
+      } else if (headerHeight + bottom > current + height) {
+        // The row bottom is at `headerHeight + bottom`; keep it inside the
+        // viewport bottom, not merely `current + height`.
+        wrap.scrollTop = Math.max(0, headerHeight + bottom - height);
+      }
     }
     renderWindow();
     if (groupKey) {
