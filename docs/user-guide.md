@@ -914,11 +914,12 @@ Open the **Layers** tab in the left panel. The panel always shows the layers of 
 - Click **Duplicate** in the layer menu to copy a layer. A group is copied with its whole subtree, including every nested layer and item, and the copy gets fresh layer and item IDs.
 - Deleting a group deletes its whole subtree. The confirmation names the number of nested layers and items first, so a folder can never disappear with unexplained content.
 - Click an item to jump to its page and select it. `Ctrl`/`Cmd`-click adds it to the current selection and `Shift`-click selects the range between the last clicked item and the current one, so Properties and the right-click menu can edit several items at once.
-- `Shift+F10` or the Menu key opens the layer menu from the focused row. `Enter` or `Space` makes the focused layer the target layer.
+- Drag an item row onto another layer row of the same kind to move it there, for example between two measurement layers. A valid target highlights and labels **Move here**; a drawing layer or a locked layer refuses the drop and states why, and a hidden target is labelled **Move to hidden layer**. Locked items cannot be dragged, `Esc` cancels a drag, and the move is one undo step that keeps the item's ID, page, geometry, category, room and custom fields. The moved item is selected and its new layer opens.
+- `Shift+F10` or the Menu key opens the layer menu from the focused layer row, or the item menu (including **Move to layer**) from a focused item row. `Enter` or `Space` makes the focused layer the target layer.
 - Pages, Layers and Markups share the same focus, selection, drag and keyboard conventions. The shared model is described in **Keyboard shortcuts** and **Architecture**.
 - Right-click a layer for layer actions, or right-click an item for copy, cut, duplicate, visibility, lock, move and delete.
 - Use the **+** button at the bottom of the drawing-layer section to add a drawing layer on the current page, and the **+** in the measurement-layer section to add a measurement layer. The **trash** button beside it deletes the selected layers, including a whole multi-selection.
-- Move the selected item to another layer from Properties or the right-click menu.
+- Move the selected item to another layer from Properties, the item menu, or by dragging its Layers row onto the target layer.
 
 ![Page-scoped measurement layers expanded with the current page's areas, lengths and counts](screenshots/layers.png)
 

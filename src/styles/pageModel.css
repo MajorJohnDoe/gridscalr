@@ -254,7 +254,8 @@
 .page-reorder-hint,
 .layer-reorder-hint,
 .page-reorder-announcer,
-.layer-reorder-announcer {
+.layer-reorder-announcer,
+.layer-item-announcer {
   position: absolute;
   width: 1px;
   height: 1px;

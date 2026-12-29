@@ -16,6 +16,7 @@ import {
 import { scopeItemsFor, visibleLayerRows } from "./layers/filter";
 import { LAYER_MENU_HINT_ID, LAYER_ORDER_HINT_ID, renderLayerRow } from "./layers/layerRow";
 import { bindLayerTree, layerTreeController } from "./layers/reorder";
+import { bindLayerItemDrag, layerItemDragController } from "./layers/itemDrag";
 import {
   collapseAllLayers,
   expandAllLayers,
@@ -184,6 +185,7 @@ export function renderLayers(refs: ShellRefs, actions: PanelActions): void {
   }
   refs.dockBody.append(tree);
   bindLayerTree(tree, refs.dockBody, actions.refresh);
+  bindLayerItemDrag(tree, refs.dockBody);
 
   if (searching && visibleLayerCount === 0) {
     refs.dockBody.append(el("p", "empty-note small layer-empty", t("layer.noMatches")));
@@ -195,6 +197,7 @@ export function renderLayers(refs: ShellRefs, actions: PanelActions): void {
   }
 
   layerTreeController.afterRender();
+  layerItemDragController.afterRender();
   const focus = takeLayerFocus();
   if (focus.search) {
     const search = refs.dockBody.querySelector<HTMLInputElement>(".layer-search");

@@ -1,5 +1,6 @@
 import { t } from "../../i18n";
 import { selectionAfterClick } from "../../features/listInteraction";
+import { buildLayerHierarchy } from "../../model/layerHierarchy";
 import { itemIsLocked, itemIsVisible } from "../../model/layers";
 import { itemKindLabel, itemLabel, itemMetrics } from "../../model/measure";
 import { pageNumber } from "../../model/pages";
@@ -48,6 +49,7 @@ export function buildLayerItems(
   level = 2,
 ): HTMLElement {
   const list = el("div", "layer-items");
+  const hierarchy = buildLayerHierarchy(project.layers);
   list.id = `layer-items-${layer.id}`;
   list.dataset.layerId = layer.id;
   list.setAttribute("role", "group");
@@ -60,8 +62,8 @@ export function buildLayerItems(
     const key = selectionKey(ref);
     const metrics = itemMetrics(item, project);
     const selected = store.isSelected(ref);
-    const itemHidden = !itemIsVisible(item, layer);
-    const itemLocked = itemIsLocked(item, layer);
+    const itemHidden = !itemIsVisible(item, layer, hierarchy);
+    const itemLocked = itemIsLocked(item, layer, hierarchy);
     const deduction = item.kind === "area" && item.areaMode === "subtract";
     const label = itemLabel(item, project);
     const itemPage = pageNumber(project, item.pageId);
@@ -76,6 +78,7 @@ export function buildLayerItems(
     row.setAttribute("aria-posinset", String(position));
     row.setAttribute("aria-setsize", String(items.length));
     row.setAttribute("aria-selected", String(selected));
+    row.setAttribute("aria-keyshortcuts", "Shift+F10");
     row.classList.toggle("is-selected", selected);
     row.classList.toggle("is-hidden", itemHidden);
     row.classList.toggle("is-locked", itemLocked);
@@ -87,6 +90,7 @@ export function buildLayerItems(
       t("layer.itemPageLabel", { page: itemPage }),
       itemHidden ? t("layer.hidden") : "",
       itemLocked ? t("layer.locked") : "",
+      itemLocked ? "" : t("layer.itemDragTitle"),
     ]
       .filter(Boolean)
       .join(" · ");
@@ -151,7 +155,20 @@ export function buildLayerItems(
       showSelectionMenuAt(event.clientX, event.clientY, actions);
     });
     row.addEventListener("keydown", (event) => {
-      if (event.target !== row || (event.key !== "Enter" && event.key !== " ")) return;
+      if (event.target !== row) return;
+      if (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")) {
+        event.preventDefault();
+        event.stopPropagation();
+        // Capture the rect before selecting: selection can synchronously
+        // re-render the Layers panel and detach this row, which would make a
+        // later rect measurement the zero box at the viewport origin.
+        const rect = row.getBoundingClientRect();
+        if (!store.isSelected(ref)) store.setSelection(ref);
+        layerView.itemAnchor = key;
+        showSelectionMenuAt(rect.left + 24, rect.top + Math.min(rect.height, 44), actions);
+        return;
+      }
+      if (event.key !== "Enter" && event.key !== " ") return;
       event.preventDefault();
       row.click();
     });

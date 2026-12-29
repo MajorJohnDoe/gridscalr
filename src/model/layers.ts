@@ -640,7 +640,7 @@ export function moveItemsToLayer(
 
   for (const { ref, match } of found) {
     if (
-      itemIsLocked(match.item, match.layer) ||
+      itemIsLocked(match.item, match.layer, hierarchy) ||
       (layerEffectiveState(hierarchy, target.id, match.item.pageId)?.locked ?? false)
     ) {
       result.skipped++;
