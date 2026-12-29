@@ -255,13 +255,16 @@ appears above the drawing. Click one or more visible, unlocked area
 measurements on the drawing (or use the panel list), then confirm **Add
 measurements** or **Unlink measurements** to apply the whole selection in one
 undo step and return to the room in the **Spaces** view; **Cancel** or Escape
-returns unchanged. Link selections use the theme accent with solid outlines;
+returns to the same room with the project unchanged. Link selections use the theme accent with solid outlines;
 unlink selections use the danger colour with dashed outlines, both translucent
 so the drawing stays readable. Already-linked or not-linked measurements,
-locked, hidden and non-area targets are explained and cannot be selected;
+locked, hidden and non-area targets are explained, cannot be selected and are
+listed after the selectable ones under **Unavailable on this page**;
 measurements excluded from takeoff or without page scale stay selectable with
-warnings, and stale selections are skipped and reported on confirm. The
-inspector's **Link measurement…** picker remains available for single links.
+warnings, and stale selections are skipped and reported on confirm. The panel
+footer stays visible while the lists scroll. Drawing tools are locked while the
+flow is open; use `Space`+drag or middle-drag to pan, the wheel or `Ctrl/Cmd +/−` to zoom, and `Page Up`/`Page Down` to change pages. The inspector's **Link
+measurement…** picker remains available for single links.
 **Show on drawing** in a room's **•••** menu selects and zooms to its first
 visible linked measurement. Linking the same measurement to another room moves
 it. Deleting a room asks first, unlinks its measurements but never deletes

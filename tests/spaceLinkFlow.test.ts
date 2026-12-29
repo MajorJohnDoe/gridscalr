@@ -235,6 +235,9 @@ describe("drawing-side space link/unlink flow", () => {
     expect({ revision: store.revision, json: JSON.stringify(store.project) }).toEqual(before);
     expect(toasts()).toHaveLength(0);
     expect(document.activeElement).toBe(rowLink(kitchen.id, "link"));
+    expect(
+      document.querySelector(`[data-space-id="${kitchen.id}"]`)?.getAttribute("aria-selected"),
+    ).toBe("true");
   });
 
   it("explains when every measurement is already linked and allows cancel back", () => {
@@ -256,6 +259,9 @@ describe("drawing-side space link/unlink flow", () => {
     expect(host!.hidden).toBe(false);
     expect(document.querySelector(".space-link-flow-panel")).toBeNull();
     expect(document.activeElement).toBe(rowLink(kitchen.id, "link"));
+    expect(
+      document.querySelector(`[data-space-id="${kitchen.id}"]`)?.getAttribute("aria-selected"),
+    ).toBe("true");
     expect(toasts()).toHaveLength(0);
   });
 

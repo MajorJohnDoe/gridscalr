@@ -12,9 +12,9 @@ import {
 } from "./rows";
 
 /**
- * Movable non-modal floating panel for the drawing-side link/unlink flow. It
- * renders controller state, keeps focus across list updates and clamps its
- * position to the viewport with pointer/pen/touch dragging.
+ * Movable non-modal floating panel for the drawing-side link/unlink flow. The
+ * header, live region and footer stay mounted while only the scrollable lists
+ * re-render, preserving scroll/focus and language relabelling.
  */
 
 export { spaceLinkFlowConfirmReasonText, spaceLinkFlowReasonText } from "./rows";
@@ -44,23 +44,55 @@ export function createSpaceLinkFlowPanel(
   panel.setAttribute("role", "dialog");
   panel.setAttribute("aria-modal", "false");
   panel.setAttribute("aria-labelledby", "space-link-flow-title");
+  panel.setAttribute("aria-describedby", "space-link-flow-instruction space-link-flow-hint");
   panel.style.zIndex = "1998";
   panel.dataset.spaceLinkFlow = "panel";
 
   const header = el("div", "space-link-flow-header");
-  header.title = t("spaceLinkFlow.dragHint");
   const title = el("h2", "space-link-flow-title");
   title.id = "space-link-flow-title";
-  const modeBadge = el("span", "space-link-flow-mode");
   const close = iconButton(
     icon("close", 14),
-    t("common.cancel"),
+    t("spaceLinkFlow.closeAria"),
     () => callbacks.onCancel(),
-    "d-iconbtn sm space-link-flow-close",
+    "d-iconbtn space-link-flow-close",
   );
-  header.append(markSpan("space-link-flow-grip", "grip", 14), title, modeBadge, close);
+  header.append(title, close);
 
   const body = el("div", "space-link-flow-body");
+  const top = el("div", "space-link-flow-top");
+  const modeBadge = el("span", "space-link-flow-mode");
+  const instruction = el("p", "space-link-flow-instruction");
+  instruction.id = "space-link-flow-instruction";
+  const live = el("p", "space-link-flow-live");
+  live.id = "space-link-flow-live";
+  live.setAttribute("role", "status");
+  live.setAttribute("aria-live", "polite");
+  live.setAttribute("aria-atomic", "true");
+  const legend = el("div", "space-link-flow-legend");
+  const hint = el("p", "space-link-flow-hint");
+  hint.id = "space-link-flow-hint";
+  top.append(modeBadge, instruction, live, legend, hint);
+
+  const scroll = el("div", "space-link-flow-scroll");
+  const footer = el("div", "space-link-flow-actions");
+  const reason = el("p", "space-link-flow-confirm-reason");
+  reason.id = "space-link-flow-confirm-reason";
+  reason.hidden = true;
+  const actionRow = el("div", "space-link-flow-action-row");
+  const cancel = el("button", "d-btn is-ghost space-link-flow-cancel", t("common.cancel"));
+  cancel.type = "button";
+  cancel.dataset.flowFocus = "cancel";
+  cancel.addEventListener("click", () => callbacks.onCancel());
+  const confirm = el("button", "d-btn space-link-flow-confirm");
+  confirm.type = "button";
+  confirm.dataset.flowFocus = "confirm";
+  confirm.addEventListener("click", () => {
+    if (!confirm.disabled) callbacks.onConfirm();
+  });
+  actionRow.append(cancel, confirm);
+  footer.append(reason, actionRow);
+  body.append(top, scroll, footer);
   panel.append(header, body);
   document.body.append(panel);
 
@@ -107,6 +139,7 @@ export function createSpaceLinkFlowPanel(
   header.addEventListener("pointercancel", onDragEnd);
   window.addEventListener("resize", onResize);
   panel.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") return;
     if (event.ctrlKey || event.metaKey) return;
     if ((event.key === "PageUp" || event.key === "PageDown") && !event.altKey) return;
     event.stopPropagation();
@@ -135,50 +168,15 @@ export function createSpaceLinkFlowPanel(
     });
   };
 
-  const render = ({ flow, notice }: SpaceLinkFlowPanelRender): void => {
-    const active = document.activeElement;
-    const hadFocus = active instanceof HTMLElement && panel.contains(active);
-    const focusKey =
-      hadFocus && active instanceof HTMLElement ? (active.dataset.flowFocus ?? null) : null;
-    panel.dataset.mode = flow.mode;
-    const spaceLabel = flow.spaceName ?? t("spaceLinkFlow.titleSpaceMissing");
-    title.textContent = t(
-      flow.spaceExists
-        ? flow.mode === "link"
-          ? "spaceLinkFlow.titleLink"
-          : "spaceLinkFlow.titleUnlink"
-        : "spaceLinkFlow.titleSpaceMissing",
-      { name: spaceLabel },
-    );
-    modeBadge.className = `space-link-flow-mode is-${flow.mode}`;
-    modeBadge.replaceChildren(
-      markSpan("space-link-flow-mode-icon", flow.mode === "link" ? "plus" : "minus", 13),
-      el(
-        "span",
-        "",
-        t(flow.mode === "link" ? "spaceLinkFlow.legendLink" : "spaceLinkFlow.legendUnlink"),
-      ),
-    );
-
-    clear(body);
-    const instruction = el(
-      "p",
-      "space-link-flow-instruction",
-      t(flow.mode === "link" ? "spaceLinkFlow.instructionLink" : "spaceLinkFlow.instructionUnlink"),
-    );
-    instruction.id = "space-link-flow-instruction";
-    panel.setAttribute("aria-describedby", instruction.id);
-    const live = el("p", `space-link-flow-live${notice?.tone === "warning" ? " is-warning" : ""}`);
-    live.setAttribute("role", "status");
-    live.setAttribute("aria-live", "polite");
-    live.textContent =
-      notice?.text ?? t("spaceLinkFlow.selectedCount", { count: flow.selected.length });
-    const legend = el("div", "space-link-flow-legend");
+  const renderLegend = (flow: SpaceLinkFlowState) => {
+    clear(legend);
     const swatch = el("span", `space-link-flow-swatch is-${flow.mode}`);
     swatch.setAttribute("aria-hidden", "true");
     swatch.append(
       markSpan("space-link-flow-swatch-icon", flow.mode === "link" ? "plus" : "minus", 11),
     );
+    const blocked = el("span", "space-link-flow-swatch is-blocked");
+    blocked.setAttribute("aria-hidden", "true");
     legend.append(
       swatch,
       el(
@@ -186,11 +184,12 @@ export function createSpaceLinkFlowPanel(
         "",
         t(flow.mode === "link" ? "spaceLinkFlow.legendLink" : "spaceLinkFlow.legendUnlink"),
       ),
-      el("span", "space-link-flow-swatch is-blocked"),
+      blocked,
       el("span", "", t("spaceLinkFlow.legendBlocked")),
     );
-    body.append(instruction, live, legend);
+  };
 
+  const renderContent = (flow: SpaceLinkFlowState) => {
     const selectedSection = el("section", "space-link-flow-section space-link-flow-selected");
     selectedSection.append(
       el(
@@ -203,9 +202,8 @@ export function createSpaceLinkFlowPanel(
       selectedSection.append(el("p", "space-link-flow-empty", t("spaceLinkFlow.selectedEmpty")));
     } else {
       const list = el("ul", "space-link-flow-selected-list");
-      for (const entry of flow.selected) {
+      for (const entry of flow.selected)
         list.append(buildSelectedRow(entry, callbacks, flow.targetSpaceId));
-      }
       selectedSection.append(list);
     }
     if (flow.ineligibleSelectedCount > 0) {
@@ -217,7 +215,7 @@ export function createSpaceLinkFlowPanel(
         ),
       );
     }
-    body.append(selectedSection);
+    scroll.append(selectedSection);
 
     const candidatesSection = el("section", "space-link-flow-section space-link-flow-candidates");
     candidatesSection.append(
@@ -249,46 +247,89 @@ export function createSpaceLinkFlowPanel(
         "aria-label",
         t("spaceLinkFlow.candidatesTitle", { page: flow.pageNumber }),
       );
+      let unavailableHeading = false;
+      const unavailableCount = flow.candidates.filter((entry) => !entry.eligible).length;
       for (const candidate of flow.candidates) {
+        if (!candidate.eligible && !unavailableHeading && unavailableCount > 0) {
+          unavailableHeading = true;
+          list.append(
+            el(
+              "p",
+              "space-link-flow-group-title",
+              t("spaceLinkFlow.unavailableTitle", { count: unavailableCount }),
+            ),
+          );
+        }
         list.append(buildCandidateRow(candidate, callbacks, flow.targetSpaceId));
       }
       bindCandidateNav(list);
       candidatesSection.append(list);
     }
-    body.append(candidatesSection);
+    scroll.append(candidatesSection);
+  };
 
-    const footer = el("div", "space-link-flow-actions");
-    const confirm = el(
-      "button",
-      `d-btn space-link-flow-confirm is-${flow.mode}`,
-      t(flow.mode === "link" ? "spaceLinkFlow.confirmLink" : "spaceLinkFlow.confirmUnlink"),
-    ) as HTMLButtonElement;
-    confirm.type = "button";
-    confirm.dataset.flowFocus = "confirm";
+  const render = ({ flow, notice }: SpaceLinkFlowPanelRender): void => {
+    const activeElement = document.activeElement;
+    const hadFocus = activeElement instanceof HTMLElement && panel.contains(activeElement);
+    const focusKey =
+      hadFocus && activeElement instanceof HTMLElement
+        ? (activeElement.dataset.flowFocus ?? null)
+        : null;
+    const scrollTop = scroll.scrollTop;
+    const scrollLeft = scroll.scrollLeft;
+    panel.dataset.mode = flow.mode;
+
+    header.title = t("spaceLinkFlow.dragHint");
+    title.textContent = t(
+      flow.spaceExists
+        ? flow.mode === "link"
+          ? "spaceLinkFlow.titleLink"
+          : "spaceLinkFlow.titleUnlink"
+        : "spaceLinkFlow.titleSpaceMissing",
+      { name: flow.spaceName ?? t("spaceLinkFlow.titleSpaceMissing") },
+    );
+    close.title = t("spaceLinkFlow.closeAria");
+    close.setAttribute("aria-label", t("spaceLinkFlow.closeAria"));
+    modeBadge.className = `space-link-flow-mode is-${flow.mode}`;
+    modeBadge.replaceChildren(
+      markSpan("space-link-flow-mode-icon", flow.mode === "link" ? "plus" : "minus", 13),
+      el(
+        "span",
+        "",
+        t(flow.mode === "link" ? "spaceLinkFlow.legendLink" : "spaceLinkFlow.legendUnlink"),
+      ),
+    );
+    instruction.textContent = t(
+      flow.mode === "link" ? "spaceLinkFlow.instructionLink" : "spaceLinkFlow.instructionUnlink",
+    );
+    live.className = `space-link-flow-live${notice?.tone === "warning" ? " is-warning" : ""}`;
+    live.textContent =
+      notice?.text ?? t("spaceLinkFlow.selectedCount", { count: flow.selected.length });
+    renderLegend(flow);
+    hint.textContent = t("spaceLinkFlow.keyboardHint");
+
+    clear(scroll);
+    renderContent(flow);
+    scroll.scrollTop = scrollTop;
+    scroll.scrollLeft = scrollLeft;
+
+    confirm.className = `d-btn space-link-flow-confirm ${
+      flow.mode === "link" ? "is-primary" : "is-solid-danger"
+    }`;
     confirm.disabled = !flow.confirmEnabled;
+    confirm.textContent = t(
+      flow.mode === "link" ? "spaceLinkFlow.confirmLink" : "spaceLinkFlow.confirmUnlink",
+    );
     if (!flow.confirmEnabled && flow.confirmReason) {
-      const reason = el(
-        "p",
-        "space-link-flow-confirm-reason",
-        spaceLinkFlowConfirmReasonText(flow.mode, flow.confirmReason),
-      );
-      reason.id = "space-link-flow-confirm-reason";
+      reason.hidden = false;
+      reason.textContent = spaceLinkFlowConfirmReasonText(flow.mode, flow.confirmReason);
       confirm.setAttribute("aria-describedby", reason.id);
-      footer.append(reason);
+    } else {
+      reason.hidden = true;
+      reason.textContent = "";
+      confirm.removeAttribute("aria-describedby");
     }
-    confirm.addEventListener("click", () => {
-      if (!confirm.disabled) callbacks.onConfirm();
-    });
-    const cancel = el(
-      "button",
-      "d-btn space-link-flow-cancel",
-      t("common.cancel"),
-    ) as HTMLButtonElement;
-    cancel.type = "button";
-    cancel.dataset.flowFocus = "cancel";
-    cancel.addEventListener("click", () => callbacks.onCancel());
-    footer.append(confirm, cancel);
-    body.append(footer);
+    cancel.textContent = t("common.cancel");
 
     if (!placed) {
       placed = true;
@@ -300,10 +341,13 @@ export function createSpaceLinkFlowPanel(
     }
     if (hadFocus) {
       const next = focusKey
-        ? panel.querySelector<HTMLElement>(`[data-flow-focus="${focusKey}"]`)
+        ? [...panel.querySelectorAll<HTMLElement>("[data-flow-focus]")].find(
+            (node) => node.dataset.flowFocus === focusKey,
+          )
         : null;
       if (next && !(next instanceof HTMLButtonElement && next.disabled)) {
         next.focus({ preventScroll: true });
+        next.scrollIntoView?.({ block: "nearest", inline: "nearest" });
       } else {
         panel.focus({ preventScroll: true });
       }

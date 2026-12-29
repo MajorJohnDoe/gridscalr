@@ -141,6 +141,12 @@ describe("space link flow model", () => {
     expect(link(excluded.id).flags).toContain("excluded");
     expect(link(noScale.id)).toMatchObject({ eligible: true, reason: null, areaM2: null });
     expect(link(noScale.id).flags).toContain("noScale");
+    const order = linkState.candidates.map((entry) => entry.ref.itemId);
+    const ineligible = [linked.id, hidden.id, locked.id, lockedLinked.id].map((id) =>
+      order.indexOf(id),
+    );
+    const eligible = [slab.id, other.id, excluded.id, noScale.id].map((id) => order.indexOf(id));
+    expect(Math.min(...ineligible)).toBeGreaterThan(Math.max(...eligible));
 
     const unlinkState = spaceLinkFlowState(project, kitchen.id, "unlink", 1, []);
     const unlink = (id: string) => unlinkState.candidates.find((entry) => entry.ref.itemId === id)!;
@@ -343,6 +349,7 @@ describe("space link flow model", () => {
     expect(calls.fills).toHaveLength(1);
     expect(calls.strokes).toHaveLength(1);
     setSpaceLinkFlowCanvasSource(null);
+    expect(drawSpaceLinkFlowInteraction(ctx, { page: 1, zoom: 1, toScreen: (p) => p })).toBe(false);
   });
 
   it("reads distinct accent, danger and warning colours for steel and light-green themes", () => {
@@ -389,6 +396,13 @@ describe("space link flow model", () => {
     expect(css).toMatch(/\.space-link-flow-swatch\.is-unlink\s*\{[\s\S]*?border-style:\s*dashed/);
     expect(css).toMatch(/@media \(max-width: 640px\)\s*\{[\s\S]*?width:\s*calc\(100vw - 16px\)/);
     expect(css).toMatch(/@media \(pointer: coarse\)\s*\{[\s\S]*?min-height:\s*40px/);
+    expect(css).toMatch(/\.space-link-flow-scroll\s*\{[\s\S]*?overflow:\s*auto/);
+    expect(css).toMatch(/\.space-link-flow-actions\s*\{[\s\S]*?flex:\s*none/);
+    expect(css).toMatch(/\.space-link-flow-top\s*\{/);
+    expect(css).toMatch(/\.space-link-flow-hint\s*\{/);
+    expect(css).toMatch(/\.space-link-flow-panel \.d-btn\.is-solid-danger:hover/);
+    expect(css).not.toMatch(/space-link-flow-grip/);
+    expect(css).not.toMatch(/space-link-flow-confirm\.is-(?:link|unlink)/);
     expect(css).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(/i);
   });
 });

@@ -27,6 +27,9 @@ export const THEME_OPTIONS: ThemeOption[] = [
 
 const LIGHT_QUERY = "(prefers-color-scheme: light)";
 
+/** Fired once after a theme change so canvas overlays can repaint. */
+export const THEME_CHANGED_EVENT = "gridscalr:theme-changed";
+
 /**
  * Palettes that carry dark text on light surfaces inside the app.
  * `public/boot-theme.js` repeats this list as a standalone pre-paint script
@@ -56,7 +59,7 @@ export function applyTheme(preference: ThemePreference): ThemeId {
 export function setThemePreference(preference: ThemePreference): ThemeId {
   saveAppPreferences({ theme: normalizeThemePreference(preference) });
   const theme = applyTheme(preference);
-  window.dispatchEvent(new CustomEvent("gridscalr:theme-changed", { detail: theme }));
+  window.dispatchEvent(new CustomEvent(THEME_CHANGED_EVENT, { detail: theme }));
   return theme;
 }
 

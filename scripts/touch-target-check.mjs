@@ -212,6 +212,27 @@ try {
   const spacesWorkspace = await openSpacesRegister(page);
   await spacesWorkspace.locator("#tws-view-spaces").waitFor({ state: "visible" });
   await collect("spaces", ".tws");
+  const flowPanel = page.locator(".space-link-flow-panel");
+  await spacesWorkspace.locator('[data-space-id="space_demo_office"] .space-link-action').click();
+  await flowPanel.waitFor({ state: "visible" });
+  const flowCandidate = flowPanel.locator(".space-link-flow-candidate:not(:disabled)");
+  if ((await flowCandidate.count()) > 0) await flowCandidate.first().click();
+  await collect("space-link-flow", ".space-link-flow-panel");
+  await page.setViewportSize({ width: 600, height: 720 });
+  await settlePage(page);
+  await collect("space-link-flow-narrow", ".space-link-flow-panel");
+  const narrowOverflow = await flowPanel.evaluate((node) => ({
+    scrollWidth: node.scrollWidth,
+    clientWidth: node.clientWidth,
+  }));
+  assert.ok(
+    narrowOverflow.scrollWidth <= narrowOverflow.clientWidth + 1,
+    `flow panel should not overflow horizontally at 600px (${narrowOverflow.scrollWidth} > ${narrowOverflow.clientWidth})`,
+  );
+  await page.keyboard.press("Escape");
+  await flowPanel.waitFor({ state: "detached" });
+  await spacesWorkspace.locator("#tws-view-spaces").waitFor({ state: "visible" });
+  await page.setViewportSize({ width: 1440, height: 900 });
   await closeTakeoffWorkspace(page);
   await spacesWorkspace.waitFor({ state: "hidden" });
 

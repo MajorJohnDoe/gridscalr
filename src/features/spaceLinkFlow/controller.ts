@@ -1,10 +1,11 @@
-import { t } from "../../i18n";
+import { LANGUAGE_CHANGED_EVENT, t } from "../../i18n";
 import { pageIdAt } from "../../model/pages";
 import type { SelectionRef } from "../../model/types";
 import { store, type ChangeReason, type ToolId } from "../../state/store";
-import { isModalSurfaceOpen } from "../../ui/dom";
+import { THEME_CHANGED_EVENT } from "../../theme/theme";
 import { toast } from "../../ui/toast";
 import { invalidateSpaceLinkFlowCanvases, setSpaceLinkFlowCanvasSource } from "./canvas";
+import { installSpaceLinkFlowKeyboard } from "./keyboard";
 import {
   applySpaceLinkFlow,
   hitSpaceLinkTarget,
@@ -15,6 +16,7 @@ import {
   toggleSpaceLinkSelection,
   type SpaceLinkFlowMode,
 } from "./model";
+import { installSpaceLinkFlowToolRailLock } from "./toolRail";
 import {
   createSpaceLinkFlowPanel,
   spaceLinkFlowConfirmReasonText,
@@ -39,6 +41,11 @@ export interface SpaceLinkFlowHost {
   restoreWorkspace?: (outcome: SpaceLinkFlowRestoreOutcome) => void;
 }
 
+interface FlowNotice {
+  tone: "info" | "warning";
+  text: () => string;
+}
+
 interface ActiveFlow {
   mode: SpaceLinkFlowMode;
   spaceId: string;
@@ -47,13 +54,16 @@ interface ActiveFlow {
   projectLoadId: number;
   previousTool: ToolId;
   panel: SpaceLinkFlowPanel;
-  notice: { tone: "info" | "warning"; text: string } | null;
+  notice: FlowNotice | null;
   unsubscribe: () => void;
+  disposeKeyboard: () => void;
+  disposeToolRail: () => void;
   confirming: boolean;
 }
 
 let host: SpaceLinkFlowHost = {};
 let active: ActiveFlow | null = null;
+let enforcingSelectTool = false;
 
 export function configureSpaceLinkFlowHost(next: SpaceLinkFlowHost): void {
   host = { ...next };
@@ -89,19 +99,36 @@ function update(): void {
     spaceId: current.spaceId,
     selectedRefs: current.selected,
   });
-  const notice =
-    current.notice ??
-    (flow.spaceExists
+  const notice = current.notice
+    ? { tone: current.notice.tone, text: current.notice.text() }
+    : flow.spaceExists
       ? null
-      : { tone: "warning" as const, text: t("spaceLinkFlow.notice.spaceMissing") });
+      : { tone: "warning" as const, text: t("spaceLinkFlow.notice.spaceMissing") };
   current.panel.render({ flow, notice });
   invalidateSpaceLinkFlowCanvases();
 }
 
-function setNotice(tone: "info" | "warning", text: string): void {
+function setNotice(tone: "info" | "warning", text: () => string): void {
   if (!active) return;
   active.notice = { tone, text };
   update();
+}
+
+function noteToolLocked(): void {
+  if (!active) return;
+  setNotice("warning", () => t("spaceLinkFlow.notice.toolLocked"));
+}
+
+function onLanguageChange(): void {
+  update();
+}
+
+function onThemeChange(): void {
+  invalidateSpaceLinkFlowCanvases();
+}
+
+function onWindowResize(): void {
+  invalidateSpaceLinkFlowCanvases();
 }
 
 function cleanupFlow(restoreTool: boolean): ActiveFlow | null {
@@ -110,12 +137,16 @@ function cleanupFlow(restoreTool: boolean): ActiveFlow | null {
   active = null;
   current.panel.destroy();
   current.unsubscribe();
-  window.removeEventListener("keydown", onKeyDownCapture, true);
+  current.disposeKeyboard();
+  current.disposeToolRail();
+  window.removeEventListener(LANGUAGE_CHANGED_EVENT, onLanguageChange);
+  window.removeEventListener(THEME_CHANGED_EVENT, onThemeChange);
+  window.removeEventListener("resize", onWindowResize);
   window.removeEventListener("dblclick", onCanvasSuppressCapture, true);
   window.removeEventListener("contextmenu", onCanvasSuppressCapture, true);
   document.body.classList.remove("space-link-flow-active");
   setSpaceLinkFlowCanvasSource(null);
-  if (restoreTool && store.project && store.ui.activeTool === "select") {
+  if (restoreTool && store.project && store.ui.activeTool !== current.previousTool) {
     store.setTool(current.previousTool);
   }
   invalidateSpaceLinkFlowCanvases();
@@ -148,7 +179,8 @@ function toggleSelection(ref: SelectionRef): void {
   if (!current || !project) return;
   const entry = spaceLinkFlowEntry(project, current.spaceId, current.mode, ref);
   if (!entry.eligible) {
-    setNotice("warning", spaceLinkFlowReasonText(entry.reason ?? "missing"));
+    const reason = entry.reason ?? "missing";
+    setNotice("warning", () => spaceLinkFlowReasonText(reason));
     return;
   }
   current.selected = toggleSpaceLinkSelection(current.selected, ref);
@@ -173,7 +205,7 @@ function confirmSpaceLinkFlow(): void {
     return;
   }
   if (store.readOnly) {
-    setNotice("warning", t("viewOnly.disabled"));
+    setNotice("warning", () => t("viewOnly.disabled"));
     return;
   }
   const before = spaceLinkFlowState(
@@ -184,8 +216,10 @@ function confirmSpaceLinkFlow(): void {
     current.selected,
     store.readOnly,
   );
-  if (!before.confirmEnabled && before.confirmReason) {
-    setNotice("warning", spaceLinkFlowConfirmReasonText(current.mode, before.confirmReason));
+  const confirmReason = before.confirmReason;
+  if (!before.confirmEnabled && confirmReason) {
+    const mode = current.mode;
+    setNotice("warning", () => spaceLinkFlowConfirmReasonText(mode, confirmReason));
     return;
   }
   const outcome: SpaceLinkFlowRestoreOutcome = {
@@ -212,7 +246,7 @@ function confirmSpaceLinkFlow(): void {
   if (active !== current) return;
   current.confirming = false;
   if (!changed) {
-    setNotice("warning", t("spaceLinkFlow.notice.nothingChanged"));
+    setNotice("warning", () => t("spaceLinkFlow.notice.nothingChanged"));
     return;
   }
   cleanupFlow(true);
@@ -246,46 +280,23 @@ function onCanvasSuppressCapture(event: Event): void {
   event.stopImmediatePropagation();
 }
 
-function onKeyDownCapture(event: KeyboardEvent): void {
-  if (!active) return;
-  if (isModalSurfaceOpen()) return;
-  const target = event.target;
-  const inPanel = target instanceof Element && Boolean(target.closest(".space-link-flow-panel"));
-  if (event.key === "Escape" && !event.altKey && !event.ctrlKey && !event.metaKey) {
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    cancelSpaceLinkFlow();
-    return;
+function enforceSelectTool(current: ActiveFlow): void {
+  if (store.ui.activeTool === "select") return;
+  current.notice = { tone: "warning", text: () => t("spaceLinkFlow.notice.toolLocked") };
+  if (enforcingSelectTool) return;
+  enforcingSelectTool = true;
+  try {
+    store.setTool("select");
+  } finally {
+    enforcingSelectTool = false;
   }
-  if (inPanel) return;
-  const mod = event.ctrlKey || event.metaKey;
-  if (mod) {
-    const key = event.key.toLowerCase();
-    const undoRedo = key === "z" || key === "y";
-    const zoom = key === "=" || key === "+" || key === "-" || key === "0" || key === "1";
-    const save = key === "s" && !event.shiftKey;
-    if (undoRedo || zoom || save) return;
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    return;
-  }
-  if (event.altKey) {
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    return;
-  }
-  if (event.key === "PageUp" || event.key === "PageDown") return;
-  if (event.code === "Space") return;
-  if (event.key === "Tab") return;
-  event.preventDefault();
-  event.stopImmediatePropagation();
+  update();
 }
 
 function onStoreChange(reason: ChangeReason): void {
   const current = active;
   if (!current || current.confirming) return;
-  if (reason === "cursor" || reason === "view" || reason === "selection" || reason === "tool")
-    return;
+  if (reason === "cursor" || reason === "view" || reason === "selection") return;
   const project = store.project;
   if (
     !project ||
@@ -293,6 +304,10 @@ function onStoreChange(reason: ChangeReason): void {
     spaceLinkFlowProjectIdentity(project) !== current.projectIdentity
   ) {
     abortFlow();
+    return;
+  }
+  if (reason === "tool") {
+    if (store.ui.activeTool !== "select") enforceSelectTool(current);
     return;
   }
   if (reason === "page") current.notice = null;
@@ -321,14 +336,24 @@ export function startSpaceLinkFlow(spaceId: string, mode: SpaceLinkFlowMode): bo
     panel,
     notice: null,
     unsubscribe: () => undefined,
+    disposeKeyboard: () => undefined,
+    disposeToolRail: () => undefined,
     confirming: false,
   };
   active = flow;
   hostSuspend();
   if (store.ui.activeTool !== "select") store.setTool("select");
   document.body.classList.add("space-link-flow-active");
+  flow.disposeToolRail = installSpaceLinkFlowToolRailLock(noteToolLocked);
+  flow.disposeKeyboard = installSpaceLinkFlowKeyboard({
+    isInsidePanel: (target) =>
+      target instanceof Element && Boolean(target.closest(".space-link-flow-panel")),
+    cancel: cancelSpaceLinkFlow,
+  });
   flow.unsubscribe = store.subscribe(onStoreChange);
-  window.addEventListener("keydown", onKeyDownCapture, true);
+  window.addEventListener(LANGUAGE_CHANGED_EVENT, onLanguageChange);
+  window.addEventListener(THEME_CHANGED_EVENT, onThemeChange);
+  window.addEventListener("resize", onWindowResize);
   window.addEventListener("dblclick", onCanvasSuppressCapture, true);
   window.addEventListener("contextmenu", onCanvasSuppressCapture, true);
   update();
@@ -351,11 +376,11 @@ export function spaceLinkFlowCanvasClick(page: { x: number; y: number }): boolea
   if (!pageId) return true;
   const hit = hitSpaceLinkTarget(project, pageId, page, 7 / store.ui.zoom);
   if (!hit) {
-    setNotice("info", t("spaceLinkFlow.notice.empty"));
+    setNotice("info", () => t("spaceLinkFlow.notice.empty"));
     return true;
   }
   if (hit.item.kind !== "area") {
-    setNotice("warning", t("spaces.problem.notArea"));
+    setNotice("warning", () => t("spaces.problem.notArea"));
     return true;
   }
   toggleSelection({ layerId: hit.layer.id, itemId: hit.item.id });

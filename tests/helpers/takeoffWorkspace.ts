@@ -113,9 +113,15 @@ export function mountWorkspace(hostActions: TakeoffWorkspaceHostActions = {}): M
         return;
       }
       if (!controller.open()) return;
-      const row = [...host.querySelectorAll<HTMLElement>("[data-space-id]")].find(
-        (node) => node.dataset.spaceId === outcome.spaceId,
-      );
+      const findRow = () =>
+        [...host.querySelectorAll<HTMLElement>("[data-space-id]")].find(
+          (node) => node.dataset.spaceId === outcome.spaceId,
+        );
+      let row = findRow();
+      if (row && row.getAttribute("aria-selected") !== "true") {
+        if (!controller.open({ view: "spaces", focusId: outcome.spaceId })) return;
+        row = findRow();
+      }
       const action = row?.querySelector<HTMLButtonElement>(
         outcome.mode === "link" ? ".space-link-action" : ".space-unlink-action",
       );

@@ -494,13 +494,17 @@ visas ovanför ritningen. Klicka på en eller flera synliga, olåsta areamätnin
 på ritningen (eller använd panelens lista) och bekräfta **Lägg till mätningar**
 eller **Avlänka mätningar** för att tillämpa hela urvalet i ett ångrasteg och
 återvända till rummet i vyn **Utrymmen**; **Avbryt** eller Escape återvänder
-utan ändringar. Länkval använder temats accentfärg med heldragna konturer och
+till samma rum med projektet oförändrat. Länkval använder temats accentfärg med heldragna konturer och
 avlänkval farofärgen med streckade konturer, båda genomskinliga så ritningen
 förblir läsbar. Redan kopplade eller inte kopplade mätningar, låsta, dolda och
-icke-areamål förklaras och kan inte väljas; mätningar utanför mängdning eller
-utan sidskala går att välja med varningar, och inaktuella val hoppas över och
-rapporteras vid bekräftelse. Inspektörens väljare **Länka mätning…** finns kvar
-för enstaka länkar. **Visa på ritningen** i ett rums **•••**-meny markerar och
+icke-areamål förklaras, kan inte väljas och listas efter de valbara under **Inte
+tillgängliga på sidan**; mätningar utanför mängdning eller utan sidskala går
+att välja med varningar, och inaktuella val hoppas över och rapporteras vid
+bekräftelse. Panelens sidfot förblir synlig medan listorna rullas. Ritverktygen
+är låsta medan flödet är öppet; använd `Space` + dra eller mittenknappen för att
+panorera, mushjulet eller `Ctrl/Cmd +/−` för att zooma och `Page Up`/`Page Down`
+för att byta sida. Inspektörens väljare **Länka mätning…** finns kvar för
+enstaka länkar. **Visa på ritningen** i ett rums **•••**-meny markerar och
 zoomar till dess första synliga kopplade mätning. Att koppla samma mätning till
 ett annat rum flyttar den. Att ta bort ett rum frågar först, kopplar bort dess
 mätningar men tar aldrig bort dem, och ett rum med underordnade utrymmen behålls

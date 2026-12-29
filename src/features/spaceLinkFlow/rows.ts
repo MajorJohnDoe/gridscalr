@@ -106,7 +106,7 @@ export function buildSelectedRow(
   targetSpaceId: string,
 ): HTMLElement {
   const row = el("li", `space-link-flow-selected-row${entry.eligible ? "" : " is-ineligible"}`);
-  const main = el("div", "space-link-flow-row-main");
+  const main = el("span", "space-link-flow-row-main");
   main.append(
     el("span", "space-link-flow-row-title", entry.label),
     el("span", "space-link-flow-row-meta", metaText(entry, targetSpaceId)),
@@ -143,7 +143,7 @@ export function buildCandidateRow(
   button.dataset.spaceLinkCandidate = candidate.ref.itemId;
   button.setAttribute("aria-pressed", String(candidate.selected));
   const iconBox = markSpan("space-link-flow-row-icon", candidate.selected ? "check" : "plus", 15);
-  const main = el("div", "space-link-flow-row-main");
+  const main = el("span", "space-link-flow-row-main");
   main.append(
     el("span", "space-link-flow-row-title", candidate.label),
     el("span", "space-link-flow-row-meta", metaText(candidate, targetSpaceId)),

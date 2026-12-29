@@ -187,18 +187,20 @@ export function spaceLinkFlowCandidates(
   hierarchy: LayerHierarchy = buildLayerHierarchy(project.layers),
 ): SpaceLinkFlowCandidate[] {
   if (!pageId) return [];
-  const candidates: SpaceLinkFlowCandidate[] = [];
+  const eligible: SpaceLinkFlowCandidate[] = [];
+  const unavailable: SpaceLinkFlowCandidate[] = [];
   for (const layer of project.layers) {
     for (const item of layerItems(layer)) {
       if (item.pageId !== pageId || item.kind !== "area") continue;
       const ref: SelectionRef = { layerId: layer.id, itemId: item.id };
-      candidates.push({
+      const entry = {
         ...spaceLinkFlowEntry(project, targetSpaceId, mode, ref, hierarchy),
-        selected: selected.some((entry) => sameSelectionRef(entry, ref)),
-      });
+        selected: selected.some((selectedRef) => sameSelectionRef(selectedRef, ref)),
+      };
+      (entry.eligible ? eligible : unavailable).push(entry);
     }
   }
-  return candidates;
+  return [...eligible, ...unavailable];
 }
 
 export function spaceLinkFlowState(

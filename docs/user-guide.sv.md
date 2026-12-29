@@ -1329,18 +1329,26 @@ utökade och ihopfällda grenar är sessionsdata.
    mätlista) och välj **Lägg till mätningar** eller **Avlänka mätningar**;
    **Avbryt** eller `Esc` avslutar utan att ändra något.
 3. Bekräftelse tillämpar hela urvalet i ett ångrasteg och återvänder till vyn
-   **Utrymmen** med målutrymmet markerat. Avbryt återvänder till samma vy,
-   utkast och fokus.
+   **Utrymmen** med målutrymmet markerat. Avbryt återvänder till vyn
+   **Utrymmen** med målutrymmet markerat och fokus på radens åtgärd, utan att
+   ändra projektet.
 
 Länkval markeras med temats accentfärg och heldragna konturer och avlänkval med
-farofärgen och streckade konturer, båda med reduced opacitet så ritningens
+farofärgen och streckade konturer, båda med minskad opacitet så ritningens
 geometri och lager förblir läsbara. Ogiltiga mål (dolda, låsta, inte
 areamätning, redan kopplade eller inte kopplade till utrymmet) förklaras i
-panelen och på ritningen; mätningar utanför mängdning eller utan sidskala går
-fortfarande att välja med varningar, och mätningar som blir ogiltiga före
-bekräftelse hoppas över och rapporteras. Panelen kan dras med pekare, penna
-eller touch och kläms till fönstret, även i smala fönster. Medan flödet är öppet
-fungerar sidnavigering, zoom, panorering och ångra/gör om, och ritningens
+panelen och på ritningen och listas efter de valbara mätningarna under
+**Inte tillgängliga på sidan**; mätningar utanför mängdning eller utan sidskala
+går fortfarande att välja med varningar, och mätningar som blir ogiltiga före
+bekräftelse hoppas över och rapporteras. Panelen har ett fast huvud och en fast
+sidfot runt en rullningsbar lista; bekräfta och avbryt förblir synliga när
+många mätningar rullas, och panelen kan dras med pekare, penna eller touch och
+kläms till fönstret, även i smala fönster. Medan flödet är öppet är ritverktygen
+låsta med en notis i panelen; använd `Space` + dra eller mittenknappen för att
+panorera, mushjulet eller `Ctrl/Cmd +/−` för att zooma, `Page Up`/`Page Down`
+för sidor samt ångra/gör om eller spara. Esc, Avbryt, stängningskrysset eller
+panelens standardavslut avbryter utan ändringar. Redigerbara fält, toppmenyer,
+dialoger och modala ytor behåller sin egen tangentbordshantering, och ritningens
 vanliga markering påverkas inte. Inspektören till höger erbjuder också **Länka
 mätning…**, som öppnar en dialog med areamätningarna som kan länkas till det
 valda utrymmet, och en avlänkkontroll bredvid varje kopplad mätning. Varje

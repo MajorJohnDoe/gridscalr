@@ -10,6 +10,7 @@
   max-height: min(76vh, 640px);
   display: flex;
   flex-direction: column;
+  overflow: hidden;
   color: var(--dialog-text);
   background: var(--dialog-panel);
   border: 1px solid var(--dialog-border);
@@ -29,6 +30,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  flex: none;
   min-height: 40px;
   padding: 7px 9px;
   background: var(--dialog-head);
@@ -42,13 +44,6 @@
   cursor: grabbing;
 }
 
-.space-link-flow-grip {
-  display: inline-flex;
-  flex: 0 0 auto;
-  color: var(--dialog-text-3);
-}
-
-.space-link-flow-grip .icon,
 .space-link-flow-mode-icon .icon,
 .space-link-flow-row-icon .icon,
 .space-link-flow-swatch-icon .icon {
@@ -61,13 +56,13 @@
   margin: 0;
   font-size: 12.5px;
   font-weight: 650;
-  line-height: 1.25;
+  line-height: 1.3;
   overflow-wrap: anywhere;
 }
 
 .space-link-flow-mode {
   display: inline-flex;
-  flex: 0 0 auto;
+  align-self: flex-start;
   align-items: center;
   gap: 4px;
   padding: 2px 7px;
@@ -106,11 +101,19 @@
 
 .space-link-flow-body {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   gap: 8px;
   padding: 8px 10px 10px;
-  overflow: auto;
   min-height: 0;
+  overflow: hidden;
+}
+
+.space-link-flow-top {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 6px;
 }
 
 .space-link-flow-instruction {
@@ -175,6 +178,23 @@
   color: var(--dialog-danger);
 }
 
+.space-link-flow-hint {
+  margin: 0;
+  color: var(--dialog-text-3);
+  font-size: 10.5px;
+  line-height: 1.3;
+}
+
+.space-link-flow-scroll {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  overflow: auto;
+  padding-right: 2px;
+}
+
 .space-link-flow-section {
   display: flex;
   flex-direction: column;
@@ -193,7 +213,8 @@
 }
 
 .space-link-flow-empty,
-.space-link-flow-skip-hint {
+.space-link-flow-skip-hint,
+.space-link-flow-group-title {
   margin: 0;
   color: var(--dialog-text-3);
   font-size: 11.5px;
@@ -203,19 +224,31 @@
   color: var(--dialog-warn);
 }
 
+.space-link-flow-group-title {
+  margin-top: 4px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--dialog-text-3);
+}
+
 .space-link-flow-actions {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--dialog-border);
+}
+
+.space-link-flow-action-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
-  margin-top: 2px;
-  padding-top: 8px;
-  border-top: 1px solid var(--dialog-border);
 }
 
 .space-link-flow-confirm-reason {
-  flex: 1 0 100%;
   margin: 0;
   color: var(--dialog-warn);
   font-size: 11px;
@@ -226,14 +259,25 @@
   padding: 6px 12px;
 }
 
-.space-link-flow-panel .space-link-flow-confirm.is-link {
-  border-color: var(--dialog-accent-line);
-  background: color-mix(in srgb, var(--dialog-accent) 14%, var(--dialog-panel));
+.space-link-flow-panel .d-btn.is-solid-danger:hover {
+  border-color: var(--dialog-danger);
+  background: color-mix(in srgb, var(--dialog-danger) 86%, var(--dialog-panel));
+  color: var(--dialog-danger-ink);
 }
 
-.space-link-flow-panel .space-link-flow-confirm.is-unlink {
-  border-color: var(--dialog-danger-line);
-  background: color-mix(in srgb, var(--dialog-danger) 12%, var(--dialog-panel));
+.space-link-flow-panel .d-btn.is-solid-danger:active {
+  border-color: var(--dialog-danger);
+  background: color-mix(in srgb, var(--dialog-danger) 74%, var(--dialog-panel));
+  color: var(--dialog-danger-ink);
+}
+
+.space-link-flow-panel .d-btn:focus-visible {
+  outline: 2px solid var(--dialog-accent);
+  outline-offset: 1px;
+}
+
+.space-link-flow-panel .d-btn.is-solid-danger:focus-visible {
+  outline-color: var(--dialog-danger);
 }
 
 .space-link-flow-panel .d-btn:disabled {
@@ -241,12 +285,18 @@
   border-color: var(--dialog-border);
   background: var(--dialog-inset);
   color: var(--dialog-text-3);
+  box-shadow: none;
 }
 
 .space-link-flow-active
   .canvas-host:not([data-cursor="grab"]):not([data-cursor="grabbing"])
   .canvas-interaction {
   cursor: pointer;
+}
+
+.space-link-flow-active .tool-rail .tool-btn[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 body.space-link-flow-active {
@@ -257,15 +307,6 @@ body.space-link-flow-active {
   .space-link-flow-panel {
     width: calc(100vw - 16px);
     max-height: min(64vh, 520px);
-  }
-
-  .space-link-flow-header {
-    flex-wrap: wrap;
-  }
-
-  .space-link-flow-title {
-    flex-basis: 100%;
-    order: 3;
   }
 
   .space-link-flow-candidate,
@@ -284,11 +325,14 @@ body.space-link-flow-active {
 
 @media (pointer: coarse) {
   .space-link-flow-panel .d-btn,
-  .space-link-flow-candidate,
-  .space-link-flow-selected-row,
   .space-link-flow-close.d-iconbtn,
   .space-link-flow-remove.d-iconbtn {
     min-height: 40px;
+  }
+
+  .space-link-flow-candidate,
+  .space-link-flow-selected-row {
+    min-height: 44px;
   }
 
   .space-link-flow-close.d-iconbtn,

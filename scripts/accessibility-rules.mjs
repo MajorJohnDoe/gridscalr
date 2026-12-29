@@ -25,6 +25,7 @@ export const A11Y_SURFACES = [
   { id: "quantities", label: "Order dialog" },
   { id: "drawing-export", label: "Drawing export dialog" },
   { id: "spaces", label: "Spaces register dialog" },
+  { id: "space-link-flow", label: "Space link/unlink panel" },
   { id: "help", label: "Help dialog" },
   { id: "help-about", label: "Help About tab" },
   { id: "recovery-center", label: "Recovery center dialog" },

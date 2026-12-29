@@ -1439,6 +1439,101 @@ try {
       true,
       "closing the candidate picker should return focus to its toggle",
     );
+
+    // Drawing-side link/unlink flow: actual canvas hit-testing through the
+    // pointer controller, cancel/confirm return to the originating room and
+    // one undo restores the demo link state.
+    const flowPanel = page.locator(".space-link-flow-panel");
+    const flowCanvasPoint = () =>
+      page.evaluate(() => {
+        const item = window.__gridscalr.store.project.layers
+          .flatMap((layer) => layer.items)
+          .find((entry) => entry.id === "item_floor_living");
+        const pagePoint = {
+          x: (item.points[0].x + item.points[1].x) / 2,
+          y: (item.points[0].y + item.points[1].y) / 2,
+        };
+        const local = window.__gridscalr.canvas.pageToScreen(pagePoint);
+        const rect = document.getElementById("canvas-interaction").getBoundingClientRect();
+        return { x: rect.left + local.x, y: rect.top + local.y };
+      });
+    const floorSpace = () =>
+      page.evaluate(
+        () =>
+          window.__gridscalr.store.project.layers
+            .flatMap((layer) => layer.items)
+            .find((entry) => entry.id === "item_floor_living")?.spaceId ?? null,
+      );
+    const revisionBeforeFlow = await page.evaluate(() => window.__gridscalr.store.revision);
+    const floorBeforeFlow = await floorSpace();
+    await spacesRail.locator('[data-space-id="space_demo_office"] .space-link-action').click();
+    await flowPanel.waitFor({ state: "visible" });
+    assert.equal(await spacesWorkspace.isVisible(), false, "flow should minimise the workspace");
+    const firstFlowPoint = await flowCanvasPoint();
+    await page.mouse.click(firstFlowPoint.x, firstFlowPoint.y);
+    await page.waitForTimeout(120);
+    assert.equal(
+      await flowPanel
+        .locator('[data-space-link-candidate="item_floor_living"]')
+        .getAttribute("aria-pressed"),
+      "true",
+      "canvas pointer click should select the eligible area measurement",
+    );
+    await flowPanel.locator(".space-link-flow-cancel").click();
+    await flowPanel.waitFor({ state: "detached" });
+    await spacesWorkspace.locator("#tws-view-spaces").waitFor({ state: "visible" });
+    assert.equal(
+      await spacesWorkspace
+        .locator('[data-space-id="space_demo_office"]')
+        .getAttribute("aria-selected"),
+      "true",
+      "cancelling the flow should return to the originating room",
+    );
+    assert.equal(await floorSpace(), floorBeforeFlow);
+    assert.equal(await page.evaluate(() => window.__gridscalr.store.revision), revisionBeforeFlow);
+
+    const officeLinkAction = spacesRail.locator(
+      '[data-space-id="space_demo_office"] .space-link-action',
+    );
+    await officeLinkAction.focus();
+    await page.keyboard.press("Enter");
+    await flowPanel.waitFor({ state: "visible" });
+    const secondFlowPoint = await flowCanvasPoint();
+    await page.mouse.click(secondFlowPoint.x, secondFlowPoint.y);
+    await page.waitForTimeout(120);
+    await flowPanel.locator(".space-link-flow-confirm").click();
+    await flowPanel.waitFor({ state: "detached" });
+    await spacesWorkspace.locator("#tws-view-spaces").waitFor({ state: "visible" });
+    assert.equal(
+      await spacesWorkspace
+        .locator('[data-space-id="space_demo_office"]')
+        .getAttribute("aria-selected"),
+      "true",
+      "confirming the flow should return to the target room",
+    );
+    assert.equal(await floorSpace(), "space_demo_office");
+    assert.equal(
+      await page.evaluate(() => window.__gridscalr.store.revision),
+      revisionBeforeFlow + 1,
+      "confirming a multi-select link should be one undo step",
+    );
+    await page.evaluate(() => window.__gridscalr.store.undo());
+    await page.waitForTimeout(150);
+    assert.equal(await floorSpace(), floorBeforeFlow);
+
+    await spacesRail.locator('[data-space-id="space_demo_warehouse"] .space-unlink-action').click();
+    await flowPanel.waitFor({ state: "visible" });
+    assert.equal(await flowPanel.getAttribute("data-mode"), "unlink");
+    const thirdFlowPoint = await flowCanvasPoint();
+    await page.mouse.click(thirdFlowPoint.x, thirdFlowPoint.y);
+    await page.waitForTimeout(120);
+    await flowPanel.locator(".space-link-flow-confirm").click();
+    await flowPanel.waitFor({ state: "detached" });
+    await spacesWorkspace.locator("#tws-view-spaces").waitFor({ state: "visible" });
+    assert.equal(await floorSpace(), null, "unlinking from the row minus should clear spaceId");
+    await page.evaluate(() => window.__gridscalr.store.undo());
+    await page.waitForTimeout(150);
+    assert.equal(await floorSpace(), floorBeforeFlow);
     const revisionBeforeDraft = await page.evaluate(() => window.__gridscalr.store.revision);
     await spacesRail.locator(".spaces-add").click();
     await spacesCenter.locator(".tws-space-draft-note").waitFor({ state: "visible" });

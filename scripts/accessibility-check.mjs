@@ -104,6 +104,13 @@ const swedishChecks = [
     surface: "spaces",
     surfaceLabel: "Spaces view",
   },
+  {
+    key: "sv:space-link-flow",
+    theme: "sv",
+    themeLabel: "Swedish",
+    surface: "space-link-flow",
+    surfaceLabel: "Space link/unlink panel",
+  },
 ];
 let browser;
 let vite;
@@ -154,6 +161,35 @@ async function expectFocusInside(page, selector, check) {
     true,
     `${check.themeLabel} ${check.surfaceLabel}: focus should move into the dialog when it opens`,
   );
+}
+
+async function assertAndAnalyzeSpaceLinkFlow(page, workspace, spacesRail, check) {
+  await spacesRail.locator('[data-space-id="space_demo_office"] .space-link-action').click();
+  const panel = page.locator(".space-link-flow-panel");
+  await panel.waitFor({ state: "visible" });
+  await expectFocusInside(page, ".space-link-flow-panel", check);
+  assert.equal(
+    await panel.locator(".space-link-flow-live").getAttribute("role"),
+    "status",
+    `${check.themeLabel} ${check.surfaceLabel}: live region must stay persistent`,
+  );
+  assert.equal(
+    await panel.locator(".space-link-flow-live").getAttribute("aria-live"),
+    "polite",
+    `${check.themeLabel} ${check.surfaceLabel}: live region must be polite`,
+  );
+  const closeLabel = await panel.locator(".space-link-flow-close").getAttribute("aria-label");
+  const cancelLabel = await panel.locator(".space-link-flow-cancel").innerText();
+  assert.ok(
+    closeLabel && closeLabel !== cancelLabel,
+    `${check.themeLabel} ${check.surfaceLabel}: close X needs its own accessible name`,
+  );
+  const enabled = panel.locator(".space-link-flow-candidate:not(:disabled)");
+  if ((await enabled.count()) > 0) await enabled.first().click();
+  await analyze(page, check, ".space-link-flow-panel");
+  await page.keyboard.press("Escape");
+  await panel.waitFor({ state: "detached" });
+  await workspace.locator("#tws-view-spaces").waitFor({ state: "visible" });
 }
 
 /** The old takeoff dialog, settings hub, order and spaces shells are replaced by `.tws`. */
@@ -465,6 +501,12 @@ try {
     await expectFocusInside(page, ".tws", spacesCheck);
     await analyze(page, spacesCheck, ".tws");
     await assertNoOldTakeoffShells(page, `${theme.label} spaces`);
+    await assertAndAnalyzeSpaceLinkFlow(
+      page,
+      spacesWorkspace,
+      spacesRail,
+      checkFor(theme, "space-link-flow"),
+    );
     await closeTakeoffWorkspace(page);
     await spacesWorkspace.waitFor({ state: "hidden" });
 
@@ -602,6 +644,15 @@ try {
       await expectFocusInside(page, ".tws", check);
       await analyze(page, check, ".tws");
       await assertNoOldTakeoffShells(page, `Swedish ${check.surfaceLabel}`);
+      await closeTakeoffWorkspace(page);
+      await workspace.waitFor({ state: "hidden" });
+      continue;
+    }
+    if (check.surface === "space-link-flow") {
+      const workspace = await openSpacesRegister(page, captureLabels("sv"));
+      const rail = workspace.locator('[data-tws-mount="spaces-rail"]');
+      await rail.locator(".tws-space-tree").waitFor({ state: "visible" });
+      await assertAndAnalyzeSpaceLinkFlow(page, workspace, rail, check);
       await closeTakeoffWorkspace(page);
       await workspace.waitFor({ state: "hidden" });
       continue;
