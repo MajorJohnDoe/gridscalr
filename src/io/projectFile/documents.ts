@@ -127,6 +127,11 @@ export function normalizeDocument(rawValue: unknown, report?: (code: string) => 
       report?.("droppedCopiedFrom");
     }
   }
+  if (kind === "pdf" && typeof rawDoc.embeddedPdf === "string" && rawDoc.embeddedPdf) {
+    // A derived page-excerpt PDF that is not yet in a managed file carries its
+    // base64 bytes here. Ordinary source PDFs are never embedded.
+    document.embeddedPdf = rawDoc.embeddedPdf;
+  }
   if (kind === "tiff") {
     // Schema 27 makes the embedded PDF optional: a document may hold a cache
     // marker instead. The embedded bytes stay the shipped form and win when

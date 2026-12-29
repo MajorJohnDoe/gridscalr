@@ -49,6 +49,7 @@ export function applyManagedCopy(
   document.sizeBytes = info.sizeBytes;
   document.originalPath = original.path;
   document.originalSha256 = original.sha256 || info.sha256;
+  if (document.kind === "pdf") delete document.embeddedPdf;
 }
 
 /** Keeps the managed copy and clears the provenance link to the original. */

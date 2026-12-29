@@ -27,6 +27,7 @@ import {
   openDocument,
 } from "./documentImport";
 import { sheetBytes } from "./sheetFlows";
+import { excerptDocumentBytes, retainPendingExcerpts } from "../features/pageExcerpt";
 
 export interface DocumentFlowHost {
   closeSearch(): void;
@@ -95,6 +96,7 @@ export async function loadNewPdf(
     const created = createProject(documentRef);
     created.settings.stampPresets = loadGlobalStampPresets();
     await host.installDocuments([pdf], created, null, false);
+    retainPendingExcerpts(created);
     if (copyRecommended) await host.applySourceStorage(documentRef.id);
     if (path) {
       addRecent({ kind: "pdf", path, name, at: new Date().toISOString() });
@@ -275,6 +277,11 @@ export async function loadProjectData(
       }
     }
 
+    if (!bytes && documentRef.kind === "pdf") {
+      const excerpt = excerptDocumentBytes(documentRef, project.id);
+      if (excerpt?.byteLength) bytes = excerpt;
+    }
+
     if (!bytes) {
       const picked = await pickPdf();
       if (!picked) return false;
@@ -311,6 +318,7 @@ export async function loadProjectData(
       if (documentRef.storage !== "managed") documentRef.relativePath = null;
       documentRef.sizeBytes = bytes.byteLength;
       if (hash) documentRef.sha256 = hash;
+      if (documentRef.path || documentRef.relativePath) delete documentRef.embeddedPdf;
     }
     loaded.push(document);
     loadedById.set(documentRef.id, document);
@@ -318,6 +326,7 @@ export async function loadProjectData(
   }
 
   await host.installDocuments(loaded, project, projectPath, dirty);
+  retainPendingExcerpts(project);
   if (projectPath) {
     addRecent({
       kind: "project",

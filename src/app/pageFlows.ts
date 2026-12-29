@@ -11,6 +11,7 @@ import { confirmDialog, targetIdentity } from "../ui/dialogs";
 import { bulkDuplicatePageDialog, duplicatePageDialog } from "../ui/duplicatePageDialog";
 import { toast } from "../ui/toast";
 import { t } from "../i18n";
+import { retainPendingExcerpts } from "../features/pageExcerpt";
 
 /**
  * Loads renderer proxies for template documents a page action just created. A
@@ -320,6 +321,7 @@ export async function resetProject(host: PageFlowHost): Promise<void> {
   await host.closeReference();
   host.closeSplitView();
   store.closeProject();
+  retainPendingExcerpts(null);
   await host.destroyRenderer();
   host.resetPageSizes();
   host.fitPage();

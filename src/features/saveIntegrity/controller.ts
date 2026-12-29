@@ -19,7 +19,14 @@ import {
   notifyDerivedCacheBudget,
 } from "../derivedPdfCache";
 import { store } from "../../state/store";
+import {
+  materializeProjectExcerpts,
+  restorePendingExcerpts,
+  serializeProjectCopyWithExcerpts,
+  snapshotPendingExcerpts,
+} from "../pageExcerpt";
 import type { BackupPorts } from "./backupController";
+import { restoreProjectDocuments, snapshotProjectDocuments } from "./documentSnapshot";
 import {
   buildConflictComparison,
   summarizeProjectVersion,
@@ -84,12 +91,6 @@ async function readDiskVersion(
   } catch {
     return { project: null, summary: null, error: true };
   }
-}
-
-function restoreRelativePaths(project: Project, previous: (string | null)[]): void {
-  project.documents.forEach((document, index) => {
-    document.relativePath = previous[index] ?? null;
-  });
 }
 
 /** Checks both the current project and a parse round trip of its serialized text. */
@@ -163,7 +164,12 @@ async function writeSuccessfully(
   protectedPaths: readonly string[],
   markSaved: boolean,
 ): Promise<boolean> {
-  const previousPaths = project.documents.map((document) => document.relativePath);
+  const documentSnapshots = snapshotProjectDocuments(project);
+  const pendingSnapshots = snapshotPendingExcerpts();
+  const restore = (): void => {
+    restoreProjectDocuments(documentSnapshots);
+    restorePendingExcerpts(pendingSnapshots);
+  };
   let previousText: string | null = null;
   if (markSaved) {
     try {
@@ -174,6 +180,9 @@ async function writeSuccessfully(
   }
   try {
     updateRelativeDocumentPaths(project, path);
+    // Page-excerpt derived PDFs must exist in the project folder before the
+    // JSON that references them is written; a write failure aborts the save.
+    await materializeProjectExcerpts(project, path);
     // The derived-PDF cache is written before serialization so the saved JSON
     // names a cache instead of carrying a colour scan as base64. A cache that
     // cannot be written keeps the embedded bytes: the save stays lossless.
@@ -187,7 +196,7 @@ async function writeSuccessfully(
       }),
     );
     if (!(await validateBeforeWrite(project, ports, json))) {
-      restoreRelativePaths(project, previousPaths);
+      restore();
       return false;
     }
     const stamp = await ports.write(path, json, expectedSha256, protectedPaths);
@@ -204,7 +213,7 @@ async function writeSuccessfully(
     }
     return true;
   } catch (error) {
-    restoreRelativePaths(project, previousPaths);
+    restore();
     throw error;
   }
 }
@@ -222,7 +231,7 @@ async function saveConflictedCopy(
     attempt += 1;
     copyPath = conflictedCopyPath(targetPath, now, attempt);
   }
-  const json = serializeProjectCopy(project, copyPath);
+  const json = await serializeProjectCopyWithExcerpts(project, copyPath);
   await ports.write(copyPath, json, null, protectedPaths);
   ports.notify(t("saveIntegrity.conflictedCopySaved", { path: copyPath }), "success");
   return true;
@@ -279,18 +288,26 @@ async function saveInBrowser(
   ports: SaveIntegrityPorts,
   protectedPaths: readonly string[],
 ): Promise<boolean> {
-  const previousPaths = project.documents.map((document) => document.relativePath);
+  const documentSnapshots = snapshotProjectDocuments(project);
+  const pendingSnapshots = snapshotPendingExcerpts();
+  const restore = (): void => {
+    restoreProjectDocuments(documentSnapshots);
+    restorePendingExcerpts(pendingSnapshots);
+  };
   try {
     updateRelativeDocumentPaths(project, null);
+    // Browser downloads have no folder: derived excerpt bytes stay embedded so
+    // the downloaded project reopens with its excerpt pages intact.
+    await materializeProjectExcerpts(project, null);
     const json = serializeProject(project);
     // Validate the payload before handing it to the download fallback. The
     // browser has no path, so it can never claim a conditional write.
     if (!(await validateBeforeWrite(project, ports, json))) {
-      restoreRelativePaths(project, previousPaths);
+      restore();
       return false;
     }
     if (!(await ports.browserSave(json, suggestedProjectName(project), protectedPaths))) {
-      restoreRelativePaths(project, previousPaths);
+      restore();
       return false;
     }
     store.fileStamp = null;
@@ -298,7 +315,7 @@ async function saveInBrowser(
     ports.notify(t("app.projectDownloaded"), "success");
     return true;
   } catch (error) {
-    restoreRelativePaths(project, previousPaths);
+    restore();
     throw error;
   }
 }
@@ -330,7 +347,7 @@ export async function saveProjectWithIntegrity(
     const expected = isSaveAs ? null : store.fileStamp;
     const current = await ports.readStamp(path);
     if (!isSaveAs && classifyConflict(expected, current) !== "clean") {
-      return resolveConflict(project, path, current, ports, protectedPaths);
+      return await resolveConflict(project, path, current, ports, protectedPaths);
     }
     try {
       return await writeSuccessfully(
@@ -343,7 +360,7 @@ export async function saveProjectWithIntegrity(
       );
     } catch (error) {
       if (error instanceof ProjectWriteConflictError) {
-        return resolveConflict(project, path, error.current, ports, protectedPaths);
+        return await resolveConflict(project, path, error.current, ports, protectedPaths);
       }
       throw error;
     }

@@ -1,0 +1,189 @@
+/*
+ * Page excerpt crop dialog (Skapa från markering). Tokens only; the crop
+ * frame and dim overlay sit over the source preview.
+ */
+
+.excerpt-dialog {
+  gap: 12px;
+}
+
+.excerpt-toolbar {
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.excerpt-field {
+  min-width: 0;
+}
+
+.excerpt-page-field {
+  flex: 1 1 220px;
+}
+
+.excerpt-page-select {
+  width: 100%;
+}
+
+.excerpt-stage {
+  position: relative;
+  height: min(52vh, 460px);
+  min-height: 280px;
+  overflow: hidden;
+  border: 1px solid var(--dialog-border);
+  border-radius: var(--radius-card);
+  background: var(--dialog-inset);
+  touch-action: none;
+  user-select: none;
+}
+
+.excerpt-stage.is-panning {
+  cursor: grabbing;
+}
+
+.excerpt-stage.is-space {
+  cursor: grab;
+}
+
+.excerpt-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  color: var(--dialog-text-3);
+  font-size: 12px;
+}
+
+.excerpt-stage:not(.is-ready) .excerpt-frame {
+  display: none;
+}
+
+.excerpt-source-canvas {
+  position: absolute;
+  display: block;
+  max-width: none;
+  pointer-events: none;
+  background: var(--table-paper);
+}
+
+.excerpt-frame {
+  position: absolute;
+  box-sizing: border-box;
+  border: 2px solid var(--dialog-accent);
+  cursor: move;
+  outline: none;
+  box-shadow: 0 0 0 9999px color-mix(in srgb, var(--overlay-lightbox) 45%, transparent);
+}
+
+.excerpt-frame:focus-visible {
+  outline: 2px solid var(--dialog-accent);
+  outline-offset: 3px;
+}
+
+.excerpt-handle {
+  position: absolute;
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--dialog-accent);
+  border-radius: var(--radius-small);
+  background: var(--dialog-panel);
+  color: var(--dialog-accent);
+  cursor: pointer;
+}
+
+.excerpt-handle::after {
+  content: "";
+  position: absolute;
+  inset: 9px;
+  border-radius: 2px;
+  background: var(--dialog-accent);
+}
+
+.excerpt-handle:hover {
+  background: var(--dialog-head);
+}
+
+.excerpt-handle:focus-visible {
+  outline: 2px solid var(--dialog-accent);
+  outline-offset: 2px;
+}
+
+.excerpt-handle.is-nw {
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -50%);
+  cursor: nwse-resize;
+}
+
+.excerpt-handle.is-ne {
+  right: 0;
+  top: 0;
+  transform: translate(50%, -50%);
+  cursor: nesw-resize;
+}
+
+.excerpt-handle.is-sw {
+  left: 0;
+  bottom: 0;
+  transform: translate(-50%, 50%);
+  cursor: nesw-resize;
+}
+
+.excerpt-handle.is-se {
+  right: 0;
+  bottom: 0;
+  transform: translate(50%, 50%);
+  cursor: nwse-resize;
+}
+
+.excerpt-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+}
+
+.excerpt-zoom-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.excerpt-zoom-group .d-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.excerpt-scale {
+  margin: 0;
+  flex: 1 1 220px;
+}
+
+.excerpt-scale.is-warning {
+  color: var(--dialog-warn);
+}
+
+@media (pointer: coarse) {
+  .excerpt-handle {
+    width: 44px;
+    height: 44px;
+  }
+
+  .excerpt-handle::after {
+    inset: 16px;
+  }
+
+  .page-excerpt-window .d-seg button {
+    min-width: 44px;
+  }
+}
+
+@media (max-height: 620px) {
+  .excerpt-stage {
+    height: 300px;
+    min-height: 200px;
+  }
+}

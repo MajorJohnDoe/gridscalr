@@ -348,11 +348,12 @@ modellerna finns tillgängliga.
 ### Nytt projekt
 
 **Arkiv → Nytt projekt…** frågar vad projektet ska börja med: en
-PDF/TIF-ritning, ett driftkortsblad eller en tom sida. För ett blad, välj en
-mall, papper (A3 eller A2) och ett projektnamn. För en tom sida, välj endast
-papper och ett projektnamn. Den första sidan läggs till omedelbart; ett blad
-kommer med sitt titelblock redo att fyllas i. Om det aktuella projektet har
-osparade ändringar frågar GridScalr innan de kastas.
+PDF/TIF-ritning, en sida skapad från en markering av en ritning, ett
+driftkortsblad eller en tom sida. För ett blad, välj en mall, papper (A3 eller
+A2) och ett projektnamn. För en tom sida, välj endast papper och ett
+projektnamn. Den första sidan läggs till omedelbart; ett blad kommer med sitt
+titelblock redo att fyllas i. Om det aktuella projektet har osparade ändringar
+frågar GridScalr innan de kastas.
 
 ### Driftkortsblad
 
@@ -405,6 +406,17 @@ driftkortslayout.
   eftersom det inte finns några fält att fylla i. Använd textrutor och
   ritverktygen direkt på sidan.
 - **Papper:** A3 och A2 väljs när sidan skapas. Den tomma sidan är en mallsida, så den visar **Blad · inte i skala** i statusraden.
+
+### Skapa från markering
+
+Både **Arkiv → Nytt projekt…** och **Lägg till sidor…** erbjuder **Skapa från markering**. Den markerar ett rektangulärt område på en befintlig ritning och placerar det på en ny A4-, A3- eller A2-sida i stående eller liggande format.
+
+- **Lägg till i öppet projekt:** välj **Lägg till sidor… → Skapa från markering**. Markeringsvyn visar aktuell sida först; när projektet har flera källsidor väljer du en annan under **Källsida**. Saknar projektet sidor väljer du först en PDF eller TIF.
+- **Starta nytt projekt:** välj **Arkiv → Nytt projekt… → Skapa från markering**, välj en PDF eller TIF och markera området. När du bekräftar skapas ett projekt vars första sida är markeringen; hela källbladet läggs inte till.
+- **Markera området:** dra ramen för att flytta den, dra ett hörnhandtag för att ändra storlek med papperets proportioner låsta, eller panorera, zooma och anpassa ritningen. Fokusera ramen eller ett hörnhandtag och använd piltangenterna för exakt förflyttning; håll `Shift` för större steg. Dra bakgrunden, använd mushjulet eller nyp för att zooma, eller håll `Space` medan du drar för att panorera. Området hålls alltid inom källsidan och området utanför dämpas.
+- **Papper:** välj A4, A3 eller A2 och stående eller liggande. Standardorienteringen följer källsidan.
+- **Skala:** när källsidan är kalibrerad får den nya sidan automatiskt motsvarande skala och markeringsvyn visar den resulterande skalan. En okalibrerad källa förblir **Ej i skala tills du kalibrerar den nya sidan**. Ett nytt projekt startat från en PDF eller TIF saknar lagrad kalibrering, så dess markering börjar utan skala.
+- **Vad som skapas:** den nya sidan är en vanlig projektsida med en vektor-PDF av markeringen som behåller den ursprungliga texten, så verktyg, etiketter, lager, rum, spara/öppna igen, export och paket fungerar som för vilken sida som helst. En TIF-källa omvandlas först till sin befintliga härledda PDF. Originalfilen PDF eller TIF ändras aldrig. På skrivbordet skriver en sparning av projektet markerings-PDF:en till en hanterad kopia i `<projekt>.drawings/`; tills dess (ospordat projekt, återställningsögonblick, webbläsarfall eller en kopia) färdas dess byte i projektets inbäddade markeringsfält så att återöppning förblir förlustfri. **Spara en kopia…** och konfliktkopior skriver väntande markeringar till kopians egen drawings-mapp. Polygon- eller frihandsmarkeringar, krypterade PDF:er och redigering av markeringen efter skapandet stöds inte.
 
 ### Öppna en ritning
 
@@ -788,10 +800,10 @@ den nya skanningen och blir aldrig en hanterad källa.
 
 ### Börja med ett tomt projekt
 
-**Arkiv → Nytt projekt** erbjuder **Tomt projekt** bredvid en PDF-import och
-ett blad. Ett tomt projekt börjar utan dokument och utan sidor, men behåller
-sina inställningar, kategorier, antalstyper och standardlager. Lägg till
-sidor eller importera projektsidor när du är redo.
+**Arkiv → Nytt projekt** erbjuder **Tomt projekt** bredvid en PDF-import,
+**Skapa från markering** och ett blad. Ett tomt projekt börjar utan dokument
+och utan sidor, men behåller sina inställningar, kategorier, antalstyper och
+standardlager. Lägg till sidor eller importera projektsidor när du är redo.
 
 ### Importera sidor från ett annat projekt
 
@@ -2892,8 +2904,9 @@ projektfilen.
   fortsätter arbeta där.
 - **Arkiv → Spara en kopia…** skriver en säkerhetskopia utan att ändra det
   öppna projektet eller dess sparade tillstånd. Kopian lagrar dokumentlänkar
-  relativt till sin egen mapp, så den förblir användbar på egen hand. Använd
-  den före en riskabel redigering eller före flytt av ett projekt.
+  relativt till sin egen mapp, så den förblir användbar på egen hand; väntande
+  härledda markerings-PDF:er skrivs till kopians egen drawings-mapp. Använd den
+  före en riskabel redigering eller före flytt av ett projekt.
 - **Arkiv → Underhåll → Säkerhetskopiera nu…** skriver en säkerhetskopia på
   begäran i den lokala appdatamappen.
 - **Arkiv → Underhåll → Säkerhetskopior…** listar varje säkerhetskopia för

@@ -138,7 +138,10 @@ sidor i sidväljaren, eller lägg till en andra PDF eller TIF senare med
 
 Om du behöver en sida bara för anteckningar eller skisser lägger du till ett
 blankt A3- eller A2-blad med **Lägg till sidor… → Blankt blad** i stället för att
-importera en ritning.
+importera en ritning. För att göra ett område av ett befintligt blad till en
+egen A4-, A3- eller A2-sida väljer du **Lägg till sidor… → Skapa från markering**
+och markerar området; **Arkiv → Nytt projekt… → Skapa från markering** startar
+ett projekt med en sådan sida. Källritningen ändras inte.
 
 Nya sidor läggs till efter befintliga sidor som standard. Befintliga sidnummer
 och mätningar flyttar sig inte om du inte ändrar ordning på eller tar bort en

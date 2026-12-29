@@ -183,6 +183,8 @@ export class App {
       loadProjectData: (project, path, dirty) =>
         loadProjectDataFlow(this.hosts.documentFlowHost(), project, path, dirty),
       createSheetProject: (choice) => createSheetProjectFlow(this.hosts.sheetFlowHost(), choice),
+      installExcerptProject: (project, document) =>
+        this.installDocuments([document], project, null, true),
       createEmptyProject: () => createEmptyProject(this.hosts.pageActionHost()),
       openProjectDoctor: (issues) => openProjectDoctorFlow(this.hosts.projectDoctorHost(), issues),
       pageDrop: installPageFileDrop({

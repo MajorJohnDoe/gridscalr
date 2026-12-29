@@ -294,4 +294,39 @@ describe("source replacement", () => {
     });
     expect(project.documents[0].excludedPages).toBeUndefined();
   });
+
+  it("drops old embedded excerpt bytes but keeps a new TIF document's own bytes", () => {
+    const project = makeProject();
+    const old = project.documents[0];
+    old.kind = "tiff";
+    old.embeddedPdf = Buffer.from("old excerpt").toString("base64");
+    applySourceReplacement(project, {
+      documentId: old.id,
+      newDocument: { ...newSource(3), kind: "tiff" },
+      mappings: defaultReplacementMappings(project, old.id, 3),
+    });
+    expect(old.embeddedPdf).toBeUndefined();
+    expect(serializeProject(project)).not.toContain("embeddedPdf");
+
+    const tiffProject = makeProject();
+    const oldTiff = tiffProject.documents[0];
+    oldTiff.kind = "tiff";
+    oldTiff.embeddedPdf = "OPLEXCERPT";
+    const newTiff = {
+      ...newSource(3),
+      kind: "tiff" as const,
+      embeddedPdf: "JVBERi0xLjQK",
+      source: {
+        format: "tiff" as const,
+        dpi: [300, 300] as [number, number],
+        originalName: "New.tif",
+      },
+    };
+    applySourceReplacement(tiffProject, {
+      documentId: oldTiff.id,
+      newDocument: newTiff,
+      mappings: defaultReplacementMappings(tiffProject, oldTiff.id, 3),
+    });
+    expect(oldTiff.embeddedPdf).toBe("JVBERi0xLjQK");
+  });
 });

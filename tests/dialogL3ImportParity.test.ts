@@ -61,9 +61,9 @@ describe("L3 import and source V5 parity (#649)", () => {
       archetype: "a-form",
       footer: 2,
     });
-    expect(root.querySelectorAll('.source-options input[name="sheet-source"]')).toHaveLength(4);
+    expect(root.querySelectorAll('.source-options input[name="sheet-source"]')).toHaveLength(5);
     const sourceChoices = [...root.querySelectorAll<HTMLElement>(".source-options .d-choice")];
-    expect(sourceChoices).toHaveLength(4);
+    expect(sourceChoices).toHaveLength(5);
     expect(
       sourceChoices.every((choice) =>
         choice.querySelector('.d-choice-icon svg[aria-hidden="true"]'),
@@ -104,9 +104,9 @@ describe("L3 import and source V5 parity (#649)", () => {
       archetype: "a-form",
       footer: 2,
     });
-    expect(addRoot.querySelectorAll('.source-options input[name="sheet-source"]')).toHaveLength(3);
+    expect(addRoot.querySelectorAll('.source-options input[name="sheet-source"]')).toHaveLength(4);
     const addChoices = [...addRoot.querySelectorAll<HTMLElement>(".source-options .d-choice")];
-    expect(addChoices).toHaveLength(3);
+    expect(addChoices).toHaveLength(4);
     expect(
       addChoices.every((choice) => choice.querySelector('.d-choice-icon svg[aria-hidden="true"]')),
     ).toBe(true);
@@ -119,6 +119,60 @@ describe("L3 import and source V5 parity (#649)", () => {
       paper: "A3",
       name: t("sheet.untitled"),
     });
+  });
+
+  it("offers Skapa från markering in both source dialogs and shows the excerpt note", async () => {
+    const newPending = chooseProjectSource("new");
+    const newRoot = expectL3Shell(document.querySelector(".sheet-source-window"), {
+      className: "sheet-source-window",
+      archetype: "a-form",
+      footer: 2,
+    });
+    chooseRadio(newRoot, "sheet-source", "excerpt");
+    expect(newRoot.querySelector<HTMLElement>(".source-fields")!.hidden).toBe(true);
+    expect(newRoot.querySelector(".export-note")?.textContent).toBe(
+      t("sheet.source.noteExcerptNew"),
+    );
+    const newPrimary = newRoot.querySelector<HTMLButtonElement>(
+      '.dlg-foot button[data-action="continue"]',
+    )!;
+    expect(newPrimary.textContent).toBe(t("sheet.source.chooseFile"));
+    newPrimary.click();
+    await expect(newPending).resolves.toEqual({ kind: "excerpt" });
+
+    const addPending = chooseProjectSource("add");
+    const addRoot = expectL3Shell(document.querySelector(".sheet-source-window"), {
+      className: "sheet-source-window",
+      archetype: "a-form",
+      footer: 2,
+    });
+    chooseRadio(addRoot, "sheet-source", "excerpt");
+    expect(addRoot.querySelector(".export-note")?.textContent).toBe(
+      t("sheet.source.noteExcerptAdd"),
+    );
+    const addPrimary = addRoot.querySelector<HTMLButtonElement>(
+      '.dlg-foot button[data-action="continue"]',
+    )!;
+    expect(addPrimary.textContent).toBe(t("sheet.source.chooseArea"));
+    addPrimary.click();
+    await expect(addPending).resolves.toEqual({ kind: "excerpt" });
+
+    const emptyAddPending = chooseProjectSource("add", { emptyProject: true });
+    const emptyAddRoot = expectL3Shell(document.querySelector(".sheet-source-window"), {
+      className: "sheet-source-window",
+      archetype: "a-form",
+      footer: 2,
+    });
+    chooseRadio(emptyAddRoot, "sheet-source", "excerpt");
+    expect(emptyAddRoot.querySelector(".export-note")?.textContent).toBe(
+      t("sheet.source.noteExcerptNew"),
+    );
+    const emptyPrimary = emptyAddRoot.querySelector<HTMLButtonElement>(
+      '.dlg-foot button[data-action="continue"]',
+    )!;
+    expect(emptyPrimary.textContent).toBe(t("sheet.source.chooseFile"));
+    emptyPrimary.click();
+    await expect(emptyAddPending).resolves.toEqual({ kind: "excerpt" });
   });
 
   it("opens Välj sidor with lazy thumbnails, selection summary and validation/toggle state", async () => {

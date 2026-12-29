@@ -17,7 +17,7 @@ src/
   app/openTarget.ts      re-export of the shared dropped and opened file classification
   app/droppedDrawingFlows.ts PDF/TIF Pages-panel drop through the project-import selection, preflight and commit
   app/pageDropSetup.ts   binds the Pages-panel file-drop controller to the import host
-  app/sheetFlows.ts      operation-card sheet creation, add-page and paper changes
+  app/sheetFlows.ts      operation-card sheet creation, add-page (including crop excerpt) and paper changes
   app/imageFlows.ts      image insertion and target-layer selection
   app/documentFlows.ts   PDF/TIF/project loading and source-page selection
   app/pageFlows.ts       page navigation, duplicate/delete and project reset
@@ -113,6 +113,11 @@ src/
   features/sessionRecovery/ui.ts lease dialog and non-blocking session banners
   features/sessionRecovery/record.ts recovery record types, IDs and retention constants
   features/schematics/ operation-card templates, sheet fields, schematic symbol catalogue surface, fit and dialogs
+  features/pageExcerpt/ crop an area of a drawing onto a new A4/A3/A2 page; public surface in index.ts
+  features/pageExcerpt/model/ paper sizes, aspect-locked crop math, page geometry, view transforms and scale derivation
+  features/pageExcerpt/io/ derived single-page PDF builder, source PDF/TIF conversion, preview renderer, pending/embedded bytes and managed-file writes for saves and copies
+  features/pageExcerpt/controller/ add-page and new-project excerpt flows and source-page descriptors
+  features/pageExcerpt/ui/ V5 crop dialog, source/paper/orientation controls and pointer/keyboard/touch interaction
   features/schematics/symbols/registry.ts localized symbol labels, search text and render-plan wrappers
   features/schematics/model/fitDrawing.ts drawing-area bounds, overflow warning and fit action
   features/schematics/ui/lineTypeDialog.ts project media-class V5 table and selected-row editor

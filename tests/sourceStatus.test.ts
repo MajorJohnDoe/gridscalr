@@ -123,6 +123,20 @@ describe("source file status", () => {
     expect(pathExists).not.toHaveBeenCalled();
   });
 
+  it("checks a PDF source when stale embedded excerpt bytes sit beside its path", async () => {
+    const project = projectWithSize(100);
+    project.documents[0].embeddedPdf = "JVBERi0xLjQK";
+    store.project = project;
+    vi.mocked(pathExists).mockResolvedValue(true);
+    vi.mocked(fileSize).mockResolvedValue(100);
+    await sourceStatus.refresh();
+    expect(sourceStatus.summary.statuses).toHaveLength(1);
+    expect(sourceStatus.summary.statuses[0]).toMatchObject({
+      documentId: project.documents[0].id,
+      state: "ok",
+    });
+  });
+
   it("starts and stops the desktop polling loop", async () => {
     store.project = projectWithSize();
     vi.mocked(pathExists).mockResolvedValue(true);

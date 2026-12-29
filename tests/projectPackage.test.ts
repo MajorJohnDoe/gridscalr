@@ -328,6 +328,21 @@ describe("project package model", () => {
     expect(withScans).toBeLessThan(MAX_PACKAGE_TOTAL_BYTES);
   });
 
+  it("does not double-count an embedded excerpt PDF in the size estimate", () => {
+    const project = withTestPageIds(createProject(defaultDocument("Excerpt.pdf", 1)));
+    const document = project.documents[0];
+    document.path = null;
+    document.relativePath = null;
+    document.sha256 = "e".repeat(64);
+    document.sizeBytes = 1_000_000;
+    document.embeddedPdf = Buffer.from("excerpt bytes").toString("base64");
+    const paths = documentArchivePaths(project);
+    expect(paths.has(document.id)).toBe(false);
+    const json = portableProjectJson(project, paths);
+    const projectBytes = new TextEncoder().encode(json).byteLength;
+    expect(estimatePackageBytes(project, DEFAULT_PACKAGE_OPTIONS)).toBe(projectBytes + 4096);
+  });
+
   it("keeps the documented package limit in step with the Rust command", () => {
     const source = readFileSync(
       new URL("../src-tauri/src/package/limits.rs", import.meta.url),

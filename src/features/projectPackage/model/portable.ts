@@ -1,4 +1,5 @@
 import { serializeProject } from "../../../io/projectFile";
+import { isPendingPdfExcerpt } from "../../../model/documentSource";
 import type { Project } from "../../../model/types";
 import { documentSourceKey } from "../../sourceStorage";
 import { byteLength, documentArchivePaths } from "./archive";
@@ -25,7 +26,9 @@ export function portableProjectJson(
     // The checksum stays as provenance for the managed copy.
     document.originalPath = null;
     if (document.kind === "pdf") {
-      document.relativePath = documentPaths.get(document.id) ?? null;
+      const pendingExcerpt = isPendingPdfExcerpt(document);
+      if (!pendingExcerpt) delete document.embeddedPdf;
+      document.relativePath = pendingExcerpt ? null : (documentPaths.get(document.id) ?? null);
       const override = overrides[document.id];
       if (override) {
         document.sha256 = override.sha256;
@@ -60,6 +63,8 @@ export function estimatePackageBytes(
   const seen = new Set<string>();
   let sourceBytes = 0;
   for (const document of project.documents) {
+    // A pending excerpt travels inside projectBytes; it has no archive entry.
+    if (isPendingPdfExcerpt(document)) continue;
     // A cache-backed scan always ships as its derived cache, whose size is
     // close to the scan it was built from; the manifest carries the exact size.
     const cacheBacked = document.kind === "tiff" && Boolean(document.derivedPdf);

@@ -55,8 +55,12 @@ function replacementDocument(
   id: string,
 ): DocumentRef {
   const managed = newDocument.storage === "managed";
+  const inherited: Partial<DocumentRef> = { ...(oldDocument ?? {}) };
+  // Pending excerpt bytes belong to the old source; a replacement uses only
+  // bytes its own new document carries (for example a converted TIF).
+  delete inherited.embeddedPdf;
   return {
-    ...(oldDocument ?? {}),
+    ...inherited,
     ...newDocument,
     id,
     copiedFrom: oldDocument?.copiedFrom,
@@ -96,6 +100,9 @@ export function applySourceReplacement(
     ? replacementDocument(oldDocument, options.newDocument, oldDocument.id)
     : replacementDocument(null, options.newDocument, options.newDocument.id || makeId("doc"));
   if (everyMapped) {
+    // Replace every field in place so stale source-only fields such as pending
+    // `embeddedPdf` bytes cannot survive the replacement.
+    for (const key of Object.keys(oldDocument) as (keyof DocumentRef)[]) delete oldDocument[key];
     Object.assign(oldDocument, target);
     // The mapping defines the new document's included pages; an old exclusion
     // list refers to pages that no longer exist in this source.

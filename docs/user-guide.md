@@ -124,7 +124,7 @@ OCR is a deliberate action because it takes time. The resulting words, bounding 
 
 ### New project
 
-**File → New project…** asks what the project should start with: a PDF/TIF drawing, an operation card sheet, or a blank page. For a sheet, choose a template, paper (A3 or A2) and a project name. For a blank page, choose only the paper and a project name. The first page is added immediately; a sheet arrives with its title block ready to fill in. If the current project has unsaved changes, GridScalr asks before discarding them.
+**File → New project…** asks what the project should start with: a PDF/TIF drawing, a page created from a selection of a drawing, an operation card sheet, or a blank page. For a sheet, choose a template, paper (A3 or A2) and a project name. For a blank page, choose only the paper and a project name. The first page is added immediately; a sheet arrives with its title block ready to fill in. If the current project has unsaved changes, GridScalr asks before discarding them.
 
 ### Operation card sheets
 
@@ -148,6 +148,17 @@ A blank page is an A3 or A2 page with no drawing frame, title block, revision ta
 - **Add a blank page:** open the Pages panel menu or the empty area context menu, choose **Add pages…**, then **Blank page**, paper and a page name. It appends at the end like every other page.
 - **No sheet fields:** the page card menu does not offer **Edit sheet fields…**, because there are no fields to fill in. Use text boxes and the drawing tools directly on the page.
 - **Paper:** A3 and A2 are chosen when the page is created. The blank page is a template page, so it shows **Sheet · not to scale** in the status bar.
+
+### Create from selection
+
+Both **File → New project…** and **Add pages…** offer **Create from selection**. It frames a rectangular area of an existing drawing and places it on a new A4, A3 or A2 page in portrait or landscape.
+
+- **Add to the open project:** choose **Add pages… → Create from selection**. The crop view shows the current page first; when the project has several source pages, pick another under **Source page**. If the project has no pages yet, pick a PDF or TIF first.
+- **Start a new project:** choose **File → New project… → Create from selection**, pick a PDF or TIF, then frame the area. Confirming creates a project whose first page is the excerpt; the full source sheet is not added.
+- **Frame the area:** drag the frame to move it, drag a corner handle to resize it with the paper aspect locked, or pan, zoom and fit the drawing. Focus the frame or a corner handle and use the arrow keys for precise movement; hold `Shift` for larger steps. Drag the background, use the mouse wheel or pinch to zoom, or hold `Space` while dragging to pan. The area always stays inside the source page and the outside is dimmed.
+- **Paper:** choose A4, A3 or A2 and portrait or landscape. The default orientation follows the source page.
+- **Scale:** when the source page is calibrated, the new page receives the matching scale automatically and the crop view shows the resulting ratio. An uncalibrated source stays **Not to scale until you calibrate the new page**. A new project started from a PDF or TIF has no stored calibration, so its excerpt starts not to scale.
+- **What is created:** the new page is an ordinary project page with a vector PDF excerpt that keeps the original text, so tools, labels, layers, rooms, save/reopen, export and packages work as for any page. A TIF source is first converted to its existing derived PDF. The original PDF or TIF is never modified. On desktop, saving the project writes the excerpt PDF into a managed copy in `<project>.drawings/`; until then (an unsaved project, recovery snapshot, browser fallback or a copy) its bytes travel in the project's embedded excerpt field so reopening stays lossless. **Save a copy…** and conflicted copies write pending excerpts into the copy's own drawings folder. Polygon or freeform selections, encrypted PDFs and re-editing the crop after creation are not supported.
 
 ### Open a drawing
 
@@ -270,7 +281,7 @@ Replacing a managed copy keeps managed mode: the new PDF is copied into `<projec
 
 ### Start with a blank project
 
-**File → New project** offers **Blank project** beside a PDF import and a sheet. A blank project starts with no documents and no pages, but keeps its settings, categories, count types and default layers. Add pages or import project pages whenever you are ready.
+**File → New project** offers **Blank project** beside a PDF import, **Create from selection** and a sheet. A blank project starts with no documents and no pages, but keeps its settings, categories, count types and default layers. Add pages or import project pages whenever you are ready.
 
 ### Import pages from another project
 
@@ -1059,7 +1070,7 @@ Reports cover every page and every category, exclude hidden items and hidden lay
 
 - **File → Save** (`Ctrl/Cmd+S`) writes a `.gridscalr` project file. If there are no unsaved changes, Save does not rewrite the file.
 - **File → Save as…** (`Ctrl/Cmd+Shift+S`) writes to a new path and keeps working there.
-- **File → Save a copy…** writes a backup copy without changing the open project or its saved state. The copy stores document links relative to its own folder, so it stays usable on its own. Use it before a risky edit or before moving a project.
+- **File → Save a copy…** writes a backup copy without changing the open project or its saved state. The copy stores document links relative to its own folder, so it stays usable on its own; any pending derived excerpt PDFs are written into the copy's own drawings folder. Use it before a risky edit or before moving a project.
 - **File → Maintenance → Back up now…** writes an on-demand backup in the local app data folder.
 - **File → Maintenance → Backup manager…** lists every backup for the open project with its time, size and the project path it was written from. **Restore as copy** is the default and opens the selected backup as unsaved work. **Replace open project** is offered only when the project is saved; it binds the backup to the current path after a separate confirmation, and nothing is written until you save. **Delete selected** and **Delete all** ask for confirmation and never touch the project file or a drawing.
 - Relative drawing links in a backup are resolved from the project path recorded with that backup and, when that folder no longer exists, from the folder of the project open in the window. Drawings that cannot be found are listed before the restore starts: **Locate drawings…** asks for each one and the load still verifies its checksum. A stale absolute path is reported, never loaded in place of the recorded relative link, and cancelling leaves the open project unchanged.

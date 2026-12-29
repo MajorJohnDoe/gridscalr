@@ -1,5 +1,7 @@
 import { resolveRelativePath } from "../../io/projectFile";
+import { isPendingPdfExcerpt } from "../../model/documentSource";
 import type { DocumentRef, Project } from "../../model/types";
+import { clearPendingExcerpt } from "../pageExcerpt";
 
 /**
  * Where a restored backup's relative drawing links may resolve from. The origin
@@ -65,6 +67,7 @@ export function restoreLinkBases(
 export function documentNeedsSource(document: DocumentRef): boolean {
   if (document.kind === "template") return false;
   if (document.kind === "tiff" && document.embeddedPdf) return false;
+  if (isPendingPdfExcerpt(document)) return false;
   if (document.copiedFrom) return false;
   return true;
 }
@@ -136,7 +139,10 @@ export async function planRestoreLinks(
 export function applyRestoreLinkPlan(project: Project, plan: RestoreLinkPlan): void {
   for (const entry of plan.resolved) {
     const document = project.documents.find((item) => item.id === entry.documentId);
-    if (document && entry.resolvedPath) document.path = entry.resolvedPath;
+    if (!document || !entry.resolvedPath) continue;
+    document.path = entry.resolvedPath;
+    clearPendingExcerpt(document.id);
+    if (document.kind === "pdf") delete document.embeddedPdf;
   }
 }
 
@@ -152,4 +158,6 @@ export function applyRestoreRelink(document: DocumentRef, path: string, name: st
   document.storage = "reference";
   document.originalPath = undefined;
   document.originalSha256 = undefined;
+  clearPendingExcerpt(document.id);
+  if (document.kind === "pdf") delete document.embeddedPdf;
 }
