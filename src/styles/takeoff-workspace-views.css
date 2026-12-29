@@ -389,6 +389,58 @@
   min-height: 0;
   max-height: none;
 }
+
+/*
+ * Workspace Mängdscheman table sizing (#754): mirror the Beställning
+ * `.quantity-table` type scale, cell padding and row rhythm so both views read
+ * as one system (12 px body, 10 px uppercase head, 7 × 10 px cells, 39 px head,
+ * 41 px data/group rows and 42 px totals). Only the live workspace table is
+ * scoped; the dock, builder, dialogs and no-schedule preview keep their compact
+ * `.schedules-table` metrics. `SCHEDULE_ROW_HEIGHT` in
+ * `features/schedules/ui/panelTable.ts` must stay 41 so virtual spacers and
+ * scroll offsets match the rendered rows exactly.
+ */
+.tws-schedules-region > .schedules-table-wrap .schedules-table {
+  font-size: 12px;
+}
+
+.tws-schedules-region > .schedules-table-wrap .schedules-table thead th,
+.tws-schedules-region
+  > .schedules-table-wrap
+  .schedules-table
+  tbody
+  tr:not(.schedules-spacer):not(.schedules-empty-row)
+  td,
+.tws-schedules-region > .schedules-table-wrap .schedules-table tfoot th,
+.tws-schedules-region > .schedules-table-wrap .schedules-table tfoot td {
+  padding: 7px 10px;
+}
+
+.tws-schedules-region > .schedules-table-wrap .schedules-table thead th {
+  height: 39px;
+  border-bottom-color: var(--dialog-border-strong);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.tws-schedules-region > .schedules-table-wrap .schedules-table tbody tr,
+.tws-schedules-region
+  > .schedules-table-wrap
+  .schedules-table
+  tbody
+  tr.schedules-row.is-interactive {
+  height: 41px;
+}
+
+.tws-schedules-region > .schedules-table-wrap .schedules-table tfoot tr {
+  height: 42px;
+}
+
+.tws-schedules-region > .schedules-table-wrap .schedules-table .schedules-group-toggle {
+  margin-block: 0;
+}
 .tws-schedules-region > .schedules-empty {
   margin: auto;
   padding: 18px 12px;

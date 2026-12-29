@@ -725,10 +725,10 @@ describe("large schedules", () => {
     const firstWindow = tableWindow(1000, 0, 280);
     expect(firstWindow.start).toBe(0);
     expect(firstWindow.end).toBeLessThanOrEqual(30);
-    const scrolled = tableWindow(1000, 280 * 500, 280);
+    const scrolled = tableWindow(1000, SCHEDULE_ROW_HEIGHT * 500, 280);
     expect(scrolled.start).toBeGreaterThan(400);
     expect(scrolled.end - scrolled.start).toBeLessThanOrEqual(26);
-    expect(SCHEDULE_ROW_HEIGHT).toBe(28);
+    expect(SCHEDULE_ROW_HEIGHT).toBe(41);
   });
 });
 
