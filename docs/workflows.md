@@ -82,7 +82,7 @@ Use this workflow when the drawing set will become a quantity takeoff, budget or
 
 Add every floor or building part to one project. Select several pages in the page picker, or add a second PDF or TIF later with **Pages → Add pages…**.
 
-If you need a page only for notes or sketches, add a blank A3 or A2 page with **Add pages… → Blank page** instead of importing a drawing.
+If you need a page only for notes or sketches, add a blank A3 or A2 page with **Add pages… → Blank page** instead of importing a drawing. To turn one area of an existing sheet into its own A4, A3 or A2 page, choose **Add pages… → Create from selection** and frame the area; **File → New project… → Create from selection** starts a project with such a page. The source drawing stays unchanged.
 
 New pages are appended after the existing pages by default. Existing page numbers and measurements do not move unless you reorder or delete a page.
 

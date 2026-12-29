@@ -27,6 +27,7 @@ import {
   openDocument,
 } from "./documentImport";
 import { sheetBytes } from "./sheetFlows";
+import { pendingExcerptBytes } from "../features/pageExcerpt";
 
 export interface DocumentFlowHost {
   closeSearch(): void;
@@ -273,6 +274,11 @@ export async function loadProjectData(
           // Try the next candidate.
         }
       }
+    }
+
+    if (!bytes && documentRef.kind === "pdf" && !documentRef.path && !documentRef.relativePath) {
+      const pending = pendingExcerptBytes(documentRef.id);
+      if (pending?.byteLength) bytes = pending;
     }
 
     if (!bytes) {

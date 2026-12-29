@@ -58,6 +58,7 @@ const FOUNDATION_FEATURES = [
   "src/features/quantities",
   "src/features/rawSvgRaster",
   "src/features/toolChest",
+  "src/features/pageExcerpt",
 ];
 
 const frontendErrors = [];

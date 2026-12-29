@@ -88,6 +88,7 @@ import "./styles/responsive.css";
 import "./styles/takeoff-workspace-responsive.css";
 import "./styles/spaceLinkFlow.css";
 import "./styles/spaceLinkFlowRows.css";
+import "./styles/pageExcerpt.css";
 import { App } from "./app/App";
 import { installDiagnosticsLogging, logEvent } from "./features/diagnostics";
 import { perfMark, perfSpan } from "./features/perfMonitor";

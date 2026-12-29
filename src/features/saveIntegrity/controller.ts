@@ -19,6 +19,7 @@ import {
   notifyDerivedCacheBudget,
 } from "../derivedPdfCache";
 import { store } from "../../state/store";
+import { materializeProjectExcerpts } from "../pageExcerpt";
 import type { BackupPorts } from "./backupController";
 import {
   buildConflictComparison,
@@ -174,6 +175,9 @@ async function writeSuccessfully(
   }
   try {
     updateRelativeDocumentPaths(project, path);
+    // Page-excerpt derived PDFs must exist in the project folder before the
+    // JSON that references them is written; a write failure aborts the save.
+    await materializeProjectExcerpts(project, path);
     // The derived-PDF cache is written before serialization so the saved JSON
     // names a cache instead of carrying a colour scan as base64. A cache that
     // cannot be written keeps the embedded bytes: the save stays lossless.

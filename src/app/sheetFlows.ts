@@ -10,9 +10,11 @@ import { store } from "../state/store";
 import { openDocument } from "./documentImport";
 import { recordStructuralCheckpoint } from "../features/sessionRecovery";
 import { describeError } from "../io/platformError";
+import { pickDrawing } from "../io/platform";
 import { logEvent } from "../features/diagnostics";
 import { messageDialog } from "../ui/dialogs";
 import { toast } from "../ui/toast";
+import { runAddPageExcerpt, type ExcerptAddHost } from "../features/pageExcerpt";
 import {
   DEFAULT_SHEET_TEMPLATE_ID,
   buildStaticSheetPdf,
@@ -89,12 +91,35 @@ export async function createSheetProject(
   toast(t("sheet.created", { name: project.name }), "success");
 }
 
+function excerptAddHost(host: SheetFlowHost): ExcerptAddHost {
+  return {
+    sourceDocument: (index) => {
+      const renderer = host.renderer();
+      const proxy = renderer?.documents[index];
+      if (!renderer || !proxy) return null;
+      return { proxy, loadBytes: () => renderer.getDocumentData(index) };
+    },
+    pickDrawing,
+    openDocument,
+    checkpoint: recordStructuralCheckpoint,
+    addDocumentToRenderer: (documentId, proxy, pageMap) =>
+      host.addDocumentToRenderer(documentId, proxy, pageMap),
+    afterPageShown: async (page) => {
+      await host.enqueuePageSize(page);
+      host.fitPage();
+      host.invalidate();
+    },
+    notify: (message, kind) => toast(message, kind),
+  };
+}
+
 export async function addPageFlow(host: SheetFlowHost): Promise<void> {
   if (store.readOnly) return;
   if (!store.project) {
     await host.openPdfFlow();
     return;
   }
+  let excerpt = false;
   try {
     const choice = await chooseProjectSource("add");
     if (!choice) return;
@@ -103,10 +128,19 @@ export async function addPageFlow(host: SheetFlowHost): Promise<void> {
       return;
     }
     if (choice.kind === "empty") return;
+    if (choice.kind === "excerpt") {
+      excerpt = true;
+      await runAddPageExcerpt(excerptAddHost(host));
+      return;
+    }
     await addSheetFlow(host, choice);
   } catch (error) {
     logEvent("error", `add page failed: ${errorMessage(error)}`);
-    await messageDialog(t("sheet.addFailed"), errorMessage(error), "warning");
+    await messageDialog(
+      t(excerpt ? "pageExcerpt.addFailed" : "sheet.addFailed"),
+      errorMessage(error),
+      "warning",
+    );
   }
 }
 

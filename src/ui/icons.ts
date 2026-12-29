@@ -68,6 +68,7 @@ const paths: Record<string, string> = {
   zoomOut: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5M7 10.5h7"/>',
   search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/>',
   fit: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+  crop: '<path d="M6 3v14a1 1 0 0 0 1 1h14"/><path d="M3 6h14a1 1 0 0 1 1 1v14"/>',
   download: '<path d="M12 4v11m0 0 4-4m-4 4-4-4M4 19h16"/>',
   close: '<path d="M5 5l14 14M19 5 5 19"/>',
   check: '<path d="m4 12 5 5L20 6"/>',

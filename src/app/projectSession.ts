@@ -1,3 +1,4 @@
+import type { PDFDocumentProxy } from "pdfjs-dist";
 import { t } from "../i18n";
 import type { ProjectIssue } from "../model/integrity";
 import type { Project, RecentEntry } from "../model/types";
@@ -25,6 +26,8 @@ import { describeError } from "../io/platformError";
 import { logEvent } from "../features/diagnostics";
 import { perfSpanAsync } from "../features/perfMonitor";
 import { chooseProjectSource, type SheetSourceChoice } from "../features/schematics";
+import { runNewProjectExcerpt, type ExcerptProjectHost } from "../features/pageExcerpt";
+import { openDocument } from "./documentImport";
 import { messageDialog, unsavedChangesDialog } from "../ui/dialogs";
 import { toast } from "../ui/toast";
 import { store } from "../state/store";
@@ -59,6 +62,7 @@ export interface ProjectSessionHost {
   loadProjectText(text: string, projectPath: string | null): Promise<boolean>;
   loadProjectData(project: Project, projectPath: string | null, dirty: boolean): Promise<boolean>;
   createSheetProject(choice: SheetSourceChoice): Promise<void>;
+  installExcerptProject(project: Project, document: PDFDocumentProxy): Promise<void>;
   createEmptyProject(): Promise<void>;
   openProjectDoctor?: (issues?: readonly ProjectIssue[]) => Promise<void>;
   /** Pages-panel file drop: insertion line, leave and handled drop. */
@@ -100,10 +104,17 @@ export class ProjectSession {
 
   async newProjectFlow(): Promise<void> {
     let sheetChoice = false;
+    let excerptChoice = false;
     try {
       const choice = await chooseProjectSource("new");
       if (!choice) return;
       sheetChoice = choice.kind === "sheet";
+      excerptChoice = choice.kind === "excerpt";
+
+      if (choice.kind === "excerpt") {
+        await runNewProjectExcerpt(this.excerptProjectHost());
+        return;
+      }
 
       if (choice.kind === "empty") {
         if (!(await this.confirmUnsavedChanges(t("app.newProjectReplace")))) return;
@@ -134,11 +145,27 @@ export class ProjectSession {
     } catch (error) {
       logEvent("error", `new project failed: ${describeError(error)}`);
       await messageDialog(
-        sheetChoice ? t("sheet.createFailed") : t("app.couldNotOpenDrawing"),
+        excerptChoice
+          ? t("pageExcerpt.createFailed")
+          : sheetChoice
+            ? t("sheet.createFailed")
+            : t("app.couldNotOpenDrawing"),
         describeError(error),
         "warning",
       );
     }
+  }
+
+  private excerptProjectHost(): ExcerptProjectHost {
+    return {
+      pickDrawing,
+      openDocument,
+      confirmReplace: (message) => this.confirmUnsavedChanges(message),
+      discardRecovery: () => this.recovery?.discardOpenProject(),
+      resetProject: () => this.host.resetProject(),
+      installProject: (project, document) => this.host.installExcerptProject(project, document),
+      notify: (message, kind) => toast(message, kind),
+    };
   }
 
   async openPdfFlow(): Promise<void> {

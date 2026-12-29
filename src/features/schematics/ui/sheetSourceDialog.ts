@@ -10,15 +10,17 @@ export interface SheetSourceChoice {
   name: string;
 }
 
-export type ProjectSourceChoice = { kind: "pdf" } | { kind: "empty" } | SheetSourceChoice;
+export type ProjectSourceChoice =
+  { kind: "pdf" } | { kind: "excerpt" } | { kind: "empty" } | SheetSourceChoice;
 
 export type SheetSourceMode = "new" | "add";
 
-type SourceKind = "pdf" | "sheet" | "blank" | "empty";
+type SourceKind = "pdf" | "excerpt" | "sheet" | "blank" | "empty";
 
 /**
- * Chooses between a PDF/TIF import, a template sheet and a blank page in A3 or
- * A2. The same dialog serves both "New project" and "Add page".
+ * Chooses between a PDF/TIF import, a page created from a selection, a template
+ * sheet or a blank A3/A2 page. The same dialog serves both "New project" and
+ * "Add page".
  */
 export async function chooseProjectSource(
   mode: SheetSourceMode,
@@ -32,6 +34,12 @@ export async function chooseProjectSource(
   sourceSection.append(el("span", "d-label", t("sheet.source.kind")));
   const options: { value: SourceKind; title: string; note: string; icon: string }[] = [
     { value: "pdf", title: t("sheet.source.pdf"), note: t("sheet.source.pdfNote"), icon: "file" },
+    {
+      value: "excerpt",
+      title: t("sheet.source.excerpt"),
+      note: t("sheet.source.excerptNote"),
+      icon: "crop",
+    },
     {
       value: "sheet",
       title: t("sheet.source.sheet"),
@@ -111,7 +119,7 @@ export async function chooseProjectSource(
   body.append(note);
 
   const update = () => {
-    fields.hidden = source === "pdf" || source === "empty";
+    fields.hidden = source === "pdf" || source === "excerpt" || source === "empty";
     templateField.hidden = source !== "sheet";
     nameLabel.textContent =
       mode === "new"
@@ -123,22 +131,26 @@ export async function chooseProjectSource(
     note.textContent =
       source === "pdf"
         ? t("sheet.source.notePdf")
-        : source === "empty"
-          ? t("sheet.source.noteEmptyProject")
-          : source === "blank"
-            ? t("sheet.source.noteBlank")
-            : t("sheet.source.noteSheet");
+        : source === "excerpt"
+          ? t(mode === "new" ? "sheet.source.noteExcerptNew" : "sheet.source.noteExcerptAdd")
+          : source === "empty"
+            ? t("sheet.source.noteEmptyProject")
+            : source === "blank"
+              ? t("sheet.source.noteBlank")
+              : t("sheet.source.noteSheet");
     if (primary) {
       primary.textContent =
-        source === "pdf"
+        source === "pdf" || (source === "excerpt" && mode === "new")
           ? t("sheet.source.chooseFile")
-          : source === "empty"
-            ? t("sheet.source.createProject")
-            : mode === "new"
+          : source === "excerpt"
+            ? t("sheet.source.chooseArea")
+            : source === "empty"
               ? t("sheet.source.createProject")
-              : source === "blank"
-                ? t("sheet.source.addBlank")
-                : t("sheet.source.addSheet");
+              : mode === "new"
+                ? t("sheet.source.createProject")
+                : source === "blank"
+                  ? t("sheet.source.addBlank")
+                  : t("sheet.source.addSheet");
     }
   };
   update();
@@ -155,7 +167,7 @@ export async function chooseProjectSource(
       { label: t("sheet.source.continue"), value: "continue", primary: true },
     ],
     onValidate: () => {
-      if (source !== "pdf" && !nameInput.value.trim()) {
+      if (source !== "pdf" && source !== "excerpt" && !nameInput.value.trim()) {
         return t("sheet.source.nameRequired");
       }
       return null;
@@ -168,6 +180,7 @@ export async function chooseProjectSource(
 
   if (result !== "continue") return null;
   if (source === "pdf") return { kind: "pdf" };
+  if (source === "excerpt") return { kind: "excerpt" };
   if (source === "empty") return { kind: "empty" };
 
   return {
